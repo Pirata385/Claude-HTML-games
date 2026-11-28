@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0b26">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Compositor 16-bit: gerador procedural e determinístico de trilhas sonoras no estilo SNES / Mega Drive. Mesma semente, mesma música.">
+  <title>Compositor 16-bit</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%230d0b26'/%3E%3Cpath fill='%23ff4fa3' d='M6 2h8v2H8v7H6z'/%3E%3Cpath fill='%23ff4fa3' d='M12 4h2v7h-2z'/%3E%3Cpath fill='%2338e8ff' d='M3 10h4v4H3zM9 9h4v4H9z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="loading">
+  <div class="bg" aria-hidden="true"></div>
+  <a class="skip-link" href="#player">Pular para o player</a>
+
+  <header class="top">
+    <a class="btn btn-back" href="../index.html#apps">← Menu</a>
+    <div class="brand">
+      <h1 class="logo">
+        <span class="sr-only">Compositor 16-bit</span>
+        <canvas id="logo-canvas" class="pixel-canvas" aria-hidden="true"></canvas>
+      </h1>
+      <p class="tagline">Músicas 16-bit procedurais e determinísticas: mesma semente, mesma música.</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="col col-side">
+      <!-- Composition controls -->
+      <section class="panel panel-compose" aria-labelledby="h-compose">
+        <h2 class="panel-title" id="h-compose"><span aria-hidden="true">✦</span> Compor</h2>
+        <form id="compose-form" novalidate>
+          <div class="field">
+            <label for="seed">Semente</label>
+            <div class="seed-row">
+              <input id="seed" name="seed" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" placeholder="digite qualquer coisa" enterkeyhint="go">
+              <button type="button" id="dice" class="btn btn-icon" title="Semente aleatória (D)" aria-label="Sortear semente aleatória e gerar (atalho D)"><svg class="die" viewBox="0 0 12 12" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges"><path fill="#04030e" d="M2 0h8v1h1v1h1v8h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z"/><path fill="#fff" d="M2 1h8v1h1v8h-1v1H2v-1H1V2h1z"/><path fill="#c9c2ff" d="M10 2h1v8h-1v1H2v-1h8z"/><path fill="#e3307f" d="M3 3h2v2H3zM7 3h2v2H7zM5 5h2v2H5zM3 7h2v2H3zM7 7h2v2H7z"/></svg></button>
+            </div>
+          </div>
+
+          <details class="options" id="options">
+            <summary>Opções de composição</summary>
+            <div class="options-body">
+              <div class="grid2">
+                <div class="field">
+                  <label for="style">Estilo</label>
+                  <select id="style" class="select"></select>
+                </div>
+                <div class="field">
+                  <label for="length">Duração</label>
+                  <select id="length" class="select"></select>
+                </div>
+                <div class="field">
+                  <label for="tonic">Tonalidade</label>
+                  <select id="tonic" class="select"></select>
+                </div>
+                <div class="field">
+                  <label for="mode">Modo</label>
+                  <select id="mode" class="select"></select>
+                </div>
+              </div>
+              <p class="hint style-desc" id="style-desc"></p>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="bpm">Andamento</label>
+                  <output id="bpm-out" for="bpm bpm-auto">Auto</output>
+                </div>
+                <div class="range-row">
+                  <label class="check"><input type="checkbox" id="bpm-auto" checked> <span>Auto</span></label>
+                  <input type="range" id="bpm" class="range" min="60" max="200" step="1" value="120" aria-label="Andamento em BPM">
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="complexity">Complexidade</label>
+                  <output id="cx-out" for="complexity">50%</output>
+                </div>
+                <input type="range" id="complexity" class="range" min="0" max="1" step="0.05" value="0.5">
+              </div>
+            </div>
+          </details>
+
+          <div class="compose-actions">
+            <button type="submit" id="generate" class="btn btn-primary btn-big">♪ Gerar música</button>
+            <button type="button" id="copy-link" class="btn" title="Copia um link que recria exatamente esta música">Copiar link</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Export -->
+      <section class="panel panel-export" aria-labelledby="h-export">
+        <h2 class="panel-title" id="h-export"><span aria-hidden="true">✦</span> Exportar</h2>
+        <div class="export-grid">
+          <button type="button" id="dl-wav" class="btn btn-export" disabled><b>WAV</b><small>áudio 16-bit</small></button>
+          <button type="button" id="dl-mid" class="btn btn-export" disabled><b>MIDI</b><small>uma faixa por canal</small></button>
+          <button type="button" id="dl-json" class="btn btn-export" disabled><b>JSON</b><small>partitura completa</small></button>
+        </div>
+      </section>
+
+      <!-- Shortcuts -->
+      <section class="panel panel-help" aria-labelledby="h-help">
+        <h2 class="panel-title" id="h-help"><span aria-hidden="true">✦</span> Atalhos</h2>
+        <ul class="keys">
+          <li><kbd>Espaço</kbd> tocar / pausar</li>
+          <li><kbd>Enter</kbd> gerar</li>
+          <li><kbd>D</kbd> semente aleatória</li>
+          <li><kbd>L</kbd> loop</li>
+          <li><kbd>S</kbd> parar</li>
+          <li><kbd>←</kbd><kbd>→</kbd> voltar / avançar 5 s</li>
+          <li><kbd>1</kbd>–<kbd>8</kbd> mudo do canal</li>
+          <li><kbd>⇧</kbd>+<kbd>1</kbd>–<kbd>8</kbd> solo do canal</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="col col-main" id="player" tabindex="-1">
+      <!-- Now playing -->
+      <section class="panel panel-song" aria-labelledby="song-title-text">
+        <p class="panel-title panel-title-sm"><span aria-hidden="true">♪</span> Sala de música</p>
+        <div class="song-head">
+          <h2 class="song-title" id="song-title">
+            <span id="song-title-text" class="sr-only">Compositor 16-bit</span>
+            <canvas id="title-canvas" class="pixel-canvas" aria-hidden="true"></canvas>
+          </h2>
+          <dl class="meta">
+            <div><dt>Estilo</dt><dd id="m-style">—</dd></div>
+            <div><dt>Tonalidade</dt><dd id="m-key">—</dd></div>
+            <div><dt>Andamento</dt><dd id="m-bpm">—</dd></div>
+            <div><dt>Compasso</dt><dd id="m-ts">—</dd></div>
+            <div><dt>Duração</dt><dd id="m-dur">—</dd></div>
+            <div><dt>Loop</dt><dd id="m-loop">—</dd></div>
+          </dl>
+        </div>
+
+        <div class="screen roll-screen">
+          <div class="roll-wrap" id="roll-wrap">
+            <canvas id="roll" class="pixel-canvas" role="img" aria-label="Piano-roll: notas de cada canal rolando junto com a música"></canvas>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <div class="form-tl" id="form-tl">
+            <div class="loop-bracket" id="loop-bracket" hidden><span>↺ loop</span></div>
+            <div class="sec-row" id="sec-row" role="group" aria-label="Forma da música: clique numa seção para ir até ela"></div>
+          </div>
+          <div class="seek" id="seek" role="slider" tabindex="0" aria-label="Posição na música" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="00:00">
+            <div class="seek-track">
+              <div class="seek-loop" id="seek-loop"></div>
+              <div class="seek-fill" id="seek-fill"></div>
+            </div>
+            <div class="seek-head" id="seek-head"></div>
+          </div>
+        </div>
+
+        <div class="transport">
+          <button type="button" id="play" class="btn btn-play" disabled><span class="ico" aria-hidden="true"></span><span class="lbl">Tocar</span></button>
+          <button type="button" id="stop" class="btn btn-square" aria-label="Parar (S)" title="Parar (S)"><span class="ico ico-stop" aria-hidden="true"></span></button>
+          <div class="lcd" aria-hidden="true"><span id="t-cur">00:00</span><span class="lcd-sep">/</span><span id="t-tot">00:00</span></div>
+          <button type="button" id="loop" class="btn btn-toggle" aria-pressed="true" title="Loop (L): repete a parte principal como num jogo"><span aria-hidden="true">↺</span> Loop</button>
+          <label class="vol" title="Volume">
+            <span class="sr-only">Volume</span>
+            <span class="vol-ico" aria-hidden="true">♪</span>
+            <input type="range" id="volume" class="range range-sm" min="0" max="1" step="0.01" value="0.8">
+          </label>
+        </div>
+
+        <div class="progress" id="progress" role="progressbar" aria-label="Síntese do áudio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+          <span class="progress-text" id="progress-text">Sintetizando… 0%</span>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="error" id="error" role="alert" hidden></div>
+
+        <p class="fingerprint">
+          <span class="fp-label">Impressão digital</span>
+          <code class="fp-code" id="fp">—</code>
+          <span class="fp-note">Mesma semente + mesmas opções ⇒ mesma música, nota por nota, e a mesma impressão digital em qualquer aparelho.</span>
+        </p>
+      </section>
+
+      <div class="duo">
+        <!-- Live chord -->
+        <section class="panel panel-chord" aria-labelledby="h-chord">
+          <h2 class="panel-title panel-title-sm" id="h-chord"><span aria-hidden="true">♫</span> Acorde agora</h2>
+          <div class="chord-screen screen">
+            <div class="chord-box" id="chord-box">
+              <p class="sr-only" id="chord-text">Nenhum acorde</p>
+              <canvas id="chord-roman" class="pixel-canvas" aria-hidden="true"></canvas>
+              <canvas id="chord-symbol" class="pixel-canvas" aria-hidden="true"></canvas>
+            </div>
+            <div class="chord-info" aria-hidden="true">
+              <span class="chord-func" id="chord-func">—</span>
+              <span class="chord-sec" id="chord-sec"></span>
+            </div>
+            <div class="chord-next" id="chord-next" aria-hidden="true"></div>
+          </div>
+        </section>
+
+        <!-- Oscilloscope -->
+        <section class="panel panel-scope" aria-labelledby="h-scope">
+          <h2 class="panel-title panel-title-sm" id="h-scope"><span aria-hidden="true">∿</span> Osciloscópio</h2>
+          <div class="screen scope-screen">
+            <div class="scope-wrap" id="scope-wrap">
+              <canvas id="scope" class="pixel-canvas" role="img" aria-label="Forma de onda do áudio em tempo real"></canvas>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Channels -->
+      <section class="panel panel-channels" aria-labelledby="h-channels">
+        <h2 class="panel-title" id="h-channels"><span aria-hidden="true">✦</span> Canais</h2>
+        <p class="hint">M = mudo, S = solo. A música é sintetizada de novo sem os canais silenciados.</p>
+        <ol class="channels" id="channels"></ol>
+      </section>
+
+      <!-- Progressions -->
+      <section class="panel panel-prog" aria-labelledby="h-prog">
+        <h2 class="panel-title" id="h-prog"><span aria-hidden="true">✦</span> Harmonia por seção</h2>
+        <ol class="prog" id="prog"></ol>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p>Compositor 16-bit · teoria musical + sintetizador próprio, tudo no navegador · funciona offline</p>
+  </footer>
+
+  <script src="js/rng.js"></script>
+  <script src="js/theory.js"></script>
+  <script src="js/composer.js"></script>
+  <script src="js/synth.js"></script>
+  <script src="js/midi.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

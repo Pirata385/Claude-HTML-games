@@ -1459,7 +1459,7 @@
     const dpr = window.devicePixelRatio || 1;
     let rs = 8;
     while (rs > 2 && rw * Math.max(1, Math.round(rs * dpr)) / dpr > boxW) rs--;
-    paintPixelText(el.chordRoman, [roman], { scale: rs, fill: ROMAN_ROWS, bold: true, outline: '#06143a', shadow: '#000000', trimTop: 1 });
+    paintPixelText(el.chordRoman, [roman], { scale: rs, fill: ROMAN_ROWS, bold: true, outline: '#1d3a8f', shadow: '#000000', trimTop: 1 });
     const sym = pixelSymbol(c.symbol);
     const sw = PixelFont.measure(sym, true) + 3;
     let ss = 4;

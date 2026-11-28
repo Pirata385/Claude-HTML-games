@@ -81,6 +81,11 @@ test('prefersFlats and keyName follow the relative-major key signature', () => {
   assert.equal(T.keyName(0, 'harmonicMinor'), 'C Menor Harmônica');
   assert.equal(T.keyName(9, 'minorPentatonic'), 'A Pentatônica Menor');
   assert.equal(T.keyName(10, 'mixolydian'), 'Bb Mixolídio');
+  // double accidentals avoided: Eb (not D#) harmonic minor, Ab (not G#) melodic minor
+  assert.equal(T.keyName(3, 'harmonicMinor'), 'Eb Menor Harmônica');
+  assert.equal(T.keyName(8, 'melodicMinor'), 'Ab Menor Melódica');
+  assert.equal(T.keyName(10, 'phrygianDominant'), 'Bb Frígio Dominante');
+  assert.equal(T.keyName(5, 'lydian'), 'F Lídio');
 });
 
 test('scalePcs, inScale, spellScale', () => {
@@ -185,7 +190,7 @@ test('parseRoman: minor, dorian, mixolydian, harmonic minor, other keys', () => 
   assert.equal(T.parseRoman('VI', 9, 'aeolian').root, 5);
   const ddor = { i: 'Dm', ii: 'Em', III: 'F', IV: 'G', v: 'Am', 'vi°': 'B°', VII: 'C', V: 'A', iv: 'Gm', bVI: 'Bb', 'IV7': 'G7' };
   for (const r of Object.keys(ddor)) assert.equal(sym(r, 2, 'dorian'), ddor[r], r);
-  const gmix = { I: 'G', ii: 'Am', 'iii°': 'B°', IV: 'C', v: 'Dm', vi: 'Em', VII: 'F', V: 'D', bVI: 'Eb', I7: 'G7', bVII: 'E' };
+  const gmix = { I: 'G', ii: 'Am', 'iii°': 'B°', IV: 'C', v: 'Dm', vi: 'Em', VII: 'F', V: 'D', bVI: 'Eb', I7: 'G7', bVII: 'Fb' }; // letter-correct: bVII lowers the mode's own VII (F)
   for (const r of Object.keys(gmix)) assert.equal(sym(r, 7, 'mixolydian'), gmix[r], r);
   const chm = { i: 'Cm', 'ii°': 'D°', 'III+': 'Eb+', iv: 'Fm', V: 'G', VI: 'Ab', 'vii°': 'B°', 'vii°7': 'B°7', bVII: 'Bb', N: 'Db', V7: 'G7', 'V/V': 'D' };
   for (const r of Object.keys(chm)) assert.equal(sym(r, 0, 'harmonicMinor'), chm[r], r);
@@ -271,4 +276,358 @@ test('romanFor inverts parseRoman in every mode', () => {
   assert.equal(T.romanFor(7, 'maj', 'locrian'), '#V');
   assert.equal(T.romanFor(5, 'maj', 'lydian'), 'bIV');
   assert.equal(T.romanFor(2, 'maj', 'lydian'), 'II');
+});
+
+// ------------------------------------------------------------------ progressions
+const SEVENTH_QS = ['maj7', 'dom7', 'min7', 'm7b5', 'dim7', 'minMaj7', 'dom9', 'maj9', 'min9', 'dom7sus4', 'aug7', 'augMaj7'];
+const third = (c) => (c.pcs.includes(T.mod12(c.root + 4)) ? 4 : c.pcs.includes(T.mod12(c.root + 3)) ? 3 : 0);
+const MODAL_PEN = {
+  ionian: [5], lydian: [2], mixolydian: [10, 7], dorian: [5, 2], aeolian: [10, 7], phrygian: [1, 10], locrian: [1],
+  harmonicMinor: [5], melodicMinor: [5, 2], phrygianDominant: [1, 10],
+};
+
+function checkProgression(prog, o) {
+  const { tonic, mode, length, cadence } = o;
+  const tag = JSON.stringify(o) + ' ' + prog.join(' ');
+  assert.equal(prog.length, length, tag);
+  const cs = prog.map((r) => T.parseRoman(r, tonic, mode)); // all parse
+  const rel = (c) => T.mod12(c.root - tonic);
+  const pm = T.parentMode(mode);
+  const hept = T.MODES[pm].intervals;
+  const tonicTriad = T.diatonicChord(tonic, mode, 0);
+  for (let i = 1; i < cs.length; i++) assert.ok(!T.sameChord(cs[i - 1], cs[i]), 'repeat ' + tag);
+  if (o.startOnTonic !== false && (length >= 3 || cadence === 'half' || cadence === 'none')) {
+    assert.equal(rel(cs[0]), 0, 'start ' + tag);
+    assert.equal(third(cs[0]), third(tonicTriad), 'start quality ' + tag);
+  }
+  const last = cs[length - 1], pen = cs[length - 2];
+  const isTonic = (c) => rel(c) === 0 && third(c) === third(tonicTriad);
+  const isV = (c) => rel(c) === 7 && (c.quality === 'maj' || c.quality === 'dom7');
+  if (cadence === 'authentic') { assert.ok(isV(pen), 'auth pen ' + tag); assert.ok(isTonic(last), 'auth last ' + tag); }
+  if (cadence === 'half') { assert.equal(rel(last), 7, tag); assert.equal(last.quality, 'maj', tag); }
+  if (cadence === 'plagal') { assert.equal(rel(pen), 5, 'plagal ' + tag); assert.ok(third(pen) > 0); assert.ok(isTonic(last), tag); }
+  if (cadence === 'deceptive') {
+    assert.ok(isV(pen), 'dec pen ' + tag);
+    const want = hept[2] === 3 || hept[5] === 8 ? [8, 4] : [9, 3];
+    assert.equal(rel(last), want[0], 'dec last ' + tag);
+    assert.equal(third(last), want[1], tag);
+  }
+  if (cadence === 'modal') { assert.ok(MODAL_PEN[pm].includes(rel(pen)), 'modal pen ' + tag); assert.ok(isTonic(last), tag); }
+  // secondary chords resolve to their target (or chain into V/x of the same target)
+  for (let i = 0; i < cs.length; i++) {
+    if (!cs[i].secondaryOf) continue;
+    assert.ok(i + 1 < cs.length, 'secondary at end ' + tag);
+    const target = T.parseRoman(cs[i].secondaryOf, tonic, mode);
+    const nx = cs[i + 1];
+    if (nx.secondaryOf) {
+      assert.equal(nx.secondaryOf, cs[i].secondaryOf, tag);
+      assert.ok(/^V/.test(nx.roman), tag);
+    } else {
+      assert.equal(nx.root, target.root, 'target ' + tag);
+      assert.equal(third(nx), third(target), 'target quality ' + tag);
+    }
+    if (/^(V|vii)/.test(cs[i].roman)) assert.equal(cs[i].func, 'D', tag);
+  }
+  return cs;
+}
+
+test('generateProgression: properties over seeds x modes x styles x cadences', () => {
+  let count = 0, secondaries = 0, borrowed = 0;
+  for (const mode of ALL_MODES) for (const style of T.STYLES) for (const cadence of T.CADENCES) for (let s = 0; s < 3; s++) {
+    const tonic = (s * 5 + mode.length) % 12;
+    const length = 2 + ((s * 7 + style.length + cadence.length) % 11);
+    const o = { tonic, mode, length, cadence, style, chromaticism: [0.2, 0.6, 1][s], sevenths: [0, 0.5, 1][s] };
+    const prog = T.generateProgression(RNG.create(mode + style + cadence + s), o);
+    const cs = checkProgression(prog, o);
+    count++;
+    secondaries += cs.filter((c) => c.secondaryOf).length;
+    borrowed += cs.filter((c) => c.borrowed).length;
+  }
+  assert.ok(count > 2000);
+  assert.ok(secondaries > 100, 'secondary dominants used: ' + secondaries);
+  assert.ok(borrowed > 100, 'borrowed chords used: ' + borrowed);
+});
+
+test('generateProgression: determinism, variety, defaults, startOnTonic:false', () => {
+  const o = { tonic: 2, mode: 'dorian', length: 8, cadence: 'modal', style: 'modal', chromaticism: 0.4, sevenths: 0.4 };
+  const a = T.generateProgression(RNG.create('same'), o);
+  const b = T.generateProgression(RNG.create('same'), o);
+  assert.deepEqual(a, b);
+  const seen = new Set();
+  for (let s = 0; s < 30; s++) seen.add(T.generateProgression(RNG.create('v' + s), o).join(' '));
+  assert.ok(seen.size > 20, 'variety ' + seen.size);
+  const d = T.generateProgression(RNG.create('x'), { tonic: 0, mode: 'ionian' });
+  assert.equal(d.length, 4);
+  checkProgression(d, { tonic: 0, mode: 'ionian', length: 4, cadence: 'authentic' });
+  let nonTonicStarts = 0;
+  for (let s = 0; s < 40; s++) {
+    const p = T.generateProgression(RNG.create('free' + s), { tonic: 0, mode: 'ionian', length: 6, cadence: 'none', startOnTonic: false });
+    checkProgression(p, { tonic: 0, mode: 'ionian', length: 6, cadence: 'none', startOnTonic: false });
+    if (T.parseRoman(p[0], 0, 'ionian').root !== 0) nonTonicStarts++;
+  }
+  assert.ok(nonTonicStarts > 5);
+  assert.throws(() => T.generateProgression(RNG.create('e'), { tonic: 0, mode: 'ionian', length: 1 }));
+  assert.throws(() => T.generateProgression(RNG.create('e'), { tonic: 0, mode: 'ionian', cadence: 'weird' }));
+  assert.throws(() => T.generateProgression(RNG.create('e'), { tonic: 0, mode: 'ionian', style: 'weird' }));
+  assert.throws(() => T.generateProgression(RNG.create('e'), { tonic: 0, mode: 'nope' }));
+});
+
+test('generateProgression: chromaticism 0 stays diatonic; sevenths 0 has no sevenths except cadential V7', () => {
+  for (const style of T.STYLES) for (const cadence of T.CADENCES) for (let s = 0; s < 6; s++) {
+    const o = { tonic: s, mode: 'ionian', length: 8, cadence, style, chromaticism: 0, sevenths: 0 };
+    const cs = checkProgression(T.generateProgression(RNG.create(style + cadence + s), o), o);
+    cs.forEach((c, i) => {
+      assert.equal(c.chromatic, false, style + ' ' + cadence + ' ' + c.roman);
+      if (SEVENTH_QS.includes(c.quality)) assert.ok(i === 6 && (cadence === 'authentic' || cadence === 'deceptive') && c.quality === 'dom7', c.roman);
+    });
+  }
+  // sevenths 1 in jazzy produces many sevenths/ninths; chromaticism 1 produces chromatic chords
+  let sev = 0, total = 0, chrom = 0, tritone = 0;
+  for (let s = 0; s < 40; s++) {
+    const p = T.generateProgression(RNG.create('j' + s), { tonic: 0, mode: 'ionian', length: 8, cadence: 'authentic', style: 'jazzy', chromaticism: 1, sevenths: 1 });
+    for (const r of p) { const c = T.parseRoman(r, 0, 'ionian'); total++; if (SEVENTH_QS.includes(c.quality)) sev++; if (c.chromatic) chrom++; if (r === 'bII7') tritone++; }
+  }
+  assert.ok(sev / total > 0.6, 'jazzy sevenths ' + sev / total);
+  assert.ok(chrom / total > 0.15, 'chromatic ' + chrom / total);
+  assert.ok(tritone > 0, 'tritone substitutions');
+});
+
+test('generateProgression: style character', () => {
+  const count = (o, pred, n = 60) => {
+    let hits = 0, tot = 0;
+    for (let s = 0; s < n; s++) {
+      for (const r of T.generateProgression(RNG.create('c' + s + o.style + o.mode), o)) { tot++; if (pred(T.parseRoman(r, o.tonic, o.mode), r)) hits++; }
+    }
+    return hits / tot;
+  };
+  const base = { tonic: 0, length: 8, cadence: 'none', chromaticism: 0.6, sevenths: 0.3 };
+  // epic in major favours bVI / bVII
+  const epic = count({ ...base, mode: 'ionian', style: 'epic' }, (c) => c.root === 8 || c.root === 10);
+  const gentle = count({ ...base, mode: 'ionian', style: 'gentle' }, (c) => c.root === 8 || c.root === 10);
+  assert.ok(epic > gentle * 1.5 && epic > 0.15, 'epic ' + epic + ' vs gentle ' + gentle);
+  // modal style avoids V in dorian and uses IV
+  const modalV = count({ ...base, mode: 'dorian', style: 'modal' }, (c) => c.root === 7 && c.quality !== 'min' && c.quality !== 'min7');
+  const modalIV = count({ ...base, mode: 'dorian', style: 'modal' }, (c) => c.root === 5 && third(c) === 4);
+  assert.ok(modalV < 0.03, 'modal V ' + modalV);
+  assert.ok(modalIV > 0.15, 'dorian IV ' + modalIV);
+  // dreamy uses the lydian II in major
+  const dreamyII = count({ ...base, mode: 'ionian', style: 'dreamy' }, (c) => c.root === 2 && third(c) === 4 && !c.secondaryOf);
+  assert.ok(dreamyII > 0.03, 'dreamy II ' + dreamyII);
+  // jazzy favours ii-V motion
+  const iiV = (style) => {
+    let hits = 0;
+    for (let s = 0; s < 60; s++) {
+      const cs = T.generateProgression(RNG.create('iiV' + s), { ...base, mode: 'ionian', style }).map((r) => T.parseRoman(r, 0, 'ionian'));
+      for (let i = 1; i < cs.length; i++) if (T.mod12(cs[i].root - cs[i - 1].root) === 5) hits++;
+    }
+    return hits;
+  };
+  assert.ok(iiV('jazzy') > iiV('driving'), 'jazzy fifths');
+  // mixolydian modal cadence uses VII (bVII relative to major)
+  const p = T.generateProgression(RNG.create('mx'), { tonic: 7, mode: 'mixolydian', length: 4, cadence: 'modal', style: 'modal' });
+  assert.ok(['VII', 'VII7', 'v', 'v7'].includes(p[2]), p.join(' '));
+});
+
+// ------------------------------------------------------------------ voice leading
+test('findParallels', () => {
+  assert.deepEqual(T.findParallels([60, 64, 67], [62, 65, 69]), [{ type: 'P5', voices: [0, 2] }]);
+  assert.deepEqual(T.findParallels([48, 60], [50, 62]), [{ type: 'P8', voices: [0, 1] }]);
+  assert.deepEqual(T.findParallels([48, 55], [50, 57]), [{ type: 'P5', voices: [0, 1] }]);
+  assert.deepEqual(T.findParallels([48, 67], [50, 69]), [{ type: 'P5', voices: [0, 1] }]); // compound fifths
+  assert.deepEqual(T.findParallels([60, 67], [60, 67]), []); // no motion
+  assert.deepEqual(T.findParallels([60, 67], [62, 67]), []); // oblique
+  assert.deepEqual(T.findParallels([60, 67], [55, 74]), []); // contrary motion
+  assert.deepEqual(T.findParallels([60, 64], [62, 66]), []); // parallel thirds are fine
+  assert.deepEqual(T.findParallels([60, 67], [62, 67 + 2 + 12]), [{ type: 'P5', voices: [0, 1] }]);
+  assert.deepEqual(T.findParallels([55, 62], [57, 61]), []); // P5 -> d5
+  assert.deepEqual(T.findParallels(null, [1, 2]), []);
+});
+
+test('voiceChord: basic contract (length, range, sorted, doubling, omission)', () => {
+  const C = T.parseRoman('I', 0, 'ionian');
+  for (const voices of [3, 4]) for (const [low, high] of [[48, 79], [55, 76], [60, 84], [40, 64]]) {
+    const v = T.voiceChord(C, null, { voices, low, high });
+    assert.equal(v.length, voices);
+    assert.deepEqual(v, v.slice().sort((a, b) => a - b));
+    for (const m of v) { assert.ok(m >= low && m <= high); assert.ok(C.pcs.includes(T.mod12(m))); }
+    assert.equal(new Set(v).size, voices);
+  }
+  // 4-voice triad doubles the root
+  const v4 = T.voiceChord(C, null, { voices: 4, low: 48, high: 79 });
+  assert.equal(v4.filter((m) => T.mod12(m) === 0).length, 2);
+  assert.deepEqual(new Set(v4.map(T.mod12)), new Set([0, 4, 7]));
+  // 3-voice seventh omits the fifth
+  const g7 = T.voiceChord(T.parseRoman('V7', 0, 'ionian'), null, { voices: 3, low: 48, high: 79 });
+  assert.deepEqual(new Set(g7.map(T.mod12)), new Set([7, 11, 5]));
+  // 4-voice ninth omits the fifth, 3-voice ninth keeps root, 3rd, 7th
+  const g9 = T.voiceChord(T.parseRoman('V9', 0, 'ionian'), null, { voices: 4, low: 48, high: 79 });
+  assert.deepEqual(new Set(g9.map(T.mod12)), new Set([7, 11, 5, 9]));
+  const c9 = T.voiceChord(T.parseRoman('Imaj9', 0, 'ionian'), null, { voices: 3, low: 48, high: 79 });
+  assert.deepEqual(new Set(c9.map(T.mod12)), new Set([0, 4, 11]));
+  // full 7th chord in 4 voices has every tone
+  const d7 = T.voiceChord(T.parseRoman('ii7', 0, 'ionian'), null, { voices: 4, low: 48, high: 79 });
+  assert.deepEqual(new Set(d7.map(T.mod12)), new Set([2, 5, 9, 0]));
+  // works with a narrow (one-octave) range and a degenerate one
+  const n = T.voiceChord(C, null, { voices: 4, low: 60, high: 71 });
+  assert.equal(n.length, 4); n.forEach((m) => assert.ok(m >= 60 && m <= 71));
+  const deg = T.voiceChord(C, null, { voices: 3, low: 61, high: 62 });
+  assert.equal(deg.length, 3); deg.forEach((m) => assert.ok(m >= 61 && m <= 62));
+  assert.throws(() => T.voiceChord(null, null, { voices: 3, low: 48, high: 72 }));
+});
+
+test('voiceChord: V-I leading tone resolves up, common tones kept', () => {
+  const V = T.parseRoman('V', 0, 'ionian'), I = T.parseRoman('I', 0, 'ionian');
+  const r = T.voiceChord(I, [55, 59, 62, 67], { voices: 4, low: 48, high: 79 });
+  assert.ok(r.includes(60), 'B3 -> C4: ' + r);
+  assert.ok(r.includes(55) || r.includes(67), 'G kept: ' + r);
+  const r3 = T.voiceChord(I, [59, 62, 67], { voices: 3, low: 48, high: 79 });
+  assert.equal(r3[0], 60);
+  assert.ok(r3.includes(67));
+  const a = T.voiceChord(T.parseRoman('i', 9, 'aeolian'), [64, 68, 71], { voices: 3, low: 52, high: 76 });
+  assert.ok(a.includes(69), 'G# -> A: ' + a);
+  // with prevChord, the chordal seventh of V7 resolves down
+  const prev = [55, 59, 65]; // G B F
+  const x = T.voiceChord(I, prev, { voices: 3, low: 48, high: 79, prevChord: T.parseRoman('V7', 0, 'ionian') });
+  assert.ok(x.includes(64) && x.includes(60), 'F -> E, B -> C: ' + x);
+  assert.equal(V.func, 'D');
+});
+
+test('voiceChord: long progressions keep smooth motion and avoid parallels', () => {
+  let trans = 0, parallels = 0, motion = 0, ltTotal = 0, ltOk = 0, maxMotion = 0;
+  const t0 = process.hrtime.bigint();
+  let calls = 0;
+  for (let s = 0; s < 30; s++) {
+    const mode = ['ionian', 'aeolian', 'dorian', 'harmonicMinor', 'mixolydian', 'lydian'][s % 6];
+    const tonic = (s * 7) % 12;
+    const voices = s % 2 ? 3 : 4;
+    const [low, high] = voices === 3 ? [55, 79] : [48, 79];
+    const rng = RNG.create('voice' + s);
+    let prog = [];
+    for (let k = 0; k < 6; k++) prog = prog.concat(T.generateProgression(rng.fork('p' + k), { tonic, mode, length: 8, cadence: T.CADENCES[k], style: T.STYLES[(s + k) % 9], chromaticism: 0.5, sevenths: 0.5 }));
+    let prev = null, prevC = null;
+    for (const r of prog) {
+      const c = T.parseRoman(r, tonic, mode);
+      const v = T.voiceChord(c, prev, { voices, low, high });
+      calls++;
+      assert.equal(v.length, voices);
+      for (let i = 0; i < voices; i++) { assert.ok(v[i] >= low && v[i] <= high); if (i) assert.ok(v[i] > v[i - 1], 'sorted/unique ' + v); }
+      const tones = c.pcs;
+      for (const m of v) assert.ok(tones.includes(T.mod12(m)), r + ' ' + v);
+      if (prev) {
+        trans++;
+        parallels += T.findParallels(prev, v).length;
+        let mv = 0;
+        for (let i = 0; i < voices; i++) mv += Math.abs(v[i] - prev[i]);
+        motion += mv / voices;
+        maxMotion = Math.max(maxMotion, mv / voices);
+        if (T.mod12(prevC.root - c.root) === 7 && (c.quality === 'maj' || c.quality === 'min')) {
+          for (let i = 0; i < voices; i++) {
+            if (T.mod12(prev[i]) === T.mod12(c.root - 1) && !c.pcs.includes(T.mod12(c.root - 1))) { ltTotal++; if (v[i] - prev[i] === 1) ltOk++; }
+          }
+        }
+      }
+      prev = v; prevC = c;
+    }
+  }
+  const msPerCall = Number(process.hrtime.bigint() - t0) / 1e6 / calls;
+  assert.ok(parallels / trans < 0.02, 'parallel rate ' + parallels + '/' + trans);
+  assert.ok(motion / trans < 2.2, 'avg motion per voice ' + motion / trans);
+  assert.ok(ltTotal > 30 && ltOk / ltTotal > 0.9, 'leading tone ' + ltOk + '/' + ltTotal);
+  assert.ok(msPerCall < 2, 'ms per call ' + msPerCall);
+});
+
+// ------------------------------------------------------------------ keys
+test('relatedKeys', () => {
+  const rk = (k, m) => T.relatedKeys(k, m).map((x) => x.relation + ':' + x.tonic + ':' + x.mode);
+  assert.deepEqual(rk(0, 'ionian'), ['relative:9:aeolian', 'dominant:7:ionian', 'subdominant:5:ionian', 'parallel:0:aeolian', 'stepUp:2:ionian']);
+  assert.deepEqual(rk(9, 'aeolian'), ['relative:0:ionian', 'dominant:4:aeolian', 'subdominant:2:aeolian', 'parallel:9:ionian', 'stepUp:11:aeolian']);
+  assert.deepEqual(rk(2, 'dorian')[0], 'relative:0:ionian');
+  assert.deepEqual(rk(7, 'mixolydian')[0], 'relative:0:ionian');
+  assert.deepEqual(rk(0, 'harmonicMinor')[0], 'relative:3:ionian');
+  assert.deepEqual(rk(4, 'phrygianDominant')[0], 'relative:9:harmonicMinor');
+  assert.deepEqual(rk(10, 'ionian')[4], 'stepUp:0:ionian');
+  for (const m of ALL_MODES) {
+    const r = T.relatedKeys(11, m);
+    assert.deepEqual(r.map((x) => x.relation), ['relative', 'dominant', 'subdominant', 'parallel', 'stepUp']);
+    for (const x of r) { assert.ok(T.MODES[x.mode]); assert.ok(x.tonic >= 0 && x.tonic < 12); }
+  }
+});
+
+test('pivotChords', () => {
+  const p = T.pivotChords(0, 'ionian', 7, 'ionian');
+  const pairs = p.map((x) => x.fromRoman + '=' + x.toRoman);
+  assert.deepEqual(pairs, ['I=IV', 'iii=vi', 'V=I', 'vi=ii']);
+  assert.deepEqual(p[0], { fromRoman: 'I', toRoman: 'IV', root: 0, quality: 'maj' });
+  assert.deepEqual(T.pivotChords(0, 'ionian', 9, 'aeolian').length, 7); // relative keys share every triad
+  assert.ok(T.pivotChords(0, 'ionian', 9, 'aeolian').some((x) => x.fromRoman === 'vi' && x.toRoman === 'i'));
+  assert.deepEqual(T.pivotChords(0, 'ionian', 6, 'ionian'), []);
+  // C major / C natural minor share no triad; C major / C harmonic minor share G and B°
+  assert.deepEqual(T.pivotChords(0, 'ionian', 0, 'aeolian'), []);
+  assert.deepEqual(T.pivotChords(0, 'ionian', 0, 'harmonicMinor').map((x) => x.fromRoman + '=' + x.toRoman), ['V=V', 'vii°=vii°']);
+  // C major -> D major share Em (ii in D) and G (IV in D)
+  const cd = T.pivotChords(0, 'ionian', 2, 'ionian').map((x) => x.fromRoman + '=' + x.toRoman);
+  assert.deepEqual(cd, ['iii=ii', 'V=IV']);
+});
+
+// ------------------------------------------------------------------ melody helpers
+test('classifyTone', () => {
+  const C = T.parseRoman('I', 0, 'ionian'), G7 = T.parseRoman('V7', 0, 'ionian'), Dm = T.parseRoman('ii', 0, 'ionian');
+  const Am = T.parseRoman('vi', 0, 'ionian'), F = T.parseRoman('IV', 0, 'ionian'), B = T.parseRoman('viiø7', 0, 'ionian');
+  assert.equal(T.classifyTone(64, C, 0, 'ionian'), 'chord');
+  assert.equal(T.classifyTone(76, C, 0, 'ionian'), 'chord');
+  assert.equal(T.classifyTone(62, C, 0, 'ionian'), 'tension'); // 9
+  assert.equal(T.classifyTone(65, C, 0, 'ionian'), 'scale'); // natural 11 over major = avoid note
+  assert.equal(T.classifyTone(69, C, 0, 'ionian'), 'tension'); // 13
+  assert.equal(T.classifyTone(71, C, 0, 'ionian'), 'scale'); // maj7 over a triad: not a 9/11/13
+  assert.equal(T.classifyTone(61, C, 0, 'ionian'), 'chromatic');
+  assert.equal(T.classifyTone(66, C, 0, 'ionian'), 'chromatic');
+  assert.equal(T.classifyTone(67, Dm, 0, 'ionian'), 'tension'); // 11 over minor
+  assert.equal(T.classifyTone(64, Dm, 0, 'ionian'), 'tension'); // 9 over minor
+  assert.equal(T.classifyTone(71, Dm, 0, 'ionian'), 'tension'); // 13 over minor (dorian 6)
+  assert.equal(T.classifyTone(69, G7, 0, 'ionian'), 'tension'); // 9 over G7
+  assert.equal(T.classifyTone(64, G7, 0, 'ionian'), 'tension'); // 13 over G7
+  assert.equal(T.classifyTone(60, G7, 0, 'ionian'), 'scale'); // 11 over dominant
+  assert.equal(T.classifyTone(65, Am, 0, 'ionian'), 'scale'); // b13 over minor triad
+  assert.equal(T.classifyTone(71, F, 0, 'ionian'), 'tension'); // #11 over F (lydian)
+  assert.equal(T.classifyTone(67, B, 0, 'ionian'), 'scale'); // b13 over half-diminished
+  assert.equal(T.classifyTone(64, B, 0, 'ionian'), 'tension'); // 11 over half-diminished
+  // in E aeolian, F over E7 (V) is b9 tension, in key
+  assert.equal(T.classifyTone(60, T.parseRoman('V7', 9, 'aeolian'), 9, 'aeolian'), 'tension');
+  // pentatonic mode: in-parent but out-of-pentatonic tones count as chromatic for that mode
+  assert.equal(T.classifyTone(65, C, 0, 'majorPentatonic'), 'chromatic');
+});
+
+test('extra helpers', () => {
+  assert.deepEqual(T.scaleMidisInRange(0, 'majorPentatonic', 60, 72), [60, 62, 64, 67, 69, 72]);
+  assert.deepEqual(T.chordMidisInRange(T.parseRoman('V', 0, 'ionian'), 55, 67), [55, 59, 62, 67]);
+  assert.deepEqual(T.chordMidisInRange([0, 4, 7], 59, 65), [60, 64]);
+  assert.equal(T.nearestScaleMidi(0, 'ionian', 61), 60);
+  assert.equal(T.nearestScaleMidi(0, 'ionian', 61, 1), 62);
+  assert.equal(T.nearestScaleMidi(0, 'ionian', 66, -1), 65);
+  assert.equal(T.nearestScaleMidi(0, 'ionian', 64), 64);
+  assert.equal(T.nearestChordMidi(62, T.parseRoman('I', 0, 'ionian')), 60);
+  assert.equal(T.nearestChordMidi(62, T.parseRoman('I', 0, 'ionian'), 1), 64);
+  assert.equal(T.nearestChordMidi(65, [0, 4, 7], -1), 64);
+  assert.equal(T.stepInScale(0, 'ionian', 60, 1), 62);
+  assert.equal(T.stepInScale(0, 'ionian', 60, -1), 59);
+  assert.equal(T.stepInScale(0, 'ionian', 60, 7), 72);
+  assert.equal(T.stepInScale(0, 'ionian', 61, 1), 62);
+  assert.equal(T.stepInScale(0, 'ionian', 61, -1), 60);
+  assert.equal(T.stepInScale(9, 'minorPentatonic', 69, -2), 64);
+  const D = T.transposeChord(T.parseRoman('V7', 0, 'ionian'), 2);
+  assert.equal(D.root, 9); assert.equal(D.symbol, 'A7'); assert.deepEqual(D.pcs, [9, 1, 4, 7]); assert.equal(D.roman, 'V7');
+  assert.equal(T.sameChord(T.parseRoman('V/V', 0, 'ionian'), T.parseRoman('II', 0, 'ionian')), true);
+  assert.ok(T.STYLES.includes('jazzy') && T.CADENCES.includes('modal'));
+});
+
+test('loads in a browser-like context (no module) and attaches C16.Theory', () => {
+  const ctx = { console };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/rng.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/theory.js'), 'utf8'), ctx);
+  assert.equal(typeof ctx.C16.Theory.parseRoman, 'function');
+  assert.equal(ctx.C16.Theory.parseRoman('V7/V', 0, 'ionian').symbol, 'D7');
+  const p = ctx.C16.Theory.generateProgression(ctx.C16.RNG.create('b'), { tonic: 0, mode: 'ionian', length: 6 });
+  assert.deepEqual(Array.from(p), T.generateProgression(RNG.create('b'), { tonic: 0, mode: 'ionian', length: 6 }));
 });

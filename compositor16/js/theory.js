@@ -35,12 +35,20 @@
  * melodic minor use the natural-minor signature, phrygian dominant the signature
  * of its parent harmonic minor; pentatonic/blues their parent). Relative majors
  * C, G, D, A, E, B, F# -> sharps (C has none -> false); F, Bb, Eb, Ab, Db -> flats.
- * The 6-accidental case is always spelled with sharps (F# major, D# minor,
- * G# dorian ...), the 5/7 case picks the 5-accidental spelling (B not Cb, Db not C#).
+ * The 6-accidental case is spelled with sharps (F# major, D# minor, G# dorian ...),
+ * the 5/7 case picks the 5-accidental spelling (B not Cb, Db not C#). Exception: if
+ * that spelling of the scale would need a double accidental and the enharmonic one
+ * does not, the enharmonic one is used (Eb/Ab harmonic & melodic minor, Bb/Eb
+ * phrygian dominant instead of D#/G#, A#/D#).
  * Chord symbols from parseRoman are letter-correct: the root letter is the
  * numeral's letter (tonic letter + degree), so bVI in C is 'Ab' and vii°7/V is
  * 'F#°7'; E#, B#, Cb, Fb may appear; a double accidental falls back to the
  * key's plain enharmonic name.
+ *
+ * Roman numerals are relative to the CURRENT mode (contract): the subtonic is 'VII'
+ * in aeolian/dorian/mixolydian but 'bVII' in ionian/harmonic minor; 'bVII' in
+ * mixolydian would lower the mode's own VII again (Fb in G). generateProgression
+ * always emits mode-correct numerals; use romanFor() to build them from intervals.
  *
  * functionOf mapping (r = root interval above the tonic; secondary chords are
  * judged against their target as a major tonic: V-type / vii-type / bII7 -> 'D',
@@ -132,9 +140,20 @@
   }
   function heptIntervals(mode) { return MODES[parentMode(mode)].intervals; }
 
+  // True if spelling the scale from this tonic name needs a double accidental.
+  function needsDouble(tonic, pm, flats) {
+    const L0 = LETTERS.indexOf(pcName(tonic, { flats })[0]);
+    const iv = MODES[pm].intervals;
+    for (let k = 0; k < 7; k++) if (spellOnLetter(tonic + iv[k], L0 + k) === null) return true;
+    return false;
+  }
+
   function prefersFlats(tonic, mode) {
-    const rel = mod12(tonic - REL_MAJOR_OFFSET[parentMode(mode)]);
-    return FLAT_MAJOR_KEYS.indexOf(rel) >= 0;
+    const pm = parentMode(mode);
+    const rel = mod12(tonic - REL_MAJOR_OFFSET[pm]);
+    let flats = FLAT_MAJOR_KEYS.indexOf(rel) >= 0;
+    if (needsDouble(tonic, pm, flats) && !needsDouble(tonic, pm, !flats)) flats = !flats;
+    return flats;
   }
 
   function tonicName(tonic, mode) { return pcName(tonic, { flats: prefersFlats(tonic, mode) }); }
@@ -488,7 +507,7 @@
     driving: { '0maj': 1.1, '5maj': 1.5, '7maj': 1.3, '10maj': 1.6, '9min': 1.2, '8maj': 1.3, '3maj': 1.2, '2min': 0.7, '4min': 0.4, '11dim': 0.2, '2dim': 0.2, '7min': 1.2, '5min': 1.1 },
     epic: { '8maj': 2.4, '10maj': 2.4, '5min': 1.3, '3maj': 1.3, '2min': 0.5, '11dim': 0.3, '2dim': 0.4, '4min': 0.6, '1maj': 1.2 },
     jazzy: { '2min': 1.8, '7maj': 1.3, '9min': 1.3, '4min': 1.3, '2dim': 1.6, '11dim': 0.5, '5maj': 1.1, '10maj': 0.9, '1maj': 0.8 },
-    dreamy: { '2maj': 2.6, '5maj': 1.5, '9min': 1.2, '4min': 1.3, '7maj': 0.6, '11dim': 0.1, '2dim': 0.3, '8maj': 1.2, '3maj': 1.1, '11min': 1.2 },
+    dreamy: { '2maj': 3.2, '5maj': 1.5, '9min': 1.2, '4min': 1.3, '7maj': 0.6, '11dim': 0.1, '2dim': 0.3, '8maj': 1.2, '3maj': 1.1, '11min': 1.2 },
     modal: {},
     any: {},
   };
@@ -672,30 +691,32 @@
         if (t.iv === 0 || (t.q !== 'maj' && t.q !== 'min')) continue;
         if (!rng.chance(pSec)) continue;
         if (style === 'jazzy' && i >= 2 && !locked[i - 1] && !items[i - 2].sec && rng.chance(0.4)) {
-          const iiR = (t.q === 'min' ? 'iiø7/' : 'ii7/') + t.roman;
-          const vR = 'V7/' + t.roman;
+          const s7 = sevenths > 0;
+          const iiR = (t.q === 'min' ? (s7 ? 'iiø7/' : 'ii°/') : (s7 ? 'ii7/' : 'ii/')) + t.roman;
+          const vR = (s7 ? 'V7/' : 'V/') + t.roman;
           if (!sameAs(items[i - 2], parse(iiR))) {
             items[i - 1] = itemOf(iiR, t.roman);
             items[i] = itemOf(vR, t.roman);
             continue;
           }
         }
-        const form = rng.weighted([['V', 1 - 0.7 * sevenths], ['V7', 0.3 + sevenths], ['vii°7', style === 'dark' ? 0.35 : 0.15], ['vii°', 0.05]]);
+        // seventh forms only with probability ~ sevenths (none at sevenths = 0)
+        const form = rng.weighted([['V', 1 - 0.7 * sevenths], ['V7', 1.3 * sevenths], ['vii°7', (style === 'dark' ? 0.5 : 0.2) * sevenths], ['vii°', 0.08]]);
         let roman = form + '/' + t.roman;
         let c = parse(roman);
-        if (!c.chromatic && form === 'V') { roman = 'V7/' + t.roman; c = parse(roman); }
+        if (!c.chromatic && form === 'V' && sevenths > 0) { roman = 'V7/' + t.roman; c = parse(roman); }
         if (!c.chromatic || sameAs(items[i - 1], c)) continue;
         items[i] = itemOf(roman, t.roman);
       }
     }
 
     // ---- 3. jazzy tritone substitution: bII7 for a V that resolves to the tonic (not the cadence V)
-    if (style === 'jazzy') {
+    if (style === 'jazzy' && chroma > 0 && sevenths > 0) {
       for (let i = 1; i < len - 1; i++) {
         const it = items[i];
         const nx = items[i + 1];
         if (locked[i] || it.sec || items[i - 1].sec || it.iv !== 7 || it.q !== 'maj' || nx.sec || nx.iv !== 0) continue;
-        if (!rng.chance(0.25 + 0.5 * chroma)) continue;
+        if (!rng.chance(0.6 * chroma)) continue;
         const sub = itemOf(romanFor(1, 'dom7', pm), null);
         if (!sameAs(items[i - 1], sub.chord)) items[i] = sub;
       }
@@ -703,12 +724,19 @@
 
     // ---- 4. sevenths and colour tones
     const p7base = clamp01(sevenths * STYLE_SEVENTH[style]);
+    // a colour tone may not add a new out-of-mode pitch class
+    const okColour = (iv, oldQ, newQ) => {
+      const was = chordPcs(iv, oldQ).filter((x) => hept.indexOf(x) < 0);
+      for (const x of chordPcs(iv, newQ)) if (hept.indexOf(x) < 0 && was.indexOf(x) < 0) return false;
+      return true;
+    };
+    const clashes = (i, iv, q) => [items[i - 1], items[i + 1]].some((o) => o && o.iv === iv && o.q === q);
     for (let i = 0; i < len; i++) {
       const it = items[i];
       if (it.done || it.roman === 'N') continue;
       const isLast = i === len - 1;
       if (i === len - 2 && locked[i] && (cadence === 'authentic' || cadence === 'deceptive')) {
-        if (rng.chance(Math.max(sevenths, 0.3))) it.roman = romanFor(7, 'dom7', pm);
+        if (rng.chance(Math.max(sevenths, 0.3)) && !clashes(i, 7, 'dom7')) { it.roman = romanFor(7, 'dom7', pm); it.q = 'dom7'; }
         continue;
       }
       if (isLast && cadence === 'half') continue;
@@ -722,7 +750,7 @@
           q = q7;
           if (style === 'jazzy') {
             const ext = { dom7: ['dom9', 0.35], maj7: ['maj9', 0.3], min7: ['min9', 0.3] }[q7];
-            if (ext && rng.chance(ext[1])) q = ext[0];
+            if (ext && rng.chance(ext[1]) && okColour(it.iv, q7, ext[0])) q = ext[0];
           }
         }
       } else if (style === 'dreamy' && (q === 'maj' || q === 'min') && it.iv !== 7) {
@@ -730,7 +758,8 @@
       } else if (style === 'jazzy' && it.iv === 0 && (q === 'maj' || q === 'min')) {
         if (rng.chance(0.4)) q = q === 'maj' ? 'maj6' : 'min6';
       }
-      if (q !== it.q) it.roman = romanFor(it.iv, q, pm);
+      if (q !== it.q && (!okColour(it.iv, it.q, q) || clashes(i, it.iv, q))) q = it.q;
+      if (q !== it.q) { it.roman = romanFor(it.iv, q, pm); it.q = q; }
     }
     return items.map((it) => it.roman);
   }
@@ -1014,9 +1043,9 @@
 
   function stepInScale(tonic, mode, midi, steps) {
     const r = midiToDegree(tonic, mode, midi, 4);
+    if (!steps) return midi;
     let s = steps;
     if (!r.exact && s < 0) s += 1; // the floor degree is already one step below
-    if (!r.exact && s === 0) return midi;
     return degreeToMidi(tonic, mode, r.degree + s, 4);
   }
 

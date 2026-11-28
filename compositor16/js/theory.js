@@ -646,7 +646,7 @@
         let w = c.weight;
         if (prev) w *= transWeight(prev, c, style);
         if (next) w *= transWeight(c, next, style) + 0.02;
-        if (sameEntry(c, prev2)) w *= 0.45;
+        if (sameEntry(c, prev2)) w *= i > 2 && sameEntry(prev, seq[i - 3]) ? 0.12 : 0.45; // avoid A-B-A-B
         if (w > 0) pairs.push([c, w]);
       }
       if (!pairs.length) {
@@ -693,7 +693,8 @@
     if (style === 'jazzy') {
       for (let i = 1; i < len - 1; i++) {
         const it = items[i];
-        if (locked[i] || it.sec || items[i - 1].sec || it.iv !== 7 || it.q !== 'maj' || items[i + 1].iv !== 0) continue;
+        const nx = items[i + 1];
+        if (locked[i] || it.sec || items[i - 1].sec || it.iv !== 7 || it.q !== 'maj' || nx.sec || nx.iv !== 0) continue;
         if (!rng.chance(0.25 + 0.5 * chroma)) continue;
         const sub = itemOf(romanFor(1, 'dom7', pm), null);
         if (!sameAs(items[i - 1], sub.chord)) items[i] = sub;

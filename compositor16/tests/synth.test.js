@@ -155,7 +155,8 @@ test('tickToSec', () => {
 });
 
 test('RenderResult shape, length, loop points and sample-rate option', () => {
-  const s = one('square50', [{ tick: 0, dur: 96, midi: 69, vel: 1 }], { totalTicks: 192, loop: { startTick: 48, endTick: 192 } });
+  // 120 bpm, 48 ticks per quarter: 96 ticks = 1 s
+  const s = one('square50', [{ tick: 0, dur: 96, midi: 69, vel: 1 }], { totalTicks: 96, loop: { startTick: 24, endTick: 96 } });
   const r = Synth.renderSync(s, { tailSec: 0.5 });
   assert.equal(r.sampleRate, SR);
   assert.equal(r.length, Math.ceil((1 + 0.5) * SR));
@@ -166,9 +167,10 @@ test('RenderResult shape, length, loop points and sample-rate option', () => {
   let pk = 0; for (let i = 0; i < r.length; i++) pk = Math.max(pk, Math.abs(r.left[i]), Math.abs(r.right[i]));
   assert.equal(r.peak, pk); assert.ok(pk > 0.05);
   const d = Synth.renderSync(one('square50', [{ tick: 0, dur: 96, midi: 69, vel: 1 }]));
-  assert.equal(d.length, Math.ceil(3 * SR), 'default tail 2 s');
+  assert.equal(d.length, 3 * SR, 'default tail 2 s');
   assert.equal(d.loopStartSample, null); assert.equal(d.loopEndSample, null);
   const r44 = Synth.renderSync(s, { sampleRate: 44100, tailSec: 0 });
+  assert.equal(r44.loopStartSample, 11025);
   assert.equal(r44.sampleRate, 44100); assert.equal(r44.length, 44100);
   const f = pitch(mono(r44).map(x => x), 0.2 * 44100 | 0, 0.2 * 44100 + 8000 | 0);
   assert.ok(Math.abs(cents(f * 44100 / SR, 440)) < 3, 'pitch at 44.1 kHz: ' + f);
@@ -412,7 +414,9 @@ test('robustness: bad values, unknown instrument (warns once), empty channels, n
     ], totalTicks: 192 });
     delete s.echo; s.loop = null;
     const r = Synth.renderSync(s, { tailSec: 0.5 });
-    assert.equal(r.length, Math.ceil(1.5 * SR), 'notes beyond totalTicks are ignored');
+    assert.equal(r.length, 2.5 * SR);
+    const s2 = structuredClone(s); s2.channels[0].notes.splice(5, 1);   // drop the note beyond totalTicks
+    assert.ok(identical(r, Synth.renderSync(s2, { tailSec: 0.5 })), 'notes beyond totalTicks are ignored');
     for (let i = 0; i < r.length; i++) assert.ok(Number.isFinite(r.left[i]) && Number.isFinite(r.right[i]));
     assert.ok(r.peak > 0.01 && r.peak <= 1);
     assert.equal(warns.filter(w => w.includes('naoExiste')).length, 1, 'warned once');
@@ -436,8 +440,8 @@ test('toWAV writes a valid RIFF/WAVE PCM 16-bit stereo file', () => {
   assert.equal(dv.getUint16(32, true), 4); assert.equal(dv.getUint16(34, true), 16);
   assert.equal(str(36, 4), 'data'); assert.equal(dv.getUint32(40, true), r.length * 4);
   for (let i = 0; i < r.length; i += 13) {
-    assert.equal(dv.getInt16(44 + 4 * i, true), Math.round(r.left[i] * 32767));
-    assert.equal(dv.getInt16(46 + 4 * i, true), Math.round(r.right[i] * 32767));
+    assert.equal(dv.getInt16(44 + 4 * i, true), Math.round(r.left[i] * 32767) + 0);
+    assert.equal(dv.getInt16(46 + 4 * i, true), Math.round(r.right[i] * 32767) + 0);
   }
 });
 

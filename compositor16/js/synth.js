@@ -1292,8 +1292,8 @@
         let or = (0.9 * yr + 0.1 * lpR) * MASTER_GAIN; lpR = yr;
         if (ol > LIMIT_T || ol < -LIMIT_T) ol = limit(ol);
         if (or > LIMIT_T || or < -LIMIT_T) or = limit(or);
-        ol = Math.round(ol * 32767) / 32767; if (ol > 1) ol = 1; else if (ol < -1) ol = -1;
-        or = Math.round(or * 32767) / 32767; if (or > 1) or = 1; else if (or < -1) or = -1;
+        ol = (Math.round(ol * 32767) + 0) / 32767; if (ol > 1) ol = 1; else if (ol < -1) ol = -1;   // +0: no -0
+        or = (Math.round(or * 32767) + 0) / 32767; if (or > 1) or = 1; else if (or < -1) or = -1;
         left[cs + i] = ol; right[cs + i] = or;
         if (ol > peak) peak = ol; else if (-ol > peak) peak = -ol;
         if (or > peak) peak = or; else if (-or > peak) peak = -or;
@@ -1310,8 +1310,8 @@
         let or = (0.9 * yr + 0.1 * lpR) * MASTER_GAIN; lpR = yr;
         if (ol > LIMIT_T || ol < -LIMIT_T) ol = limit(ol);
         if (or > LIMIT_T || or < -LIMIT_T) or = limit(or);
-        ol = Math.round(ol * 32767) / 32767; if (ol > 1) ol = 1; else if (ol < -1) ol = -1;
-        or = Math.round(or * 32767) / 32767; if (or > 1) or = 1; else if (or < -1) or = -1;
+        ol = (Math.round(ol * 32767) + 0) / 32767; if (ol > 1) ol = 1; else if (ol < -1) ol = -1;   // +0: no -0
+        or = (Math.round(or * 32767) + 0) / 32767; if (or > 1) or = 1; else if (or < -1) or = -1;
         left[cs + i] = ol; right[cs + i] = or;
         if (ol > peak) peak = ol; else if (-ol > peak) peak = -ol;
         if (or > peak) peak = or; else if (-or > peak) peak = -or;
@@ -1446,7 +1446,7 @@
       progress: function () { return pos / length; },
       result: function () {
         return {
-          sampleRate: fs, length: length, durationSec: length / fs, left: left, right: right, peak: peak,
+          sampleRate: fs, length: length, durationSec: length / fs, left: left, right: right, peak: Math.fround(peak),
           loopStartSample: loopStartSample, loopEndSample: loopEndSample
         };
       }

@@ -39,7 +39,6 @@ js/synth.js             Song → áudio PCM 16-bit, WAV
 js/midi.js              Song → arquivo MIDI
 js/app.js               interface, reprodução e visualização
 tests/                  testes automatizados (node:test)
-DESIGN.md               documento de design
 ```
 
 ## Testes

@@ -31,7 +31,7 @@ Always sign with `release.keystore` (the script does). Android only installs an 
 ```
 AndroidManifest.xml     package net.ringofbeakers.game, version, landscape lock, min Android 6.0
 src/.../MainActivity.java   the WebView wrapper
-res/drawable-xxxhdpi/icon.png   the launcher icon
+res/drawable-xxxhdpi/icon.png   the launcher icon: an angry rooster's head
 tools/make-icon.py      redraws the icon (needs Pillow): python3 tools/make-icon.py res/drawable-xxxhdpi/icon.png
 release.keystore        the signing key (alias rob, store and key password ringofbeakers)
 build.sh                builds and signs the APK

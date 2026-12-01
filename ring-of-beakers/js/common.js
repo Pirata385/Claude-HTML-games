@@ -426,6 +426,14 @@
     ui.open({ draw() {
       const box = ui.window('Settings', 340, inGame ? 566 : 506, {});
       if (!box) return;
+      // ten taps in a row on the title unlock the dev menu (sandbox games only: dev.js)
+      if (inGame && RB.dev && RB.game.S && ui.tapIn(box.x, box.y - 46, box.w - 44, 38)) {
+        const r = RB.dev.tap(RB.game.S, performance.now());
+        if (r === 'unlocked') { ui.toast('Dev menu unlocked: the DEV button is under the gear.', '#2b2f3a'); RB.audio.play('good'); RB.game.save(); }
+        else if (r === 'already') ui.toast('The dev menu is already on: the DEV button under the gear.', '#2b2f3a');
+        else if (r === 'sandbox') ui.toast('The dev menu is for sandbox games.', pal.coral);
+        else if (/^left:/.test(r)) ui.toast(r.slice(5) + ' more...', '#2b2f3a');
+      }
       const st = game.settings;
       let y = box.y + 4;
       // seven rows and the full-screen button; on a short screen the rows draw closer together

@@ -135,15 +135,28 @@
   function makeBoss(S, arena) {
     const b = bossOf(S, arena), r = new Rng((S.seed ^ hashStr(arena.id) ^ Math.imul(b.gen || 0, 2654435761)) >>> 0);
     if (b.legend) return { P: RB.pheno.express(ST().legendGenome(S), { train: { muscle: 0.3, reflex: 0.3, lungs: 0.3, courage: 0.3 } }), name: b.bird, trainer: b.trainer, gear: {}, acc: Object.assign({}, ST().LEGEND_ACC), boss: true, legend: true };
-    const train = b.gen ? { muscle: 0.15, reflex: 0.15, lungs: 0.15, courage: 0.15 } : { muscle: 0.12, reflex: 0.12, lungs: 0.12, courage: 0.15 }; // a new champion comes in hungry
-    const P = bestOf(10, () => {
+    const train = bossTrain(b);
+    const best = bossPick(b, r, train);
+    return { P: best.P, g: best.g, name: b.bird, trainer: b.trainer, gear: b.gear ? { [b.gear]: true } : {}, boss: true };
+  }
+  const bossTrain = (b) => (b.gen ? { muscle: 0.15, reflex: 0.15, lungs: 0.15, courage: 0.15 } : { muscle: 0.12, reflex: 0.12, lungs: 0.12, courage: 0.15 }); // a new champion comes in hungry
+  // The best of ten birds of the boss's mix, by fighting score: { g, P }.
+  function bossPick(b, r, train) {
+    let best = null, bs = -1;
+    for (let i = 0; i < 10; i++) {
       let g;
       if (b.mix[0] === b.mix[1]) g = RB.species.make(b.mix[0], r, { sex: 'M', sport: 0 });
       else g = RB.genome.breed(RB.species.make(b.mix[0], r, { sex: 'F', sport: 0 }), RB.species.make(b.mix[1], r, { sex: 'M', sport: 0 }), r, { mutRate: 0 });
       if (b.final) { g.sex = 'M'; RB.genome.setGeneBases(g, RB.genome.TRAITS.gigas.genes[0], [3, 3, 3, 3], 'both'); }
-      return RB.pheno.express(g, { train });
-    });
-    return { P, name: b.bird, trainer: b.trainer, gear: b.gear ? { [b.gear]: true } : {}, boss: true };
+      const P = RB.pheno.express(g, { train }), s = fightScore(P);
+      if (s > bs) { bs = s; best = { g, P }; }
+    }
+    return best;
+  }
+  // An arena's first boss, as it was before any champion of yours: its genome, training and gear (dev menu).
+  function originalBoss(S, arena) {
+    const b = arena.boss, r = new Rng((S.seed ^ hashStr(arena.id)) >>> 0), train = bossTrain(b);
+    return Object.assign({ train, name: b.bird, trainer: b.trainer, gear: b.gear || null }, bossPick(b, r, train));
   }
 
   // Today's bouts at an arena: one in every weight class, from Gnat to Titan, so any bird you own
@@ -247,6 +260,6 @@
     return { taste: r.pick(['big', 'tiny', 'bright', 'odd']), seed: r.int(1, 1e9) };
   }
 
-  RB.economy = { MUCK_BELOW, afterLoss, everWon, bossOf, addArena, value, bfcSpecial, bfcIsSpecial, bfcPrice, ARENAS, ARENA, TRAINERS, speciesByClass, leagueOf, arenaOpen, makeOpponent, makeBoss, cards, opponentFor, exhibition, exhibitionDone,
+  RB.economy = { MUCK_BELOW, afterLoss, originalBoss, everWon, bossOf, addArena, value, bfcSpecial, bfcIsSpecial, bfcPrice, ARENAS, ARENA, TRAINERS, speciesByClass, leagueOf, arenaOpen, makeOpponent, makeBoss, cards, opponentFor, exhibition, exhibitionDone,
     canEnter, BET_RETURN, winChance, betReturn, minEntry, settleBet, fightScore, SHOWS, dashTime, hopHeight, pageantScore, showOfDay };
 })();

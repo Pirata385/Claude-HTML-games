@@ -614,11 +614,11 @@
       ctx.globalAlpha *= 0.1; circ(ctx, mx, my, TL * 1.15); ctx.globalAlpha *= 1.3; circ(ctx, mx, my, TL * 0.8);
       ctx.restore();
     }
-    if (P.blessed && c === P.css) { // Furacão's blessing: a faint storm-blue halo, crackling now and then
+    if (P.blessed && c === P.css) { // Furacão's blessing: a faint golden halo, crackling now and then
       const T = now();
-      ctx.save(); ctx.fillStyle = '#9fd0ff'; ctx.globalAlpha *= 0.12 + 0.05 * Math.sin(T * 3); circ(ctx, mx, my, TL * 1.05); ctx.restore();
+      ctx.save(); ctx.fillStyle = '#ffd65a'; ctx.globalAlpha *= 0.14 + 0.05 * Math.sin(T * 3); circ(ctx, mx, my, TL * 1.05); ctx.restore();
       if (Math.sin(T * 7.3 + mx * 0.01) > 0.55) {
-        ctx.save(); ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = Math.max(0.6, TD * 0.035); ctx.lineCap = 'round'; ctx.globalAlpha *= 0.85;
+        ctx.save(); ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = Math.max(0.6, TD * 0.035); ctx.lineCap = 'round'; ctx.globalAlpha *= 0.85;
         const a0 = (T * 2.1) % TAU, r0 = TL * 0.75;
         ctx.beginPath(); ctx.moveTo(mx + Math.cos(a0) * r0, my + Math.sin(a0) * r0 * 0.8);
         for (let k = 1; k <= 3; k++) ctx.lineTo(mx + Math.cos(a0 + k * 0.18) * (r0 + (k % 2 ? 1 : -1) * TD * 0.15), my + Math.sin(a0 + k * 0.18) * (r0 * 0.8 + (k % 2 ? -1 : 1) * TD * 0.12));

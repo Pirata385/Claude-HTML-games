@@ -102,3 +102,38 @@ test('Furacão comes on about one night in sixteen, blesses the weakest bird for
   for (let i = 0; i < 8; i++) { const f = new RB.fight.Fight({ a: { P }, b: { P: foe }, seed: 40 + i }); f.run(); thunder += f.events.filter((e) => e.type === 'hit' && e.thunder && e.side === 0).length; }
   assert.ok(thunder > 0, 'thunder strikes: ' + thunder);
 });
+
+test('the dev menu: ten taps on the settings title unlock it in a sandbox game, and it hands out anything', () => {
+  const D = RB.dev, S = ST.create(7, { sandbox: true });
+  let r;
+  for (let i = 0; i < 9; i++) r = D.tap(S, 1000 + i * 300);
+  assert.ok(!D.on(S) && r === 'left:1');
+  assert.strictEqual(D.tap(S, 1000 + 9 * 300), 'unlocked'); assert.ok(D.on(S));
+  // taps too far apart start over
+  const T = ST.create(7, { sandbox: true });
+  for (let i = 0; i < 10; i++) D.tap(T, i * 2000);
+  assert.ok(!D.on(T));
+  // never in a normal game
+  const N = ST.create(8);
+  for (let i = 0; i < 10; i++) r = D.tap(N, i * 100);
+  assert.ok(r === 'sandbox' && !D.on(N));
+  // birds: every kind, plus Shades, Furacão and the five mainland bosses
+  assert.strictEqual(D.specials().length, 7);
+  for (const [id] of D.specials().concat(D.kinds().slice(0, 6))) {
+    const c = D.addBird(S, id);
+    assert.ok(c && S.birds.includes(c) && c.at === 'home', id);
+  }
+  assert.ok(ST.pheno(S.birds.find((c) => c.name === 'Furacão')).blessed, 'Furacão comes with his own blessing');
+  assert.deepStrictEqual(S.birds.find((c) => c.name === 'Shades').acc, { face: 'roundshades', feet: 'suedes' });
+  assert.ok(!ST.legendCaught(S), 'a dev copy of Shades leaves the legend free to roam');
+  const boss = S.birds.find((c) => c.name === EC.ARENA.grand.boss.bird);
+  assert.strictEqual(RB.genome.hash(boss.g), RB.genome.hash(EC.originalBoss(S, EC.ARENA.grand).g));
+  // money, events, tests
+  const m = S.money; D.money(S, 10000); assert.strictEqual(S.money, m + 10000); D.money(S, 0); assert.strictEqual(S.money, 0);
+  D.furacao(S); assert.ok(S.furacaoNow && (S.time >= 19 || S.time < 6));
+  const w = RB.world.generate(7);
+  assert.strictEqual(D.shades(S, 5800, 4600), ''); assert.deepStrictEqual(ST.legendToday(S, w), { x: 5800, y: 4600 });
+  assert.strictEqual(D.grandChanges(S).bird, 'Shades');
+  D.maxTraining(S); assert.ok(S.birds.filter((c) => !c.person).every((c) => c.train.muscle === ST.TRAIN_MAX));
+  assert.ok(D.bouts(S, 2).wins.reduce((a, b) => a + b) === 2);
+});

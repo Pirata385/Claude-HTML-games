@@ -259,6 +259,7 @@
   // Where he is today on the mainland ({ x, y }), or null if he is not out.
   function legendToday(S, world) {
     if (legendCaught(S) || legendHoldsGrand(S) || !world) return null;
+    if (S.legendForce && S.legendForce.day === S.day) return { x: S.legendForce.x, y: S.legendForce.y }; // called out by the dev menu
     const r = new Rng((S.seed ^ Math.imul(S.day + 1, 2246822519) ^ LEGEND_SEED) >>> 0);
     if (!r.chance(LEGEND_ODDS)) return null;
     for (let k = 0; k < 60; k++) {
@@ -297,10 +298,13 @@
     note(S, c, 'was blessed by Furacão, the rooster of the night, who stood on one leg in the yard and vanished in a clap of thunder'); title(c, 'Blessed by Furacão');
     S.furacao = { day: S.day, blessed: c.id, n: ((S.furacao && S.furacao.n) || 0) + 1 };
   }
-  // Furacão himself: a storm-blue gamecock with a silver head, a long sickle tail and a faint glow.
+  // Furacão himself (from the photo the player sent): a tall, upright game rooster, cream all over and
+  // speckled black, with a small red pea comb, a red face, little wattles, a short drooping tail and
+  // long pale legs. (His golden aura is drawn when he comes: coop.js.)
   function furacaoGenome(S) {
-    const t = Object.assign({}, RB.species.SPECIES.gamecock.t, { size: 1.55, hue: 0.6, sat: 0.45, lit: 0.22, hueHead: -0.05, litHead: 0.4, litWing: 0.12, hueWing: 0.05, litTail: -0.15, tailLen: 1.7, tailFan: 0.6, tailUp: 0.7, sheen: 1, comb: 0.9, combType: 0, wattle: 0.5, legTone: 0.15, beakTone: 0.2, eyeTone: 0.9, spur: 1 });
-    return RB.genome.fromTargets(t, ['glow'], new Rng((S.seed ^ FURACAO_SEED) >>> 0), { sex: 'M', variation: 0 });
+    const t = Object.assign({}, RB.species.SPECIES.gamecock.t, { size: 1.25, posture: 0.72, legLen: 1.5, legThick: 1.15, neckLen: 1.3, bodyDepth: 0.95, hue: 0.1, sat: 0.18, lit: 0.86, hueHead: 0, litHead: 0, hueWing: 0, litWing: -0.03, hueTail: 0, litTail: -0.05,
+      pattern: 0.7, patContrast: 1, belly: 0, sheen: 0, comb: 0.45, combType: 0.95, combHue: 0, wattle: 0.25, tailLen: 0.85, tailFan: 0.45, tailUp: 0.3, legTone: 0.5, beakTone: 0.5, eyeTone: 0.75, spur: 1, muscle: 1.4, reflex: 1.4, courage: 1 });
+    return RB.genome.fromTargets(t, [], new Rng((S.seed ^ FURACAO_SEED) >>> 0), { sex: 'M', variation: 0 });
   }
 
   // ---- arena champions: an arena you have won is held by the bird that won it. When that bird

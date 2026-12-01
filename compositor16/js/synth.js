@@ -16,6 +16,24 @@
  * whose control updates happen every CB samples counted from the voice's own start, and the master
  * chain (echo, DC blocker, limiter) runs sample by sample. Chunk boundaries only decide when render()
  * yields to the event loop, so they never change a single output sample.
+ *
+ * API (see the contract):
+ *   Synth.SAMPLE_RATE, Synth.INSTRUMENTS { key: { label, family } }
+ *   Synth.renderSync(song, opts) -> RenderResult ; Synth.render(song, opts) -> Promise<RenderResult>
+ *     opts: { sampleRate?, mutes?: { [channelId]: true }, onProgress?(0..1), tailSec? (2.0), cancel?: { cancelled } }
+ *   RenderResult = { sampleRate, length, durationSec, left: Float32Array, right: Float32Array, peak,
+ *                    loopStartSample, loopEndSample,        // null when song.loop is null
+ *                    loopSeam }                             // see below; null when there is no loop
+ *   Synth.toWAV(result) -> ArrayBuffer (the plain linear render; loopSeam is not applied)
+ *   Synth.tickToSec(song, tick)
+ *
+ * result.loopSeam = { startSample, left: Float32Array, right: Float32Array } (startSample ===
+ * loopStartSample, length <= 6 s and <= the loop length). It is the correction to add to the samples
+ * at loopStartSample when playback jumps from loopEndSample back to loopStartSample: the linear render
+ * carries the intro's release/echo tails there, while after a jump the tails of the loop's last bars
+ * must sound. A loop player should play original[0, loopEnd) once and then repeat
+ *   original[loopStart + k] + (k < loopSeam.length ? loopSeam[k] : 0),  k = 0 .. loopEnd - loopStart - 1
+ * which makes every wrap seamless (exact up to tails older than ~6 s). Values are on the 16-bit grid.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -1107,6 +1125,7 @@
   // Song -> events
   // ------------------------------------------------------------------------------------------------
   const MONO_ROLES = { lead: 1, counter: 1, bass: 1, arp: 1 };
+  const NO_SHIFT = [0];
   const warned = new Set();
   function warnOnce(key, msg) {
     if (warned.has(key)) return;
@@ -1148,7 +1167,11 @@
     return end;
   }
 
-  function buildEvents(song, fs, mutes, chanInfo, arpStepSamples) {
+  // sel (optional, used by the loop-seam renders): array of { s0, s1, shift, heldMin } in samples. A note is
+  // taken when its start is in [s0, s1), or (heldMin !== null) it starts in [heldMin, s0) and is still
+  // gated at s0; it is then moved by -shift samples. A note matching several ranges yields one event per
+  // range. Original note indices are kept, so per-note noise seeds match the full render.
+  function buildEvents(song, fs, chanInfo, sel) {
     const channels = Array.isArray(song.channels) ? song.channels : [];
     const tpb = song.ticksPerBeat > 0 ? song.ticksPerBeat : 48;
     const bpm = song.bpm > 0 ? song.bpm : 120;
@@ -1174,10 +1197,21 @@
         const vel = clamp(num(nt.vel, 0.8), 0, 1);
         if (vel <= 0) continue;
         const endT = Math.min(tick + dur, endTick);
-        const start = Math.round(tick * spt);
-        const gateLen = Math.max(1, Math.round(endT * spt) - start);
+        const start0 = Math.round(tick * spt);
+        const gateLen = Math.max(1, Math.round(endT * spt) - start0);
+        let shifts = NO_SHIFT;
+        if (sel) {
+          shifts = [];
+          for (let k = 0; k < sel.length; k++) {
+            const r = sel[k];
+            if ((start0 >= r.s0 && start0 < r.s1) ||
+                (r.heldMin !== null && start0 >= r.heldMin && start0 < r.s0 && start0 + gateLen > r.s0)) shifts.push(r.shift);
+          }
+          if (!shifts.length) continue;
+        }
+        for (let k = 0; k < shifts.length; k++) {
         const ev = {
-          start: start, gateLen: gateLen, killAge: Infinity, ch: c, idx: i, def: def, vel: vel,
+          start: start0 - shifts[k], gateLen: gateLen, killAge: Infinity, ch: c, idx: i, def: def, vel: vel,
           midi: drums ? Math.round(midi) : clamp(Math.round(midi), 12, 120),
           slide: 0, vib: 0, arp: null, piece: 0
         };
@@ -1195,6 +1229,7 @@
           }
         }
         list.push(ev);
+        }
       }
       list.sort(function (a, b) { return a.start - b.start || a.idx - b.idx; });
 
@@ -1335,7 +1370,9 @@
   // ------------------------------------------------------------------------------------------------
   // Renderer
   // ------------------------------------------------------------------------------------------------
-  function createRenderer(song, opts) {
+  // win (optional, internal): { sel, s1 } renders only the selected notes, from silence, over
+  // [min(first event start, sel[0].s0), s1) in song sample coordinates.
+  function createRenderer(song, opts, win) {
     if (!song || typeof song !== 'object') throw new Error('C16.Synth: song inválida');
     opts = opts || {};
     let fs = Math.round(num(opts.sampleRate, SAMPLE_RATE));
@@ -1366,7 +1403,15 @@
     const bpm = song.bpm > 0 ? song.bpm : 120;
     const arpStep = Math.round(clamp(60 / bpm / 16, 0.015, 0.05) * fs);   // ~1/64 note
     const fadeBlocks = Math.max(2, Math.ceil(0.004 * fs / CB));
-    const events = buildEvents(song, fs, mutes, chanInfo, arpStep);
+    const events = buildEvents(song, fs, chanInfo, win ? win.sel : null);
+    const spt = 60 / bpm / tpb * fs;
+    let base = 0, end = length;                    // rendered span in song sample coordinates
+    if (win) {
+      base = win.sel[0].s0;
+      if (events.length && events[0].start < base) base = events[0].start;
+      end = Math.max(base + 1, win.s1);
+    }
+    const span = end - base;
 
     // echo
     const echo = song.echo && typeof song.echo === 'object' ? song.echo : null;
@@ -1383,13 +1428,14 @@
     let loopStartSample = null, loopEndSample = null;
     if (song.loop && typeof song.loop === 'object' && isFinite(song.loop.startTick) && isFinite(song.loop.endTick) &&
         song.loop.endTick > song.loop.startTick) {
-      loopStartSample = clamp(Math.round(tickToSec(song, song.loop.startTick) * fs), 0, length);
-      loopEndSample = clamp(Math.round(tickToSec(song, song.loop.endTick) * fs), 0, length);
+      // same rounding as note starts, so the seam renders line up sample-exactly
+      loopStartSample = clamp(Math.round(song.loop.startTick * spt), 0, length);
+      loopEndSample = clamp(Math.round(song.loop.endTick * spt), 0, length);
     }
 
     const chunkReq = opts._chunkSamples > 0 ? opts._chunkSamples : 0.5 * fs;
     const CHUNK = Math.max(CB, Math.round(chunkReq / CB) * CB);
-    const left = new Float32Array(length), right = new Float32Array(length);
+    const left = new Float32Array(span), right = new Float32Array(span);
     const busL = [], busR = [], busUsed = new Uint8Array(nCh);
     for (let c = 0; c < nCh; c++) { busL.push(new Float64Array(CHUNK)); busR.push(new Float64Array(CHUNK)); }
     const dryL = new Float64Array(CHUNK), dryR = new Float64Array(CHUNK);
@@ -1405,14 +1451,14 @@
     };
 
     const active = [];
-    let evIdx = 0, pos = 0, peak = 0;
+    let evIdx = 0, pos = base, peak = 0;
     const MS = new Float64Array(MS_SIZE);          // master chain state (DC blocker, filters, FIR, echo pos)
     MS[MS_DCR] = 1 - TWO_PI * 5 / fs;
     const wet = eMix;
 
     function step() {
-      if (pos >= length) return true;
-      const cs = pos, ce = Math.min(pos + CHUNK, length), n = ce - cs;
+      if (pos >= end) return true;
+      const cs = pos, ce = Math.min(pos + CHUNK, end), n = ce - cs;
       while (evIdx < events.length && events[evIdx].start < ce) {
         const v = voicePool.pop() || new Voice();
         setupVoice(v, events[evIdx++], R);
@@ -1446,15 +1492,17 @@
         }
       }
 
-      peak = masterBlock(MS, echoOn ? ebL : null, ebR, eFb, wet, dryL, dryR, ecL, ecR, n, left, right, cs, peak);
+      peak = masterBlock(MS, echoOn ? ebL : null, ebR, eFb, wet, dryL, dryR, ecL, ecR, n, left, right, cs - base, peak);
       pos = ce;
-      return pos >= length;
+      return pos >= end;
     }
 
     return {
-      length: length,
+      length: length, base: base, span: span, fs: fs, spt: spt, left: left, right: right,
+      loopStartSample: loopStartSample, loopEndSample: loopEndSample,
       step: step,
-      progress: function () { return pos / length; },
+      done: function () { return pos >= end; },
+      worked: function () { return pos - base; },
       result: function () {
         return {
           sampleRate: fs, length: length, durationSec: length / fs, left: left, right: right, peak: Math.fround(peak),
@@ -1465,28 +1513,95 @@
   }
 
   // ------------------------------------------------------------------------------------------------
+  // Loop seam correction
+  //
+  // A game loop is played by jumping from loopEnd back to loopStart. In the linear render, the samples
+  // after loopStart carry the release/echo tails of the intro, while after a jump they should carry the
+  // tails of the loop's last bars. Two short renders from silence model both situations:
+  //   X = notes starting in [loopStart - PRE, loopStart + T) (as in the linear render)
+  //   Y = notes starting in [loopEnd - PRE, loopEnd) moved back by (loopEnd - loopStart),
+  //       plus the notes starting in [loopStart, loopStart + T)
+  // (notes still held at the start of a pre-roll are included too). The body-start notes are in both,
+  // so monophonic voice stealing at the seam is modelled. diff = Y - X over [loopStart, loopStart + T),
+  // faded to 0 over its last SEAM_FADE seconds; playing original[loopStart + k] + diff[k] after a jump
+  // makes the wrap seamless. The correction is linear, so it composes with the linear render.
+  // ------------------------------------------------------------------------------------------------
+  const SEAM_PRE = 6, SEAM_T = 6, SEAM_HOLD = 20, SEAM_FADE = 0.2;
+
+  function createJob(song, opts) {
+    const main = createRenderer(song, opts, null);
+    const fs = main.fs, ls = main.loopStartSample, le = main.loopEndSample;
+    const parts = [main];
+    let X = null, Y = null, TS = 0;
+    if (ls !== null && le !== null && le - ls >= Math.round(0.25 * fs) && le <= main.length) {
+      TS = Math.min(Math.round(SEAM_T * fs), le - ls);
+      const pre = Math.round(SEAM_PRE * fs), hold = Math.round(SEAM_HOLD * fs);
+      X = createRenderer(song, opts, { s1: ls + TS, sel: [
+        { s0: ls - pre, s1: ls + TS, shift: 0, heldMin: ls - pre - hold }] });
+      Y = createRenderer(song, opts, { s1: ls + TS, sel: [
+        { s0: Math.max(ls, le - pre), s1: le, shift: le - ls, heldMin: Math.max(ls, le - pre - hold) },
+        { s0: ls, s1: ls + TS, shift: 0, heldMin: null }] });
+      parts.push(X, Y);
+    }
+    let total = 0;
+    for (let i = 0; i < parts.length; i++) total += parts[i].span;
+    let cur = 0;
+    return {
+      step: function () {            // one chunk of work; true when everything is done
+        while (cur < parts.length && parts[cur].done()) cur++;
+        if (cur >= parts.length) return true;
+        parts[cur].step();
+        while (cur < parts.length && parts[cur].done()) cur++;
+        return cur >= parts.length;
+      },
+      progress: function () {
+        let w = 0;
+        for (let i = 0; i < parts.length; i++) w += parts[i].worked();
+        return w / total;
+      },
+      result: function () {
+        const res = main.result();
+        res.loopSeam = null;
+        if (X) {
+          const left = new Float32Array(TS), right = new Float32Array(TS);
+          const ox = ls - X.base, oy = ls - Y.base;
+          const fade = Math.max(1, Math.min(Math.round(SEAM_FADE * fs), TS >> 2));
+          for (let k = 0; k < TS; k++) {
+            let g = 1;
+            if (k >= TS - fade) g = 0.5 + 0.5 * Math.cos(Math.PI * (k - (TS - fade) + 1) / fade);
+            left[k] = (Math.round((Y.left[oy + k] - X.left[ox + k]) * g * 32767) + 0) / 32767;
+            right[k] = (Math.round((Y.right[oy + k] - X.right[ox + k]) * g * 32767) + 0) / 32767;
+          }
+          res.loopSeam = { startSample: ls, left: left, right: right };
+        }
+        return res;
+      }
+    };
+  }
+
+  // ------------------------------------------------------------------------------------------------
   // Public API
   // ------------------------------------------------------------------------------------------------
   function renderSync(song, opts) {
-    const r = createRenderer(song, opts);
+    const job = createJob(song, opts);
     const onProgress = opts && typeof opts.onProgress === 'function' ? opts.onProgress : null;
-    while (!r.step()) if (onProgress) onProgress(r.progress());
+    while (!job.step()) if (onProgress) onProgress(job.progress());
     if (onProgress) onProgress(1);
-    return r.result();
+    return job.result();
   }
 
   function render(song, opts) {
     return new Promise(function (resolve, reject) {
-      let r;
+      let job;
       const onProgress = opts && typeof opts.onProgress === 'function' ? opts.onProgress : null;
       const cancel = opts && opts.cancel && typeof opts.cancel === 'object' ? opts.cancel : null;
       function tick() {
         try {
           if (cancel && cancel.cancelled) { reject(new Error('cancelled')); return; }
-          if (!r) r = createRenderer(song, opts);
-          const done = r.step();
-          if (onProgress) onProgress(done ? 1 : r.progress());
-          if (done) resolve(r.result());
+          if (!job) job = createJob(song, opts);
+          const done = job.step();
+          if (onProgress) onProgress(done ? 1 : job.progress());
+          if (done) resolve(job.result());
           else setTimeout(tick, 0);
         } catch (err) { reject(err); }
       }

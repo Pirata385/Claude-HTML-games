@@ -12,6 +12,12 @@
       t: { hue: 0.07, sat: 0.6, lit: 0.42, litTail: -0.32, hueTail: 0.3, comb: 1.0, wattle: 0.6, spur: 0.5, tailLen: 1.1, tailFan: 0.6, tailUp: 0.75, aggression: 0.55 } },
     gamecock: { name: ['Gamecock', 'Gamehen'], tier: 2, cv: 0.15, morph: { melanic: 0.09, leucistic: 0.12 },
       t: { size: 0.95, bodyDepth: 0.85, posture: 0.55, legLen: 1.35, legThick: 1.1, neckLen: 1.2, spur: 0.95, talon: 0.5, comb: 0.5, combType: 0.9, wattle: 0.15, tailLen: 1.2, tailFan: 0.5, hue: 0.02, sat: 0.75, lit: 0.35, litTail: -0.3, muscle: 1.25, aggression: 0.95, courage: 0.9, reflex: 1.2, hide: 1.1 } },
+    // Shades's kind (state.js: the legend): a big, heavy, fluffy rooster with feathered feet, a black
+    // body and a silver cape. Nowhere in the wild: only Shades, and whatever he fathers.
+    brahma: { name: ['Brahma', 'Brahma hen'], short: 'Brahma', tier: 4, legend: true, sw: ['fluff', 'hackle'], cv: 0.03,
+      t: { size: 1.3, bodyDepth: 1.35, bodyLen: 0.95, posture: 0.62, chest: 1.3, neckLen: 0.95, neckThick: 1.5, headSize: 1.05, legLen: 0.82, legThick: 1.45, footSize: 1.15, spur: 0.75, talon: 0.3,
+        comb: 0.8, combType: 0.15, wattle: 0.85, combHue: 0, tailLen: 0.85, tailFan: 0.8, tailUp: 0.8, hue: 0.62, sat: 0.1, lit: 0.1, litWing: -0.05, litTail: -0.02, litHead: 0.05, belly: 0, pattern: 1, patContrast: 0.55, sheen: 0.55,
+        beakTone: 0.65, legTone: 0.2, muscle: 1.5, bone: 1.25, hide: 1.3, lungs: 1.35, reflex: 1.2, aggression: 0.85, courage: 1, focus: 0.85, cunning: 0.8 } },
     bantam: { name: 'Bantam', tier: 1, sw: ['fluff'], cv: 0.2, morph: { melanic: 0.06, leucistic: 0.3 },
       t: { size: 0.6, bodyDepth: 1.2, bodyLen: 0.85, legLen: 0.75, crest: 0.8, hue: 0.12, sat: 0.4, lit: 0.8, comb: 0.6, courage: 0.8, aggression: 0.7, tailUp: 0.9 } },
     duck: { name: ['Drake', 'Duck'], tier: 1, cv: 0.12, morph: { leucistic: 0.25 },
@@ -220,7 +226,7 @@
       t: { billShape: 'skimmer', size: 0.6, posture: 0.35, bodyDepth: 0.85, bodyLen: 1.05, neckLen: 0.5, headSize: 1.0, eyeSize: 1.0, beakLen: 1.5, beakDepth: 0.9, beakHook: 0, beakFlat: 0, legLen: 0.4, legThick: 0.6, footSize: 1.0, web: 0.8, talon: 0.05, spur: 0, wingSize: 2.0, wingPoint: 1, tailLen: 0.6, tailFan: 0.2, comb: 0, wattle: 0, crest: 0, hue: 0.6, sat: 0.05, lit: 0.1, belly: 1, beakTone: 0.95, legTone: 0.95, eyeTone: 0.1, reflex: 1.3, courage: 0.55, aggression: 0.5, voicePitch: 0.6, voiceRasp: 0.5, voiceLen: 0.4 } },
     // The sword-billed hummingbird: a little green hummingbird with a bill longer than the rest of it.
     swordbill: { name: 'Sword-billed Hummingbird', short: 'Swordbill', tier: 3,
-      t: { billShape: 'sword', size: 0.22, posture: 0.5, bodyDepth: 0.9, bodyLen: 0.95, neckLen: 0.25, headSize: 1.0, eyeSize: 1.0, beakLen: 2.4, beakDepth: 0.45, beakHook: 0, legLen: 0.2, legThick: 0.4, footSize: 0.5, talon: 0.1, spur: 0, wingSize: 1.6, wingPoint: 1, tailLen: 1.0, tailFan: 0.4, tailUp: 0.4, comb: 0, wattle: 0, crest: 0, hue: 0.33, sat: 0.6, lit: 0.35, sheen: 0.9, beakTone: 0, legTone: 0, eyeTone: 0.05, reflex: 1.5, cunning: 0.8, courage: 0.5, aggression: 0.55, voicePitch: 1, voiceRasp: 0.1, voiceLen: 0.15 } },
+      t: { billShape: 'sword', size: 0.22, posture: 0.5, bodyDepth: 0.9, bodyLen: 0.95, neckLen: 0.25, headSize: 1.0, eyeSize: 1.0, beakLen: 2.4, beakDepth: 0.45, beakHook: 0, legLen: 0.4, legThick: 0.4, footSize: 0.5, talon: 0.1, spur: 0, wingSize: 1.6, wingPoint: 1, tailLen: 1.0, tailFan: 0.4, tailUp: 0.4, comb: 0, wattle: 0, crest: 0, hue: 0.33, sat: 0.6, lit: 0.35, sheen: 0.9, beakTone: 0, legTone: 0, eyeTone: 0.05, reflex: 1.5, cunning: 0.8, courage: 0.5, aggression: 0.55, voicePitch: 1, voiceRasp: 0.1, voiceLen: 0.15 } },
     // The greater bird-of-paradise: a maroon bird with a yellow head and an emerald throat, whose
     // golden plumes spill from it in a great fountain when it shows off.
     paradise: { name: 'Greater Bird-of-paradise', short: 'Paradise', tier: 4,
@@ -293,6 +299,7 @@
     const v = vecOf(g);
     let best = null, second = null;
     for (const id of IDS) {
+      if (SPECIES[id].legend && !G.switchOn(g, 'hackle')) continue; // only the legend's own blood (two silver-hackle copies) is called a Brahma
       const d = vecDist(v, SPECIES[id], g);
       if (!best || d < best.d) { second = best; best = { id, d }; } else if (!second || d < second.d) second = { id, d };
     }

@@ -180,7 +180,7 @@
   // A bizarre bird: a cross of two kinds that have no business together (now and then one of them
   // long extinct), with a handful of oddities switched on and its genes stirred.
   function exotic(r) {
-    const ids = RB.species.IDS.filter((id) => !RB.species.SPECIES[id].person), live = ids.filter((id) => !RB.species.SPECIES[id].extinct);
+    const ids = RB.species.IDS.filter((id) => !RB.species.SPECIES[id].person && !RB.species.SPECIES[id].legend), live = ids.filter((id) => !RB.species.SPECIES[id].extinct);
     const a = r.pick(r.chance(0.2) ? ids : live);
     let b = r.pick(live); while (b === a) b = r.pick(live);
     const g = RB.genome.breed(RB.species.make(a, r, { sex: 'F', sport: 0 }), RB.species.make(b, r, { sex: 'M', sport: 0 }), r);

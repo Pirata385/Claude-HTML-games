@@ -9,7 +9,7 @@
   const ui = RB.ui, pal = RB.pal, input = RB.input, ST = RB.state, common = RB.common, props = RB.props;
   const DT = RB.fight.DT;
 
-  let S, pw, birds, cam, parts, acc, selected, grab, cand, rng, lay, pan, t, hit, bedBox, ev, evT;
+  let S, pw, birds, cam, parts, acc, selected, grab, cand, rng, lay, pan, t, hit, bedBox, ev, evT, fur, furP, flashT = 0;
   const BED_Y = -46, BED_MAX = 380;
 
   function layout() {
@@ -128,6 +128,65 @@
       return true;
     }
     return false;
+  }
+  // ---- Furacão, the rooster of the night (state.js): on a rare night, a clap of thunder and there he is
+  // in the yard, standing on one leg. He looks your weakest bird over, blesses it with a beam of light,
+  // and is gone in a bolt of lightning. Timeline (seconds): 0 he appears, 2.6 the beam, 3.2 the blessing,
+  // 6 the lightning takes him, 7 a word about what happened.
+  const isNight = () => S.time >= 19 || S.time < 6;
+  function furacaoStart() {
+    const c = ST.furacaoPick(S), e = c && birds.find((b) => b.c === c && !inBed(b.c));
+    if (!e) { fur = null; return; }
+    furP = furP || RB.pheno.express(ST.furacaoGenome(S));
+    fur = { t: 0, e, x: clamp(e.rag.midX() + 240, lay.walk0 + 60, lay.walk1 - 40), blessed: false, gone: false };
+    if (fur.x - e.rag.midX() < 120) fur.x = clamp(e.rag.midX() - 240, lay.walk0 + 40, lay.walk1 - 40);
+    RB.audio.play('thunder'); flashT = 0.6;
+    ui.toast('A clap of thunder... and a rooster nobody has seen before stands in the yard, on one leg.', '#3d6fa5');
+  }
+  function furacaoUpdate(dt) {
+    if (fur.wait !== undefined) { fur.wait -= dt; if (fur.wait <= 0) furacaoStart(); return; }
+    fur.t += dt;
+    const e = fur.e, live = birds.includes(e);
+    cam.x += ((fur.x + (live ? e.rag.midX() : fur.x)) / 2 - cam.x) * Math.min(1, dt * 2); // look at the two of them
+    for (const o of birds) if (!inBed(o.c) && o.rag.state === 'stand') { face(o, fur.x); if (o.mode !== 'dispute') o.rag.vxDes = 0; }
+    if (!fur.blessed && fur.t >= 3.2) {
+      fur.blessed = true;
+      if (live) { ST.bless(S, e.c); RB.audio.play('good'); for (let i = 0; i < 3; i++) spark(e.rag.midX(), e.rag.midY() - e.P.TD * 0.5, 'feather', 2, '#9fd0ff'); ui.toast('Furacão blesses ' + e.c.name + '.', '#3d6fa5'); }
+    }
+    if (!fur.gone && fur.t >= 6) { fur.gone = true; RB.audio.play('thunder'); flashT = 0.8; spark(fur.x, -40, 'poof', 8); }
+    if (fur.t >= 7) {
+      const c = e.c, ok = fur.blessed && c.blessed;
+      fur = null; RB.game.save(); common.award(S, 'storm'); common.checkAch(S);
+      if (ok) ui.message('Furacão', 'A rooster stood in your yard on one leg, eyes like lightning, and looked ' + c.name + ' over. A beam of light, a clap of thunder, and he was gone.\n\n' + c.name + ' is blessed for good: training full in everything, a stronger, quicker, tougher and braver body, a quicker second wind, and now and then, in the ring, a blow with the storm behind it.', null, { ok: 'Whoa', head: '#3d6fa5' });
+    }
+  }
+  function furacaoDraw(ctx) {
+    if (!fur || fur.wait !== undefined || !furP) return;
+    const P = furP, x = fur.x, t0 = fur.t;
+    if (fur.gone) { // the bolt that takes him
+      if (t0 < 6.35) { ctx.strokeStyle = '#f4f9ff'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); let yy = -900, xx = x + 40; ctx.moveTo(xx, yy); while (yy < -10) { yy += 70; xx = x + Math.sin(yy * 0.07 + t0 * 50) * 30; ctx.lineTo(xx, yy); } ctx.stroke(); }
+      return;
+    }
+    const k = Math.min(1, t0 / 0.5);
+    ctx.save(); ctx.globalAlpha *= k;
+    ctx.fillStyle = 'rgba(159,208,255,0.25)'; ctx.beginPath(); ctx.ellipse(x, -P.rest * 0.8, P.TL * 1.3, P.rest * 1.2 + P.TD, 0, 0, TAU); ctx.fill(); // a pale glow round him
+    RB.art.drawShadow(ctx, x, 1, P.TL * 0.4);
+    const pose = RB.pose.animPose(P, { x, y: 0, f: -1, time: t, phase: 0, speed: 0 });
+    // on one leg: the near one drawn up under the body, the other straight beneath him
+    const near = pose.legs.find((l) => l.side === 0), far = pose.legs.find((l) => l.side === 1);
+    if (near) { near.fy = -P.LLv * 0.55; near.fx = near.ax - P.LLv * 0.15; near.lift = 1; }
+    if (far) { far.fx = (pose.hx + pose.cx) / 2; far.fy = 0; }
+    pose.eye = t0 > 2.4 && t0 < 3.6 ? 'angry' : '';
+    RB.art.drawCreature(ctx, P, pose);
+    // the beam onto the chosen bird
+    if (t0 > 2.6 && t0 < 4.2 && birds.includes(fur.e)) {
+      const e = fur.e, a = Math.min(1, (t0 - 2.6) / 0.3) * Math.min(1, (4.2 - t0) / 0.4), hx = pose.neck[pose.neck.length - 2], hy = pose.neck[pose.neck.length - 1];
+      const g = ctx.createLinearGradient(hx, hy, e.rag.midX(), e.rag.midY()); g.addColorStop(0, 'rgba(255,240,170,' + (0.9 * a).toFixed(2) + ')'); g.addColorStop(1, 'rgba(159,208,255,' + (0.7 * a).toFixed(2) + ')');
+      ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(e.rag.midX(), e.rag.midY() - e.P.TD * 0.3); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,240,170,' + (0.35 * a).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(e.rag.midX(), e.rag.midY() - e.P.TD * 0.3, e.P.TL * 0.9, 0, TAU); ctx.fill();
+    }
+    props.label(ctx, 'Furacão', x, -P.rest - P.TD - P.NL - 26, 16, '#bfe3ff');
+    ctx.restore();
   }
   function endDispute() {
     for (const e of [ev.a, ev.b]) if (birds.includes(e) && e.mode === 'dispute') { e.mode = 'walk'; e.tx = clamp(e.rag.midX() + (e === ev.a ? -1 : 1) * rng.range(100, 200), lay.walk0, lay.walk1); e.t = 3; }
@@ -512,12 +571,14 @@
       ST.fameCheck(S);
       RB.audio.setTune(S.time >= 19 ? 'night' : 'day');
       S.pos = null;
+      fur = null; flashT = 0;
+      if (isNight() && ST.furacaoTonight(S) && !args.intro) fur = { wait: rng.range(3, 6) }; // a rare night: he is coming
       if (args.intro) {
         ui.message('A coop of your own', 'Aunt Dalva left you her coop, two chickens, and a debt of $15,000 to Big Wattle.\n\nThe only trade that pays around here is the ring. Catch birds out on the map, breed the good ones, splice the strange ones at the lab, and fight your way from the Backyard Pit to the Grand Ring.\n\nNobody gets hurt for good. Mostly.', null, { ok: 'Let\'s go' });
       }
     },
     exit() { for (const e of birds.slice()) e.rag.remove(); birds = []; bedBox = null; },
-    debug() { return { birds, lay, cam, zoom: zoom(), groundY: groundY(), trainPick, feederWindow, startEvent, ev: () => ev, hallWindow: () => hallWindow(), wear: (c) => wear(c) }; },
+    debug() { return { fur: () => fur, furacaoStart, birds, lay, cam, zoom: zoom(), groundY: groundY(), trainPick, feederWindow, startEvent, ev: () => ev, hallWindow: () => hallWindow(), wear: (c) => wear(c) }; },
 
     update(dt) {
       if (common.checkBroke(S, 'coop')) return;
@@ -590,6 +651,8 @@
         if (!best && basket.length && Math.abs(w.x - (lay.house + 150)) < 40 && w.y > -50) eggWindow(basket[0]);
       }
 
+      flashT = Math.max(0, flashT - dt * 1.8);
+      if (fur && !ui.modals.length) furacaoUpdate(dt);
       // now and then something happens in the yard
       evT -= dt;
       if (ev) updateEvent(dt);
@@ -669,6 +732,7 @@
       for (const e of birds) if (e.c.person && e.rag.state === 'stand' && Math.sin(t * 0.7 + e.c.id) > 0.92) props.label(ctx, '...', e.rag.head.x, e.rag.head.y - e.P.HR * 2.2, 16, pal.ink);
       for (const e of birds) if (e.say) props.label(ctx, e.say.text, e.rag.head.x, e.rag.head.y - e.P.HR * 2.4, 17, e.say.text[0] === '♪' ? pal.plum : pal.ink);
       if (ev && ev.kind === 'curio') drawCurio(ctx, ev.o, ev.x);
+      furacaoDraw(ctx);
       for (const p of parts) {
         ctx.globalAlpha = clamp(p.life, 0, 1);
         if (p.kind === 'heart') { ctx.fillStyle = pal.coral; ctx.beginPath(); ctx.arc(p.x - 3, p.y, 4, 0, TAU); ctx.arc(p.x + 3, p.y, 4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(p.x - 7, p.y + 2); ctx.lineTo(p.x + 7, p.y + 2); ctx.lineTo(p.x, p.y + 10); ctx.closePath(); ctx.fill(); }
@@ -678,6 +742,7 @@
       ctx.globalAlpha = 1;
       ctx.restore();
       if (sky.night > 0) { ctx.fillStyle = 'rgba(25,32,70,' + sky.night * 0.34 + ')'; ctx.fillRect(0, 0, v.w, v.h); }
+      if (flashT > 0) { ctx.fillStyle = 'rgba(235,244,255,' + Math.min(0.85, flashT * 1.4).toFixed(2) + ')'; ctx.fillRect(0, 0, v.w, v.h); } // lightning
 
       // ---- interface
       common.hud(S);

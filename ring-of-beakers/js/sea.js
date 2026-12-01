@@ -90,7 +90,7 @@
     // further out is wilder
     const far = clamp((Math.hypot(x - WD.W / 2, y - WD.H / 2) - 9000) / 45000, 0, 1);
     // the birds: the land's own, a couple of strangers, and now and then a kind thought long gone
-    const ids = RB.species.IDS.filter((s) => !SP()[s].person && !LATE.includes(s));
+    const ids = RB.species.IDS.filter((s) => !SP()[s].person && !SP()[s].legend && !LATE.includes(s));
     const day = WD.FAUNA[main].day.map((e) => e.slice()), night = WD.FAUNA[main].night.map((e) => e.slice());
     const strangers = [];
     for (let i = 0; i < 2; i++) { const s = r.pick(ids.filter((s) => !SP()[s].extinct && !SP()[s].night && !SEA_BIRDS.includes(s))); strangers.push(s); day.push([s, r.range(5, 12)]); }

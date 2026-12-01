@@ -67,6 +67,9 @@
     const gone = new Set(S.wildGone.ids), list = [];
     // birds you set free on earlier days have left a little of themselves in the wild
     for (const e of WD.population(world, S.day, undefined, ST.genePool(S))) if (!gone.has(e.id)) list.push(makeWild(e.g, e.x, e.y, 'graze', e));
+    // now and then the legend is out on the mainland (state.js: Shades), day and night
+    const at = ST.legendToday(S, world);
+    if (at) { const w = makeWild(ST.legendGenome(S), at.x, at.y, 'graze'); w.legend = true; w.name = ST.LEGEND_NAME; w.acc = Object.assign({}, ST.LEGEND_ACC); w.any = true; w.mean = false; list.push(w); }
     RB.game.wild = { key, list };
     return list;
   }
@@ -247,6 +250,14 @@
     const hold = clamp((big ? 1.7 : 1.25) - 0.26 * strength + (w.stam < 20 ? 0.3 : 0) + (w.state === 'trapped' ? 0.5 : 0), 0.08, 1);
     if (!rng.chance(hold)) { ui.toast('It tore right through the net!', pal.coral); RB.audio.play('bad'); w.state = 'flee'; w.t = 3; puff(w.x, w.y - 30, 6, pal.paper); return 'torn'; }
     removeWild(w);
+    if (w.legend) { // the legend himself
+      const c = ST.catchLegend(S);
+      S.stats.caught++; common.discover(S, c); common.award(S, 'legend');
+      ui.toast('You netted ' + c.name + ', the legend! He adjusts his shades and climbs into the truck.', pal.mustard);
+      RB.audio.play('found'); RB.audio.voice(w.P.voice, 'crow'); puff(w.x, w.y - 30, 12, '#f2c14e');
+      common.checkAch(S);
+      return 'caught';
+    }
     if (w.rel) { // one you set free: the same bird, name and all
       const c = ST.recapture(S, w.rel);
       S.stats.caught++;
@@ -668,7 +679,8 @@
           const pose = RB.pose.animPose(w.P, { x: w.x, y: w.y + pit, f: w.f, phase: w.ph, speed: w.sp, time: t, fly: w.alt > 8 ? 1 : 0, alt: w.alt * 1.6 });
           if (w.state === 'trapped') pose.eye = 'scared'; else if (w.state === 'charge') pose.eye = 'angry';
           if (w.state === 'eat' || (w.state === 'graze' && Math.sin(t * 2 + w.ph * 20) > 0.6)) { const k = pose.neck.length; pose.neck[k - 1] += w.P.NL * 0.5; pose.neck[k - 2] += w.f * w.P.NL * 0.3; pose.headAng += w.f > 0 ? 0.9 : -0.9; }
-          RB.art.drawCreature(ctx, w.P, pose, w.clothes ? { clothes: w.clothes } : w.hat ? { hat: w.hat } : {});
+          RB.art.drawCreature(ctx, w.P, pose, w.clothes ? { clothes: w.clothes } : w.acc ? { acc: w.acc } : w.hat ? { hat: w.hat } : {});
+          if (w.legend && Math.hypot(w.x - car.x, w.y - car.y) < 900) props.label(ctx, w.name + ' ★', w.x, w.y - w.P.rest - w.P.TD - 22, 20, '#d9a21b'); // the legend, unmistakable
           if (w.rel && Math.hypot(w.x - car.x, w.y - car.y) < 700) props.label(ctx, w.name, w.x, w.y - w.P.rest - w.P.TD - 18 - w.alt * 1.6, 18, pal.plum); // a bird you set free still answers to its name
           if (afloat) { ctx.restore(); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(w.x, w.y + 1, w.P.TL * 0.65 + Math.sin(t * 2 + w.ph * 7) * 3, w.P.TL * 0.16, 0, 0, TAU); ctx.stroke(); }
           if (w.stam <= 0 && w.state === 'flee') props.label(ctx, 'puff...', w.x, w.y - w.P.rest - w.P.TD - 14, 14, pal.ink);

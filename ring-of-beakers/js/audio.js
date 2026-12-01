@@ -92,6 +92,7 @@
     splash: () => noise(0.4, { freq: 2600, to: 500, vol: 0.3 }),
     step: () => noise(0.03, { freq: 700, vol: 0.06 }),
     zap: () => { tone(1800, 0.2, { type: 'sawtooth', vol: 0.1, to: 200 }); noise(0.15, { freq: 4000, vol: 0.12, band: true }); },
+    thunder: () => { noise(0.18, { freq: 5000, vol: 0.35, to: 900 }); noise(1.6, { freq: 380, vol: 0.55, to: 60 }); tone(55, 1.2, { vol: 0.35, to: 30 }); }, // a crack, then the rumble
   };
   audio.play = function (name) { if (audio.sfx <= 0 || !ensure()) return; const f = SFX[name]; if (f) f(); };
 

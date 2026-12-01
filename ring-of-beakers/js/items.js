@@ -61,6 +61,7 @@
     shades: { name: 'Sunglasses', kind: 'face', price: 60, desc: 'Too cool for the coop.' },
     monocle: { name: 'Monocle', kind: 'face', price: 90, desc: 'Indeed.' },
     specs: { name: 'Round glasses', kind: 'face', price: 55, desc: 'Reads the bet slips very carefully.' },
+    roundshades: { name: 'Round mirror shades', kind: 'face', price: 0, desc: 'Shades\'s own: wire frames, mirrored lenses, a reflection of the whole sky.' },
     hearts: { name: 'Heart glasses', kind: 'face', price: 65, desc: 'Sees the world through them.' },
     patch: { name: 'Eye patch', kind: 'face', price: 35, desc: 'Lost the eye in a bet. Or did it?' },
     tache: { name: 'Fake moustache', kind: 'face', price: 40, desc: 'Nobody will recognise it.' },
@@ -90,6 +91,7 @@
     socks: { name: 'Striped socks', kind: 'feet', price: 30, desc: 'Odd ones, of course.' },
     skates: { name: 'Roller skates', kind: 'feet', price: 180, desc: 'Wheee.' },
     slippers: { name: 'Bunny slippers', kind: 'feet', price: 60, desc: 'Cosy. Very, very cosy.' },
+    suedes: { name: 'Suede sneakers', kind: 'feet', price: 0, desc: 'Shades\'s own: beige suede, white soles, laces never tied.' },
 
     ribbon: { name: 'Tail ribbon', kind: 'tail', price: 25, desc: 'A big bow on the tail.' },
     flag: { name: 'Tiny flag', kind: 'tail', price: 40, desc: 'So everyone knows where it is.' },

@@ -67,11 +67,11 @@
   };
 
   // ---- flat broke: off to muck out a henhouse for $50
-  // Off to muck out Dona Cida's henhouse: when not a coin is left, or when a lost bet leaves too
-  // little to enter even the cheapest bout (S.mustMuck, set when the bet is settled).
+  // Off to muck out Dona Cida's henhouse: only when a bout went against you (your bird lost, or your
+  // bet did) and left you with less than $15 (S.mustMuck, set when the bout is settled: economy.afterLoss).
   common.checkBroke = function (S, back) {
-    if ((S.money > 0 && !S.mustMuck) || RB.game.pending || ui.modals.length || RB.game.slot === undefined) return false;
-    const why = S.money > 0 ? 'That bet cost you dear: $' + S.money + ' left, not enough to enter even the cheapest bout ($' + RB.economy.minEntry() + ').' : 'Not a coin to your name.';
+    if (!S.mustMuck || RB.game.pending || ui.modals.length || RB.game.slot === undefined) return false;
+    const why = S.money > 0 ? 'That bout cost you dear: $' + S.money + ' left, less than $' + RB.economy.MUCK_BELOW + '.' : 'That bout took your last coin.';
     ui.message('Flat broke', why + ' Dona Cida at Feed & Seed pays $50 to muck out her henhouse, and she is not fussy about who does it.', () => RB.game.go('chores', { back }), { ok: 'Grab a shovel', head: pal.brick });
     return true;
   };
@@ -126,6 +126,8 @@
     rich: ['Feathered nest', 'Hold $5000 at once.', (S) => S.money >= 5000],
     clone: ['Send in the clones', 'Turn a creature into a clone with a whole-genome copy.', null],
     roost: ['Golden years', 'Retire a bird to Sunset Roost.', (S) => (S.roost || []).length >= 1],
+    storm: ['Eye of the storm', 'Be visited by Furacão, the rooster of the night, who blesses your weakest bird.', (S) => !!(S.furacao && S.furacao.n)],
+    legend: ['Too cool for the coop', 'Net Shades, the legendary Brahma in mirror shades and suede sneakers. He is out on the mainland only now and then.', (S) => !!(S.legend && S.legend.caught)],
     twitcher: ['Twitcher', 'Meet fifteen kinds of bird.', (S) => Object.keys(S.codex.species).length >= 15],
     heads: ['Two heads are better', 'Own a two-headed creature.', (S) => S.birds.some((c) => ST.pheno(c).twoHeads)],
     champ: ['Champion of the Grand Ring', 'Beat Madame Plume.', (S) => RB.economy.leagueOf(S, 'grand').boss],

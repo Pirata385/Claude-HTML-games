@@ -243,6 +243,7 @@
     earTuft: 'Feather tufts like an owl\'s ears. Looks only.',
     legsExtra: 'Four legs: 15% faster and much steadier on its feet.',
     fluff: 'Feathers growing down over the feet. Looks only.',
+    hackle: 'A silver-white cape of long hackle feathers over the neck and shoulders, with dark streaks, on whatever colour the body is (the Brahma\'s look). Recessive, and fussy: both copies must read GCGC, letter for letter. Looks only.',
     melanic: 'Melanism (dominant): one strong copy turns the whole bird black with a sheen, over whatever the colour genes say.',
     leucistic: 'Leucism (recessive): with both copies on, the bird comes out white.',
   };

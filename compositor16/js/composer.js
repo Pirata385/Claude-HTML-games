@@ -649,11 +649,7 @@
   function joinOk(a, b) {
     if (!a || !b) return true;
     if (T.sameChord(a, b)) return false;
-    if (a.func === 'D' && b.func === 'PD') {
-      const r = mod12(a.root - b.root);
-      return r === 5 && false;
-    }
-    return true;
+    return !(a.func === 'D' && b.func === 'PD'); // no retrogression from dominant to predominant
   }
 
   // Generate `n` romans with the given cadence; optionally continuing after `prev` (Chord).
@@ -921,7 +917,6 @@
     const tkey = { tonic: tgt.tonic, mode: tgt.mode };
     const chords = cur.chords;
     const last = chords[chords.length - 1];
-    const prev = chords.length > 1 ? chords[chords.length - 2] : null;
     const tFirst = tgt.chords[0] ? tgt.chords[0].chord : null;
     const sameKey = key.tonic === tkey.tonic && key.mode === tkey.mode;
     const lastBarStart = cur.startTick + cur.lengthTicks - M.bar;
@@ -979,7 +974,6 @@
       }
     }
     cur.turnaround = true;
-    void prev;
   }
 
   function chordAt(sec, tick) {
@@ -1671,8 +1665,13 @@
           if (c.pc !== ch.root) u += c.pc === ch.pcs[1] ? 3.5 : 7;
         }
         if (n.goal === 'half' && !c.chord) u += 12;
-        if (pref !== null && pref !== undefined) u += c.m === pref ? (n.tick - sec.startTick < 2 * M.bar ? -10 : -4) : 1;
+        if (pref !== null && pref !== undefined) u += c.m === pref ? -4 : 1;
         c.u = u;
+      }
+      // the hook (first two bars) of a restated theme is reproduced exactly
+      if (pref !== null && pref !== undefined && n.tick - sec.startTick < 2 * M.bar) {
+        const only = cands.filter((c) => c.m === pref);
+        if (only.length) cands = only;
       }
       return { n, ch, strong: onBeat, target, cands };
     });
@@ -2440,6 +2439,7 @@
       const pair = (i, a, b) => {
         let c = intervalCost(b.m - a.m) * 0.8;
         const cm = b.m - a.m;
+        if (rh[i].fig && cm === 0) c += 1.6;
         const X = cx[i];
         if (cm !== 0 && X.Lon && X.L !== null && X.Lp !== null) {
           const lm = X.L - X.Lp;
@@ -3018,7 +3018,6 @@
     };
     const a = analyze(song);
     song.stats = Object.assign({ meter: M.key, progStyle: ctx.progStyle, form: themesH.A ? themesH.A.form : null }, a);
-    if (params._debug) Object.defineProperty(song, '_debug', { value: { themes: leadRes.themes, themesH }, enumerable: false });
     return song;
   }
 

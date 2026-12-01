@@ -376,3 +376,51 @@ test('stats are attached and the song renders cleanly through the synth', () => 
   const r = Synth.renderSync(s, { tailSec: 0.5 });
   assert.ok(r.peak > 0.2 && r.peak < 1, 'peak ' + r.peak);
 });
+
+test('endings: every part closes together on the final tonic downbeat (many seeds, all styles x lengths)', () => {
+  const list = [];
+  for (let i = 0; i < 120; i++) list.push({ seed: 'final-auto-' + i });
+  for (const style of STYLE_IDS) for (const length of ['short', 'medium', 'long']) for (let i = 0; i < 4; i++) list.push({ seed: 'final-' + i, style, length });
+  list.push({ seed: 'gamma', style: 'dungeon', length: 'medium' });
+  let roots = 0;
+  for (const p of list) {
+    const s = song(p);
+    const tag = JSON.stringify(p);
+    const outro = s.sections[s.sections.length - 1];
+    const fin = outro.chords[outro.chords.length - 1];
+    const down = fin.startTick;
+    assert.equal(outro.name, 'outro');
+    assert.ok(outro.lengthTicks >= 2 * s.ticksPerBar, tag + ' outro >= 2 bars');
+    assert.equal(mod12(fin.root - outro.tonic), 0, tag + ' final chord is the tonic');
+    assert.ok(fin.durTicks >= s.ticksPerBar, tag + ' final chord lasts >= 1 bar');
+    if (s.loop) assert.ok(s.loop.endTick <= outro.startTick, tag + ' outro lies after the loop');
+    // lead: last note starts with the final chord and is a tonic-chord tone
+    const lead = s.channels.find((c) => c.role === 'lead').notes;
+    const last = lead[lead.length - 1];
+    assert.equal(last.tick, down, tag + ' last lead note starts on the final downbeat');
+    assert.ok(fin.pcs.includes(mod12(last.midi)), tag + ' last lead note is a tonic-chord tone');
+    if (mod12(last.midi) === fin.root) roots++;
+    let lastOnset = 0;
+    for (const ch of s.channels) {
+      for (const n of ch.notes) {
+        lastOnset = Math.max(lastOnset, n.tick);
+        // no voice holds a leading tone, a 7th or any other tone across the final chord change
+        if (ch.role !== 'drums') assert.ok(!(n.tick < down && n.tick + n.dur > down), tag + ' ' + ch.id + ' note crosses the final downbeat');
+        if (n.tick === down && ch.role !== 'drums') assert.ok(fin.pcs.includes(mod12(n.midi)), tag + ' ' + ch.id + ' final note in the tonic chord');
+      }
+    }
+    assert.ok(lastOnset <= down, tag + ' no onset after the final downbeat (ring-out only)');
+    const bass = s.channels.find((c) => c.role === 'bass').notes;
+    const bl = bass[bass.length - 1];
+    assert.ok(bl.tick === down && mod12(bl.midi) === fin.root && bl.tick + bl.dur === s.totalTicks, tag + ' bass ends on the tonic root, ringing');
+    const drums = s.channels.find((c) => c.role === 'drums').notes;
+    const dHits = drums.filter((n) => n.tick === down).map((n) => n.midi).sort();
+    assert.deepEqual(dHits, [36, 49], tag + ' drums end with crash + kick on the final downbeat');
+    const harm = s.channels.find((c) => c.role === 'harmony');
+    if (harm) {
+      const hn = harm.notes.filter((n) => n.tick === down);
+      assert.ok(hn.length >= 3, tag + ' harmony plays the final tonic chord');
+    }
+  }
+  assert.ok(roots / list.length >= 0.9, 'final lead note is usually the tonic: ' + roots + '/' + list.length);
+});

@@ -504,7 +504,7 @@
     const noLoop = !!ctx.SD.noLoop;
     let best = null;
     const introOpts = barSec >= 3.5 ? [1, 2] : barSec >= 2.4 ? [2, 4] : [2, 4];
-    const outroOpts = noLoop ? (barSec >= 3.5 ? [2, 3] : [3, 4]) : (barSec >= 3.5 ? [1, 2] : [2, 4]);
+    const outroOpts = noLoop ? (barSec >= 3.5 ? [2, 3] : [3, 4]) : (barSec >= 3.5 ? [2, 3] : [2, 4]); // >= 2 bars: cadence + held tonic
     const forms = FORMS[ctx.p.length];
     let maxW = 0;
     for (const f of forms) maxW = Math.max(maxW, f[1]);
@@ -1478,18 +1478,19 @@
   }
 
   // Outro melody: motif head + descent to the tonic, held.
-  function buildOutroTheme(rng, ctx, bars, motif, A0, lo, hi) {
+  function buildOutroTheme(rng, ctx, bars, motif, A0, lo, hi, finalBar) {
     const out = [];
-    if (bars >= 3) out.push({ notes: barNotes(motif.r1, motif.o1.map((x) => A0 + x), 'motif') });
-    while (out.length < bars - 1) {
+    if (finalBar === undefined) finalBar = bars - 1;
+    if (finalBar >= 2) out.push({ notes: barNotes(motif.r1, motif.o1.map((x) => A0 + x), 'motif') });
+    while (out.length < finalBar) {
       const prev = out.length ? lastDeg(out) : A0 + 2;
       const goal = nearestDegWithMod(prev - 2, [0], lo, hi);
       out.push(pathBar(pickCell(rng, ctx, 'close', 1.6), prev, goal, 'path'));
     }
     const prev = out.length ? lastDeg(out) : A0 + 1;
     const goal = nearestDegWithMod(prev - 0.4, [0], lo, hi);
-    const finalCell = [ctx.M.bar];
-    out.push({ notes: [{ t: 0, d: finalCell[0], deg: goal, kind: 'goal', goal: 'final' }] });
+    out.push({ notes: [{ t: 0, d: ctx.M.bar, deg: goal, kind: 'goal', goal: 'final' }] });
+    while (out.length < bars) out.push({ notes: [] }); // the final note rings through the held tonic
     return { bars: out };
   }
 
@@ -1667,6 +1668,11 @@
         if (n.goal === 'half' && !c.chord) u += 12;
         if (pref !== null && pref !== undefined) u += c.m === pref ? -4 : 1;
         c.u = u;
+      }
+      // a final cadence note is always a tone of its (tonic) chord
+      if (n.goal === 'final') {
+        const ct = cands.filter((c) => c.chord);
+        if (ct.length) cands = ct;
       }
       // the hook (first two bars) of a restated theme is reproduced exactly
       if (pref !== null && pref !== undefined && n.tick - sec.startTick < 2 * M.bar) {
@@ -2047,7 +2053,8 @@
       if (sec.name === 'outro') {
         const A = themes.A;
         const motif = A ? A.motif : makeMotif(base.fork('melody:outro-motif'), ctx, ctx.density);
-        theme = buildOutroTheme(base.fork('melody:outro'), ctx, sec.bars, motif, A ? A.A0 : 2, loD, hiD);
+        const finalBar = Math.round((sec.chords[sec.chords.length - 1].startTick - sec.startTick) / M.bar);
+        theme = buildOutroTheme(base.fork('melody:outro'), ctx, sec.bars, motif, A ? A.A0 : 2, loD, hiD, finalBar);
         fitBars(theme.bars, loD, hiD);
       } else {
         if (!themes[sec.name]) {
@@ -2354,6 +2361,7 @@
     let cLo = Math.max(cHi - 19, range[0] - 5, 48);
     if (cHi - cLo < 12) cLo = cHi - 12;
     const center = (cLo + cHi) / 2;
+    ctx.counterRange = [cLo, cHi];
     const mrng = base.fork('counter:mode');
     for (const sec of sections) {
       if (!sec.play.counter) continue;
@@ -2519,6 +2527,7 @@
     const pats = {};
     const hHi = clamp(ctx.leadLo + 12, 67, 76);
     const hLo = Math.max(48, hHi - 21);
+    ctx.harmRange = [hLo, hHi];
     const chip = inArr(CHIP, inst.harmony);
     let prev = null, prevChord = null;
     const leadS = makeSounder(lead);
@@ -2592,6 +2601,7 @@
     const out = [];
     const high = inst.pad === 'choir' ? 74 : 72;
     const low = high - 17;
+    ctx.padRange = [low, high];
     let prev = null, prevChord = null;
     for (const sec of sections) {
       if (!sec.play.pad) { prev = null; continue; }
@@ -2622,6 +2632,7 @@
     const fast = M.compound ? ctx.bpm <= 110 : M.key === '3/4' ? ctx.bpm <= 120 : ctx.bpm <= 150;
     const step = fast ? 12 : 24;
     const aHi = Math.min(84, ctx.leadLo + 14), aLo = aHi - 19;
+    ctx.arpRange = [aLo, aHi];
     const leadS = makeSounder(lead);
     for (const sec of sections) {
       if (!sec.play.arp) continue;
@@ -2709,17 +2720,20 @@
       const steps = M.bar / 12;
       const I = sec.intensity;
       const sparseIntro = n === 'intro' && sec.bars > 1 && frng.chance(0.5);
+      const finalBar = n === 'outro' ? Math.round((sec.chords[sec.chords.length - 1].startTick - sec.startTick) / M.bar) : -1;
       for (let b = 0; b < sec.bars; b++) {
         const bs = sec.startTick + b * M.bar;
         const lastBar = b === sec.bars - 1;
-        if (n === 'outro' && lastBar) {
-          out.push({ tick: bs, dur: 24, midi: DRUM_NOTE.C, vel: r2(0.85 * (0.8 + 0.25 * I)) }, { tick: bs, dur: 24, midi: DRUM_NOTE.K, vel: r2(0.9 * (0.8 + 0.25 * I)) });
+        if (n === 'outro' && b >= finalBar) {
+          // one final hit on the downbeat of the closing tonic, then silence (the cymbal rings out)
+          if (b === finalBar) out.push({ tick: bs, dur: Math.min(96, sec.startTick + sec.lengthTicks - bs), midi: DRUM_NOTE.C, vel: r2(0.85 * (0.8 + 0.25 * I)) }, { tick: bs, dur: 24, midi: DRUM_NOTE.K, vel: r2(0.9 * (0.8 + 0.25 * I)) });
           continue;
         }
-        const phraseEnd = (b + 1) % 4 === 0 || lastBar;
-        const bigFill = lastBar || (b + 1) % 8 === 0;
+        const phraseEnd = (b + 1) % 4 === 0 || lastBar || b === finalBar - 1;
+        const bigFill = lastBar || (b + 1) % 8 === 0 || b === finalBar - 1;
         let fill = null;
-        if (phraseEnd && n !== 'intro' && n !== 'breakdown' && frng.chance(bigFill ? 0.9 : 0.55)) fill = drumFill(frng, M, bigFill && frng.chance(0.75));
+        if (b === finalBar - 1) fill = drumFill(frng, M, true);
+        else if (phraseEnd && n !== 'intro' && n !== 'breakdown' && frng.chance(bigFill ? 0.9 : 0.55)) fill = drumFill(frng, M, bigFill && frng.chance(0.75));
         if (n === 'intro' && lastBar && frng.chance(0.8)) fill = drumFill(frng, M, false);
         if (sparseIntro && b < sec.bars - 1) {
           // sparse intro groove: hats/ride only
@@ -2747,6 +2761,131 @@
       prevPlayed = true;
     }
     return out;
+  }
+
+  // =============================================================================================
+  // 13c. Ending: every part closes together on the downbeat of the final tonic chord
+  // =============================================================================================
+  // Notes crossing the final downbeat are cut (nothing holds a leading tone or a 7th into the
+  // tonic), later onsets are removed (no 8ths running into a hard stop), then each part plays one
+  // last note/chord on the downbeat that rings for the rest of the song: lead on a tonic-chord
+  // tone (preferably the tonic), bass on the root, harmony/pad on a voice-led tonic chord,
+  // counter/arp on consonant tonic tones, drums crash + kick.
+  function isParallel(a0, a1, b0, b1) {
+    if (a0 === null || b0 === null) return false;
+    const da = a1 - a0, db = b1 - b0;
+    if (!da || !db || sign(da) !== sign(db)) return false;
+    const i0 = mod12(a0 - b0), i1 = mod12(a1 - b1);
+    return i0 === i1 && (i0 === 0 || i0 === 7);
+  }
+
+  function finalizeEnding(ctx, sections, parts, inst) {
+    const sec = sections[sections.length - 1];
+    const fin = sec.chords[sec.chords.length - 1];
+    const down = fin.startTick, len = sec.startTick + sec.lengthTicks - down;
+    const ch = fin.chord;
+    const cut = (notes) => {
+      const keep = [];
+      for (const n of notes) {
+        if (n.tick >= down) continue;
+        if (n.tick + n.dur > down) n.dur = down - n.tick;
+        if (n.dur > 0) keep.push(n);
+      }
+      keep.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
+      return keep;
+    };
+    const lastMidi = (notes) => (notes.length ? notes[notes.length - 1].midi : null);
+    const tonesIn = (lo, hi) => T.chordMidisInRange(ch, lo, hi);
+    // lead: keep the planned final note when it is a tonic-chord tone on the downbeat
+    const oldLead = parts.lead;
+    const planned = oldLead.find((n) => n.tick === down && inArr(ch.pcs, mod12(n.midi)));
+    const lead = cut(oldLead);
+    const lp = lastMidi(lead);
+    let lm;
+    if (planned) lm = planned.midi;
+    else {
+      let bc = 1e9;
+      lm = tonesIn(ctx.leadLo, ctx.leadHi)[0];
+      for (const m of tonesIn(ctx.leadLo, ctx.leadHi)) {
+        const c = (lp === null ? Math.abs(m - (ctx.leadLo + ctx.leadHi) / 2) : intervalCost(m - lp) + Math.abs(m - lp) * 0.1) + (mod12(m) === ch.root ? 0 : mod12(m) === ch.pcs[1] ? 1.5 : 3);
+        if (c < bc) { bc = c; lm = m; }
+      }
+    }
+    const lv = { tick: down, dur: len, midi: lm, vel: planned ? planned.vel : 0.86 };
+    if (!inArr(NO_VIBRATO, inst.lead)) lv.vibrato = r2(ctx.SD.vib);
+    lead.push(lv);
+    parts.lead = lead;
+    // bass: tonic root, octave chosen to avoid parallels with the lead's final move
+    const bass = cut(parts.bass);
+    const bp = lastMidi(bass);
+    let bm = null, bc = 1e9;
+    for (let m = BASS_LO; m <= BASS_HI; m++) {
+      if (mod12(m) !== ch.root) continue;
+      let c = bp === null ? Math.abs(m - 38) : Math.abs(m - bp);
+      if (isParallel(lp, lm, bp, m)) c += 50;
+      if (m < 31) c += 4;
+      if (c < bc) { bc = c; bm = m; }
+    }
+    bass.push({ tick: down, dur: len, midi: bm, vel: 0.84 });
+    parts.bass = bass;
+    // harmony / pad: voice-led tonic chord
+    const lastGroup = (notes) => {
+      if (!notes.length) return null;
+      const t = notes[notes.length - 1].tick;
+      return notes.filter((n) => n.tick === t).map((n) => n.midi).sort((a, b) => a - b);
+    };
+    const prevChordObj = sec.chords.length > 1 ? sec.chords[sec.chords.length - 2].chord : null;
+    for (const role of ['harmony', 'pad']) {
+      if (!parts[role]) continue;
+      const notes = cut(parts[role]);
+      if (sec.play[role] && ctx[role === 'harmony' ? 'harmRange' : 'padRange']) {
+        const r = ctx[role === 'harmony' ? 'harmRange' : 'padRange'];
+        const prev = lastGroup(notes);
+        const voices = role === 'pad' ? 3 : clamp(prev ? prev.length : 4, 3, 4);
+        const v = voiceSafe(ch, prev && prev.length === voices ? prev : null, { voices, low: r[0], high: r[1], prevChord: prevChordObj });
+        for (const m of v) notes.push({ tick: down, dur: len - 2, midi: m, vel: role === 'pad' ? 0.5 : 0.56 });
+      }
+      parts[role] = notes;
+    }
+    // counter: a consonant tonic-chord tone below the lead, no parallels with lead or bass
+    if (parts.counter) {
+      const notes = cut(parts.counter);
+      const playing = sec.play.counter && notes.length && notes[notes.length - 1].tick >= sec.startTick - ctx.M.bar;
+      if (playing && ctx.counterRange) {
+        const cp = lastMidi(notes);
+        let best = null, bcc = 1e9;
+        for (const m of tonesIn(ctx.counterRange[0], ctx.counterRange[1])) {
+          if (m > lm - 3 || m < bm + 3) continue;
+          const ic = mod12(lm - m);
+          let c = Math.abs(m - cp) * 0.3 + (ic === 3 || ic === 4 || ic === 8 || ic === 9 ? 0 : ic === 7 ? 1 : 3);
+          if (isParallel(lp, lm, cp, m) || isParallel(cp, m, bp, bm)) c += 50;
+          if (c < bcc) { bcc = c; best = m; }
+        }
+        if (best !== null) notes.push({ tick: down, dur: len, midi: best, vel: 0.6 });
+      }
+      parts.counter = notes;
+    }
+    // arp: one final chord tone ringing (no running figure into the stop)
+    if (parts.arp) {
+      const notes = cut(parts.arp);
+      if (sec.play.arp && ctx.arpRange) {
+        const ap = lastMidi(notes);
+        const ts = tonesIn(ctx.arpRange[0], ctx.arpRange[1]).filter((m) => mod12(m) === ch.root);
+        if (ts.length) {
+          ts.sort((a, b) => Math.abs(a - (ap === null ? a : ap)) - Math.abs(b - (ap === null ? b : ap)));
+          notes.push({ tick: down, dur: len, midi: ts[0], vel: 0.48 });
+        }
+      }
+      parts.arp = notes;
+    }
+    // drums: crash + kick on the final downbeat only
+    if (parts.drums) {
+      const notes = parts.drums.filter((n) => n.tick < down);
+      if (sec.play.drums) {
+        notes.push({ tick: down, dur: Math.min(96, len), midi: DRUM_NOTE.C, vel: 0.86 }, { tick: down, dur: 24, midi: DRUM_NOTE.K, vel: 0.9 });
+      }
+      parts.drums = notes;
+    }
   }
 
   // =============================================================================================
@@ -2970,6 +3109,7 @@
     if (inst.pad) parts.pad = composePad(base, ctx, sections, inst);
     if (inst.arp) parts.arp = composeArp(base, ctx, sections, inst, parts.lead);
     parts.drums = composeDrums(base, ctx, sections, inst);
+    finalizeEnding(ctx, sections, parts, inst);
 
     const totalTicks = form.totalTicks;
     const channels = [];

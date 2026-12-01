@@ -68,7 +68,7 @@
     const r = new Rng(77);
     for (const id of RB.species.IDS) {
       const s = RB.species.SPECIES[id];
-      if (s.person || s.extinct) continue;
+      if (s.person || s.extinct || s.legend) continue; // (the legend only ever turns up as himself)
       const P = RB.pheno.express(RB.genome.fromTargets(s.t, s.sw, r, { sex: 'M', variation: 0 }));
       classCache[P.weightClass].push(id);
     }
@@ -86,6 +86,8 @@
   function bossOf(S, arena) {
     const gen = leagueOf(S, arena.id).gen || 0;
     if (!gen) return arena.boss;
+    // at the Grand Ring, the legend claims an empty title himself (state.js: Shades), unless he is yours
+    if (arena.id === 'grand' && !ST().legendCaught(S)) return Object.assign({}, arena.boss, { trainer: 'nobody (he walked in on his own)', bird: ST().LEGEND_NAME, legend: true, purse: Math.round(arena.boss.purse * 1.2), gear: null, gen });
     const r = new Rng((S.seed ^ hashStr(arena.id + ':champion:' + gen)) >>> 0), sex = r.chance(0.5) ? 'M' : 'F';
     return Object.assign({}, arena.boss, { trainer: RB.npc.randomName(r, sex) + ' ' + r.pick(EPITHETS), bird: r.pick(ST().BIRD_NAMES), purse: Math.round(arena.boss.purse * (1 + 0.1 * Math.min(gen, 5))), gen });
   }
@@ -132,15 +134,29 @@
   }
   function makeBoss(S, arena) {
     const b = bossOf(S, arena), r = new Rng((S.seed ^ hashStr(arena.id) ^ Math.imul(b.gen || 0, 2654435761)) >>> 0);
-    const train = b.gen ? { muscle: 0.15, reflex: 0.15, lungs: 0.15, courage: 0.15 } : { muscle: 0.12, reflex: 0.12, lungs: 0.12, courage: 0.15 }; // a new champion comes in hungry
-    const P = bestOf(10, () => {
+    if (b.legend) return { P: RB.pheno.express(ST().legendGenome(S), { train: { muscle: 0.3, reflex: 0.3, lungs: 0.3, courage: 0.3 } }), name: b.bird, trainer: b.trainer, gear: {}, acc: Object.assign({}, ST().LEGEND_ACC), boss: true, legend: true };
+    const train = bossTrain(b);
+    const best = bossPick(b, r, train);
+    return { P: best.P, g: best.g, name: b.bird, trainer: b.trainer, gear: b.gear ? { [b.gear]: true } : {}, boss: true };
+  }
+  const bossTrain = (b) => (b.gen ? { muscle: 0.15, reflex: 0.15, lungs: 0.15, courage: 0.15 } : { muscle: 0.12, reflex: 0.12, lungs: 0.12, courage: 0.15 }); // a new champion comes in hungry
+  // The best of ten birds of the boss's mix, by fighting score: { g, P }.
+  function bossPick(b, r, train) {
+    let best = null, bs = -1;
+    for (let i = 0; i < 10; i++) {
       let g;
       if (b.mix[0] === b.mix[1]) g = RB.species.make(b.mix[0], r, { sex: 'M', sport: 0 });
       else g = RB.genome.breed(RB.species.make(b.mix[0], r, { sex: 'F', sport: 0 }), RB.species.make(b.mix[1], r, { sex: 'M', sport: 0 }), r, { mutRate: 0 });
       if (b.final) { g.sex = 'M'; RB.genome.setGeneBases(g, RB.genome.TRAITS.gigas.genes[0], [3, 3, 3, 3], 'both'); }
-      return RB.pheno.express(g, { train });
-    });
-    return { P, name: b.bird, trainer: b.trainer, gear: b.gear ? { [b.gear]: true } : {}, boss: true };
+      const P = RB.pheno.express(g, { train }), s = fightScore(P);
+      if (s > bs) { bs = s; best = { g, P }; }
+    }
+    return best;
+  }
+  // An arena's first boss, as it was before any champion of yours: its genome, training and gear (dev menu).
+  function originalBoss(S, arena) {
+    const b = arena.boss, r = new Rng((S.seed ^ hashStr(arena.id)) >>> 0), train = bossTrain(b);
+    return Object.assign({ train, name: b.bird, trainer: b.trainer, gear: b.gear || null }, bossPick(b, r, train));
   }
 
   // Today's bouts at an arena: one in every weight class, from Gnat to Titan, so any bird you own
@@ -210,12 +226,17 @@
   const betReturn = (p) => Math.round(clamp(BET_EDGE / Math.max(0.01, p), BET_MIN, BET_MAX) * 10) / 10;
   // The cheapest entry to a bout anywhere: lose a bet and fall below it, and it is time to muck out.
   const minEntry = () => Math.min(...ARENAS.map((a) => Math.round(a.fee * 0.85 / 5) * 5));
+  // Off to muck out Dona Cida's henhouse: only after a bout goes against you (your bird loses, or your
+  // bet does) and leaves you with less than this. Running low anywhere else (spending it all at the
+  // shops, say) sends nobody anywhere, so the $50 job cannot be farmed.
+  const MUCK_BELOW = 15;
+  function afterLoss(S) { if (S.money < MUCK_BELOW) S.mustMuck = true; }
   // Settle a bet once the bout is over (the stake was paid when it was placed). A lost bet that leaves
-  // too little for any entry fee sends you to muck out the henhouse (common.checkBroke). Returns the payout.
+  // less than $15 sends you to muck out the henhouse (common.checkBroke). Returns the payout.
   function settleBet(S, bet, winner) {
     if (!bet || !(bet.amount > 0)) return 0;
     if (bet.side === winner) { const pay = Math.round(bet.amount * (1 + bet.mult)); S.money += pay; S.stats.earned += pay - bet.amount; return pay; }
-    if (S.money < minEntry()) S.mustMuck = true;
+    afterLoss(S);
     return 0;
   }
 
@@ -239,6 +260,6 @@
     return { taste: r.pick(['big', 'tiny', 'bright', 'odd']), seed: r.int(1, 1e9) };
   }
 
-  RB.economy = { everWon, bossOf, addArena, value, bfcSpecial, bfcIsSpecial, bfcPrice, ARENAS, ARENA, TRAINERS, speciesByClass, leagueOf, arenaOpen, makeOpponent, makeBoss, cards, opponentFor, exhibition, exhibitionDone,
+  RB.economy = { MUCK_BELOW, afterLoss, originalBoss, everWon, bossOf, addArena, value, bfcSpecial, bfcIsSpecial, bfcPrice, ARENAS, ARENA, TRAINERS, speciesByClass, leagueOf, arenaOpen, makeOpponent, makeBoss, cards, opponentFor, exhibition, exhibitionDone,
     canEnter, BET_RETURN, winChance, betReturn, minEntry, settleBet, fightScore, SHOWS, dashTime, hopHeight, pageantScore, showOfDay };
 })();

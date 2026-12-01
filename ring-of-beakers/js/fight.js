@@ -418,6 +418,9 @@
       if (def.gear.mail && !crit) dmg *= 0.85;
       if (fly) dmg *= 1.4;
       dmg *= this.pace;
+      // Furacão's blessing (state.js: bless): now and then a blow lands with the storm behind it, half again as hard, and stuns
+      const thunder = !!A.blessed && rng.chance(0.15);
+      if (thunder) { dmg *= 1.5; def.stag += 0.7; }
       def.hp -= dmg; att.dmg += dmg; att.hits++; def.lastHurt = this.t;
       if (this.roundDmg) this.roundDmg[att.side] += dmg / def.hpMax * 100;
       att.rag.act.hit = true;
@@ -443,7 +446,7 @@
       }
       const frac = dmg / def.hpMax * 100;
       def.morale -= frac * (1.5 - 1.1 * D.courage); att.morale = Math.min(100, att.morale + frac * 0.35);
-      this.events.push({ type: 'hit', x, y, dmg, weapon: w, part: hit.part, crit, side: att.side, fly });
+      this.events.push({ type: 'hit', x, y, dmg, weapon: w, part: hit.part, crit, side: att.side, fly, thunder });
       this.hitStop = clamp(dmg / def.hpMax * 0.6, 0.02, 0.12);
       if (def.hp <= 0) { def.hp = 0; def.rag.ko(); if (this.roundsWon) this.endRound(att.side, 'ko'); else this.finish(att.side, 'ko'); }
     }
@@ -461,7 +464,7 @@
       me.stag = Math.max(0, me.stag - DT * 0.45);
       const sp = Math.abs(rag.vx()) / Math.max(1, P.speedMax);
       const regen = 5.5 * P.lungs * (me.backoff > 0 || me.resting ? 2.2 : 1) * (me.frenzy > 0 ? 0.5 : 1) - 2.5 * sp * sp - (this.inMud(rag) ? 1.5 : 0);
-      me.stam = clamp(me.stam + regen * DT * (regen > 0 && me.gear.flask ? 1.2 : 1), 0, me.stamMax);
+      me.stam = clamp(me.stam + regen * DT * (regen > 0 && me.gear.flask ? 1.2 : 1) * (regen > 0 && me.P.blessed ? 1.3 : 1), 0, me.stamMax); // a blessed bird gets its wind back quicker
       if (this.t - me.lastHurt > 2) me.morale = Math.min(100, me.morale + 2 * DT);
       if (!this.over && !me.flee && me.morale <= 0 && P.courage < 0.85) { me.flee = true; this.events.push({ type: 'flee', side: me.side }); }
       if (me.flee) me.fleeT += DT;

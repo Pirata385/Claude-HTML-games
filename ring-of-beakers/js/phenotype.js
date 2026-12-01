@@ -162,6 +162,9 @@
       col.belly = [h, Sa * 0.5, white ? 0.98 : 0.17]; col.pat = [h, Sa, white ? 0.83 : 0.24];
     }
     if (sw.bare) { col.skin = body; col.hair = col.head; }
+    // the silver hackle: a silver-white cape over the neck and shoulders, and a silver head, on any body
+    P.hackle = !!(sw.hackle && !sw.bare && !P.person && grow > 0.5);
+    if (P.hackle) { col.hackle = [col.head[0], 0.05, 0.9]; if (t.bareHead <= 0.5) col.head = col.hackle.slice(); col.streak = [h, Math.min(0.3, col.body[1]), Math.min(0.25, col.body[2])]; }
     P.col = col;
     if (black) P.sheen = Math.max(P.sheen, 0.55);
     P.css = {};
@@ -172,15 +175,18 @@
 
     // physiology
     const ageF = (1 - 0.25 * elder) * lerp(0.55, 1, grow);
-    P.muscle = t.muscle * ageF * (1 + (train.muscle || 0));
-    P.reflex = t.reflex * ageF * (1 + (train.reflex || 0));
-    P.lungs = t.lungs * (1 - 0.25 * elder) * (1 + (train.lungs || 0));
-    P.bone = t.bone; P.hide = t.hide;
-    P.aggression = t.aggression; P.courage = clamp01(t.courage + (train.courage || 0)); P.focus = t.focus; P.cunning = t.cunning;
+    // Furacão's blessing (state.js: bless): stronger, quicker, longer-winded, tougher and braver for good
+    const B = o.blessed ? { muscle: 1.3, reflex: 1.25, lungs: 1.3, hide: 1.2, courage: 0.25, focus: 0.15 } : null;
+    P.blessed = !!B;
+    P.muscle = t.muscle * ageF * (1 + (train.muscle || 0)) * (B ? B.muscle : 1);
+    P.reflex = t.reflex * ageF * (1 + (train.reflex || 0)) * (B ? B.reflex : 1);
+    P.lungs = t.lungs * (1 - 0.25 * elder) * (1 + (train.lungs || 0)) * (B ? B.lungs : 1);
+    P.bone = t.bone; P.hide = t.hide * (B ? B.hide : 1);
+    P.aggression = t.aggression; P.courage = clamp01(t.courage + (train.courage || 0) + (B ? B.courage : 0)); P.focus = Math.min(1, t.focus + (B ? B.focus : 0)); P.cunning = t.cunning;
     P.massRel = Math.pow(S, 2.6) * bodyLen * Math.pow(bodyDepth, 1.3) * t.bone;
     P.weightKg = 2.0 * Math.pow(S, 3) * bodyLen * bodyDepth * t.bone * (0.7 + 0.3 * legLen * t.legThick);
     P.weightClass = weightClass(P.weightKg);
-    P.hpMax = 100 * Math.pow(P.massRel, 0.4) * Math.sqrt(t.bone) * Math.pow(t.hide, 0.8) * (1 - 0.2 * elder) * lerp(0.5, 1, grow) * lerp(0.6, 1, cond);
+    P.hpMax = 100 * Math.pow(P.massRel, 0.4) * Math.sqrt(t.bone) * Math.pow(P.hide, 0.8) * (1 - 0.2 * elder) * lerp(0.5, 1, grow) * lerp(0.6, 1, cond);
     P.stamMax = 100 * P.lungs;
     P.peckSharp = P.hasBeak
       ? (0.42 + 0.55 * t.beakHook + 0.4 * Math.min(beakLen, 2) / 2 * (1 - t.beakFlat)) * (1 - 0.55 * t.beakFlat) * (sw.teeth ? 1.25 : 1) * (0.75 + 0.25 * t.beakDepth) * (SHAPE_BITE[P.shape] || 1)

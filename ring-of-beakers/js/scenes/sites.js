@@ -399,7 +399,7 @@
   function arenaLobby(b) {
     const arena = EC.ARENA[site.id], lg = EC.leagueOf(S, arena.id), cards = EC.cards(S, arena), exs = [EC.exhibition(S, arena, 0), EC.exhibition(S, arena, 1)];
     const champ = RB.economy.bossOf(S, arena), held = lg.boss && lg.champ !== undefined ? ST.byId(S, lg.champ) : null;
-    ui.text(lg.boss ? 'You are champion here' + (held ? ', with ' + held.name : lg.champName ? ', with ' + lg.champName : '') + '.' : lg.wins >= arena.need ? (champ.gen ? 'The title went to ' + champ.trainer + ' and ' + champ.bird + '. Take it back!' : 'Face ' + champ.trainer + ' for the title.') : 'Wins ' + lg.wins + ' of ' + arena.need + ' to face ' + champ.trainer, b.x + 4, b.y + 14, { size: 13, maxW: b.w - 8 });
+    ui.text(lg.boss ? 'You are champion here' + (held ? ', with ' + held.name : lg.champName ? ', with ' + lg.champName : '') + '.' : lg.wins >= arena.need ? (champ.legend ? champ.bird + ', the legend in mirror shades, holds the title. Take it back!' : champ.gen ? 'The title went to ' + champ.trainer + ' and ' + champ.bird + '. Take it back!' : 'Face ' + champ.trainer + ' for the title.') : 'Wins ' + lg.wins + ' of ' + arena.need + ' to face ' + champ.trainer, b.x + 4, b.y + 14, { size: 13, maxW: b.w - 8 });
     ui.bar(b.x + 4, b.y + 22, Math.min(300, b.w - 8), 8, lg.boss ? 1 : lg.wins / arena.need, pal.mustard);
     // what this arena does instead of ring-outs
     const tw = RB.fight.TWISTS[arena.modes[0]] || RB.fight.TWISTS.pit;
@@ -423,7 +423,7 @@
       // which of your caged birds make this weight
       const fit = caged().filter((c) => ST.isAdult(c) && !ST.isRetired(c) && (card.open || ST.pheno(c).weightClass <= card.wc) && (!c.person || card.tier >= 3)).length;
       const cls = card.open ? 'Any weight' : RB.pheno.WEIGHT_CLASSES[card.wc][0] + 'weight';
-      common.portrait({ P: opp.P }, x + 4, y + 7, 60, 60, { fill: card.boss ? pal.mustard : pal.soft, f: -1 });
+      common.portrait({ P: opp.P }, x + 4, y + 7, 60, 60, { fill: card.boss ? pal.mustard : pal.soft, f: -1, draw: opp.acc ? { acc: opp.acc } : {} });
       ui.text((card.boss ? 'BOSS · ' : '') + cls + ': ' + opp.name + ' (' + opp.trainer + ')', x + 72, y + 22, { size: 13, maxW: w - 170 });
       ui.text(opp.P.species.name + ' · ' + common.fmtKg(opp.P.weightKg) + ' · ' + modes[card.mode], x + 72, y + 38, { size: 11, bold: false, maxW: w - 170 });
       ui.text(fit ? fit + ' of yours in the truck can enter' : 'none of yours in the truck make this weight', x + 72, y + 52, { size: 11, bold: !!fit, color: fit ? pal.teal : pal.grey, maxW: w - 170 });

@@ -100,7 +100,8 @@
   const SHAPE_CODES = ['plain', 'spoon', 'down', 'up', 'crossed', 'casque', 'skimmer', 'sword', 'jaws', 'snout', 'plain', 'plain', 'plain', 'plain', 'plain', 'plain'];
   const LATE_Q = [['billShape', 'Bill shape', 'beak']];
   // Back sail: both copies must read TATA, exactly (junk does so about once in two thousand copies).
-  const LATE_SW = [['sail', 'Back sail', [3, 0, 3, 0]]];
+  // Silver hackle: both copies must read GCGC (the Brahma's silver cape over a black body).
+  const LATE_SW = [['sail', 'Back sail', [3, 0, 3, 0]], ['hackle', 'Silver hackle', [2, 1, 2, 1]]];
   // Switches: recessive on/off genes. [id, label, threshold (min copy sum needed)]
   const SW = [
     ['teeth', 'Teeth', 9], ['arms', 'Arms', 9], ['bare', 'Bare skin', 9],

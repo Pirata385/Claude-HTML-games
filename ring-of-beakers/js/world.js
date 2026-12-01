@@ -236,7 +236,7 @@
   // pool: released birds' genes ({ g, x, y, name, key, label }), from RB.state.genePool.
   function population(world, day, groups, pool) {
     const r = new Rng((world.seed ^ Math.imul((day || 0) + 1, 2654435761) ^ 0x51d) >>> 0);
-    const out = [], ids = RB.species.IDS.filter((id) => !RB.species.SPECIES[id].extinct && !RB.species.SPECIES[id].person);
+    const out = [], ids = RB.species.IDS.filter((id) => !RB.species.SPECIES[id].extinct && !RB.species.SPECIES[id].person && !RB.species.SPECIES[id].legend);
     let made = 0;
     for (let tries = 0; made < (groups || 280) && tries < 8000; tries++) {
       const x = r.range(150, W - 150), y = r.range(150, H - 150);

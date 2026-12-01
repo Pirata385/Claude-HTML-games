@@ -95,8 +95,8 @@
   }
   // Phenotype of a creature, cached until something that shapes it changes.
   function pheno(c) {
-    const age = bodyAge(c), key = age + '|' + c.train.muscle + c.train.lungs + c.train.reflex + c.train.courage + '|' + c.cond + (c.edit ? '|' + JSON.stringify(c.edit) : '');
-    if (!c._P || c._Pk !== key) { c._P = RB.pheno.override(RB.pheno.express(c.g, { age, train: c.train, cond: c.cond }), c.edit); c._Pk = key; } // c.edit: numbers set by hand (sandbox)
+    const age = bodyAge(c), key = age + '|' + c.train.muscle + c.train.lungs + c.train.reflex + c.train.courage + '|' + c.cond + (c.blessed ? '|b' : '') + (c.edit ? '|' + JSON.stringify(c.edit) : '');
+    if (!c._P || c._Pk !== key) { c._P = RB.pheno.override(RB.pheno.express(c.g, { age, train: c.train, cond: c.cond, blessed: !!c.blessed }), c.edit); c._Pk = key; } // c.edit: numbers set by hand (sandbox)
     return c._P;
   }
   const dirty = (c) => { c._P = null; };
@@ -247,6 +247,66 @@
     return others.reduce((best, o) => (k(o) < k(best) ? o : best));
   }
 
+  // ---- Shades, the legend: a Brahma rooster in round mirror shades and suede sneakers (species.js:
+  // brahma). On about one day in thirty he is out somewhere on the mainland, never on an island, awake
+  // day and night; net him and he is yours, shades, sneakers and all. Once you have netted him he never
+  // turns up again. And whenever your champion at the Grand Ring retires or leaves you, he is the one
+  // who walks in and claims the title (economy.bossOf); while he holds it, he is too busy to roam.
+  const LEGEND_ODDS = 1 / 30, LEGEND_SEED = 0x5ade5, LEGEND_NAME = 'Shades', LEGEND_ACC = { face: 'roundshades', feet: 'suedes' };
+  function legendGenome(S) { return RB.species.make('brahma', new Rng((S.seed ^ LEGEND_SEED) >>> 0), { sex: 'M', sport: 0, variation: 0.25 }); }
+  const legendCaught = (S) => !!(S.legend && S.legend.caught);
+  const legendHoldsGrand = (S) => { const lg = S.league && S.league.grand; return !legendCaught(S) && !!(lg && lg.gen && !lg.boss); };
+  // Where he is today on the mainland ({ x, y }), or null if he is not out.
+  function legendToday(S, world) {
+    if (legendCaught(S) || legendHoldsGrand(S) || !world) return null;
+    if (S.legendForce && S.legendForce.day === S.day) return { x: S.legendForce.x, y: S.legendForce.y }; // called out by the dev menu
+    const r = new Rng((S.seed ^ Math.imul(S.day + 1, 2246822519) ^ LEGEND_SEED) >>> 0);
+    if (!r.chance(LEGEND_ODDS)) return null;
+    for (let k = 0; k < 60; k++) {
+      const x = r.range(600, RB.world.W - 600), y = r.range(600, RB.world.H - 600), b = RB.world.biomeAt(world, x, y);
+      if (b && b !== 'water' && RB.world.inMain(x, y) && !RB.world.nearestSite(world, x, y, 300)) return { x, y };
+    }
+    return null;
+  }
+  // Netted: he joins you, as himself.
+  function catchLegend(S) {
+    const g = legendGenome(S), c = addBird(S, g, { at: 'cage', name: LEGEND_NAME, bond: 0.05, origin: 'wild', momKey: 'brahma', dadKey: 'brahma', mom: 'Brahma', dad: 'Brahma' });
+    c.age = Math.max(c.age, pheno(c).growDays + 3); c.train = { muscle: 0.2, reflex: 0.2, lungs: 0.2, courage: 0.2 }; c.legend = 'shades';
+    c.acc = Object.assign({}, LEGEND_ACC); c._P = null;
+    S.legend = { caught: S.day, id: c.id };
+    note(S, c, 'was netted out on the mainland: the legend, shades, sneakers and all'); title(c, 'The legend');
+    return c;
+  }
+
+  // ---- Furacão, the rooster of the night: on a rare night (about one in sixteen) he comes to your yard,
+  // stands there on one leg, blesses your weakest bird and is gone in a clap of thunder. The blessing
+  // is for good: full training, a stronger, quicker, tougher, braver body (phenotype.js), the thunder
+  // strike in bouts and a quicker second wind (fight.js), and a crackle about it. Only birds old
+  // enough to fight, never people, and never one he has blessed already. Once a night at most.
+  const FURACAO_ODDS = 1 / 16, FURACAO_SEED = 0xf0ac40;
+  const furacaoCandidates = (S) => S.birds.filter((c) => !c.person && !c.blessed && c.at !== 'cage' && c.at !== 'crate' && isAdult(c));
+  function furacaoTonight(S) {
+    if (S.furacao && S.furacao.day === S.day) return false; // he came already tonight
+    if (!furacaoCandidates(S).length) return false;
+    return new Rng((S.seed ^ Math.imul(S.day + 1, 3266489917) ^ FURACAO_SEED) >>> 0).chance(FURACAO_ODDS);
+  }
+  // The weakest bird he would bless: the lowest numbers on the even scale.
+  function furacaoPick(S) { const list = furacaoCandidates(S); return list.length ? list.reduce((a, b) => (statScore(pheno(b)) < statScore(pheno(a)) ? b : a)) : null; }
+  function bless(S, c) {
+    c.blessed = S.day; c.train = { muscle: TRAIN_MAX, lungs: TRAIN_MAX, reflex: TRAIN_MAX, courage: TRAIN_MAX }; c.bond = Math.min(1, c.bond + 0.2);
+    c.hp = 1; c.tired = false; c.rest = 0; c._P = null;
+    note(S, c, 'was blessed by Furacão, the rooster of the night, who stood on one leg in the yard and vanished in a clap of thunder'); title(c, 'Blessed by Furacão');
+    S.furacao = { day: S.day, blessed: c.id, n: ((S.furacao && S.furacao.n) || 0) + 1 };
+  }
+  // Furacão himself (from the photo the player sent): a tall, upright game rooster, cream all over and
+  // speckled black, with a small red pea comb, a red face, little wattles, a short drooping tail and
+  // long pale legs. (His golden aura is drawn when he comes: coop.js.)
+  function furacaoGenome(S) {
+    const t = Object.assign({}, RB.species.SPECIES.gamecock.t, { size: 1.25, posture: 0.72, legLen: 1.5, legThick: 1.15, neckLen: 1.3, bodyDepth: 0.95, hue: 0.1, sat: 0.18, lit: 0.86, hueHead: 0, litHead: 0, hueWing: 0, litWing: -0.03, hueTail: 0, litTail: -0.05,
+      pattern: 0.7, patContrast: 1, belly: 0, sheen: 0, comb: 0.45, combType: 0.95, combHue: 0, wattle: 0.25, tailLen: 0.85, tailFan: 0.45, tailUp: 0.3, legTone: 0.5, beakTone: 0.5, eyeTone: 0.75, spur: 1, muscle: 1.4, reflex: 1.4, courage: 1 });
+    return RB.genome.fromTargets(t, [], new Rng((S.seed ^ FURACAO_SEED) >>> 0), { sex: 'M', variation: 0 });
+  }
+
   // ---- arena champions: an arena you have won is held by the bird that won it. When that bird
   // retires, or leaves you (sold, sent to BFC, set free, traded, or dead of old age on an island),
   // the title stands empty; a day later a new champion claims it, and you can fight them for it.
@@ -275,7 +335,7 @@
         lg.boss = false; lg.ever = true; lg.gen = (lg.gen || 0) + 1;
         delete lg.champ; delete lg.vacant;
         const b = RB.economy.bossOf(S, A);
-        lines.push(A.name + ' has a new champion: ' + b.trainer + ' and ' + b.bird + '. Beat them there to take the title back.');
+        lines.push(b.legend ? b.bird + ', the legendary Brahma in mirror shades and suede sneakers, walked into the ' + A.name + ' on his own and claimed the title. Beat him there to take it back.' : A.name + ' has a new champion: ' + b.trainer + ' and ' + b.bird + '. Beat them there to take the title back.');
       }
     }
   }
@@ -1005,7 +1065,7 @@
 
   RB.state = { create, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
     RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, makeBird,
-    wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, ISLE_EXTRA,
+    wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, FURACAO_ODDS, furacaoTonight, furacaoPick, furacaoCandidates, bless, furacaoGenome, LEGEND_NAME, LEGEND_ACC, LEGEND_ODDS, legendGenome, legendCaught, legendHoldsGrand, legendToday, catchLegend, ISLE_EXTRA,
     CLAIM_COST, RAISE_COST, RAISE_R, CLEAN_COST, DOSE, isleOf, isleCap, claimIsle, raiseIsle, toIsle, fromIsle, dose, cleanIsle, colonyNight, byId, at, atHome, cageCap, coopCap, nestCount, count, give, take, move, feed, train, TRAIN,
     layChance, sleep, serialize, deserialize, crossKey, normKey, keyName, fixKinds, freeName, BIRD_NAMES, eat, soldPerson, kindKey, isCross, label };
 })();

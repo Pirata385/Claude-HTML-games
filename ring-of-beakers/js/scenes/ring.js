@@ -10,7 +10,7 @@
   const CMD = [['sic', 'Sic \'em!', 'bolt', pal.coral, 'Digit1'], ['back', 'Back off!', 'shield', pal.teal, 'Digit2'], ['whistle', 'Whistle', 'whistle', pal.mustard, 'Digit3']];
 
   const CROWD = ['#e76f51', '#2a9d8f', '#e9b44c', '#6d4c7d', '#7fb069', '#3d6fa5', '#d98cab', '#f2efe6'];
-  let A, fight, phase, pt, cam, parts, flash, seen, mine, speed, shake, bubbles, rng, settled, lines, cheer, impact, crowd;
+  let A, fight, phase, pt, cam, parts, flash, seen, mine, speed, shake, bubbles, rng, settled, lines, cheer, impact, crowd, thunderFlash = 0;
   // Impact frames: when a flying kick lands, the bout freezes for a moment and two stark frames flash
   // up (black with white cut-outs, then white with black), speed lines bursting from the blow.
   // Settings can switch them off.
@@ -48,7 +48,8 @@
             const was = RB.economy.bossOf(S, A.arena);
             lg.boss = true; lg.ever = true; lg.champ = c.id; lg.champName = c.name; delete lg.vacant; // the title is held by this bird
             out.push([A.arena.name + (was.gen ? ' is yours again!' : ' is yours!'), 0]);
-            ST.note(S, c, 'beat ' + was.trainer + '\'s ' + was.bird + ' to take ' + A.arena.name); ST.title(c, 'Champion of ' + A.arena.name);
+            ST.note(S, c, 'beat ' + (was.legend ? was.bird + ', the legend,' : was.trainer + '\'s ' + was.bird) + ' to take ' + A.arena.name); ST.title(c, 'Champion of ' + A.arena.name);
+            if (was.legend) ST.title(c, 'Beat the legend');
             A.prizes = ST.bossPrizes(S); // the first two bosses hand over a tool that never wears out
             for (const id of A.prizes) out.push(['Prize: the ' + RB.items.ITEMS[id].name.toLowerCase() + '!', 0]);
             if (A.arena.boss.final) S.won = true;
@@ -56,6 +57,7 @@
         }
       } else {
         c.losses++;
+        EC.afterLoss(S); // lost, and left with less than $15: off to muck out
       }
       if (card.duel) RB.npc.info(S, card.duel).fought = S.day;
       ST.dirty(c);
@@ -106,14 +108,14 @@
       const a = mine ? { P: ST.pheno(A.a.c), name: A.a.c.name, auto: false, bond: A.a.c.bond, gear: A.a.c.gear ? { [A.a.c.gear]: true } : {}, hpFrac: A.a.c.hp, fired: A.a.c.buff === 'chili' } : { P: A.a.P, name: A.a.name, gear: A.a.gear || {} };
       const b = { P: A.b.P, name: A.b.name, gear: A.b.gear || {} };
       fight = new RB.fight.Fight({ a, b, mode: card.mode || 'pit', seed: rng.int(1, 2e9), timeLimit: 60 });
-      phase = 'intro'; pt = 0; parts = []; flash = [0, 0]; seen = 0; shake = 0; bubbles = []; settled = false; lines = []; cheer = 0; impact = null;
+      phase = 'intro'; pt = 0; parts = []; flash = [0, 0]; seen = 0; shake = 0; bubbles = []; settled = false; lines = []; cheer = 0; impact = null; thunderFlash = 0;
       crowd = RB.crowd.make(rng.int(1, 2e9), fight.W, fight.L, S, RB.game.world); // eight neighbours come to watch, four outside each wall
       speed = RB.game.settings.fast ? 2 : 1;
       cam = { x: 0, z: 0.5 };
       RB.audio.setTune(A.card && A.card.boss ? 'boss' : 'fight');
     },
     update(dt) {
-      pt += dt; shake = Math.max(0, shake - dt * 5); cheer = Math.max(0, cheer - dt);
+      pt += dt; shake = Math.max(0, shake - dt * 5); cheer = Math.max(0, cheer - dt); thunderFlash = Math.max(0, thunderFlash - dt * 1.6);
       if (impact && !impact.pinned) { impact.t += dt; if (impact.t > IMPACT_LEN) impact = null; }
       for (let s = 0; s < 2; s++) flash[s] = Math.max(0, flash[s] - dt * 5);
       if (phase === 'intro') { if (pt > 1.7) { phase = 'fight'; pt = 0; RB.audio.play('bell'); } }
@@ -136,6 +138,10 @@
           text(e.x, e.y - 10, String(Math.max(1, Math.round(e.dmg))), e.crit ? pal.coral : pal.ink, e.crit ? 1.5 : 1);
           RB.audio.play(e.crit ? 'crit' : e.weapon === 'beak' ? 'peck' : e.weapon === 'body' || e.weapon === 'wing' ? 'thud' : 'kick');
           cheer = 0.5;
+          if (e.thunder) { // Furacão's blessing: the storm behind the blow
+            shake = Math.max(shake, 1.6); cheer = Math.max(cheer, 1.2); boom(e.x, e.y, 10, '#bfe3ff', 'star');
+            text(e.x, e.y - 34, 'THUNDER!', '#3d6fa5', 1.5); RB.audio.play('thunder'); thunderFlash = 0.35;
+          }
           if (e.fly) { // a flying kick lands
             cheer = 1.4; shake = 1; boom(e.x, e.y, 14, pal.white, 'star'); RB.audio.play('crit');
             if (impactOn()) { impact = { t: 0, x: e.x, y: e.y, seed: rng.next() * TAU }; fight.hitStop = Math.max(fight.hitStop, 0.34); }
@@ -241,7 +247,7 @@
         const f = F[s], rag = f.rag, c = s === 0 && mine ? A.a.c : null;
         const surf = fight.world.surfaceAt(rag.midX(), rag.midY() - 1);
         if (surf !== null) RB.art.drawShadow(ctx, rag.midX(), surf + 1, f.P.TL * 0.55);
-        const o = c ? common.drawOpts(c) : { hat: A['ab'[s]] && A['ab'[s]].hat, clothes: A['ab'[s]] && A['ab'[s]].clothes };
+        const o = c ? common.drawOpts(c) : { hat: A['ab'[s]] && A['ab'[s]].hat, clothes: A['ab'[s]] && A['ab'[s]].clothes, acc: A['ab'[s]] && A['ab'[s]].acc };
         o.flash = flash[s] * 0.8;
         RB.art.drawCreature(ctx, f.P, rag.getPose(), o);
         if (rag.state === 'ko' || (rag.state === 'down' && f.hp < f.hpMax * 0.3)) {
@@ -272,6 +278,7 @@
       ctx.globalAlpha = 1;
       if (impact) drawImpact(ctx, F, L, X0, XW); // over everything in the arena, the flying bits too
       ctx.restore();
+      if (thunderFlash > 0) { ctx.fillStyle = 'rgba(225,238,255,' + Math.min(0.8, thunderFlash * 2).toFixed(2) + ')'; ctx.fillRect(0, 0, v.w, v.h); } // the flash of a thunder strike
 
       // ---- health, wind and nerve for each corner
       const bw = Math.min(250, (v.w - 90) / 2);

@@ -375,11 +375,12 @@
     state: 'loading',
     // audio
     ctx: null, master: null, analyser: null, scopeBuf: null,
-    buffer: null, bufferFor: null,
+    buffer: null, bufferFor: null, bufferKey: '',
     source: null, srcGain: null,
     playing: false, offset: 0,
     startTime: 0, startPos: 0, anchorTime: 0, anchorPos: 0,
     srcLoop: false, loopLS: 0, loopLE: 0,
+    srcPatched: false, patchLS: 0, patchLE: 0,   // loop-mode buffer: [patchLE, ...) is a copy of the loop body
     loopOn: prefGet('loop', '1') !== '0',
     volume: clamp(parseFloat(prefGet('volume', '0.8')) || 0.8, 0, 1),
     autoPlay: false, everPlayed: false,
@@ -731,9 +732,11 @@
     setState('ready');
     if (resume && S.playing && S.ctx) {
       // Swap to the new mix at the same position (short crossfade).
-      const pos = clamp(sourcePosAt(S.ctx.currentTime), 0, totalSec());
+      const now = S.ctx.currentTime;
+      const pos = clamp(sourcePosAt(now), 0, totalSec());
+      const inCopy = inPatchedCopy(now);
       stopSource(true);
-      startSource(pos, true);
+      startSource(pos, true, inCopy);
       setStatus('Mix atualizado.');
     } else if (S.autoPlay && S.ctx) {
       S.autoPlay = false;
@@ -1132,19 +1135,55 @@
     return S.ctx;
   }
 
-  function getBuffer() {
-    if (S.buffer && S.bufferFor === S.result) return S.buffer;
+  /** Loop seam patch of the current render (Synth result.loopSeam), or null. */
+  function seamInfo() {
     const r = S.result;
-    const buf = S.ctx.createBuffer(2, r.length, r.sampleRate);
-    if (buf.copyToChannel) {
-      buf.copyToChannel(r.left, 0);
-      buf.copyToChannel(r.right, 1);
+    if (!r || !r.loopSeam || r.loopStartSample == null || r.loopEndSample == null) return null;
+    const lsS = r.loopStartSample, leS = r.loopEndSample;
+    if (!(leS - lsS > 0.25 * r.sampleRate) || leS > r.length || r.loopSeam.startSample !== lsS) return null;
+    return { lsS, leS, seam: r.loopSeam };
+  }
+
+  /**
+   * Playback buffer. Plain: the linear render. Loop mode (patched): the original [0, loopEnd) followed by
+   * a copy of the loop body whose head carries the loop-end release/echo tails (loopSeam); the source
+   * loops on that copy, so the first pass is the true render and every wrap is seamless.
+   * Only one layout is kept in memory at a time.
+   */
+  function getBuffer(patched) {
+    const r = S.result;
+    const sm = patched ? seamInfo() : null;
+    const key = sm ? 'loop' : 'plain';
+    if (S.buffer && S.bufferFor === r && S.bufferKey === key) return S.buffer;
+    S.buffer = null;
+    let buf;
+    if (!sm) {
+      buf = S.ctx.createBuffer(2, r.length, r.sampleRate);
+      if (buf.copyToChannel) {
+        buf.copyToChannel(r.left, 0);
+        buf.copyToChannel(r.right, 1);
+      } else {
+        buf.getChannelData(0).set(r.left);
+        buf.getChannelData(1).set(r.right);
+      }
     } else {
-      buf.getChannelData(0).set(r.left);
-      buf.getChannelData(1).set(r.right);
+      const len = sm.leS - sm.lsS;
+      buf = S.ctx.createBuffer(2, sm.leS + len, r.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const src = c ? r.right : r.left, d = c ? sm.seam.right : sm.seam.left;
+        const out = buf.getChannelData(c);
+        out.set(src.subarray(0, sm.leS), 0);
+        out.set(src.subarray(sm.lsS, sm.leS), sm.leS);
+        const n = Math.min(d.length, len);
+        for (let k = 0; k < n; k++) {
+          const v = out[sm.leS + k] + d[k];
+          out[sm.leS + k] = v > 1 ? 1 : v < -1 ? -1 : v;
+        }
+      }
     }
     S.buffer = buf;
     S.bufferFor = r;
+    S.bufferKey = key;
     return buf;
   }
 
@@ -1155,14 +1194,25 @@
     return l > 0 && l < 0.5 ? l : 0;
   }
 
-  /** Buffer position the source is reading at context time T (no latency compensation). */
-  function sourcePosAt(T) {
+  /** Position (seconds) in the source buffer at context time T (no latency compensation). */
+  function bufferPosAt(T) {
     let p = S.anchorPos + (T - S.anchorTime);
     if (S.srcLoop && S.anchorPos < S.loopLE && p >= S.loopLE) {
       const len = S.loopLE - S.loopLS;
       p = S.loopLS + ((p - S.loopLE) % len);
     }
     return p;
+  }
+
+  /** Song position the source is playing at context time T (patched loop copy mapped back to song time). */
+  function sourcePosAt(T) {
+    const p = bufferPosAt(T);
+    return S.srcPatched && p >= S.patchLE ? S.patchLS + (p - S.patchLE) : p;
+  }
+
+  /** True while the source plays the patched copy of the loop body (i.e. after the first pass). */
+  function inPatchedCopy(T) {
+    return !!(S.srcPatched && bufferPosAt(T) >= S.patchLE);
   }
 
   /** Audible playback position in seconds. */
@@ -1173,19 +1223,32 @@
     return clamp(sourcePosAt(T), 0, totalSec());
   }
 
-  function startSource(pos, fadeIn) {
+  /** Start playback at song position pos. inCopy: resume inside the patched loop copy (after a wrap). */
+  function startSource(pos, fadeIn, inCopy) {
     const ctx = S.ctx;
-    const buf = getBuffer();
-    const tot = buf.duration;
+    const tot = totalSec();
     if (!(pos >= 0) || pos >= tot - 0.02) pos = 0;
+    const lr = loopRegion();
+    const useLoop = !!(S.loopOn && lr && pos < lr.le);
+    const sm = useLoop ? seamInfo() : null;
+    const buf = getBuffer(!!sm);
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const g = ctx.createGain();
     src.connect(g);
     g.connect(S.analyser);
-    const lr = loopRegion();
-    const useLoop = !!(S.loopOn && lr && pos < lr.le);
-    if (useLoop) {
+    let off = pos;
+    S.srcPatched = false;
+    if (useLoop && sm) {
+      const sr = buf.sampleRate;
+      S.patchLS = sm.lsS / sr;
+      S.patchLE = sm.leS / sr;
+      src.loopStart = S.patchLE;
+      src.loopEnd = (2 * sm.leS - sm.lsS) / sr;
+      src.loop = true;
+      S.srcPatched = true;
+      if (inCopy && pos >= S.patchLS) off = S.patchLE + (pos - S.patchLS);
+    } else if (useLoop) {
       src.loopStart = lr.ls;
       src.loopEnd = lr.le;
       src.loop = true;
@@ -1196,17 +1259,22 @@
       g.gain.linearRampToValueAtTime(1, now + FADE);
     }
     src.onended = () => { if (S.source === src) onNaturalEnd(); };
-    src.start(now, pos);
+    src.start(now, off);
     S.source = src;
     S.srcGain = g;
     S.playing = true;
     S.startTime = now;
     S.startPos = pos;
     S.anchorTime = now;
-    S.anchorPos = pos;
+    S.anchorPos = off;
     S.srcLoop = useLoop;
-    S.loopLS = lr ? lr.ls : 0;
-    S.loopLE = lr ? lr.le : tot;
+    if (S.srcPatched) {
+      S.loopLS = src.loopStart;
+      S.loopLE = src.loopEnd;
+    } else {
+      S.loopLS = lr ? lr.ls : 0;
+      S.loopLE = lr ? lr.le : tot;
+    }
   }
 
   function stopSource(fade) {
@@ -1308,6 +1376,16 @@
       const now = S.ctx.currentTime;
       const p = sourcePosAt(now);
       const lr = loopRegion();
+      const wantPatched = !!(S.loopOn && lr && p < lr.le && seamInfo());
+      if (wantPatched !== S.srcPatched) {
+        // Different buffer layout (patched loop copy vs plain render): restart at the same song
+        // position with a short crossfade.
+        stopSource(true);
+        startSource(p, true, false);
+        setStatus(S.loopOn ? 'Loop ligado: a parte principal repete sem parar.' : 'Loop desligado: a música toca até o fim.');
+        requestDraw();
+        return;
+      }
       S.anchorPos = p;
       S.anchorTime = now;
       if (S.loopOn && lr && p < lr.le) {

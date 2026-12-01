@@ -426,6 +426,111 @@ test('robustness: bad values, unknown instrument (warns once), empty channels, n
   assert.throws(() => Synth.renderSync(null));
 });
 
+// ---------------------------------------------------------------------------------------------- KS spikes
+test('plucked strings (Karplus-Strong): no isolated one-sample spikes', () => {
+  // Each sample-to-sample jump vs the local derivative envelope over more than one string period
+  // (+-4..700 samples). A spike (e.g. excitation overlap returning every period) gives ratios >> 1.
+  const walk = [39, 43, 46, 48, 51, 50, 46, 43, 41, 45, 48, 52, 33, 36, 40, 43];
+  for (const inst of ['acbass', 'harp', 'pizzicato']) {
+    const up = inst === 'acbass' ? 0 : 24;
+    const notes = walk.map((m, i) => ({ tick: i * 24, dur: 22, midi: m + up, vel: 0.6 + 0.4 * ((i * 7) % 5) / 4 }));
+    const r = Synth.renderSync(one(inst, notes), { tailSec: 0.3 });
+    for (const x of [r.left, r.right]) {
+      const n = x.length, d = new Float64Array(n);
+      for (let i = 1; i < n; i++) d[i] = Math.abs(x[i] - x[i - 1]);
+      let worst = 0;
+      for (let i = 704; i < n - 704; i++) {
+        if (d[i] < 2e-4) continue;
+        let env = 0;
+        for (let k = 4; k <= 700; k++) { if (d[i - k] > env) env = d[i - k]; if (d[i + k] > env) env = d[i + k]; }
+        worst = Math.max(worst, d[i] / Math.max(env, 1e-4));
+      }
+      assert.ok(worst < 1.8, inst + ' spike ratio ' + worst.toFixed(2));
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------------------------- loop seam
+// Fixture with an intro (held pad chord, epiano hit) and a 4-bar loop body whose last note and echo
+// tails cross the loop end. Only noise-free instruments, so a linear render of the body played twice
+// gives the exact "after the jump" signal to compare with.
+function seamFixture(twice) {
+  const bar = 192, ls = 2 * bar, le = 6 * bar;
+  const ch = (id, role, instrument, volume, pan, echo) => ({ id, name: id, role, instrument, volume, pan, echo, notes: [] });
+  const P = ch('pad', 'pad', 'pad', 0.6, 0, 0.5), L = ch('lead', 'lead', 'square50', 0.6, 0.2, 0.6),
+    E = ch('ep', 'harmony', 'epiano', 0.5, -0.3, 0.4), B = ch('bass', 'bass', 'fmbass', 0.7, 0, 0);
+  for (const m of [48, 55, 64]) P.notes.push({ tick: 0, dur: ls, midi: m, vel: 0.8 });
+  E.notes.push({ tick: ls - 48, dur: 48, midi: 76, vel: 1 });
+  const body = [];
+  for (let b = 0; b < 4; b++) {
+    const t0 = ls + b * bar;
+    for (const m of [50, 57, 65]) body.push([P, { tick: t0, dur: bar, midi: m + (b % 2) * 2, vel: 0.7 }]);
+    for (let i = 0; i < 8; i++) body.push([L, { tick: t0 + i * 24, dur: 20, midi: 72 + ((i * 5 + b) % 7), vel: 0.8 }]);
+    body.push([B, { tick: t0, dur: 90, midi: 38 + b, vel: 0.9 }]);
+    body.push([E, { tick: t0 + 144, dur: 40, midi: 79 - b, vel: 0.9 }]);
+  }
+  body.push([L, { tick: le - 24, dur: 24, midi: 84, vel: 1, vibrato: 0.5 }]);
+  for (const [c, n] of body) c.notes.push(n);
+  if (twice) for (const [c, n] of body) c.notes.push(Object.assign({}, n, { tick: n.tick + (le - ls) }));
+  const channels = [P, L, E, B];
+  for (const c of channels) c.notes.sort((a, b) => a.tick - b.tick);
+  return makeSong({ channels, totalTicks: twice ? le + (le - ls) : le, loop: { startTick: ls, endTick: le },
+    echo: { delayMs: 192, feedback: 0.5, mix: 0.35 } });
+}
+
+test('loopSeam: shape, null without loop, WAV stays the plain render', () => {
+  const r = Synth.renderSync(seamFixture(false));
+  const z = r.loopSeam;
+  assert.ok(z && z.left instanceof Float32Array && z.right instanceof Float32Array);
+  assert.equal(z.startSample, r.loopStartSample);
+  assert.equal(z.left.length, z.right.length);
+  assert.ok(z.left.length > 0 && z.left.length <= 6 * SR && z.left.length <= r.loopEndSample - r.loopStartSample);
+  assert.ok(Math.abs(z.left[z.left.length - 1]) < 1e-4 && Math.abs(z.right[z.right.length - 1]) < 1e-4, 'faded out');
+  for (let k = 0; k < z.left.length; k += 11) { const q = z.left[k] * 32767; assert.ok(Math.abs(q - Math.round(q)) < 1e-3); }
+  assert.equal(Synth.renderSync(one('square50', [{ tick: 0, dur: 48, midi: 60, vel: 1 }])).loopSeam, null);
+  assert.equal(Synth.toWAV(r).byteLength, 44 + r.length * 4);
+});
+
+test('loopSeam: patched loop head equals the true signal after a jump; the wrap is seamless', () => {
+  const A = Synth.renderSync(seamFixture(false));
+  const B = Synth.renderSync(seamFixture(true), { tailSec: 0 });     // body played twice, linearly
+  const ls = A.loopStartSample, le = A.loopEndSample, z = A.loopSeam;
+  let errPatched = 0, errRaw = 0;
+  for (let k = 0; k < z.left.length; k++) {
+    for (const [a, b, d] of [[A.left, B.left, z.left], [A.right, B.right, z.right]]) {
+      errPatched = Math.max(errPatched, Math.abs(a[ls + k] + d[k] - b[le + k]));
+      errRaw = Math.max(errRaw, Math.abs(a[ls + k] - b[le + k]));
+    }
+  }
+  assert.ok(errRaw > 0.05, 'fixture has real tails at the seam (raw error ' + errRaw.toFixed(3) + ')');
+  assert.ok(errPatched * 32767 <= 2.01, 'patched error ' + (errPatched * 32767).toFixed(2) + ' LSB');
+  // wrap jump: last loop sample -> patched first sample, vs the normal derivative around the seam
+  for (const [x, d] of [[A.left, z.left], [A.right, z.right]]) {
+    const dx = [];
+    for (let i = le - 3200; i < le; i++) dx.push(Math.abs(x[i] - x[i - 1]));
+    for (let i = ls + 1; i < ls + 3200; i++) dx.push(Math.abs(x[i] + (d[i - ls] || 0) - x[i - 1] - (d[i - 1 - ls] || 0)));
+    dx.sort((p, q) => p - q);
+    const p99 = dx[Math.floor(dx.length * 0.99)];
+    const jumpPatched = Math.abs(x[ls] + d[0] - x[le - 1]), jumpRaw = Math.abs(x[ls] - x[le - 1]);
+    assert.ok(jumpPatched <= p99, 'patched wrap jump ' + jumpPatched.toFixed(4) + ' vs p99 ' + p99.toFixed(4));
+    assert.ok(jumpRaw > 2 * jumpPatched, 'raw wrap jump ' + jumpRaw.toFixed(4) + ' is worse');
+  }
+});
+
+test('loopSeam: deterministic, chunk-independent, render() == renderSync(), respects mutes', async () => {
+  const s = seamFixture(false);
+  const a = Synth.renderSync(s), b = Synth.renderSync(s, { _chunkSamples: 32 * 333 }), c = await Synth.render(s);
+  const same = (x, y) => x.length === y.length && x.every((v, i) => Object.is(v, y[i]));
+  for (const r of [b, c]) {
+    assert.ok(identical(a, r));
+    assert.equal(r.loopSeam.startSample, a.loopSeam.startSample);
+    assert.ok(same(r.loopSeam.left, a.loopSeam.left) && same(r.loopSeam.right, a.loopSeam.right));
+  }
+  // muting the channel whose tails cross the seam changes the correction
+  const m = Synth.renderSync(s, { mutes: { lead: true, pad: true, ep: true } });
+  assert.ok(!same(m.loopSeam.left, a.loopSeam.left));
+});
+
 // ---------------------------------------------------------------------------------------------- WAV
 test('toWAV writes a valid RIFF/WAVE PCM 16-bit stereo file', () => {
   const r = Synth.renderSync(denseSong(1), { tailSec: 0.1 });

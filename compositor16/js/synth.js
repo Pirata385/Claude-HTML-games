@@ -576,23 +576,34 @@
     const L = Math.min(Math.ceil(P), v.ksExc.length);
     v.ksExcLen = L;
     // excitation (one period): plucked-string displacement shape (triangle peaking at the pluck
-    // position) blended with LFSR noise, low-passed by brightness/velocity, zero mean, fixed RMS
+    // position) blended with LFSR noise and low-passed by brightness/velocity. It is injected for
+    // ceil(P) samples while the loop recirculates after P, so both ends must be exactly zero with
+    // zero slope (Tukey window) — otherwise the overlapping samples add up to a one-sample spike that
+    // returns every period. Zero mean is obtained by subtracting a scaled copy of the window, which
+    // keeps the ends at zero; then the RMS is normalized.
     let rng = seedFor(ev.ch, ev.idx, 23);
     const a = clamp(p.bright * (0.55 + 0.45 * v.vel), 0.02, 1);
     const e = v.ksExc, nm = p.noise;
     const pd = clamp(Math.round(p.pos * L), 1, L - 1);
-    let lp = 0;
+    const T = Math.max(2, Math.round(0.2 * L));
+    let lp = 0, sw = 0, se = 0;
     for (let n = 0; n < L; n++) {
       rng ^= rng << 13; rng ^= rng >>> 17; rng ^= rng << 5;
       const tri = n < pd ? n / pd : (L - n) / (L - pd);
       lp += a * ((1 - nm) * tri + nm * (rng | 0) * INV_2_31 - lp);
-      e[n] = lp;
+      const m = Math.min(n, L - 1 - n);
+      const win = m >= T ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * m / T);
+      e[n] = lp * win;
+      se += e[n]; sw += win;
     }
-    let mean = 0;
-    for (let n = 0; n < L; n++) mean += e[n];
-    mean /= L;
+    const mean = sw > 0 ? se / sw : 0;
     let en = 0;
-    for (let n = 0; n < L; n++) { e[n] -= mean; en += e[n] * e[n]; }
+    for (let n = 0; n < L; n++) {
+      const m = Math.min(n, L - 1 - n);
+      const win = m >= T ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * m / T);
+      e[n] -= mean * win;
+      en += e[n] * e[n];
+    }
     const sc = en > 0 ? 0.5 / Math.sqrt(en / L) : 0;
     for (let n = 0; n < L; n++) e[n] *= sc;
     // loop filter (3-tap symmetric FIR, delay exactly 1 sample) and loop gain for the wanted T60

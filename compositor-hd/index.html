@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Compositor HD — Gêneros, Moods e Vibes</title>
+  <meta name="description" content="Gerador determinístico de música popular: escolha gênero, mood e vibe e ouça uma faixa completa sintetizada no navegador, sem samples e sem rede.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f7f7f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0f13" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236d4aff'/%3E%3Cpath d='M8 17.5v-3M12 21v-10M16 24V8M20 20v-8M24 17.5v-3' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>
+    // Apply the saved theme before the first paint (Auto = follow the system).
+    (function () { try { var t = localStorage.getItem('hd.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ } })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="loading">
+  <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24"><path class="fill" d="M8 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L9.52 4.75A1 1 0 0 0 8 5.6z"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect class="fill" x="6" y="5" width="4.2" height="14" rx="1.2"/><rect class="fill" x="13.8" y="5" width="4.2" height="14" rx="1.2"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></symbol>
+      <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11v-1A4 4 0 0 1 7.5 6h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 13v1a4 4 0 0 1-4 4h-13"/></symbol>
+      <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle class="fill" cx="8.5" cy="8.5" r="1.3"/><circle class="fill" cx="15.5" cy="8.5" r="1.3"/><circle class="fill" cx="12" cy="12" r="1.3"/><circle class="fill" cx="8.5" cy="15.5" r="1.3"/><circle class="fill" cx="15.5" cy="15.5" r="1.3"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M4.5 12.5v6a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6"/><path d="M16 7l-4-4-4 4"/><path d="M12 3v12"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M20.5 14.5v4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-4"/><path d="M7.5 10l4.5 4.5 4.5-4.5"/><path d="M12 14.5V3.5"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5.5L6.5 9H3.5v6h3l4.5 3.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/></symbol>
+      <symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 5.5L6.5 9H3.5v6h3l4.5 3.5z"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol>
+      <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+      <symbol id="i-theme-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 5.6c.2.5.5.8 1 1L21 12l-6 2.4c-.5.2-.8.5-1 1L12 21l-2-5.6c-.2-.5-.5-.8-1-1L3 12l6-2.4c.5-.2.8-.5 1-1z"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"/><circle class="fill" cx="12" cy="17" r=".6"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5"/><circle class="fill" cx="12" cy="16.3" r=".6"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+    </defs>
+  </svg>
+
+  <a class="skip-link" href="#workspace">Pular para a música</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back-link" href="../index.html#apps"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg><span>Menu</span></a>
+      <span class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 17.5v-3M12 21v-10M16 24V8M20 20v-8M24 17.5v-3"/></svg></span>
+        <span class="brand-name">Compositor <span class="brand-hd">HD</span></span>
+      </span>
+      <div class="topbar-actions">
+        <button type="button" id="theme-btn" class="icon-btn" aria-label="Tema: automático (T)" title="Tema (T)"><svg class="icon" aria-hidden="true"><use href="#i-theme-auto"/></svg></button>
+        <button type="button" id="help-btn" class="icon-btn" aria-label="Atalhos de teclado (?)" title="Atalhos (?)" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="banner-wrap">
+    <div id="banner" class="banner" role="alert" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+      <div class="banner-body"><strong id="banner-title"></strong> <span id="banner-text"></span></div>
+      <button type="button" id="banner-retry" class="btn btn-sm" hidden>Tentar de novo</button>
+      <button type="button" id="banner-close" class="icon-btn icon-btn-sm" aria-label="Fechar aviso"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+
+  <main class="layout" id="main">
+    <section id="create" class="panel card" aria-labelledby="create-title">
+      <div class="panel-head">
+        <h2 id="create-title" class="panel-title">Criar</h2>
+        <button type="button" id="create-toggle" class="panel-toggle" aria-expanded="true" aria-controls="create-body">
+          <span id="create-summary" class="create-summary"></span>
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+          <span class="sr-only">Mostrar ou ocultar opções</span>
+        </button>
+      </div>
+      <form id="create-form" class="panel-form" novalidate autocomplete="off">
+        <div id="create-body" class="create-body">
+          <div class="create-main">
+            <div class="field">
+              <div class="field-head"><span class="field-label" id="genre-label">Gênero</span></div>
+              <div id="genre-chips" class="chip-groups" role="radiogroup" aria-labelledby="genre-label"></div>
+              <p id="genre-desc" class="field-desc" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <div class="field-head"><span class="field-label" id="mood-label">Mood</span></div>
+              <div id="mood-chips" class="chips" role="radiogroup" aria-labelledby="mood-label"></div>
+            </div>
+            <div class="field">
+              <div class="field-head"><span class="field-label" id="vibe-label">Vibe</span></div>
+              <div id="vibe-chips" class="chips" role="radiogroup" aria-labelledby="vibe-label"></div>
+            </div>
+          </div>
+          <div class="create-side">
+            <div class="field">
+              <div class="field-head"><label class="field-label" for="seed">Semente</label></div>
+              <div class="seed-row">
+                <input id="seed" class="input" type="text" spellcheck="false" maxlength="64" autocomplete="off" autocapitalize="off" enterkeyhint="go" aria-describedby="seed-hint">
+                <button type="button" id="dice" class="icon-btn icon-btn-outline" aria-label="Semente nova (D)" title="Semente nova (D)"><svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg></button>
+              </div>
+              <p id="seed-hint" class="field-desc">Mesma semente e opções, mesma música.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><span class="field-label" id="length-label">Duração</span></div>
+              <div id="length-seg" class="segmented" role="radiogroup" aria-labelledby="length-label"></div>
+            </div>
+            <details id="advanced" class="advanced">
+              <summary><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg><span>Avançado</span><span id="adv-summary" class="adv-summary"></span></summary>
+              <div class="adv-body">
+                <div class="slider-field" id="energy-field">
+                  <div class="slider-head">
+                    <label for="energy">Energia</label>
+                    <output id="energy-out" for="energy"></output>
+                    <button type="button" id="energy-auto" class="mini-toggle" aria-pressed="true" aria-label="Energia automática">Auto</button>
+                  </div>
+                  <input type="range" id="energy" class="range" min="0" max="100" step="1" value="55">
+                </div>
+                <div class="slider-field">
+                  <div class="slider-head">
+                    <label for="complexity">Complexidade</label>
+                    <output id="cx-out" for="complexity"></output>
+                  </div>
+                  <input type="range" id="complexity" class="range" min="0" max="100" step="1" value="50">
+                </div>
+                <div class="slider-field" id="bpm-field">
+                  <div class="slider-head">
+                    <label for="bpm">Andamento</label>
+                    <output id="bpm-out" for="bpm"></output>
+                    <button type="button" id="bpm-auto" class="mini-toggle" aria-pressed="true" aria-label="Andamento automático">Auto</button>
+                  </div>
+                  <input type="range" id="bpm" class="range" min="60" max="200" step="1" value="120">
+                </div>
+                <div class="select-row">
+                  <label class="select-field"><span>Tom</span><select id="tonic" class="select"></select></label>
+                  <label class="select-field"><span>Modo</span><select id="mode" class="select"></select></label>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="generate-bar">
+          <button type="submit" id="generate" class="btn btn-primary btn-block" title="Gerar (Enter)">
+            <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span id="generate-label">Gerar música</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <article id="song-card" class="card song-card" aria-labelledby="song-title" aria-busy="true">
+      <div class="song-top">
+        <div class="song-heading">
+          <p id="song-eyebrow" class="eyebrow">&nbsp;</p>
+          <h1 id="song-title" class="song-title"><span class="skeleton skeleton-title"></span></h1>
+        </div>
+        <div class="song-actions">
+          <button type="button" id="share-btn" class="btn btn-secondary" title="Copiar link desta música"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span>Compartilhar</span></button>
+          <div class="menu-anchor">
+            <button type="button" id="export-btn" class="btn btn-secondary" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu" title="Exportar (E)">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Exportar</span><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </button>
+            <div id="export-menu" class="menu" role="menu" aria-labelledby="export-btn" hidden>
+              <button type="button" role="menuitem" data-export="wav"><span>WAV</span><small>Áudio do mix atual</small></button>
+              <button type="button" role="menuitem" data-export="midi"><span>MIDI</span><small>Uma faixa por instrumento</small></button>
+              <button type="button" role="menuitem" data-export="json"><span>JSON</span><small>Partitura completa (Song v2)</small></button>
+              <div class="menu-sep" role="separator"></div>
+              <button type="button" role="menuitem" data-export="stems"><span>Stems por faixa</span><small>ZIP com um WAV por faixa</small></button>
+              <button type="button" role="menuitem" data-export="stems-grouped"><span>Stems agrupados</span><small>Bateria, Baixo, Harmonia, Melodia, FX</small></button>
+              <div class="menu-sep" role="separator"></div>
+              <button type="button" role="menuitem" data-export="link"><span>Copiar link</span><small>Reabre exatamente esta música</small></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul id="pills" class="pills" aria-label="Características da música">
+        <li class="skeleton skeleton-pill"></li><li class="skeleton skeleton-pill"></li><li class="skeleton skeleton-pill"></li>
+      </ul>
+      <div class="song-foot">
+        <span class="fp-wrap" title="RNG.fingerprint(JSON da música): igual em qualquer navegador para a mesma semente e opções"><span class="fp-label">Impressão digital</span> <code id="fp" class="fp">—</code></span>
+        <span id="song-status" class="song-status" role="status"></span>
+      </div>
+      <div id="progress" class="progress" hidden>
+        <div class="progress-track" role="progressbar" aria-labelledby="progress-text" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-fill" class="progress-fill"></span></div>
+        <span id="progress-text" class="progress-text"></span>
+      </div>
+    </article>
+
+    <section id="workspace" class="workspace card" aria-label="Arranjo, mixer e acordes" tabindex="-1">
+      <div class="ws-head">
+        <div class="tabs" role="tablist" aria-label="Visualização">
+          <button type="button" role="tab" id="tab-arr" aria-controls="view-arr" aria-selected="true">Arranjo</button>
+          <button type="button" role="tab" id="tab-mix" aria-controls="view-mix" aria-selected="false" tabindex="-1">Mixer</button>
+          <button type="button" role="tab" id="tab-chords" aria-controls="view-chords" aria-selected="false" tabindex="-1">Acordes</button>
+        </div>
+        <div id="ws-info" class="ws-info" aria-hidden="true"></div>
+      </div>
+
+      <div id="empty" class="empty" hidden>
+        <span class="empty-icon" aria-hidden="true"><svg class="icon"><use href="#i-music"/></svg></span>
+        <p class="empty-title">Escolha um gênero e gere sua primeira música</p>
+        <p class="empty-text">Tudo pode ficar em “Auto”: a semente decide gênero, mood, vibe, tom e andamento.</p>
+      </div>
+
+      <div id="view-arr" role="tabpanel" aria-labelledby="tab-arr" class="view">
+        <div id="arr" class="arr">
+          <div class="arr-row arr-ruler-row">
+            <div class="arr-gutter arr-gutter-head"><span>Seções</span></div>
+            <div id="ruler" class="ruler" aria-label="Seções da música"></div>
+          </div>
+          <div class="arr-row arr-body">
+            <div id="lane-labels" class="lane-labels"></div>
+            <div id="lanes-wrap" class="lanes-wrap" aria-label="Faixas por compasso (clique para ir até o ponto)">
+              <canvas id="lanes" class="lanes"></canvas>
+            </div>
+          </div>
+          <div class="arr-row arr-time-row">
+            <div class="arr-gutter"></div>
+            <div id="time-axis" class="time-axis" aria-hidden="true"></div>
+          </div>
+          <div id="arr-loop" class="arr-loop" aria-hidden="true" hidden></div>
+          <div id="arr-cursor" class="arr-cursor" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div id="view-mix" role="tabpanel" aria-labelledby="tab-mix" class="view" hidden>
+        <div id="mixer" class="mixer"></div>
+        <p class="view-note">Mudo, solo, volume e pan re-sintetizam o áudio sem parar a música. Duplo clique no fader volta ao valor original.</p>
+      </div>
+
+      <div id="view-chords" role="tabpanel" aria-labelledby="tab-chords" class="view" hidden>
+        <div class="chord-now" id="chord-now">
+          <div class="chord-big">
+            <span id="chord-symbol" class="chord-symbol">—</span>
+            <span id="chord-roman" class="chord-roman"></span>
+          </div>
+          <div class="chord-meta">
+            <span id="chord-func" class="tag" hidden></span>
+            <span id="chord-sec" class="chord-sec"></span>
+          </div>
+          <div id="chord-next" class="chord-next"></div>
+          <span id="chord-live" class="sr-only" aria-live="polite"></span>
+        </div>
+        <ol id="chord-grid" class="chord-grid" aria-label="Acordes por seção"></ol>
+      </div>
+    </section>
+  </main>
+
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <footer id="player" class="player" aria-label="Reprodutor">
+    <div class="player-inner">
+      <button type="button" id="play" class="play-btn" aria-label="Tocar (Espaço)" data-playing="false" disabled>
+        <svg class="icon icon-play" aria-hidden="true"><use href="#i-play"/></svg>
+        <svg class="icon icon-pause" aria-hidden="true"><use href="#i-pause"/></svg>
+      </button>
+      <button type="button" id="stop" class="icon-btn player-stop" aria-label="Parar (S)" title="Parar (S)" disabled><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg></button>
+      <div class="time" aria-hidden="true"><span id="t-cur">0:00</span><span class="time-sep">/</span><span id="t-tot">0:00</span></div>
+      <div id="wave" class="wave" role="slider" tabindex="0" aria-label="Posição na música" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00 de 0:00">
+        <canvas id="wave-canvas" class="wave-canvas"></canvas>
+        <div id="wave-status" class="wave-status"><span class="skeleton skeleton-wave"></span><span id="wave-status-text" class="wave-status-text"></span></div>
+      </div>
+      <button type="button" id="loop" class="icon-btn toggle" aria-pressed="false" aria-label="Loop (L)" title="Loop (L)"><svg class="icon" aria-hidden="true"><use href="#i-loop"/></svg></button>
+      <div class="vol">
+        <button type="button" id="vol-btn" class="icon-btn" aria-label="Silenciar" title="Volume"><svg class="icon" aria-hidden="true"><use id="vol-icon" href="#i-volume"/></svg></button>
+        <input type="range" id="volume" class="range range-sm" min="0" max="100" step="1" value="80" aria-label="Volume">
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="help" class="dialog" aria-labelledby="help-title">
+    <div class="dialog-head">
+      <h2 id="help-title">Atalhos de teclado</h2>
+      <button type="button" id="help-close" class="icon-btn" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <dl class="shortcuts">
+      <div><dt><kbd>Espaço</kbd></dt><dd>Tocar / pausar</dd></div>
+      <div><dt><kbd>Enter</kbd></dt><dd>Gerar música</dd></div>
+      <div><dt><kbd>D</kbd></dt><dd>Semente nova</dd></div>
+      <div><dt><kbd>L</kbd></dt><dd>Ligar / desligar o loop</dd></div>
+      <div><dt><kbd>S</kbd></dt><dd>Parar</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Voltar / avançar 5 s</dd></div>
+      <div><dt><kbd>Home</kbd></dt><dd>Voltar ao início</dd></div>
+      <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Mudo da faixa</dd></div>
+      <div><dt><kbd>Shift</kbd> + <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Solo da faixa</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>Exportar</dd></div>
+      <div><dt><kbd>T</kbd></dt><dd>Tema (auto, claro, escuro)</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Esta ajuda</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Fechar menus e diálogos</dd></div>
+    </dl>
+    <p class="dialog-note">Os atalhos ficam desligados enquanto você digita (exceto <kbd>Enter</kbd> na semente). Tudo é gerado no seu navegador: mesma semente e opções, mesma música, amostra por amostra.</p>
+  </dialog>
+
+  <script src="js/rng.js"></script>
+  <script src="js/theory.js"></script>
+  <script src="js/genres.js"></script>
+  <script src="js/composer.js"></script>
+  <script src="js/dsp.js"></script>
+  <script src="js/instruments.js"></script>
+  <script src="js/inst-synth.js"></script>
+  <script src="js/inst-guitar.js"></script>
+  <script src="js/drums.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/midi.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

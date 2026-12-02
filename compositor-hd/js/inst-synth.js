@@ -19,6 +19,15 @@
   const SIN = DSP.SIN;
   const TN = 2048;
   const FLUSH = DSP.FLUSH;
+  // Calibration: per-instrument output level (see the calibration notes in the file header).
+  const LEVEL = {
+    supersaw: 2.33, sawLead: 1.017, squareLead: 0.826, pluck: 0.918, padWarm: 0.968, padAir: 0.882,
+    strings: 1.269, brass: 0.808, synthBass: 0.723, reese: 0.982, epianoFM: 1.536, bells: 1.203, fmBass: 0.91,
+    piano: 1.78, organ: 0.463, mallet: 1.379, choirPad: 0.234, vocalChop: 0.254, sub: 1.285, acid: 1.902,
+    riser: 1.294, downlifter: 1.217, impact: 0.74, noiseSweep: 1.325, reverseCrash: 2.133, vinyl: 2.363,
+    rain: 2.468
+  };
+  function reg(def) { if (LEVEL[def.key] !== undefined) def.level = LEVEL[def.key]; return Instruments.register(def); }
 
   // A plain sine as a 2048-point table (same reading code as the band-limited shapes).
   const SINE_T = new Float32Array(TN + 1);
@@ -77,12 +86,13 @@
       this.a1 = 0; this.a2 = 0; this.a3 = 0; this.k1 = 0; this.b1 = 0; this.b2 = 0; this.b3 = 0; this.k2 = 0;
       this.da1 = 0; this.da2 = 0; this.da3 = 0; this.db1 = 0; this.db2 = 0; this.db3 = 0;
       this.hp = new Float64Array(4); this.hc = { a1: 0, a2: 0, a3: 0, k: 0 };
-      this.fe = 0; this.feStage = 0;
+      this.fe = 0; this.feStage = 0; this.lastFc = -1;
       this.nz = cfg.noise ? { a1: 0, a2: 0, a3: 0, k: 0 } : null; this.ns = 1; this.n1 = 0; this.n2 = 0;
       this.amp = 0; this.lpOn = !!cfg.lp; this.first = true;
       this.brightness = (env.params.brightness !== undefined ? env.params.brightness : 1);
       this.cutoffP = env.params.cutoff;
       this.tailSamples = Math.round(((cfg.amp && cfg.amp[3]) || 0.3) * 2 * env.sr) + CTRL;
+      this.drv = cfg.drive || 0; this.dcb = !!cfg.drive; this.dcR = 1 - M.TWO_PI * 8 / env.sr; this.dc = new Float64Array(4);
     }
     onStart(note) {
       const cfg = this.cfg, a = cfg.amp;
@@ -93,7 +103,7 @@
         this.dPh[j] = (DSP.hash32(this.seed, j, 99) & 1023) / 1024;
         this.tabs[j] = null;
       }
-      this.s.fill(0); this.hp.fill(0); this.n1 = 0; this.n2 = 0;
+      this.s.fill(0); this.hp.fill(0); this.dc.fill(0); this.n1 = 0; this.n2 = 0;
       this.ns = (this.seed ^ 0x5bd1e995) | 0 || 1;
       this.fe = cfg.lp && cfg.lp.env && cfg.lp.env.a > 0 ? 0 : 1; this.feStage = this.fe === 0 ? 0 : 1;
       this.amp = cfg.gain * DSP.velAmp(note.vel);
@@ -105,7 +115,7 @@
       this.scoopT = cfg.scoop ? cfg.scoop[1] * this.sr : 0;
       this.pitchOfs = cfg.scoop ? cfg.scoop[0] : 0;
       this.pwPh = (DSP.hash32(this.seed, 5, 5) & 1023) / 1024;
-      if (this.nz) DSP.svfCoef(cfg.noise.f, cfg.noise.q, this.sr, this.nz);
+      if (this.nz) L.svf(cfg.noise.f, cfg.noise.q, this.sr, this.nz);
       this.first = true;
     }
     onLegato(note) {
@@ -140,7 +150,7 @@
       this.setIncs();
       if (this.lpOn) this.updateFilter(dt);
       if (cfg.hpFund) {
-        DSP.svfCoef(this.hz * 0.9, cfg.hpFund, this.sr, this.hc);
+        L.svf(this.hz * 0.9, cfg.hpFund, this.sr, this.hc);
       }
     }
     updateFilter(dt) {
@@ -162,10 +172,15 @@
       if (fc > top) fc = top;
       if (fc < 20) fc = 20;
       const q = lp.q || 0.7071;
+      if (!this.first && fc === this.lastFc) {
+        this.da1 = 0; this.da2 = 0; this.da3 = 0; this.db1 = 0; this.db2 = 0; this.db3 = 0;
+        return;
+      }
+      this.lastFc = fc;
       if (lp.poles === 4) {
-        DSP.svfCoef(fc, 0.5412, this.sr, this.c);
-        DSP.svfCoef(fc, q > 1.3066 ? q : 1.3066, this.sr, this.c2);
-      } else DSP.svfCoef(fc, q, this.sr, this.c);
+        L.svf(fc, 0.5412, this.sr, this.c);
+        L.svf(fc, q > 1.3066 ? q : 1.3066, this.sr, this.c2);
+      } else L.svf(fc, q, this.sr, this.c);
       if (this.first) {
         this.a1 = this.c.a1; this.a2 = this.c.a2; this.a3 = this.c.a3; this.k1 = this.c.k;
         this.b1 = this.c2.a1; this.b2 = this.c2.a2; this.b3 = this.c2.a3;
@@ -269,7 +284,7 @@
         }
         H[0] = z1; H[1] = z2; H[2] = w1; H[3] = w2;
       }
-      const eb = this.eb, amp = this.amp, drv = cfg.drive || 0;
+      const eb = this.eb, amp = this.amp, drv = this.drv;
       if (drv > 0) {
         const dn = 1 / DSP.softClip(drv);
         for (let k = 0; k < len; k++) {
@@ -277,12 +292,21 @@
           if (stereo) { x = bR[k] * drv; x = x <= -3 ? -1 : x >= 3 ? 1 : x * (27 + x * x) / (27 + 9 * x * x); bR[k] = x * dn; }
         }
       }
+      if (this.dcb) {
+        const R = this.dcR, D = this.dc;
+        let xl = D[0], yl = D[1], xr = D[2], yr = D[3];
+        for (let k = 0; k < len; k++) {
+          let x = bL[k]; yl = x - xl + R * yl; xl = x; bL[k] = yl;
+          if (stereo) { x = bR[k]; yr = x - xr + R * yr; xr = x; bR[k] = yr; }
+        }
+        D[0] = xl; D[1] = yl; D[2] = xr; D[3] = yr;
+      }
       if (stereo) {
         for (let k = 0; k < len; k++) { const g = eb[k] * amp; outL[off + k] += bL[k] * g; outR[off + k] += bR[k] * g; }
       } else {
         for (let k = 0; k < len; k++) { const y = bL[k] * eb[k] * amp; outL[off + k] += y; outR[off + k] += y; }
       }
-      for (let i = 0; i < 8; i++) if (S[i] < FLUSH && S[i] > -FLUSH) S[i] = 0;
+      if (((this.age + len) & 31) === 0) { for (let i = 0; i < 8; i++) if (S[i] < FLUSH && S[i] > -FLUSH) S[i] = 0; }   // flush only on control ticks (slice-independent)
     }
   }
 
@@ -293,7 +317,7 @@
       createVoice(env) { return new VAVoice(env, cfgFn(env.params)); }
     };
     if (extra) Object.assign(def, extra);
-    Instruments.register(def);
+    reg(def);
   }
 
   // Supersaw: JP-8000 detune curve and mix law (A. Szabo, "How to emulate the super saw", 2010).
@@ -486,7 +510,7 @@
     }
   }
   function fmDef(key, label, family, range, voiceMode, maxVoices, gm, params, cfg, tailSec, cost) {
-    Instruments.register({ key, label, family, kind: 'melodic', voiceMode, range, maxVoices, tailSec, midiProgram: gm,
+    reg({ key, label, family, kind: 'melodic', voiceMode, range, maxVoices, tailSec, midiProgram: gm,
       params, cost, createVoice(env) { return new FMVoice(env, cfg); } });
   }
   // DX7-style e-piano: 1:1 pair (index decays, vel -> index: "bark") + 14:1 tine pair at the attack.
@@ -557,7 +581,7 @@
       // buzz layer for notes whose 12 partials stop low
       this.bzOn = 12 * f0 < 5000;
       if (this.bzOn) {
-        DSP.svfCoef(Math.min(11 * f0, 0.4 * sr), 0.7, sr, this.bz);
+        L.svf(Math.min(11 * f0, 0.4 * sr), 0.7, sr, this.bz);
         this.bzT = this.bzSel.get(f0 * 1.02); this.bzInc = f0 * TN / sr; this.bzP = 0;
         this.bzA = 0.55 * (0.25 + 0.75 * vel * vel); this.bzK = M.exp2(-M.LOG2E * CTRL / (0.22 * sr));
         this.b1 = 0; this.b2 = 0;
@@ -571,6 +595,9 @@
       let tot = 0;
       const inv = 1 / CTRL, d = this.damp;
       for (let j = 0; j < this.n; j++) {
+        // renormalize the phasor at control ticks (exact rotation drifts by ~1e-16 per step)
+        const u = this.u[j], v = this.v[j], r = 1.5 - 0.5 * (u * u + v * v);
+        this.u[j] = u * r; this.v[j] = v * r;
         this.g1[j] *= this.k1[j] * d; this.g2[j] *= this.k2[j] * d;
         const t = this.A[j] * (this.g1[j] + this.g2[j]);
         this.da[j] = (t - this.a[j]) * inv;
@@ -589,9 +616,7 @@
           const nu = u * c - v * s; v = u * s + v * c; u = nu;
           acc[k] += v * a; a += da;
         }
-        // renormalize the phasor (exact rotation drifts by ~1e-16 per step)
-        const r = 1.5 - 0.5 * (u * u + v * v);
-        this.u[j] = u * r; this.v[j] = v * r; this.a[j] = a;
+        this.u[j] = u; this.v[j] = v; this.a[j] = a;
       }
       if (this.age < this.hamN) {
         let s = this.ns, lp = this.hamLp, ha = this.hamA;
@@ -622,7 +647,7 @@
       for (let k = 0; k < len; k++) { const y = acc[k] * eb[k]; outL[off + k] += y * gl; outR[off + k] += y * gr; }
     }
   }
-  Instruments.register({ key: 'piano', label: 'Piano', family: 'keys', kind: 'melodic', voiceMode: 'poly', range: [21, 108],
+  reg({ key: 'piano', label: 'Piano', family: 'keys', kind: 'melodic', voiceMode: 'poly', range: [21, 108],
     maxVoices: 10, tailSec: 1.0, midiProgram: 0, params: {}, cost: 'heavy',
     createVoice(env) { return new PianoVoice(env); } });
 
@@ -650,7 +675,7 @@
       this.pa = 0.32 * (0.5 + 0.5 * note.vel); this.pk = kTau(0.22, this.sr);
       this.cA = 0.22 * (0.4 + 0.6 * note.vel); this.ck = kTau(0.0025, this.sr);
       this.ns = (this.seed ^ 0x68E31DA4) | 0 || 3; this.cz1 = 0; this.cz2 = 0;
-      DSP.svfCoef(2600, 0.9, this.sr, this.cc);
+      L.svf(2600, 0.9, this.sr, this.cc);
       this.amp = 0.16 * (0.7 + 0.3 * DSP.velAmp(note.vel));
     }
     onRelease() { this.cA = Math.max(this.cA, 0.08); }
@@ -663,7 +688,7 @@
     render(outL, outR, off, len) {
       const t = this.t, inc = this.inc, eb = this.eb, amp = this.amp, pinc = this.pinc, c = this.cc;
       let p = this.p, pp = this.pp, pa = this.pa, ca = this.cA, s = this.ns, z1 = this.cz1, z2 = this.cz2;
-      const kg = this.kGain;
+      const kg = this.kGain * this.level;
       const pk = this.pk, ck = this.ck;
       for (let k = 0; k < len; k++) {
         let i = p | 0;
@@ -681,7 +706,7 @@
           const x = s * INV31;
           const v3 = x - z2, v1 = c.a1 * z1 + c.a2 * v3, v2 = z2 + c.a2 * z1 + c.a3 * v3;
           z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
-          out += v1 * ca * kg;
+          if (eb[k] > 0) out += v1 * ca * kg;
           ca *= ck;
         }
         out *= amp;
@@ -695,7 +720,7 @@
     const hornHz = fast ? 6.7 : 0.8, drumHz = fast ? 5.8 : 0.67;
     const N = 2048, MASK = N - 1;
     const bufH = new Float64Array(N), bufD = new Float64Array(N);
-    const xo = DSP.svfCoef(800, 0.7071, sr);
+    const xo = L.svf(800, 0.7071, sr);
     let z1 = 0, z2 = 0, w = 0, n = 0, hPh = 0.13, dPh = 0.61;
     const hBase = 0.0025 * sr, hDep = 0.00044 * sr, dBase = 0.003 * sr, dDep = 0.0006 * sr;
     let hdl = hBase, hdr = hBase, ddl = dBase, ddr = dBase, hal = 1, har = 1, dal = 1, dar = 1;
@@ -736,7 +761,7 @@
       }
     };
   }
-  Instruments.register({ key: 'organ', label: 'Órgão', family: 'keys', kind: 'melodic', voiceMode: 'poly', range: [36, 96],
+  reg({ key: 'organ', label: 'Órgão', family: 'keys', kind: 'melodic', voiceMode: 'poly', range: [36, 96],
     maxVoices: 8, tailSec: 0.15, midiProgram: 16, params: { leslie: P(0, 0, 1) }, cost: 'light',
     createVoice(env) { return new OrganVoice(env); }, createInsert: createLeslie });
 
@@ -749,7 +774,7 @@
       this.u = new Float64Array(3); this.v = new Float64Array(3); this.c = new Float64Array(3); this.s = new Float64Array(3);
       this.a = new Float64Array(3); this.k = new Float64Array(3); this.n = 0;
       this.ns = 1; this.na = 0; this.nk = 0; this.z1 = 0; this.z2 = 0; this.bc = { a1: 0, a2: 0, a3: 0, k: 0 };
-      this.amp = 0; this.tailSamples = Math.round(0.3 * env.sr);
+      this.amp = 0; this.tailSamples = Math.round(0.3 * env.sr); this.acc = new Float64Array(CTRL);
     }
     onStart(note) {
       this.setADSR(0.0005, 0, 1, 0.25, 0);
@@ -768,37 +793,42 @@
       this.n = n;
       this.ns = (this.seed ^ 0x1B873593) | 0 || 5;
       this.na = 0.35 * vel; this.nk = kTau(0.003, sr); this.z1 = 0; this.z2 = 0;
-      DSP.svfCoef(Math.min(2500 + 2 * f0, 0.4 * sr), 1.2, sr, this.bc);
+      L.svf(Math.min(2500 + 2 * f0, 0.4 * sr), 1.2, sr, this.bc);
       this.amp = 0.4 * DSP.velAmp(vel);
     }
-    onControl() { if (this.a[0] < 2e-5 && this.age > 1000) this.on = false; }
+    onControl() {
+      const U = this.u, V = this.v;
+      for (let j = 0; j < this.n; j++) { const r = 1.5 - 0.5 * (U[j] * U[j] + V[j] * V[j]); U[j] *= r; V[j] *= r; }
+      if (this.a[0] < 2e-5 && this.age > 1000) this.on = false;
+    }
     render(outL, outR, off, len) {
-      const eb = this.eb, amp = this.amp, c = this.bc;
-      let s = this.ns, na = this.na, z1 = this.z1, z2 = this.z2;
-      const nk = this.nk, n = this.n;
-      const U = this.u, V = this.v, C = this.c, S = this.s, A = this.a, K = this.k;
-      for (let k = 0; k < len; k++) {
-        let y = 0;
-        for (let j = 0; j < n; j++) {
-          const u = U[j], v = V[j];
-          U[j] = u * C[j] - v * S[j]; V[j] = u * S[j] + v * C[j];
-          y += V[j] * A[j]; A[j] *= K[j];
+      const eb = this.eb, amp = this.amp, acc = this.acc;
+      for (let k = 0; k < len; k++) acc[k] = 0;
+      for (let j = 0; j < this.n; j++) {
+        let u = this.u[j], v = this.v[j], a = this.a[j];
+        const c = this.c[j], s = this.s[j], kk = this.k[j];
+        for (let k = 0; k < len; k++) {
+          const nu = u * c - v * s; v = u * s + v * c; u = nu;
+          acc[k] += v * a; a *= kk;
         }
-        if (na > 1e-6) {
+        this.u[j] = u; this.v[j] = v; this.a[j] = a;
+      }
+      if (this.na > 1e-6) {
+        const c = this.bc, nk = this.nk;
+        let s = this.ns, na = this.na, z1 = this.z1, z2 = this.z2;
+        for (let k = 0; k < len; k++) {
           s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
           const x = s * INV31;
           const v3 = x - z2, v1 = c.a1 * z1 + c.a2 * v3, v2 = z2 + c.a2 * z1 + c.a3 * v3;
           z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
-          y += v1 * na; na *= nk;
+          acc[k] += v1 * na; na *= nk;
         }
-        const o = y * eb[k] * amp;
-        outL[off + k] += o; outR[off + k] += o;
+        this.ns = s; this.na = na; this.z1 = z1; this.z2 = z2;
       }
-      for (let j = 0; j < n; j++) { const r = 1.5 - 0.5 * (U[j] * U[j] + V[j] * V[j]); U[j] *= r; V[j] *= r; }
-      this.ns = s; this.na = na; this.z1 = z1; this.z2 = z2;
+      for (let k = 0; k < len; k++) { const o = acc[k] * eb[k] * amp; outL[off + k] += o; outR[off + k] += o; }
     }
   }
-  Instruments.register({ key: 'mallet', label: 'Marimba', family: 'keys', kind: 'melodic', voiceMode: 'poly', range: [48, 96],
+  reg({ key: 'mallet', label: 'Marimba', family: 'keys', kind: 'melodic', voiceMode: 'poly', range: [48, 96],
     maxVoices: 8, tailSec: 0.4, midiProgram: 12, params: {}, cost: 'light',
     createVoice(env) { return new MalletVoice(env); } });
 
@@ -829,7 +859,7 @@
       const F = VOWELS[vi];
       for (let j = 0; j < 3; j++) {
         const f = Math.min(F[j] * shift, 0.42 * this.sr);
-        DSP.svfCoef(f, f / bw(f), this.sr, this.tmp);
+        L.svf(f, f / bw(f), this.sr, this.tmp);
         dst[3 * j] = this.tmp.a1; dst[3 * j + 1] = this.tmp.a2; dst[3 * j + 2] = this.tmp.a3;
       }
     }
@@ -916,18 +946,18 @@
         }
         F[o] = z0; F[o + 1] = z1; F[o + 2] = z2; F[o + 3] = z3; F[o + 4] = z4; F[o + 5] = z5;
       }
-      for (let i = 0; i < 12; i++) if (F[i] < FLUSH && F[i] > -FLUSH) F[i] = 0;
+      if (((this.age + len) & 31) === 0) { for (let i = 0; i < 12; i++) if (F[i] < FLUSH && F[i] > -FLUSH) F[i] = 0; }   // flush only on control ticks (slice-independent)
       const eb = this.eb, amp = this.amp;
       if (two) for (let k = 0; k < len; k++) { const g = eb[k] * amp; outL[off + k] += bL[k] * g; outR[off + k] += bR[k] * g; }
       else for (let k = 0; k < len; k++) { const y = bL[k] * eb[k] * amp; outL[off + k] += y; outR[off + k] += y; }
     }
   }
   const choirCfg = { choir: true, det: 9, amp: [0.6, 1.5, 0.95, 1.0], vib: [0.1, 4.8, 0.4], gain: 0.62, breath: 0.04 };
-  Instruments.register({ key: 'choirPad', label: 'Coral', family: 'vox', kind: 'melodic', voiceMode: 'poly', range: [43, 84],
+  reg({ key: 'choirPad', label: 'Coral', family: 'vox', kind: 'melodic', voiceMode: 'poly', range: [43, 84],
     maxVoices: 6, tailSec: 1.6, midiProgram: 52, params: { formant: P(0, -12, 12) }, cost: 'medium',
     createVoice(env) { return new FormantVoice(env, choirCfg); } });
   const chopCfg = { choir: false, det: 3, jitter: 1, amp: [0.004, 0.35, 0.85, 0.07], gain: 0.75, breath: 0.07 };
-  Instruments.register({ key: 'vocalChop', label: 'Vocal Chop', family: 'vox', kind: 'melodic', voiceMode: 'mono', range: [48, 84],
+  reg({ key: 'vocalChop', label: 'Vocal Chop', family: 'vox', kind: 'melodic', voiceMode: 'mono', range: [48, 84],
     maxVoices: 1, tailSec: 0.15, midiProgram: 54,
     params: { formant: P(0, -12, 12), pitch: P(0, -24, 24), glideMs: GLIDE }, cost: 'medium',
     createVoice(env) { return new FormantVoice(env, chopCfg); } });
@@ -950,13 +980,13 @@
       // fast initial drop then the tail: decay to 0.4 in decay/4, tail T60 = decay
       this.setADSR(0.0004, this.decay * 0.22, 0.4, 0.06, this.decay);
       this.p1 = 0; this.p2 = 0; this.z1 = 0; this.z2 = 0;
-      this.amp = 0.32 * DSP.velAmp(note.vel) * (note.accent ? 1.25 : 1);
+      this.amp = 0.489 * DSP.velAmp(note.vel) * (note.accent ? 1.25 : 1);
     }
     onPitch() {
       const f = this.hz;
       this.t1 = this.s1.get(f); this.t2 = this.s2.get(f * 1.48);
       this.i1 = f * TN * this.invSr; this.i2 = 1.48 * f * TN * this.invSr;
-      DSP.svfCoef(Math.min(2 * f, 0.4 * this.sr), 3, this.sr, this.bp);
+      L.svf(Math.min(2 * f, 0.4 * this.sr), 3, this.sr, this.bp);
     }
     onControl() { if (this.noteAge < 64 || this.hz !== this.lastHz) { this.onPitch(); this.lastHz = this.hz; } }
     render(outL, outR, off, len) {
@@ -979,7 +1009,7 @@
       this.p1 = p1; this.p2 = p2; this.z1 = z1; this.z2 = z2;
     }
   }
-  Instruments.register({ key: 'cowbellPhonk', label: 'Cowbell Phonk', family: 'synth', kind: 'melodic', voiceMode: 'poly',
+  reg({ key: 'cowbellPhonk', label: 'Cowbell Phonk', family: 'synth', kind: 'melodic', voiceMode: 'poly',
     range: [60, 96], maxVoices: 4, tailSec: 0.5, midiProgram: 113,
     params: { decay: P(0.35, 0.15, 0.6), drive: P(0.5, 0, 1) }, cost: 'light',
     createVoice(env) { return new CowbellVoice(env); } });
@@ -1023,11 +1053,11 @@
       else this.setADSR(0.0012, 0, 1, 0.08, this.decay);
       this.p = 0; this.p2 = 0; this.lp = 0; this.dinc = 0; this.inc = 0;
       this.punchT = this.isSub ? 0 : Math.round(0.04 * this.sr);
-      this.amp = (this.isSub ? 0.18 : 0.172) * DSP.velAmp(note.vel);
+      this.amp = (this.isSub ? 0.18 : 0.333) * DSP.velAmp(note.vel);
       this.firstInc = true;
     }
     onLegato(note) {
-      this.amp = (this.isSub ? 0.18 : 0.172) * DSP.velAmp(note.vel);
+      this.amp = (this.isSub ? 0.18 : 0.333) * DSP.velAmp(note.vel);
       if (!this.isSub && !(note.glideSamples > 0)) {
         // re-punch: restart the pitch drop and lift the level back to full in 3 ms (phase-continuous)
         this.punchT = Math.round(0.04 * this.sr); this.noteAge = 0;
@@ -1082,15 +1112,15 @@
           outL[off + k] += y; outR[off + k] += y;
         }
       }
-      if (lp < FLUSH && lp > -FLUSH) lp = 0;
+      if (((this.age + len) & 31) === 0) { if (lp < FLUSH && lp > -FLUSH) lp = 0; }   // flush only on control ticks (slice-independent)
       this.p = p; this.inc = inc; this.lp = lp;
     }
   }
-  Instruments.register({ key: 'bass808', label: '808', family: 'bass', kind: 'melodic', voiceMode: 'legato', range: [24, 55],
+  reg({ key: 'bass808', label: '808', family: 'bass', kind: 'melodic', voiceMode: 'legato', range: [24, 55],
     maxVoices: 1, tailSec: 0.3, midiProgram: 38,
     params: { decay: P(1.6, 0.1, 8), drive: P(0.25, 0, 1), dist: P(0, 0, 1), glideMs: GLIDE }, cost: 'light',
     createVoice(env) { return new Bass808Voice(env, false); } });
-  Instruments.register({ key: 'sub', label: 'Sub', family: 'bass', kind: 'melodic', voiceMode: 'legato', range: [24, 55],
+  reg({ key: 'sub', label: 'Sub', family: 'bass', kind: 'melodic', voiceMode: 'legato', range: [24, 55],
     maxVoices: 1, tailSec: 0.2, midiProgram: 38, params: { glideMs: GLIDE }, cost: 'light',
     createVoice(env) { return new Bass808Voice(env, true); } });
 
@@ -1110,7 +1140,8 @@
       this.ss = new TabSel('saw', env.sr); this.sq = new TabSel('square', env.sr);
       this.ts = null; this.tq = null; this.p = 0; this.inc = 0;
       this.s1 = 0; this.s2 = 0; this.s3 = 0; this.s4 = 0; this.G = 0; this.dG = 0;
-      this.fe = 0; this.acc = 0; this.amp = 0; this.firstG = true;
+      this.fe = 0; this.acc = 0; this.amp = 0; this.firstG = true; this.dx = 0; this.dy = 0;
+      this.dcR = 1 - M.TWO_PI * 8 / env.sr;
       this.tailSamples = Math.round(0.15 * env.sr);
     }
     trigger(note) {
@@ -1120,7 +1151,7 @@
     }
     onStart(note) {
       this.setADSR(0.003, 0, 1, 0.025, 0);
-      this.p = 0; this.s1 = 0; this.s2 = 0; this.s3 = 0; this.s4 = 0; this.firstG = true;
+      this.p = 0; this.s1 = 0; this.s2 = 0; this.s3 = 0; this.s4 = 0; this.firstG = true; this.dx = 0; this.dy = 0;
       this.trigger(note);
     }
     onLegato(note) { if (!(note.glideSamples > 0)) this.trigger(note); else { this.acc = note.accent ? 1 : 0; } }
@@ -1140,8 +1171,8 @@
     render(outL, outR, off, len) {
       const ts = this.ts, tq = this.tq, inc = this.inc, eb = this.eb, amp = this.amp, wv = this.wave;
       const kfb = 3.9 * this.res, comp = 1 + 0.55 * kfb;
-      let p = this.p, s1 = this.s1, s2 = this.s2, s3 = this.s3, s4 = this.s4, G = this.G;
-      const dG = this.dG;
+      let p = this.p, s1 = this.s1, s2 = this.s2, s3 = this.s3, s4 = this.s4, G = this.G, dx = this.dx, dy = this.dy;
+      const dG = this.dG, dR = this.dcR;
       for (let k = 0; k < len; k++) {
         const i = p | 0, f = p - i;
         let x = ts[i] + f * (ts[i + 1] - ts[i]);
@@ -1157,15 +1188,18 @@
         v = (y1 - s2) * G; const y2 = v + s2; s2 = y2 + v;
         v = (y2 - s3) * G; const y3 = v + s3; s3 = y3 + v;
         v = (y3 - s4) * G; const y4 = v + s4; s4 = y4 + v;
-        const o = y4 * comp * eb[k] * amp;
+        const yo = y4 * comp;
+        dy = yo - dx + dR * dy; dx = yo;
+        const o = dy * eb[k] * amp;
         outL[off + k] += o; outR[off + k] += o;
       }
-      if (s1 < FLUSH && s1 > -FLUSH) s1 = 0; if (s2 < FLUSH && s2 > -FLUSH) s2 = 0;
-      if (s3 < FLUSH && s3 > -FLUSH) s3 = 0; if (s4 < FLUSH && s4 > -FLUSH) s4 = 0;
+      this.dx = dx; this.dy = dy;
+      if (((this.age + len) & 31) === 0) { if (s1 < FLUSH && s1 > -FLUSH) s1 = 0; if (s2 < FLUSH && s2 > -FLUSH) s2 = 0; }   // flush only on control ticks (slice-independent)
+      if (((this.age + len) & 31) === 0) { if (s3 < FLUSH && s3 > -FLUSH) s3 = 0; if (s4 < FLUSH && s4 > -FLUSH) s4 = 0; }   // flush only on control ticks (slice-independent)
       this.p = p; this.s1 = s1; this.s2 = s2; this.s3 = s3; this.s4 = s4; this.G = G;
     }
   }
-  Instruments.register({ key: 'acid', label: 'Acid 303', family: 'bass', kind: 'melodic', voiceMode: 'legato', range: [36, 60],
+  reg({ key: 'acid', label: 'Acid 303', family: 'bass', kind: 'melodic', voiceMode: 'legato', range: [36, 60],
     maxVoices: 1, tailSec: 0.15, midiProgram: 87,
     params: { cutoff: P(380, 60, 4000), reso: P(0.78, 0, 1), envMod: P(0.65, 0, 1), decay: P(0.22, 0.05, 1.5),
       wave: P(0, 0, 1), glideMs: GLIDE }, cost: 'medium',
@@ -1209,7 +1243,7 @@
           this.minc[j] = Math.round(HAT_HZ[j] * 2.7 / sr * 4294967296) | 0;
           this.mph[j] = DSP.hash32(this.seed, j, 4) | 0;
         }
-        DSP.svfCoef(5200, 0.8, sr, this.bp);
+        L.svf(5200, 0.8, sr, this.bp);
       } else {
         this.setADSR(0.004, 0, 1, 0.06, 0);
       }
@@ -1225,21 +1259,21 @@
       if (k === 'riser') {
         c = x * x * (0.25 + 0.75 * x);
         const f = 300 * M.exp2(4.737 * x);                     // 300 -> 8000 Hz
-        DSP.svfCoef(f, 2.2, sr, this.bp);
-        DSP.svfCoef(Math.min(f * 1.6, 0.42 * sr), 0.9, sr, this.lpC);
+        L.svf(f, 2.2, sr, this.bp);
+        L.svf(Math.min(f * 1.6, 0.42 * sr), 0.9, sr, this.lpC);
         this.onPitch();
       } else if (k === 'downlifter') {
         const y = 1 - x;
         c = y * Math.sqrt(y) * (x < 0.02 ? x / 0.02 : 1);
         const f = 8000 * M.exp2(-5.32 * x);                    // 8000 -> 200 Hz
-        DSP.svfCoef(f, 2.0, sr, this.bp);
-        DSP.svfCoef(Math.min(f * 1.4, 0.42 * sr), 0.9, sr, this.lpC);
+        L.svf(f, 2.0, sr, this.bp);
+        L.svf(Math.min(f * 1.4, 0.42 * sr), 0.9, sr, this.lpC);
         this.onPitch();
       } else if (k === 'noiseSweep') {
         const up = (this.note.bend || 0) >= 0;
         const f = up ? 250 * M.exp2(5.3 * x) : 9000 * M.exp2(-5.3 * x);
         c = x < 0.85 ? Math.sqrt(x / 0.85) : (1 - x) / 0.15;
-        DSP.svfCoef(f, 1.6, sr, this.bp);
+        L.svf(f, 1.6, sr, this.bp);
       } else if (k === 'reverseCrash') {
         const tau = Math.max(0.06, 0.2 * this.gate / sr) * sr;
         c = M.exp2(M.LOG2E * (this.age - this.gate) / tau);
@@ -1250,7 +1284,7 @@
         const target = f * 4096 / sr;
         if (this.age === 0) this.sinc = target;
         this.sdinc = (target - this.sinc) / CTRL;
-        DSP.svfCoef(300 + 4200 * M.exp2(-M.LOG2E * t / 0.08), 0.7, sr, this.lpC);
+        L.svf(300 + 4200 * M.exp2(-M.LOG2E * t / 0.08), 0.7, sr, this.lpC);
       }
       if (this.age === 0) this.cur = c;
       this.dcur = (c - this.cur) / CTRL;
@@ -1336,13 +1370,13 @@
         }
         Z[0] = z0; Z[1] = z1; this.sp = sp; this.sinc = sinc; this.nA = nA; this.lp1 = l1; this.lp2 = l2;
       }
-      for (let i = 0; i < 8; i++) if (Z[i] < FLUSH && Z[i] > -FLUSH) Z[i] = 0;
+      if (((this.age + len) & 31) === 0) { for (let i = 0; i < 8; i++) if (Z[i] < FLUSH && Z[i] > -FLUSH) Z[i] = 0; }   // flush only on control ticks (slice-independent)
       this.sA = a; this.sB = b; this.cur = cur;
     }
   }
   function fxDef(key, label, gm, tailSec) {
-    Instruments.register({ key, label, family: 'fx', kind: 'melodic', voiceMode: 'poly', range: [0, 127], maxVoices: 2,
-      tailSec, midiProgram: gm, params: {}, cost: 'light', createVoice(env) { return new FxVoice(env, key); } });
+    reg({ key, label, family: 'fx', kind: 'melodic', voiceMode: 'poly', range: [0, 127], maxVoices: 2,
+      tailSec, midiProgram: gm, params: {}, cost: 'medium', createVoice(env) { return new FxVoice(env, key); } });
   }
   fxDef('riser', 'Riser', 98, 0.2);
   fxDef('downlifter', 'Downlifter', 98, 0.2);
@@ -1368,11 +1402,11 @@
       this.sA = (this.seed ^ 0x3C6EF372) | 0 || 1; this.sB = (this.seed ^ 0xA54FF53A) | 0 || 2; this.sE = (this.seed ^ 0x510E527F) | 0 || 3;
       this.amp = DSP.velAmp(note.vel);
       const sr = this.sr;
-      DSP.svfCoef(3200, 0.7, sr, this.cB);
-      for (let j = 0; j < 4; j++) DSP.svfCoef(1500 + 700 * j, 14, sr, this.rc[j]);
-      this.hissC = DSP.onePoleCoef(4500, sr); this.hpC = DSP.onePoleCoef(250, sr);
+      L.svf(3200, 0.7, sr, this.cB);
+      for (let j = 0; j < 4; j++) L.svf(1500 + 700 * j, 14, sr, this.rc[j]);
+      this.hissC = DSP.onePoleCoef(4500, sr); this.hpC = DSP.onePoleCoef(this.kind === 'vinyl' ? 250 : 40, sr);
       this.popC = DSP.onePoleCoef(900, sr); this.lp3 = DSP.onePoleCoef(3000, sr);
-      this.pSmall = 160 / sr; this.pBig = 5 / sr; this.pDrop = 28 / sr;
+      this.pSmall = 420 / sr; this.pBig = 3 / sr; this.pDrop = 28 / sr;
     }
     // event random numbers come from a separate stream so the per-sample noise stays the same
     rnd() { let s = this.sE; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; this.sE = s; return (s >>> 0) / 4294967296; }
@@ -1386,16 +1420,16 @@
           a ^= a << 13; a ^= a >>> 17; a ^= a << 5;
           const x = a * INV31;
           h1 += hc * (x - h1); h2 += hp * (h1 - h2);
-          const hiss = (h1 - h2) * 0.06;
+          const hiss = (h1 - h2) * 0.16;
           b ^= b << 13; b ^= b >>> 17; b ^= b << 5;
           const u = (b >>> 0) / 4294967296;
           let il = 0, ir = 0, ql = 0, qr = 0;
           if (u < pS) {
-            const r = this.rnd(), amp = (0.15 + 0.85 * r * r) * (this.rnd() < 0.5 ? -1 : 1) * 1.6;
+            const r = this.rnd(), amp = (0.1 + 0.9 * r * r * r) * (this.rnd() < 0.5 ? -1 : 1) * 1.3;
             const side = this.rnd();
             il = amp * (side < 0.6 ? 1 : 0.3); ir = amp * (side > 0.4 ? 1 : 0.3);
           } else if (u < pS + pB) {
-            const amp = (0.5 + 0.5 * this.rnd()) * (this.rnd() < 0.5 ? -1 : 1) * 2.2;
+            const amp = (0.4 + 0.6 * this.rnd()) * (this.rnd() < 0.5 ? -1 : 1) * 1.2;
             ql = amp; qr = amp * (0.6 + 0.4 * this.rnd());
           }
           // clicks: band-pass ringing; pops: one-pole low-pass "thump"
@@ -1411,7 +1445,8 @@
       } else { // rain
         const lc = this.lp3, pD = this.pDrop, RC = this.rc, RG = this.rg;
         let b0 = Z[0], b1 = Z[1], b2 = Z[2], d0 = Z[3], d1 = Z[4], d2 = Z[5];
-        let l1 = Z[6], l2 = Z[7], r1 = Z[8], r2 = Z[9];
+        let l1 = Z[6], l2 = Z[7], r1 = Z[8], r2 = Z[9], hl = Z[18], hr = Z[19];
+        const hc = this.hpC;
         for (let i = 0; i < len; i++) {
           a ^= a << 13; a ^= a >>> 17; a ^= a << 5;
           let x = a * INV31;
@@ -1423,13 +1458,14 @@
           const pkr = d0 + d1 + d2 + x * 0.1848;
           l1 += lc * (pkl - l1); l2 += lc * (l1 - l2);
           r1 += lc * (pkr - r1); r2 += lc * (r1 - r2);
-          let dl = l2 * 0.05, dr = r2 * 0.05;
+          hl += hc * (l2 - hl); hr += hc * (r2 - hr);
+          let dl = (l2 - hl) * 0.05, dr = (r2 - hr) * 0.05;
           // drops: impulses into 4 round-robin resonators with random pitch and pan
           const u = (b >>> 0) / 4294967296;
           let imp = -1;
           if (u < pD) {
             imp = this.rr; this.rr = (this.rr + 1) & 3;
-            DSP.svfCoef(1100 + 3800 * this.rnd(), 10 + 18 * this.rnd(), this.sr, RC[imp]);
+            L.svf(1100 + 3800 * this.rnd(), 10 + 18 * this.rnd(), this.sr, RC[imp]);
             const pan = this.rnd();
             RG[2 * imp] = 1 - 0.8 * pan; RG[2 * imp + 1] = 0.2 + 0.8 * pan;
           }
@@ -1445,14 +1481,15 @@
           outL[off + i] += dl * e; outR[off + i] += dr * e;
         }
         Z[0] = b0; Z[1] = b1; Z[2] = b2; Z[3] = d0; Z[4] = d1; Z[5] = d2; Z[6] = l1; Z[7] = l2; Z[8] = r1; Z[9] = r2;
+        Z[18] = hl; Z[19] = hr;
       }
-      for (let i = 0; i < Z.length; i++) if (Z[i] < FLUSH && Z[i] > -FLUSH) Z[i] = 0;
+      if (((this.age + len) & 31) === 0) { for (let i = 0; i < Z.length; i++) if (Z[i] < FLUSH && Z[i] > -FLUSH) Z[i] = 0; }   // flush only on control ticks (slice-independent)
       this.sA = a; this.sB = b;
     }
   }
   function texDef(key, label, gm) {
-    Instruments.register({ key, label, family: 'fx', kind: 'melodic', voiceMode: 'poly', range: [0, 127], maxVoices: 1,
-      tailSec: 0.8, midiProgram: gm, params: {}, cost: 'light', createVoice(env) { return new TextureVoice(env, key); } });
+    reg({ key, label, family: 'fx', kind: 'melodic', voiceMode: 'poly', range: [0, 127], maxVoices: 1,
+      tailSec: 0.8, midiProgram: gm, params: {}, cost: 'medium', createVoice(env) { return new TextureVoice(env, key); } });
   }
   texDef('vinyl', 'Vinil', 96);
   texDef('rain', 'Chuva', 96);

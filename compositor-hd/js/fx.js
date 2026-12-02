@@ -66,6 +66,27 @@
     return x - Math.floor(x);
   }
 
+  // Table log2 / exp2 for control-rate gain math (built with M; linear interpolation over 1024 steps:
+  // |err| < 2e-7 in log2, < 6e-8 relative in exp2 — far below 0.001 dB).
+  const LT = new Float64Array(1026), ET = new Float64Array(1026), P2 = new Float64Array(129);
+  for (let i = 0; i < 1026; i++) { LT[i] = M.log2(1 + i / 1024); ET[i] = M.exp2(i / 1024); }
+  for (let i = 0; i < 129; i++) P2[i] = M.exp2(i - 64);
+  function flog2(x) {
+    if (!(x > 1e-30)) return -100;
+    let e = 0;
+    if (x < 1) { while (x < 0.00390625) { x *= 256; e -= 8; } while (x < 1) { x *= 2; e--; } }
+    else { while (x >= 256) { x *= 0.00390625; e += 8; } while (x >= 2) { x *= 0.5; e++; } }
+    const t = (x - 1) * 1024, i = t | 0, f = t - i;
+    return e + LT[i] + f * (LT[i + 1] - LT[i]);
+  }
+  function fexp2(y) {
+    let n = Math.floor(y);
+    if (n < -64) return 0;
+    if (n > 63) n = 63;
+    const t = (y - n) * 1024, i = t | 0, f = t - i;
+    return (ET[i] + f * (ET[i + 1] - ET[i])) * P2[n + 64];
+  }
+
   // ------------------------------------------------------------------------------------------------
   // Biquad (DF1, stereo) — coefficients in c[0..4] = b0 b1 b2 a1 a2, state s[0..7]
   // ------------------------------------------------------------------------------------------------
@@ -73,20 +94,22 @@
     const k = DSP.biquad(type, f, q, g, sr);
     c[0] = k.b0; c[1] = k.b1; c[2] = k.b2; c[3] = k.a1; c[4] = k.a2;
   }
-  function runBiquadCh(c, s, o, X, n) {
+  function runBiquad(c, s, L, R, n) {
     const b0 = c[0], b1 = c[1], b2 = c[2], a1 = c[3], a2 = c[4];
-    let x1 = s[o], x2 = s[o + 1], y1 = s[o + 2], y2 = s[o + 3];
+    let x1 = s[0], x2 = s[1], y1 = s[2], y2 = s[3], u1 = s[4], u2 = s[5], v1 = s[6], v2 = s[7];
     for (let i = 0; i < n; i++) {
-      const x = X[i];
+      const x = L[i], u = R[i];
       const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-      x2 = x1; x1 = x; y2 = y1; y1 = y;
-      X[i] = y;
+      const v = b0 * u + b1 * u1 + b2 * u2 - a1 * v1 - a2 * v2;
+      x2 = x1; x1 = x; y2 = y1; y1 = y; u2 = u1; u1 = u; v2 = v1; v1 = v;
+      L[i] = y; R[i] = v;
     }
     if (y1 < FLUSH && y1 > -FLUSH) y1 = 0;
     if (y2 < FLUSH && y2 > -FLUSH) y2 = 0;
-    s[o] = x1; s[o + 1] = x2; s[o + 2] = y1; s[o + 3] = y2;
+    if (v1 < FLUSH && v1 > -FLUSH) v1 = 0;
+    if (v2 < FLUSH && v2 > -FLUSH) v2 = 0;
+    s[0] = x1; s[1] = x2; s[2] = y1; s[3] = y2; s[4] = u1; s[5] = u2; s[6] = v1; s[7] = v2;
   }
-  function runBiquad(c, s, L, R, n) { runBiquadCh(c, s, 0, L, n); runBiquadCh(c, s, 4, R, n); }
 
   // ------------------------------------------------------------------------------------------------
   // EQ
@@ -152,31 +175,44 @@
     const aR = DSP.timeCoef(clamp(num(comp.releaseMs, 120), 1, 5000) / 1000, sr);
     const mkG = dbToGain(mk);
     const envFloor = dbToGain(T - W / 2);       // below: only make-up
-    let env = 0, gs = mkG, ge = mkG, gi = 0, k = 0;
+    const iDb = 1 / DB_LOG2;
+    let env = 0, ga = mkG, gb = mkG, inc = 0, k = 0;
     function target(e) {
       if (e <= envFloor) return mkG;
-      const x = DB_LOG2 * M.log2(e);
-      return M.exp2((compCurve(x, T, R, W) - x + mk) / DB_LOG2);
+      const x = DB_LOG2 * flog2(e);
+      return fexp2((compCurve(x, T, R, W) - x + mk) * iDb);
+    }
+    // Gain: the target is computed from the detector at the first sample of every group of 16
+    // (groups counted from the first processed sample) and reached linearly over the group.
+    function run(L, Rr, n) {
+      let e = env, i = 0, kk = k, a = ga, b = gb, d = inc;
+      while (i < n) {
+        if (kk === 0) {
+          const l = L[i], r = Rr[i], al = l < 0 ? -l : l, ar = r < 0 ? -r : r, x = al > ar ? al : ar;
+          const dx = x - e; e += Math.max(aA * dx, aR * dx);
+          a = b; b = target(e); d = (b - a) * 0.0625;
+          const g = a + d;
+          L[i] = l * g; Rr[i] = r * g;
+          kk = 1; i++;
+        }
+        const stop = Math.min(n, i + 16 - kk);
+        for (; i < stop; i++) {
+          const l = L[i], r = Rr[i], al = l < 0 ? -l : l, ar = r < 0 ? -r : r, x = al > ar ? al : ar;
+          const dx = x - e; e += Math.max(aA * dx, aR * dx);
+          kk++;
+          const g = a + d * kk;
+          L[i] = l * g; Rr[i] = r * g;
+        }
+        if (kk >= 16) kk = 0;
+      }
+      if (e < FLUSH) e = 0;
+      env = e; k = kk; ga = a; gb = b; inc = d;
     }
     return {
-      process: function (L, Rr, n) {
-        let e = env, a = gs, b = ge, inc = gi, kk = k;
-        for (let i = 0; i < n; i++) {
-          const l = L[i], r = Rr[i];
-          const al = l < 0 ? -l : l, ar = r < 0 ? -r : r;
-          const x = al > ar ? al : ar;
-          e += (x > e ? aA : aR) * (x - e);
-          if (kk === 0) { a = b; b = target(e); inc = (b - a) * 0.0625; }
-          const g = a + inc * (kk + 1);
-          L[i] = l * g; Rr[i] = r * g;
-          kk = (kk + 1) & 15;
-        }
-        if (e < FLUSH) e = 0;
-        env = e; gs = a; ge = b; gi = inc; k = kk;
-      },
-      reset: function () { env = 0; gs = mkG; ge = mkG; gi = 0; k = 0; },
+      process: run,
+      reset: function () { env = 0; ga = mkG; gb = mkG; inc = 0; k = 0; },
       /** current gain reduction in dB (<= 0, excluding make-up), for meters/tests */
-      get reductionDb() { return DB_LOG2 * M.log2(ge / mkG); }
+      reductionDb: function () { return DB_LOG2 * flog2(gb / mkG); }
     };
   }
 
@@ -205,27 +241,31 @@
     // bit: 2^(16-12d) levels, sample-hold 1+7d
     const q = 0.5 * M.exp2(16 - 12 * d), iq = 1 / q;
     const hold = Math.max(1, Math.round(1 + 7 * d));
-    const st = new Float64Array(8);   // tape: preL preR deL deR dcL dcR ; bit: heldL heldR
+    const st = new Float64Array(8);   // tape: preL preR deL deR dcL dcR ; bit: heldL heldR (6, 7)
     let cnt = 0;
     const off = mix <= 0 || (d <= 0 && type !== 'bit');
 
-    function processTape(X, n, o) {
-      let pre = st[o], de = st[o + 2], dc = st[o + 4];
+    function processTape(L, R, n) {
+      let pl = st[0], pr = st[1], dl = st[2], dr = st[3], cl = st[4], cr = st[5];
       for (let i = 0; i < n; i++) {
-        const x = X[i];
-        pre += cEm * (x - pre);
-        const u = x + emph * (x - pre);
-        const v = (sclip(tg * u + bias) - bias0) * itg;
-        de += cEm * (v - de);
-        const w = v - deK * (v - de);
-        dc += cDc * (w - dc);
-        const y = w - dc;
-        X[i] = x + mix * (y - x);
+        const x = L[i], z = R[i];
+        pl += cEm * (x - pl); pr += cEm * (z - pr);
+        let u = tg * (x + emph * (x - pl)) + bias, w = tg * (z + emph * (z - pr)) + bias;
+        u = u <= -3 ? -1 : u >= 3 ? 1 : u * (27 + u * u) / (27 + 9 * u * u);
+        w = w <= -3 ? -1 : w >= 3 ? 1 : w * (27 + w * w) / (27 + 9 * w * w);
+        const vl = (u - bias0) * itg, vr = (w - bias0) * itg;
+        dl += cEm * (vl - dl); dr += cEm * (vr - dr);
+        const ol = vl - deK * (vl - dl), or = vr - deK * (vr - dr);
+        cl += cDc * (ol - cl); cr += cDc * (or - cr);
+        L[i] = x + mix * (ol - cl - x); R[i] = z + mix * (or - cr - z);
       }
-      if (pre < FLUSH && pre > -FLUSH) pre = 0;
-      if (de < FLUSH && de > -FLUSH) de = 0;
-      if (dc < FLUSH && dc > -FLUSH) dc = 0;
-      st[o] = pre; st[o + 2] = de; st[o + 4] = dc;
+      if (pl < FLUSH && pl > -FLUSH) pl = 0;
+      if (pr < FLUSH && pr > -FLUSH) pr = 0;
+      if (dl < FLUSH && dl > -FLUSH) dl = 0;
+      if (dr < FLUSH && dr > -FLUSH) dr = 0;
+      if (cl < FLUSH && cl > -FLUSH) cl = 0;
+      if (cr < FLUSH && cr > -FLUSH) cr = 0;
+      st[0] = pl; st[1] = pr; st[2] = dl; st[3] = dr; st[4] = cl; st[5] = cr;
     }
 
     return {
@@ -247,7 +287,7 @@
             R[i] = r + mix * (b * ig - r);
           }
         } else if (type === 'tape') {
-          processTape(L, n, 0); processTape(R, n, 1);
+          processTape(L, R, n);
         } else {
           let c = typeof pos === 'number' ? ((pos % hold) + hold) % hold : cnt;
           let hl = st[6], hr = st[7];
@@ -281,6 +321,7 @@
     const rel = Math.max(1, Math.round(clamp(num(duck.releaseBeats, 0.5), 0.01, 8) * 60 / tempo * sr));
     const iAtt = 1 / att, iRel = 1 / rel;
     let s = 0, phase = D_IDLE, cnt = 0, s0 = 0, idx = 0, expect = -1;
+    let G = new Float64Array(128);
 
     function firstAtOrAfter(p) {           // binary search: first trigger >= p
       let lo = 0, hi = trig.length;
@@ -295,41 +336,52 @@
         const age = p - trig[idx - 1];
         if (age < att) { phase = D_ATK; s0 = 0; cnt = age; s = age * iAtt; }
         else if (age < att + hold) { phase = D_HOLD; cnt = age - att; s = 1; }
-        else if (age < att + hold + rel) { phase = D_REL; cnt = age - att - hold; const x = cnt * iRel; s = (1 - x) * (1 - x); }
+        else if (age < att + hold + rel) { phase = D_REL; cnt = age - att - hold; const x = 1 - cnt * iRel; s = x * x; }
       }
     }
+    /** Writes the gains of [pos, pos+n) into out[0..n); returns false (and leaves out untouched)
+     *  when every gain is exactly 1. On a trigger sample the attack already moves (cnt = 1). */
+    function fill(out, n, pos) {
+      const p0 = typeof pos === 'number' ? pos : (expect < 0 ? 0 : expect);
+      if (p0 !== expect) seek(p0);
+      expect = p0 + n;
+      if (phase === D_IDLE && (idx >= trig.length || trig[idx] >= p0 + n)) return false;
+      let i = 0;
+      while (i < n) {
+        if (idx < trig.length && trig[idx] - p0 === i) {
+          phase = D_ATK; cnt = 0; s0 = s;
+          while (idx < trig.length && trig[idx] - p0 <= i) idx++;
+        }
+        const e = idx < trig.length && trig[idx] - p0 < n ? trig[idx] - p0 : n;
+        if (phase === D_IDLE) { for (; i < e; i++) out[i] = 1; continue; }
+        if (phase === D_ATK) {
+          const stop = Math.min(e, i + att - cnt), k0 = cnt - i, span = 1 - s0;
+          for (; i < stop; i++) out[i] = 1 - depth * (s0 + span * (k0 + i + 1) * iAtt);
+          cnt = k0 + i;
+          if (cnt >= att) { s = 1; phase = hold > 0 ? D_HOLD : D_REL; cnt = 0; } else s = s0 + span * cnt * iAtt;
+        } else if (phase === D_HOLD) {
+          const stop = Math.min(e, i + hold - cnt), g = 1 - depth;
+          cnt += stop - i;
+          for (; i < stop; i++) out[i] = g;
+          if (cnt >= hold) { phase = D_REL; cnt = 0; }
+        } else {
+          const stop = Math.min(e, i + rel - cnt), k0 = cnt - i;
+          for (; i < stop; i++) { const x = 1 - (k0 + i + 1) * iRel; out[i] = 1 - depth * x * x; }
+          cnt = k0 + i;
+          if (cnt >= rel) { s = 0; phase = D_IDLE; cnt = 0; } else { const x = 1 - cnt * iRel; s = x * x; }
+        }
+      }
+      return true;
+    }
     return {
+      fill: fill,
       process: function (L, R, n, pos) {
-        const p0 = typeof pos === 'number' ? pos : (expect < 0 ? 0 : expect);
-        if (p0 !== expect) seek(p0);
-        expect = p0 + n;
-        let nextT = idx < trig.length ? trig[idx] - p0 : Infinity;
-        if (phase === D_IDLE && nextT >= n) {          // nothing to do in this block
-          while (idx < trig.length && trig[idx] < p0 + n) idx++;
-          return;
-        }
-        for (let i = 0; i < n; i++) {
-          if (i === nextT) {
-            phase = D_ATK; cnt = 0; s0 = s;
-            while (idx < trig.length && trig[idx] - p0 <= i) idx++;
-            nextT = idx < trig.length ? trig[idx] - p0 : Infinity;
-          }
-          if (phase === D_ATK) {
-            cnt++;
-            s = s0 + (1 - s0) * cnt * iAtt;
-            if (cnt >= att) { s = 1; phase = hold > 0 ? D_HOLD : D_REL; cnt = 0; }
-          } else if (phase === D_HOLD) {
-            if (++cnt >= hold) { phase = D_REL; cnt = 0; }
-          } else if (phase === D_REL) {
-            cnt++;
-            if (cnt >= rel) { s = 0; phase = D_IDLE; cnt = 0; }
-            else { const x = 1 - cnt * iRel; s = x * x; }
-          }
-          if (s !== 0) { const g = 1 - depth * s; L[i] *= g; R[i] *= g; }
-        }
+        if (G.length < n) G = new Float64Array(n);
+        if (!fill(G, n, pos)) return;
+        for (let i = 0; i < n; i++) { const g = G[i]; L[i] *= g; R[i] *= g; }
       },
       reset: function () { s = 0; phase = D_IDLE; cnt = 0; s0 = 0; idx = 0; expect = -1; },
-      get level() { return s; }
+      level: function () { return s; }
     };
   }
 
@@ -353,114 +405,103 @@
     let size = clamp(num(rev.size, 1), 0.5, 1.6);
     let preMs = clamp(num(rev.predelayMs, 10), 0, 200);
     let damp = clamp(num(rev.damping, 8000), 500, 20000);
-    if (type === 'hall') { size *= 1.3; preMs += 25; }
+    if (type === 'hall') { size *= 1.3; preMs = Math.max(preMs, 25); }
     if (type === 'plate') damp = Math.max(damp, 7000);
     const decay = clamp(num(rev.decaySec, 1.6), 0.1, 30);
     const hpf = clamp(num(rev.hpf, 150), 10, 4000);
     const width = clamp(num(rev.width, 1), 0, 1);
     const ratio = sr / SR0;
+    const modDepth = 6 * ratio;
 
-    // FDN lines
-    const len = new Int32Array(8), mask = new Int32Array(8), gain = new Float64Array(8);
-    const lines = [];
+    // FDN lines: odd lengths, one power-of-two size (shared mask) for all eight
+    const len = new Int32Array(8), gain = new Float64Array(8);
+    let maxLen = 0;
     for (let i = 0; i < 8; i++) {
       let L = Math.round(REV_LINES_MS[i] * size * sr / 1000);
       if ((L & 1) === 0) L++;
       len[i] = L;
-      const sz = pow2Above(L + 16);
-      mask[i] = sz - 1;
-      lines.push(new Float64Array(sz));
-      // 10^(-3 len/(decay sr)) = 2^(-3 log2(10) len/(decay sr)); 1/sqrt(8) of the Hadamard folded in
+      if (L > maxLen) maxLen = L;
+      // 10^(-3 len/(decay sr)) = 2^(-3 log2(10) len/(decay sr)); the Hadamard 1/sqrt(8) is folded in
       gain[i] = M.exp2(-3 * 3.321928094887362 * L / (decay * sr)) * 0.35355339059327373;
     }
-    const minLen = Math.min(len[0], len[1], len[2], len[3], len[4], len[5], len[6], len[7]);
-    const modDepth = 6 * ratio;
-    const subN = Math.min(SUB, minLen - Math.ceil(modDepth) - 2);
-    // allpass diffusers
-    const apLen = REV_AP.map(function (x) { return Math.max(1, Math.round(x * ratio)); });
-    const apBuf = apLen.map(function (x) { return new Float64Array(pow2Above(x + 1)); });
-    const apMask = apBuf.map(function (b) { return b.length - 1; });
-    // pre-delay (+ early reflections tap space)
+    const SZ = pow2Above(maxLen + Math.ceil(modDepth) + 4), MK = SZ - 1;
+    const d0 = new Float64Array(SZ), d1 = new Float64Array(SZ), d2 = new Float64Array(SZ), d3 = new Float64Array(SZ),
+      d4 = new Float64Array(SZ), d5 = new Float64Array(SZ), d6 = new Float64Array(SZ), d7 = new Float64Array(SZ);
+    // allpass diffusers (shared mask)
+    const P0 = Math.max(1, Math.round(REV_AP[0] * ratio)), P1 = Math.max(1, Math.round(REV_AP[1] * ratio)),
+      P2a = Math.max(1, Math.round(REV_AP[2] * ratio)), P3 = Math.max(1, Math.round(REV_AP[3] * ratio));
+    const ASZ = pow2Above(Math.max(P0, P1, P2a, P3) + 2), AM = ASZ - 1;
+    const A0 = new Float64Array(ASZ), A1 = new Float64Array(ASZ), A2 = new Float64Array(ASZ), A3 = new Float64Array(ASZ);
+    // pre-delay (+ early-reflection taps)
     const pd = Math.round(preMs * sr / 1000);
-    const erLen = REV_ER_MS.map(function (ms) { return Math.round(ms * size * sr / 1000); });
-    const pdSize = pow2Above(pd + erLen[erLen.length - 1] + SUB + 2);
-    const pdL = new Float64Array(pdSize), pdR = new Float64Array(pdSize), pdMask = pdSize - 1;
+    const er = REV_ER_MS.map(function (ms) { return Math.round(ms * size * sr / 1000); });
+    const PSZ = pow2Above(pd + er[er.length - 1] + 4), PM = PSZ - 1;
+    const pdL = new Float64Array(PSZ), pdR = new Float64Array(PSZ);
     const useER = type === 'room';
-    const cHp = DSP.onePoleCoef(hpf, sr), cDamp = DSP.onePoleCoef(damp, sr);
-    const st = new Float64Array(2 + 8);                  // hp states, damping LP states
-    const tmpL = new Float64Array(SUB), tmpR = new Float64Array(SUB);
-    const Y = []; for (let i = 0; i < 8; i++) Y.push(new Float64Array(SUB));
-    let w = 0, apw = 0, pdw = 0, expect = -1;
-    const mod0 = [0, 0];
+    const e0 = pd + er[0], e1 = pd + er[1], e2 = pd + er[2], e3 = pd + er[3], e4 = pd + er[4], e5 = pd + er[5];
+    const eg0 = REV_ER_G[0], eg1 = REV_ER_G[1], eg2 = REV_ER_G[2], eg3 = REV_ER_G[3], eg4 = REV_ER_G[4], eg5 = REV_ER_G[5];
+    const cHp = DSP.onePoleCoef(hpf, sr), cD = DSP.onePoleCoef(damp, sr);
+    const st = new Float64Array(10);                  // hp L/R, damping LP x8
+    const WM = Math.max(SZ, ASZ, PSZ) - 1;
+    const ko = REV_OUT * 2.8284271247461903;          // undo the folded 1/sqrt(8) on the taps
+    const D0 = len[0], D1 = len[1], D2 = len[2], D3 = len[3], D4 = len[4], D5 = len[5], D6 = len[6], D7 = len[7];
+    const g0 = gain[0], g1 = gain[1], g2 = gain[2], g3 = gain[3], g4 = gain[4], g5 = gain[5], g6 = gain[6], g7 = gain[7];
+    let w = 0, expect = -1;
 
     function modAt(k, p) { return modDepth * M.sin(TWO_PI * phaseAt(p, REV_MOD_HZ[k], sr, period)); }
 
     function run(L, R, o, n, pos) {
-      // 1) input HPF -> pre-delay buffer
+      const ma = modAt(0, pos), mb = modAt(1, pos);
+      const dma = (modAt(0, pos + n) - ma) / n, dmb = (modAt(1, pos + n) - mb) / n;
       let h0 = st[0], h1 = st[1];
-      for (let i = 0; i < n; i++) {
+      let f0 = st[2], f1 = st[3], f2 = st[4], f3 = st[5], f4 = st[6], f5 = st[7], f6 = st[8], f7 = st[9];
+      let j = w;
+      for (let i = 0; i < n; i++, j++) {
         const xl = L[o + i], xr = R[o + i];
         h0 += cHp * (xl - h0); h1 += cHp * (xr - h1);
-        pdL[(pdw + i) & pdMask] = xl - h0; pdR[(pdw + i) & pdMask] = xr - h1;
+        const pj = j & PM;
+        pdL[pj] = xl - h0; pdR[pj] = xr - h1;
+        let al = pdL[(j - pd) & PM], ar = pdR[(j - pd) & PM];
+        let el = 0, err = 0;
+        if (useER) {
+          el = eg0 * pdL[(j - e0) & PM] + eg2 * pdR[(j - e2) & PM] + eg4 * pdL[(j - e4) & PM];
+          err = eg1 * pdR[(j - e1) & PM] + eg3 * pdL[(j - e3) & PM] + eg5 * pdR[(j - e5) & PM];
+        }
+        // diffusers: two allpasses per channel, g = .7
+        const aj = j & AM;
+        let bo = A0[(j - P0) & AM], v = al + 0.7 * bo; A0[aj] = v; al = bo - 0.7 * v;
+        bo = A1[(j - P1) & AM]; v = al + 0.7 * bo; A1[aj] = v; al = bo - 0.7 * v;
+        bo = A2[(j - P2a) & AM]; v = ar + 0.7 * bo; A2[aj] = v; ar = bo - 0.7 * v;
+        bo = A3[(j - P3) & AM]; v = ar + 0.7 * bo; A3[aj] = v; ar = bo - 0.7 * v;
+        // FDN: read (lines 0 and 5 with modulated fractional delay), damp, gain
+        const dl0 = D0 + ma + dma * i, i0 = Math.floor(dl0), fr0 = dl0 - i0, q0 = j - i0;
+        const dl5 = D5 + mb + dmb * i, i5 = Math.floor(dl5), fr5 = dl5 - i5, q5 = j - i5;
+        const r0 = d0[q0 & MK], r5 = d5[q5 & MK];
+        f0 += cD * (r0 + fr0 * (d0[(q0 - 1) & MK] - r0) - f0);
+        f1 += cD * (d1[(j - D1) & MK] - f1);
+        f2 += cD * (d2[(j - D2) & MK] - f2);
+        f3 += cD * (d3[(j - D3) & MK] - f3);
+        f4 += cD * (d4[(j - D4) & MK] - f4);
+        f5 += cD * (r5 + fr5 * (d5[(q5 - 1) & MK] - r5) - f5);
+        f6 += cD * (d6[(j - D6) & MK] - f6);
+        f7 += cD * (d7[(j - D7) & MK] - f7);
+        const a0 = g0 * f0, a1 = g1 * f1, a2 = g2 * f2, a3 = g3 * f3, a4 = g4 * f4, a5 = g5 * f5, a6 = g6 * f6, a7 = g7 * f7;
+        L[o + i] = (a0 + a2 + a4 + a6) * ko + el;
+        R[o + i] = (a1 + a3 + a5 + a7) * ko + err;
+        const s0 = a0 + a1, s1 = a0 - a1, s2 = a2 + a3, s3 = a2 - a3, s4 = a4 + a5, s5 = a4 - a5, s6 = a6 + a7, s7 = a6 - a7;
+        const t0 = s0 + s2, t2 = s0 - s2, t1 = s1 + s3, t3 = s1 - s3, t4 = s4 + s6, t6 = s4 - s6, t5 = s5 + s7, t7 = s5 - s7;
+        const k = j & MK;
+        d0[k] = t0 + t4 + al; d1[k] = t1 + t5 + ar; d2[k] = t2 + t6 + al; d3[k] = t3 + t7 + ar;
+        d4[k] = t0 - t4 + al; d5[k] = t1 - t5 + ar; d6[k] = t2 - t6 + al; d7[k] = t3 - t7 + ar;
       }
       if (h0 < FLUSH && h0 > -FLUSH) h0 = 0;
       if (h1 < FLUSH && h1 > -FLUSH) h1 = 0;
       st[0] = h0; st[1] = h1;
-      for (let i = 0; i < n; i++) { tmpL[i] = pdL[(pdw + i - pd) & pdMask]; tmpR[i] = pdR[(pdw + i - pd) & pdMask]; }
-      // 2) diffusers: two allpasses per channel (g = .7)
-      for (let a = 0; a < 4; a++) {
-        const X = a < 2 ? tmpL : tmpR, buf = apBuf[a], m = apMask[a], D = apLen[a];
-        for (let i = 0; i < n; i++) {
-          const bo = buf[(apw + i - D) & m];
-          const v = X[i] + 0.7 * bo;
-          buf[(apw + i) & m] = v;
-          X[i] = bo - 0.7 * v;
-        }
-      }
-      // 3) FDN: read every line (delays >= subN, so the block only reads older samples), damp, gain
-      const m0a = modAt(0, pos), m0b = modAt(0, pos + n), m5a = modAt(1, pos), m5b = modAt(1, pos + n);
-      const in_ = 1 / n;
-      for (let li = 0; li < 8; li++) {
-        const buf = lines[li], m = mask[li], D = len[li], g = gain[li], yv = Y[li];
-        let f = st[2 + li];
-        if (li === 0 || li === 5) {
-          const ma = li === 0 ? m0a : m5a, mb = li === 0 ? m0b : m5b, dm = (mb - ma) * in_;
-          for (let i = 0; i < n; i++) {
-            const dl = D + ma + dm * i;
-            const di = Math.floor(dl), fr = dl - di;
-            const j = w + i - di;
-            const a0 = buf[j & m], a1 = buf[(j - 1) & m];
-            f += cDamp * (a0 + fr * (a1 - a0) - f);
-            yv[i] = g * f;
-          }
-        } else {
-          for (let i = 0; i < n; i++) { f += cDamp * (buf[(w + i - D) & m] - f); yv[i] = g * f; }
-        }
-        if (f < FLUSH && f > -FLUSH) f = 0;
-        st[2 + li] = f;
-      }
-      // 4) outputs (L = even lines, R = odd lines) + early reflections, then Hadamard feedback
-      const y0 = Y[0], y1 = Y[1], y2 = Y[2], y3 = Y[3], y4 = Y[4], y5 = Y[5], y6 = Y[6], y7 = Y[7];
-      const d0 = lines[0], d1 = lines[1], d2 = lines[2], d3 = lines[3], d4 = lines[4], d5 = lines[5], d6 = lines[6], d7 = lines[7];
-      const k0 = mask[0], k1 = mask[1], k2 = mask[2], k3 = mask[3], k4 = mask[4], k5 = mask[5], k6 = mask[6], k7 = mask[7];
-      const ko = REV_OUT * 2.8284271247461903;           // undo the folded 1/sqrt(8) on the taps
-      for (let i = 0; i < n; i++) {
-        const a0 = y0[i], a1 = y1[i], a2 = y2[i], a3 = y3[i], a4 = y4[i], a5 = y5[i], a6 = y6[i], a7 = y7[i];
-        let ol = (a0 + a2 + a4 + a6) * ko, or = (a1 + a3 + a5 + a7) * ko;
-        if (useER) {
-          const b = pdw + i - pd;
-          ol += REV_ER_G[0] * pdL[(b - erLen[0]) & pdMask] + REV_ER_G[2] * pdR[(b - erLen[2]) & pdMask] + REV_ER_G[4] * pdL[(b - erLen[4]) & pdMask];
-          or += REV_ER_G[1] * pdR[(b - erLen[1]) & pdMask] + REV_ER_G[3] * pdL[(b - erLen[3]) & pdMask] + REV_ER_G[5] * pdR[(b - erLen[5]) & pdMask];
-        }
-        const s0 = a0 + a1, s1 = a0 - a1, s2 = a2 + a3, s3 = a2 - a3, s4 = a4 + a5, s5 = a4 - a5, s6 = a6 + a7, s7 = a6 - a7;
-        const t0 = s0 + s2, t2 = s0 - s2, t1 = s1 + s3, t3 = s1 - s3, t4 = s4 + s6, t6 = s4 - s6, t5 = s5 + s7, t7 = s5 - s7;
-        const xl = tmpL[i], xr = tmpR[i], j = w + i;
-        d0[j & k0] = t0 + t4 + xl; d1[j & k1] = t1 + t5 + xr;
-        d2[j & k2] = t2 + t6 + xl; d3[j & k3] = t3 + t7 + xr;
-        d4[j & k4] = t0 - t4 + xl; d5[j & k5] = t1 - t5 + xr;
-        d6[j & k6] = t2 - t6 + xl; d7[j & k7] = t3 - t7 + xr;
-        L[o + i] = ol; R[o + i] = or;
-      }
+      st[2] = f0 < FLUSH && f0 > -FLUSH ? 0 : f0; st[3] = f1 < FLUSH && f1 > -FLUSH ? 0 : f1;
+      st[4] = f2 < FLUSH && f2 > -FLUSH ? 0 : f2; st[5] = f3 < FLUSH && f3 > -FLUSH ? 0 : f3;
+      st[6] = f4 < FLUSH && f4 > -FLUSH ? 0 : f4; st[7] = f5 < FLUSH && f5 > -FLUSH ? 0 : f5;
+      st[8] = f6 < FLUSH && f6 > -FLUSH ? 0 : f6; st[9] = f7 < FLUSH && f7 > -FLUSH ? 0 : f7;
+      w = j & WM;
       if (width !== 1) {
         const hw = 0.5 * width;
         for (let i = 0; i < n; i++) {
@@ -468,20 +509,17 @@
           L[o + i] = mm + ss; R[o + i] = mm - ss;
         }
       }
-      w = (w + n) | 0; apw = (apw + n) | 0; pdw = (pdw + n) | 0;
-      if (w > 0x3fffffff) { w &= 0xffffff; apw &= 0xffffff; pdw &= 0xffffff; }  // masks are <= 2^24
     }
 
     function reset() {
-      for (let i = 0; i < 8; i++) lines[i].fill(0);
-      for (let a = 0; a < 4; a++) apBuf[a].fill(0);
-      pdL.fill(0); pdR.fill(0); st.fill(0);
+      d0.fill(0); d1.fill(0); d2.fill(0); d3.fill(0); d4.fill(0); d5.fill(0); d6.fill(0); d7.fill(0);
+      A0.fill(0); A1.fill(0); A2.fill(0); A3.fill(0); pdL.fill(0); pdR.fill(0); st.fill(0);
     }
     return {
       process: function (L, R, n, pos) {
         let p = typeof pos === 'number' ? pos : (expect < 0 ? 0 : expect);
-        for (let o = 0; o < n; o += subN) {
-          const m = Math.min(subN, n - o);
+        for (let o = 0; o < n; o += SUB) {
+          const m = Math.min(SUB, n - o);
           run(L, R, o, m, p);
           p += m;
         }
@@ -521,10 +559,7 @@
           else { il = L[i] + fb * rl; ir = R[i] + fb * rr; }
           lpL += cLp * (il - lpL); lpR += cLp * (ir - lpR);
           hpL += cHp * (lpL - hpL); hpR += cHp * (lpR - hpR);
-          let vl = lpL - hpL, vr = lpR - hpR;
-          if (vl < FLUSH && vl > -FLUSH) vl = 0;
-          if (vr < FLUSH && vr > -FLUSH) vr = 0;
-          bL[j & m] = vl; bR[j & m] = vr;
+          bL[j & m] = lpL - hpL; bR[j & m] = lpR - hpR;
           L[i] = rl; R[i] = rr;
         }
         if (lpL < FLUSH && lpL > -FLUSH) lpL = 0;
@@ -572,8 +607,8 @@
     const cap = la + 2;
     const qIdx = new Float64Array(cap), qVal = new Float64Array(cap);
     const ring = new Float64Array(la);
-    let qh = 0, qt = 0, qn = 0;             // deque head, tail (next free), count
-    let rk = 0, sum = la, g = 1, t = 0, ahead = 0, inG = 1;
+    let qh = 0, qt = 0, qn = 0;             // deque of (index, required gain) for samples over the ceiling
+    let rk = 0, sum = la, g = 1, t = 0, ahead = 0, inG = 1, ones = la;
     ring.fill(1);
 
     return {
@@ -584,44 +619,56 @@
         const off = offset > 0 ? offset : 0;
         const stop = typeof end === 'number' ? Math.min(end, L.length) : L.length;
         const base = t - off;               // stream index of array element k is base + k
-        const c = ceil, ig = inG;
+        const c = ceil, ig = inG, lastK = stop - 1;
+        let gg = g, s1 = sum, r1 = rk, on = ones, h = 1, q1 = qh, q2 = qt, qc = qn, ah = ahead, pk = 0;
         for (let i = off; i < off + n; i++) {
-          const ti = base + i;
-          // push samples up to ti + la
-          const lim = Math.min(ti + la, base + stop - 1);
-          while (ahead <= lim) {
-            const k = ahead - base;
+          // look ahead: register samples up to i + la that exceed the ceiling (others need gain 1)
+          let lim = i + la; if (lim > lastK) lim = lastK;
+          for (let k = ah - base; k <= lim; k++) {
             const l = L[k] * ig, r = R[k] * ig;
-            const al = l < 0 ? -l : l, ar = r < 0 ? -r : r;
-            const a = al > ar ? al : ar;
-            const req = a > c ? c / a : 1;
-            while (qn > 0) {                // pop back while >= req
-              const bt = qt === 0 ? cap - 1 : qt - 1;
-              if (qVal[bt] >= req) { qt = bt; qn--; } else break;
+            const al = l < 0 ? -l : l, ar = r < 0 ? -r : r, a = al > ar ? al : ar;
+            if (a > c) {
+              const req = c / a;
+              while (qc > 0) { const bt = q2 === 0 ? cap - 1 : q2 - 1; if (qVal[bt] >= req) { q2 = bt; qc--; } else break; }
+              qIdx[q2] = base + k; qVal[q2] = req; q2 = q2 + 1 === cap ? 0 : q2 + 1; qc++;
             }
-            qIdx[qt] = ahead; qVal[qt] = req; qt = qt + 1 === cap ? 0 : qt + 1; qn++;
-            ahead++;
           }
-          while (qn > 0 && qIdx[qh] < ti) { qh = qh + 1 === cap ? 0 : qh + 1; qn--; }
-          const h = qn > 0 ? qVal[qh] : 1;
-          sum += h - ring[rk]; ring[rk] = h;
-          if (++rk === la) {                // exact re-sum once per window: no drift
-            rk = 0; let s2 = 0; for (let q = 0; q < la; q++) s2 += ring[q]; sum = s2;
+          if (lim + 1 + base > ah) ah = lim + 1 + base;
+          const ti = base + i;
+          while (qc > 0 && qIdx[q1] < ti) { q1 = q1 + 1 === cap ? 0 : q1 + 1; qc--; }
+          if (qc === 0 && on >= la) {               // nothing over the ceiling within the look-ahead
+            if (gg !== 1) { gg += (1 - gg) * rel; if (gg > 0.999999999) gg = 1; }
+            const m = ig * gg, l = L[i] * m, r = R[i] * m;
+            L[i] = l; R[i] = r;
+            const al = l < 0 ? -l : l, ar = r < 0 ? -r : r;
+            if (al > pk) pk = al;
+            if (ar > pk) pk = ar;
+            continue;
           }
-          const s = sum / la;
-          if (s < g) g = s; else g += (s - g) * rel;
-          let l = L[i] * ig * g, r = R[i] * ig * g;
+          h = qc > 0 ? qVal[q1] : 1;
+          if (h === 1) { if (on < la) on++; } else on = 0;
+          if (on >= la) { s1 = la; ring.fill(1); r1 = 0; }
+          else { s1 += h - ring[r1]; ring[r1] = h; if (++r1 === la) r1 = 0; }
+          const sm = s1 / la;
+          if (sm < gg) gg = sm; else { gg += (sm - gg) * rel; if (gg > 0.999999999) gg = 1; }
+          const m = ig * gg;
+          let l = L[i] * m, r = R[i] * m;
           if (l > c) l = c; else if (l < -c) l = -c;
           if (r > c) r = c; else if (r < -c) r = -c;
           L[i] = l; R[i] = r;
+          const al = l < 0 ? -l : l, ar = r < 0 ? -r : r;
+          if (al > pk) pk = al;
+          if (ar > pk) pk = ar;
         }
+        g = gg; sum = s1; rk = r1; ones = on; qh = q1; qt = q2; qn = qc;
         t = base + off + n;
-        if (ahead < t) ahead = t;
+        ahead = ah < t ? t : ah;
+        return pk;                          // peak of the processed output
       },
       reset: function () {
-        qh = qt = qn = 0; rk = 0; sum = la; g = 1; t = 0; ahead = 0; ring.fill(1);
+        qh = qt = qn = 0; rk = 0; sum = la; g = 1; t = 0; ahead = 0; ones = la; ring.fill(1);
       },
-      get gain() { return g; }
+      gain: function () { return g; }
     };
   }
 
@@ -642,7 +689,7 @@
     const bL = new Float64Array(size), bR = new Float64Array(size);
     const lpC = new Float64Array(5), lpS = new Float64Array(8);
     setBiquad(lpC, 'lp', 12000 - 6000 * amt, 0.7071, 0, sr);
-    const hiss = 0.001 * amt;
+    const hiss = 0.001 * amt * 4.656612873077393e-10;   // -60 dB·amount, xorshift scaled to [-1, 1)
     const bits = amt >= 0.5;
     let w = 0, expect = -1;
     function dAt(p) {
@@ -654,31 +701,34 @@
         if (amt <= 0) return;
         const p0 = typeof pos === 'number' ? pos : (expect < 0 ? 0 : expect);
         expect = p0 + n;
-        // wow / flutter: control points every 32 samples of absolute position, linear in between
-        let i = 0;
+        // wow / flutter: delay at control points every 32 samples of absolute position, linear between
+        let i = 0, j = w;
         while (i < n) {
           const p = p0 + i, c0 = Math.floor(p / 32) * 32;
-          const da = dAt(c0), db = dAt(c0 + 32), dd = (db - da) / 32;
+          const da = dAt(c0), dd = (dAt(c0 + 32) - da) / 32;
           const e = Math.min(n, i + (c0 + 32 - p));
-          for (; i < e; i++) {
-            const j = w + i;
-            bL[j & msk] = L[i]; bR[j & msk] = R[i];
-            const dl = da + dd * (p0 + i - c0);
-            const di = Math.floor(dl), fr = dl - di;
-            const k = j - di;
-            const l0 = bL[k & msk], l1 = bL[(k - 1) & msk], r0 = bR[k & msk], r1 = bR[(k - 1) & msk];
-            L[i] = l0 + fr * (l1 - l0); R[i] = r0 + fr * (r1 - r0);
+          let dl = da + dd * (p - c0);
+          for (; i < e; i++, j++, dl += dd) {
+            const k0 = j & msk;
+            bL[k0] = L[i]; bR[k0] = R[i];
+            const di = Math.floor(dl), fr = dl - di, k = j - di;
+            const l0 = bL[k & msk], r0 = bR[k & msk];
+            L[i] = l0 + fr * (bL[(k - 1) & msk] - l0); R[i] = r0 + fr * (bR[(k - 1) & msk] - r0);
           }
         }
-        w = (w + n) & msk;
-        // hiss: xorshift32 reseeded from the absolute block index (position-indexed noise)
-        let s = 0, blk = -1;
-        for (let k = 0; k < n; k++) {
-          const p = p0 + k, b = Math.floor(p / 128);
-          if (b !== blk) { blk = b; s = DSP.hash32(0x51A5, b, 7) | 0; if (s === 0) s = 0x9E3779B9 | 0; for (let q = p - b * 128; q > 0; q--) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; } }
-          s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
-          const nz = s * 4.656612873077393e-10 * hiss;
-          L[k] += nz; R[k] -= nz;
+        w = j & msk;
+        // hiss: xorshift32 re-seeded at every 128-sample block of absolute position
+        i = 0;
+        while (i < n) {
+          const p = p0 + i, b = Math.floor(p / 128), e = Math.min(n, i + (b + 1) * 128 - p);
+          let s = DSP.hash32(0x51A5, b, 7) | 0;
+          if (s === 0) s = 0x9E3779B9 | 0;
+          for (let q = p - b * 128; q > 0; q--) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; }
+          for (; i < e; i++) {
+            s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+            const nz = s * hiss;
+            L[i] += nz; R[i] -= nz;
+          }
         }
         runBiquad(lpC, lpS, L, R, n);
         if (bits) for (let k = 0; k < n; k++) { L[k] = Math.round(L[k] * 512) / 512; R[k] = Math.round(R[k] * 512) / 512; }

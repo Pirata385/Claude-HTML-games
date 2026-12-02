@@ -85,6 +85,11 @@
     if (def.pieces) out.pieces = Object.freeze(Object.assign({}, def.pieces));
     if (def.choke) out.choke = Object.freeze(def.choke.map((a) => Object.freeze(a.slice())));
     if (def.kind === 'drums' && def.family !== 'drums') fail('"' + k + '" kit fora da família drums');
+    if (def.level !== undefined) {
+      if (!isNum(def.level) || def.level <= 0) fail('"' + k + '" level inválido');
+      const cv = def.createVoice, lv = def.level;
+      out.createVoice = function (env) { const v = cv.call(this, env); if (v && v.b instanceof Float64Array) v.b[B_LEVEL] = lv; return v; };
+    }
     Object.freeze(out);
     defs.set(k, out);
     return out;
@@ -315,6 +320,7 @@
   function kTau(tau, sr) { return tau > 0 ? M.exp2(-M.LOG2E / (tau * sr)) : 0; }
   const BASE_HZ = 8.175798915643707;
   const INV31 = 1 / 2147483648;
+  const SINT = DSP.SIN;
 
   /** Picks a band-limited table for a frequency and keeps it until the octave bin changes. */
   class TabSel {
@@ -357,6 +363,17 @@
     return t;
   }
 
+  // Hot base state lives in a Float64Array so the shared methods below stay fast whatever the
+  // concrete voice class is (named properties would go megamorphic across ~40 voice classes).
+  const B_AGE = 0, B_NAGE = 1, B_GLAGE = 2, B_GLLEN = 3, B_GLFROM = 4, B_ON = 5, B_KILL = 6, B_KG = 7, B_KSTEP = 8,
+    B_LVL = 9, B_STAGE = 10, B_ATK = 11, B_DECK = 12, B_SUS = 13, B_SUSK = 14, B_RELK = 15, B_BASE = 16,
+    B_BEND = 17, B_BENDLEN = 18, B_VIBD = 19, B_VIBR = 20, B_VIBDL = 21, B_VIBF = 22, B_VIBPH = 23, B_POFS = 24,
+    B_SEMIS = 25, B_HZ = 26, B_VEL = 27, B_GATE = 28, B_MAXAGE = 29, B_REL = 30, B_FLOOR = 31, B_INVSR = 32,
+    B_LEVEL = 33, B_N = 34;
+  function acc(proto, name, idx) {
+    Object.defineProperty(proto, name, { get() { return this.b[idx]; }, set(v) { this.b[idx] = v; }, configurable: false });
+  }
+
   /**
    * Base voice: process loop with control every CTRL samples of voice age, per-sample ADSR,
    * linear kill fade, pitch (glide / bend / vibrato) at control rate. Subclasses implement
@@ -365,117 +382,123 @@
    */
   class BaseVoice {
     constructor(env) {
+      this.b = new Float64Array(B_N);
       this.sr = env.sr; this.invSr = 1 / env.sr; this.P = env.params || {}; this.envr = env;
-      this.age = 0; this.on = false; this.released = false; this.gate = 1; this.maxAge = 0;
       this.tailSamples = Math.round(4 * env.sr);
-      this.stage = 0; this.lvl = 0; this.atkInc = 1; this.decK = 0; this.sus = 1; this.susK = 1; this.relK = 0;
-      this.floor = 1e-4;
-      this.killing = false; this.kGain = 1; this.kStep = 0;
       this.eb = new Float64Array(CTRL);
-      this.base = 60; this.glFrom = 0; this.glLen = 0; this.glAge = 0;
-      this.bend = 0; this.bendLen = 1; this.noteAge = 0;
-      this.vibDepth = 0; this.vibRate = 5.5; this.vibDelay = 0; this.vibFade = 1; this.vibPh = 0;
-      this.pitchOfs = 0;            // extra semitones set by subclasses (pitch envelopes, transposition)
-      this.semis = 60; this.hz = 440;
-      this.vel = 0.8; this.seed = 1; this.note = null;
+      this.seed = 1; this.note = null; this.susLevel = 1;
+      const b = this.b;
+      b[B_KG] = 1; b[B_ATK] = 1; b[B_SUS] = 1; b[B_SUSK] = 1; b[B_BASE] = 60; b[B_BENDLEN] = 1;
+      b[B_VIBR] = 5.5; b[B_VIBF] = 1; b[B_SEMIS] = 60; b[B_HZ] = 440; b[B_VEL] = 0.8; b[B_GATE] = 1;
+      b[B_FLOOR] = 1e-4; b[B_INVSR] = 1 / env.sr; b[B_LEVEL] = 1;
     }
+    get on() { return this.b[B_ON] !== 0; }
+    set on(v) { this.b[B_ON] = v ? 1 : 0; }
+    get released() { return this.b[B_REL] !== 0; }
+    set released(v) { this.b[B_REL] = v ? 1 : 0; }
+    get killing() { return this.b[B_KILL] !== 0; }
     /** a: linear attack (s); d: decay T60 (s) toward s; s: sustain level; r: release T60 (s);
      *  sd: sustain T60 while held (0 = none). */
     setADSR(a, d, s, r, sd) {
-      const sr = this.sr;
-      this.atkInc = a > 0 ? 1 / (a * sr) : 1;
-      this.decK = k60(d, sr); this.susLevel = s; this.relK = k60(r > 0.002 ? r : 0.002, sr);
-      this.susK = sd > 0 ? k60(sd, sr) : 1;
+      const sr = this.sr, b = this.b;
+      b[B_ATK] = a > 0 ? 1 / (a * sr) : 1;
+      b[B_DECK] = k60(d, sr); this.susLevel = s; b[B_RELK] = k60(r > 0.002 ? r : 0.002, sr);
+      b[B_SUSK] = sd > 0 ? k60(sd, sr) : 1;
     }
     start(note) {
-      this.note = note; this.age = 0; this.on = true; this.released = false;
-      this.killing = false; this.kGain = 1; this.kStep = 0;
-      this.stage = ST_ATK; this.lvl = 0;
-      this.gate = note.gate > 0 ? note.gate : 1;
-      this.maxAge = this.gate + this.tailSamples;
-      this.vel = note.vel; this.seed = note.seed >>> 0 || 0x9E3779B9;
-      this.base = note.midi;
-      this.glAge = 0; this.glLen = 0; this.glFrom = 0;
+      const b = this.b;
+      this.note = note;
+      b[B_AGE] = 0; b[B_ON] = 1; b[B_REL] = 0; b[B_KILL] = 0; b[B_KG] = 1; b[B_KSTEP] = 0;
+      b[B_STAGE] = ST_ATK; b[B_LVL] = 0;
+      const gate = note.gate > 0 ? note.gate : 1;
+      b[B_GATE] = gate; b[B_MAXAGE] = gate + this.tailSamples;
+      b[B_VEL] = note.vel; this.seed = note.seed >>> 0 || 0x9E3779B9;
+      b[B_BASE] = note.midi;
+      b[B_GLAGE] = 0; b[B_GLLEN] = 0; b[B_GLFROM] = 0;
       if (note.glideFrom !== null && note.glideFrom !== undefined && note.glideSamples > 0) {
-        this.glFrom = note.glideFrom - note.midi; this.glLen = note.glideSamples;
+        b[B_GLFROM] = note.glideFrom - note.midi; b[B_GLLEN] = note.glideSamples;
       }
-      this.bend = note.bend || 0; this.bendLen = this.gate; this.noteAge = 0;
-      this.vibPh = 0; this.pitchOfs = 0;
+      b[B_BEND] = note.bend || 0; b[B_BENDLEN] = gate; b[B_NAGE] = 0;
+      b[B_VIBPH] = 0; b[B_POFS] = 0; b[B_SEMIS] = NaN;
       this.setVibrato(note.vib || 0);
       this.updatePitch();
       this.onStart(note);
-      this.sus = this.susLevel === undefined ? 1 : this.susLevel;
+      b[B_SUS] = this.susLevel;
       this.updatePitch();
       this.onPitch();
     }
     setVibrato(v) {
-      this.vibDepth = v * 0.6; this.vibDelay = Math.round(0.12 * this.sr); this.vibFade = Math.round(0.25 * this.sr);
+      const b = this.b;
+      b[B_VIBD] = v * 0.6; b[B_VIBDL] = Math.round(0.12 * this.sr); b[B_VIBF] = Math.round(0.25 * this.sr);
     }
     noteOff() {
-      if (this.released) return;
-      this.released = true;
-      this.stage = ST_REL;
+      const b = this.b;
+      if (b[B_REL] !== 0) return;
+      b[B_REL] = 1;
+      b[B_STAGE] = ST_REL;
       this.onRelease();
     }
     kill(samples) {
-      const s = samples > 1 ? samples : 1;
-      if (!this.killing || this.kGain / s > this.kStep) { this.kStep = this.kGain / s; }
-      this.killing = true;
+      const b = this.b, s = samples > 1 ? samples : 1;
+      if (b[B_KILL] === 0 || b[B_KG] / s > b[B_KSTEP]) b[B_KSTEP] = b[B_KG] / s;
+      b[B_KILL] = 1;
     }
     legato(note) {
-      // current pitch (without vibrato) becomes the glide origin
-      const cur = this.currentPitch();
+      const b = this.b;
+      const cur = this.currentPitch();   // the current pitch (without vibrato) is the glide origin
       this.note = note;
-      this.base = note.midi;
-      if (note.glideSamples > 0) { this.glFrom = cur - note.midi; this.glLen = note.glideSamples; this.glAge = 0; }
-      else { this.glFrom = 0; this.glLen = 0; this.glAge = 0; }
-      this.gate = note.gate > 0 ? note.gate : 1;
-      this.maxAge = this.age + this.gate + this.tailSamples;
-      this.bend = note.bend || 0; this.bendLen = this.gate; this.noteAge = 0;
-      this.vel = note.vel;
-      if (this.released) { this.released = false; if (this.stage === ST_REL) this.stage = ST_DEC; }
+      b[B_BASE] = note.midi;
+      if (note.glideSamples > 0) { b[B_GLFROM] = cur - note.midi; b[B_GLLEN] = note.glideSamples; b[B_GLAGE] = 0; }
+      else { b[B_GLFROM] = 0; b[B_GLLEN] = 0; b[B_GLAGE] = 0; }
+      const gate = note.gate > 0 ? note.gate : 1;
+      b[B_GATE] = gate; b[B_MAXAGE] = b[B_AGE] + gate + this.tailSamples;
+      b[B_BEND] = note.bend || 0; b[B_BENDLEN] = gate; b[B_NAGE] = 0;
+      b[B_VEL] = note.vel;
+      if (b[B_REL] !== 0) { b[B_REL] = 0; if (b[B_STAGE] === ST_REL) b[B_STAGE] = ST_DEC; }
       this.onLegato(note);
       this.updatePitch();
       this.onPitch();
     }
     currentPitch() {
-      let s = this.base;
-      if (this.glAge < this.glLen) s += this.glFrom * (1 - this.glAge / this.glLen);
-      if (this.bend !== 0) { const t = this.noteAge / this.bendLen; s += this.bend * (t < 1 ? t : 1); }
+      const b = this.b;
+      let s = b[B_BASE];
+      if (b[B_GLAGE] < b[B_GLLEN]) s += b[B_GLFROM] * (1 - b[B_GLAGE] / b[B_GLLEN]);
+      if (b[B_BEND] !== 0) { const t = b[B_NAGE] / b[B_BENDLEN]; s += b[B_BEND] * (t < 1 ? t : 1); }
       return s;
     }
     updatePitch() {
-      let s = this.currentPitch() + this.pitchOfs;
-      if (this.vibDepth > 0 && this.noteAge > this.vibDelay) {
-        const t = this.noteAge - this.vibDelay;
-        const f = t < this.vibFade ? t / this.vibFade : 1;
-        s += this.vibDepth * f * this.lfo(this.vibPh);
+      const b = this.b;
+      let s = this.currentPitch() + b[B_POFS];
+      if (b[B_VIBD] > 0 && b[B_NAGE] > b[B_VIBDL]) {
+        const t = b[B_NAGE] - b[B_VIBDL];
+        const f = t < b[B_VIBF] ? t / b[B_VIBF] : 1;
+        const ph = b[B_VIBPH], x = (ph - Math.floor(ph)) * 4096, i = x | 0;
+        s += b[B_VIBD] * f * (SINT[i] + (x - i) * (SINT[i + 1] - SINT[i]));
       }
-      this.semis = s;
-      this.hz = 440 * M.exp2((s - 69) / 12);
+      if (s !== b[B_SEMIS]) { b[B_SEMIS] = s; b[B_HZ] = 440 * M.exp2((s - 69) / 12); }
     }
     /** sine LFO from a phase in cycles */
     lfo(ph) {
       const x = (ph - Math.floor(ph)) * 4096, i = x | 0;
-      return DSP.SIN[i] + (x - i) * (DSP.SIN[i + 1] - DSP.SIN[i]);
+      return SINT[i] + (x - i) * (SINT[i + 1] - SINT[i]);
     }
     control() {
-      if (this.killing && this.kGain <= 0) { this.on = false; return; }
-      if (this.age >= this.maxAge) { this.on = false; return; }
-      if (this.stage === ST_REL && this.lvl < this.floor) { this.on = false; return; }
-      if (this.stage === ST_DEC && this.sus < this.floor && this.lvl < this.floor) { this.on = false; return; }
-      this.vibPh += this.vibRate * CTRL * this.invSr;
+      const b = this.b;
+      if ((b[B_KILL] !== 0 && b[B_KG] <= 0) || b[B_AGE] >= b[B_MAXAGE] ||
+          (b[B_STAGE] === ST_REL && b[B_LVL] < b[B_FLOOR]) ||
+          (b[B_STAGE] === ST_DEC && b[B_SUS] < b[B_FLOOR] && b[B_LVL] < b[B_FLOOR])) { b[B_ON] = 0; return; }
+      b[B_VIBPH] += b[B_VIBR] * CTRL * b[B_INVSR];
       this.updatePitch();
       this.onControl();
     }
     fillEnv(len) {
-      const eb = this.eb;
-      let lvl = this.lvl, kg = this.kGain, sus = this.sus;
-      const kStep = this.killing ? this.kStep : 0;
-      let stage = this.stage;
-      const atk = this.atkInc, decK = this.decK, susK = this.susK, relK = this.relK;
+      const eb = this.eb, b = this.b;
+      let lvl = b[B_LVL], kg = b[B_KG], sus = b[B_SUS], stage = b[B_STAGE];
+      const lev = b[B_LEVEL];
+      const kStep = b[B_KILL] !== 0 ? b[B_KSTEP] : 0;
+      const atk = b[B_ATK], decK = b[B_DECK], susK = b[B_SUSK], relK = b[B_RELK];
       for (let k = 0; k < len; k++) {
-        eb[k] = lvl * kg;
+        eb[k] = lvl * kg * lev;
         if (stage === ST_ATK) {
           lvl += atk;
           if (lvl >= 1) { lvl = 1; stage = ST_DEC; }
@@ -485,26 +508,28 @@
         } else {
           lvl *= relK;
         }
-        if (kStep > 0) { kg -= kStep; if (kg < 0) kg = 0; }
+        if (kStep > 0) { kg -= kStep; if (kg < 1e-9) kg = 0; }
       }
       if (lvl < 1e-30) lvl = 0;
       if (sus < 1e-30) sus = 0;
-      this.lvl = lvl; this.kGain = kg; this.sus = sus; this.stage = stage;
+      b[B_LVL] = lvl; b[B_KG] = kg; b[B_SUS] = sus; b[B_STAGE] = stage;
     }
     process(outL, outR, offset, n) {
-      if (!this.on) return false;
+      const b = this.b;
+      if (b[B_ON] === 0) return false;
       let i = offset;
       const end = offset + n;
       while (i < end) {
-        const ph = this.age & (CTRL - 1);
-        if (ph === 0) { this.control(); if (!this.on) return false; }
+        const age = b[B_AGE];
+        const ph = age & (CTRL - 1);
+        if (ph === 0) { this.control(); if (b[B_ON] === 0) return false; }
         const len = Math.min(end - i, CTRL - ph);
         this.fillEnv(len);
         this.render(outL, outR, i, len);
-        i += len; this.age += len; this.noteAge += len;
-        if (this.glAge < this.glLen) this.glAge += len;
+        i += len; b[B_AGE] = age + len; b[B_NAGE] += len;
+        if (b[B_GLAGE] < b[B_GLLEN]) b[B_GLAGE] += len;
       }
-      if (this.killing && this.kGain <= 0) { this.on = false; return false; }
+      if (b[B_KILL] !== 0 && b[B_KG] <= 0) { b[B_ON] = 0; return false; }
       return true;
     }
     onStart() {}
@@ -514,9 +539,33 @@
     onControl() {}
     render() {}
   }
+  const BP = BaseVoice.prototype;
+  acc(BP, 'age', B_AGE); acc(BP, 'noteAge', B_NAGE); acc(BP, 'glAge', B_GLAGE); acc(BP, 'glLen', B_GLLEN);
+  acc(BP, 'kGain', B_KG); acc(BP, 'lvl', B_LVL); acc(BP, 'stage', B_STAGE); acc(BP, 'atkInc', B_ATK);
+  acc(BP, 'sus', B_SUS); acc(BP, 'base', B_BASE); acc(BP, 'bend', B_BEND); acc(BP, 'vibDepth', B_VIBD);
+  acc(BP, 'vibRate', B_VIBR); acc(BP, 'vibDelay', B_VIBDL); acc(BP, 'vibPh', B_VIBPH); acc(BP, 'pitchOfs', B_POFS);
+  acc(BP, 'semis', B_SEMIS); acc(BP, 'hz', B_HZ); acc(BP, 'vel', B_VEL); acc(BP, 'gate', B_GATE);
+  acc(BP, 'maxAge', B_MAXAGE); acc(BP, 'floor', B_FLOOR); acc(BP, 'level', B_LEVEL);
 
-  /** Helper: TPT state-variable filter coefficients into an object with a1 a2 a3 k. */
-  function svf(fc, q, sr, o) { return DSP.svfCoef(fc, q, sr, o); }
+  /** tan(pi x) for x in [0, 0.49]: short sine / cosine polynomials (control-rate filter math). */
+  function tanPi(x) {
+    const t = M.PI * x, t2 = t * t;
+    const s = t * (1 + t2 * (-1 / 6 + t2 * (1 / 120 + t2 * (-1 / 5040 + t2 * (1 / 362880 + t2 * (-1 / 39916800))))));
+    const c = 1 + t2 * (-0.5 + t2 * (1 / 24 + t2 * (-1 / 720 + t2 * (1 / 40320 + t2 * (-1 / 3628800 + t2 * (1 / 479001600))))));
+    return s / c;
+  }
+  /** Fast TPT state-variable filter coefficients (same clamps as DSP.svfCoef) into o. */
+  function svf(fc, q, sr, o) {
+    let x = fc / sr;
+    if (!(x > 5 / sr)) x = 5 / sr;
+    if (x > 0.49) x = 0.49;
+    const g = tanPi(x);
+    const k = 1 / (q > 0.025 ? (q < 100 ? q : 100) : 0.025);
+    const a1 = 1 / (1 + g * (g + k)), a2 = g * a1;
+    if (!o) o = {};
+    o.g = g; o.k = k; o.a1 = a1; o.a2 = a2; o.a3 = g * a2;
+    return o;
+  }
 
   /** Dense pan law: equal-power, centre = unity on both channels (sqrt 2 normalized). */
   function panGains(p) {
@@ -530,7 +579,7 @@
 
   const lib = Object.freeze({
     BLOCK, CTRL, ST_ATK, ST_DEC, ST_REL, INV31, BASE_HZ,
-    k60, kTau, TabSel, additiveTable, BaseVoice, svf, panGains
+    k60, kTau, TabSel, additiveTable, BaseVoice, svf, svfFast: svf, tanPi, panGains
   });
 
   return {

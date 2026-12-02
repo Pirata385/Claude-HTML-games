@@ -232,9 +232,11 @@
     const m = isObj(mix) ? mix : {};
     const o = isObj(override) ? override : {};
     const sends = isObj(m.sends) ? m.sends : {};
+    const vSong = clamp(num(m.volumeDb, 0), -120, 24), pSong = clamp(num(m.pan, 0), -1, 1);
     return {
-      volumeDb: clamp(num(o.volumeDb, num(m.volumeDb, 0)), -120, 24),
-      pan: clamp(num(o.pan, num(m.pan, 0)), -1, 1),
+      volSong: vSong, panSong: pSong,
+      volumeDb: clamp(num(o.volumeDb, vSong), -120, 24),
+      pan: clamp(num(o.pan, pSong), -1, 1),
       width: clamp(num(m.width, 1), 0, 1.5),
       sendRev: clamp(num(sends.reverb, 0), 0, 1),
       sendDel: clamp(num(sends.delay, 0), 0, 1),
@@ -394,18 +396,24 @@
     return arr;
   }
 
-  // Seam windows: sel = [{s0, s1, shift, heldMin}]; a note is taken when its start is in [s0, s1), or
-  // (heldMin !== null) when it starts in [heldMin, s0) and is still gated at s0; it moves by -shift.
+  // Seam windows: sel = [{s0, s1, shift, heldMin, heldFloor}]; a note is taken when its start is in
+  // [s0, s1), or (heldMin !== null) when it is still gated at s0 and starts in [heldMin, s0). A note gated
+  // at s0 that started earlier, in [heldFloor, heldMin), is taken as a "pre-roll" note: only its voice is
+  // fast-forwarded to the window start (no strip work), so long notes (pads, textures) keep their exact
+  // voice state at the seam. Taken notes move by -shift. Returns own copies.
   function selectEvents(list, sel) {
-    if (!sel) return list;
     const out = [];
     for (let r = 0; r < sel.length; r++) {
       const s = sel[r];
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
-        const take = (e.start >= s.s0 && e.start < s.s1) ||
-          (s.heldMin !== null && e.start >= s.heldMin && e.start < s.s0 && e.start + e.gate > s.s0);
-        if (take) out.push(s.shift ? Object.assign({}, e, { start: e.start - s.shift }) : e);
+        let mode = 0;
+        if (e.start >= s.s0 && e.start < s.s1) mode = 1;
+        else if (s.heldMin !== null && e.start < s.s0 && e.start + e.gate > s.s0) {
+          if (e.start >= s.heldMin) mode = 1;
+          else if (e.start >= s.heldFloor) mode = 2;
+        }
+        if (mode) out.push(Object.assign({}, e, { start: e.start - s.shift, preroll: mode === 2 }));
       }
     }
     out.sort(function (a, b) { return a.start - b.start || a.index - b.index; });
@@ -427,14 +435,14 @@
   // ------------------------------------------------------------------------------------------------
   // Smoothed (per block, 5 ms) automatable parameter
   // ------------------------------------------------------------------------------------------------
-  function Param(lane, base, offset) {
-    this.lane = lane; this.base = base; this.offset = !!offset;
+  // Lane values are absolute (they replace the stored value, as the composer writes them); `add` carries
+  // a mixer override as a delta on top of the lane (override - song value), so the fader keeps working.
+  function Param(lane, base, add) {
+    this.lane = lane; this.base = base; this.add = add || 0;
     this.a = 0; this.b = 0; this.init = false;
   }
   Param.prototype.target = function (p) {
-    if (!this.lane) return this.base;
-    const v = laneAt(this.lane, p);
-    return this.offset ? this.base + v : v;
+    return this.lane ? laneAt(this.lane, p) + this.add : this.base;
   };
   Param.prototype.step = function (p, k) {     // previous end becomes start; returns end value
     const t = this.target(p);
@@ -458,6 +466,24 @@
     const stem = P.stem;
     const nT = P.tracks.length;
 
+    // --- duckers: one per distinct configuration, computed once per block and shared
+    const duckers = {};
+    function sharedDuck(cfg) {
+      const key = [cfg.source, Array.isArray(cfg.notes) ? cfg.notes.join(',') : '', cfg.depth, cfg.attackMs, cfg.holdMs, cfg.releaseBeats].join('|');
+      if (duckers[key]) return duckers[key];
+      const d = { fx: FX.createDucker(cfg, selectTriggers(triggersFor(P, cfg), sel), sr, P.bpm), G: new Float64Array(BLOCK), at: -1, on: false };
+      duckers[key] = d;
+      return d;
+    }
+    function duckGains(d, pos, n) {
+      if (d.at !== pos) { d.at = pos; d.on = d.fx.fill(d.G, n, pos); }
+      return d.on ? d.G : null;
+    }
+    function applyDuck(d, L, R, n, pos) {
+      const G = duckGains(d, pos, n);
+      if (G) for (let i = 0; i < n; i++) { const g = G[i]; L[i] *= g; R[i] *= g; }
+    }
+
     // --- tracks
     const TR = [];
     let firstEvent = Infinity;
@@ -465,7 +491,7 @@
       const info = P.tracks[t];
       if (!info.render) continue;
       // own event objects per window (the main render may annotate the prepared ones)
-      const evs = sel ? selectEvents(info.notes, sel).map(function (e) { return Object.assign({}, e); }) : info.notes;
+      const evs = sel ? selectEvents(info.notes, sel) : info.notes;
       // NoteEvents (§3.7)
       let prevMidi = null;
       const mono = info.mode === 'mono' || info.mode === 'legato';
@@ -479,6 +505,11 @@
         };
         prevMidi = e.midi;
       }
+      let pre = null;
+      if (sel) {
+        for (let i = 0; i < evs.length; i++) if (evs[i].preroll) (pre || (pre = [])).push(evs[i]);
+        if (pre) for (let i = evs.length - 1; i >= 0; i--) if (evs[i].preroll) evs.splice(i, 1);
+      }
       if (evs.length && evs[0].start < firstEvent) firstEvent = evs[0].start;
       const env = { sr: sr, invSr: 1 / sr, block: BLOCK, bpm: P.bpm, beatSec: P.beatSec, params: info.params,
         trackSeed: info.trackSeed, shared: {} };
@@ -488,14 +519,14 @@
       TR.push({
         info: info, id: info.id, def: info.def, env: env, mode: info.mode, events: evs, evi: 0, slots: [], live: 0,
         maxVoices: info.mode === 'poly' || info.mode === 'drums' ? info.maxVoices : 1, choke: info.choke,
-        insert: insert,
+        insert: insert, preroll: pre,
         idleAfter: Math.max(Math.round(0.05 * sr), Math.round(num(insert ? insert.tailSec : 0, 0) * sr)),
         eq: eq && eq.active ? eq : null,
         drive: mix.drive ? FX.createSaturator(mix.drive, sr) : null,
         comp: mix.comp ? FX.createCompressor(mix.comp, sr) : null,
-        duck: mix.duck ? FX.createDucker(mix.duck, selectTriggers(triggersFor(P, mix.duck), sel), sr, P.bpm) : null,
-        vol: new Param(lanes.volumeDb || null, mix.volumeDb, true),
-        pan: new Param(lanes.pan || null, mix.pan, false),
+        duck: mix.duck ? sharedDuck(mix.duck) : null,
+        vol: new Param(lanes.volumeDb || null, mix.volumeDb, mix.volumeDb - mix.volSong),
+        pan: new Param(lanes.pan || null, mix.pan, mix.pan - mix.panSong),
         lpf: lanes.lpf ? new Param(lanes.lpf, 0, false) : null,
         hpf: lanes.hpf ? new Param(lanes.hpf, 0, false) : null,
         sRev: new Param(lanes['send.reverb'] || null, mix.sendRev, false),
@@ -517,6 +548,31 @@
     }
     const span = end - base;
     const map = win && win.map ? win.map : null;
+    const state = { pos: base, pos2: base, voiceCount: 0, peak: 0, pass1Done: false, pass2Done: false };
+    // pre-roll notes: run their voices alone from their start up to the window start
+    if (win) {
+      const sL = new Float64Array(BLOCK), sR = new Float64Array(BLOCK);
+      for (let t = 0; t < TR.length; t++) {
+        const T = TR[t];
+        if (!T.preroll) continue;
+        for (let k = 0; k < T.preroll.length; k++) {
+          const e = T.preroll[k];
+          const v = T.def.createVoice(T.env);
+          v.start(e.note);
+          let alive = true;
+          for (let a = e.start; a < base && alive; a += BLOCK) {
+            const m = Math.min(BLOCK, base - a);
+            sL.fill(0); sR.fill(0);
+            alive = v.process(sL, sR, 0, m);
+          }
+          if (!alive) continue;
+          if (T.mode === 'mono' || T.mode === 'legato') for (let q = 0; q < T.slots.length; q++) killSlot(T, T.slots[q]);
+          T.slots.push({ voice: v, midi: e.midi, piece: e.piece, start: e.start, offAt: e.start + e.gate, released: false, killed: false });
+          T.live++; state.voiceCount++;
+          T.idle = false;
+        }
+      }
+    }
     function autoPos(p) { return map && p < map.before ? p + map.shift : p; }
 
     // --- buses
@@ -528,8 +584,8 @@
         eq: eq && eq.active ? eq : null,
         comp: b.comp ? FX.createCompressor(b.comp, sr) : null,
         drive: b.drive ? FX.createSaturator(b.drive, sr) : null,
-        duck: b.duck ? FX.createDucker(b.duck, selectTriggers(triggersFor(P, b.duck), sel), sr, P.bpm) : null,
-        vol: new Param(ln.volumeDb || null, b.volumeDb, true),
+        duck: b.duck ? sharedDuck(b.duck) : null,
+        vol: new Param(ln.volumeDb || null, b.volumeDb, 0),
         lpf: ln.lpf ? new Param(ln.lpf, 0, false) : null,
         hpf: ln.hpf ? new Param(ln.hpf, 0, false) : null,
         started: false, gB: 1
@@ -548,8 +604,7 @@
       const r = {
         fx: kind === 'rev' ? FX.createReverb(cfg, sr, { period: period }) : FX.createDelay(cfg, sr, P.bpm),
         gain: dbToGain(clamp(num(cfg.returnDb, 0), -60, 12)),
-        duck: kind === 'rev' && isObj(cfg.duck) && num(cfg.duck.depth, 0) > 0 ?
-          FX.createDucker(cfg.duck, selectTriggers(triggersFor(P, cfg.duck), sel), sr, P.bpm) : null,
+        duck: kind === 'rev' && isObj(cfg.duck) && num(cfg.duck.depth, 0) > 0 ? sharedDuck(cfg.duck) : null,
         L: new Float64Array(BLOCK), R: new Float64Array(BLOCK), idle: true, quiet: 0, used: false, isRev: kind === 'rev'
       };
       return r;
@@ -567,13 +622,12 @@
       tape: MS.tape ? FX.createSaturator(MS.tape, sr) : null,
       lofi: MS.lofi ? FX.createLofi(MS.lofi, sr, { period: period }) : null,
       width: MS.width,
-      vol: new Param(mln.volumeDb || null, 0, true), started: false, gB: 1
+      vol: new Param(mln.volumeDb || null, 0, 0), started: false, gB: 1
     };
     if (master.eq && !master.eq.active) master.eq = null;
 
     const outL = new Float32Array(span), outR = new Float32Array(span);
     const loud1 = isMain ? FX.createLoudness(sr) : null;
-    const state = { pos: base, pos2: base, voiceCount: 0, peak: 0, pass1Done: false, pass2Done: false };
     let limiter = null, loud2 = null, stemGain = 1;
 
     // ---------------------------------------------------------------- voices
@@ -695,42 +749,47 @@
       }
       if (T.drive) T.drive.process(L, R, n, pos);
       if (T.comp) T.comp.process(L, R, n);
-      if (T.duck) T.duck.process(L, R, n, pos);
-      // fader + pan (balance law), smoothed per block, linear inside the block
+      if (T.duck) applyDuck(T.duck, L, R, n, pos);
+      // fader + pan (balance law) smoothed per block and linear inside it, width (M/S), bus sum,
+      // post-fader sends and meter energy in one pass
       const vdb = T.vol.step(ap, kSmooth), pn = T.pan.step(ap, kSmooth);
       const g = dbToGain(vdb);
       const gl = g * (pn > 0 ? M.cos(pn * M.PI * 0.5) : 1), gr = g * (pn < 0 ? M.cos(-pn * M.PI * 0.5) : 1);
       if (!T.started) { T.started = true; T.gl = gl; T.gr = gr; }
-      const glA = T.gl, grA = T.gr;
+      const glA = T.gl, grA = T.gr, dgl = (gl - glA) / n, dgr = (gr - grA) / n;
       T.gl = gl; T.gr = gr;
-      if (glA === gl && grA === gr) {
-        for (let i = 0; i < n; i++) { L[i] *= gl; R[i] *= gr; }
-      } else {
-        const dl = (gl - glA) / n, dr = (gr - grA) / n;
-        for (let i = 0; i < n; i++) { L[i] *= glA + dl * (i + 1); R[i] *= grA + dr * (i + 1); }
-      }
-      if (T.width !== 1) {
-        const hw = 0.5 * T.width;
-        for (let i = 0; i < n; i++) { const l = L[i], r = R[i], m = 0.5 * (l + r), s = hw * (l - r); L[i] = m + s; R[i] = m - s; }
-      }
-      // bus + meter
+      let rA = 0, rB = 0, dA = 0, dB = 0;
+      if (REV) { T.sRev.step(ap, kSmooth); rA = T.sRev.a; rB = T.sRev.b; }
+      if (DEL) { T.sDel.step(ap, kSmooth); dA = T.sDel.a; dB = T.sDel.b; }
+      const hasR = rA !== 0 || rB !== 0, hasD = dA !== 0 || dB !== 0;
+      const drv = (rB - rA) / n, ddl = (dB - dA) / n;
       const B = BS[T.bus], bL = B.L, bR = B.R;
-      let e = 0, peak = 0;
-      for (let i = 0; i < n; i++) {
-        const l = L[i], r = R[i];
+      const rl = hasR ? REV.L : bL, rr = hasR ? REV.R : bR, dl = hasD ? DEL.L : bL, dr = hasD ? DEL.R : bR;
+      const doW = T.width !== 1, hw = 0.5 * T.width;
+      let e = 0;
+      if (dgl === 0 && dgr === 0 && drv === 0 && ddl === 0 && !doW) {
+        for (let i = 0; i < n; i++) {
+          const l = L[i] * gl, r = R[i] * gr;
+          bL[i] += l; bR[i] += r;
+          e += l * l + r * r;
+          if (hasR) { rl[i] += l * rB; rr[i] += r * rB; }
+          if (hasD) { dl[i] += l * dB; dr[i] += r * dB; }
+        }
+      } else for (let i = 0; i < n; i++) {
+        const k = i + 1;
+        let l = L[i] * (glA + dgl * k), r = R[i] * (grA + dgr * k);
+        if (doW) { const m = 0.5 * (l + r), sd = hw * (l - r); l = m + sd; r = m - sd; }
         bL[i] += l; bR[i] += r;
         e += l * l + r * r;
-        const a = l < 0 ? -l : l, b = r < 0 ? -r : r;
-        if (a > peak) peak = a;
-        if (b > peak) peak = b;
+        if (hasR) { const sv = rA + drv * k; rl[i] += l * sv; rr[i] += r * sv; }
+        if (hasD) { const sv = dA + ddl * k; dl[i] += l * sv; dr[i] += r * sv; }
       }
       B.used = true;
+      if (hasR) REV.used = true;
+      if (hasD) DEL.used = true;
       T.mAcc += e;
-      // post-fader sends
-      sendTo(REV, T.sRev, L, R, n, ap);
-      sendTo(DEL, T.sDel, L, R, n, ap);
       // idle detection: no voice, nothing pending in this block and an exactly silent output
-      if (T.slots.length === 0 && peak === 0 && !(T.evi < T.events.length && T.events[T.evi].start < pos + n)) {
+      if (T.slots.length === 0 && e === 0 && !(T.evi < T.events.length && T.events[T.evi].start < pos + n)) {
         T.silent += n;
         if (T.silent >= T.idleAfter) {
           T.idle = true;
@@ -741,17 +800,6 @@
       } else T.silent = 0;
       return true;
     }
-    function sendTo(RT, prm, L, R, n, ap) {
-      if (!RT) return;
-      prm.step(ap, kSmooth);
-      const a = prm.a, b = prm.b;
-      if (a === 0 && b === 0) return;
-      const rl = RT.L, rr = RT.R;
-      if (a === b) { for (let i = 0; i < n; i++) { rl[i] += L[i] * b; rr[i] += R[i] * b; } }
-      else { const d = (b - a) / n; for (let i = 0; i < n; i++) { const s = a + d * (i + 1); rl[i] += L[i] * s; rr[i] += R[i] * s; } }
-      RT.used = true;
-    }
-
     // ---------------------------------------------------------------- buses / returns / master
     function busBlock(B, pos, n, mL, mR) {
       if (!B.used) {
@@ -766,20 +814,18 @@
       }
       if (B.comp) B.comp.process(L, R, n);
       if (B.drive) B.drive.process(L, R, n, pos);
-      if (B.duck) B.duck.process(L, R, n, pos);
+      if (B.duck) applyDuck(B.duck, L, R, n, pos);
       const g = dbToGain(B.vol.step(ap, kSmooth));
       if (!B.started) { B.started = true; B.gB = g; }
       const gA = B.gB; B.gB = g;
-      let peak = 0;
-      const d = (g - gA) / n;
-      for (let i = 0; i < n; i++) {
-        const gi = gA + d * (i + 1), l = L[i] * gi, r = R[i] * gi;
-        mL[i] += l; mR[i] += r;
-        const a = l < 0 ? -l : l, b = r < 0 ? -r : r;
-        if (a > peak) peak = a;
-        if (b > peak) peak = b;
+      let e = 0;
+      if (gA === g) {
+        for (let i = 0; i < n; i++) { const l = L[i] * g, r = R[i] * g; mL[i] += l; mR[i] += r; e += l * l + r * r; }
+      } else {
+        const d = (g - gA) / n;
+        for (let i = 0; i < n; i++) { const gi = gA + d * (i + 1), l = L[i] * gi, r = R[i] * gi; mL[i] += l; mR[i] += r; e += l * l + r * r; }
       }
-      if (!B.used && peak === 0) {
+      if (!B.used && e === 0) {
         B.silent += n;
         if (B.silent >= Math.round(0.05 * sr)) {
           B.idle = true;
@@ -804,10 +850,10 @@
       if (RT.isRev) RT.fx.process(L, R, n, pos); else RT.fx.process(L, R, n);
       const g = RT.gain;
       let eout = 0;
-      for (let i = 0; i < n; i++) { const l = L[i] * g, r = R[i] * g; L[i] = l; R[i] = r; eout += l * l + r * r; }
+      const G = RT.duck ? duckGains(RT.duck, pos, n) : null;
+      if (G) for (let i = 0; i < n; i++) { const l = L[i] * g, r = R[i] * g; eout += l * l + r * r; mL[i] += l * G[i]; mR[i] += r * G[i]; }
+      else for (let i = 0; i < n; i++) { const l = L[i] * g, r = R[i] * g; eout += l * l + r * r; mL[i] += l; mR[i] += r; }
       eout /= 2 * n;
-      if (RT.duck) RT.duck.process(L, R, n, pos);
-      for (let i = 0; i < n; i++) { mL[i] += L[i]; mR[i] += R[i]; }
       if (ein < 1e-10 && eout < 1e-7) {
         RT.quiet += n;
         if (RT.quiet >= sr) { RT.idle = true; RT.fx.reset(); }
@@ -897,14 +943,17 @@
             l = l > 1 ? 1 : l < -1 ? -1 : l; r = r > 1 ? 1 : r < -1 ? -1 : r;
             outL[k] = l; outR[k] = r;
           }
-        } else limiter.process(outL, outR, n, k0, span);
-        let pk = state.peak;
-        for (let k = k0; k < k1; k++) {
-          const a = outL[k] < 0 ? -outL[k] : outL[k], b = outR[k] < 0 ? -outR[k] : outR[k];
-          if (a > pk) pk = a;
-          if (b > pk) pk = b;
+          let pk = state.peak;
+          for (let k = k0; k < k1; k++) {
+            const a = outL[k] < 0 ? -outL[k] : outL[k], b = outR[k] < 0 ? -outR[k] : outR[k];
+            if (a > pk) pk = a;
+            if (b > pk) pk = b;
+          }
+          state.peak = pk;
+        } else {
+          const pk = limiter.process(outL, outR, n, k0, span);
+          if (pk > state.peak) state.peak = pk;
         }
-        state.peak = pk;
         if (loud2) loud2.add(outL, outR, n, k0);
       }
       state.pos2 = base + k1;
@@ -917,6 +966,66 @@
       preLoudness: function () { return loud1 ? loud1.result() : -120; },
       postLoudness: function () { return loud2 ? loud2.result() : -120; }
     };
+  }
+
+  // ------------------------------------------------------------------------------------------------
+  // Make-up: clamp(target - rms, -6, +9) (§9.1), plus the loudness the limiter will take away, measured
+  // on up to PROBE_N windows of 400 ms spread over the song (each limited from a short pre-roll into a
+  // scratch buffer with the candidate gain; the windows' loudness before / after gives the loss).
+  // A few iterations; deterministic and cheap (~13 s of limiter work per iteration at most).
+  // ------------------------------------------------------------------------------------------------
+  const PROBE_N = 32;
+  function limiterLossDb(L, R, span, gainDb, ceilingDb, sr) {
+    const win = Math.round(0.4 * sr), pre = Math.round(0.1 * sr), tot = win + pre;
+    if (span < win) return 0;
+    const n = Math.min(PROBE_N, Math.floor(span / win));
+    const tl = new Float32Array(tot), tr = new Float32Array(tot);
+    const g = dbToGain(gainDb), gate = 3.1622776601683795e-5;
+    const c = DSP.biquad('hp', 60, 0.7071, 0, sr);
+    let eIn = 0, eOut = 0;
+    for (let k = 0; k < n; k++) {
+      const s = Math.floor((k + 0.5) * (span - win) / n);
+      const a = Math.max(0, s - pre), m = s + win - a;
+      for (let i = 0; i < m; i++) { tl[i] = L[a + i]; tr[i] = R[a + i]; }
+      // loudness before (with gain) of the window part
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0, ei = 0;
+      for (let i = 0; i < m; i++) {
+        const x = 0.5 * (tl[i] + tr[i]) * g;
+        const y = c.b0 * x + c.b1 * x1 + c.b2 * x2 - c.a1 * y1 - c.a2 * y2;
+        x2 = x1; x1 = x; y2 = y1; y1 = y;
+        if (i >= s - a) ei += y * y;
+      }
+      if (ei / win < gate) continue;
+      const lim = FX.createLimiter({ ceilingDb: ceilingDb, lookaheadMs: 1.5, releaseMs: 60 }, sr);
+      lim.setInputGain(g);
+      lim.process(tl, tr, m, 0, m);
+      x1 = 0; x2 = 0; y1 = 0; y2 = 0;
+      let eo = 0;
+      for (let i = 0; i < m; i++) {
+        const x = 0.5 * (tl[i] + tr[i]);
+        const y = c.b0 * x + c.b1 * x1 + c.b2 * x2 - c.a1 * y1 - c.a2 * y2;
+        x2 = x1; x1 = x; y2 = y1; y1 = y;
+        if (i >= s - a) eo += y * y;
+      }
+      eIn += ei; eOut += eo;
+    }
+    if (!(eIn > 0) || !(eOut > 0)) return 0;
+    return clamp(3.010299956639812 * M.log2(eIn / eOut), 0, 6);
+  }
+  function computeMakeup(P, main) {
+    const pre = main.preLoudness();
+    if (!(pre > -119)) return 0;
+    const base = P.master.targetRmsDb - pre;
+    let mk = clamp(base, -6, 9);
+    for (let it = 0; it < 5; it++) {
+      const loss = limiterLossDb(main.left, main.right, main.span, mk, P.master.ceilingDb, P.sr);
+      const next = clamp(base + loss, -6, 9);
+      // the loss grows with the gain: step past the fixed point a little to converge faster
+      const step = next - mk;
+      mk = clamp(mk + 1.6 * step, -6, 9);
+      if (step < 0.03 && step > -0.03) break;
+    }
+    return mk;
   }
 
   // ------------------------------------------------------------------------------------------------
@@ -933,10 +1042,10 @@
     if (seamOn) {
       TS = Math.min(Math.round(SEAM_T * sr), le - ls);
       const pre = Math.round(SEAM_PRE * sr), hold = Math.round(SEAM_HOLD * sr);
-      winX = { s1: ls + TS, map: null, sel: [{ s0: Math.max(0, ls - pre), s1: ls + TS, shift: 0, heldMin: Math.max(0, ls - pre - hold) }] };
+      winX = { s1: ls + TS, map: null, sel: [{ s0: Math.max(0, ls - pre), s1: ls + TS, shift: 0, heldMin: Math.max(0, ls - pre - hold), heldFloor: 0 }] };
       winY = { s1: ls + TS, map: { before: ls, shift: le - ls }, sel: [
-        { s0: Math.max(ls, le - pre), s1: le, shift: le - ls, heldMin: Math.max(ls, le - pre - hold) },
-        { s0: ls, s1: ls + TS, shift: 0, heldMin: null }] };
+        { s0: Math.max(ls, le - pre), s1: le, shift: le - ls, heldMin: Math.max(ls, le - pre - hold), heldFloor: ls },
+        { s0: ls, s1: ls + TS, shift: 0, heldMin: null, heldFloor: ls }] };
     }
     const W2 = 0.12;                                   // relative cost of pass 2
     const winEst = seamOn ? 2 * (Math.min(ls, Math.round(SEAM_PRE * sr)) + TS) : 0;
@@ -950,11 +1059,7 @@
         case 0:
           main.step1(chunk);
           if (main.state.pass1Done) {
-            if (P.makeupFixed !== null) makeupDb = P.makeupFixed;
-            else {
-              const pre = main.preLoudness();
-              makeupDb = pre > -119 ? clamp(P.master.targetRmsDb - pre, -6, 9) : 0;
-            }
+            makeupDb = P.makeupFixed !== null ? P.makeupFixed : (P.stem ? 0 : computeMakeup(P, main));
             main.startPass2(makeupDb);
             phase = 1;
           }

@@ -156,7 +156,7 @@
           let score = Math.abs(dur - tgt) / tgt;
           if (dur < L.range[0]) score += 1 + (L.range[0] - dur) / 10;
           if (dur > L.range[1]) score += 1 + (dur - L.range[1]) / 10;
-          score += (1 - f[1] / wMax) * 0.06 + noise;
+          score += (1 - f[1] / wMax) * 0.06 + noise + (half ? 0.08 : 0);
           if (!best || score < best.score) best = { score, secs, form: f[0], groups: gt, half };
         }
       }
@@ -1268,7 +1268,1112 @@
     }
   }
 
-  // __PARTS_LEAD__
+  // =============================================================================================
+  // 10. Melody machinery: rhythm vocabulary, contours, scale tools, Viterbi realisation
+  // =============================================================================================
+  // One bar per string (4/4, 16 steps): 'x' onset, '-' sustain, '.' rest.
+  const HOOK_R = ['x-x-x---x-x-x---', 'x--x--x-x-------', '..x-x-x-x---x---', 'x-x-x-x-x--x----', 'x---x-x-x---x---', 'x-xx-x--x-x-x---',
+    'x--x--x---x-x---', '.x-x-x--x-x-x---', 'x-x--x--x-x-----', 'x--x--x-x-x-x---', '..x-x-x--x--x---', 'x-x-x-x-x-------', 'x-x-x-x-x-x-x---'];
+  const CLOSE_R = ['x-------x-------', 'x---x---x-------', 'x-x-x-----------', 'x--x--x---------', 'x-x-x-x-x-------', 'x---x-x-x-------', 'x-x-x---x-------'];
+  const CAD_R = ['x-----------....', 'x-------x-------', 'x---------------', 'x-------....x-x-', 'x-x-x-------....'];
+  const FIN_R = ['x---------------', 'x-----------....', 'x-------........'];
+  const VERSE_R = ['x-x-x-x-x-x-x---', '..x-x-x-x-x-x...', 'x-xx-xx-x-x-....', 'x-x-x-x-x-x-....', '..x-x-xx-x-x....', 'x-x-xx-x....x-x-',
+    '....x-x-x-x-x---', 'x-x-x---x-x-x...', 'x-x-x-x-x-------', '..x-x-x-x-------'];
+  const VERSE_END_R = ['x-x-x-----......', 'x-x-x-x-x-......', 'x---x---x-......', 'x-------........', 'x-x-x---........'];
+  const PRE_R = ['x-x-x-x-x-x-x-x-', 'x---x---x---x---', 'x-x-x---x-x-x---', 'x--x--x-x--x--x-', 'x-x-x-x-x---x---'];
+  const LOOP_R = {
+    trap: ['x--x--x-x--x--x-', '..x..x..x..x.x..', 'x-x...x-x-..x...', 'x..x..x.x.x.....', 'x--x--x---x-x---', '..x-x-x-..x-x-x-'],
+    lofi: ['x-----x-x---x---', '..x---x---x-x---', 'x---x-x-----x---', 'x--x----x---x-x-', '..x-x-----x-x---', 'x-----x---x-----'],
+    boomBap: ['x-----x-x-------', 'x---x---x-x-x---', '..x---x---x-x...', 'x-x-----x---x---', 'x--x--x-----x---'],
+  };
+  const DROP_R = ['x..x..x...x..x..', 'x..x..x.x..x..x.', 'x.x..x..x.x..x..', '..x..x..x..x.x..', 'x..x..x...x.x...', 'x..x...x..x.x...'];
+  const TECHNO_R = ['x.....x...x.....', '..x...x...x.x...', 'x.x.....x.x.....', '...x..x....x..x.', 'x.......x.x.....'];
+  const COWBELL_R = ['x..x..x.x..x..x.', 'x.xx.x.xx.x..x.x', 'x..x.x..x..x.xx.', 'xx.x..x.x.x..x..', 'x..x..x.x.xx.x..', 'x.x..x.xx..x.x..'];
+  const COMPOUND_CELLS = ['x-x-x-', 'x---x-', 'x-----', 'x-xxx-', 'x-x---', '..x-x-', 'x---xx'];
+
+  // rhythm for one bar of a meter from a library (compound meters: beat cells)
+  function barRhythm(rng, M, lib, density) {
+    if (!M.compound) {
+      if (density === undefined) return rng.pick(lib);
+      return rng.weighted(lib.map((s) => [s, 1 / (1 + Math.abs(rhythm(s).length - density))]));
+    }
+    let s = '';
+    for (let b = 0; b < M.beats; b++) s += rng.pick(COMPOUND_CELLS);
+    return s;
+  }
+  function fitSteps(str, M) {
+    if (str.length === M.steps) return str;
+    if (str.length > M.steps) return str.slice(0, M.steps);
+    return str + '.'.repeat(M.steps - str.length);
+  }
+
+  // Melodic gestures (scale steps) and contours (adapted from the 16-bit engine)
+  function gesture(rng, name, k) {
+    const out = [];
+    const fill = (v) => { while (out.length < k) out.push(v); };
+    switch (name) {
+      case 'runUp': fill(1); break;
+      case 'runDown': fill(-1); break;
+      case 'arpUp': { const a = [2, 2, 3, 2, 2]; for (let i = 0; i < k; i++) out.push(i < 3 ? a[i] : -1); break; }
+      case 'arpDown': { const a = [-2, -2, -3]; for (let i = 0; i < k; i++) out.push(i < 3 ? a[i] : 1); break; }
+      case 'leapUp': out.push(rng.weighted([[3, 3], [4, 3], [5, 1]])); fill(-1); break;
+      case 'leapDown': out.push(-rng.weighted([[3, 3], [4, 2]])); fill(1); break;
+      case 'turnUp': { const a = [1, -1, -1, 1, 2]; for (let i = 0; i < k; i++) out.push(a[i % a.length]); break; }
+      case 'turnDown': { const a = [-1, 1, 1, -1, -2]; for (let i = 0; i < k; i++) out.push(a[i % a.length]); break; }
+      case 'repeat': for (let i = 0; i < k; i++) out.push(i % 3 === 2 ? rng.pick([1, -1]) : 0); break;
+      case 'skipUp': for (let i = 0; i < k; i++) out.push(i % 2 === 0 ? 2 : -1); break;
+      case 'skipDown': for (let i = 0; i < k; i++) out.push(i % 2 === 0 ? -2 : 1); break;
+      case 'neighbor': for (let i = 0; i < k; i++) out.push(i % 2 === 0 ? 1 : -1); break;
+      default: fill(rng.pick([1, -1]));
+    }
+    return out.slice(0, k);
+  }
+  const SHAPE_GESTURES = {
+    arch: [[['runUp', 2], ['arpUp', 2], ['skipUp', 1], ['leapUp', 1]], [['runDown', 3], ['arpDown', 1], ['turnDown', 1]]],
+    leap: [[['leapUp', 1]], [['runDown', 2], ['turnDown', 1]]],
+    descent: [[['runDown', 2], ['skipDown', 1.5], ['arpDown', 1]], [['turnUp', 1], ['runUp', 1], ['leapUp', 1]]],
+    wave: [[['skipUp', 2], ['turnUp', 1]], [['skipDown', 1], ['runDown', 2]]],
+    repeat: [[['repeat', 1]], [['runUp', 1], ['runDown', 1], ['neighbor', 1]]],
+    climb: [[['runUp', 2], ['skipUp', 2]], [['leapDown', 2], ['arpDown', 1]]],
+    neighbor: [[['turnUp', 1], ['turnDown', 1]], [['leapUp', 1], ['arpDown', 1], ['runDown', 1]]],
+  };
+  function contour(rng, n, shape) {
+    const k = n - 1;
+    if (k <= 0) return [0];
+    const g = SHAPE_GESTURES[shape] || SHAPE_GESTURES.arch;
+    const k1 = Math.max(1, Math.min(k, Math.round(k * rng.float(0.4, 0.65))));
+    const iv = gesture(rng, rng.weighted(g[0]), k1).concat(gesture(rng, rng.weighted(g[1]), k - k1));
+    const o = [0];
+    let cur = 0;
+    for (const s of iv) { cur += s; o.push(cur); }
+    return o;
+  }
+  function motifScore(o, rng) {
+    const n = o.length;
+    let mn = 99, mx = -99, rep = 0, leaps = 0, big = 0, turns = 0, osc = 0, steps = 0;
+    for (let i = 0; i < n; i++) { mn = Math.min(mn, o[i]); mx = Math.max(mx, o[i]); }
+    for (let i = 1; i < n; i++) {
+      const d = o[i] - o[i - 1];
+      if (d === 0) rep++;
+      if (Math.abs(d) === 1) steps++;
+      if (Math.abs(d) >= 3) leaps++;
+      if (Math.abs(d) >= 5) big++;
+      if (i >= 2 && d !== 0 && o[i - 1] - o[i - 2] !== 0 && sign(d) !== sign(o[i - 1] - o[i - 2])) turns++;
+      if (i >= 3 && o[i] === o[i - 2] && o[i - 1] === o[i - 3]) osc++;
+    }
+    const range = mx - mn;
+    let s = 0;
+    s -= Math.abs(range - (n >= 6 ? 5 : 3.5)) * 0.8;
+    if (range < 2) s -= 3;
+    if (range > 7) s -= 2 * (range - 7);
+    s -= Math.max(0, rep - Math.max(1, n * 0.3)) * 1.0;
+    s -= osc * 1.5;
+    s += leaps === 1 ? 1.5 : leaps === 2 ? 0.8 : leaps === 0 ? -0.3 : -0.8 * (leaps - 2);
+    s -= big > 1 ? 1.5 : 0;
+    s -= Math.abs(turns - Math.min(3, Math.max(1, Math.round(n / 4)))) * 0.6;
+    s += steps / Math.max(1, n - 1) * 1.5;
+    return s + rng.float(0, 1.2);
+  }
+
+  function scaleTool(tonic, mode, refMidi) {
+    const arr = T.scaleMidisInRange(tonic, mode, 0, 127);
+    let refIdx = arr.indexOf(refMidi);
+    if (refIdx < 0) refIdx = arr.indexOf(T.nearestScaleMidi(tonic, mode, refMidi, 0));
+    return {
+      arr, refIdx,
+      midi(deg) { return arr[clamp(refIdx + deg, 0, arr.length - 1)]; },
+      deg(m) {
+        let best = 0, bd = 1e9;
+        for (let i = 0; i < arr.length; i++) { const d = Math.abs(arr[i] - m); if (d < bd) { bd = d; best = i; } }
+        return best - refIdx;
+      },
+    };
+  }
+
+  // second-order Viterbi over candidate pitches (16-bit engine)
+  function viterbi(cands, pairCost, tripleCost) {
+    const N = cands.length;
+    if (!N) return [];
+    if (N === 1) {
+      let b = 0;
+      for (let k = 1; k < cands[0].length; k++) if (cands[0][k].u < cands[0][b].u) b = k;
+      return [b];
+    }
+    const n0 = cands[0].length, n1 = cands[1].length;
+    let cost = new Float64Array(n0 * n1);
+    for (let j = 0; j < n0; j++) for (let k = 0; k < n1; k++) cost[j * n1 + k] = cands[0][j].u + cands[1][k].u + pairCost(1, cands[0][j], cands[1][k]);
+    const back = new Array(N);
+    for (let i = 2; i < N; i++) {
+      const na = cands[i - 2].length, nb = cands[i - 1].length, nc = cands[i].length;
+      const nCost = new Float64Array(nb * nc).fill(Infinity);
+      const bk = new Int16Array(nb * nc);
+      for (let k = 0; k < nb; k++) {
+        const b = cands[i - 1][k];
+        for (let l = 0; l < nc; l++) {
+          const c = cands[i][l];
+          const basec = pairCost(i, b, c) + c.u;
+          let best = Infinity, arg = 0;
+          for (let j = 0; j < na; j++) {
+            const v = cost[j * nb + k];
+            if (v === Infinity) continue;
+            const t = v + tripleCost(i, cands[i - 2][j], b, c);
+            if (t < best) { best = t; arg = j; }
+          }
+          nCost[k * nc + l] = best + basec;
+          bk[k * nc + l] = arg;
+        }
+      }
+      back[i] = bk;
+      cost = nCost;
+    }
+    const nb = cands[N - 2].length, nc = cands[N - 1].length;
+    let bi = 0;
+    for (let s = 1; s < nb * nc; s++) if (cost[s] < cost[bi]) bi = s;
+    const path = new Array(N);
+    path[N - 2] = Math.floor(bi / nc); path[N - 1] = bi % nc;
+    for (let i = N - 1; i >= 2; i--) path[i - 2] = back[i][path[i - 1] * cands[i].length + path[i]];
+    return path;
+  }
+
+  function intervalCost(iv) {
+    const a = Math.abs(iv);
+    if (a === 0) return 0.7;
+    if (a <= 2) return 0;
+    if (a <= 4) return 0.5;
+    if (a === 5) return 1.3;
+    if (a === 6) return 60;
+    if (a === 7) return 2;
+    if (a <= 9) return 3;
+    if (a <= 11) return 9;
+    if (a === 12) return 4;
+    return 80;
+  }
+
+  // Realise items [{tick, dur, target, goal?, fixed?, kind?}] (absolute ticks, one section) -> midi[]
+  function realizeLine(ctx, sec, items, lo, hi, opts) {
+    opts = opts || {};
+    const M = ctx.M;
+    if (!items.length) return [];
+    const sc = T.scalePcs(sec.tonic, sec.mode);
+    const ctxNotes = (opts.context || []).slice(-2).map((m) => ({ fixed: m, tick: -1, dur: 1, target: m }));
+    const all = ctxNotes.concat(items);
+    const info = all.map((it) => {
+      if (it.fixed !== undefined) return [{ m: it.fixed, chord: true, pc: mod12(it.fixed), u: 0, root: -1 }];
+      const ce = chordAt(sec, it.tick);
+      const ch = ce.chord;
+      const chromatic = ch.pcs.filter((p) => !inArr(sc, p));
+      const rel = it.tick - sec.startTick;
+      const downbeat = rel % M.bar === 0 || (!M.compound && rel % (M.bar / 2) === 0);
+      const onBeat = rel % M.beat === 0;
+      const eighth = rel % (M.compound ? STEP * 2 : M.beat / 2) === 0;
+      const out = [];
+      const span = opts.span || 7;
+      for (let m = Math.max(lo, it.target - span); m <= Math.min(hi, it.target + span); m++) {
+        const pc = mod12(m);
+        const isChord = inArr(ch.pcs, pc);
+        let ok = isChord || inArr(sc, pc);
+        if (ok && !isChord) for (const x of chromatic) if (mod12(x - pc) === 1 || mod12(pc - x) === 1) ok = false;
+        if (!ok) continue;
+        let u = Math.abs(m - it.target) * (it.kind === 'hook' ? 0.9 : 0.55);
+        if (!isChord) {
+          if (it.goal) u += 14;
+          else if (downbeat) u += opts.loose ? 5 : 11;
+          else if (onBeat) u += opts.loose ? 3 : 6;
+          else if (eighth) u += 0.9;
+          else u += 0.35;
+        }
+        if (it.goal === 'final' && pc !== ch.root) u += pc === ch.pcs[1] ? 3 : 7;
+        if (it.goal === 'half' && pc !== ch.root && pc !== ch.pcs[1]) u += 2;
+        out.push({ m, chord: isChord, pc, u, root: ch.root, atChange: ce.startTick === it.tick });
+      }
+      if (!out.length) {
+        const inR = T.chordMidisInRange(ch, lo, hi).sort((a, b) => Math.abs(a - it.target) - Math.abs(b - it.target));
+        for (const m of inR.slice(0, 3)) out.push({ m, chord: true, pc: mod12(m), u: Math.abs(m - it.target), root: ch.root, atChange: false });
+        if (!out.length) out.push({ m: clamp(it.target, lo, hi), chord: false, pc: mod12(it.target), u: 0, root: ch.root, atChange: false });
+      }
+      return out;
+    });
+    const gapOf = (i) => (i > 0 && all[i - 1].tick >= 0 ? all[i].tick - (all[i - 1].tick + all[i - 1].dur) : 0);
+    const pair = (i, a, b) => {
+      const iv = b.m - a.m;
+      let c = intervalCost(iv);
+      const want = all[i].target - all[i - 1].target;
+      if (want !== 0 && sign(iv) !== sign(want)) c += 1.1;
+      if (want === 0 && iv === 0) c -= 0.6;
+      // parallel octaves/fifths with the bass (chord roots) at chord changes
+      if (b.atChange && a.root >= 0 && b.root >= 0 && a.root !== b.root) {
+        const ia = mod12(a.m - a.root), ib = mod12(b.m - b.root);
+        if (ia === ib && (ia === 0 || ia === 7)) {
+          let bd = mod12(b.root - a.root);
+          bd = bd > 6 ? -1 : 1;
+          if (sign(iv) === bd) c += 3;
+        }
+      }
+      const gap = gapOf(i);
+      if (gap >= M.bar) c *= 0.4; else if (gap >= M.beat) c *= 0.7;
+      return Math.abs(iv) === 6 || Math.abs(iv) > 12 ? Math.max(c, 50) : c;
+    };
+    const triple = (i, a, b, c) => {
+      let cost = 0;
+      const i1 = b.m - a.m, i2 = c.m - b.m;
+      if (Math.abs(i1) >= 5) {
+        if (sign(i2) === -sign(i1) && Math.abs(i2) <= 2 && i2 !== 0) cost += 0;
+        else if (sign(i2) === -sign(i1) && Math.abs(i2) <= 4) cost += 3;
+        else cost += 6;
+      }
+      if (Math.abs(i1) >= 3 && Math.abs(i2) >= 3 && sign(i1) === sign(i2)) cost += (Math.abs(i1) + Math.abs(i2) <= 7 && a.chord && b.chord && c.chord) ? 0.5 : 2.2;
+      if (!b.chord) {
+        const okIn = Math.abs(i1) <= 2 && i1 !== 0, okOut = Math.abs(i2) <= 2 && i2 !== 0;
+        if (!okIn || !okOut) cost += okOut && sign(i2) === -sign(i1) ? 2 : 6;
+      }
+      return cost;
+    };
+    const path = viterbi(info, pair, triple);
+    return info.map((c, i) => c[path[i]].m).slice(ctxNotes.length);
+  }
+
+  // Leap recovery: after a leap (>= 4th) the line should turn back by step. Moves the next note to a
+  // step back (chord tone on beats), else narrows the leap. `locked(i)` protects notes.
+  function recoverLeaps(ctx, sec0, notes, lo, hi, locked) {
+    const M = ctx.M;
+    const isLocked = (i) => !!(locked && locked(i));
+    const fits = (m, n) => {
+      if (m < lo || m > hi) return false;
+      const sec = sec0 || sectionAt(ctx, n.tick);
+      const ch = chordAt(sec, n.tick).chord;
+      const pc = mod12(m);
+      if (inArr(ch.pcs, pc)) return true;
+      return (n.tick - sec.startTick) % M.beat !== 0 && T.inScale(pc, sec.tonic, sec.mode);
+    };
+    const okPair = (x, y) => { const d = Math.abs(x - y); return d !== 6 && d <= 12; };
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 1; i + 1 < notes.length; i++) {
+        const a = notes[i - 1], b = notes[i], c = notes[i + 1];
+        const iv = b.midi - a.midi;
+        if (Math.abs(iv) < 5) continue;
+        const iv2 = c.midi - b.midi;
+        if (sign(iv2) === -sign(iv) && Math.abs(iv2) <= 2 && iv2 !== 0) continue;
+        let done = false;
+        if (!isLocked(i + 1)) {
+          for (const st of [1, 2]) {
+            const m = b.midi - sign(iv) * st;
+            const d = notes[i + 2];
+            if (fits(m, c) && (!d || okPair(d.midi, m))) { c.midi = m; done = true; break; }
+          }
+        }
+        if (!done && !isLocked(i)) {
+          let best = null, bc = 1e9;
+          for (let m = b.midi - 7; m <= b.midi + 7; m++) {
+            if (Math.abs(m - a.midi) >= 5 || m === b.midi || !fits(m, b) || !okPair(c.midi, m)) continue;
+            const cost = Math.abs(m - b.midi) + (m === a.midi ? 1.5 : 0);
+            if (cost < bc) { bc = cost; best = m; }
+          }
+          if (best !== null) { b.midi = best; done = true; }
+        }
+        if (!done && !isLocked(i - 1) && i >= 2) {
+          const z = notes[i - 2];
+          const reach = b.tick - (a.tick + a.dur) >= M.beat ? 9 : 4;
+          for (let m = a.midi + sign(iv) * 1; Math.abs(m - a.midi) <= reach; m += sign(iv)) {
+            if (Math.abs(b.midi - m) < 5 && Math.abs(m - z.midi) < 5 && fits(m, a) && okPair(z.midi, m)) { a.midi = m; break; }
+          }
+        }
+      }
+    }
+  }
+
+  // Post-pass on a mono line: no tritone leaps, no leaps above an octave. Modifies `notes` in place;
+  // `locked(i)` protects notes (e.g. hook copies) — the other note of the pair moves instead.
+  function repairLine(ctx, notes, lo, hi, locked) {
+    for (let pass = 0; pass < 3; pass++) {
+      let changed = false;
+      for (let i = 1; i < notes.length; i++) {
+        const a = notes[i - 1], b = notes[i];
+        const iv = b.midi - a.midi;
+        if (Math.abs(iv) !== 6 && Math.abs(iv) <= 12) continue;
+        const moveIdx = locked && locked(i) && !(locked(i - 1)) ? i - 1 : i;
+        const n = notes[moveIdx];
+        const other = moveIdx === i ? a : b;
+        const sec = sectionAt(ctx, n.tick);
+        const ch = chordAt(sec, n.tick).chord;
+        const sc = T.scalePcs(sec.tonic, sec.mode);
+        const strong = (n.tick - sec.startTick) % ctx.M.beat === 0;
+        let best = null, bc = 1e9;
+        for (let m = Math.max(lo, n.midi - 12); m <= Math.min(hi, n.midi + 12); m++) {
+          const d = Math.abs(m - other.midi);
+          if (d === 6 || d > 12) continue;
+          const nb = moveIdx === i ? notes[i + 1] : notes[i - 2];
+          if (nb && (Math.abs(nb.midi - m) === 6 || Math.abs(nb.midi - m) > 12)) continue;
+          const isC = inArr(ch.pcs, mod12(m)), isS = inArr(sc, mod12(m));
+          if (!isC && (!isS || strong)) continue;
+          const c = Math.abs(m - n.midi) + (isC ? 0 : 1.5) + (d > 7 ? 2 : 0);
+          if (c < bc) { bc = c; best = m; }
+        }
+        if (best !== null && best !== n.midi) { n.midi = best; changed = true; }
+      }
+      if (!changed) break;
+    }
+  }
+  // =============================================================================================
+  // 11. Lead (topline / loop / riff / drop / solo), counter, vocal chops, arpeggio, doubling
+  // =============================================================================================
+  function leadRangeFor(key) {
+    const R = {
+      sawLead: [62, 86], squareLead: [62, 86], pluck: [60, 86], bells: [67, 91], piano: [60, 86], epianoFM: [60, 84],
+      gtrClean: [55, 81], gtrDist: [52, 81], cowbellPhonk: [64, 86], brass: [57, 81], organ: [60, 84], supersaw: [60, 86],
+      strings: [60, 86], mallet: [62, 86],
+    }[key] || [60, 84];
+    const ir = Gn.INSTRUMENT_RANGES[key] || R;
+    return [Math.max(R[0], ir[0]), Math.min(R[1], ir[1])];
+  }
+  const VIB_INST = ['sawLead', 'squareLead', 'brass', 'strings', 'supersaw', 'gtrClean', 'gtrDist', 'gtrCrunch'];
+
+  function leadDensity(ctx, base) { return base * (0.7 + 0.6 * ctx.R.complexity) * ctx.prof.extra.leadDensity; }
+
+  // degree-plan helpers ------------------------------------------------------------------------
+  function barItems(M, str, bar, degs, kind) {
+    const r = rhythm(fitSteps(str, M));
+    return r.map((h, i) => ({ rel: bar * M.bar + h.s * STEP, dur: h.d * STEP, deg: degs[Math.min(i, degs.length - 1)], kind: kind || 'hook' }));
+  }
+  function nCount(M, str) { return rhythm(fitSteps(str, M)).length; }
+  function lastDegOf(items) { return items.length ? items[items.length - 1].deg : 0; }
+  function nearestDegMod(target, mods, lo, hi) {
+    let best = target, bd = 1e9;
+    for (let d = lo; d <= hi; d++) {
+      if (!inArr(mods, mod(d, 7))) continue;
+      const dist = Math.abs(d - target) + (d > target ? 0.1 : 0);
+      if (dist < bd) { bd = dist; best = d; }
+    }
+    return best;
+  }
+  // highest tonic degree strictly below `d` (falls back to the nearest one in range)
+  function tonicBelow(d, dmin, dmax) {
+    for (let x = Math.min(d - 1, dmax); x >= dmin; x--) if (mod(x, 7) === 0 && d - x <= 6) return x;
+    return nearestDegMod(d, [0], dmin, dmax);
+  }
+  function refMidiFor(ctx, sec, lo, hi) { return placePc(sec.tonic, (lo + hi) / 2 - 3, lo, hi); }
+
+  // Anchor degree: a tone of the first chord near a fraction of the range.
+  function anchorDeg(ctx, sec, tool, lo, hi, frac) {
+    const c = sec.chords[0].chord;
+    const target = Math.round(lo + (hi - lo) * frac);
+    let best = tool.deg(target), bd = 1e9;
+    for (let d = tool.deg(lo) + 1; d <= tool.deg(hi) - 1; d++) {
+      const m = tool.midi(d);
+      if (!inArr(c.pcs, mod12(m))) continue;
+      const dist = Math.abs(m - target);
+      if (dist < bd) { bd = dist; best = d; }
+    }
+    return best;
+  }
+
+  // A repeating plan should restart by step: its tail walks to one degree from the first note.
+  function smoothSeam(items) {
+    if (items.length < 3) return;
+    const first = items[0].deg;
+    const n = items.length;
+    const last = items[n - 1];
+    const target = last.deg >= first ? first + 1 : first - 1;
+    const prev = items[n - 2].deg;
+    last.deg = target;
+    if (Math.abs(prev - target) > 2) items[n - 2].deg = target + sign(prev - target) * 1;
+  }
+
+  function makeMotif(rng, ctx, lib1, lib2, dens) {
+    const M = ctx.M;
+    let best = null;
+    for (let k = 0; k < 6; k++) {
+      const r1 = barRhythm(rng, M, lib1, dens);
+      const r2 = rng.chance(0.35) ? r1 : barRhythm(rng, M, lib2, dens - 1);
+      const n1 = nCount(M, r1), n2 = nCount(M, r2);
+      const shape = rng.weighted([['arch', 3], ['wave', 2], ['descent', 1.5], ['climb', 1.5], ['leap', 1], ['neighbor', 1]]);
+      const o = contour(rng, n1 + n2, shape);
+      let sc = motifScore(o, rng);
+      if (n1 < 3) sc -= 2;
+      if (!best || sc > best.sc) best = { r1, r2, o1: o.slice(0, n1), o2: o.slice(n1), sc };
+    }
+    return best;
+  }
+
+  // Topline chorus hook: [hook 2][answer 2 -> 3rd/root][hook repeated][climax + final cadence]
+  function planHook(ctx, sec, lo, hi) {
+    const rng = ctx.base.fork('hook');
+    const M = ctx.M;
+    const tool = scaleTool(sec.tonic, sec.mode, refMidiFor(ctx, sec, lo, hi));
+    const dmin = tool.deg(lo) + 1, dmax = tool.deg(hi) - 1;
+    const unit = sec.bars >= 8 ? 8 : sec.bars >= 4 ? 4 : sec.bars;
+    const mot = makeMotif(rng, ctx, HOOK_R, HOOK_R.concat(CLOSE_R), leadDensity(ctx, 5));
+    const span = Math.max.apply(null, mot.o1.concat(mot.o2)) - Math.min.apply(null, mot.o1.concat(mot.o2));
+    const A0 = clamp(anchorDeg(ctx, sec, tool, lo, hi, 0.55) - Math.round(span / 3), dmin, dmax - span);
+    ctx.hookMotif = { r1: mot.r1, r2: mot.r2, o1: mot.o1, o2: mot.o2, A0 };
+    const items = [];
+    const add = (arr) => { for (const x of arr) items.push(x); };
+    add(barItems(M, mot.r1, 0, mot.o1.map((x) => A0 + x)));
+    if (unit >= 2) add(barItems(M, mot.r2, 1, mot.o2.map((x) => A0 + x)));
+    if (unit >= 4) {
+      const prevEnd = lastDegOf(items);
+      let bestT = null, bs = -1e9;
+      for (const t of [[1, 3, false], [2, 1.5, false], [-1, 1.5, false], [0, 1.2, true]]) {
+        const o = t[2] ? mot.o1.map((x) => -x) : mot.o1;
+        const degs = o.map((x) => A0 + t[0] + x);
+        let s = t[1] - Math.max(0, Math.abs(degs[0] - prevEnd) - 2) * 0.9 + rng.float(0, 0.8);
+        if (Math.min.apply(null, degs) < dmin || Math.max.apply(null, degs) > dmax) s -= 5;
+        if (s > bs) { bs = s; bestT = degs; }
+      }
+      add(barItems(M, mot.r1, 2, bestT));
+      const final = unit === 4;
+      const cad = rng.pick(final ? FIN_R : CAD_R);
+      const goal = final ? tonicBelow(lastDegOf(items), dmin, dmax) : nearestDegMod(lastDegOf(items) - 0.4, [0, 2], dmin, dmax);
+      const cr = rhythm(fitSteps(cad, M));
+      cr.forEach((h, i) => items.push({ rel: 3 * M.bar + h.s * STEP, dur: h.d * STEP, deg: i === 0 ? goal : A0 + (i === cr.length - 1 ? -1 : 1), kind: 'hook', goal: i === 0 ? (final ? 'final' : 'half') : null }));
+    }
+    if (unit >= 8) {
+      for (const it of items.filter((x) => x.rel < 2 * M.bar)) items.push(Object.assign({}, it, { rel: it.rel + 4 * M.bar, copyOf: it.rel }));
+      const top = Math.max.apply(null, items.map((x) => x.deg));
+      const peak = Math.min(dmax, top + rng.int(1, 2));
+      const mx = Math.max.apply(null, mot.o1);
+      const climax = barItems(M, mot.r1, 6, mot.o1.map((x) => peak - mx + x));
+      const g = tonicBelow(peak - 1, dmin, dmax);
+      // the climax bar walks down toward the final tonic
+      const k = climax.length;
+      for (let j = Math.max(1, k - 3); j < k; j++) climax[j].deg = Math.max(g + 1, Math.min(climax[j].deg, climax[j - 1].deg - 1));
+      add(climax);
+      const fin = rhythm(fitSteps(rng.pick(FIN_R), M));
+      fin.forEach((h, i) => items.push({ rel: 7 * M.bar + h.s * STEP, dur: h.d * STEP, deg: g, kind: 'hook', goal: i === 0 ? 'final' : null }));
+    }
+    return { bars: unit, items: items.sort((a, b) => a.rel - b.rel), name: 'hook' };
+  }
+
+  function planVerse(ctx, sec, lo, hi) {
+    const rng = ctx.base.fork('lead:verse');
+    const M = ctx.M;
+    const tool = scaleTool(sec.tonic, sec.mode, refMidiFor(ctx, sec, lo, hi));
+    const dmin = tool.deg(lo) + 1, dmax = tool.deg(hi) - 2;
+    const hookA = ctx.hookAnchorMidi || Math.round(lo + (hi - lo) * 0.55);
+    const A = clamp(tool.deg(hookA - 4), dmin + 1, dmax - 3);
+    const unit = sec.bars >= 8 ? 8 : Math.max(1, Math.min(4, sec.bars));
+    const dens = leadDensity(ctx, 6);
+    const rA = barRhythm(rng, M, VERSE_R, dens), rB = barRhythm(rng, M, VERSE_R, dens);
+    const shp = () => rng.weighted([['repeat', 3], ['neighbor', 2], ['wave', 1.2], ['arch', 1]]);
+    const cA = contour(rng, nCount(M, rA), shp()), cB = contour(rng, nCount(M, rB), shp());
+    const e1 = rng.pick(VERSE_END_R), e2 = rng.pick(VERSE_END_R);
+    const cE = contour(rng, Math.max(nCount(M, e1), nCount(M, e2)), 'descent');
+    const items = [];
+    const add = (arr) => { for (const x of arr) items.push(x); };
+    const bars = unit === 8 ? [[rA, cA, 0], [e1, cE, 0], [rA, cA, 1], [e2, cE, 1], [rB, cB, 1], [rB, cB, 2], [rA, cA, 0]] : unit >= 4 ? [[rA, cA, 0], [e1, cE, 0], [rB, cB, 1]] : [[rA, cA, 0]];
+    bars.forEach((b, i) => add(barItems(M, b[0], i, b[1].map((x) => A + b[2] + x), 'verse')));
+    if (unit >= 2) {
+      const cad = rhythm(fitSteps(rng.pick(['x-------........', 'x---x---x-------', 'x-x-x-------....']), M));
+      const hookDeg = ctx.hookFirstMidi ? tool.deg(ctx.hookFirstMidi) : lastDegOf(items);
+      const goal = nearestDegMod(Math.round((lastDegOf(items) + hookDeg) / 2), [1, 4], dmin, dmax);
+      cad.forEach((h, i) => items.push({ rel: (unit - 1) * M.bar + h.s * STEP, dur: h.d * STEP, deg: i === cad.length - 1 ? goal : goal + (cad.length - 1 - i), kind: 'verse', goal: i === cad.length - 1 ? 'half' : null }));
+    }
+    return { bars: unit, items, name: 'verse' };
+  }
+
+  function planPre(ctx, sec, lo, hi) {
+    const rng = ctx.base.fork('lead:pre');
+    const M = ctx.M;
+    const tool = scaleTool(sec.tonic, sec.mode, refMidiFor(ctx, sec, lo, hi));
+    const dmax = tool.deg(hi) - 1;
+    const hookA = ctx.hookAnchorMidi || Math.round(lo + (hi - lo) * 0.55);
+    const base = clamp(tool.deg(hookA - 4), tool.deg(lo) + 1, dmax - sec.bars - 3);
+    const cell = barRhythm(rng, M, PRE_R, leadDensity(ctx, 5));
+    const inner = contour(rng, nCount(M, cell), rng.pick(['climb', 'arch', 'neighbor'])).map((x) => clamp(x, -1, 2));
+    const items = [];
+    const bars = Math.max(1, sec.bars);
+    for (let b = 0; b < bars - 1; b++) for (const it of barItems(M, cell, b, inner.map((x) => base + b + x), 'pre')) items.push(it);
+    const fifth = Math.min(dmax, base + 4);
+    for (const it of barItems(M, rng.pick(['x---------------', 'x-------x-------', 'x---x---x-------']), bars - 1, [fifth - 1, fifth, fifth], 'pre')) items.push(it);
+    items[items.length - 1].goal = 'half';
+    return { bars, items, name: 'pre' };
+  }
+
+  function planBridge(ctx, sec, lo, hi) {
+    const rng = ctx.base.fork('lead:bridge');
+    const M = ctx.M;
+    const tool = scaleTool(sec.tonic, sec.mode, refMidiFor(ctx, sec, lo, hi));
+    const dmin = tool.deg(lo) + 1, dmax = tool.deg(hi) - 1;
+    const mot = ctx.hookMotif || makeMotif(rng, ctx, HOOK_R, CLOSE_R, leadDensity(ctx, 4));
+    const A = clamp((mot.A0 !== undefined ? mot.A0 : anchorDeg(ctx, sec, tool, lo, hi, 0.5)) + 1, dmin + 3, dmax - 3);
+    const i1 = mot.o1.map((x) => -x), i2 = mot.o2.map((x) => -x);
+    const items = [];
+    const unit = sec.bars >= 8 ? 8 : Math.max(1, Math.min(4, sec.bars));
+    const seq = [[mot.r1, i1, 0], [mot.r2, i2, 0], [mot.r1, i1, -1], [CLOSE_R[1], [0, -1, -2], -1], [mot.r1, i1, 2], [mot.r2, i2, 2], [mot.r1, i1, 1]];
+    for (let b = 0; b < unit - 1; b++) for (const it of barItems(M, seq[b][0], b, seq[b][1].map((x) => A + seq[b][2] + x), 'bridge')) items.push(it);
+    const goal = nearestDegMod(lastDegOf(items), [4, 1], dmin, dmax);
+    for (const it of barItems(M, 'x-----------....', unit - 1, [goal], 'bridge')) { it.goal = 'half'; items.push(it); }
+    void rng;
+    return { bars: unit, items, name: 'bridge' };
+  }
+
+  function planSolo(ctx, sec, lo, hi) {
+    const rng = ctx.base.fork('lead:solo');
+    const M = ctx.M;
+    const tool = scaleTool(sec.tonic, sec.mode, refMidiFor(ctx, sec, lo, hi));
+    const dmin = tool.deg(lo) + 1, dmax = tool.deg(hi) - 1;
+    let cur = anchorDeg(ctx, sec, tool, lo, hi, 0.45);
+    const items = [];
+    const bend = /^gtr/.test(ctx.inst.lead.key);
+    const bars = Math.max(2, sec.bars);
+    for (let b = 0; b < bars; b += 2) {
+      const climax = b + 2 >= bars;
+      const kind = climax ? 'run' : rng.weighted([['call', 3], ['run', 2], ['bend', bend ? 2 : 0.5]]);
+      if (kind === 'call') {
+        const r = barRhythm(rng, M, HOOK_R);
+        const c = contour(rng, nCount(M, r), rng.pick(['arch', 'wave', 'climb']));
+        for (const it of barItems(M, r, b, c.map((x) => cur + x), 'solo')) items.push(it);
+        cur = clamp(lastDegOf(items) + rng.pick([-1, 1, 2]), dmin + 2, dmax - 4);
+        for (const it of barItems(M, rng.pick(CLOSE_R), b + 1, [cur, cur - 1, cur - 2, cur - 1], 'solo')) items.push(it);
+      } else if (kind === 'run') {
+        const up = climax || rng.chance(0.55);
+        const n = M.steps;
+        const start = up ? clamp(cur - 2, dmin, dmax - 8) : clamp(cur + 4, dmin + 8, dmax);
+        for (let i = 0; i < n; i++) items.push({ rel: b * M.bar + i * STEP, dur: STEP, deg: clamp(start + (up ? 1 : -1) * Math.round(i * 0.6), dmin, dmax), kind: 'solo' });
+        const land = clamp(lastDegOf(items) + (up ? 1 : -1), dmin, dmax);
+        if (b + 1 < bars) items.push({ rel: (b + 1) * M.bar, dur: climax ? M.bar - STEP * 2 : M.beat * 2, deg: climax ? nearestDegMod(land, [0, 2, 4], dmin, dmax) : land, kind: 'solo', goal: climax ? 'final' : null, vib: 0.5 });
+        if (!climax && b + 1 < bars) for (const it of barItems(M, '........x-x-x---', b + 1, [land - 1, land - 2, land - 1], 'solo')) items.push(it);
+        cur = clamp(land - 1, dmin + 2, dmax - 4);
+      } else {
+        for (const it of barItems(M, 'x---x-----------', b, [cur, cur + 1], 'solo')) items.push(it);
+        items.push({ rel: (b + 1) * M.bar + 2 * STEP, dur: M.beat * 2, deg: cur + 2, kind: 'solo', bend: 2 });
+        for (const it of barItems(M, '..........x-x---', b + 1, [cur + 1, cur], 'solo')) items.push(it);
+      }
+    }
+    return { bars, items: items.filter((it) => it.rel < bars * M.bar).sort((a, b) => a.rel - b.rel), name: 'solo' };
+  }
+
+  function planLoop(ctx, sec, lo, hi) {
+    const rng = ctx.base.fork('lead:loop');
+    const M = ctx.M;
+    const tool = scaleTool(sec.tonic, sec.mode, refMidiFor(ctx, sec, lo, hi));
+    const lib = LOOP_R[ctx.R.genre] || LOOP_R.trap;
+    const bars = ctx.R.genre === 'boomBap' && rng.chance(0.5) ? 1 : 2;
+    const A = anchorDeg(ctx, sec, tool, lo, hi, 0.55);
+    const items = [];
+    const dens = leadDensity(ctx, 4.5);
+    const r1 = barRhythm(rng, M, lib, dens);
+    const r2 = rng.chance(0.4) ? r1 : barRhythm(rng, M, lib, dens);
+    const c = contour(rng, nCount(M, r1) + nCount(M, r2), rng.weighted([['arch', 2], ['wave', 2], ['neighbor', 1.5], ['descent', 1.5]]));
+    const n1 = nCount(M, r1);
+    for (const it of barItems(M, r1, 0, c.slice(0, n1).map((x) => A + clamp(x, -3, 4)), 'loop')) items.push(it);
+    if (bars === 2) for (const it of barItems(M, r2, 1, c.slice(n1).map((x) => A + clamp(x, -3, 4)), 'loop')) items.push(it);
+    smoothSeam(items);
+    return { bars, items, name: 'loop', sequence: true };
+  }
+
+  function planDrop(ctx, sec, lo, hi) {
+    const rng = ctx.base.fork('lead:drop');
+    const M = ctx.M;
+    const tool = scaleTool(sec.tonic, sec.mode, refMidiFor(ctx, sec, lo, hi));
+    const items = [];
+    if (ctx.R.genre === 'techno') {
+      const r = barRhythm(rng, M, TECHNO_R);
+      const notesN = rng.int(1, 2);
+      const root = tool.deg(placePc(sec.tonic, (lo + hi) / 2, lo, hi));
+      const pool = [root, root + rng.pick([4, 7, 6])].slice(0, notesN + 1);
+      rhythm(fitSteps(r, M)).forEach((h, i) => items.push({ rel: h.s * STEP, dur: Math.min(h.d, 2) * STEP, deg: pool[i % pool.length], kind: 'drop', fixedKey: true }));
+      return { bars: 1, items, name: 'drop' };
+    }
+    const r1 = barRhythm(rng, M, DROP_R);
+    const r2 = rng.chance(0.5) ? r1 : barRhythm(rng, M, DROP_R);
+    const n1 = nCount(M, r1), n2 = nCount(M, r2);
+    const c = contour(rng, n1 + n2, rng.weighted([['arch', 2], ['wave', 2], ['descent', 1], ['neighbor', 1]]));
+    const A = anchorDeg(ctx, sec, tool, lo, hi, 0.6);
+    const mk = (r, bar, degs) => rhythm(fitSteps(r, M)).forEach((h, i) => items.push({ rel: bar * M.bar + h.s * STEP, dur: Math.min(h.d, 3) * STEP, deg: A + clamp(degs[i], -3, 4), kind: 'drop' }));
+    mk(r1, 0, c.slice(0, n1));
+    mk(r2, 1, c.slice(n1));
+    smoothSeam(items);
+    return { bars: 2, items, name: 'drop' };
+  }
+
+  // Riff: kick-locked rhythm (cowbell 16ths in phonk), intervals relative to the chord root.
+  function riffScale(ctx, sec) {
+    const g = ctx.R.genre;
+    const minor3 = T.MODES[sec.mode].intervals[2] === 3;
+    if (g === 'rock' || g === 'punk') return minor3 ? [0, 3, 5, 7, 10] : sec.mode === 'mixolydian' ? [0, 2, 4, 7, 9, 10] : [0, 2, 4, 7, 9];
+    return T.MODES[sec.mode].intervals.slice();
+  }
+
+  function planRiff(ctx, sec, lo, hi, kind) {
+    const rng = ctx.base.fork('lead:riff:' + kind);
+    const M = ctx.M;
+    const g = ctx.R.genre;
+    const bars = M.compound ? 1 : rng.chance(0.5) ? 2 : 1;
+    const scale = riffScale(ctx, sec);
+    const set = ctx.grooves;
+    const kLane = ((kind === 'hook' && set.b && set.b.K) || (set.a && set.a.K) || 'x.......x.......');
+    let best = null;
+    for (let tries = 0; tries < 14; tries++) {
+      const steps = [];
+      for (let b = 0; b < bars; b++) {
+        let on;
+        if (g === 'phonk') on = onsets(fitSteps(rng.pick(COWBELL_R), M));
+        else {
+          const nb = kLane.length / M.steps;
+          const kick = onsets(kLane.slice((b % nb) * M.steps, (b % nb + 1) * M.steps));
+          const free = [];
+          for (let s = 0; s < M.steps; s += kind === 'hook' ? 4 : 2) if (!inArr(kick, s)) free.push(s);
+          const nExtra = Math.max(kind === 'hook' ? 0 : 1, Math.min(free.length, Math.floor(kick.length * 0.6), rng.int(kind === 'hook' ? 0 : 1, kind === 'hook' ? 2 : 4)));
+          on = kick.concat(rng.shuffle(free).slice(0, nExtra)).sort((x, y) => x - y);
+        }
+        for (const s of on) steps.push(b * M.steps + s);
+      }
+      const total = bars * M.steps;
+      const cap = g === 'metal' || g === 'punk' || g === 'funkCarioca' ? 2 : g === 'phonk' ? 2 : kind === 'hook' ? 6 : 3;
+      const ivs = [];
+      let idx = 0;
+      const pedal = g === 'metal' && kind !== 'hook';
+      for (let i = 0; i < steps.length; i++) {
+        if (i === 0) { ivs.push(0); continue; }
+        if (pedal && rng.chance(0.55)) { idx = 0; ivs.push(0); continue; }
+        const mv = rng.weighted([[1, 3], [-1, 3], [0, 1.2], [2, 1], [-2, 0.8]]);
+        idx = clamp(idx + mv, pedal ? 0 : -2, pedal ? 3 : Math.min(5, scale.length));
+        const oct = Math.floor(idx / scale.length);
+        ivs.push(scale[mod(idx, scale.length)] + 12 * oct);
+      }
+      // evaluate: tritones/leaps/recovery/strong-beat roots-fifths
+      let sc = rng.float(0, 1);
+      for (let i = 1; i < ivs.length; i++) {
+        const d = Math.abs(ivs[i] - ivs[i - 1]);
+        if (d === 6) sc -= 8;
+        if (d >= 5) {
+          const nx = ivs[i + 1];
+          if (nx === undefined || !(sign(nx - ivs[i]) === -sign(ivs[i] - ivs[i - 1]) && Math.abs(nx - ivs[i]) <= 2 && nx !== ivs[i])) sc -= 2;
+        }
+        if (d <= 2) sc += 0.4;
+      }
+      steps.forEach((s, i) => { if (s % M.spb === 0 && !inArr([0, 3, 4, 7, 12, 10], mod(ivs[i], 12))) sc -= 1.2; });
+      const distinct = {};
+      for (const v of ivs) distinct[v] = 1;
+      if (Object.keys(distinct).length < 3) sc -= 3;
+      // evaluate on the real chords of this section
+      const tmp = { bars, riff: true, center: kind === 'hook' ? 0.5 : 0.35, items: steps.map((st, i) => ({ rel: st * STEP, iv: ivs[i] })) };
+      const abs = [];
+      for (let rep = 0; rep * bars * M.bar < sec.lengthTicks; rep++) for (const it of tmp.items) { const rel = rep * bars * M.bar + it.rel; if (rel < sec.lengthTicks) abs.push({ tick: sec.startTick + rel, iv: it.iv }); }
+      sc += 0.5 * lineScore(ctx, sec, abs.map((a) => a.tick), riffMidis(ctx, sec, tmp, abs, lo, hi)) / Math.max(1, abs.length / 8);
+      if (!best || sc > best.sc) best = { sc, steps, ivs, total, cap };
+    }
+    const items = best.steps.map((s, i) => {
+      const nx = i + 1 < best.steps.length ? best.steps[i + 1] : best.total;
+      return { rel: s * STEP, dur: Math.max(1, Math.min(nx - s, best.cap)) * STEP - (g === 'metal' ? 4 : 2), iv: best.ivs[i], kind: 'riff', pm: g === 'metal' && kind !== 'hook' && best.ivs[i] <= 3 };
+    });
+    return { bars, items, name: 'riff:' + kind, riff: true, center: kind === 'hook' ? 0.5 : 0.35 };
+  }
+
+  // Riff notes for absolute items: transposed by the chord root (placements voice-led), kept in key,
+  // chord tones on the beats.
+  function riffMidis(ctx, sec, plan, abs, lo, hi) {
+    const M = ctx.M;
+    const sc = T.scalePcs(sec.tonic, sec.mode);
+    const center = Math.round(lo + (hi - lo) * plan.center);
+    let prevBase = null, prevRoot = null;
+    return abs.map((a) => {
+      const ch = chordAt(sec, a.tick).chord;
+      if (ch.root !== prevRoot) {
+        const ref = prevBase === null ? center - 4 : prevBase;
+        prevBase = placePc(ch.root, ref, lo, hi - 5);
+        prevRoot = ch.root;
+      }
+      let m = prevBase + a.iv;
+      while (m > hi) m -= 12;
+      while (m < lo) m += 12;
+      const onBeat = (a.tick - sec.startTick) % M.beat === 0;
+      if (onBeat && !inArr(ch.pcs, mod12(m))) {
+        const c = T.nearestChordMidi(m, ch, 0);
+        if (Math.abs(c - m) <= 2 && c >= lo && c <= hi) m = c;
+      }
+      if (!inArr(sc, mod12(m)) && !inArr(ch.pcs, mod12(m))) m = T.nearestScaleMidi(sec.tonic, sec.mode, m, a.iv >= 0 ? 1 : -1);
+      return clamp(m, lo, hi);
+    });
+  }
+
+  // Melodic quality of a mono line (for choosing among candidates): higher is better.
+  function lineScore(ctx, sec, ticks, midis) {
+    let sc = 0;
+    for (let i = 1; i < midis.length; i++) {
+      const d = Math.abs(midis[i] - midis[i - 1]);
+      if (d === 6) sc -= 8;
+      if (d > 12) sc -= 8;
+      if (d <= 2) sc += 0.3;
+      if (d >= 5) {
+        const nx = midis[i + 1];
+        const ok = nx !== undefined && sign(nx - midis[i]) === -sign(midis[i] - midis[i - 1]) && Math.abs(nx - midis[i]) <= 2 && nx !== midis[i];
+        if (!ok) sc -= 2.5;
+      }
+    }
+    for (let i = 0; i < midis.length; i++) {
+      if ((ticks[i] - sec.startTick) % ctx.M.beat !== 0) continue;
+      if (!inArr(chordAt(sec, ticks[i]).chord.pcs, mod12(midis[i]))) sc -= 1.5;
+    }
+    return sc;
+  }
+
+  // Place a degree plan (or a riff) into a section: cycle it over the bars, realise against the chords.
+  function placePlan(ctx, sec, plan, lo, hi, opts) {
+    opts = opts || {};
+    const M = ctx.M;
+    const lenT = plan.bars * M.bar;
+    const abs = [];
+    for (let rep = 0; rep * lenT < sec.lengthTicks; rep++) {
+      for (const it of plan.items) {
+        const rel = rep * lenT + it.rel;
+        if (rel >= sec.lengthTicks) continue;
+        if (opts.sparse && it.rel % (M.beat / 2) !== 0) continue;
+        if (opts.sparse === 2 && rep % 2 === 1) continue;
+        const a = Object.assign({}, it, { rel, tick: sec.startTick + rel, dur: Math.min(it.dur, sec.lengthTicks - rel), rep });
+        if (opts.long) a.dur = Math.min(M.beat * 2, sec.lengthTicks - rel);
+        abs.push(a);
+      }
+    }
+    if (opts.long) {
+      // breakdown version: one note per half bar
+      const keep = [];
+      for (const a of abs) if (!keep.length || a.tick - keep[keep.length - 1].tick >= M.beat * 2) keep.push(a);
+      for (let i = 0; i < keep.length; i++) keep[i].dur = Math.min((keep[i + 1] ? keep[i + 1].tick : sec.startTick + sec.lengthTicks) - keep[i].tick, M.bar);
+      abs.length = 0;
+      for (const k of keep) abs.push(k);
+    }
+    if (!abs.length) return [];
+    let midis;
+    if (plan.riff) {
+      midis = riffMidis(ctx, sec, plan, abs, lo, hi);
+    } else {
+      const tool = scaleTool(sec.tonic, sec.mode, refMidiFor(ctx, sec, lo, hi));
+      // loops follow the harmony as a sequence (diatonic shift of the chord root vs. the first chord)
+      const sc = T.scalePcs(sec.tonic, sec.mode);
+      const r0 = sec.chords[0].chord.root;
+      const shiftAt = (t) => {
+        if (!plan.sequence) return 0;
+        const r = chordAt(sec, t).chord.root;
+        const ia = sc.indexOf(r0), ib = sc.indexOf(r);
+        if (ia < 0 || ib < 0) return 0;
+        let s = mod(ib - ia, 7);
+        if (s > 3) s -= 7;
+        return clamp(s, -2, 2);
+      };
+      const items = abs.map((a) => {
+        let deg = a.deg + shiftAt(a.rel - (a.rel % (plan.bars * M.bar)) + sec.startTick);
+        if (plan.sequence && a.rep % 4 === 3 && a.rel % (plan.bars * M.bar) >= (plan.bars * M.bar) - M.beat) deg += 1; // every 4th pass: varied tail
+        return { tick: a.tick, dur: a.dur, target: tool.midi(deg), goal: a.goal || null, kind: a.kind };
+      });
+      midis = realizeLine(ctx, sec, items, lo, hi, { loose: plan.name === 'solo' });
+      // exact repetition inside the hook (bars 4-5 = bars 0-1) when the chords agree
+      const byRel = {};
+      abs.forEach((a, i) => { byRel[a.rel] = i; });
+      abs.forEach((a, i) => {
+        if (a.copyOf === undefined) return;
+        const jj = byRel[(a.rel - a.rel % lenT) + a.copyOf];
+        if (jj === undefined) return;
+        const c1 = chordAt(sec, a.tick).chord, c2 = chordAt(sec, abs[jj].tick).chord;
+        if (c1.pcs.join(',') === c2.pcs.join(',')) midis[i] = midis[jj];
+      });
+    }
+    recoverLeaps(ctx, sec, abs.map((a, i) => ({ tick: a.tick, get midi() { return midis[i]; }, set midi(v) { midis[i] = v; } })), lo, hi, null);
+    const e = sec.energy;
+    const key = ctx.inst.lead.key;
+    const vibOk = inArr(VIB_INST, key);
+    const swave = ctx.R.genre === 'synthwave';
+    return abs.map((a, i) => {
+      const rel = a.tick - sec.startTick;
+      const down = rel % M.bar === 0, beat = rel % M.beat === 0;
+      const vel = clamp(0.8 + 0.2 * (e - 0.5) + (down ? 0.06 : beat ? 0.02 : rel % (M.beat / 2) ? -0.06 : 0), 0.3, 1);
+      const ex = {};
+      if (a.pm) ex.pm = true;
+      if (a.bend && /^gtr/.test(key)) { ex.bend = a.bend; }
+      if (vibOk && a.dur >= M.beat * (swave ? 1 : 1.5)) ex.vib = swave ? 0.35 : 0.2;
+      if (a.vib && vibOk) ex.vib = a.vib;
+      let m = midis[i];
+      if (ex.bend) m = T.nearestScaleMidi(sec.tonic, sec.mode, m - a.bend, -1), ex.bend = midis[i] - m;
+      if (ex.bend !== undefined && (ex.bend <= 0 || ex.bend > 2)) delete ex.bend;
+      return noteObj(a.tick, a.dur, m, vel, ex);
+    });
+  }
+
+  function leadRole(ctx, sec, mode, P) {
+    const t = sec.type;
+    const g = ctx.R.genre;
+    if (mode === 'topline') {
+      return { intro: P.teaser ? 'intro' : null, verse: 'verse', pre: 'pre', chorus: 'hook', drop: 'hook', post: ctx.inst.vox ? null : 'intro', bridge: 'bridge', breakdown: 'bridge', build: 'pre', solo: 'solo', outro: 'intro' }[t] || null;
+    }
+    if (mode === 'loop') {
+      if (t === 'verse') return P.verseLead ? 'loop' : null;
+      return 'loop';
+    }
+    if (mode === 'riff') {
+      const tbl = {
+        rock: { intro: 'riff', verse: 'riff', pre: 'riff', chorus: 'riffHook', solo: 'solo', bridge: 'riff', breakdown: 'riff', outro: 'riff' },
+        punk: { intro: 'riff', chorus: 'riffHook', bridge: 'riff', solo: 'solo', outro: 'riffHook' },
+        metal: { intro: 'riff', verse: 'riff', pre: 'riff', chorus: 'riffHook', solo: 'solo', bridge: 'riff', outro: 'riff' },
+        phonk: { intro: 'riffSparse', verse: 'riffSparse', drop: 'riffHook', chorus: 'riffHook', outro: 'riffHook' },
+        funkCarioca: { drop: 'riffHook', chorus: 'riffHook' },
+      }[g] || { chorus: 'riffHook', drop: 'riffHook', verse: 'riff', intro: 'riff' };
+      return tbl[t] || null;
+    }
+    // drop
+    return { verse: 'dropSparse', drop: 'drop', chorus: 'drop', breakdown: 'dropLong' }[t] || null;
+  }
+
+  function composeLead(ctx) {
+    const key = ctx.inst.lead.key;
+    ctx.leadRange = leadRangeFor(key);
+    const [lo, hi] = ctx.leadRange;
+    const mode = ctx.G.leadMode;
+    const prng = ctx.base.fork('lead:presence');
+    const P = { verseLead: prng.chance(0.6), teaser: prng.chance(0.5), lastVar: prng.chance(0.5) };
+    const plans = {};
+    const out = [];
+    const ht = hookType(ctx.sections);
+    const hookSecs = ctx.sections.filter((s) => s.type === ht);
+    const lastHook = hookSecs[hookSecs.length - 1];
+    // the hook is planned first (other parts lean on its anchor)
+    const firstHook = hookSecs[0];
+    if (mode === 'topline' && firstHook) {
+      plans.hook = planHook(ctx, firstHook, lo, hi);
+      const tool = scaleTool(firstHook.tonic, firstHook.mode, refMidiFor(ctx, firstHook, lo, hi));
+      ctx.hookAnchorMidi = tool.midi(ctx.hookMotif.A0);
+      ctx.hookFirstMidi = tool.midi(plans.hook.items[0].deg);
+    }
+    const lockedTicks = {};
+    for (const sec of ctx.sections) {
+      const role = leadRole(ctx, sec, mode, P);
+      if (!role) continue;
+      let plan, opts = {};
+      let rlo = lo, rhi = hi;
+      switch (role) {
+        case 'hook': plan = plans.hook || (plans.hook = planHook(ctx, sec, lo, hi)); break;
+        case 'intro': {
+          plan = plans.hook || planHook(ctx, sec, lo, hi);
+          plan = { bars: Math.min(2, plan.bars), items: plan.items.filter((x) => x.rel < 2 * ctx.M.bar).map((x) => Object.assign({}, x, { copyOf: undefined, goal: null })), name: 'teaser' };
+          if (sec.type === 'intro' && sec.bars > 2) {
+            const off = (sec.bars - 2) * ctx.M.bar;
+            plan = { bars: sec.bars, items: plan.items.map((x) => Object.assign({}, x, { rel: x.rel + off })), name: 'teaser' };
+          } else if (sec.type === 'outro') plan = { bars: sec.bars, items: plan.items, name: 'teaser' };
+          break;
+        }
+        case 'verse': plan = plans.verse || (plans.verse = planVerse(ctx, sec, lo, hi)); break;
+        case 'pre': plan = plans['pre' + sec.bars] || (plans['pre' + sec.bars] = planPre(ctx, sec, lo, hi)); break;
+        case 'bridge': plan = plans.bridge || (plans.bridge = planBridge(ctx, sec, lo, hi)); break;
+        case 'solo': plan = plans.solo || (plans.solo = planSolo(ctx, sec, lo, hi)); break;
+        case 'loop': plan = plans.loop || (plans.loop = planLoop(ctx, sec, lo, hi)); break;
+        case 'riff': case 'riffSparse': {
+          plan = plans.riff || (plans.riff = planRiff(ctx, sec, lo, hi, 'verse'));
+          if (role === 'riffSparse') opts.sparse = 2;
+          break;
+        }
+        case 'riffHook': plan = plans.riffHook || (plans.riffHook = planRiff(ctx, sec, lo, hi, ctx.R.genre === 'phonk' || ctx.R.genre === 'funkCarioca' ? 'verse' : 'hook')); break;
+        case 'drop': case 'dropSparse': case 'dropLong': {
+          plan = plans.drop || (plans.drop = planDrop(ctx, sec, lo, hi));
+          if (role === 'dropSparse') opts.sparse = 1;
+          if (role === 'dropLong') opts.long = true;
+          break;
+        }
+        default: continue;
+      }
+      if (ctx.R.genre === 'rock' && sec.type === 'intro' && role === 'riff') { rlo = Math.max(lo, 50); }
+      const notes = placePlan(ctx, sec, plan, rlo, rhi, opts);
+      // last hook: optional variation (octave up for the last two bars when it fits)
+      if (sec === lastHook && hookSecs.length >= 2 && P.lastVar && (role === 'hook')) {
+        const tail = sec.startTick + sec.lengthTicks - 2 * ctx.M.bar;
+        const t2 = notes.filter((n) => n.tick >= tail);
+        if (t2.length && t2.every((n) => n.midi + 12 <= hi)) for (const n of t2) n.midi += 12;
+      }
+      const isHook = sec.type === ht;
+      for (const n of notes) { if (isHook) lockedTicks[n.tick] = 1; out.push(n); }
+    }
+    out.sort((a, b) => a.tick - b.tick);
+    for (let i = 0; i + 1 < out.length; i++) if (out[i].tick + out[i].dur > out[i + 1].tick) out[i].dur = Math.max(1, out[i + 1].tick - out[i].tick);
+    const lockFn = (i) => !!lockedTicks[out[i].tick];
+    recoverLeaps(ctx, null, out, lo, hi, lockFn);
+    repairLine(ctx, out, lo, hi, lockFn);
+    ctx.leadOnsets = out.map((n) => n.tick);
+    return out;
+  }
+
+  // Counter-melody: answers in the lead's rests >= 1 beat (2-4 notes, a 3rd/6th below the lead's last notes)
+  function composeCounter(ctx, lead) {
+    const M = ctx.M;
+    const key = ctx.inst.counter.key;
+    const ir = Gn.INSTRUMENT_RANGES[key] || [60, 96];
+    const lo = Math.max(ir[0], 64), hi = Math.min(ir[1], 88);
+    const out = [];
+    for (const sec of ctx.sections) {
+      if (!sec.play.counter) continue;
+      const s0 = sec.startTick, s1 = s0 + sec.lengthTicks;
+      const ln = lead.filter((n) => n.tick >= s0 && n.tick < s1);
+      const tool = scaleTool(sec.tonic, sec.mode, placePc(sec.tonic, (lo + hi) / 2, lo, hi));
+      const items = [];
+      for (let i = 0; i < ln.length; i++) {
+        const g0 = ln[i].tick + ln[i].dur;
+        const g1 = i + 1 < ln.length ? ln[i + 1].tick : s1;
+        if (g1 - g0 < M.beat) continue;
+        const a0 = Math.ceil(g0 / (STEP * 2)) * STEP * 2;
+        const n = clamp(Math.floor((g1 - a0) / (STEP * 2)), 0, 4);
+        if (n < 2) continue;
+        const src = ln.slice(Math.max(0, i - n + 1), i + 1);
+        const third = (sec.index + i) % 3 === 2 ? -5 : -2;
+        for (let k = 0; k < n; k++) {
+          const sm = src[Math.min(k, src.length - 1)].midi;
+          let target = tool.midi(tool.deg(sm) + third);
+          while (target < lo) target += 12;
+          while (target > hi) target -= 12;
+          items.push({ tick: a0 + k * STEP * 2, dur: k === n - 1 ? Math.min(M.beat, g1 - (a0 + k * STEP * 2)) - 4 : STEP * 2 - 4, target });
+        }
+      }
+      if (!items.length) continue;
+      const midis = realizeLine(ctx, sec, items, lo, hi, {});
+      items.forEach((it, i) => out.push(noteObj(it.tick, Math.max(STEP, it.dur), midis[i], clamp(0.62 + 0.15 * (sec.energy - 0.5), 0.3, 1))));
+    }
+    return out;
+  }
+
+  // Vocal chops (genre specific): pop post-chorus hook chops, EDM high chops, trap answers,
+  // phonk Memphis chops, funk "montagem" stutters, house hooks.
+  function composeVox(ctx, lead) {
+    const rng = ctx.base.fork('vox');
+    const M = ctx.M;
+    const g = ctx.R.genre;
+    const ir = Gn.INSTRUMENT_RANGES[ctx.inst.vox.key] || [48, 84];
+    const out = [];
+    const ht = hookType(ctx.sections);
+    const firstHook = ctx.sections.find((s) => s.type === ht);
+    const chordTone = (sec, tick, ref, lo, hi) => {
+      const ch = chordAt(sec, tick).chord;
+      return clamp(T.nearestChordMidi(clamp(ref, lo, hi), ch, 0), lo, hi);
+    };
+    const vowels = g === 'phonk' ? [0, 3] : g === 'funkCarioca' ? [0, 1, 3] : [0, 3, 1];
+    let vi = 0;
+    const nextVowel = () => vowels[(vi++) % vowels.length];
+    for (const sec of ctx.sections) {
+      if (!sec.play.vox) continue;
+      const s0 = sec.startTick, s1 = s0 + sec.lengthTicks;
+      const e = sec.energy;
+      const vel = clamp(0.72 + 0.2 * (e - 0.5), 0.3, 1);
+      const t = sec.type;
+      if (g === 'pop' && (t === 'post' || (t === 'outro' && sec.bars >= 4))) {
+        if (!firstHook) continue;
+        const src = lead.filter((n) => n.tick >= firstHook.startTick && n.tick < firstHook.startTick + 2 * M.bar);
+        for (let b = 0; b < sec.bars && (t !== 'outro' || b < 2); b += 2) {
+          for (const n of src) {
+            const rel = n.tick - firstHook.startTick;
+            let m = n.midi;
+            while (m > Math.min(ir[1], 79)) m -= 12;
+            while (m < Math.max(ir[0], 55)) m += 12;
+            for (let k = 0; k * STEP * 2 < n.dur; k++) {
+              const tk = s0 + b * M.bar + rel + k * STEP * 2;
+              if (tk >= s1) break;
+              out.push(noteObj(tk, STEP * 2 - 6, chordTone(sec, tk, m, 55, 79), vel * (k ? 0.85 : 1), { vowel: k % 2 ? 3 : 0 }));
+            }
+          }
+        }
+      } else if (g === 'edm' && t === 'drop') {
+        const pat = ['x.x...x.x...x.x.', 'x.x...x...x.x...'];
+        for (let b = 0; b < sec.bars; b++) {
+          const p = onsets(pat[b % 2]);
+          for (const st of p) {
+            const tk = s0 + b * M.bar + st * STEP;
+            out.push(noteObj(tk, STEP + 6, chordTone(sec, tk, 74 + (st % 3), 62, Math.min(ir[1], 81)), vel, { vowel: nextVowel() }));
+          }
+        }
+      } else if (g === 'trap' && (t === 'chorus')) {
+        for (let b = 1; b < sec.bars; b += 2) {
+          for (let k = 0; k < 3; k++) {
+            const tk = s0 + b * M.bar + (M.steps - 4 + k) * STEP;
+            out.push(noteObj(tk, STEP - 4, chordTone(sec, tk, 64 + k * 2, 55, 72), vel * 0.9, { vowel: 3 }));
+          }
+        }
+      } else if (g === 'phonk' && (t === 'drop')) {
+        for (let b = 0; b < sec.bars; b++) {
+          if (b % 4 !== 1 && b % 4 !== 3) continue;
+          for (let k = 0; k < 4; k++) {
+            const tk = s0 + b * M.bar + (8 + k * 2) * STEP;
+            if (tk >= s1) break;
+            out.push(noteObj(tk, STEP * 2 - 6, chordTone(sec, tk, k % 2 ? 58 : 55, 48, 64), vel, { vowel: nextVowel() }));
+          }
+        }
+      } else if (g === 'funkCarioca' && (t === 'verse' || t === 'drop')) {
+        for (let b = 0; b < sec.bars; b++) {
+          const call = b % 2 === 0;
+          const base = call ? 64 : 60;
+          const hits = call ? [[0, 1], [1, 1], [2, 1], [3, 1], [4, 2], [6, 2]] : [[8, 2], [10, 2], [12, 3]];
+          for (const [st, d] of hits) {
+            const tk = s0 + b * M.bar + st * STEP;
+            out.push(noteObj(tk, d * STEP - 4, chordTone(sec, tk, base, 52, 72), vel * (st % 4 ? 0.85 : 1), { vowel: call ? 0 : nextVowel() }));
+          }
+        }
+      } else if (g === 'house' && (t === 'drop' || t === 'breakdown')) {
+        for (let b = 0; b < sec.bars; b++) {
+          const p = onsets(b % 2 ? 'x.x.x...' + '........' : 'x..x..x.' + '........');
+          for (const st of p) {
+            const tk = s0 + b * M.bar + st * STEP;
+            out.push(noteObj(tk, STEP + 8, chordTone(sec, tk, 67, 60, 76), vel, { vowel: nextVowel() }));
+          }
+        }
+      }
+    }
+    void rng;
+    return out;
+  }
+
+  function composeArp(ctx) {
+    const rng = ctx.base.fork('arp');
+    const M = ctx.M;
+    const key = ctx.inst.arp.key;
+    const guitar = Gn.INSTRUMENT_INFO[key].family === 'guitar';
+    const [lo, hi] = guitar ? [52, 76] : instFit(key, 60, 84);
+    const pattern = guitar ? 'pluckSeq' : rng.pick(['up', 'down', 'updown', 'pluckSeq']);
+    const fast = guitar || ctx.R.genre === 'synthwave' || ctx.R.complexity >= 0.5;
+    const stepT = fast ? STEP : STEP * 2;
+    const out = [];
+    for (const sec of ctx.sections) {
+      if (!sec.play.arp) continue;
+      const e = sec.energy;
+      for (const ce of sec.chords) {
+        let tones = guitar ? T.voiceChordStyle(ce.chord, 'guitar', null, { low: 45, high: hi }).filter((m) => m >= lo - 7) : T.chordMidisInRange(ce.chord, lo, hi);
+        if (tones.length > 8) tones = tones.slice(0, 8);
+        if (!tones.length) continue;
+        const n = tones.length;
+        const seqIdx = (i) => {
+          switch (pattern) {
+            case 'up': return i % n;
+            case 'down': return n - 1 - (i % n);
+            case 'updown': { const p = Math.max(1, 2 * n - 2); const k = i % p; return k < n ? k : p - k; }
+            default: return [0, 2, 1, 3, 2, 4, 3, 5][i % 8] % n;
+          }
+        };
+        let i = 0;
+        for (let t = ce.startTick; t < ce.startTick + ce.durTicks; t += stepT, i++) {
+          const acc = (t - sec.startTick) % M.beat === 0;
+          out.push(noteObj(t, guitar ? stepT * 2 : stepT - 4, tones[seqIdx(i)], clamp(0.6 + 0.15 * (e - 0.5) + (acc ? 0.08 : 0), 0.3, 1)));
+        }
+      }
+    }
+    return out;
+  }
+
+  function doubleTrack(ctx, notes) {
+    const r = ctx.base.fork('chords:double');
+    return (notes || []).map((n) => {
+      const o = Object.assign({}, n);
+      o.tick = n.tick + r.int(3, 9);
+      o.vel = clamp(n.vel + r.float(-0.05, 0.05), 0.05, 1);
+      return o;
+    });
+  }
+
+  // Drop gap (trap, EDM, phonk): only fx sound in the last beat before a chorus/drop.
+  function applyDropGap(ctx, parts) {
+    if (!prodHas(ctx, 'dropGap')) return;
+    for (const sec of ctx.sections) {
+      const nx = sec.next;
+      if (!nx || !(nx.type === 'chorus' || nx.type === 'drop')) continue;
+      const g1 = nx.startTick, g0 = g1 - ctx.M.beat;
+      for (const role of Object.keys(parts)) {
+        if (role === 'fx' || role === 'texture' || role === 'drums') continue;
+        parts[role] = parts[role].filter((n) => !(n.tick >= g0 && n.tick < g1));
+        for (const n of parts[role]) if (n.tick < g0 && n.tick + n.dur > g0) n.dur = g0 - n.tick;
+      }
+    }
+  }
 
   // =============================================================================================
   // 12. Transitions (fx), texture, automation, ending
@@ -1525,9 +2630,208 @@
     }
   }
 
-  // __ANALYZE__
+  // =============================================================================================
+  // 15. Analysis (pure function of a Song)
+  // =============================================================================================
+  function analyze(song) {
+    const ts = song.timeSig || [4, 4];
+    const beat = ts[1] === 8 ? 144 : 96;
+    const secs = song.sections || [];
+    const secAt = (t) => { let s = secs[0]; for (const x of secs) { if (x.startTick <= t) s = x; else break; } return s; };
+    const chordAtT = (sec, t) => { let c = sec.chords[0]; for (const x of sec.chords) { if (x.startTick <= t) c = x; else break; } return c; };
+    const tracks = song.tracks || [];
+    const tpbar = song.ticksPerBar || 384;
+    const lead = tracks.find((t) => t.id === 'lead');
+    const st = { strongTotal: 0, strongChord: 0, notes: 0, outOfKeyUnjustified: 0, leaps: 0, leapsRecovered: 0, tritoneLeaps: 0, maxLeap: 0, steps: 0, intervals: 0 };
+    if (lead && secs.length) {
+      const ns = lead.notes;
+      for (let i = 0; i < ns.length; i++) {
+        const n = ns[i];
+        const sec = secAt(n.tick);
+        const c = chordAtT(sec, n.tick);
+        const pc = mod12(n.midi);
+        st.notes++;
+        if (n.tick % beat === 0) {
+          st.strongTotal++;
+          if (inArr(c.pcs, pc)) st.strongChord++;
+        }
+        if (!T.inScale(pc, sec.tonic, sec.mode) && !inArr(c.pcs, pc)) st.outOfKeyUnjustified++;
+        if (i > 0) {
+          const iv = n.midi - ns[i - 1].midi;
+          st.intervals++;
+          if (Math.abs(iv) <= 2) st.steps++;
+          st.maxLeap = Math.max(st.maxLeap, Math.abs(iv));
+          if (Math.abs(iv) === 6) st.tritoneLeaps++;
+          // recovery is judged inside phrases (a leap across a rest of a bar or more starts a new phrase)
+          const gap = n.tick - (ns[i - 1].tick + ns[i - 1].dur);
+          const gap2 = i + 1 < ns.length ? ns[i + 1].tick - (n.tick + n.dur) : 0;
+          if (Math.abs(iv) >= 5 && i + 1 < ns.length && gap < tpbar && gap2 < tpbar) {
+            st.leaps++;
+            const iv2 = ns[i + 1].midi - n.midi;
+            if (sign(iv2) === -sign(iv) && Math.abs(iv2) <= 2) st.leapsRecovered++;
+          }
+        }
+      }
+    }
+    // hook repetition: lead notes of hook sections 2..n-1 equal (relative tick + midi) to the 1st
+    let hookRepeatRatio = 1;
+    const hType = secs.some((s) => s.type === 'chorus') ? 'chorus' : secs.some((s) => s.type === 'drop') ? 'drop' : null;
+    if (lead && hType) {
+      const hs = secs.filter((s) => s.type === hType);
+      if (hs.length >= 3) {
+        const rel = (s) => lead.notes.filter((n) => n.tick >= s.startTick && n.tick < s.startTick + s.lengthTicks).map((n) => (n.tick - s.startTick) + ':' + n.midi);
+        const ref = {};
+        for (const k of rel(hs[0])) ref[k] = 1;
+        let tot = 0, eq = 0;
+        for (let i = 1; i < hs.length - 1; i++) for (const k of rel(hs[i])) { tot++; if (ref[k]) eq++; }
+        hookRepeatRatio = tot ? r3(eq / tot) : 1;
+      }
+    }
+    const noteCount = {}, ranges = {}, polyphonyMax = {}, outOfRange = {}, monoOverlaps = {};
+    let drumHits = 0;
+    for (const t of tracks) {
+      noteCount[t.id] = t.notes.length;
+      if (t.role === 'drums' || t.role === 'perc') drumHits += t.notes.length;
+      if (!t.notes.length) continue;
+      let lo = 999, hi = -1;
+      for (const n of t.notes) { lo = Math.min(lo, n.midi); hi = Math.max(hi, n.midi); }
+      ranges[t.id] = [lo, hi];
+      const ev = [];
+      for (const n of t.notes) { ev.push([n.tick, 1]); ev.push([n.tick + n.dur, -1]); }
+      ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      let cur = 0, mx = 0;
+      for (const e of ev) { cur += e[1]; if (cur > mx) mx = cur; }
+      polyphonyMax[t.id] = mx;
+      const r = Gn.INSTRUMENT_RANGES[t.instrument];
+      if (r && t.role !== 'drums' && t.role !== 'perc') {
+        let k = 0;
+        for (const n of t.notes) if (n.midi < r[0] || n.midi > r[1]) k++;
+        outOfRange[t.id] = k;
+      }
+      if (inArr(MONO_ROLES, t.role)) {
+        let k = 0;
+        for (let i = 0; i + 1 < t.notes.length; i++) if (t.notes[i].tick + t.notes[i].dur > t.notes[i + 1].tick) k++;
+        monoOverlaps[t.id] = k;
+      }
+    }
+    const bars = song.totalTicks ? song.totalTicks / tpbar : 1;
+    let loopInfo = null;
+    if (song.loop && secs.length) {
+      const sEnd = secAt(song.loop.endTick - 1), sStart = secAt(song.loop.startTick);
+      const ce = chordAtT(sEnd, song.loop.endTick - 1), cs = chordAtT(sStart, song.loop.startTick);
+      loopInfo = { barAligned: song.loop.startTick % tpbar === 0 && song.loop.endTick % tpbar === 0, endChord: ce.symbol, startChord: cs.symbol, endRoot: ce.root, startRoot: cs.root };
+    }
+    const lastSec = secs[secs.length - 1];
+    const lastChord = lastSec ? lastSec.chords[lastSec.chords.length - 1] : null;
+    return {
+      strongBeatChordToneRatio: st.strongTotal ? r3(st.strongChord / st.strongTotal) : 1,
+      stepRatio: st.intervals ? r3(st.steps / st.intervals) : 1,
+      maxLeap: st.maxLeap, tritoneLeaps: st.tritoneLeaps,
+      leapRecoveryRatio: st.leaps ? r3(st.leapsRecovered / st.leaps) : 1,
+      outOfKeyUnjustified: st.outOfKeyUnjustified,
+      hookRepeatRatio,
+      noteCount, ranges, polyphonyMax, outOfRange, monoOverlaps,
+      drumHitsPerBar: r3(drumHits / bars),
+      sections: secs.map((s) => s.type + ':' + s.bars).join(' '),
+      durationSec: song.durationSec,
+      loop: loopInfo,
+      finalChordIsTonic: !!lastChord && mod12(lastChord.root - lastSec.tonic) === 0,
+      leadMode: song.stats && song.stats.leadMode ? song.stats.leadMode : (Gn.GENRES[song.genre] ? Gn.GENRES[song.genre].leadMode : null),
+      meter: ts[0] + '/' + ts[1],
+    };
+  }
 
-  // __COMPOSE__
+  // =============================================================================================
+  // 16. compose()
+  // =============================================================================================
+  function compose(params) {
+    const R = resolveParams(params);
+    const base = RNG.create(R.seed);
+    const G = Gn.GENRES[R.genre];
+    const prof = Gn.combine(R.genre, R.mood, R.vibe);
+    const M = METERS[R.meter] || METERS['4/4'];
+    const ctx = { R, G, prof, M, base, bpm: R.bpm };
+    ctx.grooves = grooveSet(ctx);
+    // swing (decided once, independent of complexity)
+    ctx.swing = { amount: 0, unit: prof.swing.unit };
+    if (prof.swing.p > 0 && !M.compound) {
+      const sr = base.fork('swing');
+      if (sr.chance(prof.swing.p)) ctx.swing.amount = r3(sr.float(prof.swing.range[0], prof.swing.range[1]));
+    }
+    const form = planForm(ctx);
+    ctx.sections = form.sections;
+    ctx.totalTicks = form.totalTicks;
+    planEnergy(ctx);
+    planInstruments(ctx);
+    planTransitions(ctx);
+    planHarmonyTypes(ctx);
+    planKeysAndChords(ctx);
+    planPresence(ctx);
+
+    const parts = {};
+    parts.drums = composeDrums(ctx);
+    parts.lead = composeLead(ctx);
+    if (ctx.inst.bass) parts.bass = composeBass(ctx);
+    if (ctx.inst.chords) parts.chords = composeComp(ctx, 'chords');
+    if (ctx.inst.chords2) parts.chords2 = doubleTrack(ctx, parts.chords);
+    if (ctx.inst.pad) parts.pad = composeComp(ctx, 'pad');
+    if (ctx.inst.arp) parts.arp = composeArp(ctx);
+    if (ctx.inst.counter) parts.counter = composeCounter(ctx, parts.lead, parts.bass || []);
+    if (ctx.inst.vox) parts.vox = composeVox(ctx, parts.lead);
+    if (ctx.inst.fx) parts.fx = composeFx(ctx);
+    if (ctx.inst.texture) parts.texture = composeTexture(ctx);
+    applyDropGap(ctx, parts);
+    applyEnding(ctx, parts);
+
+    const unitTicks = ctx.swing.unit === 8 ? 48 : 24;
+    const tracks = [];
+    for (const id of Gn.ROLE_ORDER) {
+      if (!parts[id] || !ctx.inst[id]) continue;
+      const role = id === 'chords2' ? 'chords' : id;
+      if (ctx.swing.amount && role !== 'texture' && role !== 'fx') applySwing(parts[id], ctx.swing.amount, unitTicks);
+      const notes = cleanNotes(parts[id], role, ctx.totalTicks, ctx.loop, role === 'drums' || role === 'perc');
+      if (!notes.length && role !== 'drums') continue;
+      tracks.push({
+        id, name: Gn.ROLES[role].label + (id === 'chords2' ? ' 2' : ''), role, instrument: ctx.inst[id].key,
+        params: ctx.inst[id].params, bus: Gn.ROLES[role].bus, mix: null, notes,
+      });
+    }
+    for (const t of tracks) t.mix = trackMix(ctx, t.id, t.role);
+    const automation = buildAutomation(ctx, tracks);
+    const sections = ctx.sections.map((s) => ({
+      id: s.id, type: s.type, label: s.label, index: s.index, startTick: s.startTick, lengthTicks: s.lengthTicks, bars: s.bars,
+      energy: s.energy, tonic: s.tonic, mode: s.mode, transitionIn: s.transitionIn,
+      chords: s.chords.map((c) => ({
+        startTick: c.startTick, durTicks: c.durTicks, roman: c.chord.roman, symbol: c.chord.symbol, root: c.chord.root,
+        quality: c.chord.quality, pcs: c.chord.pcs.slice(), func: c.chord.func,
+      })),
+    }));
+    const energyCurve = sections.map((s) => ({ tick: s.startTick, energy: s.energy }));
+    energyCurve.push({ tick: ctx.totalTicks, energy: sections[sections.length - 1].energy });
+    const labels = { genre: G.label, mood: Gn.MOODS[R.mood].label, vibe: Gn.VIBES[R.vibe].label };
+    const fx = buildFx(ctx);
+    const song = {
+      format: 'hd-song', version: 2, generator: 'compositor-hd/' + VERSION,
+      seed: R.seed,
+      params: { seed: R.seed, genre: R.genre, mood: R.mood, vibe: R.vibe, tonic: R.tonic, mode: R.mode, bpm: R.bpm, length: R.length, energy: R.energy, complexity: R.complexity },
+      title: makeTitle(base.fork('title:' + R.genre), R.genre),
+      genre: R.genre, mood: R.mood, vibe: R.vibe, labels,
+      tonic: R.tonic, mode: R.mode, keyName: T.keyName(R.tonic, R.mode), bpm: R.bpm,
+      timeSig: M.sig.slice(), ticksPerBeat: TPB, ticksPerBar: M.bar, stepsPerBar: M.steps,
+      swing: { amount: ctx.swing.amount, unit: ctx.swing.unit },
+      totalTicks: ctx.totalTicks, durationSec: r3(ctx.totalTicks / TPB * 60 / R.bpm),
+      loop: ctx.loop ? { startTick: ctx.loop.startTick, endTick: ctx.loop.endTick } : null,
+      energyCurve, sections, tracks, automation,
+      buses: buildBuses(ctx), fx, master: buildMaster(ctx), stats: null,
+    };
+    const a = analyze(song);
+    song.stats = Object.assign({
+      leadMode: G.leadMode, meter: M.key, progStyle: ctx.progStyle, variant: R.variant, form: form.form, groups: form.groups,
+      half: form.half, lift: ctx.lift, bassStyle: ctx.bassStyle || null, compStyles: ctx.compStyles, kit: ctx.inst.drums.key,
+    }, a);
+    song.stats.leadMode = G.leadMode;
+    return song;
+  }
 
   return { TPB, VERSION, compose, resolveParams, analyze, METERS };
 });

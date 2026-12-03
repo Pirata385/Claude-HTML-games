@@ -663,7 +663,7 @@
     if (!same) { ctx.globalAlpha = 0.22; RB.art.drawCreature(ctx, B, pb, { sil: '#6d4c7d' }); ctx.globalAlpha = 1; }
     RB.art.drawCreature(ctx, P, pa, opts);
     ctx.restore();
-    if (!same) ui.text('shadow: as it was', r.x + r.w - 8, r.y + 16, { size: 9, bold: false, color: pal.grey, align: 'right' });
+    if (!same) { const lbl = 'shadow: as it was', fits = r.w - 92 > ui.width(lbl, 9) + 8; ui.text(lbl, fits ? r.x + r.w - 8 : r.x + 8, fits ? r.y + 22 : r.y + 44, { size: 9, bold: false, color: pal.grey, align: fits ? 'right' : 'left' }); } // beside the sex buttons, or under them
   }
   const sdDirty = () => { sd.P = null; };
   function sdValue(def) {

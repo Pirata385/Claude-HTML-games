@@ -166,3 +166,7 @@ The tests run headless in Node and check:
 - the species and food web (deterministic, unique names, every carnivore has prey, grazers and hunters in every biome, many families and orders, a wide size range, apex predators from different families);
 - the 12 + 12 minute day/night cycle;
 - a headless ecosystem run: population stays bounded, predation, reproduction and sleep happen, few extinctions, caps respected.
+
+## Android APK
+
+`wildmire/android/` wraps the game in a fullscreen landscape WebView. Build with `ANDROID_HOME=/path/to/sdk wildmire/android/build.sh` (needs JDK 17+, platform 34, build-tools 35.0.0). The APK is signed with a debug key.

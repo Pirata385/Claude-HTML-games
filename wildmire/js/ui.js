@@ -276,10 +276,31 @@
     $('sHints').checked = s.hints; $('sHints').onchange = () => { s.hints = $('sHints').checked; game.saveSettings(); };
     $('sLog').checked = s.log; $('sLog').onchange = () => { s.log = $('sLog').checked; game.saveSettings(); };
     $('sTouch').value = s.touch; $('sTouch').onchange = () => { s.touch = $('sTouch').value; game.saveSettings(); game.updateTouch(); };
-    $('bFull').onclick = () => {
-      if (document.fullscreenElement) document.exitFullscreen && document.exitFullscreen();
-      else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
-    };
+    UI.bindFullscreen();
+  };
+
+  // Fullscreen: one toggle shared by every [data-full] button (title, pause, settings).
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  UI.fullscreenSupported = () => {
+    const d = document.documentElement;
+    return !!(d.requestFullscreen || d.webkitRequestFullscreen);
+  };
+  UI.toggleFullscreen = function () {
+    const d = document.documentElement;
+    if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const req = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (!req) return;
+    const r = req.call(d);
+    const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) {} };
+    if (r && r.then) r.then(lock).catch(() => {}); else lock();
+  };
+  UI.bindFullscreen = function () {
+    const btns = document.querySelectorAll('[data-full]');
+    const sync = () => btns.forEach((b) => { b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; });
+    btns.forEach((b) => { b.hidden = !UI.fullscreenSupported(); b.onclick = () => UI.toggleFullscreen(); });
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('webkitfullscreenchange', sync);
+    sync();
   };
 
   WM.UI = UI;

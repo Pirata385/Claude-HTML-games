@@ -53,12 +53,17 @@
     return x;
   };
 
-  // ---- passing time: the clock chip in the HUD opens this
+  // ---- passing time: the clock chip in the HUD opens this. Only a sandbox game can skip hours; in a
+  // normal game the clock just says how time goes.
   common.passTime = function (S) {
+    if (!RB.state.canSkipTime(S)) {
+      ui.message('Time', 'It is ' + common.fmtTime(S.time) + '. Time passes on its own, an hour every ' + RB.state.HOUR_SECONDS + ' seconds: out on the map, in your yard and at Sunset Roost. The Cellar and the Night Market open at 19:00.', null, { ok: 'OK' });
+      return;
+    }
     ui.open({ draw() {
       const box = ui.window('Pass time', 320, 236, {});
       if (!box) return;
-      ui.para('It is ' + common.fmtTime(S.time) + '. The Cellar and the Night Market open at 19:00. On the map, the clock button speeds time up.', box.x, box.y, box.w, { size: 12 });
+      ui.para('It is ' + common.fmtTime(S.time) + '. The Cellar and the Night Market open at 19:00. On the map, the x1 button speeds time up (sandbox).', box.x, box.y, box.w, { size: 12 });
       const wait = (to) => { S.time = Math.min(29.5, to); RB.audio.play('tick'); ui.close(); ui.toast('It is ' + common.fmtTime(S.time) + '.', pal.plum); };
       const y = box.y + box.h - 94;
       if (ui.btn(box.x, y, box.w, 42, 'Wait one hour', { icon: 'clock', disabled: S.time >= 28.9 })) wait(S.time + 1);

@@ -63,8 +63,9 @@
         row(x, y, w, { icon: 'truck', iconCol: pal.grey, title: u.name, sub: 'Win the Grand Ring and pay off the bank, and Biu will fit it.', subCol: pal.grey, btn: 'Locked', off: true });
         return;
       }
-      if (row(x, y, w, { icon: ids[i] === 'cage' || ids[i] === 'engine' || ids[i] === 'tires' ? 'truck' : ids[i] === 'nest' || ids[i] === 'incubator' ? 'egg' : ids[i] === 'dummy' ? 'weight' : 'home', iconCol: pal.teal,
-        title: u.name + (u.prices.length > 1 ? ' (' + lvl + '/' + u.prices.length + ')' : ''), sub: u.desc, price: max ? undefined : u.prices[lvl], btn: max ? 'Done' : 'Buy', off: max })) {
+      if (row(x, y, w, { icon: ids[i] === 'cage' || ids[i] === 'engine' || ids[i] === 'tires' ? 'truck' : ids[i] === 'nest' || ids[i] === 'incubator' || ids[i] === 'eincub' ? 'egg' : ids[i] === 'dummy' ? 'weight' : 'home', iconCol: pal.teal,
+        title: u.name + (u.descs ? (lvl ? ' (upgrades ' + (lvl - 1) + '/' + (u.prices.length - 1) + ')' : '') : u.prices.length > 1 ? ' (' + lvl + '/' + u.prices.length + ')' : ''), // bought first, then upgraded
+        sub: u.descs && !max ? u.descs[lvl] : u.desc, price: max ? undefined : u.prices[lvl], btn: max ? 'Done' : 'Buy', off: max })) {
         if (pay(u.prices[lvl])) S.up[ids[i]]++;
       }
     });

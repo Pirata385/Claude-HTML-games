@@ -29,7 +29,7 @@
     const S = {
       v: 1, seed: seed >>> 0, rs: (seed ^ 0x51ab) >>> 0, day: 1, time: 6, money: 150, debt: 15000, heat: 0, heatPeople: 0, heatDays: 0, nextId: 1,
       birds: [], eggs: [], roost: [], released: [], markers: {}, visited: {}, isles: [], netted: {}, unlocked: {}, fame: [], bills: 1,
-      inv: { net: 3, shovel: 10, grain: 8 }, equip: {}, up: { cage: 0, engine: 0, tires: 0, coop: 0, nest: 0, incubator: 0, dummy: 0, boat: 0 },
+      inv: { net: 3, shovel: 10, grain: 8 }, equip: {}, up: { cage: 0, engine: 0, tires: 0, coop: 0, nest: 0, incubator: 0, eincub: 0, dummy: 0, boat: 0 },
       feeder: 0, pos: null, dug: {}, marksDug: {}, wildGone: null, npc: {}, league: {}, bets: {},
       lab: { power: false, fuses: 0, atlas: {}, vials: [], fossils: {}, seq: {}, feesV: 1 },
       codex: { species: {}, ach: {} }, bfc: { stamps: 0, sold: 0 },
@@ -629,14 +629,9 @@
     S.day++; S.time = 6;
     // eggs hatch
     for (const e of S.eggs.slice()) {
-      if (S.day < e.hatch) continue;
-      if (atHome(S).length >= coopCap(S)) { lines.push('An egg is ready to hatch, but the coop is full.'); continue; }
-      S.eggs.splice(S.eggs.indexOf(e), 1);
-      const chick = addBird(S, e.g, { age: 0, bond: 0.35, origin: 'born', mom: e.mom, dad: e.dad, momKey: e.momKey, dadKey: e.dadKey, ma: e.ma, pa: e.pa });
-      chick.hatched = S.day;
-      if (e.fossil) { note(S, chick, 'hatched from an egg rebuilt from fossil fragments'); title(chick, 'Back from extinction'); }
-      S.stats.bred++;
-      lines.push('An egg hatched: ' + chick.name + ', a ' + kind(chick).toLowerCase() + ' chick.');
+      if (e.nest === 'inc' ? hourNow(S) < e.ready : S.day < e.hatch) continue; // in the incubator it goes by the hour
+      const h = hatchEgg(S, e);
+      lines.push(h ? h.line : 'An egg is ready to hatch, but the coop is full.');
     }
     // a day older
     for (const c of S.birds.slice()) {
@@ -1021,6 +1016,7 @@
     S.roost = S.roost || []; // saves from before Sunset Roost opened
     S.released = S.released || [];
     S.up.boat = S.up.boat || 0;
+    S.up.eincub = S.up.eincub || 0; // the electronic incubator came later
     S.markers = S.markers || {}; S.visited = S.visited || {}; // the map's markers, and islands landed on
     S.isles = S.isles || []; // breeding islands
     // everyone ever netted (for the mainland sweep); older saves rebuild it from what they know
@@ -1063,7 +1059,107 @@
     return S;
   }
 
-  RB.state = { create, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
+  const article = (s) => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
+  // ---- hatching. One egg into the coop: { chick, line }, or null while the coop is full.
+  function hatchEgg(S, e) {
+    if (atHome(S).length >= coopCap(S)) return null;
+    S.eggs.splice(S.eggs.indexOf(e), 1);
+    const chick = addBird(S, e.g, { age: 0, bond: 0.35, origin: 'born', mom: e.mom, dad: e.dad, momKey: e.momKey, dadKey: e.dadKey, ma: e.ma, pa: e.pa });
+    chick.hatched = S.day;
+    if (e.fossil) { note(S, chick, 'hatched from an egg rebuilt from fossil fragments'); title(chick, 'Back from extinction'); }
+    if (e.mystery) note(S, chick, 'hatched from a mystery egg your birds turned up in the yard');
+    if (e.nest === 'inc') note(S, chick, 'hatched in the electronic incubator');
+    S.stats.bred++;
+    const what = chick.name + ', ' + article(kind(chick).toLowerCase()) + ' chick';
+    return { chick, line: e.mystery ? 'The mystery egg hatched: ' + what + '!' : e.nest === 'inc' ? 'An egg hatched in the incubator: ' + what + '.' : 'An egg hatched: ' + what + '.' };
+  }
+  // ---- the electronic incubator (an upgrade at Feed & Seed). Any egg can go in: from a nest, the basket
+  // by the house (the lab's fossil eggs, eggs found in the yard) or straight from a find. It hatches
+  // INC_HOURS hours of the clock later. It holds 2 eggs; the next two upgrades make it 4 and 6, and the
+  // last one hatches an egg the moment it goes in.
+  const INC_CAP = [0, 2, 4, 6, 6], INC_HOURS = 6;
+  const incLevel = (S) => (S.up && S.up.eincub) || 0;
+  const incCap = (S) => INC_CAP[Math.min(INC_CAP.length - 1, incLevel(S))];
+  const incInstant = (S) => incLevel(S) >= INC_CAP.length - 1;
+  const inIncubator = (S) => S.eggs.filter((e) => e.nest === 'inc');
+  const hourNow = (S) => S.day * 24 + S.time; // the clock, in hours since the start (the small hours after midnight are still the same day)
+  const incLeft = (S, e) => Math.max(0, e.ready - hourNow(S));
+  // Put an egg in. Returns '' or why not.
+  function incubate(S, e) {
+    if (!incLevel(S)) return 'You have no incubator yet. Feed & Seed sells one.';
+    if (e.nest === 'inc') return 'That egg is already in the incubator.';
+    if (inIncubator(S).length >= incCap(S)) return 'The incubator is full (' + incCap(S) + ' eggs).';
+    e.nest = 'inc'; e.ready = hourNow(S) + (incInstant(S) ? 0 : INC_HOURS);
+    return '';
+  }
+  // The eggs whose time has come hatch now (the coop calls this as the clock moves on). Returns the
+  // hatchings ({ chick, line }); .full is set if an egg is ready but the coop has no room.
+  function hatchIncubator(S) {
+    const out = [];
+    for (const e of inIncubator(S)) if (hourNow(S) >= e.ready) { const h = hatchEgg(S, e); if (h) out.push(h); else out.full = true; }
+    return out;
+  }
+
+  // ---- odd things your birds turn up in the yard (the coop shows them). Tap one and it turns out to be
+  // something: an item, a piece of clothing, a little money, or now and then an egg nobody can place.
+  // [item, weight, least, most]
+  const CURIO_ITEMS = [['grain', 6, 4, 12], ['worm', 4, 2, 5], ['seed', 3, 1, 3], ['net', 3, 1, 2], ['chili', 2, 1, 1], ['tonic', 2, 1, 1], ['loveseed', 1.5, 1, 1], ['gromash', 1.5, 1, 1],
+    ['mushroom', 1.5, 1, 1], ['bignet', 1, 1, 1], ['beaker', 1, 1, 1], ['enzyme', 1, 1, 1], ['cap', 2, 1, 3], ['shard', 1.5, 1, 1], ['oldspur', 0.6, 1, 1], ['isotope', 0.3, 1, 1], ['idol', 0.25, 1, 1], ['elixir', 0.08, 1, 1]];
+  const WEARABLE = ['hat', 'face', 'neck', 'back', 'feet', 'tail'];
+  const MYSTERY_TIER = { 1: 6, 2: 4, 3: 2.5, 4: 1.2, 5: 0.6 };
+  // An egg of some bird or other (anything but a person or a legend; the rarer the kind, the rarer the egg),
+  // into the basket by the house. Nobody knows what is inside until it hatches.
+  function mysteryEgg(S, r) {
+    r = r || S._rng;
+    const SP = RB.species.SPECIES, ids = RB.species.IDS.filter((id) => id !== 'human' && !SP[id].legend);
+    const id = r.weighted(ids, (k) => MYSTERY_TIER[SP[k].tier] || 1), g = RB.species.make(id, r, { sport: 0.2 }), name = RB.species.generic(id);
+    const e = { id: S.nextId++, g, nest: -1, hatch: S.day + 2, mom: name, dad: name, momKey: id, dadKey: id, col: '#ece4f4', spot: '#7a5ea8', mystery: true };
+    S.eggs.push(e);
+    return e;
+  }
+  // What the find turns out to be, given to you at once. Returns { kind: 'item'|'clothes'|'money'|'egg', id, n, amount, egg, text }.
+  function curioPrize(S, r, kindWanted) {
+    r = r || S._rng;
+    const IT = RB.items.ITEMS;
+    const clothes = Object.keys(IT).filter((id) => WEARABLE.includes(IT[id].kind) && IT[id].price > 0 && !IT[id].ach && !endless(S, id));
+    const items = CURIO_ITEMS.filter((q) => !endless(S, q[0]));
+    let kind = kindWanted || r.weighted([['item', 34], ['clothes', 24], ['money', 30], ['egg', 12]], (q) => q[1])[0];
+    if ((kind === 'clothes' && !clothes.length) || (kind === 'item' && !items.length)) kind = r.chance(0.7) ? 'money' : 'egg'; // a sandbox has all of those already
+    if (kind === 'clothes') {
+      const fresh = clothes.filter((id) => !count(S, id)), id = r.pick(fresh.length ? fresh : clothes);
+      give(S, id);
+      return { kind, id, n: 1, text: article(IT[id].name.toLowerCase()) };
+    }
+    if (kind === 'money') {
+      const n = r.chance(0.08) ? r.int(150, 400) : r.int(12, 90);
+      S.money += n; S.stats.earned += n;
+      return { kind, amount: n, text: '$' + n };
+    }
+    if (kind === 'egg') {
+      const egg = mysteryEgg(S, r), inc = !incubate(S, egg);
+      return { kind, egg, inc, text: 'a mystery egg' };
+    }
+    const q = r.weighted(items, (x) => x[1]), n = r.int(q[2], q[3]);
+    give(S, q[0], n);
+    return { kind: 'item', id: q[0], n, text: n > 1 ? n + ' × ' + IT[q[0]].name.toLowerCase() : article(IT[q[0]].name.toLowerCase()) };
+  }
+  // A wild bird that wandered into the yard and lost to one of yours: keep it (in the coop, or the truck
+  // when the coop is full).
+  function keepVisitor(S, g, winner) {
+    const at = atHome(S).length < coopCap(S) ? 'home' : 'cage';
+    const c = addBird(S, g, { at, bond: 0.12, origin: 'wild' });
+    S.stats.caught++;
+    note(S, c, 'wandered into your yard' + (winner ? ' and lost a fight to ' + winner.name : '') + ', and stayed');
+    if (winner) note(S, winner, 'saw off a wild ' + label(c).toLowerCase() + ' that wandered into the yard');
+    return c;
+  }
+
+  // Time: an hour of the clock every 30 s of play, out on the map, in the yard and at Sunset Roost. Only a
+  // sandbox game may skip hours (the clock's Wait buttons) or speed the clock up (the map's x4 / x12).
+  const HOUR_SECONDS = 30;
+  const canSkipTime = (S) => !!S.sandbox;
+  const timeRate = (S, speed) => (canSkipTime(S) ? speed || 1 : 1) / HOUR_SECONDS; // hours of the clock per second
+  RB.state = { HOUR_SECONDS, canSkipTime, timeRate, create, hatchEgg, INC_CAP, INC_HOURS, incLevel, incCap, incInstant, inIncubator, hourNow, incLeft, incubate, hatchIncubator, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
     RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, makeBird,
     wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, FURACAO_ODDS, furacaoTonight, furacaoPick, furacaoCandidates, bless, furacaoGenome, LEGEND_NAME, LEGEND_ACC, LEGEND_ODDS, legendGenome, legendCaught, legendHoldsGrand, legendToday, catchLegend, ISLE_EXTRA,
     CLAIM_COST, RAISE_COST, RAISE_R, CLEAN_COST, DOSE, isleOf, isleCap, claimIsle, raiseIsle, toIsle, fromIsle, dose, cleanIsle, colonyNight, byId, at, atHome, cageCap, coopCap, nestCount, count, give, take, move, feed, train, TRAIN,

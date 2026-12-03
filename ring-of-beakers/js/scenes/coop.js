@@ -712,7 +712,7 @@
     const msg = ST.incubate(S, e);
     if (msg) { ui.toast(msg, pal.coral); RB.audio.play('error'); return false; }
     RB.audio.play('click'); RB.game.save();
-    ui.toast(ST.incInstant(S) ? 'Into the incubator: it hatches at once!' : 'Into the incubator. It hatches in about ' + ST.INC_HOURS + ' hours (time moves out on the map, or tap the clock to wait).', pal.teal);
+    ui.toast(ST.incInstant(S) ? 'Into the incubator: it hatches at once!' : 'Into the incubator. It hatches in about ' + ST.INC_HOURS + ' hours' + (ST.canSkipTime(S) ? ' (or tap the clock to wait).' : ' (an hour of the clock passes every ' + ST.HOUR_SECONDS + ' s).'), pal.teal);
     incT = 0;
     return true;
   }
@@ -722,7 +722,7 @@
       const v = ui.view, box = ui.window('Electronic incubator', 460, Math.min(v.h - 16, 560), {});
       if (!box) return;
       const inside = ST.inIncubator(S), cap = ST.incCap(S), out = S.eggs.filter((e) => e.nest !== 'inc'), lvl = ST.incLevel(S);
-      const ph = ui.para((ST.incInstant(S) ? 'Holds ' + cap + ' eggs and hatches each the moment it goes in.' : 'Holds ' + cap + ' eggs. Each hatches about ' + ST.INC_HOURS + ' hours after it goes in: time moves out on the map, or tap the clock to wait.') + (lvl < ST.INC_CAP.length - 1 ? ' Upgrades at Feed & Seed.' : ''), box.x, box.y, box.w, { size: 12 });
+      const ph = ui.para((ST.incInstant(S) ? 'Holds ' + cap + ' eggs and hatches each the moment it goes in.' : 'Holds ' + cap + ' eggs. Each hatches about ' + ST.INC_HOURS + ' hours after it goes in (an hour of the clock passes every ' + ST.HOUR_SECONDS + ' s, here or out on the map' + (ST.canSkipTime(S) ? '; or tap the clock to wait' : '') + ').') + (lvl < ST.INC_CAP.length - 1 ? ' Upgrades at Feed & Seed.' : ''), box.x, box.y, box.w, { size: 12 });
       const rows = inside.map((e) => ({ e, in: true })).concat(out.map((e) => ({ e, in: false })));
       const y0 = box.y + ph + 26;
       ui.text('In it: ' + inside.length + '/' + cap + (out.length ? '  ·  eggs elsewhere: ' + out.length : ''), box.x, y0 - 6, { size: 12, color: pal.plum });
@@ -990,6 +990,15 @@
 
     update(dt) {
       if (common.checkBroke(S, 'coop')) return;
+      // time passes at home as it does out on the map: an hour every 30 s. Night falls in the yard (and on a
+      // rare night Furacão comes); stay up until dawn and the night is over as if you had gone to bed.
+      const before = S.time;
+      S.time = Math.min(29.95, S.time + dt * ST.timeRate(S, 1)); // the map's speed-up (sandbox) stays out on the map
+      if (before < 19 && S.time >= 19) {
+        ui.toast('Night falls. The Cellar and the Night Market are open.', pal.plum);
+        if (!fur && ST.furacaoTonight(S)) fur = { wait: rng.range(3, 6) };
+      }
+      if (S.time >= 29.95 && !grab && !ev) { find = null; doSleep(); return; }
       t += dt; hit = Math.max(0, hit - dt * 3); shake = Math.max(0, shake - dt * 4.5); wallHit = wallHit.map((w) => Math.max(0, w - dt * 2.2));
       if (impact) { impact.t += dt; if (impact.t > IMPACT_LEN) impact = null; }
       RB.audio.setTune(S.time >= 19 ? 'night' : 'day'); // night music after dark, day music again in the morning
@@ -1075,7 +1084,7 @@
       else if (evT <= 0) { evT = rng.range(70, 140); if (!ui.modals.length && !grab && S.time < 19.5 && rng.chance(0.6)) startEvent(); }
       if (find) updateFind(dt);
       else if (findT <= 0) { findT = rng.range(40, 90); if (!ui.modals.length && !grab && S.time < 19.5) startFind(); }
-      // the incubator's clock (time only moves out on the map, or when you wait)
+      // the incubator's clock
       incT -= dt;
       if (incT <= 0 && ST.inIncubator(S).length) {
         incT = 0.4;

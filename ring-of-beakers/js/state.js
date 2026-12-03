@@ -1154,7 +1154,12 @@
     return c;
   }
 
-  RB.state = { create, hatchEgg, INC_CAP, INC_HOURS, incLevel, incCap, incInstant, inIncubator, hourNow, incLeft, incubate, hatchIncubator, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
+  // Time: an hour of the clock every 30 s of play, out on the map, in the yard and at Sunset Roost. Only a
+  // sandbox game may skip hours (the clock's Wait buttons) or speed the clock up (the map's x4 / x12).
+  const HOUR_SECONDS = 30;
+  const canSkipTime = (S) => !!S.sandbox;
+  const timeRate = (S, speed) => (canSkipTime(S) ? speed || 1 : 1) / HOUR_SECONDS; // hours of the clock per second
+  RB.state = { HOUR_SECONDS, canSkipTime, timeRate, create, hatchEgg, INC_CAP, INC_HOURS, incLevel, incCap, incInstant, inIncubator, hourNow, incLeft, incubate, hatchIncubator, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
     RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, makeBird,
     wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, FURACAO_ODDS, furacaoTonight, furacaoPick, furacaoCandidates, bless, furacaoGenome, LEGEND_NAME, LEGEND_ACC, LEGEND_ODDS, legendGenome, legendCaught, legendHoldsGrand, legendToday, catchLegend, ISLE_EXTRA,
     CLAIM_COST, RAISE_COST, RAISE_R, CLEAN_COST, DOSE, isleOf, isleCap, claimIsle, raiseIsle, toIsle, fromIsle, dose, cleanIsle, colonyNight, byId, at, atHome, cageCap, coopCap, nestCount, count, give, take, move, feed, train, TRAIN,

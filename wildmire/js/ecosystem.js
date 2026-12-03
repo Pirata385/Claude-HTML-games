@@ -145,11 +145,24 @@
     this.migrateT = 0; this.plantT = 0;
     this.stats = { births: 0, deaths: 0, kills: 0, starved: 0 };
     this.player = null;
+    this.denUse = new Map();
   }
   const SP = Sim.prototype;
 
   SP.denType = function (sp) { return sp.aquatic ? 'water' : sp.fly ? 'roost' : 'land'; };
-  SP.cap = function (sp) { return Math.round(sp.basePop * 1.7); };
+  SP.cap = function (sp) { return Math.round(sp.basePop * 1.5); };
+  // Ruins are cramped and full of ladders and cables: big animals and those that cannot climb never start there.
+  SP.denAllowed = function (sp, d) {
+    if (d.ruin === undefined) d.ruin = this.world.regionAt(d.x, d.y - 4) === 'ruin';
+    if (!d.ruin) return true;
+    return sp.size < 4.5 && (sp.climb || sp.fly);
+  };
+  // how many creatures live around a den (used to spread the population out)
+  SP.denLoad = function (d) {
+    let n = 0;
+    this.near(d.x, d.y - 8, 90, (o) => { if (!o.dead) n++; });
+    return n + (this.denUse.get(d.id) || 0);
+  };
 
   SP.spawn = function (sp, x, y, opts) {
     const c = new Creature(sp, x, y, Object.assign({ rng: this.rng, born: this.time }, opts));
@@ -161,26 +174,36 @@
   };
   SP.spawnAtDen = function (sp, opts) {
     const type = this.denType(sp);
-    let dens = this.world.dens.filter((d) => d.type === type && sp.biomes.indexOf(d.biome) >= 0);
+    let dens = this.world.dens.filter((d) => d.type === type && sp.biomes.indexOf(d.biome) >= 0 && this.denAllowed(sp, d));
+    if (!dens.length) dens = this.world.dens.filter((d) => sp.biomes.indexOf(d.biome) >= 0 && (sp.aquatic ? d.type === 'water' : d.type !== 'water') && this.denAllowed(sp, d));
     if (!dens.length) dens = this.world.dens.filter((d) => sp.biomes.indexOf(d.biome) >= 0 && (sp.aquatic ? d.type === 'water' : d.type !== 'water'));
     if (!dens.length) return null;
-    const d = dens[Math.floor(this.rng() * dens.length)];
+    // of a few random candidates, take the least crowded one
+    let d = null, best = Infinity;
+    for (let k = 0; k < 5; k++) {
+      const cand = dens[Math.floor(this.rng() * dens.length)], load = this.denLoad(cand);
+      if (load < best) { best = load; d = cand; }
+    }
+    this.denUse.set(d.id, (this.denUse.get(d.id) || 0) + 1);
     const c = this.spawn(sp, d.x + this.rng.range(-6, 6), d.y - 10, Object.assign({ den: d }, opts));
     c.y = d.y - c.h / 2 - 0.5;
     return c;
   };
   SP.populate = function () {
+    this.denUse.clear();
     for (const sp of this.species) {
       const n = sp.basePop;
       let den = null;
+      const group = sp.size >= 5 ? 2 : 4, spread = 40 + sp.size * 10; // giants roam in small, loose herds
       for (let i = 0; i < n; i++) {
         // social species start in groups
-        if (!den || sp.social === 'solo' || (sp.social === 'pair' && i % 2 === 0) || (sp.social !== 'pair' && i % 5 === 0)) {
+        if (!den || sp.social === 'solo' || (sp.social === 'pair' && i % 2 === 0) || (sp.social !== 'pair' && i % group === 0)) {
           const c = this.spawnAtDen(sp, {});
           den = c && c.home;
         } else {
-          const c = this.spawn(sp, den.x + this.rng.range(-20, 20), den.y - 10, { den });
+          const c = this.spawn(sp, den.x + this.rng.range(-spread, spread), den.y - 10, { den });
           c.y = den.y - c.h / 2 - 0.5;
+          this.denUse.set(den.id, (this.denUse.get(den.id) || 0) + 1);
         }
       }
     }

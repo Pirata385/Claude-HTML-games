@@ -488,10 +488,10 @@
       }
     }
   };
-  P.densNear = function (px, py, type, biomes, maxD) {
+  P.densNear = function (px, py, type, biomes, maxD, accept) {
     let best = null, bd = maxD || 1e9;
     for (const d of this.dens) {
-      if (d.type !== type || (biomes && biomes.indexOf(d.biome) < 0)) continue;
+      if (d.type !== type || (biomes && biomes.indexOf(d.biome) < 0) || (accept && !accept(d))) continue;
       const dd = Math.abs(d.x - px) + Math.abs(d.y - py) * 1.5;
       if (dd < bd) { bd = dd; best = d; }
     }

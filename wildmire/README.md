@@ -39,7 +39,9 @@ Each species has one special ability, decided by its defence and body plan:
 - **Glow burst**
 - **Dash**
 
-On phones, play in landscape. The game asks you to rotate if you hold the phone upright.
+On phones, play in landscape. The game asks you to rotate if you hold the phone upright. The **Fullscreen** button on the title screen, in the pause menu and in Settings switches fullscreen on and off. Where the browser allows it, it also locks the screen to landscape.
+
+The touch layout keeps the four action buttons in a 2×2 block in the bottom-right corner. The small menu buttons (pause, map, journal, call, rest) sit in a row along the top. All buttons resize with the screen height, so they never overlap.
 
 ## The world
 

@@ -35,7 +35,11 @@
     const g = G.canvas.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cw, ch);
   };
   G.isTouch = function () { return G.settings.touch === 'on' || (G.settings.touch === 'auto' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)); };
-  G.updateTouch = function () { $('touch').hidden = !(G.state === 'play' && G.isTouch()); };
+  G.updateTouch = function () {
+    const on = G.state === 'play' && G.isTouch();
+    $('touch').hidden = !on;
+    document.body.classList.toggle('touchui', on);
+  };
 
   // ---------------- world ----------------
   G.newWorld = function (seedStr) {

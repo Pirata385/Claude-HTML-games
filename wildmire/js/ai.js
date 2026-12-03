@@ -202,7 +202,7 @@
     if ((cyc.isRest(sp.activity) || tired || storm) && !(c.full < 0.2 && !storm)) {
       if (c.state !== 'tosleep' || !c.den) {
         const type = sim.denType(sp);
-        c.den = world.densNear(c.x, c.y, type, null, storm ? 900 : 500) || null;
+        c.den = world.densNear(c.x, c.y, type, null, storm ? 900 : 500, (d) => sim.denAllowed(sp, d)) || null;
         if (c.den) c.home = c.den;
         setState(c, 'tosleep');
       }
@@ -346,7 +346,10 @@
           if (c.courtT > 2.5) {
             c.courtT = 0;
             const mother = c.sex === 1 ? c : m, father = c.sex === 1 ? m : c;
-            if (sim.counts[sp.id] < sim.cap(sp)) sim.birth(mother, father);
+            // no births in an already crowded spot: the young need room
+            let crowd = 0;
+            sim.near(c.x, c.y, 100, (o) => { if (!o.dead) crowd++; });
+            if (sim.counts[sp.id] < sim.cap(sp) && crowd < 9) sim.birth(mother, father);
             else { c.libido = 0; c.breedT = sp.breedCd * 0.5; }
             if (m.controlled) m.wantMate = 0;
             setState(c, 'wander'); c.thinkT = 0;

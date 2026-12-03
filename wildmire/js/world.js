@@ -473,25 +473,74 @@
       } else if (t === T.AIR && below === T.POLE && this.get(x, y + 2) === T.POLE && rng.chance(0.5)) add('roost', x, y, false);
       else if (t === T.WATER && SOLID[below] && this.get(x, y - 2) === T.WATER && rng.chance(0.03)) add('water', x, y, true);
     }
+    // no den may be sealed inside a cave pocket: keep only dens a walker (land) or a flyer/swimmer
+    // (roost, water) can reach from the open surface
+    const walk = this.walkReach(3, true), weak = this.walkReach(1, false), open = this.openReach();
+    this.dens = this.dens.filter((d) => (d.type === 'land' ? walk : open)[d.ty * W + d.tx]);
     // guarantee a minimum of each kind per biome
     for (let b = 0; b < NB; b++) {
       for (const type of ['land', 'roost', 'water']) {
-        let n = this.dens.filter((d) => d.biome === b && d.type === type).length;
-        for (let x = b * BW + 8; n < 6 && x < (b + 1) * BW - 8; x += 13) {
+        // land dens inside ruins don't count: big and non-climbing animals cannot use them
+        // ...and so do dens that only good jumpers or climbers can leave
+        let n = this.dens.filter((d) => d.biome === b && d.type === type && !(type === 'land' && (this.bg[d.ty * W + d.tx] === 2 || !weak[d.ty * W + d.tx]))).length;
+        for (let x = b * BW + 8; n < 6 && x < (b + 1) * BW - 8; x += type === 'water' ? 13 : 1) {
           const ty = this.top[x] - 1;
           if (type === 'water') {
             let y = ty;
             while (y > 0 && this.get(x, y) === T.WATER && this.get(x, y + 1) === T.WATER) y++;
             if (this.get(x, ty) === T.WATER) { add('water', x, Math.max(ty, y), true); n++; }
-          } else if (this.get(x, ty) === T.AIR) { add(type, x, ty, false); n++; }
+          } else if (this.get(x, ty) === T.AIR && SOLID[this.get(x, ty + 1)] && !(type === 'land' && this.bg[ty * W + x] === 2)) { const k = this.dens.length; add(type, x, ty, false); if (this.dens.length > k) { n++; x += 12; } }
         }
       }
     }
+    this.dens.forEach((d, i) => { d.id = i; });
+    // which walkers can get out of each land den: bit (up - 1) * 2 + climbs, for jumps of 1–3 tiles
+    const maps = [];
+    for (let up = 1; up <= 3; up++) for (let cl = 0; cl < 2; cl++) maps.push(up === 3 && cl ? walk : up === 1 && !cl ? weak : this.walkReach(up, !!cl));
+    for (const d of this.dens) {
+      d.reach = 0;
+      if (d.type !== 'land') { d.reach = 63; continue; }
+      maps.forEach((m, k) => { if (m[d.ty * W + d.tx]) d.reach |= 1 << k; });
+    }
   };
-  P.densNear = function (px, py, type, biomes, maxD) {
+  // reach bit for a species: how high it can jump (in tiles) and whether it climbs poles, vines and cables
+  WM.reachBit = function (sp) {
+    const up = sp.wall ? 3 : U.clamp(Math.floor(sp.jump * 0.9), 1, 3);
+    return 1 << ((up - 1) * 2 + (sp.climb || sp.wall ? 1 : 0));
+  };
+  // Cells a walking animal can stand on and reach from the surface (walking, jumps of up to 3 tiles,
+  // falls, climbing and swimming).
+  P.walkReach = function (up, climbs) {
+    up = up || 3;
+    const pass = (x, y) => !SOLID[this.get(x, y)];
+    const stand = (x, y) => { const b = this.get(x, y + 1), t = this.get(x, y); return pass(x, y) && pass(x, y - 1) && (SOLID[b] || b === T.PLAT || (climbs && CLIMB[t]) || t === T.WATER); };
+    const seen = new Uint8Array(W * H), q = [];
+    const add = (x, y) => { if (x < 0 || x >= W || y < 1 || y >= H) return; const i = y * W + x; if (seen[i] || !stand(x, y)) return; seen[i] = 1; q.push(i); };
+    for (let x = 0; x < W; x++) add(x, this.top[x] - 1);
+    while (q.length) {
+      const i = q.pop(), x = i % W, y = (i - x) / W;
+      for (const dx of [-1, 1]) {
+        for (let dy = -up; dy <= 0; dy++) if (pass(x, y + dy - 1)) add(x + dx, y + dy);
+        for (let dy = 1; dy < H; dy++) { if (!pass(x + dx, y + dy - 1)) break; if (stand(x + dx, y + dy)) { add(x + dx, y + dy); break; } }
+        if (pass(x + dx, y) && !stand(x + dx, y)) for (let j = 2; j <= Math.min(4, up + 1); j++) for (let dy = -Math.min(2, up - 1); dy <= 2; dy++) if (stand(x + dx * j, y + dy)) add(x + dx * j, y + dy);
+      }
+      const t = this.get(x, y);
+      if ((climbs && CLIMB[t]) || t === T.WATER) { add(x, y - 1); add(x, y + 1); }
+    }
+    return seen;
+  };
+  // Open cells (air or water) connected to the surface: what a flyer or swimmer can reach.
+  P.openReach = function () {
+    const seen = new Uint8Array(W * H), q = [];
+    const add = (x, y) => { if (x < 0 || x >= W || y < 0 || y >= H) return; const i = y * W + x; if (seen[i] || SOLID[this.get(x, y)]) return; seen[i] = 1; q.push(i); };
+    for (let x = 0; x < W; x++) add(x, 0);
+    while (q.length) { const i = q.pop(), x = i % W, y = (i - x) / W; add(x + 1, y); add(x - 1, y); add(x, y + 1); add(x, y - 1); }
+    return seen;
+  };
+  P.densNear = function (px, py, type, biomes, maxD, accept) {
     let best = null, bd = maxD || 1e9;
     for (const d of this.dens) {
-      if (d.type !== type || (biomes && biomes.indexOf(d.biome) < 0)) continue;
+      if (d.type !== type || (biomes && biomes.indexOf(d.biome) < 0) || (accept && !accept(d))) continue;
       const dd = Math.abs(d.x - px) + Math.abs(d.y - py) * 1.5;
       if (dd < bd) { bd = dd; best = d; }
     }

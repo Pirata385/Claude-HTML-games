@@ -1,6 +1,6 @@
 # Wildmire — Mutant Ecosystems
 
-An open-world 2D pixel-art platformer about living, mutant ecosystems. A seeded world of six biomes is populated by 36 procedurally generated species from up to 29 animal families in seven orders. Each one has a procedural, physics-driven body. They hunt, flee, defend themselves, eat, sleep in dens and breed, whether or not you are there. You pick **any** creature in the food chain and live as it. You are not special: you are one more animal in the web.
+An open-world 2D pixel-art platformer about living, mutant ecosystems. A seeded world of six biomes is populated by about 260 animals of 36 procedurally generated species from up to 29 animal families in seven orders. Each one has a procedural, physics-driven body. They hunt, flee, defend themselves, eat, sleep in dens and breed, whether or not you are there. You pick **any** creature in the food chain and live as it. You are not special: you are one more animal in the web.
 
 Open `index.html` in a browser. It needs no build step and also works from `file://`.
 
@@ -63,7 +63,7 @@ The terrain includes:
 - ruins with basements;
 - water placed by flood fill;
 - climbable poles, vines and trunks;
-- dens for both land and water creatures.
+- dens for both land and water creatures. No den is ever sealed inside a cave pocket, and each animal only starts or sleeps in dens it can climb or jump out of.
 
 Food plants regrow after being eaten: algae, plankton, bulbs, berries, reed seeds, insect swarms, pods, fungi, lichen and ash roots.
 
@@ -97,6 +97,8 @@ Rain, ash and other weather use pooled particles with a cached rain floor and ba
   - Births, starvation, predation and old age.
   - Corpses that scavengers eat.
   - Population caps per species, and migration when a species gets rare.
+  - The world is kept roomy: about 260 creatures at the start, each spawning at the least crowded of several dens. Giant species roam in small, loose herds, and no births happen in already crowded spots.
+  - Ruins are cramped and full of ladders and cables, so big creatures (Huge and Giant) and creatures that cannot climb never spawn or sleep there.
   - The simulation runs across the whole world, with or without the player.
 - **Audio** (`js/audio.js`, `js/audio-manifest.js`, `audio/`): the same approach as Ring of Beakers and Água-Tinta.
   - Music and ambience are pre-recorded MP3 loops instead of live synthesis, so nothing stutters while the game runs.
@@ -160,6 +162,7 @@ The tests run headless in Node and check:
 - RNG and world determinism;
 - food plants and dens in every biome;
 - that a walking creature can reach every biome from the wetlands;
+- that no den is sealed off, every land species has dens it can leave, and big or non-climbing species get no dens in ruins;
 - the species and food web (deterministic, unique names, every carnivore has prey, grazers and hunters in every biome, many families and orders, a wide size range, apex predators from different families);
 - the 12 + 12 minute day/night cycle;
 - a headless ecosystem run: population stays bounded, predation, reproduction and sleep happen, few extinctions, caps respected.

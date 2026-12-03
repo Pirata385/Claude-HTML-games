@@ -141,11 +141,11 @@
 
   // Roles: trophic tier, how a family's base size is scaled, the size limits and base population.
   const ROLE_INFO = {
-    grazer: { tier: 1, label: 'Grazer', mul: 1.0, lim: [1.0, 8.5], pop: 15 },
-    small: { tier: 1, label: 'Forager', mul: 0.8, lim: [0.9, 3.0], pop: 10 },
-    meso: { tier: 2, label: 'Hunter', mul: 1.2, lim: [2.4, 6.0], pop: 6 },
-    apex: { tier: 3, label: 'Apex predator', mul: 2.0, lim: [5.5, 11], pop: 3 },
-    scav: { tier: 2, label: 'Scavenger', mul: 1.15, lim: [2.0, 6.0], pop: 6 },
+    grazer: { tier: 1, label: 'Grazer', mul: 1.0, lim: [1.0, 8.5], pop: 9 },
+    small: { tier: 1, label: 'Forager', mul: 0.8, lim: [0.9, 3.0], pop: 6 },
+    meso: { tier: 2, label: 'Hunter', mul: 1.2, lim: [2.4, 6.0], pop: 4 },
+    apex: { tier: 3, label: 'Apex predator', mul: 2.0, lim: [5.5, 11], pop: 2 },
+    scav: { tier: 2, label: 'Scavenger', mul: 1.15, lim: [2.0, 6.0], pop: 4 },
   };
   WM.sizeLabel = (s) => (s < 1.6 ? 'Tiny' : s < 2.5 ? 'Small' : s < 3.6 ? 'Medium' : s < 5 ? 'Large' : s < 7.5 ? 'Huge' : 'Giant');
 
@@ -261,7 +261,7 @@
     sp.litter = role === 'grazer' ? (size > 4.5 ? [1, 1] : size < 1.8 ? [3, 5] : [2, 4]) : role === 'small' ? [2, 3] : role === 'apex' ? [1, 1] : [1, 2];
     sp.breedCd = WM.BIO_DAY * (role === 'apex' ? rng.range(1.2, 1.6) : role === 'meso' ? rng.range(0.8, 1.1) : size > 4.5 ? rng.range(0.9, 1.2) : rng.range(0.5, 0.8));
     // populations: many small things, few giants
-    sp.basePop = Math.max(2, Math.round((R.pop + rng.int(-2, 2)) * (R.tier === 1 ? U.clamp(Math.pow(2.6 / size, 0.8), 0.3, 1.5) : 1)));
+    sp.basePop = Math.max(2, Math.round((R.pop + rng.int(-1, 1)) * (R.tier === 1 ? U.clamp(Math.pow(2.6 / size, 0.8), 0.3, 1.5) : 1)));
     sp.callPitch = U.clamp(1600 / (size + 1), 90, 900) * rng.range(0.8, 1.25);
     sp.callShape = rng.pick(Fm.call || ['chirp', 'trill', 'hoot', 'croak', 'whistle']);
 

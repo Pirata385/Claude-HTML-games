@@ -50,6 +50,8 @@ const w1 = new WM.World(SEED), w2 = new WM.World(SEED);
     if (CLIMB[w1.get(x, y)] || w1.get(x, y) === T.WATER) { tryAdd(x, y - 1); tryAdd(x, y + 1); }
   }
   ok(reached.size === WM.BIOMES.length, 'a walker from the wetlands can reach every biome (' + reached.size + ')');
+  const walk3 = w1.walkReach(3, true), open = w1.openReach();
+  ok(w1.dens.every((d) => (d.type === 'land' ? walk3 : open)[d.ty * W + d.tx]), 'no den is sealed off from the surface');
 }
 
 console.log('Species and food web');
@@ -73,6 +75,13 @@ const species = WM.generateSpecies(SEED);
   ok(Math.max(...sizes) / Math.min(...sizes) >= 4, 'sizes span a wide range (' + Math.min(...sizes).toFixed(1) + '–' + Math.max(...sizes).toFixed(1) + ')');
   const apexFam = species.filter((s) => s.role === 'apex').map((s) => s.family);
   ok(new Set(apexFam).size === apexFam.length, 'apex predators come from different families');
+  {
+    const sim0 = new WM.Sim(w1, species, SEED);
+    const stuck = species.filter((sp) => !sp.aquatic && !sp.fly && w1.dens.filter((d) => d.type === 'land' && sp.biomes.includes(d.biome) && sim0.denAllowed(sp, d)).length < 3);
+    ok(!stuck.length, 'every land species has dens it can leave and use (' + stuck.map((s) => s.name).join(', ') + ')');
+    const big = species.filter((sp) => sp.size >= 4.5 || !(sp.climb || sp.fly));
+    ok(big.every((sp) => w1.dens.every((d) => !sim0.denAllowed(sp, d) || w1.regionAt(d.x, d.y - 4) !== 'ruin')), 'big and non-climbing species never get a den in the ruins');
+  }
   ok(WM.CYCLE_LEN === 1440, 'a day/night cycle is 12 + 12 minutes');
   ok(species.filter((s) => s.tier === 1).every((s) => s.predators.length > 0 || s.defense === 'poison'), 'every grazer/forager is hunted by someone (or is poisonous)');
 }

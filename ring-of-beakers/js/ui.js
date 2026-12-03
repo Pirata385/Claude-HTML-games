@@ -279,6 +279,7 @@
     if (o.close !== false && (ui.btn(x + w - 36, y + 6, 28, 28, '', { icon: 'close', fill: pal.coral, flat: true, r: 8, key: 'Escape' }))) { ui.close(); return null; }
     return { x: x + 12, y: y + 48, w: w - 24, h: h - 60 };
   };
+  // o: { no (the other button's label), onNo, fill }
   ui.confirm = function (title, text, yes, onYes, o) {
     o = o || {};
     ui.open({ draw() {
@@ -286,7 +287,7 @@
       const box = ui.window(title, 340, 122 + lines.length * 17, { close: false });
       ui.para(text, box.x, box.y, box.w, { size: 13 });
       const by = box.y + box.h - 40, bw = (box.w - 10) / 2;
-      if (ui.btn(box.x, by, bw, 40, o.no || 'Cancel', { fill: pal.grey, key: 'Escape' })) { ui.close(); return; }
+      if (ui.btn(box.x, by, bw, 40, o.no || 'Cancel', { fill: pal.grey, key: 'Escape' })) { ui.close(); if (o.onNo) o.onNo(); return; }
       if (ui.btn(box.x + bw + 10, by, bw, 40, yes, { fill: o.fill || pal.coral, key: 'Enter' })) { ui.close(); onYes(); }
     } });
   };

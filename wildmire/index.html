@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Wildmire — Mutant Ecosystems</title>
+<style>
+  :root { --ink: #ece3cc; --dim: #a89f8a; --bg: #0d0f10; --panel: rgba(16,18,18,0.92); --line: #3a3d36; --acc: #d8e86a; --warn: #ff7a5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; -webkit-user-select: none; user-select: none; touch-action: none; }
+  #screen { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  button { font: inherit; color: var(--ink); background: #22261f; border: 2px solid var(--line); padding: 8px 14px; cursor: pointer; letter-spacing: .5px; }
+  button:hover, button:focus-visible { border-color: var(--acc); color: #fff; outline: none; }
+  button.primary { background: #3c4a22; border-color: #7f9a3a; }
+  button:disabled { opacity: .4; cursor: default; }
+  a { color: var(--acc); }
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  .screen[hidden], [hidden] { display: none !important; }
+  .panel { background: var(--panel); border: 2px solid var(--line); padding: 18px 20px; max-width: 760px; width: 100%; max-height: 100%; overflow: auto; box-shadow: 0 0 0 4px #0008; }
+  h1 { font-size: 44px; letter-spacing: 8px; margin: 0; color: var(--ink); text-shadow: 3px 3px 0 #2b3a1c; }
+  h2 { margin: 0 0 10px; font-size: 18px; letter-spacing: 2px; color: var(--acc); }
+  h3 { margin: 12px 0 6px; font-size: 13px; letter-spacing: 1px; color: var(--dim); text-transform: uppercase; }
+  p { line-height: 1.5; margin: 6px 0; }
+  .muted { color: var(--dim); font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  input[type=text] { font: inherit; background: #111; color: var(--ink); border: 2px solid var(--line); padding: 7px 8px; width: 150px; }
+  input[type=range] { width: 160px; accent-color: #9ab83c; }
+  #title .panel { background: rgba(10,12,12,0.78); text-align: center; max-width: 560px; }
+  #title .sub { color: var(--dim); letter-spacing: 3px; margin-top: 6px; font-size: 13px; }
+  #title .col { align-items: center; margin-top: 18px; }
+  #title .col > button { min-width: 240px; }
+  /* species picker */
+  #pick .panel { max-width: 1100px; height: min(96vh, 760px); display: flex; flex-direction: column; }
+  #pickBody { display: flex; gap: 14px; flex: 1; min-height: 0; }
+  #grid { flex: 1.4; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-content: start; padding-right: 4px; }
+  .card { border: 2px solid var(--line); background: #181b17; padding: 6px; cursor: pointer; text-align: left; }
+  .card.sel { border-color: var(--acc); background: #222a18; }
+  .card canvas { width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; display: block; background: #0e1112; }
+  .card .nm { font-size: 12px; margin-top: 4px; }
+  .card .rl { font-size: 11px; color: var(--dim); }
+  #detail { flex: 1; overflow: auto; border-left: 2px solid var(--line); padding-left: 14px; }
+  #detail canvas { width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; background: #0e1112; border: 2px solid var(--line); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tabs button { padding: 4px 9px; font-size: 12px; }
+  .tabs button.on { border-color: var(--acc); color: #fff; }
+  .chip { display: inline-block; font-size: 11px; padding: 2px 6px; margin: 2px 3px 2px 0; border: 1px solid var(--line); color: var(--ink); background: #1d211b; }
+  .chip.bad { border-color: #8a3a2a; } .chip.good { border-color: #5a7a2a; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; margin: 6px 0; }
+  dt { color: var(--dim); } dd { margin: 0; }
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  #stats { position: absolute; left: max(10px, env(safe-area-inset-left)); top: 10px; font-size: 12px; text-shadow: 1px 1px 0 #000; }
+  #stats .nm { font-size: 13px; letter-spacing: 1px; }
+  .bar { width: 120px; height: 6px; background: #0009; border: 1px solid #0008; margin-top: 4px; position: relative; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; }
+  #pips { display: flex; gap: 3px; margin-top: 5px; }
+  #pips b { width: 10px; height: 10px; border: 2px solid #e8dfc4; border-radius: 50%; background: transparent; }
+  #pips b.f { background: #e8dfc4; } #pips b.h { background: linear-gradient(90deg, #e8dfc4 50%, transparent 50%); }
+  #clock { position: absolute; right: max(10px, env(safe-area-inset-right)); top: 10px; font-size: 12px; text-align: right; text-shadow: 1px 1px 0 #000; }
+  #clock canvas { width: 44px; height: 44px; image-rendering: pixelated; display: block; margin-left: auto; }
+  #toast { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); text-align: center; font-size: 18px; letter-spacing: 3px; text-shadow: 2px 2px 0 #000; opacity: 0; transition: opacity .8s; white-space: nowrap; }
+  #toast small { display: block; font-size: 11px; color: var(--dim); letter-spacing: 2px; margin-top: 4px; }
+  #prompt { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); font-size: 12px; background: #000a; padding: 4px 10px; border: 1px solid #fff2; white-space: nowrap; }
+  #alert { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-size: 12px; color: var(--warn); text-shadow: 1px 1px 0 #000; letter-spacing: 1px; }
+  #log { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: 10px; font-size: 11px; color: #d9d0b8; text-shadow: 1px 1px 0 #000; max-width: 46vw; }
+  #log div { transition: opacity 1s; margin-top: 2px; }
+  #hint { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: 10px; font-size: 11px; color: var(--dim); text-align: right; text-shadow: 1px 1px 0 #000; max-width: 40vw; line-height: 1.5; }
+  /* touch */
+  #touch { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+  #stickzone { position: absolute; left: 0; top: 18%; width: 45%; bottom: 0; pointer-events: auto; }
+  #stick { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 2px solid #fff3; left: 40px; bottom: 40px; opacity: .45; pointer-events: none; }
+  #stick.on { opacity: .8; }
+  #knob { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; border-radius: 50%; background: #fff3; border: 2px solid #fff6; }
+  #tbtns { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: 18px; display: grid; grid-template-columns: 64px 64px; gap: 10px; pointer-events: auto; }
+  #tbtns button, #tsmall button { border-radius: 50%; width: 64px; height: 64px; padding: 0; font-size: 11px; background: #1118; border-color: #fff4; }
+  #tbtns button.on, #tsmall button.on { background: #fff3; }
+  #tsmall { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 96px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+  #tsmall button { width: 46px; height: 46px; font-size: 10px; }
+  /* overlays */
+  #mapcv { width: 100%; image-rendering: pixelated; border: 2px solid var(--line); background: #070808; }
+  #journal .panel { max-width: 980px; height: min(94vh, 720px); display: flex; flex-direction: column; }
+  #jBody { display: flex; gap: 12px; flex: 1; min-height: 0; }
+  #jList { flex: 1; overflow: auto; }
+  #jList .card { margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+  #jList .card canvas { width: 80px; flex: none; }
+  #jDetail canvas { width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; background: #0e1112; border: 2px solid var(--line); }
+  #jDetail { flex: 1.2; overflow: auto; border-left: 2px solid var(--line); padding-left: 12px; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 30; background: #0d0f10; font-size: 14px; letter-spacing: 3px; color: var(--dim); }
+  #sleepov { position: fixed; inset: 0; z-index: 9; background: #000c; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; letter-spacing: 3px; }
+  .kbd { display: inline-block; border: 1px solid #fff4; padding: 0 4px; font-size: 11px; margin-right: 3px; }
+  #rotate { display: none; position: fixed; inset: 0; z-index: 8; background: #000d; align-items: center; justify-content: center; text-align: center; padding: 24px; letter-spacing: 2px; pointer-events: none; }
+  @media (orientation: portrait) and (pointer: coarse) { body.playing #rotate { display: flex; } }
+  @media (max-width: 720px) {
+    h1 { font-size: 30px; letter-spacing: 5px; }
+    #pickBody, #jBody { flex-direction: column; }
+    #detail, #jDetail { border-left: none; border-top: 2px solid var(--line); padding: 10px 0 0; flex: none; }
+    #grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); flex: none; max-height: 40vh; }
+    #log, #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+<div id="loading">GROWING A WORLD…</div>
+
+<div id="hud" hidden>
+  <div id="stats">
+    <div class="nm" id="hName"></div>
+    <div class="muted" id="hRole"></div>
+    <div id="pips"></div>
+    <div class="bar" title="Energy"><i id="hEnergy" style="background:#7fb6e8"></i></div>
+    <div class="bar" title="Health"><i id="hHp" style="background:#e85a4a"></i></div>
+    <div class="bar" id="hBreathBar" title="Breath" hidden><i id="hBreath" style="background:#cfeefa"></i></div>
+  </div>
+  <div id="clock"><canvas id="clockcv" width="22" height="22"></canvas><div id="hClock"></div><div id="hPlace" class="muted"></div></div>
+  <div id="alert"></div>
+  <div id="toast"></div>
+  <div id="prompt" hidden></div>
+  <div id="log"></div>
+  <div id="hint"></div>
+</div>
+
+<div id="touch" hidden>
+  <div id="stickzone"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="tsmall">
+    <button data-act="pause">II</button>
+    <button data-act="map">MAP</button>
+    <button data-act="journal">LOG</button>
+    <button data-act="call">CALL</button>
+    <button data-act="sleep">REST</button>
+  </div>
+  <div id="tbtns">
+    <button data-act="special">SPEC</button>
+    <button data-act="eat">EAT</button>
+    <button data-act="bite">BITE</button>
+    <button data-act="jump">JUMP</button>
+  </div>
+</div>
+
+<div id="title" class="screen" hidden>
+  <div class="panel">
+    <h1>WILDMIRE</h1>
+    <div class="sub">MUTANT ECOSYSTEMS</div>
+    <p class="muted" style="margin-top:14px">A living world of strange creatures that hunt, flee, eat, sleep and breed — with or without you. Pick any creature in the food chain and live its life.</p>
+    <div class="col">
+      <button class="primary" id="bContinue" hidden>Continue</button>
+      <button class="primary" id="bNew">New world</button>
+      <div class="row" style="justify-content:center"><span class="muted">Seed</span><input type="text" id="seed" maxlength="24" aria-label="World seed"><button id="bDice" title="Random seed">⚄</button></div>
+      <button id="bHow">How to play</button>
+      <button id="bSettings">Settings</button>
+      <button id="bMenu">Back to games</button>
+    </div>
+  </div>
+</div>
+
+<div id="pick" class="screen" hidden>
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><h2 id="pickTitle">CHOOSE YOUR CREATURE</h2><div class="row"><button id="bRandom">Random</button><button id="bPickBack">Back</button></div></div>
+    <p class="muted" id="pickSub">Every species below already lives in this world. You are just one of them.</p>
+    <div class="tabs" id="pickTabs"></div>
+    <div id="pickBody">
+      <div id="grid"></div>
+      <div id="detail"></div>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="screen" hidden>
+  <div class="panel" style="max-width:380px;text-align:center">
+    <h2>PAUSED</h2>
+    <div class="col" style="align-items:stretch">
+      <button class="primary" id="bResume">Resume</button>
+      <button id="bJournal">Journal</button>
+      <button id="bMap">Map</button>
+      <button id="bPSettings">Settings</button>
+      <button id="bHow2">How to play</button>
+      <button id="bSave">Save</button>
+      <button id="bQuit">Save &amp; quit to title</button>
+    </div>
+  </div>
+</div>
+
+<div id="mapScreen" class="screen" hidden>
+  <div class="panel" style="max-width:1100px">
+    <div class="row" style="justify-content:space-between"><h2>MAP</h2><button id="bMapClose">Close</button></div>
+    <canvas id="mapcv"></canvas>
+    <p class="muted" id="mapLegend"></p>
+  </div>
+</div>
+
+<div id="journal" class="screen" hidden>
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><h2>FIELD JOURNAL</h2><button id="bJClose">Close</button></div>
+    <p class="muted" id="jSummary"></p>
+    <div id="jBody"><div id="jList"></div><div id="jDetail"></div></div>
+  </div>
+</div>
+
+<div id="settings" class="screen" hidden>
+  <div class="panel" style="max-width:460px">
+    <h2>SETTINGS</h2>
+    <div class="col">
+      <label class="row"><span style="width:110px">Master</span><input type="range" min="0" max="1" step="0.05" data-vol="master"></label>
+      <label class="row"><span style="width:110px">Music</span><input type="range" min="0" max="1" step="0.05" data-vol="music"></label>
+      <label class="row"><span style="width:110px">Effects</span><input type="range" min="0" max="1" step="0.05" data-vol="sfx"></label>
+      <label class="row"><span style="width:110px">Ambience</span><input type="range" min="0" max="1" step="0.05" data-vol="amb"></label>
+      <label class="row"><input type="checkbox" id="sInt"> Pixel-perfect scaling (integer zoom)</label>
+      <label class="row"><input type="checkbox" id="sHints"> Show control hints</label>
+      <label class="row"><input type="checkbox" id="sLog"> Show nature log (nearby events)</label>
+      <label class="row"><span style="width:110px">Touch controls</span><select id="sTouch"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <button id="bFull">Toggle fullscreen</button>
+      <button class="primary" id="bSClose">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="how" class="screen" hidden>
+  <div class="panel">
+    <h2>HOW TO PLAY</h2>
+    <p>You are one creature among hundreds. Nothing waits for you: herds graze, hunters stalk, scavengers clean up, everyone sleeps when their time comes and new generations are born, slowly drifting in size and colour.</p>
+    <h3>Keyboard</h3>
+    <p><span class="kbd">←→ / A D</span> move · <span class="kbd">↑↓ / W S</span> climb, swim, fly, drop through branches · <span class="kbd">Shift</span> run<br>
+      <span class="kbd">Space / Z</span> jump (flyers: flap) · <span class="kbd">J / X</span> bite · <span class="kbd">K / C</span> eat<br>
+      <span class="kbd">L / V</span> special (curl, hide, spit, pounce, dash, flash…) · <span class="kbd">Q</span> call · <span class="kbd">E</span> rest / sleep in a den<br>
+      <span class="kbd">↓</span> at a pipe mouth: crawl through · <span class="kbd">M</span> map · <span class="kbd">Tab / B</span> journal · <span class="kbd">Esc / P</span> pause</p>
+    <h3>Touch</h3>
+    <p>Drag anywhere on the left half to move. Buttons on the right: jump, bite, eat, special, plus call, rest, map, journal and pause.</p>
+    <h3>Living</h3>
+    <p>Keep your belly (the pips) from emptying. Eat what your species eats: plants, insects, prey or carrion. Sleep in a den (sheltered nooks, roosts or underwater hollows) when it is your resting time — dens are safe and skip ahead. Calling gathers your own kind; call when fed and an adult of the other sex may court you, and your young will follow you. When you die, the world goes on: be reborn, continue as one of your offspring, or choose another creature.</p>
+    <p class="muted">Storms send most creatures into shelter. Day species see poorly at night; night species rule the dark.</p>
+    <button class="primary" id="bHowClose">Got it</button>
+  </div>
+</div>
+
+<div id="dead" class="screen" hidden>
+  <div class="panel" style="max-width:480px;text-align:center">
+    <h2 id="deadTitle">YOU DIED</h2>
+    <p id="deadText"></p>
+    <p class="muted" id="deadStats"></p>
+    <div class="col" style="align-items:stretch;margin-top:10px">
+      <button class="primary" id="bHeir" hidden>Continue as your offspring</button>
+      <button class="primary" id="bReborn">Be reborn</button>
+      <button id="bOther">Choose another creature</button>
+      <button id="bWatch">Watch the world go on</button>
+    </div>
+  </div>
+</div>
+
+<div id="rotate"><div>↻<br>Turn your device sideways<br><span class="muted">Wildmire plays in landscape</span></div></div>
+<div id="sleepov" hidden><div id="sleepText">SLEEPING…</div><div class="muted" id="sleepSub"></div></div>
+
+<script src="js/rng.js"></script>
+<script src="js/biomes.js"></script>
+<script src="js/cycle.js"></script>
+<script src="js/world.js"></script>
+<script src="js/genome.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/body.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/ecosystem.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

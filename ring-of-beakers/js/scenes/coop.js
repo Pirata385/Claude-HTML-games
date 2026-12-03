@@ -697,7 +697,7 @@
       }
     } });
   }
-  const eggFrom = (e) => (e.mystery ? 'A mystery egg your birds turned up in the yard. Nobody knows what is inside.' : e.fossil ? 'Rebuilt at the lab from fossil fragments of a ' + e.mom.toLowerCase() + '.' : 'From a ' + e.dad.toLowerCase() + ' and a ' + e.mom.toLowerCase() + '.');
+  const eggFrom = (e) => (e.amalgam ? 'An egg made into an amalgam of ' + e.amalgam.length + ' birds at the lab: ' + e.amalgam.map((d) => d.name).join(', ') + '.' : e.mystery ? 'A mystery egg your birds turned up in the yard. Nobody knows what is inside.' : e.fossil ? 'Rebuilt at the lab from fossil fragments of a ' + e.mom.toLowerCase() + '.' : 'From a ' + e.dad.toLowerCase() + ' and a ' + e.mom.toLowerCase() + '.');
   function eggWindow(e) {
     if (e.nest === 'inc') { incubatorWindow(); return; }
     const d = e.hatch - S.day, when = ' It hatches ' + (d <= 1 ? 'tomorrow morning' : 'in ' + d + ' mornings') + ', if the coop has room.';
@@ -732,7 +732,7 @@
         ui.rect(x, y + 2, w - 6, 52, r.in ? '#e6f1ee' : pal.paper, 10);
         RB.art.drawEgg(ctx, x + 26, y + 28, 15, e.col, e.spot, e.id);
         const where = r.in ? null : e.nest < 0 ? 'in the basket' : 'in nest ' + (e.nest + 1);
-        ui.text(e.mystery ? 'Mystery egg' : e.fossil ? e.mom + ' (fossil)' : e.dad + ' × ' + e.mom, x + 50, y + 22, { size: 13, maxW: w - 170 });
+        ui.text(e.amalgam ? 'Amalgam egg (' + e.amalgam.length + ' birds)' : e.mystery ? 'Mystery egg' : e.fossil ? e.mom + ' (fossil)' : e.dad + ' × ' + e.mom, x + 50, y + 22, { size: 13, maxW: w - 170 });
         if (r.in) {
           const left = ST.incLeft(S, e);
           ui.bar(x + 50, y + 32, w - 170, 7, 1 - left / ST.INC_HOURS, pal.teal);

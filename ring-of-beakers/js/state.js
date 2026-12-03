@@ -157,6 +157,7 @@
     if (c.person) return c.kindName || 'Person'; // a person, or the Coronel's sort of person: a rooster-man
     const k = c.momKey && c.dadKey ? kindKey(c) : c.momKey;
     if (k) return keyName(k, c.g.sex);
+    if (c.amalgam) return pheno(c).species.name + ' amalgam'; // made in the lab's chamber from several birds: named after what it looks most like
     return pheno(c).species.name;
   }
   // Older saves: shorten every kind key, and name the parents' kinds again from them.
@@ -1069,6 +1070,10 @@
     if (e.fossil) { note(S, chick, 'hatched from an egg rebuilt from fossil fragments'); title(chick, 'Back from extinction'); }
     if (e.mystery) note(S, chick, 'hatched from a mystery egg your birds turned up in the yard');
     if (e.nest === 'inc') note(S, chick, 'hatched in the electronic incubator');
+    if (e.amalgam) { // an egg the lab's amalgam went into: no parents, the birds it was made from
+      chick.amalgam = e.amalgam; delete chick.mom; delete chick.dad; delete chick.momKey; delete chick.dadKey;
+      note(S, chick, 'hatched from an egg made into an amalgam of ' + e.amalgam.length + ' birds at the lab'); title(chick, 'An amalgam of ' + e.amalgam.length + ' birds');
+    }
     S.stats.bred++;
     const what = chick.name + ', ' + article(kind(chick).toLowerCase()) + ' chick';
     return { chick, line: e.mystery ? 'The mystery egg hatched: ' + what + '!' : e.nest === 'inc' ? 'An egg hatched in the incubator: ' + what + '.' : 'An egg hatched: ' + what + '.' };

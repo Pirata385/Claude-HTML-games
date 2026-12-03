@@ -125,7 +125,7 @@
     if (ui.active()) {
       let held = false;
       for (const p of input.ptrs) {
-        if (p.sx < x || p.sx > x + w || p.sy < y || p.sy > y + h) continue;
+        if (p.sx < x || p.sx > x + w || p.sy < y || p.sy > y + h || p.owner === 'slider') continue; // a slider in a row keeps its pointer
         held = true;
         if (!st.grab || st.grab.id !== p.id) st.grab = { id: p.id, y0: st.y, py: p.y };
         if (p.moved > 8) st.y = st.grab.y0 - (p.y - st.grab.py);

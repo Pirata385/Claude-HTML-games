@@ -153,6 +153,8 @@
   SP.cap = function (sp) { return Math.round(sp.basePop * 1.5); };
   // Ruins are cramped and full of ladders and cables: big animals and those that cannot climb never start there.
   SP.denAllowed = function (sp, d) {
+    // a walker must be able to get out of the den (no sealed pockets or ledges it cannot jump)
+    if (d.type === 'land' && !sp.fly && d.reach !== undefined && !(d.reach & WM.reachBit(sp))) return false;
     if (d.ruin === undefined) d.ruin = this.world.regionAt(d.x, d.y - 4) === 'ruin';
     if (!d.ruin) return true;
     return sp.size < 4.5 && (sp.climb || sp.fly);

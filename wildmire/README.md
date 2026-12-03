@@ -63,7 +63,7 @@ The terrain includes:
 - ruins with basements;
 - water placed by flood fill;
 - climbable poles, vines and trunks;
-- dens for both land and water creatures.
+- dens for both land and water creatures. No den is ever sealed inside a cave pocket, and each animal only starts or sleeps in dens it can climb or jump out of.
 
 Food plants regrow after being eaten: algae, plankton, bulbs, berries, reed seeds, insect swarms, pods, fungi, lichen and ash roots.
 
@@ -162,6 +162,7 @@ The tests run headless in Node and check:
 - RNG and world determinism;
 - food plants and dens in every biome;
 - that a walking creature can reach every biome from the wetlands;
+- that no den is sealed off, every land species has dens it can leave, and big or non-climbing species get no dens in ruins;
 - the species and food web (deterministic, unique names, every carnivore has prey, grazers and hunters in every biome, many families and orders, a wide size range, apex predators from different families);
 - the 12 + 12 minute day/night cycle;
 - a headless ecosystem run: population stays bounded, predation, reproduction and sleep happen, few extinctions, caps respected.

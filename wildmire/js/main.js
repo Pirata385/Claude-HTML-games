@@ -3,7 +3,7 @@
   'use strict';
   const U = WM.U, T = WM.T, TILE = WM.TILE, UI = WM.UI, $ = WM.$;
   const LW = WM.LW, LH = WM.LH;
-  const SAVE_KEY = 'wildmire.save.v1', SET_KEY = 'wildmire.settings.v1';
+  const SAVE_KEY = 'wildmire.save.v2', SET_KEY = 'wildmire.settings.v1';
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
@@ -199,7 +199,14 @@
     }
     if (inp.take('call')) G.callOut(p);
     if (inp.take('sleep')) G.rest(p);
-    if (inp.hit.down) { const pp = G.pipeNear(); if (pp) G.travelPipe(p, pp); }
+    // pipes: tap ↓ on the keyboard, or push the touch stick down (held briefly) at a pipe mouth
+    if (p.pipeCd > 0) p.pipeCd -= dt;
+    if (ax.my < 0.3) p.pipeLatch = false; // after a trip, let go of "down" before the next one
+    p.pipeHold = ax.my > 0.55 && Math.abs(ax.mx) < 0.6 && !p.pipeLatch ? (p.pipeHold || 0) + dt : 0;
+    if ((inp.hit.down || p.pipeHold > 0.12) && !(p.pipeCd > 0)) {
+      const pp = G.pipeNear();
+      if (pp) { G.travelPipe(p, pp); p.pipeCd = 0.5; p.pipeHold = 0; p.pipeLatch = true; }
+    }
   };
 
   G.bite = function (p) {
@@ -283,22 +290,20 @@
     else if (p.breedT > 0) UI.toast('You call out', 'Not ready to breed again yet');
     else UI.toast('You call out', n ? n + ' of your kind follow you' : '');
   };
+  // Sleeping: time runs 60x faster until your waking time (a 12-minute night passes in 12 seconds).
+  // In a den you are safe; out in the open anything that bites you wakes you up.
+  G.SLEEP_SPEED = 60;
   G.rest = function (p) {
     const den = G.denNear(), cyc = G.sim.cycle;
-    if (den) {
-      const resting = cyc.isRest(p.sp.activity);
-      if (!resting && p.energy > 0.6) { UI.toast('You are not tired', 'Sleep when it is your resting time (' + ({ day: 'night', night: 'day', dusk: 'midday or midnight' })[p.sp.activity] + ')'); return; }
-      const dur = resting ? cyc.untilWake(p.sp.activity) : 50;
-      G.sleepLeft = dur; G.sleepTotal = dur;
-      p.sleeping = true; p.inDen = true; p.safe = true; p.home = den;
-      if (G.visitedDens.indexOf(den) < 0) G.visitedDens.push(den);
-      G.setState('sleep');
-      $('sleepText').textContent = 'SLEEPING…';
-      G.sound.setScene(G.world.biomeAtPx(p.x), 'den', cyc.name(), 0, 0, false);
-    } else {
-      p.sleeping = true; p.inDen = false;
-      UI.toast('You curl up where you are', 'Exposed — find a den to sleep safely');
-    }
+    const resting = cyc.isRest(p.sp.activity);
+    if (!resting && p.energy > 0.6) { UI.toast('You are not tired', 'Sleep when it is your resting time (' + ({ day: 'night', night: 'day', dusk: 'midday or midnight' })[p.sp.activity] + ')'); return; }
+    const dur = resting ? cyc.untilWake(p.sp.activity) : 60;
+    G.sleepLeft = dur; G.sleepTotal = dur; G.sleepAcc = 0;
+    p.sleeping = true; p.inDen = !!den; p.safe = !!den; p.hurtT = 0;
+    if (den) { p.home = den; if (G.visitedDens.indexOf(den) < 0) G.visitedDens.push(den); }
+    G.setState('sleep');
+    $('sleepText').textContent = den ? 'SLEEPING…' : 'SLEEPING IN THE OPEN…';
+    G.sound.setScene(G.world.biomeAtPx(p.x), den ? 'den' : G.world.regionAt(p.x, p.y), cyc.name(), den ? 0 : cyc.rain(), 0, false);
   };
   G.travelPipe = function (p, to) {
     p.x = (to.x + 0.5) * TILE; p.y = (to.y + 1) * TILE - p.h / 2 - 0.5; p.vx = p.vy = 0;
@@ -516,14 +521,20 @@
     const running = G.state === 'play' || G.state === 'title' || G.state === 'dying' || G.state === 'watch' || G.state === 'pick' || G.state === 'dead';
     if (G.state === 'sleep') {
       const p = G.player;
-      for (let i = 0; i < 30 && G.sleepLeft > 0; i++) { sim.cam = { x: R.cam.x, y: R.cam.y, w: LW, h: LH }; sim.step(1 / 12); G.sleepLeft -= 1 / 12; }
+      // simulate SLEEP_SPEED seconds of world time per real second, in 1/12 s steps
+      const SD = 1 / 12;
+      G.sleepAcc = (G.sleepAcc || 0) + Math.min(dt, 0.1) * G.SLEEP_SPEED;
+      let ns = 0;
+      while (G.sleepAcc >= SD && G.sleepLeft > 0 && ns < 40 && !(p.hurtT > 0)) { sim.cam = { x: R.cam.x, y: R.cam.y, w: LW, h: LH }; sim.step(SD); G.sleepLeft -= SD; G.sleepAcc -= SD; ns++; }
+      if (G.sleepAcc > SD * 40) G.sleepAcc = SD * 40; // a very slow device sleeps a little slower instead of stalling
       G.processEvents();
       p.ctl.mx = p.ctl.my = 0;
       $('sleepSub').textContent = 'Day ' + (sim.cycle.day() + 1) + ' · ' + sim.cycle.name() + ' · ' + Math.round(100 * (1 - G.sleepLeft / G.sleepTotal)) + '%';
-      if (G.sleepLeft <= 0 || p.full < 0.08 || p.dead) {
+      const attacked = !p.inDen && p.hurtT > 0;
+      if (G.sleepLeft <= 0 || p.full < 0.08 || p.dead || attacked) {
         p.sleeping = false; p.safe = false; p.energy = 1;
         G.stats.days = Math.max(G.stats.days, sim.cycle.day());
-        if (!p.dead) { G.setState('play'); UI.toast(p.full < 0.08 ? 'Hunger wakes you' : 'You wake up', 'Day ' + (sim.cycle.day() + 1) + ' · ' + sim.cycle.name()); G.save(); }
+        if (!p.dead) { G.setState('play'); UI.toast(attacked ? 'Something attacks you!' : p.full < 0.08 ? 'Hunger wakes you' : 'You wake up', 'Day ' + (sim.cycle.day() + 1) + ' · ' + sim.cycle.name()); G.save(); }
       }
     } else if (running) {
       if (G.state === 'play' && G.player) G.playerActions(dt);
@@ -565,7 +576,7 @@
         if (!G.attract || G.attract.dead || G.attractT > 14) { G.attract = G.randomCreature(); G.attractT = 0; G.camSnap(G.attract); }
         G.camFollow(G.attract, dt, 2);
         const t = G.attract;
-        if (G.sound.ctx) G.sound.setScene(G.world.biomeAtPx(t.x), G.world.regionAt(t.x, t.y), sim.cycle.name(), sim.cycle.rain(), sim.cycle.light(), false);
+        if (G.sound.ctx) G.sound.setScene(G.world.biomeAtPx(t.x), G.world.regionAt(t.x, t.y), sim.cycle.name(), sim.cycle.rain(), sim.cycle.light(), false, G.state === 'title' || G.state === 'pick' ? 'music-title' : null);
       }
     }
     R.extraDraw = G.drawProjectiles;

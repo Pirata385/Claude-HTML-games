@@ -124,11 +124,12 @@
       '<div style="margin:6px 0">' +
       '<span class="chip">' + esc(sp.roleLabel) + '</span><span class="chip">' + WM.DIET_LABEL[sp.diet] + '</span>' +
       UI.abilities(sp).map((a) => '<span class="chip good">' + a + '</span>').join('') + '</div>' +
-      '<dl><dt>Habitat</dt><dd>' + esc(biomes) + '</dd>' +
+      '<dl><dt>Family</dt><dd>' + esc(sp.familyName) + ' <span class="muted">(order ' + esc(sp.order) + ')</span></dd>' +
+      '<dt>Habitat</dt><dd>' + esc(biomes) + '</dd>' +
       '<dt>Rhythm</dt><dd>' + ACT[sp.activity] + '</dd>' +
       '<dt>Social</dt><dd>' + SOC[sp.social] + '</dd>' +
       '<dt>Defence</dt><dd>' + DEF[sp.defense] + '</dd>' +
-      '<dt>Size</dt><dd>' + (sp.size < 2.6 ? 'Tiny' : sp.size < 3.6 ? 'Small' : sp.size < 5 ? 'Medium' : 'Large') + ' · ' + sp.hp + ' hp · bite ' + sp.bite + '</dd>' +
+      '<dt>Size</dt><dd>' + WM.sizeLabel(sp.size) + ' · ' + sp.hp + ' hp · bite ' + sp.bite + '</dd>' +
       '<dt>Eats</dt><dd>' + esc(UI.foodText(sp, species)) + '</dd>' +
       '<dt>Hunted by</dt><dd>' + (preds.length ? esc(preds.join(', ')) : '<span class="muted">nothing (top of its chain)</span>') + '</dd>' +
       '<dt>Special</dt><dd>' + esc(UI.special(sp)) + '</dd></dl>' +
@@ -154,7 +155,7 @@
         if (filter !== 'all' && sp.role !== filter) continue;
         const b = document.createElement('button');
         b.className = 'card' + (sel === sp ? ' sel' : '');
-        b.innerHTML = '<canvas></canvas><div class="nm">' + esc(sp.name) + '</div><div class="rl">' + esc(sp.roleLabel) + ' · ' + esc(WM.BIOMES[sp.biomes[0]].name) + '</div>';
+        b.innerHTML = '<canvas></canvas><div class="nm">' + esc(sp.name) + '</div><div class="rl">' + esc(sp.roleLabel) + ' · ' + esc(WM.sizeLabel(sp.size)) + ' ' + esc(sp.familyName.toLowerCase()) + ' · ' + esc(WM.BIOMES[sp.biomes[0]].name) + '</div>';
         b.onclick = () => { sel = sp; renderGrid(); renderDetail(); WM.game && WM.game.sound.sfxPlay('ui', 0.6); };
         b.ondblclick = () => onPick(sp);
         grid.appendChild(b);

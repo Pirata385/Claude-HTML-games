@@ -50,8 +50,13 @@
     for (let i = 0; i < this.n; i++) this.pts.push({ x: c.x - c.facing * i * 3, y: c.y });
     this.legs = [];
     const pairs = sp.legPairs;
+    const pr = sp.profile;
+    let lo = 0, hi = sp.segs - 1;
+    if (pr === 'neck' || pr === 'bighead' || pr === 'frog') lo = Math.min(hi, 1);
+    if (pr === 'longneck') lo = Math.min(hi, Math.max(1, Math.round(sp.segs * 0.4)));
+    if (pr === 'bulb') hi = Math.max(0, Math.round((sp.segs - 1) * 0.45));
     for (let p = 0; p < pairs; p++) {
-      const anchor = pairs === 1 ? Math.min(1, sp.segs - 1) : Math.round((p / (pairs - 1)) * (sp.segs - 1));
+      const anchor = pairs === 1 ? Math.min(lo + 1, hi) : Math.round(lo + (p / (pairs - 1)) * (hi - lo));
       const front = p < pairs / 2 || pairs === 1;
       for (let side = 0; side < 2; side++) {
         this.legs.push({ anchor, side, front, group: (p + side) % 2, fx: c.x, fy: c.y + c.h / 2, planted: false,
@@ -73,10 +78,31 @@
     let r;
     if (i >= tailStart) { // tail tapers away
       const k = (i - tailStart + 1) / (sp.tailSegs + 1);
-      r = s * 0.55 * (1 - k * 0.85);
+      switch (sp.tailStyle) {
+        case 'thin': r = s * 0.32 * (1 - k * 0.6); break;
+        case 'thick': r = s * 0.8 * (1 - k * 0.8); break;
+        case 'bushy': r = s * (0.45 + 0.4 * Math.sin(Math.PI * Math.min(1, k * 1.1))); break;
+        case 'fan': r = s * 0.35 * (1 - k * 0.5); break;
+        default: r = s * 0.55 * (1 - k * 0.85);
+      }
     } else {
-      const k = i / Math.max(1, sp.segs - 1);
-      switch (sp.plan) {
+      const k = i / Math.max(1, sp.segs - 1), n = sp.segs;
+      const prof = sp.profile;
+      switch (prof) {
+        case 'beetle': r = s * (i === 0 ? 0.65 : 0.95 + 0.35 * Math.sin(Math.PI * k)); break;
+        case 'bulb': r = s * (i === 0 ? 0.6 : k < 0.5 ? 0.75 : 1.3 - (k - 0.5) * 0.5); break;
+        case 'neck': r = s * (i === 0 ? 0.7 : i === 1 ? 0.5 : 1.05 - k * 0.15); break;
+        case 'longneck': { const nk = Math.max(1, Math.round(n * 0.4)); r = s * (i === 0 ? 0.55 : i < nk ? 0.42 : 1.35 - (k - 0.4) * 0.4); break; }
+        case 'bighead': r = s * (i === 0 ? 1.25 : i === 1 ? 0.8 : 1.1 - k * 0.35); break;
+        case 'frog': r = s * (i === 0 ? 1 : 1.25 - k * 0.2); break;
+        case 'worm': r = s * (0.85 - k * 0.2); break;
+        case 'worm2': r = s * (i === 0 ? 0.9 : 0.8 - k * 0.45); break;
+        case 'fish': r = s * (i === 0 ? 0.85 : 1.1 - Math.pow(k, 1.3) * 0.8); break;
+        case 'flat': r = s * (i === 0 ? 0.6 : 0.8 - k * 0.4); break;
+        case 'bell': r = s * (i === 0 ? 1.45 : 0.35); break;
+        case 'squid': r = s * (i === 0 ? 0.85 : 1.1 - k * 0.65); break;
+      }
+      if (r === undefined) switch (sp.plan) {
         case 'slither': r = s * (0.75 + 0.25 * Math.sin(Math.PI * Math.min(1, k * 1.3 + 0.15))) * (1 - k * 0.55); break;
         case 'swimmer': r = s * (1 - Math.pow(k, 1.6) * 0.75); break;
         case 'crawler': r = s * (i === 0 ? 0.8 : 0.9 + 0.15 * Math.sin(k * Math.PI)); break;
@@ -108,6 +134,11 @@
       hx = c.x + c.facing * c.w * 0.4; hy = c.y + c.h / 2 - c.sz + breathe * 0.5;
       if (c.climbing) { hx = c.x; hy = c.y - c.h * 0.4; }
     }
+    // long necks hold the head high above the body
+    const pr = sp.profile;
+    const neckN = pr === 'longneck' ? Math.max(2, Math.round(sp.segs * 0.4)) : pr === 'neck' ? 2 : 0;
+    const upright = neckN && !c.dead && !c.sleeping && !c.climbing && !c.cling && !(sp.aquatic && c.inWater);
+    if (upright) { hy -= spacing * (neckN - 1) * (pr === 'longneck' ? 0.85 : 0.6); hx += c.facing * spacing * 0.3; }
     if (c.attackT > 0) { c.attackT -= dt; hx += c.facing * 3; }
     if (c.dead) { hy = c.y + c.h / 2 - c.sz * 0.7; }
     if (!this.init) {
@@ -139,7 +170,9 @@
         const ca = Math.cos(a), sa = Math.sin(a);
         crx = rx * ca - ry * sa; cry = rx * sa + ry * ca;
       }
-      let nx = U.lerp(dx, crx, stiff), ny = U.lerp(dy, cry, stiff);
+      let st = stiff;
+      if (upright && i < neckN) { crx = -c.facing * (pr === 'longneck' ? 0.3 : 0.5); cry = pr === 'longneck' ? 0.95 : 0.85; st = 0.7; }
+      let nx = U.lerp(dx, crx, st), ny = U.lerp(dy, cry, st);
       if (wiggle > 0) { const w = Math.sin(this.swim * 2 - i * 0.9) * 0.35 * wiggle; nx += -ny * w; ny += nx * w; }
       if (gravity && (sp.plan === 'slither' || i >= sp.segs || c.dead)) ny += 0.25;
       const nl = Math.hypot(nx, ny) || 1;
@@ -171,7 +204,8 @@
       }
       if (c.sleeping || c.curled) { L.fx = U.lerp(L.fx, ax + c.facing * (L.front ? 2 : -2), dt * 6); L.fy = U.lerp(L.fy, Math.min(bottom, ay + 2), dt * 6); L.planted = false; continue; }
       if (c.onGround || (c.inWater && !c.submerged && !sp.swim)) {
-        const lead = c.vx * 0.12 + c.facing * (L.front ? 1.5 : -1) * (sp.legPairs > 2 ? 1.2 : 1) + (L.side ? 1 : -1) * 0.5;
+        let lead = c.vx * 0.12 + c.facing * (L.front ? 1.5 : -1) * (sp.legPairs > 2 ? 1.2 : 1) + (L.side ? 1 : -1) * 0.5;
+        if (sp.legStyle === 'spider' && sp.legPairs > 1) lead += c.facing * (L.pair / (sp.legPairs - 1) - 0.5) * -(L1 + L2) * 0.9;
         let tx = ax + lead, ty = world.groundBelow(tx, ay, reach + 4);
         if (ty === null) ty = bottom;
         if (ty - ay > reach) ty = ay + reach;
@@ -237,29 +271,51 @@
     // far legs / far wing
     const drawLeg = (L, color, w) => {
       const s = ik(L.ax, L.ay, L.fx, L.fy, L.l1, L.l2, 1);
-      let bend = sp.legStyle === 'arch' ? -c.facing : (L.front ? c.facing : -c.facing);
+      const ls = sp.legStyle, high = ls === 'arch' || ls === 'spider';
+      let bend = high ? -c.facing : ls === 'column' ? c.facing : (L.front ? c.facing : -c.facing);
       if (L.hop) bend = -c.facing;
       const k = ik(L.ax, L.ay, L.fx, L.fy, L.l1, L.l2, bend);
       let kx = k.kx, ky = k.ky;
-      if (sp.legStyle === 'arch') { const k2 = ik(L.ax, L.ay, L.fx, L.fy, L.l1, L.l2, -bend); if (k2.ky < ky) { kx = k2.kx; ky = k2.ky; } }
+      if (high) { const k2 = ik(L.ax, L.ay, L.fx, L.fy, L.l1, L.l2, -bend); if (k2.ky < ky) { kx = k2.kx; ky = k2.ky; } }
+      if (ls === 'spider') ky = Math.min(ky, L.ay - L.l1 * 0.7); // knees jut well above the body
+      if (ls === 'column') { kx = U.lerp(kx, (L.ax + s.fx) / 2, 0.75); }
       ctx.fillStyle = color;
       line(ctx, X(L.ax), Y(L.ay), X(kx), Y(ky), w);
-      line(ctx, X(kx), Y(ky), X(s.fx), Y(s.fy), Math.max(1, w - (w > 1 ? 1 : 0)));
+      line(ctx, X(kx), Y(ky), X(s.fx), Y(s.fy), ls === 'column' ? w : Math.max(1, w - (w > 1 ? 1 : 0)));
+      if (ls === 'column' && w > 1) ctx.fillRect(Math.round(X(s.fx)) - Math.ceil(w / 2), Math.round(Y(s.fy)), w + 1, 1);
       if (sp.legStyle === 'bird' && w > 0) { ctx.fillRect(Math.round(X(s.fx)) - (c.facing < 0 ? 1 : 0), Math.round(Y(s.fy)), 2, 1); }
     };
-    const legW = Math.max(1, Math.round(c.sz * 0.35));
+    const legW = Math.max(1, Math.round(c.sz * (sp.legStyle === 'spider' ? 0.22 : 0.35) * (sp.legThick || 1)));
+    const pr = sp.profile;
+    if (sp.tentacles && pr === 'bell') this.drawTentacles(ctx, c, X, Y, col, true);
+    if (sp.wingFins) this.drawWingFins(ctx, c, X, Y, col, true);
     for (const L of this.legs) if (L.side === 1) drawLeg(L, col.dark, legW);
     if (sp.fly) this.drawWing(ctx, c, X, Y, col, true);
     // fins (back)
-    if (sp.aquatic) {
+    const finned = sp.aquatic && pr !== 'bell' && pr !== 'squid' && pr !== 'flat';
+    if (sp.dorsal || sp.sail) this.drawBackFin(ctx, c, X, Y, col);
+    if (finned) {
       const p = pts[Math.min(1, pts.length - 1)], r = this.radius(c, 1);
       const f = Math.sin(this.swim * 3) * sp.finSize * 0.5 * c.scale;
       ctx.fillStyle = col.mid;
       line(ctx, X(p.x), Y(p.y - r * 0.5), X(p.x - c.facing * sp.finSize * c.scale), Y(p.y - r - sp.finSize * c.scale * 0.6 + f * 0.3), 1);
     }
     // outline pass
+    // segments far apart (long skeletons, thin tails) get in-between discs so the body reads as one shape
+    const fill = (grow, color) => {
+      ctx.fillStyle = color;
+      for (let i = pts.length - 1; i > 0; i--) {
+        const a = pts[i], b = pts[i - 1], ra = this.radius(c, i), rb = this.radius(c, i - 1);
+        const d = Math.hypot(b.x - a.x, b.y - a.y), m = Math.max(0.8, Math.min(ra, rb));
+        if (d <= m * 1.3) continue;
+        const n = Math.min(12, Math.ceil(d / m));
+        for (let k = 1; k < n; k++) { const u = k / n; disc(ctx, X(U.lerp(a.x, b.x, u)), Y(U.lerp(a.y, b.y, u)), U.lerp(ra, rb, u) + grow); }
+      }
+    };
+    fill(1, col.dark);
     ctx.fillStyle = col.dark;
     for (let i = pts.length - 1; i >= 0; i--) disc(ctx, X(pts[i].x), Y(pts[i].y), this.radius(c, i) + 1);
+    fill(0, col.body);
     // body pass
     for (let i = pts.length - 1; i >= 0; i--) {
       const p = pts[i], r = this.radius(c, i);
@@ -300,18 +356,43 @@
     // near legs & wing
     for (const L of this.legs) if (L.side === 0) drawLeg(L, col.mid, legW);
     if (sp.fly) this.drawWing(ctx, c, X, Y, col, false);
-    if (sp.aquatic) {
+    if (sp.spiral) this.drawSpiral(ctx, c, X, Y, col);
+    if (sp.tailStyle === 'fan' && sp.tailSegs > 0) {
+      const tl = pts[pts.length - 1], tq = pts[Math.max(0, pts.length - 2)];
+      const ang = Math.atan2(tl.y - tq.y, tl.x - tq.x), fl = 2 + c.sz * 0.9;
+      ctx.fillStyle = col.accent;
+      for (let j = -2; j <= 2; j++) { const a = ang + j * 0.28 - 0.2 * c.facing; line(ctx, X(tl.x), Y(tl.y), X(tl.x + Math.cos(a) * fl), Y(tl.y + Math.sin(a) * fl), 1); }
+    }
+    if (sp.tailStyle === 'bushy' && sp.tailSegs > 1) {
+      ctx.fillStyle = col.light;
+      const tl = pts[pts.length - 2];
+      ctx.fillRect(Math.round(X(tl.x)), Math.round(Y(tl.y - this.radius(c, pts.length - 2) * 0.6)), 1, 1);
+    }
+    if (sp.claws) this.drawClaws(ctx, c, X, Y, col);
+    if (sp.arms) {
+      const p1 = pts[Math.min(1, pts.length - 1)], r1 = this.radius(c, 1), f0 = c.facing;
+      ctx.fillStyle = col.mid;
+      const ay2 = Y(p1.y + r1 * 0.2), ax2 = X(p1.x + f0 * r1 * 0.6), sw2 = Math.sin(this.t * 2) * 0.6;
+      line(ctx, ax2, ay2, ax2 + f0 * (1.5 + c.sz * 0.3), ay2 + 1.5 + sw2, 1);
+      ctx.fillRect(Math.round(ax2 + f0 * (2 + c.sz * 0.3)), Math.round(ay2 + 2 + sw2), 1, 1);
+    }
+    if (sp.wingFins) this.drawWingFins(ctx, c, X, Y, col, false);
+    if (finned) {
       const p = pts[Math.min(1, pts.length - 1)], r = this.radius(c, 1);
       const f = Math.sin(this.swim * 3 + 1) * 2;
       ctx.fillStyle = col.accent;
       line(ctx, X(p.x), Y(p.y + r * 0.4), X(p.x - c.facing * sp.finSize * c.scale * 0.8), Y(p.y + r + f), 1);
-      const tl = pts[pts.length - 1], tr = this.radius(c, pts.length - 1);
-      const tf = Math.sin(this.swim * 2.5) * 2.5;
-      line(ctx, X(tl.x), Y(tl.y), X(tl.x - c.facing * 3), Y(tl.y - 2 - tr + tf), 1);
-      line(ctx, X(tl.x), Y(tl.y), X(tl.x - c.facing * 3), Y(tl.y + 2 + tr + tf), 1);
+      if (pr === 'fish') {
+        const tl = pts[pts.length - 1], tr = this.radius(c, pts.length - 1);
+        const tf = Math.sin(this.swim * 2.5) * 2.5, tw = 2 + c.sz * 0.5;
+        line(ctx, X(tl.x), Y(tl.y), X(tl.x - c.facing * tw), Y(tl.y - tw * 0.8 - tr + tf), 1);
+        line(ctx, X(tl.x), Y(tl.y), X(tl.x - c.facing * tw), Y(tl.y + tw * 0.8 + tr + tf), 1);
+      }
     }
+    if (sp.tentacles && pr !== 'bell') this.drawTentacles(ctx, c, X, Y, col, false);
     // head details
     const h = pts[0], hr = this.radius(c, 0), f = c.facing;
+    this.drawHead(ctx, c, X, Y, col, h, hr, f);
     if (sp.horns) {
       ctx.fillStyle = U.shade(col.belly, 0.2);
       for (let i = 0; i < sp.horns; i++) line(ctx, X(h.x - f * i * 1.5), Y(h.y - hr * 0.6), X(h.x - f * (hr * 0.4 + 1 + i * 2)), Y(h.y - hr - 2 - c.sz * 0.4), 1);
@@ -330,8 +411,10 @@
     if (sp.whiskers) { ctx.fillStyle = col.light; line(ctx, X(h.x + f * hr), Y(h.y + 1), X(h.x + f * (hr + 3)), Y(h.y + 2 + Math.sin(this.t * 2)), 1); }
     // eyes
     const closed = c.sleeping || c.dead || this.blink < 0;
+    const stalk = sp.stalkEyes ? 2 + Math.round(c.sz * 0.4) : 0;
     for (let e = 0; e < sp.eyes; e++) {
-      const ex = Math.round(X(h.x + f * (hr * 0.45 - e * 1.6))), ey = Math.round(Y(h.y - hr * 0.3 - (e === 2 ? 1.5 : 0)));
+      const ex = Math.round(X(h.x + f * (hr * 0.45 - e * 1.6))), ey = Math.round(Y(h.y - hr * 0.3 - (e === 2 ? 1.5 : 0))) - stalk;
+      if (stalk) { ctx.fillStyle = col.dark; ctx.fillRect(ex, ey + 1, 1, stalk); }
       if (c.dead) { ctx.fillStyle = col.dark; ctx.fillRect(ex - 1, ey, 1, 1); ctx.fillRect(ex, ey + 1, 1, 1); ctx.fillRect(ex + 1, ey, 1, 1); continue; }
       if (closed) { ctx.fillStyle = col.dark; ctx.fillRect(ex - (sp.eyeSize > 1 ? 1 : 0), ey + 1, sp.eyeSize > 1 ? 2 : 1, 1); continue; }
       ctx.fillStyle = col.eye;
@@ -354,14 +437,193 @@
     const bx = X(p.x), by = Y(p.y - this.radius(c, 1) * 0.3);
     const tipx = bx - c.facing * (folded ? len * 0.9 : len * 0.35), tipy = by - Math.sin(a) * len;
     const midx = bx - c.facing * len * (folded ? 0.6 : 0.6), midy = by - Math.sin(a) * len * 0.5 + (folded ? 0 : 2);
-    ctx.fillStyle = far ? col.dark : U.mix(col.accent, col.body, 0.35);
+    const style = sp.wing || 'membrane';
     const steps = Math.max(2, Math.round(len / 1.5));
+    if (style === 'insect') {
+      // two pale, glassy wing pairs with dark veins
+      const ga = ctx.globalAlpha;
+      ctx.globalAlpha = ga * (far ? 0.35 : 0.55);
+      ctx.fillStyle = U.mix(col.light, '#e8f4ff', 0.6);
+      for (let w = 0; w < 2; w++) {
+        const off = w * c.facing * 2.5, sh = w ? 0.75 : 1;
+        const tx2 = bx - off - c.facing * (folded ? len * 0.9 : len * 0.2) * sh, ty2 = by - Math.sin(a + w * 0.4) * len * sh;
+        for (let i = 0; i <= steps; i++) { const k = i / steps; line(ctx, bx - off - c.facing * k * 2, by + k * 0.5, U.lerp(tx2, tx2 - c.facing * 2, k), U.lerp(ty2, ty2 + 2, k), 1); }
+      }
+      ctx.globalAlpha = ga;
+      ctx.fillStyle = col.dark;
+      line(ctx, bx, by, tipx, tipy, 1);
+      return;
+    }
+    ctx.fillStyle = far ? col.dark : U.mix(col.accent, col.body, 0.35);
     for (let i = 0; i <= steps; i++) {
       const k = i / steps;
       line(ctx, bx - c.facing * k * 2, by + k, U.lerp(tipx, midx, k), U.lerp(tipy, midy + 2, k), 1);
     }
     ctx.fillStyle = col.dark;
     line(ctx, bx, by, tipx, tipy, 1);
+    if (style === 'feather') {
+      // ragged primaries along the trailing edge
+      ctx.fillStyle = far ? col.dark : col.mid;
+      for (let i = 1; i <= 4; i++) {
+        const k = i / 5, px0 = U.lerp(tipx, midx, k), py0 = U.lerp(tipy, midy + 2, k);
+        line(ctx, px0, py0, px0 - c.facing * 1.5, py0 + 2, 1);
+      }
+      ctx.fillStyle = col.light;
+      ctx.fillRect(Math.round(tipx), Math.round(tipy), 1, 1);
+    } else if (!folded) {
+      // membrane: finger bones fanning from the wrist
+      ctx.fillStyle = col.dark;
+      line(ctx, midx, midy, U.lerp(tipx, midx, 0.4), U.lerp(tipy, midy + 2, 0.4) + 2, 1);
+    }
+  };
+
+  // ----- anatomy features -----
+  BP.drawHead = function (ctx, c, X, Y, col, h, hr, f) {
+    const sp = c.sp, open = c.attackT > 0 || c.chewT > 0 ? 1 : 0, sz = c.sz;
+    if (sp.ears) {
+      ctx.fillStyle = col.mid;
+      const ex = X(h.x - f * hr * 0.2), ey = Y(h.y - hr);
+      line(ctx, ex, ey + 1, ex - f * 1, ey - 1 - sz * 0.35, 1);
+      ctx.fillStyle = col.dark; line(ctx, ex - f * 1.5, ey + 1, ex - f * 2.5, ey - 0.5 - sz * 0.3, 1);
+    }
+    if (sp.crest) {
+      ctx.fillStyle = col.accent;
+      for (let j = 0; j < 3; j++) line(ctx, X(h.x - f * (hr * 0.3 + j)), Y(h.y - hr * 0.8), X(h.x - f * (hr * 0.6 + j * 1.6 + 1)), Y(h.y - hr - 1.5 - (2 - j) * 0.8 - sz * 0.25), 1);
+    }
+    if (sp.antlers) {
+      ctx.fillStyle = U.shade(col.belly, 0.1);
+      const bx = X(h.x - f * hr * 0.1), by = Y(h.y - hr * 0.8), H = 3 + sz * 0.9;
+      line(ctx, bx, by, bx - f * H * 0.4, by - H, 1);
+      line(ctx, bx - f * H * 0.2, by - H * 0.5, bx + f * H * 0.25, by - H * 0.85, 1);
+      line(ctx, bx - f * H * 0.35, by - H * 0.85, bx - f * H * 0.8, by - H * 1.05, 1);
+    }
+    if (sp.jaw) {
+      const j = sp.jaw;
+      const L = j === 'long' ? hr * 1.4 + 2 : j === 'snout' ? hr * 0.8 + 1 : j === 'big' ? hr * 0.7 + 1 : hr * 0.45 + 1;
+      const tk = j === 'big' ? Math.max(1, hr * 0.55) : j === 'long' ? Math.max(1, hr * 0.32) : Math.max(1, hr * 0.42);
+      const jx = h.x + f * (hr * 0.5), jy = h.y + hr * 0.15, gape = open * (j === 'big' ? 2 + hr * 0.4 : 1.5);
+      ctx.fillStyle = col.dark;
+      line(ctx, X(jx), Y(jy - tk * 0.5), X(jx + f * L), Y(jy - tk * 0.3 - gape * 0.4), Math.round(tk) + 1);
+      ctx.fillStyle = col.body;
+      line(ctx, X(jx), Y(jy - tk * 0.5), X(jx + f * (L - 0.5)), Y(jy - tk * 0.3 - gape * 0.4), Math.round(tk));
+      // lower jaw
+      ctx.fillStyle = col.mid;
+      line(ctx, X(jx), Y(jy + tk * 0.4), X(jx + f * (L - 1)), Y(jy + tk * 0.4 + gape), Math.max(1, Math.round(tk * 0.7)));
+      if (sp.teeth) {
+        ctx.fillStyle = '#ece4d0';
+        const nT = Math.max(1, Math.floor(L / 2));
+        for (let t = 1; t <= nT; t++) ctx.fillRect(Math.round(X(jx + f * (t * L / (nT + 0.5)))), Math.round(Y(jy + 0.2 - gape * 0.2)), 1, 1);
+      }
+      ctx.fillStyle = col.dark; ctx.fillRect(Math.round(X(jx + f * L)), Math.round(Y(jy - tk * 0.5 - gape * 0.4)), 1, 1); // nostril
+    }
+    if (sp.fangs) {
+      ctx.fillStyle = '#f0ead8';
+      const fx = Math.round(X(h.x + f * hr * 0.9)), fy = Math.round(Y(h.y + hr * 0.35));
+      ctx.fillRect(fx, fy, 1, 1 + Math.round(sz * 0.25) + open);
+    }
+    if (sp.beak) {
+      const bl = 1.5 + hr * 0.9, bx = h.x + f * hr * 0.75, by = h.y;
+      ctx.fillStyle = col.dark; line(ctx, X(bx), Y(by - 1), X(bx + f * (bl + 0.5)), Y(by + 0.5), 2);
+      ctx.fillStyle = sp.colors.beak || '#e8c060';
+      line(ctx, X(bx), Y(by - 0.5), X(bx + f * bl), Y(by + 0.5 + open), 1);
+      line(ctx, X(bx), Y(by + 0.5), X(bx + f * bl * 0.7), Y(by + 1 + open * 1.5), 1);
+    }
+  };
+
+  BP.drawClaws = function (ctx, c, X, Y, col) {
+    const sp = c.sp, pts = this.pts, f = c.facing, sz = c.sz;
+    const b = pts[Math.min(1, pts.length - 1)], r = this.radius(c, 1);
+    const atk = c.attackT > 0 ? 1 : 0;
+    if (sp.claws === 'pincer') {
+      for (let side = 1; side >= 0; side--) {
+        ctx.fillStyle = side ? col.dark : col.accent;
+        const sx = X(b.x + f * r * 0.6), sy = Y(b.y + r * 0.2 + side), L = 2 + sz * 0.8 + atk * 2;
+        const ex = sx + f * L, ey = sy - 1 - sz * 0.3;
+        line(ctx, sx, sy, ex, ey, Math.max(1, Math.round(sz * 0.3)));
+        const op = 1 + atk * 1.5 + Math.max(0, Math.sin(this.t * 1.7 + side)) * 0.6;
+        disc(ctx, ex, ey, Math.max(0.8, sz * 0.4));
+        line(ctx, ex, ey, ex + f * (1.5 + sz * 0.3), ey - op, 1);
+        line(ctx, ex, ey, ex + f * (1.5 + sz * 0.3), ey + op * 0.6, 1);
+      }
+    } else if (sp.claws === 'scythe') {
+      // folded raptorial forelegs, striking forward when attacking
+      const h = pts[0], sx = X(h.x - f * 0.5), sy = Y(h.y + this.radius(c, 0) * 0.6), L = 2 + sz * 1.1;
+      const ex = sx + f * L * (0.4 + atk * 0.9), ey = sy - L * (atk ? 0.2 : 0.8);
+      ctx.fillStyle = col.mid; line(ctx, sx, sy, ex, ey, 1);
+      ctx.fillStyle = col.dark; line(ctx, ex, ey, ex + f * L * 0.6, ey + L * 0.55, 1);
+      ctx.fillStyle = col.light; ctx.fillRect(Math.round(ex + f * L * 0.6), Math.round(ey + L * 0.55), 1, 1);
+    }
+  };
+
+  BP.drawBackFin = function (ctx, c, X, Y, col) {
+    const sp = c.sp, pts = this.pts, n = sp.segs;
+    if (sp.dorsal) {
+      const i = Math.max(1, Math.floor(n * 0.4)), p = pts[Math.min(i, pts.length - 1)], r = this.radius(c, i);
+      const H = 2 + c.sz * 1.1, f = c.facing;
+      ctx.fillStyle = col.dark;
+      for (let k = 0; k <= H; k++) line(ctx, X(p.x + f * (H * 0.3 - k * 0.2)), Y(p.y - r + 1), X(p.x - f * (k * 0.6)), Y(p.y - r - H + k), 1);
+      ctx.fillStyle = col.mid;
+      line(ctx, X(p.x + f * H * 0.2), Y(p.y - r), X(p.x - f * H * 0.4), Y(p.y - r - H + 1), 1);
+    }
+    if (sp.sail) {
+      ctx.fillStyle = col.accent;
+      for (let i = 1; i < n; i++) {
+        const p = pts[i], r = this.radius(c, i), H = (1.5 + c.sz * 0.9) * Math.sin(Math.PI * i / n);
+        line(ctx, X(p.x), Y(p.y - r), X(p.x), Y(p.y - r - H), 2);
+      }
+      ctx.fillStyle = col.dark;
+      for (let i = 1; i < n; i++) { const p = pts[i], r = this.radius(c, i), H = (1.5 + c.sz * 0.9) * Math.sin(Math.PI * i / n); ctx.fillRect(Math.round(X(p.x)), Math.round(Y(p.y - r - H)), 1, 1); }
+    }
+  };
+
+  BP.drawSpiral = function (ctx, c, X, Y, col) {
+    const pts = this.pts, i = Math.min(pts.length - 1, Math.max(1, Math.floor(c.sp.segs * 0.5)));
+    const p = pts[i], r = this.radius(c, i), R = r * 1.25 + 1;
+    const cx = p.x, cy = p.y - r * 0.9;
+    ctx.fillStyle = col.dark; disc(ctx, X(cx), Y(cy), R + 1);
+    ctx.fillStyle = col.accent; disc(ctx, X(cx), Y(cy), R);
+    ctx.fillStyle = col.dark;
+    let px0 = cx, py0 = cy;
+    for (let k = 0; k < 22; k++) {
+      const a = k * 0.55 * c.facing, rr = R * (k / 22) * 0.95;
+      const x1 = cx + Math.cos(a) * rr, y1 = cy + Math.sin(a) * rr;
+      line(ctx, X(px0), Y(py0), X(x1), Y(y1), 1); px0 = x1; py0 = y1;
+    }
+    ctx.fillStyle = col.light; ctx.fillRect(Math.round(X(cx - R * 0.4)), Math.round(Y(cy - R * 0.6)), 1, 1);
+  };
+
+  BP.drawTentacles = function (ctx, c, X, Y, col, below) {
+    const sp = c.sp, pts = this.pts, h = pts[0], hr = this.radius(c, 0), n = sp.tentacles;
+    const L = (below ? 3 + c.sz * 2.2 : 2.5 + c.sz * 1.6), segs = 5, sl = L / segs;
+    const move = Math.min(1, Math.hypot(c.vx, c.vy) / 40);
+    for (let t = 0; t < n; t++) {
+      const u = n > 1 ? t / (n - 1) - 0.5 : 0;
+      let x, y, a;
+      if (below) { x = h.x + u * hr * 1.6; y = h.y + hr * 0.4; a = Math.PI / 2 + u * 0.5 - c.vx * 0.006; }
+      else { x = h.x + c.facing * hr * 0.5; y = h.y + u * hr * 1.2; a = (c.facing > 0 ? 0 : Math.PI) + u * 1.1 + (c.facing > 0 ? 0.35 : -0.35) * (1 - move); }
+      ctx.fillStyle = t % 2 ? col.mid : col.accent;
+      for (let j = 0; j < segs; j++) {
+        a += Math.sin(this.t * 3 + t * 1.3 + j * 0.9) * 0.28 + (below ? 0 : c.facing * 0.12 * (1 - move));
+        const nx = x + Math.cos(a) * sl, ny = y + Math.sin(a) * sl;
+        line(ctx, X(x), Y(y), X(nx), Y(ny), j < 2 && c.sz > 3 ? 2 : 1);
+        x = nx; y = ny;
+      }
+      if (sp.glow && col.glow && t % 2 === 0) { ctx.fillStyle = col.glow; ctx.fillRect(Math.round(X(x)), Math.round(Y(y)), 1, 1); }
+    }
+  };
+
+  BP.drawWingFins = function (ctx, c, X, Y, col, far) {
+    const pts = this.pts, i = Math.min(1, pts.length - 1), p = pts[i], r = this.radius(c, i);
+    const span = 2 + c.sz * 1.8, fl = Math.sin(this.swim * 2.2 + (far ? 0.6 : 0)) * span * 0.45;
+    const len = Math.max(2, Math.min(pts.length - 1, 3)) * 2 + r;
+    ctx.fillStyle = far ? col.dark : col.mid;
+    const ext = far ? -(span * 0.55 + fl) : span * 0.55 - fl; // far wing above the body, near wing below
+    for (let k = 0; k <= len; k++) {
+      const x = p.x + c.facing * (r * 1.2 - k * 1.1);
+      const w = Math.sin(Math.PI * Math.pow(k / len, 0.7));
+      line(ctx, X(x), Y(p.y), X(x - c.facing * w * 1.5), Y(p.y + ext * w), 1);
+    }
+    if (!far) { ctx.fillStyle = col.accent; ctx.fillRect(Math.round(X(p.x - c.facing * len * 0.4)), Math.round(Y(p.y + span * 0.3)), 1, 1); }
   };
 
   WM.Body = Body;

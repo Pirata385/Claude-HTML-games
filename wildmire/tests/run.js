@@ -66,6 +66,14 @@ const species = WM.generateSpecies(SEED);
     const here = species.filter((s) => s.biomes.includes(b));
     ok(here.some((s) => s.diet === 'plant') && here.some((s) => s.diet === 'meat' || s.diet === 'omni'), WM.BIOMES[b].name + ' has grazers and hunters');
   }
+  const fams = new Set(species.map((s) => s.family)), orders = new Set(species.map((s) => s.order));
+  ok(fams.size >= 14, 'many families (' + fams.size + ')');
+  ok(orders.size >= 4, 'several orders (' + [...orders].join(', ') + ')');
+  const sizes = species.map((s) => s.size);
+  ok(Math.max(...sizes) / Math.min(...sizes) >= 4, 'sizes span a wide range (' + Math.min(...sizes).toFixed(1) + '–' + Math.max(...sizes).toFixed(1) + ')');
+  const apexFam = species.filter((s) => s.role === 'apex').map((s) => s.family);
+  ok(new Set(apexFam).size === apexFam.length, 'apex predators come from different families');
+  ok(WM.CYCLE_LEN === 1440, 'a day/night cycle is 12 + 12 minutes');
   ok(species.filter((s) => s.tier === 1).every((s) => s.predators.length > 0 || s.defense === 'poison'), 'every grazer/forager is hunted by someone (or is poisonous)');
 }
 
@@ -77,14 +85,15 @@ console.log('Ecosystem (headless)');
   ok(n0 > 150, 'initial population ' + n0);
   const cycles = +(process.env.CYCLES || 3), dt = 1 / 20;
   const t0 = Date.now();
-  const steps = Math.round(cycles * WM.CYCLE_LEN / dt);
+  // a "cycle" here is one metabolic day (12 min); the full day/night cycle is 24 min
+  const steps = Math.round(cycles * WM.BIO_DAY / dt);
   const deathCauses = {};
   let lastEvt = 0, eats = 0, kills = 0, births = 0, sleeps = 0;
   for (let i = 0; i < steps; i++) {
     sim.step(dt);
     for (; lastEvt < sim.events.length; lastEvt++) {}
     if (i % 200 === 0) for (const c of sim.creatures) if (c.sleeping) sleeps++;
-    if (i % Math.round(WM.CYCLE_LEN / dt / 2) === 0) {
+    if (i % Math.round(WM.BIO_DAY / dt / 2) === 0) {
       const byRole = {};
       for (const c of sim.creatures) if (!c.dead) byRole[c.sp.role] = (byRole[c.sp.role] || 0) + 1;
       console.log('    t=' + Math.round(sim.time) + 's ' + JSON.stringify(byRole) + ' births=' + sim.stats.births + ' kills=' + sim.stats.kills);

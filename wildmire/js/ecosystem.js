@@ -92,9 +92,9 @@
     this.age += dt;
     if (this.age - (this._lastGrow || 0) > 3) { this._lastGrow = this.age; this.updateScale(false); }
     const active = !this.sleeping;
-    this.full -= sp.hunger * dt * (this.sleeping ? 0.45 : this.ctl.run ? 1.5 : 1);
+    this.full -= sp.hunger * dt * (this.sleeping ? 0.18 : this.ctl.run ? 1.5 : 1);
     if (this.sleeping) this.energy = Math.min(1, this.energy + dt / 50);
-    else this.energy -= dt / (WM.CYCLE_LEN * (this.flying ? 0.25 : 0.65));
+    else this.energy -= dt / (WM.CYCLE_LEN * (this.flying ? 0.22 : 0.6));
     if (this.flying) this.energy -= dt * 0.002;
     this.energy = U.clamp(this.energy, 0, 1);
     if (this.isAdult() && this.full > 0.5 && active) this.libido = Math.min(1.5, this.libido + dt / (sp.breedCd * 0.5));

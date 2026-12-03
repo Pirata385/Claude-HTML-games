@@ -26,6 +26,7 @@
     this.stars = [];
     for (let i = 0; i < 90; i++) this.stars.push([rng() * LW, rng() * LH * 0.6, rng()]);
     this.buildLayers();
+    this.initWeather();
   }
   const RP = Renderer.prototype;
   WM.LW = LW; WM.LH = LH;
@@ -292,6 +293,39 @@
     return { top: U.mix(A.top, Bc.top, f), hor: U.mix(A.hor, Bc.hor, f), b0, b1, f, L, du, rain };
   };
 
+  // sky colour rounded to 16 levels per channel, so the cached parallax tint is only redone every few seconds
+  function quantHex(hex) { const c = U.hexToRgb(hex); return U.rgbToHex(Math.round(c[0] / 17) * 17, Math.round(c[1] / 17) * 17, Math.round(c[2] / 17) * 17); }
+  const LAYER_FOG = [0.62, 0.38, 0.16], LAYER_PAL = ['far', 'mid', 'near'], BLEND = 60;
+  // A window of the layer mask (2 screens wide), tinted per biome with soft blends at biome borders.
+  RP.layerWindow = function (lay, L, sx, hor, nightQ) {
+    const W = LW * 2, key = hor + '|' + nightQ;
+    let win = lay.win;
+    if (!win) { const cv = document.createElement('canvas'); cv.width = W; cv.height = lay.h; win = lay.win = { cv, g: cv.getContext('2d'), x0: -1e9, key: '' }; }
+    if (win.key === key && sx >= win.x0 && sx + LW <= win.x0 + W) return win;
+    const x0 = Math.max(0, Math.min(lay.cv.width - W, sx - LW / 2)), g = win.g, sw = Math.min(W, lay.cv.width - x0);
+    win.x0 = x0; win.key = key;
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, W, lay.h);
+    g.drawImage(lay.cv, x0, 0, sw, lay.h, 0, 0, sw, lay.h);
+    g.globalCompositeOperation = 'source-in';
+    const BWL = WM.BIOME_W * TILE * lay.f;
+    const col = (b) => U.mix(U.mix(WM.BIOMES[b].pal[LAYER_PAL[L]], hor, LAYER_FOG[L]), '#0a0c14', nightQ * 0.55);
+    const colAt = (x) => {
+      const b = U.clamp(Math.floor(x / BWL), 0, 5), local = x - b * BWL;
+      if (local < BLEND && b > 0) return U.mix(col(b - 1), col(b), 0.5 + local / (2 * BLEND));
+      if (local > BWL - BLEND && b < 5) return U.mix(col(b), col(b + 1), (local - (BWL - BLEND)) / (2 * BLEND));
+      return col(b);
+    };
+    const gr = g.createLinearGradient(0, 0, W, 0);
+    gr.addColorStop(0, colAt(x0));
+    for (let b = 1; b <= 5; b++) for (const x of [b * BWL - BLEND, b * BWL + BLEND]) if (x > x0 && x < x0 + W) gr.addColorStop((x - x0) / W, colAt(x));
+    gr.addColorStop(1, colAt(x0 + W));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, W, lay.h);
+    g.globalCompositeOperation = 'source-over';
+    return win;
+  };
+
   // ---------------- frame ----------------
   RP.render = function (dt, player) {
     this.time += dt;
@@ -301,57 +335,49 @@
     this.cx = camX; this.cy = camY;
     const sky = this.skyColors(camX);
     this.sky = sky;
-    // sky
+    // sky: band colours are recomputed only when the sky colours change
     const bands = 18;
+    if (this._skyKey !== sky.top + sky.hor) {
+      this._skyKey = sky.top + sky.hor; this._bands = [];
+      for (let i = 0; i < bands; i++) this._bands.push(U.mix(sky.top, sky.hor, i / (bands - 1)));
+    }
     for (let i = 0; i < bands; i++) {
-      ctx.fillStyle = U.mix(sky.top, sky.hor, i / (bands - 1));
+      ctx.fillStyle = this._bands[i];
       ctx.fillRect(0, Math.floor(i * LH / bands), LW, Math.ceil(LH / bands) + 1);
     }
     const night = 1 - (sky.L - 0.12) / 0.88;
     if (night > 0.05) {
+      ctx.fillStyle = '#f4f0e0';
       for (const s of this.stars) {
         if (Math.sin(this.time * (1 + s[2] * 3) + s[2] * 20) > 0.92 - s[2] * 0.2) continue;
-        ctx.fillStyle = U.rgba('#f4f0e0', night * (0.4 + s[2] * 0.6) * (1 - sky.rain));
+        ctx.globalAlpha = night * (0.4 + s[2] * 0.6) * (1 - sky.rain);
         ctx.fillRect(Math.floor(s[0]), Math.floor(s[1]), 1, 1);
       }
+      ctx.globalAlpha = 1;
     }
     const ph = sim.cycle.phase();
-    const sunA = ((ph + 0.04) / 0.62) * Math.PI;
-    if (ph < 0.6 || ph > 0.96) {
-      const a = ph > 0.96 ? ((ph - 1.04 + 0.04) / 0.62) * Math.PI : sunA;
+    // the sun crosses the sky during the light half (0..0.5), the moon during the night half
+    if (ph < 0.52 || ph > 0.98) {
+      const a = ((ph > 0.98 ? ph - 1 : ph) + 0.02) / 0.54 * Math.PI;
       const sx = LW * 0.5 - Math.cos(a) * LW * 0.42, sy = LH * 0.62 - Math.sin(a) * LH * 0.5;
       ctx.fillStyle = U.rgba('#fff4d0', 0.25 * (1 - sky.rain)); disc(ctx, sx, sy, 9);
       ctx.fillStyle = U.mix('#fff4d0', '#ffb070', sky.du); disc(ctx, sx, sy, 6);
     }
-    if (ph > 0.58) {
-      const a = ((ph - 0.58) / 0.4) * Math.PI;
+    if (ph > 0.48) {
+      const a = ((ph - 0.48) / 0.52) * Math.PI;
       const mx = LW * 0.5 - Math.cos(a) * LW * 0.4, my = LH * 0.6 - Math.sin(a) * LH * 0.48;
       ctx.fillStyle = U.rgba('#e8ecf4', 0.9 * (1 - sky.rain * 0.7)); disc(ctx, mx, my, 5);
       ctx.fillStyle = U.rgba('#b8c0d0', 0.9); ctx.fillRect(Math.round(mx) - 2, Math.round(my) - 1, 2, 2); ctx.fillRect(Math.round(mx) + 1, Math.round(my) + 2, 1, 1);
     }
-    // parallax
-    const surfPx = 76 * TILE;
+    // parallax: each layer is drawn from a tinted window cached around the camera
+    const surfPx = 76 * TILE, horQ = quantHex(sky.hor), nightQ = Math.round(night * 16) / 16;
     for (let L = 0; L < 3; L++) {
       const lay = this.layers[L];
       const sx = Math.round(camX * lay.f), by = Math.round((surfPx - camY) * (lay.f * 0.6) + LH * (0.78 - L * 0.04));
       if (by - lay.h > LH) continue;
-      const t = this.tctx;
-      t.globalCompositeOperation = 'source-over';
-      t.clearRect(0, 0, LW, LH);
-      t.drawImage(lay.cv, sx, 0, LW, lay.h, 0, by - lay.h, LW, lay.h);
-      if (by < LH) { t.fillStyle = '#fff'; t.fillRect(0, by, LW, LH - by); }
-      t.globalCompositeOperation = 'source-in';
-      const fog = [0.62, 0.38, 0.16][L];
-      const colFor = (b) => U.mix(WM.BIOMES[b].pal[['far', 'mid', 'near'][L]], sky.hor, fog);
-      const c0 = U.mix(colFor(sky.b0), '#0a0c14', night * 0.55), c1 = U.mix(colFor(sky.b1), '#0a0c14', night * 0.55);
-      if (sky.b0 !== sky.b1) {
-        const gr = t.createLinearGradient(0, 0, LW, 0);
-        gr.addColorStop(0, U.mix(c0, c1, U.clamp(sky.f - 0.3, 0, 1))); gr.addColorStop(1, U.mix(c0, c1, U.clamp(sky.f + 0.3, 0, 1)));
-        t.fillStyle = gr;
-      } else t.fillStyle = c0;
-      t.fillRect(0, 0, LW, LH);
-      t.globalCompositeOperation = 'source-over';
-      ctx.drawImage(this.tmp, 0, 0);
+      const win = this.layerWindow(lay, L, sx, horQ, nightQ);
+      ctx.drawImage(win.cv, sx - win.x0, 0, LW, lay.h, 0, by - lay.h, LW, lay.h);
+      if (by < LH) ctx.drawImage(win.cv, sx - win.x0, lay.h - 1, LW, 1, 0, by, LW, LH - by); // solid ground below the skyline
     }
     // tiles
     const cx0 = Math.floor(camX / CPX), cx1 = Math.floor((camX + LW) / CPX), cy0 = Math.floor(camY / CPX), cy1 = Math.floor((camY + LH) / CPX);
@@ -520,26 +546,88 @@
   };
 
   // ---------------- particles & weather ----------------
-  RP.addP = function (p) { if (this.particles.length < 900) this.particles.push(p); };
+  // Rain and ash are the heavy weather: they live in fixed typed-array pools (no objects per drop), stop at a
+  // cached per-column "rain floor" (first tile that catches rain), and are drawn in one batch per colour.
+  // The light particles (spores, leaves, fireflies, bubbles, bits) stay small objects, drawn grouped by colour.
+  const WX_MAX = 320, SPL_MAX = 48;
+  RP.initWeather = function () {
+    const touch = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+    this.wxCap = touch ? 150 : 260;       // most drops on screen at full storm
+    this.wx = { x: new Float32Array(WX_MAX), y: new Float32Array(WX_MAX), vx: new Float32Array(WX_MAX), vy: new Float32Array(WX_MAX), k: new Uint8Array(WX_MAX), n: 0 };
+    this.spl = { x: new Float32Array(SPL_MAX), y: new Float32Array(SPL_MAX), t: new Float32Array(SPL_MAX), i: 0 };
+    this.rainFloor = new Int32Array(WM.WORLD_W).fill(-1);
+    this.slowT = 0;                       // adaptive: fewer drops when frames run long
+  };
+  // y (px) where rain stops in tile column tx: the first tile from the sky that is solid, a platform, water,
+  // or has a back wall (caves, ruins). The world is static, so this is computed once per column.
+  RP.rainFloorAt = function (tx) {
+    if (tx < 0 || tx >= WM.WORLD_W) return 0;
+    let f = this.rainFloor[tx];
+    if (f < 0) {
+      const w = this.world;
+      let y = 0;
+      for (; y < WM.WORLD_H; y++) { const t = w.get(tx, y); if (SOLID[t] || t === T.PLAT || t === T.WATER || w.getBg(tx, y) !== 0) break; }
+      f = this.rainFloor[tx] = y * TILE;
+    }
+    return f;
+  };
+  RP.addP = function (p) { if (this.particles.length < 400) this.particles.push(p); };
   RP.burst = function (x, y, color, n, spd, type) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random()) * (spd || 40);
       this.addP({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20, life: 0.4 + Math.random() * 0.5, max: 1, c: color, type: type || 'bit' });
     }
   };
+  RP.updateWeather = function (dt, ox, oy, k, B, rain, cave) {
+    const wx = this.wx, ash = B.weather === 'ash';
+    // adaptive density: if frames are slow, thin the weather out (and recover when they are fast again)
+    this.slowT = U.clamp(this.slowT + (dt > 1 / 40 ? dt : -dt * 0.5), 0, 3);
+    const thin = 1 - this.slowT / 5;
+    let want = 0;
+    if (!cave) want = Math.round(this.wxCap * thin * (ash ? 0.35 + rain * 0.5 : rain > 0.05 ? rain * (k === 'thornwood' ? 0.6 : 1) : 0));
+    const kind = ash ? 1 : 0;
+    // update, compacting dead entries
+    let j = 0;
+    for (let i = 0; i < wx.n; i++) {
+      let x = wx.x[i] + wx.vx[i] * dt, y = wx.y[i] + wx.vy[i] * dt;
+      const kk = wx.k[i];
+      let alive = y < oy + LH + 8 && x > ox - 40 && x < ox + LW + 40;
+      if (alive && kk === 0) {
+        const fl = this.rainFloorAt(Math.floor(x / TILE));
+        if (y >= fl) {
+          alive = false;
+          if (fl > oy && fl < oy + LH && Math.random() < 0.3) { const s = this.spl, n = s.i++ % SPL_MAX; s.x[n] = x; s.y[n] = fl - 1; s.t[n] = 0.22; }
+        }
+      }
+      if (alive && kk === 1) { wx.vy[i] += (Math.random() - 0.5) * 30 * dt; if (x > ox + LW + 6) alive = false; }
+      if (alive && kk !== kind) alive = Math.random() > dt * 2; // fade out the other kind when crossing biomes
+      if (!alive) continue;
+      wx.x[j] = x; wx.y[j] = y; wx.vx[j] = wx.vx[i]; wx.vy[j] = wx.vy[i]; wx.k[j] = kk; j++;
+    }
+    wx.n = j;
+    // spawn towards the wanted count (a few per frame)
+    let spawn = Math.min(want - wx.n, ash ? 3 : 12);
+    while (spawn-- > 0 && wx.n < WX_MAX) {
+      const n = wx.n;
+      if (ash) {
+        wx.x[n] = ox - 4; wx.y[n] = oy + Math.random() * LH; wx.vx[n] = 60 + rain * 120 + Math.random() * 40; wx.vy[n] = Math.random() * 10 - 5; wx.k[n] = 1;
+      } else {
+        const x = ox + Math.random() * (LW + 60) - 30;
+        if (this.rainFloorAt(Math.floor(x / TILE)) <= oy) continue; // no open sky above this column
+        wx.x[n] = x; wx.y[n] = oy - 4 - Math.random() * 30; wx.vx[n] = -20 - rain * 40; wx.vy[n] = 300 + Math.random() * 80; wx.k[n] = 0;
+      }
+      wx.n++;
+    }
+    const s = this.spl;
+    for (let i = 0; i < SPL_MAX; i++) if (s.t[i] > 0) s.t[i] -= dt;
+  };
   RP.updateParticles = function (dt, ox, oy, player) {
     const w = this.world, cyc = this.sim.cycle, rain = cyc.rain();
     const b = w.biomeAtPx(ox + LW / 2), B = WM.BIOMES[b], k = B.key;
     const night = cyc.light() < 0.4;
-    // weather spawners
     const cave = this.caveDark > 0.5;
+    this.updateWeather(dt, ox, oy, k, B, rain, cave);
     if (!cave) {
-      if (B.weather === 'ash') {
-        if (Math.random() < 0.6 + rain * 2) this.addP({ x: ox - 4, y: oy + Math.random() * LH, vx: 60 + rain * 120 + Math.random() * 40, vy: Math.random() * 10 - 5, life: 8, max: 8, c: '#c8b8a0', type: 'ash' });
-      } else if (rain > 0.05) {
-        const n = Math.floor(rain * (k === 'thornwood' ? 4 : 7) + Math.random());
-        for (let i = 0; i < n; i++) this.addP({ x: ox + Math.random() * (LW + 60) - 30, y: oy - 4, vx: -20 - rain * 40, vy: 300 + Math.random() * 80, life: 2, max: 2, c: '#c8d8e8', type: 'rain' });
-      }
       if (k === 'thornwood' && Math.random() < 0.05) this.addP({ x: ox + Math.random() * LW, y: oy - 4, vx: 6, vy: 14, life: 12, max: 12, c: B.pal.leaf, type: 'leaf' });
       if ((k === 'wetlands' || k === 'thornwood') && night && Math.random() < 0.08) this.addP({ x: ox + Math.random() * LW, y: oy + LH * (0.3 + Math.random() * 0.6), vx: 0, vy: 0, life: 6, max: 6, c: '#e8f870', type: 'firefly', ph: Math.random() * 6 });
     }
@@ -558,41 +646,58 @@
       else if (p.type === 'spore') { p.ph += dt; p.x += Math.sin(p.ph) * 5 * dt; p.y += p.vy * dt; }
       else if (p.type === 'leaf') { p.x += (p.vx + Math.sin(p.life * 2) * 12) * dt; p.y += p.vy * dt; if (w.solidPx(p.x, p.y)) p.life = Math.min(p.life, 1); }
       else if (p.type === 'bubble') { p.ph += dt * 4; p.x += Math.sin(p.ph) * 4 * dt; p.y += p.vy * dt; if (!w.waterPx(p.x, p.y)) p.life = 0; }
-      else {
-        p.x += p.vx * dt; p.y += p.vy * dt;
-        if (p.type === 'bit') p.vy += 300 * dt;
-        if (p.type === 'rain') {
-          const t = w.getPx(p.x, p.y);
-          if (SOLID[t] || t === T.WATER || t === T.PLAT || w.getBg(Math.floor(p.x / TILE), Math.floor(p.y / TILE)) !== 0) {
-            if (Math.random() < 0.35 && (SOLID[t] || t === T.WATER)) this.addP({ x: p.x, y: Math.floor(p.y / TILE) * TILE - 1, vx: (Math.random() - 0.5) * 30, vy: -30, life: 0.25, max: 0.25, c: '#d8e8f0', type: 'bit' });
-            p.life = 0;
-          }
-          if (p.y > oy + LH + 10) p.life = 0;
-        }
-        if (p.type === 'ash' && p.x > ox + LW + 10) p.life = 0;
-      }
+      else { p.x += p.vx * dt; p.y += p.vy * dt; if (p.type === 'bit') p.vy += 300 * dt; }
       if (p.life > 0) ps[j++] = p;
     }
     ps.length = j;
   };
   RP.drawParticles = function (ctx, ox, oy) {
+    // heavy weather: one fillStyle per kind, no per-drop colour strings
+    const wx = this.wx;
+    if (wx.n) {
+      ctx.fillStyle = 'rgba(200,216,232,0.55)';
+      for (let i = 0; i < wx.n; i++) if (wx.k[i] === 0) ctx.fillRect((wx.x[i] - ox) | 0, (wx.y[i] - oy) | 0, 1, 4);
+      ctx.fillStyle = 'rgba(200,184,160,0.5)';
+      for (let i = 0; i < wx.n; i++) if (wx.k[i] === 1) ctx.fillRect((wx.x[i] - ox) | 0, (wx.y[i] - oy) | 0, 2, 1);
+      const s = this.spl;
+      ctx.fillStyle = 'rgba(216,232,240,0.7)';
+      for (let i = 0; i < SPL_MAX; i++) if (s.t[i] > 0) {
+        const x = (s.x[i] - ox) | 0, y = (s.y[i] - oy) | 0, d = s.t[i] > 0.11 ? 1 : 2;
+        ctx.fillRect(x - d, y - (d === 1 ? 1 : 0), 1, 1); ctx.fillRect(x + d, y - (d === 1 ? 1 : 0), 1, 1);
+      }
+    }
+    // light particles: alpha through globalAlpha, colour only set when it changes
+    let last = '';
     for (const p of this.particles) {
       const x = Math.round(p.x - ox), y = Math.round(p.y - oy);
       if (x < -4 || x > LW + 4 || y < -8 || y > LH + 4) continue;
       const a = Math.min(1, p.life / p.max * 2);
+      let al = a, w = 1;
       switch (p.type) {
-        case 'rain': ctx.fillStyle = U.rgba(p.c, 0.55); ctx.fillRect(x, y, 1, 4); break;
-        case 'firefly': ctx.fillStyle = U.rgba(p.c, (Math.sin(p.ph * 3) * 0.5 + 0.5) * a); ctx.fillRect(x, y, 1, 1); break;
-        case 'spore': ctx.fillStyle = U.rgba(p.c, 0.6 * a); ctx.fillRect(x, y, 1, 1); break;
-        case 'bubble': ctx.fillStyle = U.rgba(p.c, 0.6); ctx.fillRect(x, y, 1, 1); break;
-        case 'ash': ctx.fillStyle = U.rgba(p.c, 0.5 * a); ctx.fillRect(x, y, 2, 1); break;
-        case 'leaf': ctx.fillStyle = p.c; ctx.fillRect(x, y, 2, 1); break;
-        default: ctx.fillStyle = U.rgba(p.c, a); ctx.fillRect(x, y, 1, 1);
+        case 'firefly': al = (Math.sin(p.ph * 3) * 0.5 + 0.5) * a; break;
+        case 'spore': al = 0.6 * a; break;
+        case 'bubble': al = 0.6; break;
+        case 'leaf': al = 1; w = 2; break;
       }
+      if (al <= 0.02) continue;
+      if (p.c !== last) { ctx.fillStyle = p.c; last = p.c; }
+      ctx.globalAlpha = al;
+      ctx.fillRect(x, y, w, 1);
     }
+    ctx.globalAlpha = 1;
   };
 
   // ---------------- lighting ----------------
+  // Light pools and coloured bloom are drawn from sprites made once (a radial falloff), not from gradients
+  // created every frame.
+  function lightSprite(color) {
+    const S = 64, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d'), gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    if (color) { gr.addColorStop(0, U.rgba(color, 1)); gr.addColorStop(1, U.rgba(color, 0)); }
+    else { gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); }
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    return cv;
+  }
   RP.drawLight = function (ctx, ox, oy, player, sky, dt) {
     const w = this.world;
     const depth = w.depthAt(ox + LW / 2, oy + LH / 2);
@@ -600,8 +705,12 @@
     const target = Math.max(depth, region === 'ruin' ? 0.35 : 0) * 0.72 + (region === 'water' && player && player.y > (w.top[Math.floor(player.x / TILE)] + 8) * TILE ? 0.25 : 0);
     this.caveDark += (target - this.caveDark) * Math.min(1, dt * 1.5);
     const nightDark = (1 - (sky.L - 0.12) / 0.88) * 0.78;
-    const amount = U.clamp(Math.max(nightDark, this.caveDark) + sky.rain * 0.12, 0, 0.92);
+    const base = Math.max(nightDark, this.caveDark), rainDim = sky.rain * 0.12;
+    const amount = U.clamp(base + rainDim, 0, 0.92);
     if (amount < 0.02) return;
+    // daytime rain only dims the scene: one translucent fill, no light pass
+    if (base < 0.03) { ctx.fillStyle = U.rgba('#060a18', amount); ctx.fillRect(0, 0, LW, LH); return; }
+    if (!this.lightCut) { this.lightCut = lightSprite(null); this.bloom = new Map(); }
     const d = this.dctx;
     d.globalCompositeOperation = 'source-over';
     d.clearRect(0, 0, LW, LH);
@@ -616,22 +725,21 @@
     for (const l of lights) {
       const x = l.x - ox, y = l.y - oy;
       if (x < -l.r || x > LW + l.r || y < -l.r || y > LH + l.r) continue;
-      const g = d.createRadialGradient(x, y, 0, x, y, l.r);
-      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.5, 'rgba(0,0,0,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      d.fillStyle = g;
-      d.fillRect(x - l.r, y - l.r, l.r * 2, l.r * 2);
+      d.drawImage(this.lightCut, x - l.r, y - l.r, l.r * 2, l.r * 2);
     }
     ctx.drawImage(this.dark, 0, 0);
     // coloured bloom
     ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.min(1, 0.22 * amount);
     for (const l of lights) {
       if (!l.c) continue;
       const x = l.x - ox, y = l.y - oy, r = l.r * 0.6;
       if (x < -r || x > LW + r || y < -r || y > LH + r) continue;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, U.rgba(l.c, 0.22 * amount)); g.addColorStop(1, U.rgba(l.c, 0));
-      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      let spr = this.bloom.get(l.c);
+      if (!spr) { spr = lightSprite(l.c); this.bloom.set(l.c, spr); }
+      ctx.drawImage(spr, x - r, y - r, r * 2, r * 2);
     }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   };
 

@@ -38,11 +38,11 @@ test('the pooled genome takes about the same share from every bird, and keeps ev
   assert.ok(share(two, list[0].g) >= GN.N_GENES * 0.85 && share(two, list[2].g) >= GN.N_GENES * 0.85);
 });
 
-test('the chamber: 2 to 6 birds, no people, $150 in a normal game, free in a sandbox; one beaker, birds worn out', () => {
+test('the chamber: at least 2, no upper limit, people welcome, $150 in a normal game, free in a sandbox; one beaker, all worn out', () => {
   const S = ST.create(4); S.money = 1000;
   const list = ['gamecock', 'duck', 'heron'].map((id, i) => bird(S, id, 20 + i));
   assert.match(L.chamberCheck(list.slice(0, 1)), /at least 2/);
-  assert.match(L.chamberCheck(Array(7).fill(list[0])), /6 birds at most/);
+  assert.strictEqual(L.chamberCheck(Array(7).fill(list[0])), '', 'no upper limit');
   const v = L.amalgamate(S, list, new Rng(5));
   assert.strictEqual(typeof v, 'object');
   assert.strictEqual(S.money, 1000 - L.AMALGAM_FEE); assert.strictEqual(L.AMALGAM_FEE, 150);
@@ -54,9 +54,18 @@ test('the chamber: 2 to 6 birds, no people, $150 in a normal game, free in a san
   const zs = ['duck', 'goose', 'swan', 'turkey', 'quail'].map((id, i) => bird(Z, id, 30 + i));
   const zv = L.amalgamate(Z, zs, new Rng(1));
   assert.ok(typeof zv === 'object' && Z.money === 0 && zv.name === 'Amalgam of 5 birds');
-  // a person is no bird
+  // as many as you like: twelve at once
+  const many = ['duck', 'goose', 'swan', 'turkey', 'quail', 'chicken', 'heron', 'ostrich', 'emu', 'pheasant', 'gull', 'bantam'].map((id, i) => bird(Z, id, 70 + i));
+  const mv = L.amalgamate(Z, many, new Rng(2));
+  assert.ok(typeof mv === 'object' && mv.amalgam.length === 12 && mv.name === 'Amalgam of 12 birds');
+  // people go in too, and the beaker says creatures
   const p = bird(Z, 'human', 40); p.person = { id: 1 };
-  assert.match(L.chamberCheck([zs[0], p]), /birds/);
+  assert.strictEqual(L.chamberCheck([zs[0], p]), '');
+  const pv = L.amalgamate(Z, [zs[0], zs[1], zs[2], p], new Rng(4));
+  assert.ok(typeof pv === 'object' && pv.amalgam.some((d) => d.person) && pv.name === 'Amalgam of 4 creatures' && p.tired);
+  const t = bird(Z, 'chicken', 90);
+  L.inject(Z, pv, t, false);
+  assert.ok(t.amalgam.length === 4 && t.log.some((n) => /amalgam of 4 creatures/.test(n.t)));
 });
 
 test('injected, the beaker makes an amalgam: a creature or an egg, named after what it looks like, no parents', () => {

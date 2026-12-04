@@ -99,7 +99,7 @@
       if (v.full) {
         common.portrait({ P: RB.pheno.express(L.vialGenome(v)) }, x + 6, y + 6, narrow ? 52 : 100, 52, { fill: pal.paper });
         ui.text(v.amalgam ? v.name : 'Whole genome: ' + v.name, x + tx, y + 24, { size: 13, maxW: tw });
-        ui.text(v.amalgam ? 'pooled DNA of ' + v.amalgam.length + ' birds · inject to make an amalgam' : v.from + ' · all ' + GN.N_GENES + ' genes · inject to make a clone', x + tx, y + 42, { size: 10, bold: false, maxW: tw });
+        ui.text(v.amalgam ? 'pooled DNA of ' + v.amalgam.length + ' ' + L.poolWord(v.amalgam) + ' · inject to make an amalgam' : v.from + ' · all ' + GN.N_GENES + ' genes · inject to make a clone', x + tx, y + 42, { size: 10, bold: false, maxW: tw });
       } else {
         if (narrow) tiles(v.bases, x + 6, y + 18, 12, 1); else tiles(v.bases, x + 8, y + 12, 22, 3);
         ui.text(L.geneLabel(S, v.gi) + '  ·  copy ' + (v.copy === 'b' ? 'B' : 'A'), x + tx, y + 24, { size: 13, maxW: tw });
@@ -123,7 +123,7 @@
       const top = v.full ? 18 : 62;
       const box = ui.window(v.amalgam ? 'Make an amalgam' : v.full ? 'Clone ' + v.name : 'Inject ' + L.geneLabel(S, v.gi), 380, Math.min(ui.view.h - 16, 102 + top + Math.max(1, targets.length) * 62), {});
       if (!box) return;
-      if (v.amalgam) ui.text('The receiver becomes an amalgam of the ' + v.amalgam.length + ' birds, but keeps its own age. Pick one to preview.', box.x, box.y + 10, { size: 11, bold: false, maxW: box.w });
+      if (v.amalgam) ui.text('The receiver becomes an amalgam of the ' + v.amalgam.length + ' ' + L.poolWord(v.amalgam) + ', but keeps its own age. Pick one to preview.', box.x, box.y + 10, { size: 11, bold: false, maxW: box.w });
       else if (v.full) ui.text('The receiver becomes a clone of ' + v.name + ', but keeps its own age. Pick one to preview.', box.x, box.y + 10, { size: 11, bold: false, maxW: box.w });
       else {
         const what = { a: 'Only copy A of the receiver\'s gene is overwritten', b: 'Only copy B of the receiver\'s gene is overwritten', both: 'Both copies of the receiver\'s gene are overwritten' }[into];
@@ -169,7 +169,7 @@
     const fmt = (x) => (typeof x === 'string' ? x : Math.abs(x) >= 10 ? x.toFixed(0) : x.toFixed(2));
     const lines = [];
     if (pv.full) {
-      if (pv.amalgam) lines.push(['The pooled DNA of ' + v.amalgam.length + ' birds: an amalgam, at ' + (isEgg ? 'the egg\'s' : tg.c.name + '\'s') + ' age.', pal.plum]);
+      if (pv.amalgam) lines.push(['The pooled DNA of ' + v.amalgam.length + ' ' + L.poolWord(v.amalgam) + ': an amalgam, at ' + (isEgg ? 'the egg\'s' : tg.c.name + '\'s') + ' age.', pal.plum]);
       else lines.push(['Whole genome of ' + v.name + ' (' + v.from + '): a clone, at ' + (isEgg ? 'the egg\'s' : tg.c.name + '\'s') + ' age.', pal.plum]);
       if (pv.tooOld) lines.push(['Too old for this body: ' + tg.c.name + ' would be retired at once.', pal.coral]);
       if (!isEgg && tg.c.person) lines.push([tg.c.name + ' stops being a person. Their house will stand empty.', pal.coral]);
@@ -506,10 +506,10 @@
       common.portrait({ P }, box.x + 6, box.y + 6, 118, 138, { fill: '#efe2f3' });
       const tx = box.x + 142, tw = box.w - 142;
       ui.text(vial.name, tx, box.y + 18, { size: 14, maxW: tw });
-      ui.para('The DNA of ' + vial.amalgam.length + ' birds, dealt out evenly in one genome: ' + vial.amalgam.map((d) => d.name + ' (' + d.kind.toLowerCase() + ')').join(', ') + '.', tx, box.y + 24, tw, { size: 11, bold: false });
+      ui.para('The DNA of ' + vial.amalgam.length + ' ' + L.poolWord(vial.amalgam) + ', dealt out evenly in one genome: ' + vial.amalgam.map((d) => d.name + ' (' + d.kind.toLowerCase() + ')').join(', ') + '.', tx, box.y + 24, tw, { size: 11, bold: false });
       ui.text('Looks like: ' + P.species.name + ' · ' + common.fmtKg(P.weightKg), tx, box.y + 128, { size: 11, color: pal.plum, maxW: tw });
       if (P.odd.length) ui.text('With: ' + P.odd.join(', '), tx, box.y + 144, { size: 11, color: pal.teal, maxW: tw });
-      ui.para('It is in your beakers. Inject it into a creature or an egg to make an amalgam' + (L.feeOf(S, 'clone') ? ' ($' + L.feeOf(S, 'clone') + ', like a clone)' : '') + '. The beaker is kept, so you can make more than one. The birds are worn out for today, not hurt.', box.x, box.y + 162, box.w, { size: 11, bold: false, color: pal.grey });
+      ui.para('It is in your beakers. Inject it into a creature or an egg to make an amalgam' + (L.feeOf(S, 'clone') ? ' ($' + L.feeOf(S, 'clone') + ', like a clone)' : '') + '. The beaker is kept, so you can make more than one. Everyone who went in is worn out for today, not hurt.', box.x, box.y + 162, box.w, { size: 11, bold: false, color: pal.grey });
       const by = box.y + box.h - 44, half = (box.w - 8) / 2;
       if (ui.btn(box.x, by, half, 42, 'Keep it', { fill: pal.grey, key: 'Escape' })) { ui.close(); return; }
       if (ui.btn(box.x + half + 8, by, half, 42, 'Inject...', { icon: 'beaker', fill: pal.coral, key: 'Enter' })) { ui.close(); injectPick(vial); }
@@ -518,24 +518,29 @@
   function chamberTab(b) {
     if (!ch) chamberReset();
     const list = caged(), busy = ch.phase !== 'idle' && ch.phase !== 'done', narrow = b.w < 520;
-    // the truck: tap a bird to put it in (or take it out)
-    const birdsIn = list.filter((c) => !c.person);
-    if (!birdsIn.length) ui.text('Bring birds in the truck to put them in the chamber.', b.x + 4, b.y + 28, { size: 13, maxW: b.w - 8 });
-    const room = b.w - (narrow ? 64 : 120), ctx0 = ui.ctx;
-    birdsIn.forEach((c, i) => {
-      const x = b.x + i * 50;
-      if (x + 46 > b.x + room) return;
+    // the truck: tap a creature to put it in (or take it out). Birds and people, as many as you like;
+    // when the truck holds more than the strip shows, arrows page through them.
+    if (!list.length) ui.text('Bring birds (or people) in the truck to put them in the chamber.', b.x + 4, b.y + 28, { size: 13, maxW: b.w - 8 });
+    const room = b.w - (narrow ? 64 : 120), ctx0 = ui.ctx, per = Math.max(1, Math.floor((room + 4) / 50));
+    const paged = list.length > per, slots = paged ? Math.max(1, Math.floor((room - 64 + 4) / 50)) : per, pages = Math.ceil(list.length / slots);
+    ch.page = clamp(ch.page || 0, 0, pages - 1);
+    const sx0 = b.x + (paged ? 32 : 0);
+    if (paged) {
+      if (ui.btn(b.x, b.y + 8, 28, 30, '', { icon: 'left', fill: pal.soft, iconCol: pal.ink, flat: true, disabled: ch.page <= 0 })) ch.page--;
+      if (ui.btn(sx0 + slots * 50, b.y + 8, 28, 30, '', { icon: 'right', fill: pal.soft, iconCol: pal.ink, flat: true, disabled: ch.page >= pages - 1 })) ch.page++;
+    }
+    list.slice(ch.page * slots, ch.page * slots + slots).forEach((c, i) => {
+      const x = sx0 + i * 50;
       const on = inChamber(c);
       ui.rect(x, b.y, 46, 46, on ? pal.teal : pal.soft, 10);
       common.portrait(c, x + 3, b.y + 3, 40, 40, { fill: pal.paper });
       if (on) { ctx0.fillStyle = pal.teal; ctx0.beginPath(); ctx0.arc(x + 40, b.y + 6, 8, 0, TAU); ctx0.fill(); ui.icon('check', x + 40, b.y + 6, 10, pal.white); }
       if (!busy && ui.tapIn(x, b.y, 46, 46)) {
         if (on) chamberDrop(ch.birds.find((e) => e.c === c));
-        else if (ch.birds.length >= L.CHAMBER_MAX) ui.toast('The chamber holds ' + L.CHAMBER_MAX + ' birds at most.', pal.coral);
         else chamberAdd(c);
       }
     });
-    ui.text(ch.birds.length + '/' + L.CHAMBER_MAX, b.x + b.w - 4, b.y + 22, { size: 15, align: 'right', color: pal.ink });
+    ui.text(String(ch.birds.length), b.x + b.w - 4, b.y + 22, { size: 15, align: 'right', color: pal.ink });
     ui.text('in the chamber', b.x + b.w - 4, b.y + 38, { size: 10, align: 'right', bold: false, color: pal.grey });
     // the room: dark machinery, the flask on top, the glass chamber
     const a = { x: b.x, y: b.y + 54, w: b.w, h: b.h - 54 - 56 }, ctx = ui.ctx;
@@ -626,8 +631,8 @@
     }
     // the run
     const by = b.y + b.h - 50, fee = L.feeOf(S, 'amalgam'), bw = Math.min(narrow ? 190 : 260, b.w * 0.55);
-    const msg = busy ? { seal: 'Sealing the chamber...', scan: 'Scanning ' + ch.birds.length + ' birds...', pool: 'Pooling their DNA...', open: 'Done. Opening up...' }[ch.phase]
-      : ch.birds.length < L.CHAMBER_MIN ? 'Tap birds above to put them in (' + L.CHAMBER_MIN + ' to ' + L.CHAMBER_MAX + '). Tap one inside to take it out.' : 'Their DNA goes into one beaker: inject it to make an amalgam.';
+    const msg = busy ? { seal: 'Sealing the chamber...', scan: 'Scanning ' + ch.birds.length + ' ' + L.poolWord(ch.birds.map((e) => e.c)) + '...', pool: 'Pooling their DNA...', open: 'Done. Opening up...' }[ch.phase]
+      : ch.birds.length < L.CHAMBER_MIN ? 'Tap birds or people above to put them in (at least ' + L.CHAMBER_MIN + ', as many as you like). Tap one inside to take it out.' : 'Their DNA goes into one beaker: inject it to make an amalgam.';
     ui.para(msg, b.x + 2, by + 2, b.w - bw - 14, { size: 11 });
     if (ui.btn(b.x + b.w - bw, by, bw, 46, (narrow ? 'Pool DNA' : 'Scan & pool DNA') + (fee ? ' · $' + fee : ''), { icon: 'dna', fill: pal.plum, size: 13, disabled: busy || ch.birds.length < L.CHAMBER_MIN || S.money < fee })) chamberRun();
   }
@@ -655,7 +660,7 @@
     const ba = RB.pose.bounds(P, pa), bb = RB.pose.bounds(B, pb);
     const same = Math.abs(ba.y0 - bb.y0) < -bb.y0 * 0.03 && Math.abs((ba.x1 - ba.x0) - (bb.x1 - bb.x0)) < (bb.x1 - bb.x0) * 0.03;
     const x0 = same ? ba.x0 : Math.min(ba.x0, bb.x0), x1 = same ? ba.x1 : Math.max(ba.x1, bb.x1), top = Math.max(1, -(same ? ba.y0 : Math.min(ba.y0, bb.y0)));
-    const sc = Math.min((r.w - 16) / Math.max(1, x1 - x0), (r.h - 18) / top);
+    const sc = Math.min((r.w - 16) / Math.max(1, x1 - x0), (r.h - 36) / top); // a clear strip along the top for the legend
     ui.rect(r.x, r.y, r.w, r.h, '#efe2f3', 10);
     ctx.save(); ui.rr(ctx, r.x, r.y, r.w, r.h, 10); ctx.clip();
     ctx.fillStyle = 'rgba(35,49,74,0.12)'; ctx.fillRect(r.x, r.y + r.h - 8, r.w, 8);
@@ -663,7 +668,7 @@
     if (!same) { ctx.globalAlpha = 0.22; RB.art.drawCreature(ctx, B, pb, { sil: '#6d4c7d' }); ctx.globalAlpha = 1; }
     RB.art.drawCreature(ctx, P, pa, opts);
     ctx.restore();
-    if (!same) { const lbl = 'shadow: as it was', fits = r.w - 92 > ui.width(lbl, 9) + 8; ui.text(lbl, fits ? r.x + r.w - 8 : r.x + 8, fits ? r.y + 22 : r.y + 44, { size: 9, bold: false, color: pal.grey, align: fits ? 'right' : 'left' }); } // beside the sex buttons, or under them
+    if (!same) ui.text('shadow: as it was', r.x + 8, r.y + 15, { size: 9, bold: false, color: pal.grey, maxW: r.w - 16 }); // in the strip above the creature
   }
   const sdDirty = () => { sd.P = null; };
   function sdValue(def) {
@@ -764,13 +769,17 @@
     const art = compact ? { x: pv.x + 6, y: pv.y + 6, w: pv.w * 0.46, h: pv.h - foot - 12 } : { x: pv.x + 8, y: pv.y + 8, w: pv.w - 16, h: Math.max(120, pv.h * 0.36) };
     studioArt(P, studioBaseP(), art, sd.c ? common.drawOpts(sd.c) : {});
     const sx = compact ? art.x + art.w + 10 : pv.x + 12, sw = compact ? pv.x + pv.w - sx - 8 : pv.w - 24;
-    let yy = compact ? pv.y + 18 : art.y + art.h + 20;
-    ui.text((sd.c ? sd.c.name + ': ' : '') + P.species.name, sx, yy, { size: 13, maxW: sw });
-    // sex
-    const mk = (sex, ix) => { const on = sd.g.sex === sex; if (ui.btn(art.x + 6 + ix * 40, art.y + 6, 36, 24, '', { icon: sex === 'M' ? 'male' : 'female', fill: on ? (sex === 'M' ? '#3d6fa5' : '#d98cab') : pal.soft, iconCol: on ? pal.white : pal.grey, flat: true })) { L.studioSex(sd.g, sex); sdDirty(); RB.audio.play('click'); } };
-    mk('M', 0); mk('F', 1);
+    let yy = compact ? pv.y + 22 : art.y + art.h + 20;
+    // sex: two buttons beside the numbers, clear of the drawing: at the end of the name line when the
+    // name leaves room for them, else on a line of their own under the weight
+    const sexW = 34, sexX = sx + sw - 2 * sexW - 4, name = (sd.c ? sd.c.name + ': ' : '') + P.species.name;
+    const sexRow = ui.width(name, 13) > sexX - sx - 6;
+    const mk = (sex, ix, x, y) => { const on = sd.g.sex === sex; if (ui.btn(x + ix * (sexW + 4), y, sexW, 22, '', { icon: sex === 'M' ? 'male' : 'female', fill: on ? (sex === 'M' ? '#3d6fa5' : '#d98cab') : pal.soft, iconCol: on ? pal.white : pal.grey, flat: true })) { L.studioSex(sd.g, sex); sdDirty(); RB.audio.play('click'); } };
+    ui.text(name, sx, yy, { size: 13, maxW: sexRow ? sw : sexX - sx - 6 });
+    if (!sexRow) { mk('M', 0, sexX, yy - 16); mk('F', 1, sexX, yy - 16); }
     yy += 16;
     ui.text(common.fmtKg(P.weightKg) + ' · ' + RB.pheno.WEIGHT_CLASSES[P.weightClass][0] + 'weight' + (P.odd.length ? ' · ' + P.odd.join(', ') : ''), sx, yy, { size: 10, bold: false, color: pal.plum, maxW: sw });
+    if (sexRow) { ui.text('Sex', sx, yy + 22, { size: 10, bold: false }); mk('M', 0, sx + 64, yy + 6); mk('F', 1, sx + 64, yy + 6); yy += 28; }
     yy += 8;
     const rowH = compact ? Math.min(17, (pv.y + pv.h - foot - yy - 4) / STATS.length) : 19;
     for (const st of STATS) {

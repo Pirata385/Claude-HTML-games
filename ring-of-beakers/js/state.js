@@ -66,7 +66,7 @@
   function makeBird(S, genome, o) {
     o = o || {};
     const c = { id: S.nextId++, name: o.name || freeName(S, S._rng), g: genome, age: 0, bond: o.bond === undefined ? 0.1 : o.bond, at: o.at || 'home', origin: o.origin || 'wild',
-      train: { muscle: 0, lungs: 0, reflex: 0, courage: 0 }, cond: 1, hp: 1, rest: 0, tired: false, fed: false, hungry: 0, bouts: 0, trained: false, wins: 0, losses: 0,
+      train: { muscle: 0, lungs: 0, reflex: 0, courage: 0, tough: 0 }, cond: 1, hp: 1, rest: 0, tired: false, fed: false, hungry: 0, bouts: 0, trained: false, wins: 0, losses: 0,
       hat: null, gear: null, buff: null, love: false, person: o.person || null, clothes: o.clothes || null, mom: o.mom || null, dad: o.dad || null, momKey: o.momKey || null, dadKey: o.dadKey || null, ma: o.ma || null, pa: o.pa || null, inj: 0 };
     c.age = o.age === undefined ? pheno(c).growDays + 1 : o.age;
     c._P = null;
@@ -95,7 +95,7 @@
   }
   // Phenotype of a creature, cached until something that shapes it changes.
   function pheno(c) {
-    const age = bodyAge(c), key = age + '|' + c.train.muscle + c.train.lungs + c.train.reflex + c.train.courage + '|' + c.cond + (c.blessed ? '|b' : '') + (c.edit ? '|' + JSON.stringify(c.edit) : '');
+    const age = bodyAge(c), key = age + '|' + c.train.muscle + '/' + c.train.lungs + '/' + c.train.reflex + '/' + c.train.courage + '/' + (c.train.tough || 0) + '|' + c.cond + (c.blessed ? '|b' : '') + (c.edit ? '|' + JSON.stringify(c.edit) : '');
     if (!c._P || c._Pk !== key) { c._P = RB.pheno.override(RB.pheno.express(c.g, { age, train: c.train, cond: c.cond, blessed: !!c.blessed }), c.edit); c._Pk = key; } // c.edit: numbers set by hand (sandbox)
     return c._P;
   }
@@ -157,7 +157,7 @@
     if (c.person) return c.kindName || 'Person'; // a person, or the Coronel's sort of person: a rooster-man
     const k = c.momKey && c.dadKey ? kindKey(c) : c.momKey;
     if (k) return keyName(k, c.g.sex);
-    if (c.amalgam) return pheno(c).species.name + ' amalgam'; // made in the lab's chamber from several birds: named after what it looks most like
+    if (c.amalgam) return pheno(c).species.name + ' amalgam'; // made in the lab's chamber from several creatures: named after what it looks most like
     return pheno(c).species.name;
   }
   // Older saves: shorten every kind key, and name the parents' kinds again from them.
@@ -272,7 +272,7 @@
   // Netted: he joins you, as himself.
   function catchLegend(S) {
     const g = legendGenome(S), c = addBird(S, g, { at: 'cage', name: LEGEND_NAME, bond: 0.05, origin: 'wild', momKey: 'brahma', dadKey: 'brahma', mom: 'Brahma', dad: 'Brahma' });
-    c.age = Math.max(c.age, pheno(c).growDays + 3); c.train = { muscle: 0.2, reflex: 0.2, lungs: 0.2, courage: 0.2 }; c.legend = 'shades';
+    c.age = Math.max(c.age, pheno(c).growDays + 3); c.train = { muscle: 0.2, reflex: 0.2, lungs: 0.2, courage: 0.2, tough: 0.2 }; c.legend = 'shades';
     c.acc = Object.assign({}, LEGEND_ACC); c._P = null;
     S.legend = { caught: S.day, id: c.id };
     note(S, c, 'was netted out on the mainland: the legend, shades, sneakers and all'); title(c, 'The legend');
@@ -294,7 +294,7 @@
   // The weakest bird he would bless: the lowest numbers on the even scale.
   function furacaoPick(S) { const list = furacaoCandidates(S); return list.length ? list.reduce((a, b) => (statScore(pheno(b)) < statScore(pheno(a)) ? b : a)) : null; }
   function bless(S, c) {
-    c.blessed = S.day; c.train = { muscle: TRAIN_MAX, lungs: TRAIN_MAX, reflex: TRAIN_MAX, courage: TRAIN_MAX }; c.bond = Math.min(1, c.bond + 0.2);
+    c.blessed = S.day; c.train = { muscle: TRAIN_MAX, lungs: TRAIN_MAX, reflex: TRAIN_MAX, courage: TRAIN_MAX, tough: TRAIN_MAX }; c.bond = Math.min(1, c.bond + 0.2);
     c.hp = 1; c.tired = false; c.rest = 0; c._P = null;
     note(S, c, 'was blessed by Furacão, the rooster of the night, who stood on one leg in the yard and vanished in a clap of thunder'); title(c, 'Blessed by Furacão');
     S.furacao = { day: S.day, blessed: c.id, n: ((S.furacao && S.furacao.n) || 0) + 1 };
@@ -360,7 +360,7 @@
   }
   // Where one of your creatures is now, in words.
   function whereOf(S, c) {
-    if (S.birds.includes(c)) return c.at === 'cage' ? 'In the truck.' : c.at.startsWith('nest') ? 'Nesting at home.' : c.at === 'crate' ? 'Waiting for the BFC van.' : 'In your yard.';
+    if (S.birds.includes(c)) return c.at === 'cage' ? 'In the truck.' : c.at.startsWith('nest') ? 'Nesting at home.' : c.at === 'crate' ? 'In the BFC truck, which drives off tonight.' : 'In your yard.';
     if ((S.roost || []).includes(c)) return 'Retired at Sunset Roost.';
     const isle = (S.isles || []).find((i) => i.birds.includes(c));
     return isle ? 'Living on ' + isle.name + '.' : '';
@@ -368,7 +368,7 @@
   // Every bird you have now, and where it is.
   function everyone(S) {
     const out = [];
-    for (const c of S.birds) if (!c.person) out.push([c, c.at === 'cage' ? 'In the truck' : c.at.startsWith('nest') ? 'Nesting at home' : c.at === 'crate' ? 'Waiting for the BFC van' : 'In your yard']);
+    for (const c of S.birds) if (!c.person) out.push([c, c.at === 'cage' ? 'In the truck' : c.at.startsWith('nest') ? 'Nesting at home' : c.at === 'crate' ? 'In the BFC truck' : 'In your yard']);
     for (const c of S.roost || []) out.push([c, 'Retired at Sunset Roost']);
     for (const isle of S.isles || []) for (const c of isle.birds) if (!c.person) out.push([c, 'Living on ' + isle.name]);
     return out;
@@ -487,7 +487,7 @@
   function serBird(c) { const b = {}; for (const k of Object.keys(c)) if (k[0] !== '_') b[k] = c[k]; b.g = GN.serialize(c.g); return b; }
   function deBird(b) { const c = JSON.parse(JSON.stringify(b)); c.g = GN.deserialize(b.g); c._P = null; return c; }
 
-  // Move a creature: 'home', 'cage', 'crate' (BFC pick-up box) or 'nestN'. Returns '' or why not.
+  // Move a creature: 'home', 'cage', 'crate' (the BFC truck parked in the yard) or 'nestN'. Returns '' or why not.
   function move(S, c, to) {
     if (c.at === to) return '';
     if (to === 'cage') { /* the truck takes everyone */ }
@@ -537,7 +537,9 @@
     return null;
   }
 
-  const TRAIN = ['muscle', 'reflex', 'lungs', 'courage'];
+  // Toughness ('tough', taking hits from the dummy) builds health: the bird's Toughness number. Saves
+  // from before it have no 'tough' in c.train, read as 0.
+  const TRAIN = ['muscle', 'reflex', 'lungs', 'courage', 'tough'];
   // Training: each kind goes up to TRAIN_MAX (35%), TRAIN_STEP a session (half again as much in
   // training weights). One session a day; a tonic adds two more that day, once a day.
   const TRAIN_MAX = 0.35, TRAIN_STEP = 0.03;
@@ -547,10 +549,10 @@
     if (isRetired(c)) return c.name + ' is retired: no more training.';
     if (!sessionsLeft(S, c)) return c.name + ' has trained enough for today.' + (c.tonicDay === S.day ? '' : ' A tonic would give it two more sessions.');
     if (!isAdult(c)) return c.name + ' is too young to train.';
-    if (c.train[stat] >= TRAIN_MAX) return c.name + ' cannot improve that any further.';
+    if ((c.train[stat] || 0) >= TRAIN_MAX) return c.name + ' cannot improve that any further.';
     c.trainedN = (c.trainedN || 0) + 1;
     c.trained = !sessionsLeft(S, c);
-    c.train[stat] = Math.min(TRAIN_MAX, +(c.train[stat] + trainStep(c)).toFixed(3));
+    c.train[stat] = Math.min(TRAIN_MAX, +((c.train[stat] || 0) + trainStep(c)).toFixed(3));
     c.bond = Math.min(1, c.bond + 0.03); dirty(c);
     return '';
   }
@@ -563,7 +565,7 @@
   }
 
   // ---- the BFC contract: the van calls at your islands too. Every night, birds on the islands you put
-  // on the contract that are at least the age you set go to BFC, paid like the pick-up box (people stay
+  // on the contract that are at least the age you set go to BFC, paid like the BFC truck in the yard (people stay
   // put: the contract is for birds). Unless you say otherwise, the last grown male and the last grown
   // female of an island are left, so the colony goes on.
   const CONTRACT_AGE = [1, 99];
@@ -591,15 +593,16 @@
   // Night falls. Returns { lines: [...] } describing what happened.
   function sleep(S) {
     const r = S._rng, lines = [];
-    // the BFC van empties the pick-up box (unless nobody is running BFC: the Coronel netted, nobody in his place)
+    // the BFC truck in the yard drives off with whoever is in it, and is back by morning (unless nobody is
+    // running BFC: the Coronel netted, nobody in his place)
     const bfcShut = !!(RB.npc && RB.npc.vacancy(S, { id: 'k_bfc' }));
-    if (bfcShut && at(S, 'crate').length) lines.push('The BFC van did not come: nobody is running BFC. The pick-up box waits.');
+    if (bfcShut && at(S, 'crate').length) lines.push('Nobody came to drive the BFC truck: nobody is running BFC. Whoever is in it waits.');
     for (const c of bfcShut ? [] : at(S, 'crate')) {
       const price = RB.economy.bfcPrice(S, c, true);
       S.money += price; S.stats.earned += price; S.bfc.sold++; S.bfc.stamps++; S.stats.sold++;
-      if (c.person) soldPerson(S, c); else fameLeave(S, c, 'Went off in the BFC van');
+      if (c.person) soldPerson(S, c); else fameLeave(S, c, 'Went off in the BFC truck');
       removeBird(S, c);
-      lines.push('The BFC van collected ' + c.name + '. $' + price + '.');
+      lines.push('The BFC truck drove off with ' + c.name + '. $' + price + '.');
     }
     if (S.bfc.stamps >= 10) { S.bfc.stamps -= 10; give(S, 'bucket'); lines.push('Your BFC card is full: a free bucket hat!'); }
     // feeding
@@ -701,7 +704,7 @@
   const trainStep = (c) => TRAIN_STEP * (c.gear === 'anklets' ? 1.5 : 1); // training weights: half again as much
   // { gain (to the training bonus, 0 when maxed), from, to, rates: [[rate, +n], ...] }
   function trainPreview(c, stat) {
-    const from = c.train[stat], to = Math.min(TRAIN_MAX, +(from + trainStep(c)).toFixed(3));
+    const from = c.train[stat] || 0, to = Math.min(TRAIN_MAX, +(from + trainStep(c)).toFixed(3));
     const opts = { age: bodyAge(c), cond: c.cond };
     const A = RB.pheno.express(c.g, Object.assign({ train: c.train }, opts));
     const B = RB.pheno.express(c.g, Object.assign({ train: Object.assign({}, c.train, { [stat]: to }) }, opts));
@@ -1072,7 +1075,8 @@
     if (e.nest === 'inc') note(S, chick, 'hatched in the electronic incubator');
     if (e.amalgam) { // an egg the lab's amalgam went into: no parents, the birds it was made from
       chick.amalgam = e.amalgam; delete chick.mom; delete chick.dad; delete chick.momKey; delete chick.dadKey;
-      note(S, chick, 'hatched from an egg made into an amalgam of ' + e.amalgam.length + ' birds at the lab'); title(chick, 'An amalgam of ' + e.amalgam.length + ' birds');
+      const w = RB.lab.poolWord(e.amalgam);
+      note(S, chick, 'hatched from an egg made into an amalgam of ' + e.amalgam.length + ' ' + w + ' at the lab'); title(chick, 'An amalgam of ' + e.amalgam.length + ' ' + w);
     }
     S.stats.bred++;
     const what = chick.name + ', ' + article(kind(chick).toLowerCase()) + ' chick';

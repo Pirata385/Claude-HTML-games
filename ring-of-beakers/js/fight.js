@@ -16,8 +16,8 @@
   // The pace of a bout: one scale on every blow, the same for both birds (so it never changes who is
   // likelier to win), set per weight class so that a bout lasts about twenty-five seconds on average.
   // Small birds land light blows on light bodies and big ones hit hard and fast, so each class has its
-  // own (Gnat to Titan); a bout between classes takes the mean of the two. TUNE.damage scales them all.
-  const PACE = [7, 1.5, 0.9, 1.02, 0.64, 0.54, 0.68];
+  // own (Gnat to Colossal); a bout between classes takes the mean of the two. TUNE.damage scales them all.
+  const PACE = [7, 1.5, 0.9, 1.02, 0.64, 0.54, 0.68, 0.68];
   const TUNE = { damage: 1 };
   const paceOf = (P) => PACE[P.weightClass] || 1;
   const KNOCK = { beak: 0.2, foot: 0.45, fist: 0.3, wing: 0.7, body: 0.9 };

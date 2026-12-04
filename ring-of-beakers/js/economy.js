@@ -99,18 +99,19 @@
     for (let i = 0; i < n; i++) { const P = make(); const s = fightScore(P); if (s > bs) { bs = s; best = P; } }
     return best;
   }
-  const trainOf = (tier) => ({ muscle: 0.03 * tier, reflex: 0.03 * tier, lungs: 0.03 * tier, courage: 0.05 * tier });
+  const trainOf = (tier) => ({ muscle: 0.03 * tier, reflex: 0.03 * tier, lungs: 0.03 * tier, courage: 0.05 * tier, tough: 0.03 * tier });
 
-  // An opponent for a weight class at an arena tier: the pick of a few birds, with some training.
   // An opponent for a weight class at an arena tier: the pick of a few birds that make the weight,
   // with some training. Nothing common reaches Titanweight, so those are heavy runners grown to the
-  // largest size their genes allow.
+  // largest size their genes allow; nothing at all reaches Colossalweight (over 250 kg), so those are
+  // the same runners with the gigantism switch on as well, and only the ones that really are colossal.
   const TITANS = ['ostrich', 'emu', 'cassowary'];
+  const COLOSSAL = () => RB.pheno.WEIGHT_CLASSES.length - 1, TITAN = () => COLOSSAL() - 1;
   function makeOpponent(seed, wc, tier, open) {
     const r = new Rng(seed);
-    const byClass = speciesByClass(), titan = !open && wc === 6;
+    const byClass = speciesByClass(), colossal = !open && wc === COLOSSAL(), titan = !open && (wc === TITAN() || colossal);
     let pool = open ? byClass[4].concat(byClass[5], byClass[6]) : titan ? TITANS.slice() : byClass[wc].slice();
-    if (!pool.length) pool = byClass[Math.max(0, wc - 1)].concat(byClass[Math.min(6, wc + 1)]);
+    if (!pool.length) pool = byClass[Math.max(0, wc - 1)].concat(byClass[Math.min(COLOSSAL(), wc + 1)]);
     const maxTier = 2 + tier;
     const usable = pool.filter((id) => RB.species.SPECIES[id].tier <= maxTier);
     const id = r.pick(usable.length ? usable : pool), sp = RB.species.SPECIES[id];
@@ -119,6 +120,7 @@
       const sex = r.chance(0.8) ? 'M' : 'F';
       const g = titan ? RB.genome.fromTargets(Object.assign({}, sp.t, { size: 2.7, bone: 1.3 }), sp.sw, r, { sex, colorVar: sp.cv === undefined ? 0.045 : sp.cv })
         : RB.species.make(id, r, { sex, sport: 0.02 * tier });
+      if (colossal) RB.genome.setGeneBases(g, RB.genome.TRAITS.gigas.genes[0], [3, 3, 3, 3], 'both');
       return RB.pheno.express(g, { train });
     };
     let best = null, bs = -1, fallback = null;
@@ -126,6 +128,7 @@
     for (let got = 0, tries = 0; got < want && tries < want + 12; tries++) {
       const P = make();
       if (!open && P.weightClass > wc) { if (!fallback || P.weightKg < fallback.weightKg) fallback = P; continue; }
+      if (colossal && P.weightClass < wc) { if (!fallback || P.weightKg > fallback.weightKg) fallback = P; continue; } // not big enough
       got++;
       const sc = fightScore(P);
       if (sc > bs) { bs = sc; best = P; }
@@ -134,12 +137,12 @@
   }
   function makeBoss(S, arena) {
     const b = bossOf(S, arena), r = new Rng((S.seed ^ hashStr(arena.id) ^ Math.imul(b.gen || 0, 2654435761)) >>> 0);
-    if (b.legend) return { P: RB.pheno.express(ST().legendGenome(S), { train: { muscle: 0.3, reflex: 0.3, lungs: 0.3, courage: 0.3 } }), name: b.bird, trainer: b.trainer, gear: {}, acc: Object.assign({}, ST().LEGEND_ACC), boss: true, legend: true };
+    if (b.legend) return { P: RB.pheno.express(ST().legendGenome(S), { train: { muscle: 0.3, reflex: 0.3, lungs: 0.3, courage: 0.3, tough: 0.3 } }), name: b.bird, trainer: b.trainer, gear: {}, acc: Object.assign({}, ST().LEGEND_ACC), boss: true, legend: true };
     const train = bossTrain(b);
     const best = bossPick(b, r, train);
     return { P: best.P, g: best.g, name: b.bird, trainer: b.trainer, gear: b.gear ? { [b.gear]: true } : {}, boss: true };
   }
-  const bossTrain = (b) => (b.gen ? { muscle: 0.15, reflex: 0.15, lungs: 0.15, courage: 0.15 } : { muscle: 0.12, reflex: 0.12, lungs: 0.12, courage: 0.15 }); // a new champion comes in hungry
+  const bossTrain = (b) => (b.gen ? { muscle: 0.15, reflex: 0.15, lungs: 0.15, courage: 0.15, tough: 0.15 } : { muscle: 0.12, reflex: 0.12, lungs: 0.12, courage: 0.15, tough: 0.12 }); // a new champion comes in hungry
   // The best of ten birds of the boss's mix, by fighting score: { g, P }.
   function bossPick(b, r, train) {
     let best = null, bs = -1;
@@ -159,7 +162,7 @@
     return Object.assign({ train, name: b.bird, trainer: b.trainer, gear: b.gear || null }, bossPick(b, r, train));
   }
 
-  // Today's bouts at an arena: one in every weight class, from Gnat to Titan, so any bird you own
+  // Today's bouts at an arena: one in every weight class, from Gnat to Colossal, so any bird you own
   // has a fight to pick (plus the boss once you have enough wins). Heavier classes pay a little more.
   function cards(S, arena) {
     const base = (S.seed ^ Math.imul(S.day, 40503) ^ hashStr(arena.id)) >>> 0;
@@ -171,7 +174,7 @@
     const lg = leagueOf(S, arena.id);
     if (lg.wins >= arena.need && !lg.boss) {
       const b = bossOf(S, arena);
-      list.push({ key: arena.id + ':boss' + (b.gen ? ':' + b.gen : ''), i: list.length, wc: b.wc, mode: b.mode || arena.modes[0], open: b.wc >= 6, fee: arena.fee * 2, purse: b.purse, boss: true, tier: arena.tier });
+      list.push({ key: arena.id + ':boss' + (b.gen ? ':' + b.gen : ''), i: list.length, wc: b.wc, mode: b.mode || arena.modes[0], open: b.wc >= TITAN(), fee: arena.fee * 2, purse: b.purse, boss: true, tier: arena.tier });
     }
     return list;
   }

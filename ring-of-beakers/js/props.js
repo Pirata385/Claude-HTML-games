@@ -105,12 +105,40 @@
     ctx.fillRect(x0, y - 34, x1 - x0, 5); ctx.fillRect(x0, y - 18, x1 - x0, 5);
     for (let x = x0; x <= x1; x += 60) ctx.fillRect(x - 3, y - 44, 6, 44);
   };
-  // The BFC pick-up box in the yard.
-  props.bfcBox = function (ctx, x, y) {
-    R(ctx, x - 44, y - 62, 88, 62, C.white);
-    for (let i = 0; i < 4; i++) R(ctx, x - 44 + i * 24, y - 62, 12, 62, C.red);
-    R(ctx, x - 50, y - 70, 100, 10, C.red);
-    O(ctx, x, y - 32, 19, 19, C.white); label(ctx, 'BFC', x, y - 31, 13, C.red);
+  // The BFC truck, parked in the yard: a refrigerated box truck in the BFC's red and white, cab to
+  // the right. Whoever is put in it rides in the closed box, out of sight; at night it drives them off.
+  // x is the middle of the truck; n, how many wait inside (shown on a little tag by the rear door).
+  props.BFC_TRUCK_W = 168;
+  props.bfcTruck = function (ctx, x, y, n) {
+    ctx.save(); ctx.translate(x, y);
+    // chassis and bumper
+    R(ctx, -84, -30, 164, 8, C.ink);
+    R(ctx, -88, -26, 8, 6, C.grey);
+    // the box: white, red stripes along the bottom, a red roof edge
+    R(ctx, -82, -112, 112, 82, C.white);
+    R(ctx, -82, -112, 112, 7, C.red);
+    R(ctx, -82, -44, 112, 6, C.red); R(ctx, -82, -36, 112, 3, C.red);
+    ctx.strokeStyle = 'rgba(35,49,74,0.25)'; ctx.lineWidth = 1.5; ctx.strokeRect(-82, -112, 112, 82);
+    // the rear door, with its handle and hinges
+    ctx.strokeStyle = 'rgba(35,49,74,0.35)'; ctx.beginPath(); ctx.moveTo(-68, -105); ctx.lineTo(-68, -44); ctx.stroke();
+    R(ctx, -76, -80, 5, 12, C.grey); R(ctx, -82, -98, 3, 7, C.grey); R(ctx, -82, -58, 3, 7, C.grey);
+    // the logo: a bucket in a red ring and the name under it
+    O(ctx, -16, -82, 22, 22, C.red); O(ctx, -16, -82, 18, 18, C.white);
+    props.bucket(ctx, -16, -70, 0.42, 0);
+    label(ctx, 'BFC', -16, -52, 13, C.red);
+    // the fridge unit on the roof
+    R(ctx, 10, -120, 18, 8, C.grey); R(ctx, 13, -118, 12, 2, C.ink);
+    // the cab
+    P(ctx, C.red, [32, -30, 32, -88, 58, -88, 72, -64, 82, -60, 82, -30]);
+    P(ctx, C.glass, [38, -82, 56, -82, 66, -64, 38, -64]);
+    R(ctx, 32, -58, 50, 3, C.white);
+    R(ctx, 42, -56, 9, 3, C.ink);                         // door handle
+    R(ctx, 76, -46, 7, 6, C.mustard);                     // headlight
+    // wheels
+    for (const wx of [-54, 56]) { O(ctx, wx, -14, 15, 15, C.ink); O(ctx, wx, -14, 6, 6, C.grey); }
+    // how many wait inside: a tag on the rear door
+    if (n) { O(ctx, -74, -120, 11, 11, C.ink); label(ctx, String(n), -74, -119.5, 12, C.white); }
+    ctx.restore();
   };
   // A bucket, the BFC sign.
   props.bucket = function (ctx, x, y, s, spin) {

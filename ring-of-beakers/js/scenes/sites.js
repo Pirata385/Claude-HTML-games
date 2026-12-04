@@ -109,7 +109,7 @@
     ui.text('Loyalty card', b.x + 4, y1 + 15, { size: 12 });
     for (let i = 0; i < 10; i++) { const cx = b.x + 96 + i * 21; ui.rect(cx - 8, y1 + 2, 16, 16, i < S.bfc.stamps ? '#d7372f' : pal.soft, 8); if (i < S.bfc.stamps) ui.icon('check', cx, y1 + 10, 9, pal.white); }
     const list = caged();
-    if (!list.length) { ui.para('Nothing in the cage. Bring the birds you are done with, or use the pick-up box in your yard.', b.x + 4, y1 + 30, b.w - 8, { size: 13 }); return; }
+    if (!list.length) { ui.para('Nothing in the cage. Bring the birds you are done with, or put them in the BFC truck in your yard.', b.x + 4, y1 + 30, b.w - 8, { size: 13 }); return; }
     ui.list('bfc', b.x, y1 + 26, b.w, b.h - (y1 - b.y) - 26, list.length, 60, (i, x, y, w) => {
       const c = list[i], P = ST.pheno(c), price = EC.bfcPrice(S, c), special = !c.person && EC.bfcIsSpecial(S, c);
       if (row(x, y, w, { c, title: c.name, sub: ST.kind(c) + ' · ' + common.fmtKg(P.weightKg) + (special ? ' · special!' : ''), subCol: special ? '#d7372f' : undefined, price, btn: 'Sell', fill: '#d7372f' })) {
@@ -129,7 +129,7 @@
   // old enough, from the islands you tick, at the pick-up box's price.
   function bfcContract(b, y0) {
     const k = ST.contract(S), isles = S.isles || [], [lo, hi] = ST.CONTRACT_AGE, wide = b.w > 520;
-    ui.para('The van calls at your islands every night and takes the birds at least the age you set (never people), from the islands on the list, at the pick-up box\'s price.', b.x + 4, y0, b.w - 8, { size: 12, bold: false });
+    ui.para('The van calls at your islands every night and takes the birds at least the age you set (never people), from the islands on the list, at the price the BFC truck in your yard pays.', b.x + 4, y0, b.w - 8, { size: 12, bold: false });
     let y = y0 + (wide ? 36 : 54);
     const w1 = wide ? 190 : b.w - 8, w2 = wide ? Math.min(300, b.w - 210) : b.w - 8;
     if (ui.btn(b.x + 4, y, w1, 36, k.on ? 'Contract: signed' : 'Contract: not signed', { fill: k.on ? '#d7372f' : pal.grey, size: 13 })) { k.on = !k.on; RB.audio.play('click'); RB.game.save(); }

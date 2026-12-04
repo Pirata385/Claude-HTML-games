@@ -43,10 +43,10 @@
     let c;
     if (what === 'shades') { // a copy of the legend, shades, sneakers and all (the one out in the world still roams)
       c = ST().addBird(S, ST().legendGenome(S), Object.assign({}, ADD, { name: ST().LEGEND_NAME, momKey: 'brahma', dadKey: 'brahma', mom: 'Brahma', dad: 'Brahma' }));
-      c.acc = Object.assign({}, ST().LEGEND_ACC); c.legend = 'shades'; c.train = { muscle: 0.2, reflex: 0.2, lungs: 0.2, courage: 0.2 };
+      c.acc = Object.assign({}, ST().LEGEND_ACC); c.legend = 'shades'; c.train = { muscle: 0.2, reflex: 0.2, lungs: 0.2, courage: 0.2, tough: 0.2 };
     } else if (what === 'furacao') { // the rooster of the night himself, with his own blessing
       c = ST().addBird(S, ST().furacaoGenome(S), Object.assign({}, ADD, { name: 'Furacão' }));
-      c.blessed = S.day; c.train = { muscle: ST().TRAIN_MAX, reflex: ST().TRAIN_MAX, lungs: ST().TRAIN_MAX, courage: ST().TRAIN_MAX };
+      c.blessed = S.day; c.train = { muscle: ST().TRAIN_MAX, reflex: ST().TRAIN_MAX, lungs: ST().TRAIN_MAX, courage: ST().TRAIN_MAX, tough: ST().TRAIN_MAX };
       ST().title(c, 'The rooster of the night');
     } else if (/^boss:/.test(what)) {
       const A = EC().ARENA[what.slice(5)];
@@ -73,7 +73,7 @@
 
   // ---- tests
   dev.healAll = function (S) { for (const c of S.birds) { c.hp = 1; c.fed = true; c.hungry = 0; c.tired = false; c.rest = 0; c.cond = 1; c.trainedN = 0; c.trained = false; c._P = null; } };
-  dev.maxTraining = function (S) { const M = ST().TRAIN_MAX; for (const c of S.birds) if (!c.person) { c.train = { muscle: M, reflex: M, lungs: M, courage: M }; c._P = null; } };
+  dev.maxTraining = function (S) { const M = ST().TRAIN_MAX; for (const c of S.birds) if (!c.person) { c.train = { muscle: M, reflex: M, lungs: M, courage: M, tough: M }; c._P = null; } };
   dev.blessWeakest = function (S) { const list = S.birds.filter((c) => !c.person && !c.blessed); if (!list.length) return null; const c = list.reduce((a, b) => (ST().statScore(ST().pheno(b)) < ST().statScore(ST().pheno(a)) ? b : a)); ST().bless(S, c); return c; };
   // n bouts between your two best birds (by the even-scale numbers): { a, b, wins: [a, b], avgT }.
   dev.bouts = function (S, n) {

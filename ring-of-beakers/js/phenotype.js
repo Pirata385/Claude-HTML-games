@@ -25,13 +25,17 @@
   const SHAPE_BITE = { spoon: 0.75, down: 0.95, up: 0.9, crossed: 0.9, casque: 1.1, skimmer: 0.95, sword: 1.2, jaws: 1.45, snout: 1.3 };
   const COMBS = ['casque', 'knob', 'single', 'rose', 'pea'];
   const bucket = (v) => (v < 0.18 ? 0 : v < 0.36 ? 1 : v < 0.64 ? 2 : v < 0.82 ? 3 : 4);
-  const WEIGHT_CLASSES = [['Gnat', 0.15], ['Fly', 0.5], ['Feather', 1.5], ['Light', 4], ['Middle', 12], ['Heavy', 50], ['Titan', Infinity]];
-  // How high the physical numbers can go in each weight class, Gnat to Titan.
-  const PHYS_CAP = [75, 115, 150, 190, 225, 265, 300];
+  // Colossal: over 250 kg. Nothing alive grows that big on its own: giants (the gigantism switch) of the
+  // biggest kinds, the lab's designs and the like. Its physical numbers go higher than a Titan's.
+  const WEIGHT_CLASSES = [['Gnat', 0.15], ['Fly', 0.5], ['Feather', 1.5], ['Light', 4], ['Middle', 12], ['Heavy', 50], ['Titan', 250], ['Colossal', Infinity]];
+  // How high the physical numbers can go in each weight class, Gnat to Colossal.
+  const PHYS_CAP = [75, 115, 150, 190, 225, 265, 300, 400];
   // How the physical numbers are read in each class, so that an ordinary wild bird shows about 45% of
   // its class's cap and the best bred and trained ones reach it: [the class's typical weight in kg,
   // then the scale for power, toughness and stamina]. Between two classes the scale follows the
   // weight smoothly, so a bird that grows into the next class keeps its numbers (only the cap moves).
+  // Past a Titan's typical weight the scale stays as it is: a Colossal's numbers grow with its sheer
+  // bulk, and its higher cap leaves them room to.
   const CLASS_SCALE = [[0.07, 190, 324, 73], [0.35, 217, 296, 111], [0.85, 236, 285, 143], [2.21, 212, 275, 182], [6.59, 195, 204, 213], [26.9, 188, 156, 249], [106, 144, 84, 225]];
   function classScale(kg) {
     const x = Math.log(Math.max(1e-4, kg)), T = CLASS_SCALE;
@@ -76,7 +80,7 @@
     return rerate(P);
   }
 
-  // o: { age (days; default adult), train: { muscle, lungs, reflex, courage } as 0..0.35 bonuses, cond (0..1 condition) }
+  // o: { age (days; default adult), train: { muscle, lungs, reflex, courage, tough } as 0..0.35 bonuses, cond (0..1 condition) }
   function express(g, o) {
     o = o || {};
     const t = {}, sw = {};
@@ -186,7 +190,7 @@
     P.massRel = Math.pow(S, 2.6) * bodyLen * Math.pow(bodyDepth, 1.3) * t.bone;
     P.weightKg = 2.0 * Math.pow(S, 3) * bodyLen * bodyDepth * t.bone * (0.7 + 0.3 * legLen * t.legThick);
     P.weightClass = weightClass(P.weightKg);
-    P.hpMax = 100 * Math.pow(P.massRel, 0.4) * Math.sqrt(t.bone) * Math.pow(P.hide, 0.8) * (1 - 0.2 * elder) * lerp(0.5, 1, grow) * lerp(0.6, 1, cond);
+    P.hpMax = 100 * Math.pow(P.massRel, 0.4) * Math.sqrt(t.bone) * Math.pow(P.hide, 0.8) * (1 - 0.2 * elder) * lerp(0.5, 1, grow) * lerp(0.6, 1, cond) * (1 + (train.tough || 0)); // toughness training at the dummy
     P.stamMax = 100 * P.lungs;
     P.peckSharp = P.hasBeak
       ? (0.42 + 0.55 * t.beakHook + 0.4 * Math.min(beakLen, 2) / 2 * (1 - t.beakFlat)) * (1 - 0.55 * t.beakFlat) * (sw.teeth ? 1.25 : 1) * (0.75 + 0.25 * t.beakDepth) * (SHAPE_BITE[P.shape] || 1)
@@ -205,7 +209,7 @@
     P.traction = 0.75 + 0.25 * t.footSize + 0.2 * t.talon;
     P.peckReach = P.NL + P.HR + P.BL;
     // The physical numbers (power, toughness, stamina) go as high as the weight class allows: 75 for a
-    // Gnatweight up to 300 for a Titan. Speed, and the mind (guts, wits, fury), stay within 100 for all.
+    // Gnatweight up to 300 for a Titan and 400 for a Colossal. Speed, and the mind (guts, wits, fury), stay within 100 for all.
     rerate(P);
     P.voice = { pitch: clamp(520 / Math.pow(S, 0.9), 90, 2600) * Math.pow(2, (t.voicePitch - 0.5) * 1.2), rasp: t.voiceRasp, len: t.voiceLen };
     P.species = RB.species ? RB.species.classify(g) : null;

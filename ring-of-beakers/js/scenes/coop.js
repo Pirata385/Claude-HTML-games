@@ -1,5 +1,5 @@
 // scenes/coop.js — home. A side-on yard where the birds are real ragdolls: tap one for its card,
-// drag one into the truck, a nest, the training dummy or the BFC pick-up box. The truck's bed is
+// drag one into the truck, a nest, the training dummy or the BFC truck. The truck's bed is
 // part of the yard: whoever rides in it stands in it, and can be dragged in and out at any time. Feed from the bar
 // at the bottom, sleep to end the day, or drive out to the map.
 (function () {
@@ -25,7 +25,7 @@
     lay.inc = null;
     if (ST.incLevel(S)) { lay.inc = x - 5; x += 130; } // the electronic incubator, by the nests
     if (S.up.dummy) { lay.dummy = x - 10; x += 120; }
-    lay.box = x + 20; lay.fame = lay.box + 140; lay.right = lay.fame + 90; lay.walk0 = lay.truck + 90; lay.walk1 = lay.box - 80;
+    lay.box = x + 58; lay.fame = lay.box + 175; lay.right = lay.fame + 90; lay.walk0 = lay.truck + 90; lay.walk1 = lay.box - 118; // lay.box: the BFC truck
     lay.bedLen = 80;
   }
   // Landscape fits the whole yard when it can; portrait stays close and pans.
@@ -630,7 +630,7 @@
     } else if (e) { spark(e.rag.midX(), e.rag.midY(), 'poof', 5); dropRag(e); }
     RB.audio.play(to === 'crate' ? 'thud' : 'click');
     if (to === 'home' && x !== undefined && e) { /* dragged out: it stays where it was dropped */ }
-    if (to === 'crate') ui.toast(c.name + ' waits for the BFC van tonight. Take ' + (c.person ? 'them' : 'it') + ' back before you sleep, if you change your mind.', pal.brick);
+    if (to === 'crate') ui.toast(c.name + ' is in the BFC truck, which drives off tonight. Changed your mind? Tap the truck and take ' + (c.person ? 'them' : 'it') + ' out before you sleep.', pal.brick);
     return true;
   }
   function release(c) {
@@ -648,21 +648,21 @@
   // Each session says what it trains, how much it adds, and which of the bird's numbers go up.
   const RATE_NAMES = { power: 'Power', speed: 'Speed', tough: 'Toughness', stamina: 'Stamina', guts: 'Guts', wits: 'Wits', fury: 'Fury' };
   function trainPick(c) {
-    const labels = { muscle: 'Strength', reflex: 'Reflexes', lungs: 'Wind', courage: 'Nerve' };
+    const labels = { muscle: 'Strength', reflex: 'Reflexes', lungs: 'Wind', courage: 'Nerve', tough: 'Toughness' };
     const pct = (x) => Math.round(x * 1000) / 10 + '%';
     ui.open({ draw() {
-      const box = ui.window('Train ' + c.name, 380, 346, {});
+      const box = ui.window('Train ' + c.name, 380, 368, {});
       if (!box) return;
       const left = ST.sessionsLeft(S, c), cap = pct(ST.TRAIN_MAX), weights = c.gear === 'anklets';
       ui.para('One session a day (a tonic adds two more, once a day). Each session adds ' + pct(ST.TRAIN_STEP * (weights ? 1.5 : 1)) + (weights ? ' (training weights: half again as much)' : '') + ' to one kind of training, up to ' + cap + '. Sessions left today: ' + left + '.', box.x, box.y, box.w, { size: 12 });
       ST.TRAIN.forEach((stat, i) => {
-        const y = box.y + 52 + i * 60, pv = ST.trainPreview(c, stat), maxed = pv.gain <= 0, tx = box.x + 132, tw = box.w - 132;
+        const y = box.y + 52 + i * 52, pv = ST.trainPreview(c, stat), maxed = pv.gain <= 0, tx = box.x + 132, tw = box.w - 132;
         ui.text(maxed ? labels[stat] + ' maxed out (' + cap + ')' : '+' + pct(pv.gain) + ' ' + labels[stat].toLowerCase() + ' (now ' + pct(pv.from) + ')', tx, y + 14, { size: 12, maxW: tw });
         const shown = new Set(pv.rates.map((r) => r[0]));
         const parts = pv.rates.map((r) => RATE_NAMES[r[0]] + ' +' + r[1]).concat(pv.affects.filter((k) => !shown.has(k)).map((k) => RATE_NAMES[k] + ' +<1'));
         ui.text(maxed ? 'Nothing more to gain here.' : parts.length ? parts.join(' · ') : 'Too small to show in the numbers yet.', tx, y + 30, { size: 11, bold: false, color: maxed ? pal.grey : pal.teal, maxW: tw });
-        ui.bar(tx, y + 38, tw, 6, c.train[stat] / ST.TRAIN_MAX, pal.mustard);
-        if (ui.btn(box.x, y, 122, 46, labels[stat], { fill: pal.mustard, color: pal.ink, size: 13, disabled: maxed })) {
+        ui.bar(tx, y + 38, tw, 6, (c.train[stat] || 0) / ST.TRAIN_MAX, pal.mustard);
+        if (ui.btn(box.x, y, 122, 44, labels[stat], { fill: pal.mustard, color: pal.ink, size: 13, disabled: maxed })) {
           const msg = ST.train(S, c, stat);
           if (msg) ui.toast(msg, pal.coral); else { hit = 1; RB.audio.play('kick'); ui.toast(c.name + ' trained ' + labels[stat].toLowerCase() + '.', pal.teal); const e = birds.find((b) => b.c === c); if (e) { const x = e.rag.midX(); dropRag(e); mkRag(c, x); } }
           ui.close();
@@ -697,7 +697,7 @@
       }
     } });
   }
-  const eggFrom = (e) => (e.amalgam ? 'An egg made into an amalgam of ' + e.amalgam.length + ' birds at the lab: ' + e.amalgam.map((d) => d.name).join(', ') + '.' : e.mystery ? 'A mystery egg your birds turned up in the yard. Nobody knows what is inside.' : e.fossil ? 'Rebuilt at the lab from fossil fragments of a ' + e.mom.toLowerCase() + '.' : 'From a ' + e.dad.toLowerCase() + ' and a ' + e.mom.toLowerCase() + '.');
+  const eggFrom = (e) => (e.amalgam ? 'An egg made into an amalgam of ' + e.amalgam.length + ' ' + RB.lab.poolWord(e.amalgam) + ' at the lab: ' + e.amalgam.map((d) => d.name).join(', ') + '.' : e.mystery ? 'A mystery egg your birds turned up in the yard. Nobody knows what is inside.' : e.fossil ? 'Rebuilt at the lab from fossil fragments of a ' + e.mom.toLowerCase() + '.' : 'From a ' + e.dad.toLowerCase() + ' and a ' + e.mom.toLowerCase() + '.');
   function eggWindow(e) {
     if (e.nest === 'inc') { incubatorWindow(); return; }
     const d = e.hatch - S.day, when = ' It hatches ' + (d <= 1 ? 'tomorrow morning' : 'in ' + d + ' mornings') + ', if the coop has room.';
@@ -732,7 +732,7 @@
         ui.rect(x, y + 2, w - 6, 52, r.in ? '#e6f1ee' : pal.paper, 10);
         RB.art.drawEgg(ctx, x + 26, y + 28, 15, e.col, e.spot, e.id);
         const where = r.in ? null : e.nest < 0 ? 'in the basket' : 'in nest ' + (e.nest + 1);
-        ui.text(e.amalgam ? 'Amalgam egg (' + e.amalgam.length + ' birds)' : e.mystery ? 'Mystery egg' : e.fossil ? e.mom + ' (fossil)' : e.dad + ' × ' + e.mom, x + 50, y + 22, { size: 13, maxW: w - 170 });
+        ui.text(e.amalgam ? 'Amalgam egg (' + e.amalgam.length + ' ' + RB.lab.poolWord(e.amalgam) + ')' : e.mystery ? 'Mystery egg' : e.fossil ? e.mom + ' (fossil)' : e.dad + ' × ' + e.mom, x + 50, y + 22, { size: 13, maxW: w - 170 });
         if (r.in) {
           const left = ST.incLeft(S, e);
           ui.bar(x + 50, y + 32, w - 170, 7, 1 - left / ST.INC_HOURS, pal.teal);
@@ -787,7 +787,7 @@
   function inside(where, title) {
     const list = ST.at(S, where);
     if (!list.length) return false;
-    common.pick(title, list, (c) => place(c, 'home', where === 'cage' ? lay.truck + 120 : undefined), () => ({ text: '', ok: true, label: 'Take out' }));
+    common.pick(title, list, (c) => place(c, 'home', where === 'cage' ? lay.truck + 120 : where === 'crate' ? lay.box - 130 : undefined), () => ({ text: '', ok: true, label: 'Take out' }));
     return true;
   }
 
@@ -1031,7 +1031,7 @@
           rag.stateT = 0; rag.downDur = 0.8; rag.eye = '';
           let to = null;
           if (x > bedL() - 14 && x < lay.truck + 66) to = 'cage';
-          else if (Math.abs(x - lay.box) < 62) to = 'crate';
+          else if (Math.abs(x - lay.box) < 86) to = 'crate';
           else if (lay.dummy !== null && Math.abs(x - lay.dummy) < 50) { trainPick(e.c); }
           else lay.nests.forEach((nx, i) => { if (Math.abs(x - nx) < 72) to = 'nest' + i; });
           if (!to && inBed(e.c)) to = 'home';
@@ -1062,7 +1062,7 @@
         else if (best) { if (selected) feedBird(best.c, best.rag.midX(), best.rag.midY() - best.P.TD); else { RB.audio.play('click'); common.card(best.c, actions); } }
         else if (w.x > bedL() - 10 && w.x < lay.truck + 70 && w.y > -110) truckWindow();
         else if (Math.abs(w.x - lay.feeder) < 55 && w.y > -60) { if (selected === 'grain' && ST.take(S, 'grain')) { S.feeder++; RB.audio.play('click'); } else feederWindow(); }
-        else if (Math.abs(w.x - lay.box) < 60 && w.y > -90) { if (!inside('crate', 'Waiting for the BFC van')) ui.toast('The BFC pick-up box. Drop an unwanted bird in and the van takes it tonight.', pal.brick); }
+        else if (Math.abs(w.x - lay.box) < 88 && w.y > -130) { if (!inside('crate', 'In the BFC truck')) ui.toast('The BFC truck. Drag a bird you are done with into it: it drives off with them tonight.', pal.brick); }
         else if (lay.dummy !== null && Math.abs(w.x - lay.dummy) < 45 && w.y > -130) ui.toast('Drag a bird onto the dummy to train it.');
         else if (Math.abs(w.x - lay.fame) < 66 && w.y > -175) { RB.audio.play('click'); hallWindow(); }
         else if (Math.abs(w.x - lay.house) < 100 && w.y > -200) ui.confirm('Sleep?', 'Sleeping ends the day. Everyone eats from the feeder, eggs are laid and hatch.', 'Sleep', doSleep, { fill: pal.plum });
@@ -1174,9 +1174,7 @@
       if (lay.inc !== null) drawIncubator(ctx, lay.inc);
       if (lay.dummy !== null) props.dummy(ctx, lay.dummy, 0, hit * Math.sin(t * 30));
       S.eggs.filter((e) => e.nest < 0).forEach((e, k) => RB.art.drawEgg(ctx, lay.house + 140 + k * 22, -11, 10, e.col, e.spot, e.id));
-      const crate = ST.at(S, 'crate');
-      crate.forEach((c, i) => RB.art.drawFitted(ctx, ST.pheno(c), lay.box - 40 + i * 26, -112, 54, 56, Object.assign({ f: 1, eye: 'scared' }, common.drawOpts(c))));
-      props.bfcBox(ctx, lay.box, 0);
+      props.bfcTruck(ctx, lay.box, 0, ST.at(S, 'crate').length); // whoever is in it rides out of sight
       drawHallBoard(ctx, lay.fame);
       // the flock
       const order = birds.slice().sort((a, b) => b.P.S - a.P.S);

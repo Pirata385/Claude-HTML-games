@@ -118,8 +118,8 @@
         if (target.person) { RB.state.soldPerson(S, target); target.person = null; }
         const P = RB.pheno.express(target.g);
         target.clothes = P.person ? target.clothes || RB.npc.clothes(new RB.core.Rng(target.id * 7919), null) : null;
-        RB.state.note(S, target, 'became an amalgam of ' + vial.amalgam.length + ' birds at the lab (' + vial.amalgam.map((d) => d.name).join(', ') + ')');
-        RB.state.title(target, 'An amalgam of ' + vial.amalgam.length + ' birds');
+        RB.state.note(S, target, 'became an amalgam of ' + vial.amalgam.length + ' ' + poolWord(vial.amalgam) + ' at the lab (' + vial.amalgam.map((d) => d.name).join(', ') + ')');
+        RB.state.title(target, 'An amalgam of ' + vial.amalgam.length + ' ' + poolWord(vial.amalgam));
       }
     } else if (vial.full) {
       target.g = GN.clone(vialGenome(vial));
@@ -162,13 +162,18 @@
 
 
   // ---- the amalgam chamber
-  // Several birds go into one sealed chamber; it reads them all and pools their DNA in a single beaker.
+  // Several creatures (birds, and people too) go into one sealed chamber, as many as you like; it reads
+  // them all and pools their DNA in a single beaker.
   // The pooled genome is dealt out from all of them: each gene's two copies come from two different
   // birds, shared out as evenly as it goes, so every bird gives about the same share. Any oddity one of
   // them shows (two heads, teeth, extra legs, a glow...) comes through, and a shaped bill comes whole
   // from one bird. Injected, the beaker turns a creature (or an egg) into an amalgam of them all; like a
   // whole genome, the beaker is kept.
-  const CHAMBER_MIN = 2, CHAMBER_MAX = 6;
+  const CHAMBER_MIN = 2;
+  // Is it a person: one netted in a village, or one made at the lab (a creature, or a donor as amalgamate keeps it).
+  const personish = (x) => !!(x.person || (x.g && x.age !== undefined && RB.state.pheno(x).person));
+  // 'birds' for a pool of birds, 'creatures' once a person went in.
+  const poolWord = (list) => (list && list.some(personish) ? 'creatures' : 'birds');
   function mixGenomes(gs, rng) {
     const N = gs.length, out = GN.blank(rng.pick(gs).sex);
     const deal = [];
@@ -195,9 +200,7 @@
   }
   // Why these creatures cannot go in ('' if they can).
   function chamberCheck(list) {
-    if (list.some((c) => c.person)) return 'The chamber is built for birds.';
-    if (list.length < CHAMBER_MIN) return 'Put at least ' + CHAMBER_MIN + ' birds in the chamber.';
-    if (list.length > CHAMBER_MAX) return 'The chamber holds ' + CHAMBER_MAX + ' birds at most.';
+    if (list.length < CHAMBER_MIN) return 'Put at least ' + CHAMBER_MIN + ' creatures in the chamber.';
     return '';
   }
   const listNames = (a) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
@@ -207,9 +210,10 @@
     const why = chamberCheck(list) || pay(S, 'amalgam');
     if (why) return why;
     const g = mixGenomes(list.map((c) => c.g), rng);
-    const donors = list.map((c) => ({ id: c.id, name: c.name, kind: RB.state.kind(c) }));
-    const vial = { id: S.nextId++, full: true, amalgam: donors, genome: GN.serialize(g), from: 'Amalgam of ' + list.length + ' birds',
-      name: list.length <= 3 ? 'Amalgam of ' + listNames(donors.map((d) => d.name)) : 'Amalgam of ' + list.length + ' birds' };
+    const donors = list.map((c) => Object.assign({ id: c.id, name: c.name, kind: RB.state.kind(c) }, personish(c) ? { person: true } : {}));
+    const what = poolWord(donors);
+    const vial = { id: S.nextId++, full: true, amalgam: donors, genome: GN.serialize(g), from: 'Amalgam of ' + list.length + ' ' + what,
+      name: list.length <= 3 ? 'Amalgam of ' + listNames(donors.map((d) => d.name)) : 'Amalgam of ' + list.length + ' ' + what };
     S.lab.vials.push(vial);
     S.lab.amalgams = (S.lab.amalgams || 0) + 1;
     for (const c of list) c.tired = true;
@@ -351,7 +355,7 @@
     bone: 'Bone density: heavier and much harder to hurt (more health), with heavier wing buffets, but a little worse at jumping.',
     lungs: 'Wind: Stamina, how long it keeps fighting before it has to back off and rest. Training Wind adds up to 15%.',
     reflex: 'Reflexes: quicker steps and strikes, so more Speed and more attacks, and better dodging. Training Reflexes adds up to 15%.',
-    hide: 'A tough hide: more health, so Toughness, without the weight of bone.',
+    hide: 'A tough hide: more health, so Toughness, without the weight of bone. Training Toughness at the dummy adds up to 35% more health.',
     aggression: 'Fury: how eagerly it closes in and how often it strikes. Males get a little more.',
     courage: 'Guts: morale. Brave birds shrug off hits, and very brave ones never run away. Training Nerve adds to it.',
     focus: 'Half of Wits: aims for the head more often, obeys your shouted commands, and sees better in the dark.',
@@ -455,5 +459,5 @@
     return true;
   }
 
-  RB.lab = { CHAMBER_MIN, CHAMBER_MAX, AMALGAM_FEE, mixGenomes, chamberCheck, amalgamate, PICKS, SHAPES, studioKind, studioGet, studioSet, studioSex, studioApply, EDIT_FEE, INJECT_FEE, CLONE_FEE, FEES, feeOf, pay, sequenced, SHAPE_WORDS, shapeSpell, changeSex, related, intoCopy, GUIDE_INTRO, GENE_GUIDE, GROUP_NAMES, GROUP_ORDER, guideEntries, guideOf, FRAGMENTS, REBUILD_COST, SEQ_FEE, known, knownCount, codingCount, geneLabel, reveal, sequence, extract, vialSum, copyGenome, vialGenome, genomeGene, removeVial, inject, preview, edit, offTarget, guide, describe, fragments, addFragment, rebuild, powerOn };
+  RB.lab = { CHAMBER_MIN, poolWord, AMALGAM_FEE, mixGenomes, chamberCheck, amalgamate, PICKS, SHAPES, studioKind, studioGet, studioSet, studioSex, studioApply, EDIT_FEE, INJECT_FEE, CLONE_FEE, FEES, feeOf, pay, sequenced, SHAPE_WORDS, shapeSpell, changeSex, related, intoCopy, GUIDE_INTRO, GENE_GUIDE, GROUP_NAMES, GROUP_ORDER, guideEntries, guideOf, FRAGMENTS, REBUILD_COST, SEQ_FEE, known, knownCount, codingCount, geneLabel, reveal, sequence, extract, vialSum, copyGenome, vialGenome, genomeGene, removeVial, inject, preview, edit, offTarget, guide, describe, fragments, addFragment, rebuild, powerOn };
 })();

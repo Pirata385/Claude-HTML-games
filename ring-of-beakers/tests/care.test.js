@@ -60,6 +60,25 @@ test('training: up to 35%, 3% a session (4.5% in training weights), and a tonic 
   assert.ok(ST.pheno(e).rate.power > before, 'eternal birds gain from training in a sandbox');
 });
 
+test('toughness trains at the dummy too: more health and a higher Toughness number, even in a save from before it', () => {
+  const S = ST.create(9);
+  const c = bird(S, 'gamecock'); c.age = 8;
+  assert.ok(ST.TRAIN.includes('tough'));
+  delete c.train.tough; c._P = null; // a bird from a save made before toughness could be trained
+  const P0 = ST.pheno(c), t0 = P0.rate.tough, hp0 = P0.hpMax;
+  const pv = ST.trainPreview(c, 'tough');
+  assert.ok(pv.from === 0 && pv.to === 0.03 && pv.affects.includes('tough'), JSON.stringify(pv));
+  assert.strictEqual(ST.train(S, c, 'tough'), '');
+  assert.strictEqual(c.train.tough, 0.03);
+  const P1 = ST.pheno(c);
+  assert.ok(P1.hpMax > hp0 && P1.rate.tough >= t0, 'health ' + hp0.toFixed(1) + ' -> ' + P1.hpMax.toFixed(1));
+  // fully trained, about a third more toughness, and nothing past 35%
+  c.train.tough = ST.TRAIN_MAX; c._P = null;
+  const P2 = ST.pheno(c);
+  assert.ok(Math.abs(P2.hpMax / hp0 - 1.35) < 0.01 && P2.rate.tough > t0 * 1.25, 'tough ' + t0 + ' -> ' + P2.rate.tough);
+  c.trainedN = 0; assert.match(ST.train(S, c, 'tough'), /cannot improve/);
+});
+
 test('an ordinary wild bird shows about half of its weight class\'s cap; prices still read the even scale', () => {
   const r = new Rng(9), ids = Object.keys(RB.species.SPECIES).filter((id) => id !== 'human'), by = {};
   for (const id of ids) for (let k = 0; k < 4; k++) { const P = RB.pheno.express(RB.species.make(id, r, { sport: 0 })); (by[P.weightClass] = by[P.weightClass] || []).push(P); }

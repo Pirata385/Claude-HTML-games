@@ -165,7 +165,8 @@ test('arena cards are stable for a day, fit their class, and the boss appears af
       const opp = EC.opponentFor(S, arena, card);
       assert.ok(opp.P.hpMax > 0 && opp.name && opp.trainer);
       assert.ok(opp.P.weightClass <= card.wc, arena.id + ' ' + RB.pheno.WEIGHT_CLASSES[card.wc][0] + ' opponent is ' + RB.pheno.WEIGHT_CLASSES[opp.P.weightClass][0]);
-      if (card.wc === n - 1) assert.ok(opp.P.weightClass >= n - 2, 'a Titan bout needs a really big bird, got ' + opp.P.weightKg.toFixed(0) + ' kg');
+      if (card.wc >= n - 2) assert.ok(opp.P.weightClass >= n - 2, 'a Titan or Colossal bout needs a really big bird, got ' + opp.P.weightKg.toFixed(0) + ' kg');
+      if (card.wc === n - 1) assert.ok(opp.P.weightKg > 250, 'a Colossal bout needs a bird over 250 kg, got ' + opp.P.weightKg.toFixed(0) + ' kg');
     }
     EC.leagueOf(S, arena.id).wins = arena.need;
     const withBoss = EC.cards(S, arena);
@@ -799,7 +800,7 @@ test('three birds and three fossils of the open sea, and a dinosaur', () => {
   for (const id of SEA.SEA_FOSSILS) assert.ok(!main[id], id + ' dug up on the mainland');
   // the dinosaur: a titanic tyrannosaur with teeth, arms and a bony tail, from the Bone Quarry and volcanic islands
   const P = RB.pheno.express(RB.species.make('trex', new Rng(4), { sport: 0 }));
-  assert.ok(SP.trex.extinct && RB.items.FOSSILS.trex && P.weightClass === RB.pheno.WEIGHT_CLASSES.length - 1);
+  assert.ok(SP.trex.extinct && RB.items.FOSSILS.trex && RB.pheno.WEIGHT_CLASSES[P.weightClass][0] === 'Titan');
   for (const sw of ['teeth', 'arms', 'tailBone']) assert.ok(RB.genome.switchOn(RB.species.make('trex', new Rng(5), { sport: 0 }), sw), sw);
   const q = w.site.quarry;
   let rex = 0;
@@ -1695,7 +1696,7 @@ test('Coronel Galo runs BFC: a rooster-man in a white suit who can be netted ind
   assert.strictEqual(RB.npc.vacancy(S, base), 'away');
   const hen = S.birds[1]; ST.move(S, hen, 'crate');
   const rep = ST.sleep(S);
-  assert.ok(S.birds.includes(hen) && rep.lines.some((l) => /BFC van did not come/.test(l)));
+  assert.ok(S.birds.includes(hen) && rep.lines.some((l) => /Nobody came to drive the BFC truck/.test(l)));
   // let him go and BFC opens again; the van comes
   ST.releasePerson(S, c, 0); ST.removeBird(S, c);
   assert.strictEqual(RB.npc.vacancy(S, base), '');

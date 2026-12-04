@@ -130,6 +130,7 @@
       (S) => (RB.game && RB.game.world ? ST.birdTown(S, RB.game.world) + ' of ' + ST.mainlanders(RB.game.world).length + ' places run by birds' : '')],
     rich: ['Feathered nest', 'Hold $5000 at once.', (S) => S.money >= 5000],
     clone: ['Send in the clones', 'Turn a creature into a clone with a whole-genome copy.', null],
+    amalgam: ['Spare parts', 'Pool the DNA of several birds in the lab\'s chamber and inject it: an amalgam.', null],
     roost: ['Golden years', 'Retire a bird to Sunset Roost.', (S) => (S.roost || []).length >= 1],
     storm: ['Eye of the storm', 'Be visited by Furacão, the rooster of the night, who blesses your weakest bird.', (S) => !!(S.furacao && S.furacao.n)],
     legend: ['Too cool for the coop', 'Net Shades, the legendary Brahma in mirror shades and suede sneakers. He is out on the mainland only now and then.', (S) => !!(S.legend && S.legend.caught)],
@@ -236,6 +237,13 @@
       : c.origin === 'wild' ? 'Caught in the wild: its parents are out there somewhere.'
         : c.origin === 'born' ? ((c.log || []).some((n) => /fossil/.test(n.t)) ? 'Hatched from an egg rebuilt from fossil fragments: its parents lived long ago.' : 'Its parents were not written down.')
           : 'Bought or traded: its parents were never known.';
+    if (c.amalgam) { // made in the lab's chamber: no parents, but the birds whose DNA went into it
+      const h = ui.para('An amalgam, made in the lab\'s chamber from the DNA of ' + c.amalgam.length + ' birds: ' + c.amalgam.map((d) => d.name + ' (' + d.kind + ')').join(', ') + '.', box.x, box.y + 4, box.w, { size: 13, bold: false });
+      const young = fam.young;
+      ui.text('Young' + (young.length ? ' (' + young.length + ')' : ''), box.x, box.y + h + 30, { size: 12, color: pal.grey });
+      ui.para(young.length ? young.slice(0, 24).map((b) => b.name).join(', ') + (young.length > 24 ? '...' : '') : 'None yet (or none still with you).', box.x, box.y + h + 38, box.w, { size: 12, bold: false });
+      return;
+    }
     if (!fam.mother && !fam.father) ui.para(unknown, box.x, box.y + 4, box.w, { size: 13, bold: false });
     const one = (label, f, x, y, w) => {
       ui.text(label, x, y + 12, { size: 12, color: pal.grey });

@@ -536,9 +536,9 @@
         } else if (w.state === 'land') {
           w.alt -= 200 * dt; vx = Math.cos(w.dir) * 200; vy = Math.sin(w.dir) * 200;
           if (w.alt <= 0) { w.alt = 0; w.state = 'graze'; w.t = rng.range(1, 3); w.stam = Math.max(0, w.stam - 25); }
-        } else if (w.state === 'charge') {
+        } else if (w.state === 'charge') { // it bumps the truck and honks off; the truck drives on (being stopped dead each time was no fun)
           const s = ms * 1.1; vx = -dx / d * s; vy = -dy / d * s;
-          if (d < 62) { stun = 0.8; car.vx = -dx / d * -260; car.vy = -dy / d * -260; RB.audio.play('thud'); RB.audio.voice(P.voice, 'squawk'); puff(car.x, car.y - 40, 6, pal.paper, 'HONK!'); w.state = 'flee'; w.t = 2.5; if (!warned) { warned = true; ui.toast('That one fights back. Imagine it in the ring.', pal.coral); } }
+          if (d < 62) { RB.audio.play('thud'); RB.audio.voice(P.voice, 'squawk'); puff(car.x, car.y - 40, 6, pal.paper, 'HONK!'); w.state = 'flee'; w.t = 2.5; if (!warned) { warned = true; ui.toast('That one fights back. Imagine it in the ring.', pal.coral); } }
           else if (w.t <= 0 || d > 800) { w.state = 'graze'; w.t = 2; }
         } else if (w.state === 'trapped') { if (w.t <= 0) { w.state = 'flee'; w.t = 2; } }
         // water ahead: slide along the shore if one way is still dry, or stop (bouncing back every frame

@@ -10,8 +10,8 @@
   // What the lab charges in a normal game (a sandbox game pays nothing): reading a creature's genome
   // once, each base changed at the CRISPR bench, and each injection (a clone costs more). Taking
   // genes out, copying a whole genome into a beaker and changing sex stay free.
-  const SEQ_FEE = 40, EDIT_FEE = 15, INJECT_FEE = 50, CLONE_FEE = 250;
-  const FEES = { sequence: SEQ_FEE, edit: EDIT_FEE, inject: INJECT_FEE, clone: CLONE_FEE };
+  const SEQ_FEE = 40, EDIT_FEE = 15, INJECT_FEE = 50, CLONE_FEE = 250, AMALGAM_FEE = 150;
+  const FEES = { sequence: SEQ_FEE, edit: EDIT_FEE, inject: INJECT_FEE, clone: CLONE_FEE, amalgam: AMALGAM_FEE };
   const feeOf = (S, what) => (S.sandbox ? 0 : FEES[what] || 0);
   // Pay for something: '' when paid (or free), or why not.
   function pay(S, what) {
@@ -108,7 +108,20 @@
   // and uses up its beaker. A whole genome turns the receiver into a clone of the donor and its
   // beaker is kept.
   function inject(S, vial, target, isEgg, into) {
-    if (vial.full) {
+    if (vial.full && vial.amalgam) {
+      // an amalgam has no mother or father: it remembers the birds whose DNA went into it
+      target.g = GN.clone(vialGenome(vial));
+      target.amalgam = vial.amalgam.map((d) => ({ name: d.name, kind: d.kind }));
+      if (isEgg) { target.mom = target.dad = 'Amalgam'; target.momKey = target.dadKey = null; }
+      else {
+        delete target.mom; delete target.dad; delete target.momKey; delete target.dadKey; delete target.ma; delete target.pa;
+        if (target.person) { RB.state.soldPerson(S, target); target.person = null; }
+        const P = RB.pheno.express(target.g);
+        target.clothes = P.person ? target.clothes || RB.npc.clothes(new RB.core.Rng(target.id * 7919), null) : null;
+        RB.state.note(S, target, 'became an amalgam of ' + vial.amalgam.length + ' birds at the lab (' + vial.amalgam.map((d) => d.name).join(', ') + ')');
+        RB.state.title(target, 'An amalgam of ' + vial.amalgam.length + ' birds');
+      }
+    } else if (vial.full) {
       target.g = GN.clone(vialGenome(vial));
       target.mom = target.dad = vial.label; target.momKey = target.dadKey = vial.key;
       if (!isEgg) {
@@ -131,7 +144,7 @@
     if (!vial.full) GN.setGeneBases(g2, vial.gi, vial.bases, intoCopy(vial, target, into));
     const opts = isEgg ? {} : { age: RB.state.bodyAge(target), train: target.train, cond: target.cond };
     const before = RB.pheno.express(target.g, opts), after = RB.pheno.express(g2, opts);
-    if (vial.full) return { before, after, g: g2, trait: null, full: true, tooOld: !isEgg && target.age >= after.lifespan };
+    if (vial.full) return { before, after, g: g2, trait: null, full: true, amalgam: !!vial.amalgam, tooOld: !isEgg && target.age >= after.lifespan };
     const gene = GN.GENES[vial.gi], def = gene.trait ? GN.TRAITS[gene.trait] : null;
     let trait = null;
     if (def && def.switch) trait = { label: def.label, from: GN.switchOn(target.g, def.id) ? 'on' : 'off', to: GN.switchOn(g2, def.id) ? 'on' : 'off', known: known(S, vial.gi) };
@@ -147,6 +160,130 @@
   }
   const guide = (rng, n) => { const out = []; for (let i = 0; i < n; i++) out.push(rng.int(0, 3)); return out; };
 
+
+  // ---- the amalgam chamber
+  // Several birds go into one sealed chamber; it reads them all and pools their DNA in a single beaker.
+  // The pooled genome is dealt out from all of them: each gene's two copies come from two different
+  // birds, shared out as evenly as it goes, so every bird gives about the same share. Any oddity one of
+  // them shows (two heads, teeth, extra legs, a glow...) comes through, and a shaped bill comes whole
+  // from one bird. Injected, the beaker turns a creature (or an egg) into an amalgam of them all; like a
+  // whole genome, the beaker is kept.
+  const CHAMBER_MIN = 2, CHAMBER_MAX = 6;
+  function mixGenomes(gs, rng) {
+    const N = gs.length, out = GN.blank(rng.pick(gs).sex);
+    const deal = [];
+    for (let i = 0; i < GN.N_GENES * 2; i++) deal.push(i % N);
+    rng.shuffle(deal);
+    const take = (g, gi) => GN.getGeneBases(g, gi, GN.isHemi(g, gi) || rng.chance(0.5) ? 'a' : 'b');
+    for (let gi = 0; gi < GN.N_GENES; gi++) {
+      const da = deal[gi * 2];
+      let db = deal[gi * 2 + 1];
+      if (db === da && N > 1) db = (da + 1 + rng.int(0, N - 2)) % N; // two different birds for the two copies
+      GN.setGeneBases(out, gi, take(gs[da], gi), 'a');
+      GN.setGeneBases(out, gi, take(gs[db], gi), 'b');
+    }
+    // what any of them shows, the amalgam shows too: both copies from a bird that has it
+    for (const def of GN.TRAIT_LIST) {
+      if (!def.switch && !def.shape) continue;
+      const gi = def.genes[0];
+      const has = gs.filter((g) => (def.shape ? GN.billShape(g) !== 'plain' : GN.switchOn(g, def.id)));
+      if (!has.length) continue;
+      const g = rng.pick(has), a = GN.getGeneBases(g, gi, 'a'), b = GN.isHemi(g, gi) ? a : GN.getGeneBases(g, gi, 'b');
+      GN.setGeneBases(out, gi, a, 'a'); GN.setGeneBases(out, gi, b, 'b');
+    }
+    return out;
+  }
+  // Why these creatures cannot go in ('' if they can).
+  function chamberCheck(list) {
+    if (list.some((c) => c.person)) return 'The chamber is built for birds.';
+    if (list.length < CHAMBER_MIN) return 'Put at least ' + CHAMBER_MIN + ' birds in the chamber.';
+    if (list.length > CHAMBER_MAX) return 'The chamber holds ' + CHAMBER_MAX + ' birds at most.';
+    return '';
+  }
+  const listNames = (a) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+  // Run the chamber: pay, read every bird and pool their DNA in one beaker. Returns the beaker, or why not.
+  // The birds are worn out for the day (never hurt).
+  function amalgamate(S, list, rng) {
+    const why = chamberCheck(list) || pay(S, 'amalgam');
+    if (why) return why;
+    const g = mixGenomes(list.map((c) => c.g), rng);
+    const donors = list.map((c) => ({ id: c.id, name: c.name, kind: RB.state.kind(c) }));
+    const vial = { id: S.nextId++, full: true, amalgam: donors, genome: GN.serialize(g), from: 'Amalgam of ' + list.length + ' birds',
+      name: list.length <= 3 ? 'Amalgam of ' + listNames(donors.map((d) => d.name)) : 'Amalgam of ' + list.length + ' birds' };
+    S.lab.vials.push(vial);
+    S.lab.amalgams = (S.lab.amalgams || 0) + 1;
+    for (const c of list) c.tired = true;
+    return vial;
+  }
+
+  // ---- the design studio (sandbox games): every trait on a slider, a switch or a pick list. These set
+  // the genes behind a trait so that it reads as asked, the same in both copies.
+  const PICKS = { pattern: RB.pheno.PATTERNS, combType: RB.pheno.COMBS };
+  const PICK_AT = [0.09, 0.27, 0.5, 0.73, 0.91]; // the middle of each of the five buckets (phenotype.js)
+  const SHAPES = ['plain', 'spoon', 'down', 'up', 'crossed', 'casque', 'skimmer', 'sword', 'jaws', 'snout'];
+  const sumBases = (s) => { s = Math.max(0, Math.min(12, Math.round(s))); const q = Math.floor(s / 4), r = s % 4; return [0, 1, 2, 3].map((i) => q + (i < r ? 1 : 0)); };
+  const posBases = (v) => { const n = Math.round(Math.max(0, Math.min(1, v)) * 255); return [(n >> 6) & 3, (n >> 4) & 3, (n >> 2) & 3, n & 3]; };
+  // How a control shows a trait: 'slide' (0..1), 'switch' (on/off), 'pick' (one of a list) or 'shape'.
+  const studioKind = (def) => (def.shape ? 'shape' : def.switch ? 'switch' : PICKS[def.id] ? 'pick' : 'slide');
+  // A trait as its control shows it: 0..1 for a slider, true/false for a switch, an index for a pick, a name for the bill.
+  function studioGet(g, id) {
+    const def = GN.TRAITS[id], k = studioKind(def);
+    if (k === 'shape') return GN.billShape(g);
+    if (k === 'switch') return GN.switchOn(g, id);
+    const v = GN.trait01(g, id);
+    if (k === 'pick') return v < 0.18 ? 0 : v < 0.36 ? 1 : v < 0.64 ? 2 : v < 0.82 ? 3 : 4;
+    return v;
+  }
+  // Set a trait from its control. Changes g; returns g.
+  function studioSet(g, id, val) {
+    const def = GN.TRAITS[id], k = studioKind(def), both = (gi, b) => { GN.setGeneBases(g, gi, b, 'a'); GN.setGeneBases(g, gi, b, 'b'); };
+    if (k === 'shape') { both(def.genes[0], val && val !== 'plain' ? GN.shapeBases(val) : [0, 0, 0, 0]); return g; }
+    if (k === 'switch') { both(def.genes[0], val ? (def.code || [3, 3, 3, 3]) : [1, 1, 1, 1]); return g; }
+    const v = k === 'pick' ? PICK_AT[Math.max(0, Math.min(4, val | 0))] : Math.max(0, Math.min(1, val));
+    if (def.pos) { // colour genes read their bases in order; the hue's second gene only fine-tunes it
+      const pv = def.sep ? Math.min(v, 0.996) : v; // the hue goes round: the end of its slider is not back at red
+      def.genes.forEach((gi, i) => both(gi, def.sep && i > 0 ? posBases(0.5) : posBases(pv)));
+      return g;
+    }
+    // counted genes: start every copy at the nearest sum, then nudge single copies while that gets closer
+    const slots = [];
+    for (const gi of def.genes) { slots.push([gi, 'a']); if (!GN.isHemi(g, gi)) slots.push([gi, 'b']); }
+    const lvl = slots.map(() => Math.round(v * 12)), put = (i, n) => GN.setGeneBases(g, slots[i][0], sumBases(n), slots[i][1]);
+    slots.forEach((_, i) => put(i, lvl[i]));
+    let err = Math.abs(GN.trait01(g, id) - v);
+    for (let it = 0; it < 30 && err > 1e-3; it++) {
+      let best = null;
+      for (let i = 0; i < slots.length; i++) for (const d of [-1, 1]) {
+        const n = lvl[i] + d;
+        if (n < 0 || n > 12) continue;
+        put(i, n); const e = Math.abs(GN.trait01(g, id) - v); put(i, lvl[i]);
+        if (e < err - 1e-9 && (!best || e < best.e)) best = { i, n, e };
+      }
+      if (!best) break;
+      lvl[best.i] = best.n; put(best.i, best.n); err = best.e;
+    }
+    return g;
+  }
+  // Make a genome male or female (the lab's own sex change, on a bare genome).
+  function studioSex(g, sex) {
+    if (g.sex === sex) return g;
+    const o = GN.Z_CHR * GN.CHR_LEN;
+    if (sex === 'M') for (let i = 0; i < GN.CHR_LEN; i++) g.b[o + i] = g.a[o + i];
+    g.sex = sex;
+    return g;
+  }
+  // Write a studio design into a creature for good (sandbox games only).
+  function studioApply(S, c, g) {
+    if (!S.sandbox) return 'The design studio is for sandbox games.';
+    c.g = GN.clone(g);
+    const P = RB.pheno.express(c.g);
+    if (c.person && !P.person) { RB.state.soldPerson(S, c); c.person = null; }
+    c.clothes = P.person ? c.clothes || RB.npc.clothes(new RB.core.Rng(c.id * 7919), null) : null;
+    if (!c.person) c.momKey = c.dadKey = null; // named after what it is now, not after the kinds of its parents
+    RB.state.dirty(c);
+    RB.state.note(S, c, 'was redesigned in the lab\'s design studio');
+    return '';
+  }
 
   // ---- the Guide tab: how genes work, and what every kind of gene does
   const GUIDE_INTRO = [
@@ -318,5 +455,5 @@
     return true;
   }
 
-  RB.lab = { EDIT_FEE, INJECT_FEE, CLONE_FEE, FEES, feeOf, pay, sequenced, SHAPE_WORDS, shapeSpell, changeSex, related, intoCopy, GUIDE_INTRO, GENE_GUIDE, GROUP_NAMES, guideEntries, guideOf, FRAGMENTS, REBUILD_COST, SEQ_FEE, known, knownCount, codingCount, geneLabel, reveal, sequence, extract, vialSum, copyGenome, vialGenome, genomeGene, removeVial, inject, preview, edit, offTarget, guide, describe, fragments, addFragment, rebuild, powerOn };
+  RB.lab = { CHAMBER_MIN, CHAMBER_MAX, AMALGAM_FEE, mixGenomes, chamberCheck, amalgamate, PICKS, SHAPES, studioKind, studioGet, studioSet, studioSex, studioApply, EDIT_FEE, INJECT_FEE, CLONE_FEE, FEES, feeOf, pay, sequenced, SHAPE_WORDS, shapeSpell, changeSex, related, intoCopy, GUIDE_INTRO, GENE_GUIDE, GROUP_NAMES, GROUP_ORDER, guideEntries, guideOf, FRAGMENTS, REBUILD_COST, SEQ_FEE, known, knownCount, codingCount, geneLabel, reveal, sequence, extract, vialSum, copyGenome, vialGenome, genomeGene, removeVial, inject, preview, edit, offTarget, guide, describe, fragments, addFragment, rebuild, powerOn };
 })();

@@ -211,7 +211,11 @@
     updateField(mw, world, Math.max(dtBio, dtMove));
     updateVesicles(mw, world, Math.max(dtBio, dtMove), dtMove);
     mw.syncT -= realSeconds;
-    if (mw.syncT <= 0) { balance(mw, world, dtBio); mw.syncT = 0.25; }
+    if (mw.syncT <= 0) {
+      balance(mw, world, dtBio); mw.syncT = 0.25;
+      const L = world.life; // is there unresolved small prey in this place?
+      mw.smallPrey = !!(L && L.demes.some((d) => d.cell === mw.cell && d.B > 1e3 && d.ph.size < mw.mpp * 1.2));
+    }
     const rng = mw.rng, A = mw.agents, n = A.length;
     const Tcell = world.T[mw.cell], land = world.height[mw.cell] >= 0;
     // spatial hash for neighbours
@@ -268,7 +272,11 @@
       if (ph.diet === 'decomposer') for (const f of mw.flakes) { const dx = wrapD(f.x - a.x, mw.W), dy = wrapD(f.y - a.y, mw.H); if (dx * dx + dy * dy < (r * 3) ** 2) { f.life -= dtBio / 600; gain += 1; } }
       const growth = Math.LN2 / T2;
       a.energy += (gain * growth * 1.3 - growth * 0.35) * dtBio;
-      if (ph.diet === 'predator') a.energy -= growth * 0.25 * dtBio;
+      if (ph.diet === 'predator') {
+        a.energy -= growth * 0.25 * dtBio;
+        // grazing on prey too small to see at this zoom (bacteria for a ciliate)
+        if (mw.smallPrey) a.energy += growth * 0.9 * dtBio;
+      }
       // ----- reproduction -----
       if (a.energy >= 2 && A.length + born.length < MAX_AGENTS) {
         a.energy = 1; a.scale = 0.8;

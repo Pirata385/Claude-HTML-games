@@ -51,9 +51,8 @@
         let c = tex[v * DW + u];
         if (clouds) { // smooth cloud banks drifting with the winds, dithered at their edges
           const cu = (lon / Math.PI + 1) / 2 * W + drift * 6, cvv = (0.5 - lat / Math.PI) * H;
-          const n = PR.mapView.vnoise(cu * 1.5, cvv * 1.5, 3) * 0.8 + PR.mapView.vnoise(cu * 5, cvv * 5, 4) * 0.2;
-          const cv = PR.mapView.bilinear(cloud, cu - 0.5, cvv - 0.5) + (n - 0.5) * 0.9 - 0.3;
-          if (cv > 0.4) { const a = Math.min(1, (cv - 0.4) * 7); if (dth < a) c = cv > 0.5 ? 0xfff4f4f4 : 0xffd6dce2; }
+          const a = PR.mapView.cloudAt(world, cu, cvv);
+          if (a > 0) { const aa = Math.min(1, a * 2.2); if (dth < aa) c = a > 0.3 ? 0xfff4f4f4 : 0xffd6dce2; }
         }
         // lighting with a pixel-art terminator
         const sx = dx / r, sy = dy / r;

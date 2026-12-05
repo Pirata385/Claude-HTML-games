@@ -49,6 +49,13 @@ const path = require('path'), fs = require('fs');
   await page.waitForTimeout(1500); await shot('4c-tracking');
   await zoom(2.5); await shot('5-organisms');
   await zoom(3.5); await shot('6-molecules');
+  // pausing must freeze the atoms too
+  await page.click('.speeds button[data-speed="pause"]');
+  const atoms0 = await page.evaluate(() => PR.state.box.atoms.slice(0, 20).map((a) => a.x + ',' + a.y).join(';'));
+  await page.waitForTimeout(800);
+  const atoms1 = await page.evaluate(() => PR.state.box.atoms.slice(0, 20).map((a) => a.x + ',' + a.y).join(';'));
+  if (atoms0 !== atoms1) errors.push('atoms kept moving while paused');
+  console.log('atoms frozen while paused:', atoms0 === atoms1);
   await page.click('.speeds button[data-speed="max"]');
   for (const tab of ['inspect', 'life', 'planet', 'elements', 'events']) { await page.click(`.tabs button[data-tab="${tab}"]`); await page.waitForTimeout(300); }
   await page.click('.tabs button[data-tab="planet"]'); await page.waitForTimeout(300); await shot('7-planet-tab');
@@ -64,7 +71,7 @@ const path = require('path'), fs = require('fs');
   await page.click('.speeds button[data-speed="1h"]'); await zoom(0.8, 1500); await shot('10-globe-daynight');
   await page.click('.speeds button[data-speed="max"]');
   const saved = await page.evaluate(() => PR.save.save(PR.state.world));
-  const reloaded = await page.evaluate(() => { const w = PR.save.load(); if (w) PR.main.startWorld(w); return !!w && w.life.demes.length; });
+  const reloaded = await page.evaluate(async () => { const w = await PR.save.load(); if (w) PR.main.startWorld(w); return !!w && w.life.demes.length; });
   console.log('saved', saved, 'reloaded demes', reloaded);
   await page.waitForTimeout(1000);
   const fpsMax = await fps();

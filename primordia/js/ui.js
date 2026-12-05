@@ -62,7 +62,7 @@
     activeTab = tab;
     document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     document.querySelectorAll('.tab').forEach((s) => { s.hidden = s.id !== 'tab-' + tab; });
-    if (window.innerWidth <= 820) $('panel').classList.add('open');
+    if (matchMedia('(max-width: 820px), (max-height: 500px)').matches) $('panel').classList.add('open');
     refresh();
   }
 
@@ -475,13 +475,22 @@
   // ---------- bottom bar / top bar ----------
   function syncZoom() { $('zoom').value = cam.z; }
   // Speeds in simulated years per real second, from real time to as fast as the computer allows.
-  const SPEEDS = { pause: 0, '1s': 1 / 31557600, '1m': 1 / 525960, '1h': 1 / 8766, '1d': 1 / 365.25, '1y': 1, '1k': 1e3, '100k': 1e5, '3M': 3e6, max: Infinity };
+  const SPEEDS = { pause: 0, '1s': 1 / 31557600, '1m': 1 / 525960, '1h': 1 / 8766, '1d': 1 / 365.25, '1y': 1, '1k': 1e3, '100k': 1e5, '3M': 3e6, '10M': 1e7, max: Infinity };
   function setSpeed(v) {
     state.speed = v;
-    document.querySelectorAll('.speeds button').forEach((b) => {
-      const sv = SPEEDS[b.dataset.speed];
-      b.classList.toggle('on', sv === v || (sv > 0 && v > 0 && Math.abs(Math.log(sv / v)) < 0.01));
-    });
+    const same = (sv) => sv === v || (sv > 0 && v > 0 && Math.abs(Math.log(sv / v)) < 0.01);
+    document.querySelectorAll('.speeds button').forEach((b) => b.classList.toggle('on', same(SPEEDS[b.dataset.speed])));
+    // phone controls: a pause button and a speed menu
+    const sel = $('speedSel'); if (sel && v > 0) { const k = Object.keys(SPEEDS).find((key) => key !== 'pause' && same(SPEEDS[key])); if (k) sel.value = k; }
+    const bp = $('btnPause'); if (bp) { bp.textContent = v === 0 ? '▶' : '❚❚'; bp.classList.toggle('on', v === 0); }
+    if (v > 0) lastSpeed = v;
+  }
+  // full screen (where the browser allows it: not on iPhone Safari)
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function toggleFullscreen() {
+    const d = document.documentElement;
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: 'hide' });
   }
   let lastSpeed = 100000;
   function togglePause() { if (state.speed === 0) setSpeed(lastSpeed || 100000); else { lastSpeed = state.speed; setSpeed(0); } }
@@ -504,7 +513,7 @@
   let portraitFB = null, portraitCanvas = null;
   function drawPortrait() {
     if (!portraitCanvas || !portraitCanvas.isConnected || !state.selDeme) return;
-    PR.organisms.portrait(portraitFB, state.world, state.selDeme.g, state.selDeme.ph, performance.now() / 1000);
+    PR.organisms.portrait(portraitFB, state.world, state.selDeme.g, state.selDeme.ph, PR.main.animTime());
     portraitCanvas.getContext('2d').putImageData(portraitFB.img, 0, 0);
   }
 
@@ -527,6 +536,17 @@
     document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => show(b.dataset.tab));
     document.querySelectorAll('.speeds button').forEach((b) => b.onclick = () => setSpeed(SPEEDS[b.dataset.speed]));
     setSpeed(100000);
+    $('speedSel').onchange = () => setSpeed(SPEEDS[$('speedSel').value]);
+    $('btnPause').onclick = () => togglePause();
+    $('btnMenu').onclick = (e) => { e.stopPropagation(); $('menu').classList.toggle('open'); };
+    document.addEventListener('pointerdown', (e) => { if (!$('menu').contains(e.target) && e.target !== $('btnMenu')) $('menu').classList.remove('open'); });
+    $('menu').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => $('menu').classList.remove('open')));
+    const canFull = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+    if (!canFull) $('btnFull').hidden = true;
+    $('btnFull').onclick = toggleFullscreen;
+    const fsSync = () => $('btnFull').classList.toggle('on', !!fsEl());
+    document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+    $('btnPanelClose').onclick = () => $('panel').classList.remove('open');
     $('zoom').oninput = () => { cam.z = +$('zoom').value; };
     $('zoomIn').onclick = () => { cam.z = PR.clamp(cam.z + 0.15, 0, 4); syncZoom(); };
     $('zoomOut').onclick = () => { cam.z = PR.clamp(cam.z - 0.15, 0, 4); syncZoom(); };
@@ -547,14 +567,14 @@
     };
     $('btnPanel').onclick = () => $('panel').classList.toggle('open');
     $('btnNew').onclick = () => { $('seed').value = randomSeed(); $('intro').hidden = false; $('btnContinue').hidden = !PR.save.hasSave(); };
-    $('btnSave').onclick = () => toast({ age: state.world.age, text: PR.save.save(state.world) ? 'Planet saved in this browser.' : 'Could not save (storage full?).', kind: 'info' });
-    $('btnLoad').onclick = () => { const w = PR.save.load(); if (w) PR.main.startWorld(w); else toast({ age: state.world ? state.world.age : 0, text: 'No saved planet found.', kind: 'info' }); };
+    $('btnSave').onclick = async () => toast({ age: state.world.age, text: (await PR.save.save(state.world)) ? 'Planet saved in this browser.' : 'Could not save (storage full?).', kind: 'info' });
+    $('btnLoad').onclick = async () => { const w = await PR.save.load(); if (w) PR.main.startWorld(w); else toast({ age: state.world ? state.world.age : 0, text: 'No saved planet found.', kind: 'info' }); };
     $('btnRandomSeed').onclick = () => { $('seed').value = randomSeed(); };
     $('btnStart').onclick = () => {
       $('btnStart').textContent = 'Forming…';
       setTimeout(() => { PR.main.newWorld($('seed').value.trim() || randomSeed()); $('btnStart').textContent = 'Form the planet'; }, 30);
     };
-    $('btnContinue').onclick = () => { const w = PR.save.load(); if (w) PR.main.startWorld(w); };
+    $('btnContinue').onclick = async () => { const w = await PR.save.load(); if (w) PR.main.startWorld(w); };
     const q = new URLSearchParams(location.search).get('seed');
     $('seed').value = q || randomSeed();
     $('btnContinue').hidden = !PR.save.hasSave();
@@ -565,5 +585,5 @@
     return a[Math.floor(Math.random() * a.length)] + '-' + Math.floor(Math.random() * 9000 + 1000);
   }
 
-  PR.ui = { init, onWorld, toast, show, refresh, refreshSoon() { dirtySoon = true; }, syncZoom, hover, fireTarget, cancelTarget, togglePause, tick, fmtAge, setSpeed };
+  PR.ui = { init, onWorld, toast, show, refresh, refreshSoon() { dirtySoon = true; }, syncZoom, hover, fireTarget, cancelTarget, togglePause, tick, fmtAge, setSpeed, toggleFullscreen };
 })();

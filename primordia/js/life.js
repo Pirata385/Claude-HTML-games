@@ -304,21 +304,29 @@
       world.kerogen -= kero;
       gas.O2 -= sink; gas.CO2 += kero;
     }
-    // Mass balance: carbon cannot be fixed from CO2 that is not there. Back the excess out of
-    // photosynthesis (1 O2 per CO2) before applying the fluxes.
-    const co2Avail = (atm.CO2 || 0) * mpb;
-    if (gas.CO2 < -co2Avail && photoFix > 0) {
-      const back = Math.min(photoFix, -co2Avail - gas.CO2);
-      gas.CO2 += back; gas.O2 -= back;
+    // Apply the gas exchange, integrated over the step in short sub-steps in which photosynthesis
+    // follows the CO2 left and respiration the O2 left. Mass balance holds in each sub-step: carbon
+    // cannot be fixed from CO2 that is not there, and oxygen that is not there cannot be breathed
+    // (that respiration falls back to fermentation, half CO2 and half CH4). At high speed the step
+    // is long, and this keeps the air from swinging.
+    const other = {};
+    for (const k in gas) other[k] = gas[k];
+    other.O2 -= photoFix - respO2; other.CO2 += photoFix - respO2; // what is neither photosynthesis nor respiration
+    const nSub = Math.max(1, Math.ceil(dt / 2e4)), hf = 1 / nSub;
+    const cl0 = sat(atm.CO2 || 0, 2e-4) || 1e-9, rs0 = sat(atm.O2 || 0, 1e-4) || 1e-9;
+    for (let k = 0; k < nSub; k++) {
+      const co2 = (atm.CO2 || 0) * mpb, o2 = (atm.O2 || 0) * mpb;
+      let ph = photoFix * hf * Math.min(4, sat(co2 / mpb, 2e-4) / cl0);
+      let rp = respO2 * hf * (rs0 > 1e-6 ? Math.min(4, sat(o2 / mpb, 1e-4) / rs0) : (o2 > 0 ? 1 : 0));
+      const co2There = co2 + rp + Math.max(0, other.CO2 * hf);
+      if (ph > co2There) ph = Math.max(0, co2There);
+      const o2There = o2 + ph + Math.min(0, other.O2 * hf) + Math.max(0, other.O2 * hf);
+      let ferm = 0;
+      if (rp > o2There) { ferm = rp - Math.max(0, o2There); rp -= ferm; }
+      atm.O2 = Math.max(0, (o2 + ph - rp + other.O2 * hf) / mpb);
+      atm.CO2 = Math.max(0, (co2 - ph + rp + 0.5 * ferm + other.CO2 * hf) / mpb);
+      for (const g in other) if (g !== 'O2' && g !== 'CO2') atm[g] = Math.max(0, (atm[g] || 0) + (other[g] * hf + (g === 'CH4' ? 0.5 * ferm : 0)) / mpb);
     }
-    // ...and oxygen cannot be breathed that is not there: respiration beyond what the air (plus
-    // this step's photosynthesis) holds falls back to fermentation (half CO2, half CH4)
-    const o2Avail = (atm.O2 || 0) * mpb;
-    if (gas.O2 < -o2Avail && respO2 > 0) {
-      const back = Math.min(respO2, -o2Avail - gas.O2);
-      gas.O2 += back; gas.CO2 -= back * 0.5; gas.CH4 += back * 0.5;
-    }
-    for (const k in gas) atm[k] = Math.max(0, (atm[k] || 0) + gas[k] / mpb);
     L.gasFlux = gas;
 
     // ---------- Mutation and migration ----------
@@ -331,26 +339,35 @@
       // by its selective advantage here (harmful ones are lost; neutral ones fix by drift). Neutral
       // substitutions keep ticking regardless — the molecular clock that lets isolated
       // populations drift apart.
+      // (event counts are Poisson in the step, so long steps at high speed keep the same rates)
       const subRate = Math.pow(10, d.g.t.mutRate) * 0.2 * step;
-      if (rng.chance(Math.min(0.9, subRate))) {
-        const S = supplies.get(d.cell);
-        const { g, changes } = G.mutate(d.g, rng, (sym) => PR.geochem.availability(world, d.cell, sym), mutEnv);
+      const nSub = Math.min(6, rng.poisson(subRate));
+      const S = nSub ? supplies.get(d.cell) : null;
+      let s0 = S ? score(world, d.cell, d.g, d.ph, S) : 0; // the resident's score, kept as substitutions sweep
+      // at most two candidates are judged per step; on long steps each carries a batch of mutations
+      const tries = Math.min(2, nSub), per = tries ? Math.ceil(nSub / tries) : 0;
+      for (let ks = 0; ks < tries; ks++) {
+        let { g, changes } = G.mutate(d.g, rng, (sym) => PR.geochem.availability(world, d.cell, sym), mutEnv);
+        for (let km = 1; km < per; km++) { const m = G.mutate(g, rng, (sym) => PR.geochem.availability(world, d.cell, sym), mutEnv); g = m.g; changes = changes.concat(m.changes); }
         const ph = G.express(g);
-        const s0 = S ? score(world, d.cell, d.g, d.ph, S) : 0, s1 = S ? score(world, d.cell, g, ph, S) : 0;
+        const s1 = S ? score(world, d.cell, g, ph, S) : 0;
         const sel = s0 > 0 ? Math.log(Math.max(1e-9, s1) / s0) : 0;
         if (rng.chance(PR.clamp(0.5 + 10 * sel, 0, 1))) {
-          d.g = g; d.ph = ph; d.changes = changes;
+          d.g = g; d.ph = ph; d.changes = changes; s0 = s1;
           const sp = L.species.get(d.sp);
           if (sp && G.distance(d.g, sp.founder) > 3.5) subSpeciate.push(d);
         }
       }
       // neutral substitutions fix at the neutral mutation rate, whatever the population size
-      if (rng.chance(Math.min(0.9, 0.012 * step))) {
-        const n = G.clone(d.g); n.id = d.g.id; n.nd += 1 + rng.poisson(1); d.g = n;
+      const nNeutral = rng.poisson(0.012 * step);
+      if (nNeutral > 0) {
+        const n = G.clone(d.g); n.id = d.g.id; n.nd += nNeutral + rng.poisson(nNeutral); d.g = n;
         const sp = L.species.get(d.sp);
         if (sp && G.distance(d.g, sp.founder) > 3.5) subSpeciate.push(d);
       }
-      const lam = Math.pow(10, d.g.t.mutRate) * Math.log10(d.B) * 0.05 * step;
+      // offshoot mutants (most are outcompeted and pruned): at most ~one per step even when the
+      // step is long; adaptation itself runs through the substitutions above
+      const lam = Math.min(1, Math.pow(10, d.g.t.mutRate) * Math.log10(d.B) * 0.05 * step);
       const nMut = Math.min(2, rng.poisson(lam));
       for (let k = 0; k < nMut; k++) {
         const { g, changes } = G.mutate(d.g, rng, (sym) => PR.geochem.availability(world, d.cell, sym), mutEnv);
@@ -359,16 +376,21 @@
         d.B *= 1 - share;
       }
       // dispersal to a neighbouring cell (currents carry plankton; motile organisms choose)
-      const pm = Math.min(0.9, (0.25 + 1.5 * d.ph.motility) * step);
-      if (rng.chance(pm)) {
+      // migration: n emigration events this step, each taking 5% of the biomass; on long steps they
+      // are pooled into at most two moves carrying the same total (same flux, much less work)
+      const nMig = Math.min(12, rng.poisson((0.25 + 1.5 * d.ph.motility) * step));
+      if (nMig > 0) {
+        const total = 1 - Math.pow(0.95, nMig), moves = step > 5 ? 1 : Math.min(2, nMig);
         const nb = new Int32Array(4), n = PR.planet.neighbors4(d.cell, nb);
-        let dest = nb[rng.int(0, n - 1)];
-        if (d.ph.motility > 0.2) { // chemotaxis / migration: look at two options
-          const alt = nb[rng.int(0, n - 1)];
-          if (performance(world, d, alt) > performance(world, d, dest)) dest = alt;
+        for (let km = 0; km < moves; km++) {
+          let dest = nb[rng.int(0, n - 1)];
+          if (d.ph.motility > 0.2) { // chemotaxis / migration: look at two options
+            const alt = nb[rng.int(0, n - 1)];
+            if (alt !== dest && performance(world, d, alt) > performance(world, d, dest)) dest = alt;
+          }
+          born.push({ g: d.g, from: d, cell: dest, B: d.B * total / moves, migrant: true });
         }
-        born.push({ g: d.g, from: d, cell: dest, B: d.B * 0.05, migrant: true });
-        d.B *= 0.95;
+        d.B *= 1 - total;
       }
     }
     for (const b of born) {
@@ -378,7 +400,8 @@
         // clocks blend by biomass, which keeps connected populations from drifting apart.
         const same = (byCell.get(b.cell) || []).find((e) => e.sp === b.from.sp && e.B >= B_MIN);
         if (same) {
-          if (same.g !== b.g) { same.g = G.blend(same.g, b.g, b.B / (same.B + b.B), rng); same.ph = G.express(same.g); }
+          // (done stochastically: a quarter of the merges with four times the share — same mean, less work)
+          if (same.g !== b.g && rng.chance(0.25)) { same.g = G.blend(same.g, b.g, Math.min(0.6, 4 * b.B / (same.B + b.B)), rng); same.ph = G.express(same.g); }
           same.B += b.B; continue;
         }
         addDeme(world, b.g, sp, b.cell, b.B);

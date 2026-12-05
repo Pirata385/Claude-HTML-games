@@ -65,20 +65,35 @@
     if (!world._Q || Math.abs(world._QS - S0) > 0.5) { world._Q = rowInsolation(S0, world.planet.tilt); world._QS = S0; }
     const Q = world._Q;
 
-    // Greenhouse optical depth
+    // Greenhouse optical depth (grey atmosphere). Pressure broadening widens every band.
     const broad = Math.sqrt(Math.max(0.05, P));
     const tCO2 = 0.1 * Math.log(1 + (atm.CO2 || 0) / 1e-4);
+    // collision-induced absorption: CO2–CO2 pairs close the spectral windows of a dense CO2 sky
+    const tCIA = 0.9 * Math.log(1 + (atm.CO2 || 0) / 2);
     const tCH4 = 0.06 * Math.log(1 + (atm.CH4 || 0) / 1e-6);
     const tNH3 = 0.05 * Math.log(1 + (atm.NH3 || 0) / 1e-6);
     let oceanLiquid = 0, oceanAll = 0;
-    for (let i = 0; i < N; i += 7) if (world.height[i] < 0) { oceanAll++; if (world.ice[i] < 0.5) oceanLiquid++; }
-    const wet = oceanAll ? 0.25 + 0.75 * oceanLiquid / oceanAll : 0.1;
-    // Vapour grows ~6%/K (Clausius–Clapeyron) but its absorption bands saturate, so τ grows more slowly;
-    // above ~330 K the feedback exceeds 1 and a runaway (moist) greenhouse follows.
-    const tH2O = Math.min(30, 0.64 * Math.exp(0.025 * (world.meanT - 288)) * wet);
-    const tau = (tCO2 + tCH4 + tNH3 + tH2O) * broad;
+    for (let i = 0; i < N; i += 7) if (world.height[i] < 0) { const a = COSLAT[(i / W) | 0]; oceanAll += a; if (world.ice[i] < 0.5) oceanLiquid += a; } // by area
+    // Water vapour comes mostly from the warm tropical ocean, so it depends only weakly on how much
+    // of the ocean is frozen; a planet with no open water dries out.
+    const wet = oceanAll ? 0.5 + 0.5 * oceanLiquid / oceanAll : 0.1;
+    // Vapour grows ~6%/K (Clausius–Clapeyron) but its bands saturate: above ~300 K the optical depth
+    // grows only logarithmically, so a hot steamy world settles instead of running away...
+    const Tm = world.meanT;
+    let fH2O = Tm <= 300 ? Math.exp(0.025 * (Tm - 288)) : Math.exp(0.3) * (1 + 1.3 * Math.log(1 + (Tm - 300) / 60));
+    // ...unless the planet absorbs more sunlight than a steam atmosphere can radiate (the
+    // Simpson–Nakajima limit, ~282 W/m²): then the oceans boil off (runaway greenhouse).
+    const asr = world._asr || 240;
+    world.runaway = asr > 282 && oceanAll > 0;
+    if (world.runaway) fH2O *= 1 + (asr - 282) / 6;
+    const tH2O = Math.min(60, 0.93 * fH2O * wet);
+    // Clouds also trap outgoing heat (their longwave effect), partly offsetting their brightness.
+    const tCloud = 0.35 * (world.cloudMean === undefined ? 0.6 : world.cloudMean);
+    const tau = (tCO2 + tCH4 + tNH3) * broad + tH2O * Math.pow(Math.max(0.05, P), 0.3) + tCloud + tCIA;
     world.tau = tau;
     const ghf = Math.pow(1 + 0.75 * tau, 0.25);
+    // Thick air scatters blue light back to space (Rayleigh): a dense CO2 sky is brighter.
+    const rayleigh = 0.35 * (1 - Math.exp(-P / 20));
     // Organic haze (CH4/CO2 > 0.1) reflects sunlight: the anti-greenhouse of a Titan-like sky.
     const haze = (atm.CH4 || 0) / Math.max(1e-6, atm.CO2 || 1e-6) > 0.1 ? Math.min(0.25, 0.4 * (atm.CH4 || 0) / Math.max(0.001, P)) : 0;
     world.haze = haze;
@@ -88,14 +103,17 @@
     // Radiative equilibrium per cell
     const Trad = world._Trad || (world._Trad = new Float32Array(N));
     const rowMean = new Float64Array(H), rowW = new Float64Array(H);
+    let asrSum = 0, asrW = 0;
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const i = y * W + x, ocean = world.height[i] < 0, ice = world.ice[i];
         let a = ocean ? 0.06 : 0.3 - 0.14 * world.veg[i];
-        a = a * (1 - ice) + 0.62 * ice;
+        a = a * (1 - ice) + (ocean ? 0.5 : 0.65) * ice; // sea ice is darker than snow on land
         const c = world.cloud[i];
-        const aEff = c * 0.42 + (1 - c) * a + haze + 0.25 * (1 - dimming);
-        const Te = Math.pow(Math.max(1, Q[y] * (1 - Math.min(0.95, aEff)) * dimming) / SIGMA, 0.25);
+        const aEff = c * 0.38 + (1 - c) * a + haze + rayleigh * (1 - c * 0.5) + 0.25 * (1 - dimming);
+        const absorbed = Q[y] * (1 - Math.min(0.95, aEff)) * dimming;
+        asrSum += absorbed * COSLAT[y]; asrW += COSLAT[y];
+        const Te = Math.pow(Math.max(1, absorbed) / SIGMA, 0.25);
         let Ts = Te * ghf;
         if (!ocean) Ts -= 6.5 * world.height[i] / 1000;
         Trad[i] = Ts;
@@ -103,10 +121,11 @@
       }
       rowMean[y] /= rowW[y];
     }
+    world._asr = asrSum / Math.max(1, asrW);
     // Meridional heat transport: diffuse the zonal means (atmosphere + ocean), thicker air carries more.
     const D = Math.min(0.48, 0.3 * Math.sqrt(P));
     const rm = Float64Array.from(rowMean);
-    for (let it = 0; it < 40; it++) {
+    for (let it = 0; it < 60; it++) {
       const prev = Float64Array.from(rm);
       for (let y = 0; y < H; y++) {
         const a = prev[Math.max(0, y - 1)], b = prev[Math.min(H - 1, y + 1)];
@@ -128,7 +147,7 @@
     // Ice
     for (let i = 0; i < N; i++) {
       const T = world.T[i];
-      const target = world.height[i] < 0 ? PR.clamp((271.5 - T) / 6, 0, 1) : PR.clamp((269 - T) / 8, 0, 1) * (world.precip[i] > 0.05 ? 1 : 0.3);
+      const target = world.height[i] < 0 ? PR.clamp((266 - T) / 10, 0, 1) : PR.clamp((269 - T) / 8, 0, 1) * (world.precip[i] > 0.05 ? 1 : 0.3);
       world.ice[i] += (target - world.ice[i]) * Math.min(1, dt / 200);
     }
     moisture(world);
@@ -173,7 +192,7 @@
         m -= p;
         if (pass === 1) {
           world.precip[i] = p;
-          world.cloud[i] = PR.clamp(0.2 + 0.55 * Math.min(1, m / 2) + 0.4 * p, 0.05, 0.95);
+          world.cloud[i] = PR.clamp(0.38 + 0.4 * Math.min(1, m / 2) + 0.35 * p, 0.05, 0.92); // stratus persists even over ice
           cloudSum += world.cloud[i];
           // Water activity: shallow seas and wet–dry land pools evaporate and concentrate solutes.
           const h = world.height[i];

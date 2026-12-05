@@ -15,11 +15,16 @@
   <div id="worldName" class="world-name"></div>
   <div id="clock" class="clock" title="Time since the planet formed">0 yr</div>
   <div class="speeds" role="group" aria-label="Simulation speed">
-    <button data-speed="0" title="Pause (Space)">❚❚</button>
-    <button data-speed="1000" title="1,000 years per second">1k</button>
-    <button data-speed="100000" title="100,000 years per second">100k</button>
-    <button data-speed="3000000" title="3 million years per second">3M</button>
-    <button data-speed="Infinity" title="As fast as your computer allows">MAX</button>
+    <button data-speed="pause" title="Pause (Space)">❚❚</button>
+    <button data-speed="1s" title="Real time: one second per second">1s</button>
+    <button data-speed="1m" title="One minute per second">1m</button>
+    <button data-speed="1h" title="One hour per second: watch cells divide">1h</button>
+    <button data-speed="1d" title="One day per second">1d</button>
+    <button data-speed="1y" title="One year per second">1y</button>
+    <button data-speed="1k" title="1,000 years per second">1k</button>
+    <button data-speed="100k" title="100,000 years per second">100k</button>
+    <button data-speed="3M" title="3 million years per second">3M</button>
+    <button data-speed="max" title="As fast as your computer allows">MAX</button>
   </div>
   <div id="rate" class="rate"></div>
   <div class="spacer"></div>
@@ -98,6 +103,7 @@
 <script src="js/abiogenesis.js"></script>
 <script src="js/events.js"></script>
 <script src="js/world.js"></script>
+<script src="js/micro.js"></script>
 <script src="js/save.js"></script>
 <script src="js/render/pix.js"></script>
 <script src="js/render/map.js"></script>

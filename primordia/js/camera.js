@@ -1,7 +1,7 @@
 // One zoom value z from 0 to 4 spans every scale; each band has its own physical metres per pixel.
 //   0–1  astronomical: star system (0–0.5), then the globe grows (0.5–1)
 //   1–2  planetary map, from the whole planet to a single cell
-//   2–3  organisms: 2 m per pixel down to 0.2 µm per pixel
+//   2–3  organisms: 2 m per pixel down to 5 nm per pixel (a bacterium is ~60 px near the bottom)
 //   3–4  molecules: 40 down to 4 picometres per pixel
 (function (root) {
   const PR = root.PR = root.PR || {};
@@ -26,7 +26,7 @@
       const z = PR.clamp(this.z, 1 - FADE, 2 + FADE), p0 = fb.w / W * 1.0;
       return p0 * Math.pow(420 / p0, z - 1);
     }
-    mpp() { const z = PR.clamp(this.z, 2 - FADE, 3 + FADE); return 2 * Math.pow(1e-7, z - 2); } // organisms
+    mpp() { const z = PR.clamp(this.z, 2 - FADE, 3 + FADE); return 2 * Math.pow(2.5e-9, z - 2); } // organisms: 2 m to 5 nm per pixel
     pmpp() { const z = PR.clamp(this.z, 3 - FADE, 4); return 40 * Math.pow(0.1, z - 3); } // molecules (pm per px)
     cell() {
       const x = Math.floor(((this.lon + 180) / 360) * W), y = PR.clamp(Math.floor(((90 - this.lat) / 180) * H), 0, H - 1);

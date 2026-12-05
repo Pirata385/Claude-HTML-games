@@ -3,16 +3,10 @@
   const PR = root.PR = root.PR || {};
 
   function create(seed) {
-    let world = null;
-    // Re-roll the orbit (same seed family) until liquid water exists somewhere: the planet must
-    // start with conditions in which prebiotic chemistry is possible.
-    for (let attempt = 0; attempt < 12; attempt++) {
-      world = PR.planet.generate(attempt ? seed + '/' + attempt : seed);
-      PR.climate.init(world);
-      if (liquidWaterCells(world) > 40) break;
-      // nudge toward the habitable flux and retry
-    }
-    if (liquidWaterCells(world) <= 40) forceTemperate(world);
+    // The orbit always lies in the habitable zone; how warm the planet is depends on its air.
+    const world = PR.planet.generate(seed);
+    if (PR.genome) PR.genome.setGravity(world.planet.g);
+    PR.climate.init(world);
     world.seed = String(seed);
     PR.geochem.init(world);
     world.rng = new PR.RNG('sim:' + seed);
@@ -23,8 +17,19 @@
     world.fineUntil = 0;
     world.life = PR.life ? PR.life.init(world) : null;
     world.firstLife = null;
-    note(world, `${world.planet.name} has cooled. Oceans cover ${Math.round(world.oceanFrac * 100)}% of its surface. No life.`, 'world');
+    note(world, openingNote(world), 'world');
     return world;
+  }
+
+  function openingNote(world) {
+    const p = world.planet, T = world.meanT, C = T - 273.15, ocean = Math.round(world.oceanFrac * 100);
+    const age = Math.round(world.age / 1e6), P = world.pressure;
+    let state;
+    if (world.runaway) state = 'Its oceans are boiling away in a runaway greenhouse.';
+    else if (T > 330) state = `A thick CO₂ sky (${P.toFixed(0)} bar) keeps its young oceans at ${C.toFixed(0)} °C, liquid only under the pressure.`;
+    else if (liquidWaterCells(world) < 40) state = `Its oceans are frozen over (${C.toFixed(0)} °C on average).`;
+    else state = `Its oceans are open, at ${C.toFixed(0)} °C on average.`;
+    return `${p.name}, ${age} million years old: the magma ocean has solidified and water covers ${ocean}% of the surface. ${state} No life.`;
   }
 
   function liquidWaterCells(world) {
@@ -32,19 +37,6 @@
     for (let i = 0; i < world.N; i++) if (world.height[i] < 0 && world.ice[i] < 0.5 && world.T[i] < world.Tboil) n++;
     return n;
   }
-  function forceTemperate(world) {
-    // Move the orbit to the flux that gives ~288 K, then settle the climate again.
-    for (let k = 0; k < 30 && liquidWaterCells(world) <= 40; k++) {
-      const cold = world.meanT < 280;
-      world.planet.au *= cold ? 0.95 : 1.05;
-      world.planet.flux0 = world.star.L0 / world.planet.au ** 2;
-      world.meanT = 288; world.T.fill(288); world.ice.fill(0);
-      if (k > 15) world.atm.CO2 *= 0.6;
-      world._Q = null;
-      for (let j = 0; j < 10; j++) PR.climate.update(world, 1e5);
-    }
-  }
-
   function note(world, text, kind = 'info') {
     world.log.push({ age: world.age, text, kind });
     if (world.log.length > 300) world.log.shift();

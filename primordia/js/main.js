@@ -5,22 +5,26 @@
   const canvas = document.getElementById('view');
   const ctx = canvas.getContext('2d');
   const buf = document.createElement('canvas'), bctx = buf.getContext('2d');
-  let PX = 3; // screen pixels per art pixel
+  let PX = 1; // CSS pixels per art pixel
   let fbA, fbB;
+  const mapLayer = { fb: null, key: '', camKey: '', k: 0, row: 0, changed: 0 }; // cached HD map terrain
   const cam = new PR.Camera();
   const state = {
     world: null, speed: 100000, overlay: { kind: 'terrain' }, clouds: true, follow: false, targeting: null,
     selCell: -1, selDeme: null, selSpecies: null, selElement: 'Fe', box: new PR.molecular.Box(), hits: [], effRate: 0, lastMap: 0,
-    mapDirty: true, spin: 0,
+    mapDirty: true, spin: 0, mw: PR.micro.create(), selAgent: null, clock: 0,
   };
   PR.state = state; PR.cam = cam;
 
+  // HD pixel art: one art pixel per CSS pixel (2×2 only on very large screens, to keep the frame
+  // rate); the canvas backing store follows devicePixelRatio and is upscaled nearest-neighbour.
   function resize() {
     const w = canvas.clientWidth || window.innerWidth, h = window.innerHeight;
-    PX = w < 700 ? 2 : w > 1900 ? 4 : 3;
-    canvas.width = w; canvas.height = h;
+    PX = w * h > 2.4e6 ? 2 : 1;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     const fw = Math.ceil(w / PX), fh = Math.ceil(h / PX);
-    if (!fbA || fbA.w !== fw || fbA.h !== fh) { fbA = new PR.pix.FB(fw, fh); fbB = new PR.pix.FB(fw, fh); buf.width = fw; buf.height = fh; state.box.key = ''; }
+    if (!fbA || fbA.w !== fw || fbA.h !== fh) { fbA = new PR.pix.FB(fw, fh); fbB = new PR.pix.FB(fw, fh); mapLayer.fb = new PR.pix.FB(fw, fh); mapLayer.key = ''; buf.width = fw; buf.height = fh; state.box.key = ''; }
     ctx.imageSmoothingEnabled = false;
   }
   window.addEventListener('resize', resize);
@@ -40,8 +44,29 @@
     startWorld,
     trigger(type, cell, params) { const ev = PR.events.trigger(state.world, type, cell, params); state.mapDirty = true; return ev; },
     focusCell(i) { cam.setFromCell(i); if (cam.z < 1.3) cam.z = 1.45; },
-    focusDeme(d) { state.selDeme = d; state.selSpecies = d.sp; state.selCell = d.cell; cam.setFromCell(d.cell); if (cam.z < 2) cam.z = 2.35 + Math.min(0.5, -Math.log10(d.ph.size) / 14); },
+    focusDeme(d) { // zoom so one individual is ~70 px across
+      state.selDeme = d; state.selSpecies = d.sp; state.selCell = d.cell; cam.setFromCell(d.cell);
+      cam.z = PR.clamp(2 + Math.log10((d.ph.size / 70) / 2) / Math.log10(2.5e-9), 2.02, 2.93);
+    },
     setZoom(z) { cam.z = PR.clamp(z, 0, 4); },
+    track(a) { state.mw.track = a; },
+    watchFirstLife() { // jump to the birthplace of life and zoom down to the first cells
+      const w = state.world; if (!w || !w.firstLife) return;
+      if (state.speed > 1 / 365.25 || state.speed === Infinity) PR.ui.setSpeed(1 / 8766); // one hour per second
+      // the birthplace, or if life has moved on, a thriving population nearby
+      let cell = w.firstLife.cell;
+      const L = w.life;
+      if (L && !L.demes.some((d) => d.cell === cell && d.B > 1e7)) {
+        let best = null, bs = -Infinity;
+        for (const d of L.demes) { if (d.B < 1e6) continue; const sc = Math.log10(d.B) - PR.events.cellDistanceKm(w, cell, d.cell) / 1500; if (sc > bs) { bs = sc; best = d; } }
+        if (best) cell = best.cell;
+      }
+      cam.setFromCell(cell); cam.ox = 0; cam.oy = 0; state.selCell = cell;
+      cam.z = 2 + Math.log10((1e-6 / 45) / 2) / Math.log10(2.5e-9); // a 1 µm cell ≈ 45 px
+      PR.ui.syncZoom();
+    },
+    sunHeightAt, localDaylight,
+    view() { return { w: fbA.w, h: fbA.h, px: PX }; },
   };
 
   // ---------- simulation stepping ----------
@@ -54,12 +79,15 @@
       while (performance.now() - t0 < budget) yrs += PR.world.tick(w, 1e12);
       state.effRate = yrs / dtReal;
     } else {
-      simDebt = Math.min(simDebt + state.speed * dtReal, state.speed * 0.25);
+      simDebt = Math.min(simDebt + state.speed * dtReal, Math.max(0.02, state.speed * 0.25));
       let yrs = 0;
-      while (simDebt > 1e-6 && performance.now() - t0 < budget) { const d = PR.world.tick(w, simDebt); simDebt -= d; yrs += d; }
+      // the planet model ticks once at least ~4 days have built up; slower speeds just accumulate
+      const minStep = Math.min(0.01, state.speed * 0.5);
+      while (simDebt >= minStep && simDebt > 1e-9 && performance.now() - t0 < budget) { const d = PR.world.tick(w, simDebt); simDebt -= d; yrs += d; }
       if (performance.now() - t0 >= budget) simDebt = 0; // can't keep up: run as fast as possible
-      state.effRate = yrs / dtReal;
+      state.effRate = state.speed;
     }
+    state.clock = w.age + simDebt; // the fine clock, including time not yet handed to the planet
     if (state.follow && w.life && w.life.favorite) {
       let best = null;
       for (const d of w.life.demes) if (PR.life.isFavClade(w.life, d.sp) && (!best || d.B > best.B)) best = d;
@@ -77,18 +105,58 @@
       } else {
         PR.astro.starfield(fb, 7, cam.lon * 0.3, 0);
         const r = cam.globeRadius(fb);
-        PR.astro.globe(fb, w, fb.w / 2, fb.h / 2, r, cam.lon + state.spin, cam.lat, t, { clouds: state.clouds });
+        PR.astro.globe(fb, w, fb.w / 2, fb.h / 2, r, cam.lon + state.spin, cam.lat, t, { clouds: state.clouds, k: Math.max(1, Math.ceil(r / 330)), sun: sunDirection() });
       }
     } else if (band === 1) {
       drawMap(fb, t);
     } else if (band === 2) {
       state.hits = [];
-      PR.organisms.scene(fb, w, { cell: cam.cell(), mpp: cam.mpp(), ox: cam.ox, oy: cam.oy }, t, state.hits);
+      const mpp = cam.mpp();
+      PR.micro.sync(state.mw, w, cam.cell(), fb.w * mpp, fb.h * mpp, mpp, cam.ox, cam.oy);
+      PR.organisms.scene(fb, w, { cell: cam.cell(), mpp, ox: cam.ox, oy: cam.oy }, t, state.hits, state.mw);
     } else {
       drawMolecules(fb, t);
     }
   }
 
+
+  // ---------- the planet's day ----------
+  // Sub-solar point from the fine clock: the planet turns once per day (planet.day hours) and its
+  // tilt swings the sun north and south over the year. Only shown when time runs slowly enough to
+  // see it (at most a couple of days per second); faster, light is the daily average.
+  function sunDirection() {
+    const w = state.world; if (!w || state.speed > 2 / 365.25 || state.speed === Infinity) return null;
+    const p = w.planet, hours = state.clock * 8766, rot = (hours / p.day) % 1;
+    const yearFrac = (state.clock / p.year) % 1;
+    const dec = p.tilt * Math.sin(yearFrac * Math.PI * 2) * Math.PI / 180, lon = (180 - rot * 360) * Math.PI / 180;
+    return { dec, lon, x: Math.cos(dec) * Math.cos(lon), y: Math.sin(dec), z: Math.cos(dec) * Math.sin(lon) };
+  }
+  function sunHeightAt(latDeg, lonDeg) { // sine of the sun's elevation, or null when days are averaged
+    const s = sunDirection(); if (!s) return null;
+    const la = latDeg * Math.PI / 180, lo = lonDeg * Math.PI / 180;
+    return Math.sin(la) * Math.sin(s.dec) + Math.cos(la) * Math.cos(s.dec) * Math.cos(lo - s.lon);
+  }
+  function nightShade(fb, w, cx, cy, pp) {
+    const s = sunDirection(); if (!s) return;
+    const { W, H } = PR.planet, S = PR.mapView.S, k = 3, BAY = PR.pix.BAYER, px = fb.px;
+    for (let y = 0; y < fb.h; y += k) {
+      const lat = 90 - ((cy + (y - fb.h / 2) / pp) / S) * 180 / H; if (lat < -90 || lat > 90) continue;
+      for (let x = 0; x < fb.w; x += k) {
+        const lon = ((cx + (x - fb.w / 2) / pp) / S) * 360 / W - 180;
+        const e = sunHeightAt(lat, lon);
+        if (e > 0.12) continue;
+        const dark = e < -0.12 ? 0.28 : 0.28 + (e + 0.12) / 0.24 * 0.72; // twilight band, dithered
+        for (let yy = y; yy < Math.min(y + k, fb.h); yy++) for (let xx = x; xx < Math.min(x + k, fb.w); xx++) {
+          const i = yy * fb.w + xx;
+          px[i] = PR.pix.shade(px[i], BAY[(yy & 3) * 4 + (xx & 3)] * 0.12 + dark);
+        }
+      }
+    }
+  }
+  function localDaylight() {
+    const e = sunHeightAt(cam.lat, cam.lon);
+    return e === null ? 0.7 : PR.clamp(e * 1.6 + 0.15, 0, 1);
+  }
 
   function drawMap(fb, t) {
     const w = state.world, { W, H } = PR.planet, S = PR.mapView.S, DW = PR.mapView.DW, DH = PR.mapView.DH;
@@ -96,33 +164,57 @@
     const tex = w._detail;
     const cx = (cam.lon + 180) / 360 * DW, cy = (90 - cam.lat) / 180 * DH;
     fb.clear(0xff05060c);
-    for (let y = 0; y < fb.h; y++) {
-      const v = Math.floor(cy + (y + 0.5 - fb.h / 2) / pp);
-      if (v < 0 || v >= DH) continue;
-      const row = v * DW, o = y * fb.w;
-      for (let x = 0; x < fb.w; x++) {
-        let u = Math.floor(cx + (x + 0.5 - fb.w / 2) / pp) % DW; if (u < 0) u += DW;
-        fb.px[o + x] = tex[row + u];
+    if (pp < 1.3) { // whole planet: the stored texture is already finer than the screen
+      for (let y = 0; y < fb.h; y++) {
+        const v = Math.floor(cy + (y + 0.5 - fb.h / 2) / pp);
+        if (v < 0 || v >= DH) continue;
+        const row = v * DW, o = y * fb.w;
+        for (let x = 0; x < fb.w; x++) {
+          let u = Math.floor(cx + (x + 0.5 - fb.w / 2) / pp) % DW; if (u < 0) u += DW;
+          fb.px[o + x] = tex[row + u];
+        }
       }
+    } else { // zoomed in: HD relief, cached; coarse while the camera moves, refined when it rests
+      const L = mapLayer, now = performance.now();
+      const camKey = [cam.lon.toFixed(6), cam.lat.toFixed(6), ppc.toFixed(4), fb.w, fb.h].join();
+      const view = { cx, cy, pp, ppc };
+      if (camKey !== L.camKey) {
+        L.camKey = camKey; L.changed = now; L.k = 3; L.row = 0; L.stamp = w._detailStamp;
+        PR.mapView.renderHD(w, L.fb, view, 3, 0, fb.h);
+      } else if ((L.k === 3 && now - L.changed > 140) || (L.k === 1 && L.stamp !== w._detailStamp && L.row >= fb.h)) {
+        L.k = 2; L.row = 0; L.stamp = w._detailStamp; // start a full-resolution pass
+      }
+      if (L.k === 2) { // progressive: a band of rows per frame
+        const rows = Math.ceil(fb.h / 6);
+        PR.mapView.renderHD(w, L.fb, view, 1, L.row, Math.min(fb.h, L.row + rows));
+        L.row += rows; if (L.row >= fb.h) L.k = 1;
+      }
+      fb.copy(L.fb);
     }
     const toScreen = (gx, gy) => { // grid coordinates (cells) → screen
       let dx = gx * S - cx; dx -= Math.round(dx / DW) * DW;
       return [fb.w / 2 + dx * pp, fb.h / 2 + (gy * S - cy) * pp];
     };
     // clouds
-    if (state.clouds && ppc < 60) {
-      const drift = t * 0.06;
-      for (let y = 0; y < fb.h; y += 1) {
+    if (state.clouds && ppc < 90) { // clouds drift with the winds, dithered, with soft shadows below
+      const drift = t * 0.06, BAY = PR.pix.BAYER, k = 2, px = fb.px, fw = fb.w;
+      for (let y = 0; y < fb.h; y += k) {
         const gy = (cy + (y - fb.h / 2) / pp) / S; if (gy < 0 || gy >= H) continue;
-        for (let x = (y & 1); x < fb.w; x += 2) {
-          const gx = (cx + (x - fb.w / 2) / pp) / S;
-          const ci = Math.floor(gy) * W + ((Math.floor(gx + drift) % W) + W) % W;
-          const n = PR.hash01(Math.floor((gx + drift) * 3), Math.floor(gy * 3), 5);
-          const cv = w.cloud[ci] + (n - 0.5) * 0.5 - 0.25;
-          if (cv > 0.42) fb.blend(x, y, 0xfff4f4f4, Math.min(0.55, (cv - 0.42) * 2));
+        for (let x = 0; x < fw; x += k) {
+          const gx = (cx + (x - fw / 2) / pp) / S + drift;
+          const n = PR.mapView.vnoise(gx * 3, gy * 3, 5) * 0.6 + PR.mapView.vnoise(gx * 9, gy * 9, 6) * 0.4;
+          const cv = PR.mapView.bilinear(w.cloud, gx - 0.5, gy - 0.5) + (n - 0.5) * 0.7 - 0.28;
+          if (cv <= 0.38) continue;
+          const a = Math.min(0.85, (cv - 0.38) * 2.4);
+          for (let yy = y; yy < Math.min(y + k, fb.h); yy++) for (let xx = x; xx < Math.min(x + k, fw); xx++) {
+            const i = yy * fw + xx;
+            if (BAY[(yy & 3) * 4 + (xx & 3)] < a) px[i] = a > 0.6 ? 0xfff6f6f6 : 0xffd8dde2;
+            else if (BAY[((yy + 2) & 3) * 4 + ((xx + 3) & 3)] < a * 0.4) px[i] = PR.pix.shade(px[i], 0.8); // shadow
+          }
         }
       }
     }
+    nightShade(fb, w, cx, cy, pp);
     // life markers when zoomed in
     const L = w.life;
     if (L && ppc > 7) {
@@ -202,7 +294,7 @@
     }
     bctx.putImageData(fbA.img, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(buf, 0, 0, fbA.w * PX, fbA.h * PX);
+    ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
   }
 
   // ---------- input ----------
@@ -303,7 +395,8 @@
     if (cam.z >= 2 && cam.z < 3) {
       let best = null, bd = Infinity;
       for (const h of state.hits) { const d = Math.hypot(h.x - sx, h.y - sy); if (d < h.r + 3 && d < bd) { bd = d; best = h; } }
-      if (best) { state.selDeme = best.deme; state.selSpecies = best.deme.sp; state.selCell = best.deme.cell; PR.ui.show('inspect'); PR.ui.refresh(); }
+      const deme = best && state.world.life ? state.world.life.demes.find((d) => d.id === best.agent.demeId) : null;
+      if (best && deme) { state.selAgent = best.agent; state.selDeme = deme; state.selSpecies = deme.sp; state.selCell = deme.cell; PR.ui.show('inspect'); PR.ui.refresh(); }
       else { state.selCell = cam.cell(); state.selDeme = null; PR.ui.show('inspect'); PR.ui.refresh(); }
       return;
     }
@@ -333,7 +426,13 @@
     const t = now / 1000;
     if (state.world) {
       simulate(dt);
-      if (cam.z < 1 && !drag && !state.targeting) cam.lon = ((cam.lon + dt * 4 + 540) % 360) - 180; // slow axial spin
+      if (cam.z < 1 && !drag && !state.targeting && !sunDirection()) cam.lon = ((cam.lon + dt * 4 + 540) % 360) - 180; // slow axial spin
+      if (cam.z > 1.94 && cam.z < 3.06) { // the micro world runs on the same clock as the planet
+        const rate = state.speed === Infinity ? state.effRate : state.speed;
+        PR.micro.step(state.mw, state.world, rate * dt * 3.15576e7, state.speed ? dt : 0, localDaylight());
+        const a = state.mw.track;
+        if (a && a.stage !== 'dead') { const [dx, dy] = PR.micro.rel(state.mw, a, cam.ox, cam.oy); const f = Math.min(1, dt * 5); cam.ox += dx * f; cam.oy += dy * f; }
+      }
       render(t);
       PR.ui.tick(dt);
     }

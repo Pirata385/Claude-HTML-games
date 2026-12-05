@@ -3,7 +3,7 @@
 // There is no timer: on a poor planet the expected wait can exceed the star's lifetime.
 (function (root) {
   const PR = root.PR = root.PR || {};
-  const LAMBDA0 = 2e-7; // events per year per unit of summed promise^1.5
+  const LAMBDA0 = 1.5e-6; // events per year per unit of summed promise^1.5
 
   function scan(world) {
     let sum = 0, best = -1, bestP = 0;

@@ -352,21 +352,30 @@
       fb.sphere(x, y, R * 0.45, lite, { lx: LX, ly: LY, outline: false, spec: false });
       return;
     }
-    // seaweed seen from above: fronds branching from a holdfast, swaying in the current
-    const fr = Math.max(3, b.radial), depth = PR.clamp(Math.round(b.seg / 4), 1, 3);
+    // seaweed seen from above: fronds branching from a holdfast, each ending in a leafy blade,
+    // swaying in the current
+    const fr = Math.max(3, b.radial), depth = PR.clamp(Math.round(b.seg / 3), 1, 3);
+    const blade = (x0, y0, ang, len) => { // a leaf-shaped blade: shaded body polygon
+      const n = 10, pts = [];
+      for (let k = 0; k <= n; k++) { const u = k / n, wdt = Math.sin(u * Math.PI) * len * 0.28 * (0.6 + b.finSize); pts.push([x0 + Math.cos(ang) * u * len - Math.sin(ang) * wdt, y0 + Math.sin(ang) * u * len + Math.cos(ang) * wdt]); }
+      for (let k = n; k >= 0; k--) { const u = k / n, wdt = Math.sin(u * Math.PI) * len * 0.28 * (0.6 + b.finSize); pts.push([x0 + Math.cos(ang) * u * len + Math.sin(ang) * wdt, y0 + Math.sin(ang) * u * len - Math.cos(ang) * wdt]); }
+      fb.body(pts, col, { outline: dark, lx: LX, ly: LY });
+      fb.line(x0, y0, x0 + Math.cos(ang) * len * 0.85, y0 + Math.sin(ang) * len * 0.85, P.shade(col, 0.8)); // midrib
+    };
     const branch = (px, py, ang, len, d) => {
-      const segs = 5; let cx = px, cy = py;
+      const segs = 4; let cx = px, cy = py;
       for (let j = 1; j <= segs; j++) {
-        ang += Math.sin(t * 1.2 + j * 0.6 + d + a.seed * 9) * 0.06;
+        ang += Math.sin(t * 1.2 + j * 0.6 + d + a.seed * 9) * 0.05;
         const nx = cx + Math.cos(ang) * len / segs, ny = cy + Math.sin(ang) * len / segs;
-        fb.thick(cx, cy, nx, ny, Math.max(1, len * 0.12 * (1 - j / (segs + 2))), dark); fb.thick(cx, cy, nx, ny, Math.max(1, len * 0.08 * (1 - j / (segs + 2))), col);
+        const wd = Math.max(1.5, len * 0.1 * (1 - j / (segs + 3)));
+        fb.thick(cx, cy, nx, ny, wd + 1.5, dark); fb.thick(cx, cy, nx, ny, wd, col);
         cx = nx; cy = ny;
       }
-      if (d < depth) { branch(cx, cy, ang - 0.45, len * 0.65, d + 1); branch(cx, cy, ang + 0.45, len * 0.65, d + 1); }
-      else fb.sphere(cx, cy, Math.max(1, len * 0.16 * b.appLen + 1), lite, { lx: LX, ly: LY, outline: dark, spec: false });
+      if (d < depth) { branch(cx, cy, ang - 0.5, len * 0.7, d + 1); branch(cx, cy, ang + 0.5, len * 0.7, d + 1); }
+      else blade(cx, cy, ang, Math.max(3, len * (0.8 + b.appLen)));
     };
-    for (let k = 0; k < fr; k++) branch(x, y, k / fr * TAU + a.seed * 3, Lpx * 0.3, 1);
-    fb.sphere(x, y, Math.max(1.5, Lpx * 0.05), dark, { lx: LX, ly: LY });
+    for (let k = 0; k < fr; k++) branch(x, y, k / fr * TAU + a.seed * 3, Lpx * 0.22, 1);
+    fb.sphere(x, y, Math.max(2, Lpx * 0.07), P.shade(col, 0.7), { lx: LX, ly: LY, outline: dark });
   }
 
   function sessile(fb, world, a, x, y, Lpx, t) { // anemones, sponges, corals

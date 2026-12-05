@@ -22,6 +22,17 @@ Open `index.html` in a browser (it also works from `file://`). UI in English.
 - **Cataclysm tab:** pick an event, set its size, click a target (`Esc` cancels). The choices are an asteroid impact (size, speed, composition), a supervolcano, flood basalts, a gamma-ray burst, a stellar superflare, a global glaciation or ocean anoxia. A report of species lost follows some time later.
 - **New planet** takes a seed (the same seed gives the same planet). **Save** and **Load** use the browser's storage; the game also autosaves every two minutes.
 
+**The great transitions** are announced in the chronicle as they happen:
+
+- oxygenic photosynthesis;
+- endosymbiosis (the first eukaryote) and the first alga;
+- multicellular life;
+- eyes, fins and legs;
+- life on land;
+- bodies over a millimetre.
+
+In test runs on hospitable planets they came within roughly 0.1–0.9 billion years of the origin of life. Nothing is scheduled, so planets differ. Some stay microbial for a long time. On some, large algae come to dominate; on others hunters and prey keep an arms race going.
+
 Abiogenesis is slow on purpose. A young planet must first cool, as weathering draws its CO₂ down over tens of millions of years. Then on a good planet the first protocell usually appears after one to a few hundred million years at high speed. On a hostile one it may never appear.
 
 ## How it works

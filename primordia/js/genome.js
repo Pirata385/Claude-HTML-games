@@ -289,6 +289,10 @@
       if (b.colony) parts.push(['', 'filament colony', 'sphere colony', 'sheet colony'][b.colony]);
       return parts.join(' · ');
     }
+    if (hasEnz(g, 'PHOTO') > 0.05 && g.t.aggression < 0.45 && g.t.motility < 0.25) { // an alga or plant
+      const depth = Math.max(1, Math.min(3, Math.round(b.seg / 3)));
+      return [ph.land ? 'land plant' : 'alga', `${Math.max(3, b.radial)} fronds`, `branching ${depth}×`, b.finSize > 0.5 ? 'broad blades' : 'narrow blades'].join(' · ');
+    }
     const parts = [b.sym ? 'bilateral' : `radial (${b.radial}-fold)`, `${b.seg} segment${b.seg > 1 ? 's' : ''}`];
     if (b.app) parts.push(`${b.app === 2 ? b.appN * Math.max(1, b.seg - 1) * 2 + ' legs' : APP[b.app] + 's'}`);
     if (b.tailFin) parts.push('tail fin');

@@ -42,12 +42,13 @@
   function seed(world, cell) {
     const avail = (sym) => PR.geochem.availability(world, cell, sym);
     const vent = world.vent[cell] > 0;
-    const rx = vent || world.aq.GLU[cell] < 1e-3 ? 'METHANOGEN' : 'FERM';
+    // hydrogen (from vents or the air) is the likeliest first food; otherwise ferment dissolved sugars
+    const rx = vent || (world.atm.H2 || 0) > 1e-4 || world.aq.GLU[cell] < 1e-3 ? 'METHANOGEN' : 'FERM';
     const g = G.make({
       enz: [{ rx, eff: 0.12, cof: G.bestCofactor(rx, avail) }],
       t: { tOpt: Math.round(world.T[cell] + 40 * world.vent[cell]), tWidth: 12, salt: world.height[cell] < 0 ? 0.8 : 0.1, uvTol: 0.1,
         o2Tol: 0.05, desic: 0.05, logSize: -6, motility: 0.1, aggression: 0, shell: 0, mutRate: -1, hue: world.rng.range(0, 360), pattern: 0.2, adhesion: 0 },
-      b: { cilia: 0, flag: 0, seg: 1, limbs: 0, fins: 0, tent: 0, eyes: 0, sym: 0 },
+      b: { flag: world.rng.chance(0.5) ? 1 : 0, aspect: world.rng.range(1, 2.5), wall: 0, flagLen: world.rng.range(1, 3) }, // a simple protocell
     });
     const sp = newSpecies(world, g, null, cell);
     addDeme(world, g, sp, cell, 1e6);
@@ -87,9 +88,10 @@
   }
 
   function predMatch(pred, prey) {
+    // prey near the size the predator's mouth suits; armour, speed and poor eyesight spoil the hunt
     const r = Math.log10(prey.ph.size / pred.ph.size);
-    let m = Math.exp(-(((r + 1) / 0.7) ** 2));
-    m *= 1 - 0.65 * prey.g.t.shell;
+    let m = Math.exp(-(((r - pred.ph.preyPeak) / 0.7) ** 2));
+    m *= 1 - 0.65 * prey.ph.armor;
     m *= 1 - 0.4 * prey.ph.motility * (1 - pred.ph.motility * 0.5);
     return m;
   }
@@ -103,7 +105,7 @@
     const cof = (rx) => { const e = G.enzyme(g, rx); return e ? e.eff * C.cofactorFit(C.RX[rx], e.cof) * Math.min(1, 0.3 + PR.geochem.availability(world, i, e.cof)) : 0; };
     const generalist = Math.pow(8 / g.t.tWidth, 0.25);
     const load = 1 - 0.3 * Math.pow(10, g.t.mutRate); // mutational load: most mutations are harmful
-    const cost = (1 - 0.04 * g.enz.length) * generalist * (1 - 0.15 * g.t.o2Tol) * (1 - 0.1 * g.t.uvTol) * (1 - 0.25 * g.t.shell) * load;
+    const cost = (1 - 0.04 * g.enz.length) * generalist * (1 - 0.15 * g.t.o2Tol) * (1 - 0.1 * g.t.uvTol) * (1 - 0.25 * g.t.shell) * load * ph.cost;
     const nfix = cof('NFIX');
     const nitro = Math.max(sat(nh3, 0.001), nfix * 0.9);
     const k = perf * cost * nitro;
@@ -115,7 +117,7 @@
         anoxy: cof('ANOXY') * k * canopy,
         h2: cof('METHANOGEN') * k * diffusion,
         glu: (respPart + fermPart) * k * (g.t.aggression > 0.3 ? 1 : diffusion),
-        prey: g.t.aggression * perf * cost * (0.3 + ph.motility),
+        prey: ph.canHunt ? g.t.aggression * perf * cost * (0.3 + ph.motility) * (0.6 + 0.4 * ph.sense) : 0,
       },
       nfix, respFrac: respPart + fermPart > 0 ? respPart / (respPart + fermPart) : 0,
     };
@@ -252,6 +254,7 @@
 
     // ---------- Mutation and migration ----------
     const born = [], subSpeciate = [];
+    const mutEnv = { o2: atm.O2 || 0 };
     const step = dt / 2e4;
     for (const d of L.demes) {
       if (d.B < B_MIN) continue;
@@ -262,7 +265,7 @@
       const subRate = Math.pow(10, d.g.t.mutRate) * 0.07 * step;
       if (rng.chance(Math.min(0.9, subRate))) {
         const S = supplies.get(d.cell);
-        const { g, changes } = G.mutate(d.g, rng, (sym) => PR.geochem.availability(world, d.cell, sym));
+        const { g, changes } = G.mutate(d.g, rng, (sym) => PR.geochem.availability(world, d.cell, sym), mutEnv);
         const ph = G.express(g);
         const s0 = S ? score(world, d.cell, d.g, d.ph, S) : 0, s1 = S ? score(world, d.cell, g, ph, S) : 0;
         const sel = s0 > 0 ? Math.log(Math.max(1e-9, s1) / s0) : 0;
@@ -281,7 +284,7 @@
       const lam = Math.pow(10, d.g.t.mutRate) * Math.log10(d.B) * 0.05 * step;
       const nMut = Math.min(2, rng.poisson(lam));
       for (let k = 0; k < nMut; k++) {
-        const { g, changes } = G.mutate(d.g, rng, (sym) => PR.geochem.availability(world, d.cell, sym));
+        const { g, changes } = G.mutate(d.g, rng, (sym) => PR.geochem.availability(world, d.cell, sym), mutEnv);
         const share = 0.02;
         born.push({ g, from: d, cell: d.cell, B: d.B * share, changes });
         d.B *= 1 - share;

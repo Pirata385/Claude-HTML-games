@@ -1,6 +1,6 @@
 // Loads the game's logic scripts into Node (no DOM needed). They attach to globalThis.PR.
 const vm = require('vm'), fs = require('fs'), path = require('path');
-const FILES = ['rng', 'elements', 'chemistry', 'planet', 'climate', 'geochem', 'genome', 'life', 'abiogenesis', 'events', 'world'];
+const FILES = ['rng', 'elements', 'chemistry', 'planet', 'climate', 'geochem', 'genome', 'life', 'abiogenesis', 'events', 'world', 'micro'];
 let loaded = null;
 module.exports = function load() {
   if (loaded) return loaded;

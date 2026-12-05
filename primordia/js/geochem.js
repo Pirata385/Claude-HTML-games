@@ -171,8 +171,13 @@
     atm.CH4 -= hcnBar * fromCH4; atm.CO2 -= hcnBar * (1 - fromCH4) * 0.5; atm.CO -= Math.min(atm.CO || 0, hcnBar * (1 - fromCH4) * 0.5);
     atm.H2 = (atm.H2 || 0) + hcnBar * 1.5 * fromCH4;
     const hcho = C.RX.HCHO_SYN.kref * uvTop * Math.min(atm.CO2 || 0, (atm.H2 || 0) * 0.5 + (atm.CH4 || 0)) * ox * dt;
-    const hchoBar = Math.min(hcho, (atm.CO2 || 0) * 0.1);
-    atm.CO2 -= hchoBar;
+    // CO2 + 2 H2 → HCHO + H2O, or CO2 + CH4 → 2 HCHO: the reductant is used up too.
+    const want = Math.min(hcho, (atm.CO2 || 0) * 0.1);
+    const h2use = Math.min(atm.H2 || 0, 2 * want);
+    const ch4use = Math.min(atm.CH4 || 0, Math.max(0, want - h2use / 2) / 2);
+    atm.CO2 -= h2use / 2 + ch4use; atm.H2 -= h2use; atm.CH4 -= ch4use;
+    const hchoBar = h2use / 2 + 2 * ch4use;
+    world.flux.hcho = hchoBar * mpb / dt; world.flux.hcn = hcnBar * mpb / dt;
     // Volcanic outgassing (heat flow falls with age, larger planets stay active longer)
     const heatFlow = (1 + 3 * Math.exp(-age / 1.5e9)) * Math.pow(world.planet.mass, 0.8) * (world.volcanism || 1);
     const outMol = 6e12 * heatFlow * dt; // mol of CO2-equivalent per Earth-like budget
@@ -190,11 +195,22 @@
     for (let i = 0; i < N; i += 3) if (world.height[i] >= 0) { const w = COSLAT[(i / W) | 0]; landW += w; runoff += world.precip[i] * w; tLand += world.T[i] * w; }
     const landFrac = landW / (N / 3 * 0.64);
     const Tl = landW ? tLand / landW : world.meanT;
-    const wRate = 6e12 * 1.15 * Math.pow(world.planet.mass, 0.8) * (landFrac / 0.3) * Math.exp((Tl - 288) / 13.7) *
-      Math.min(2, (landW ? runoff / landW : 0) / 0.25) * Math.pow(Math.max(0, atm.CO2) / 2.8e-4, 0.3) * (1 + 1.5 * (world.vegMean || 0));
-    const wMol = Math.min(wRate * dt, atm.CO2 * mpb * 0.5);
+    // Kinetics speed up with heat and CO2, but rock can only weather as fast as erosion exposes it:
+    // the rate saturates (supply limit) at ~10× today's.
+    const kin = Math.exp((Tl - 288) / 13.7) * Math.pow(Math.max(0, atm.CO2) / 2.8e-4, 0.3) * (1 + 1.5 * (world.vegMean || 0));
+    const wRate = 6e12 * 1.15 * Math.pow(world.planet.mass, 0.8) * (landFrac / 0.3) *
+      Math.min(2, (landW ? runoff / landW : 0) / 0.25) * (10 * kin / (10 + kin));
+    // Seafloor weathering: hydrothermal carbonation of fresh basalt, carried down by subduction
+    // (Sleep & Zahnle 2001). It needs no land, so it is what cools a young steamy CO2 world.
+    let oceanW = 0, tOcean = 0;
+    for (let i = 0; i < N; i += 3) if (world.height[i] < 0 && world.ice[i] < 0.9) { const w = COSLAT[(i / W) | 0]; oceanW += w; tOcean += world.T[i] * w; }
+    const To = oceanW ? tOcean / oceanW : world.meanT;
+    const kSF = Math.pow(Math.max(0, atm.CO2) / 2.8e-4, 0.25) * Math.exp((To - 288) / 30);
+    const sfRate = oceanW ? 0.5e12 * heatFlow * (30 * kSF / (30 + kSF)) : 0; // capped by how fast new crust forms
+    const wMol = Math.min((wRate + sfRate) * dt, atm.CO2 * mpb * 0.5);
     atm.CO2 -= wMol / mpb;
     world.flux.weather = wMol / dt;
+    world.flux.seafloor = sfRate;
     // Escape (Jeans, capped by diffusion-limited escape for light gases)
     for (const g of ['H2', 'He']) {
       const j = world.escape[g];
@@ -203,8 +219,12 @@
     }
     // Photolysis lifetimes in the anoxic sky, oxidation in an oxic one
     atm.NH3 *= Math.exp(-dt / (40 * (1 + 30 * (world.haze || 0))));
-    atm.CH4 *= Math.exp(-dt / (2e5 * (1 + 1e3 * ox * (1 - ox))));
+    // Methane is photolysed (and oxidised by OH): its carbon returns as CO2, the hydrogen escapes;
+    // a little goes into organic haze.
+    const ch4Lost = (atm.CH4 || 0) * (1 - Math.exp(-dt / (2e5 * (1 + 1e3 * ox * (1 - ox)))));
+    atm.CH4 -= ch4Lost; atm.CO2 += ch4Lost * 0.9;
     atm.SO2 *= Math.exp(-dt / 50); atm.CO *= Math.exp(-dt / 5e4);
+    atm.H2S *= Math.exp(-dt / 30); // photolysis and rain-out into the ocean (where it ends up as pyrite)
     const o2 = atm.O2 || 0;
     if (o2 > 1e-8) { // reduced gases titrate oxygen
       for (const [g, n] of [['CH4', 2], ['H2', 0.5], ['CO', 0.5], ['H2S', 2]]) {
@@ -314,6 +334,7 @@
     if (phase === CHUNKS - 1) { mixOcean(world, world._mixDt); world._mixDt = 0; }
     if (world.age - world._catAge > 2e7) refreshCatalysts(world);
     // apply dissolved-gas exchange to the atmosphere
+    world.flux.ft = -gasDelta.CO2 / dt;
     for (const g of GASES) if (gasDelta[g]) atm[g] = Math.max(0, (atm[g] || 0) + gasDelta[g] / mpb);
     for (const g of GASES) if (!(atm[g] >= 0)) atm[g] = 0;
   }
@@ -326,7 +347,7 @@
     if (T < 250 || T > 395 || T > world.Tboil || world.ice[i] > 0.95) return 0;
     const conc = PR.clamp(1 / world.waterAct[i], 1, 60);
     const f = (c, ref) => PR.clamp(Math.log10(1 + c * conc / ref) / 2, 0, 1);
-    const rna = f(aq.RNA[i], 1e-5), pep = f(aq.PEP[i], 1e-4), lip = f(aq.LIP[i] + 0.2 * aq.GLU[i], 1e-4);
+    const rna = f(aq.RNA[i], 1e-6), pep = f(aq.PEP[i], 1e-4), lip = f(aq.LIP[i] + 0.2 * aq.GLU[i], 1e-4);
     const energy = Math.min(1, world.vent[i] + 0.4 * world.light[i] + 0.3 * (1 - world.waterAct[i]));
     const tw = Math.exp(-(((T - 330) / 45) ** 2));
     return rna * (0.4 + 0.6 * pep) * (0.2 + 0.8 * lip) * energy * tw;

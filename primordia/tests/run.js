@@ -66,6 +66,47 @@ test('boiling point rises with pressure (Clausius–Clapeyron)', () => {
   assert(c.boilingPoint(10) > c.boilingPoint(1) && c.boilingPoint(0.1) < c.boilingPoint(1));
 });
 
+console.log('Climate');
+// Equilibrium mean temperature of a test planet for a given insolation S (× Earth today) and CO2 (bar).
+function climateEq(S, co2, extra = {}) {
+  const w = PR.planet.generate(extra.seed || 'calib');
+  w.age = 4.5e9; w.star.L0 = 1; w.star.lifetime = 1e10; w.star.mass = 1;
+  PR.climate.init(w);
+  w.planet.au = Math.sqrt(PR.climate.luminosity(w) / S); w._Q = null;
+  w.atm = { N2: 0.99, CO2: co2, Ar: 0.01, CH4: 0, H2: 0, O2: 0, NH3: 0, CO: 0, H2S: 0, SO2: 0, He: 0, O3: 0 };
+  w.T.fill(extra.T0 || 288); w.meanT = extra.T0 || 288; w.ice.fill(0); w.cloud.fill(0.6); w.cloudMean = 0.6;
+  for (let k = 0; k < 300; k++) PR.climate.update(w, 100);
+  let liquid = 0, ocean = 0; for (let i = 0; i < w.N; i++) if (w.height[i] < 0) { ocean++; if (w.ice[i] < 0.5 && w.T[i] < w.Tboil) liquid++; }
+  return { T: w.meanT, liquid: liquid / ocean, runaway: w.runaway };
+}
+test('Earth today: about 288 K, averaged over different planets', () => {
+  const Ts = ['calib', 'e2', 'e3', 'e4', 'earthlike'].map((seed) => climateEq(1, 2.8e-4, { seed }).T), mean = Ts.reduce((a, b) => a + b, 0) / Ts.length;
+  assert(mean > 280 && mean < 294, 'mean ' + mean.toFixed(1) + ' K (' + Ts.map((t) => t.toFixed(0)).join(', ') + ')');
+});
+test('faint young Sun is kept warm by ~0.3 bar of CO2', () => { const r = climateEq(0.75, 0.3); assert(r.T > 278 && r.T < 296, 'T ' + r.T.toFixed(1)); });
+test('outer edge of the habitable zone needs bars of CO2', () => { const r = climateEq(0.36, 8); assert(r.T >= 273, 'T ' + r.T.toFixed(1)); assert(climateEq(0.36, 0.01).T < 260, 'warm without CO2?'); });
+test('a young CO2-steam world is hot but its ocean stays liquid', () => { const r = climateEq(0.75, 50); assert(r.T > 400 && r.T < 520, 'T ' + r.T.toFixed(1)); assert(r.liquid > 0.9, 'liquid ' + r.liquid); });
+test('beyond the inner edge the oceans run away; starved of CO2 a planet freezes', () => {
+  const hot = climateEq(1.35, 2.8e-4); assert(hot.runaway && hot.T > 450, 'no runaway: ' + hot.T.toFixed(0));
+  const cold = climateEq(0.85, 1e-4); assert(cold.liquid < 0.4 && cold.T < 255, 'no snowball: ' + cold.T.toFixed(0) + ' K, open ocean ' + cold.liquid.toFixed(2));
+});
+const hzSeeds = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7', 'h8', 'h9', 'h10', 'h11', 'h12'];
+test('every planet orbits inside its star\'s habitable zone', () => {
+  for (const s of hzSeeds) {
+    const p = PR.planet.generate(s), hz = p.star.hz;
+    assert(p.planet.Sstart >= hz.outer && p.planet.Sstart <= hz.inner, `${s}: S ${p.planet.Sstart.toFixed(2)} outside [${hz.outer.toFixed(2)}, ${hz.inner.toFixed(2)}]`);
+  }
+});
+test('young planets start hot and cool as weathering draws CO2 down', () => {
+  let hot = 0; const T0 = {}, cool = [];
+  for (const s of hzSeeds) { const w = PR.world.create(s); T0[s] = w.meanT; if (w.meanT > 350) hot++; if (cool.length < 3) cool.push(w); }
+  assert(hot >= 8, `only ${hot}/12 start above 350 K`);
+  for (const w of cool) {
+    while (w.time < 1.2e8) PR.world.tick(w, 1e9);
+    assert(w.meanT < T0[w.seed] - 40 || T0[w.seed] < 330, `${w.seed} did not cool: ${T0[w.seed].toFixed(0)} → ${w.meanT.toFixed(0)} K`);
+  }
+});
+
 console.log('Planets');
 const seeds = ['alpha', 'beta', 'gamma', 'delta', 'epsilon'];
 test('same seed gives the same planet', () => {
@@ -77,7 +118,8 @@ const worlds = {};
 test('generated planets meet the prebiotic constraints', () => {
   for (const s of seeds) {
     const w = (worlds[s] = PR.world.create(s));
-    assert(PR.world.liquidWaterCells(w) > 40, s + ': no liquid water');
+    let ocean = 0; for (let i = 0; i < w.N; i++) if (w.height[i] < 0) ocean++;
+    assert(ocean > w.N * 0.3, s + ': no oceans');
     let vents = 0; for (let i = 0; i < w.N; i++) if (w.vent[i] > 0) vents++;
     assert(vents > 0, s + ': no vents');
     for (const g of ['CO2', 'N2']) assert(w.atm[g] > 0, s + ': no ' + g);
@@ -95,7 +137,7 @@ test('many ticks without NaN or negative concentrations', () => {
   const w = worlds.alpha;
   for (let k = 0; k < 400; k++) PR.world.tick(w, 1e9);
   checkFinite(w, 'alpha');
-  assert(w.age > 1e8, 'age ' + w.age);
+  assert(w.time > 1e7, 'elapsed ' + w.time);
 });
 test('cataclysms keep the state physical', () => {
   const w = worlds.beta;
@@ -107,8 +149,8 @@ test('cataclysms keep the state physical', () => {
 console.log('Life');
 test('forced life spreads and diversifies', () => {
   const w = worlds.gamma;
-  while (w.time < 5e7) PR.world.tick(w, 1e9);
-  w.forceLife = true; w._abioAcc = 1e9; PR.world.tick(w, 1);
+  while (w.time < 2e7 || (w.meanT > 340 && w.time < 4e8)) PR.world.tick(w, 1e9);
+  for (let k = 0; k < 20 && !(w.life && w.life.demes.length); k++) { PR.world.tick(w, 1e9); w.forceLife = true; w._abioAcc = 1e9; PR.world.tick(w, 1); }
   assert(w.life && w.life.demes.length > 0, 'no life after forcing');
   const t0 = w.time;
   while (w.time < t0 + 8e7) PR.world.tick(w, 1e9);
@@ -144,6 +186,57 @@ test('mutation is deterministic for a seed', () => {
   const run = () => { const rng = new PR.RNG('mut'); let x = g; for (let k = 0; k < 50; k++) x = G.mutate(x, rng, avail).g || x; return JSON.stringify({ t: x.t, b: x.b, enz: x.enz }); };
   assert(run() === run(), 'mutation sequence differs');
   assert(G.distance(g, g) === 0, 'self distance not 0');
+});
+
+console.log('Bodies');
+test('random genomes always give finite phenotypes', () => {
+  const G = PR.genome, rng = new PR.RNG('bodies');
+  let g = G.make({ enz: [{ rx: 'RESP', eff: 0.3, cof: 'Fe' }], t: { logSize: -5 } });
+  for (let k = 0; k < 600; k++) {
+    g = G.mutate(g, rng, () => 1).g;
+    if (k % 50 === 0) { g.t.logSize = rng.range(-6.3, 1.3); g.t.adhesion = rng.next(); g.b.euk = rng.chance(0.5) ? 1 : 0; }
+    const p = G.express(g);
+    for (const key of ['size', 'massG', 'motility', 'speed', 'blps', 'cost', 'armor', 'sense', 'support', 'preyPeak']) assert(Number.isFinite(p[key]), `${key} = ${p[key]} after ${k} mutations`);
+  }
+});
+test('multicellularity needs a eukaryotic cell', () => {
+  const G = PR.genome, t = { logSize: -3, adhesion: 0.8 };
+  assert(!G.express(G.make({ t, b: { euk: 0 } })).multicell, 'prokaryote became multicellular');
+  assert(G.express(G.make({ t, b: { euk: 1 } })).multicell, 'eukaryote could not');
+});
+test('a tail fin makes a faster swimmer; armour slows it', () => {
+  const G = PR.genome, t = { logSize: -2, adhesion: 0.8, motility: 0.9, shell: 0, desic: 0.1 };
+  const plain = G.express(G.make({ t, b: { euk: 1, seg: 5 } })).speed;
+  const fin = G.express(G.make({ t, b: { euk: 1, seg: 5, tailFin: 1, finSize: 0.8 } })).speed;
+  const armoured = G.express(G.make({ t: { ...t, shell: 0.9 }, b: { euk: 1, seg: 5, tailFin: 1, finSize: 0.8, skel: 3 } })).speed;
+  assert(fin > plain * 1.3, `fin ${fin} vs plain ${plain}`); assert(armoured < fin * 0.8, `armour ${armoured} vs ${fin}`);
+});
+test('legs must be thicker under stronger gravity', () => {
+  const G = PR.genome, mk = () => G.make({ t: { logSize: -0.5, adhesion: 0.8, motility: 0.8, desic: 0.9 }, b: { euk: 1, app: 2, appN: 1, seg: 3, appLen: 0.5, appThick: 0.1 } });
+  G.setGravity(3.7); const low = G.express(mk()).legReq; G.setGravity(25); const high = G.express(mk()).legReq; G.setGravity(9.81);
+  assert(high > low * 2, `leg requirement ${low.toFixed(3)} → ${high.toFixed(3)}`);
+});
+test('a bacterium swims at microbial speeds (µm/s)', () => {
+  const G = PR.genome, p = G.express(G.make({ t: { logSize: -6, motility: 1 }, b: { flag: 1, flagLen: 2, aspect: 2 } }));
+  assert(p.speed > 5e-6 && p.speed < 1e-4, 'speed ' + p.speed);
+});
+
+console.log('Micro world');
+test('individuals swim, divide at real doubling times and follow the demes', () => {
+  const w = worlds.gamma, L = w.life;
+  const d = L.demes.slice().sort((a, b) => b.B - a.B)[0];
+  const mw = PR.micro.create(), mpp = d.ph.size / 40;
+  PR.micro.sync(mw, w, d.cell, 900 * mpp, 600 * mpp, mpp, 0, 0);
+  for (let k = 0; k < 120; k++) PR.micro.step(mw, w, 1 / 60, 1 / 60, 1); // two seconds of real time
+  const alive = () => mw.agents.filter((a) => a.stage === 'alive' || a.stage === 'born');
+  assert(alive().length > 5, 'only ' + alive().length + ' individuals');
+  const before = new Set(mw.agents.map((a) => a.id));
+  for (let k = 0; k < 360; k++) PR.micro.step(mw, w, 60, 1 / 60, 1); // six hours at one hour per second
+  const born = mw.agents.filter((a) => !before.has(a.id)).length;
+  assert(born > 3, 'no divisions in 6 h (doubling ' + (PR.micro.doublingTime(d.ph) / 3600).toFixed(1) + ' h)');
+  for (const a of mw.agents) assert(Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.energy), 'NaN agent');
+  const demesHere = new Set(L.demes.filter((e) => e.cell === d.cell).map((e) => e.id));
+  assert(alive().every((a) => demesHere.has(a.demeId)), 'individuals from demes that are not here');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

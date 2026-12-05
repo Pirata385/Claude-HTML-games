@@ -2,10 +2,10 @@
 // (climate, chemistry, terrain scars, life) is restored from the snapshot.
 (function (root) {
   const PR = root.PR = root.PR || {};
-  const KEY = 'primordia-save-v1';
+  const KEY = 'primordia-save-v2'; // v2: new body genome and climate (v1 saves are not compatible)
   const FIELDS = ['height', 'vent', 'volcano', 'T', 'ice', 'precip', 'cloud', 'veg', 'waterAct', 'light', 'uv'];
   const SCALARS = ['age', 'time', 'ticks', 'fineUntil', 'dustTau', 'aerosol', 'orbitalForcing', 'uvBurst', 'meanT', 'volcanism', 'glacialUntil',
-    'anoxia', 'anoxiaUntil', 'prebiotic', '_lastHist', 'kerogen'];
+    'anoxia', 'anoxiaUntil', 'prebiotic', '_lastHist', 'kerogen', 'volatile'];
 
   function b64(arr) {
     const u8 = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
@@ -19,7 +19,7 @@
   }
 
   function serialize(world) {
-    const snap = { v: 1, seed: world.seed, planetAu: world.planet.au, fields: {}, aq: {}, scalars: {}, atm: { ...world.atm } };
+    const snap = { v: 2, seed: world.seed, planetAu: world.planet.au, fields: {}, aq: {}, scalars: {}, atm: { ...world.atm } };
     for (const f of FIELDS) snap.fields[f] = b64(world[f]);
     for (const s in world.aq) snap.aq[s] = b64(world.aq[s]);
     for (const k of SCALARS) snap.scalars[k] = world[k];

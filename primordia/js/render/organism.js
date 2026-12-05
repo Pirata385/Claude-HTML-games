@@ -431,7 +431,9 @@
         const sx = w / 2 + (wx - cam.ox) / mpp, sy = h / 2 + (wy - cam.oy) / mpp, r = scale / mpp * (0.4 + PR.hash01(gx, gy, 5));
         if (sx < -r || sy < -r || sx > w + r || sy > h + r) continue;
         const gc = P.mix(grainCol, PR.hash01(gx, gy, 6) > 0.5 ? P.hex('#c8b890') : P.hex('#5a5a50'), 0.3 * PR.hash01(gx, gy, 7));
-        if (alpha < 1) { if (r < 2.5) fb.set(sx, sy, gc); else fb.discD(sx, sy, r * 0.6, gc, alpha); }
+        if (alpha < 1) { // fine silt: a few specks rather than whole grains
+          fb.set(sx, sy, gc); if (r > 2) { fb.set(sx + 1, sy, P.shade(gc, 0.85)); fb.set(sx, sy + 1, P.shade(gc, 0.75)); }
+        }
         else fb.sphere(sx, sy, r, P.mix(gc, base, 0.35), { lx: LX, ly: LY, outline: P.mix(P.shade(gc, 0.6), base, 0.3), spec: false });
       }
     }
@@ -469,17 +471,22 @@
       if (d.cell !== cell) continue;
       const s = d.ph.size / mpp;
       if (s >= 1.2) continue;
-      const n = Math.min(900, Math.round(Math.log10(d.B + 1) * 60));
-      const col = bodyColor(world, d.g, d.ph);
+      // specks drift and jitter; denser populations make a visible bloom
+      const n = Math.min(2500, Math.round(Math.pow(Math.log10(d.B + 1), 2) * 18));
+      const col = P.mix(bodyColor(world, d.g, d.ph), 0xffffffff, 0.15);
       for (let k = 0; k < n; k++) {
         const x = (PR.hash01(k, d.id, 31) * w + t * 3 * d.ph.motility * (PR.hash01(k, d.id, 33) - 0.5) * 8 + w * 8) % w;
-        const y = (PR.hash01(k, d.id, 32) * h + h * 8) % h;
-        fb.blend(x, y, col, 0.2 + 0.5 * Math.min(1, s * 2));
+        const y = (PR.hash01(k, d.id, 32) * h + t * 0.6 * (PR.hash01(k, d.id, 34) - 0.5) + h * 8) % h;
+        fb.blend(x, y, col, 0.45 + 0.5 * Math.min(1, s * 2));
       }
     }
     if (!mw) return;
     const toScreen = (obj) => { const [dx, dy] = PR.micro.rel(mw, obj, cam.ox, cam.oy); return [w / 2 + dx / mpp, h / 2 + dy / mpp]; };
-    for (const f of mw.flakes) { const [x, y] = toScreen(f), r = f.r / mpp; if (r < 0.7) fb.set(x, y, 0xff9a9a80); else fb.discD(x, y, r, 0xffb8b096, 0.6 * f.life + 0.2); }
+    for (const f of mw.flakes) { // marine snow: irregular clumps of dead matter
+      const [x, y] = toScreen(f), r = Math.min(6, f.r / mpp), c = P.mix(P.hex('#8a8670'), P.hex('#c8c0a0'), f.life);
+      if (r < 1.2) { fb.set(x, y, c); continue; }
+      for (let k = 0; k < 5; k++) fb.disc(x + (PR.hash01(k, f.x * 1e7 | 0, 1) - 0.5) * r * 1.6, y + (PR.hash01(k, f.y * 1e7 | 0, 2) - 0.5) * r * 1.6, Math.max(0.7, r * 0.35), k % 2 ? c : P.shade(c, 0.75));
+    }
     for (const v of mw.vesicles) { const [x, y] = toScreen(v); const r = v.r / mpp; if (x < -r || y < -r || x > w + r || y > h + r) continue; vesicle(fb, v, x, y, r, t); }
     const landHere = world.height[cell] >= 0;
     const agents = mw.agents.filter((a) => a.stage !== 'dead').sort((a, b) => a.ph.size - b.ph.size);

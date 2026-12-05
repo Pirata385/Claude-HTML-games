@@ -5,7 +5,7 @@
   const KEY = 'primordia-save-v1';
   const FIELDS = ['height', 'vent', 'volcano', 'T', 'ice', 'precip', 'cloud', 'veg', 'waterAct', 'light', 'uv'];
   const SCALARS = ['age', 'time', 'ticks', 'fineUntil', 'dustTau', 'aerosol', 'orbitalForcing', 'uvBurst', 'meanT', 'volcanism', 'glacialUntil',
-    'anoxia', 'anoxiaUntil', 'prebiotic', '_lastHist'];
+    'anoxia', 'anoxiaUntil', 'prebiotic', '_lastHist', 'kerogen'];
 
   function b64(arr) {
     const u8 = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);

@@ -34,7 +34,7 @@ Abiogenesis is slow on purpose. On a good planet the first protocell usually app
 | `js/geochem.js` | Per-cell ocean chemistry: prebiotic syntheses (HCN, formaldehyde, Strecker amino acids, formose sugars, nucleotides, Fischer–Tropsch lipids, peptides and RNA on clay), photolysis, outgassing, weathering (Walker–Hays–Kasting), Henry's law exchange, escape, ocean mixing. |
 | `js/abiogenesis.js` | Origin of life as a Poisson process driven by local RNA, peptide and lipid levels, energy and a temperature window. |
 | `js/genome.js` | Enzymes (one reaction each, with efficiency and a metal cofactor), tolerances, body plan and mutation rate. Mutations: point changes, cofactor swaps, gene duplication, rare neofunctionalisation into a related pathway, deletion, and body-plan changes. A neutral molecular clock adds to genetic distance. |
-| `js/life.js` | Demes (one genotype in one cell, with biomass in mol C) compete for light, H2, sulfide, organic matter and prey. Metabolism exchanges real gases with the air: methanogens make CH4, photosynthesis releases O2, and burial of dead matter leaves oxygen behind. Mutations sweep demes by their selective advantage; gene flow holds connected populations together, and isolated ones drift apart into new species. |
+| `js/life.js` | Demes (one genotype in one cell, with biomass in mol C) compete for light, H2, sulfide, organic matter and prey. Metabolism exchanges real gases with the air: methanogens make CH4, photosynthesis releases O2, burial of dead matter leaves oxygen behind, and weathering of that buried carbon and of reduced minerals removes it again over a few million years. Carbon is never fixed from CO2 that is not there. Mutations sweep demes by their selective advantage; gene flow holds connected populations together, and isolated ones drift apart into new species. |
 | `js/events.js` | Cataclysms built on the same physics: impacts (Collins et al. crater scaling, fireball, dust winter, delivered elements), sulfate aerosols, CO2 from flood basalts, ozone loss, solar dimming, anoxia. |
 | `js/world.js` | Simulation loop with adaptive time steps (fine during events), history and chronicle. |
 | `js/render/*` | Low-resolution framebuffer, scaled up nearest-neighbour: star system and globe (`astro.js`), map and overlays (`map.js`), organisms (`organism.js`), atom box (`molecular.js`). Plant colours follow the star's spectrum. |
@@ -58,4 +58,5 @@ The unit tests check:
 - that planets are deterministic per seed and meet the prebiotic constraints;
 - long runs and cataclysms without NaN or negative values;
 - that forced life spreads and speciates;
+- that photosynthesis makes no oxygen without CO2 (mass balance);
 - that mutation is deterministic per seed.

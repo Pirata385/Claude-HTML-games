@@ -119,6 +119,24 @@ test('forced life spreads and diversifies', () => {
   assert(L.species.size > 1, 'species ' + L.species.size);
   checkFinite(w, 'gamma with life');
 });
+test('photosynthesis cannot make oxygen without CO2 (mass balance)', () => {
+  const w = PR.world.create('mass-balance');
+  const L = (w.life = PR.life.init(w));
+  let cell = -1; for (let i = 0; i < w.N && cell < 0; i++) if (w.height[i] < -50 && w.height[i] > -400 && w.light[i] > 0.3 && w.ice[i] < 0.2) cell = i;
+  assert(cell >= 0, 'no sunlit shallow sea');
+  const g = PR.genome.make({ enz: [{ rx: 'PHOTO', eff: 0.6, cof: 'Mg' }], t: { tOpt: Math.round(w.T[cell]), tWidth: 20, salt: 0.8, logSize: -6, o2Tol: 0.5 } });
+  const sp = PR.life.newSpecies(w, g, null, cell);
+  PR.life.addDeme(w, g, sp, cell, 1e9);
+  w.aq.PO4[cell] = 0.01; w.aq.NH3[cell] = 0.01;
+  // with CO2 there is net production of O2 ...
+  w.atm.CO2 = 0.01; w.atm.O2 = 0;
+  PR.life.update(w, 2e4);
+  assert(w.atm.O2 > 0, 'no O2 from photosynthesis with CO2 present');
+  // ... without it, none
+  w.atm.CO2 = 0; w.atm.O2 = 0;
+  PR.life.update(w, 2e4);
+  assert(w.atm.O2 < 1e-12, 'O2 made from nothing: ' + w.atm.O2);
+});
 test('mutation is deterministic for a seed', () => {
   const G = PR.genome;
   const g = G.make({ enz: [{ rx: 'METHANOGEN', eff: 0.2, cof: 'Ni' }] });

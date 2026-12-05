@@ -138,6 +138,9 @@
     const byCell = new Map(), supplies = new Map();
     for (const d of L.demes) { let a = byCell.get(d.cell); if (!a) byCell.set(d.cell, (a = [])); a.push(d); }
     const gas = { O2: 0, CO2: 0, CH4: 0, H2: 0, H2S: 0, N2: 0 };
+    let photoFix = 0, buriedTotal = 0;
+    // carbon fixation slows as CO2 runs out (half-saturation ~200 ppm of a bar, as for RuBisCO)
+    const carbonLim = sat(atm.CO2 || 0, 2e-4);
     const Gmax = 2.5; // how far biomass can move toward its target per step (e-folds)
     let vegSum = 0, vegCells = 0;
     L.cellB.fill(0);
@@ -149,8 +152,8 @@
       // Resource supplies (mol C per year) in this cell
       const light = world.light[i] * area;
       const S = {
-        light: 2e11 * light * (ocean ? 1 : 0.8) * nutrient,
-        anoxy: 2e11 * light * sat(aq.H2S[i], 0.01) * nutrient * 0.6,
+        light: 2e11 * light * (ocean ? 1 : 0.8) * nutrient * carbonLim,
+        anoxy: 2e11 * light * sat(aq.H2S[i], 0.01) * nutrient * 0.6 * carbonLim,
         h2: 3e10 * area * sat(H2 * 0.78 + 0.4 * world.vent[i], 0.02) * (1 + 3 * world.vent[i]) * nutrient,
         glu: Math.min(aq.GLU[i] * vol * 6e-3 / Math.max(1, dt) + L.detritus[i], 1e13),
         prey: 0,
@@ -187,7 +190,7 @@
           prod.set(d, (prod.get(d) || 0) + share * used * d.yield[r] * (r === 'prey' ? 1 : 1));
           // gas exchange for the carbon fixed or consumed
           const p = share * used * d.yield[r];
-          if (r === 'light') { gas.O2 += p * dt; gas.CO2 -= p * dt; }
+          if (r === 'light') { gas.O2 += p * dt; gas.CO2 -= p * dt; photoFix += p * dt; }
           else if (r === 'anoxy') { gas.CO2 -= p * dt; aq.H2S[i] = Math.max(0, aq.H2S[i] - 2 * p * dt * 1000 / vol); aq.S[i] += 2 * p * dt * 1000 / vol; }
           else if (r === 'h2') { const cat = p / d.yield.h2; gas.CH4 += cat * dt; gas.H2 -= 4 * cat * dt; gas.CO2 -= (cat + p) * dt; }
           else if (r === 'glu') {
@@ -217,6 +220,7 @@
       const eaten = Math.min(detr, S.glu > 0 ? usedGlu : 0);
       const rest = Math.max(0, detr - eaten) * dt;
       const buried = rest * 0.003, remin = rest - buried;
+      buriedTotal += buried;
       const ox = Math.min(remin, Math.max(0, (atm.O2 || 0) * world.molsPerBar * 0.001 / Math.max(1, byCell.size) + gas.O2 * 0));
       gas.O2 -= ox; gas.CO2 += ox + (remin - ox) * 0.5; gas.CH4 += (remin - ox) * 0.5;
       aq.GLU[i] += buried * 0.02 * 1000 / (6 * vol);
@@ -225,6 +229,24 @@
     world.vegMean = vegCells ? vegSum / Math.max(1, N * 0.3) : 0;
     // apply gas fluxes (mol) to the atmosphere
     const mpb = world.molsPerBar;
+    // Buried organic carbon becomes kerogen. Where it reaches the surface again, and in reduced
+    // minerals (Fe2+, sulfides), oxygen is consumed: O2 lives a few million years in the air, so
+    // its level is set by burial against this weathering, not by photosynthesis alone.
+    world.kerogen = (world.kerogen || 0) + buriedTotal;
+    const o2mol = (atm.O2 || 0) * mpb;
+    if (o2mol > 0) {
+      const sink = o2mol * (1 - Math.exp(-dt / 3e6));
+      const kero = Math.min(world.kerogen, sink * 0.5);
+      world.kerogen -= kero;
+      gas.O2 -= sink; gas.CO2 += kero;
+    }
+    // Mass balance: carbon cannot be fixed from CO2 that is not there. Back the excess out of
+    // photosynthesis (1 O2 per CO2) before applying the fluxes.
+    const co2Avail = (atm.CO2 || 0) * mpb;
+    if (gas.CO2 < -co2Avail && photoFix > 0) {
+      const back = Math.min(photoFix, -co2Avail - gas.CO2);
+      gas.CO2 += back; gas.O2 -= back;
+    }
     for (const k in gas) atm[k] = Math.max(0, (atm[k] || 0) + gas[k] / mpb);
     L.gasFlux = gas;
 

@@ -104,6 +104,27 @@
     return c;
   }
 
+  // Cloud cover at texture resolution (0..1 opacity, as bytes), rebuilt with the texture: the map
+  // and the globe only look it up (shifted by the wind drift) each frame.
+  function buildClouds(world) {
+    const out = world._clouds || (world._clouds = new Uint8Array(DW * DH));
+    for (let v = 0; v < DH; v++) {
+      const gy = (v + 0.5) / S;
+      for (let u = 0; u < DW; u++) {
+        const gx = (u + 0.5) / S;
+        const n = vnoise(gx * 3, gy * 3, 5) * 0.6 + vnoise(gx * 9, gy * 9, 6) * 0.4;
+        const cv = bilinear(world.cloud, gx - 0.5, gy - 0.5) + (n - 0.5) * 0.7 - 0.28;
+        out[v * DW + u] = cv <= 0.38 ? 0 : Math.min(255, (cv - 0.38) * 2.4 * 255) | 0;
+      }
+    }
+  }
+  // cloud opacity (0..1) at fractional cell coordinates, with the wind drift added (cells)
+  function cloudAt(world, gx, gy) {
+    const c = world._clouds; if (!c) return 0;
+    const u = ((Math.floor(gx * S) % DW) + DW) % DW, v = Math.floor(gy * S);
+    return v < 0 || v >= DH ? 0 : c[v * DW + u] / 255;
+  }
+
   // smooth value noise on a lattice, for relief finer than the stored texture
   function vnoise(x, y, seed) {
     const xi = Math.floor(x), yi = Math.floor(y), tx = x - xi, ty = y - yi;
@@ -184,6 +205,7 @@
       const u = (i % W) * S + 2, v = ((i / W) | 0) * S + 2;
       out[v * DW + u] = C.vent;
     }
+    buildClouds(world);
     world._detailStamp = performance.now();
     return out;
   }
@@ -213,5 +235,5 @@
     return null;
   }
 
-  PR.mapView = { DW, DH, S, build, plantColor, starColor, bilinear, RAMPS, renderHD, vnoise };
+  PR.mapView = { DW, DH, S, build, plantColor, starColor, bilinear, RAMPS, renderHD, vnoise, cloudAt };
 })(typeof window !== 'undefined' ? window : globalThis);

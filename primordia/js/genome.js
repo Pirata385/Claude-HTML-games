@@ -124,7 +124,8 @@
       if (k === 'hue') { const h = Math.abs(a.t.hue - b.t.hue); d += Math.min(h, 360 - h) / TRAITS.hue[3]; }
       else d += Math.abs(a.t[k] - b.t[k]) / TRAITS[k][3] * 0.5;
     }
-    const multi = express(a).multicell || express(b).multicell;
+    const isMulti = (g) => g.b.euk && g.t.adhesion > 0.35; // same rule as express(), without building a phenotype
+    const multi = isMulti(a) || isMulti(b);
     for (const k in BODYC) if (multi || CELL_GENES.includes(k)) d += Math.abs(a.b[k] - b.b[k]) / BODYC[k][3] * 0.3;
     for (const k in BODYD) if (multi || CELL_GENES.includes(k)) d += Math.abs(a.b[k] - b.b[k]) * BODYD[k][2] * 0.4;
     d += 2 * Math.abs(a.b.euk - b.b.euk) + 1.5 * Math.abs(a.b.plast - b.b.plast);

@@ -28,6 +28,9 @@
     ctx.imageSmoothingEnabled = false;
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+  if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+  document.addEventListener('fullscreenchange', () => setTimeout(resize, 50));
   resize();
 
   // ---------- world lifecycle ----------
@@ -35,7 +38,7 @@
     state.world = world; state.selCell = -1; state.selDeme = null; state.selSpecies = null; state.box.key = '';
     world._relief = null; state.mapDirty = true;
     world.onNote = (n) => PR.ui.toast(n);
-    cam.z = 0.3; cam.lon = 0; cam.lat = 12;
+    cam.z = matchMedia('(max-width: 820px), (max-height: 500px)').matches ? 0.8 : 0.3; cam.lon = 0; cam.lat = 12; // phones open on the globe
     PR.ui.onWorld(world);
     history.replaceState(null, '', '?seed=' + encodeURIComponent(world.seed));
   }
@@ -67,25 +70,33 @@
     },
     sunHeightAt, localDaylight,
     view() { return { w: fbA.w, h: fbA.h, px: PX }; },
+    animTime() { return animT; },
   };
 
   // ---------- simulation stepping ----------
   let lastT = performance.now(), simDebt = 0;
   function simulate(dtReal) {
     const w = state.world; if (!w || state.speed === 0) { state.effRate = 0; return; }
-    const budget = 13, t0 = performance.now();
+    state.lastRun = state.speed;
+    // at high speeds the planet gets more of each frame (the views stay fluid enough at ~30 fps)
+    const budget = state.speed >= 1e6 ? 26 : 13, t0 = performance.now();
+    // Long steps when the player asks for speed: ~10 planet steps per second of real time are
+    // enough, up to 1 Myr per step (each model integrates or counts events per step).
+    w.stepCap = state.speed === Infinity ? 1e6 : PR.clamp(state.speed / 10, 2e4, 1e6);
+    const measured = (yrs) => { state.effRate = state.effRate > 0 ? state.effRate * 0.9 + 0.1 * yrs / dtReal : yrs / dtReal; };
     if (state.speed === Infinity) {
       let yrs = 0;
       while (performance.now() - t0 < budget) yrs += PR.world.tick(w, 1e12);
-      state.effRate = yrs / dtReal;
+      measured(yrs);
     } else {
       simDebt = Math.min(simDebt + state.speed * dtReal, Math.max(0.02, state.speed * 0.25));
       let yrs = 0;
       // the planet model ticks once at least ~4 days have built up; slower speeds just accumulate
       const minStep = Math.min(0.01, state.speed * 0.5);
       while (simDebt >= minStep && simDebt > 1e-9 && performance.now() - t0 < budget) { const d = PR.world.tick(w, simDebt); simDebt -= d; yrs += d; }
-      if (performance.now() - t0 >= budget) simDebt = 0; // can't keep up: run as fast as possible
-      state.effRate = state.speed;
+      // can't keep up: carry at most one frame's worth, so time never piles up into a long jump
+      if (performance.now() - t0 >= budget) simDebt = Math.min(simDebt, state.speed * dtReal);
+      if (state.speed < 1e3) state.effRate = state.speed; else measured(yrs); // show the real rate
     }
     state.clock = w.age + simDebt; // the fine clock, including time not yet handed to the planet
     if (state.follow && w.life && w.life.favorite) {
@@ -125,7 +136,8 @@
   // tilt swings the sun north and south over the year. Only shown when time runs slowly enough to
   // see it (at most a couple of days per second); faster, light is the daily average.
   function sunDirection() {
-    const w = state.world; if (!w || state.speed > 2 / 365.25 || state.speed === Infinity) return null;
+    const sp = state.speed > 0 ? state.speed : (state.lastRun || 1e5); // paused: keep the look of the last speed
+    const w = state.world; if (!w || sp > 2 / 365.25 || sp === Infinity) return null;
     const p = w.planet, hours = state.clock * 8766, rot = (hours / p.day) % 1;
     const yearFrac = (state.clock / p.year) % 1;
     const dec = p.tilt * Math.sin(yearFrac * Math.PI * 2) * Math.PI / 180, lon = (180 - rot * 360) * Math.PI / 180;
@@ -139,11 +151,15 @@
   function nightShade(fb, w, cx, cy, pp) {
     const s = sunDirection(); if (!s) return;
     const { W, H } = PR.planet, S = PR.mapView.S, k = 3, BAY = PR.pix.BAYER, px = fb.px;
+    // sun elevation = sin(lat)·sin(dec) + cos(lat)·cos(dec)·cos(lon − subsolar lon): per column once
+    const cosCol = new Float32Array(Math.ceil(fb.w / k) + 1);
+    for (let x = 0, j = 0; x < fb.w; x += k, j++) cosCol[j] = Math.cos((((cx + (x - fb.w / 2) / pp) / S) * 360 / W - 180) * Math.PI / 180 - s.lon);
+    const sd = Math.sin(s.dec), cd = Math.cos(s.dec);
     for (let y = 0; y < fb.h; y += k) {
       const lat = 90 - ((cy + (y - fb.h / 2) / pp) / S) * 180 / H; if (lat < -90 || lat > 90) continue;
-      for (let x = 0; x < fb.w; x += k) {
-        const lon = ((cx + (x - fb.w / 2) / pp) / S) * 360 / W - 180;
-        const e = sunHeightAt(lat, lon);
+      const la = lat * Math.PI / 180, a1 = Math.sin(la) * sd, a2 = Math.cos(la) * cd;
+      for (let x = 0, j = 0; x < fb.w; x += k, j++) {
+        const e = a1 + a2 * cosCol[j];
         if (e > 0.12) continue;
         const dark = e < -0.12 ? 0.28 : 0.28 + (e + 0.12) / 0.24 * 0.72; // twilight band, dithered
         for (let yy = y; yy < Math.min(y + k, fb.h); yy++) for (let xx = x; xx < Math.min(x + k, fb.w); xx++) {
@@ -158,6 +174,13 @@
     return e === null ? 0.7 : PR.clamp(e * 1.6 + 0.15, 0, 1);
   }
 
+  // texture column for each screen column (wrapping east–west), computed once per frame
+  let colBuf = new Int32Array(0);
+  function colIndex(w, cx, pp, DW, k = 1) {
+    if (colBuf.length < w) colBuf = new Int32Array(w);
+    for (let x = 0; x < w; x += k) { let u = Math.floor(cx + (x + 0.5 - w / 2) / pp) % DW; if (u < 0) u += DW; colBuf[x] = u; }
+    return colBuf;
+  }
   function drawMap(fb, t) {
     const w = state.world, { W, H } = PR.planet, S = PR.mapView.S, DW = PR.mapView.DW, DH = PR.mapView.DH;
     const ppc = cam.ppc(fb), pp = ppc / S; // screen px per detail texel
@@ -165,14 +188,12 @@
     const cx = (cam.lon + 180) / 360 * DW, cy = (90 - cam.lat) / 180 * DH;
     fb.clear(0xff05060c);
     if (pp < 1.3) { // whole planet: the stored texture is already finer than the screen
+      const ucol = colIndex(fb.w, cx, pp, DW), px = fb.px, fw = fb.w;
       for (let y = 0; y < fb.h; y++) {
         const v = Math.floor(cy + (y + 0.5 - fb.h / 2) / pp);
         if (v < 0 || v >= DH) continue;
-        const row = v * DW, o = y * fb.w;
-        for (let x = 0; x < fb.w; x++) {
-          let u = Math.floor(cx + (x + 0.5 - fb.w / 2) / pp) % DW; if (u < 0) u += DW;
-          fb.px[o + x] = tex[row + u];
-        }
+        const row = v * DW, o = y * fw;
+        for (let x = 0; x < fw; x++) px[o + x] = tex[row + ucol[x]];
       }
     } else { // zoomed in: HD relief, cached; coarse while the camera moves, refined when it rests
       const L = mapLayer, now = performance.now();
@@ -197,15 +218,15 @@
     };
     // clouds
     if (state.clouds && ppc < 90) { // clouds drift with the winds, dithered, with soft shadows below
-      const drift = t * 0.06, BAY = PR.pix.BAYER, k = 2, px = fb.px, fw = fb.w;
-      for (let y = 0; y < fb.h; y += k) {
-        const gy = (cy + (y - fb.h / 2) / pp) / S; if (gy < 0 || gy >= H) continue;
+      const drift = t * 0.06, BAY = PR.pix.BAYER, k = 2, px = fb.px, fw = fb.w, ctex = w._clouds;
+      const ucl = colIndex(fw, cx + drift * S, pp, DW, k);
+      for (let y = 0; y < fb.h && ctex; y += k) {
+        const v = Math.floor(cy + (y - fb.h / 2) / pp); if (v < 0 || v >= DH) continue;
+        const crow = v * DW;
         for (let x = 0; x < fw; x += k) {
-          const gx = (cx + (x - fw / 2) / pp) / S + drift;
-          const n = PR.mapView.vnoise(gx * 3, gy * 3, 5) * 0.6 + PR.mapView.vnoise(gx * 9, gy * 9, 6) * 0.4;
-          const cv = PR.mapView.bilinear(w.cloud, gx - 0.5, gy - 0.5) + (n - 0.5) * 0.7 - 0.28;
-          if (cv <= 0.38) continue;
-          const a = Math.min(0.85, (cv - 0.38) * 2.4);
+          const cb = ctex[crow + ucl[x]];
+          if (cb === 0) continue;
+          const a = Math.min(0.85, cb / 255);
           for (let yy = y; yy < Math.min(y + k, fb.h); yy++) for (let xx = x; xx < Math.min(x + k, fw); xx++) {
             const i = yy * fw + xx;
             if (BAY[(yy & 3) * 4 + (xx & 3)] < a) px[i] = a > 0.6 ? 0xfff6f6f6 : 0xffd8dde2;
@@ -249,7 +270,7 @@
     const w = state.world, cell = cam.cell(), scale = cam.pmpp();
     const key = cell + ':' + fb.w + 'x' + fb.h;
     if (state.box.key !== key) { state.box.fill(w, cell, fb.w, fb.h, 20); state.box.key = key; state.boxScale = 20; PR.ui.refreshSoon(); }
-    for (let k = 0; k < 2; k++) state.box.step(1);
+    if (state.speed > 0) for (let k = 0; k < 2; k++) state.box.step(1); // frozen while paused
     fb.clear(w.height[cell] < 0 ? 0xff1c1408 : 0xff0c0a08);
     // render at the current zoom: the box is periodic so it tiles
     drawBox(fb, scale);
@@ -284,7 +305,10 @@
   function render(t) {
     const w = state.world; if (!w) return;
     const now = performance.now();
-    if (state.mapDirty || now - state.lastMap > 500) { PR.mapView.build(w, state.overlay); state.lastMap = now; state.mapDirty = false; }
+    // rebuild the surface texture twice a second while time runs (not while paused)
+    if (state.mapDirty || (now - state.lastMap > 500 && w.age !== state.lastMapAge)) {
+      PR.mapView.build(w, state.overlay); state.lastMap = now; state.mapDirty = false; state.lastMapAge = w.age;
+    }
     const bl = cam.blend();
     renderBand(fbA, bl.a, t);
     if (bl.b >= 0) {
@@ -298,7 +322,7 @@
   }
 
   // ---------- input ----------
-  let drag = null, pinch = null, moved = 0;
+  let drag = null, pinch = null, moved = 0, lastTap = null;
   const pointers = new Map();
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
@@ -324,7 +348,13 @@
     pointers.delete(e.pointerId);
     canvas.classList.remove('dragging');
     if (pointers.size < 2) pinch = null;
-    if (drag && moved < 3 && e.type === 'pointerup') click(e);
+    const tol = e.pointerType === 'touch' ? 10 : 3;
+    if (drag && moved < tol && e.type === 'pointerup') {
+      const now = performance.now();
+      if (e.pointerType === 'touch' && lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+        zoomAt(0.25, e.clientX / PX, e.clientY / PX); lastTap = null; // double-tap: zoom in here
+      } else { click(e); lastTap = { t: now, x: e.clientX, y: e.clientY }; }
+    }
     drag = null;
   };
   canvas.addEventListener('pointerup', end);
@@ -415,18 +445,23 @@
     else if (e.key === '+' || e.key === '=') { cam.z = PR.clamp(cam.z + 0.08, 0, 4); PR.ui.syncZoom(); }
     else if (e.key === '-' || e.key === '_') { cam.z = PR.clamp(cam.z - 0.08, 0, 4); PR.ui.syncZoom(); }
     else if (e.key === 'Escape') PR.ui.cancelTarget();
+    else if (e.key === 'f' || e.key === 'F') PR.ui.toggleFullscreen();
     else if (e.key.startsWith('Arrow')) {
       const d = 12; pan(e.key === 'ArrowLeft' ? d : e.key === 'ArrowRight' ? -d : 0, e.key === 'ArrowUp' ? d : e.key === 'ArrowDown' ? -d : 0);
     }
   });
 
   // ---------- frame ----------
+  let animT = 0;
   function frame(now) {
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-    const t = now / 1000;
+    // the animation clock stops when time is paused: atoms, cells, smoke and clouds freeze too
+    const running = state.speed > 0;
+    if (running) animT += dt;
+    const t = animT;
     if (state.world) {
       simulate(dt);
-      if (cam.z < 1 && !drag && !state.targeting && !sunDirection()) cam.lon = ((cam.lon + dt * 4 + 540) % 360) - 180; // slow axial spin
+      if (running && cam.z < 1 && !drag && !state.targeting && !sunDirection()) cam.lon = ((cam.lon + dt * 4 + 540) % 360) - 180; // slow axial spin
       if (cam.z > 1.94 && cam.z < 3.06) { // the micro world runs on the same clock as the planet
         const rate = state.speed === Infinity ? state.effRate : state.speed;
         PR.micro.step(state.mw, state.world, rate * dt * 3.15576e7, state.speed ? dt : 0, localDaylight());

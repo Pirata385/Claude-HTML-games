@@ -44,10 +44,14 @@
   }
 
   // Largest time step the current state allows (years).
+  // stepCap: set by the caller from the chosen speed (20 kyr by default, up to 1 Myr when the
+  // player asks for millions of years per second). Every model integrates its step exactly or
+  // counts events per step, so long steps keep the same rates.
   function maxStep(world) {
     if (world.age < world.fineUntil) return 0.5; // a cataclysm is unfolding: resolve it in detail
-    if (world.life && world.life.demes.length) return 20000;
-    return 50000;
+    const cap = world.stepCap || 20000;
+    if (world.life && world.life.demes.length) return cap;
+    return Math.max(50000, cap);
   }
 
   function tick(world, dt) {

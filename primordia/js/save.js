@@ -67,15 +67,32 @@
     return world;
   }
 
-  function save(world) {
-    try { localStorage.setItem(KEY, JSON.stringify(serialize(world))); return true; } catch (e) { console.warn(e); return false; }
+  // Saves are gzip-compressed (an evolved world holds thousands of genomes: ~6 MB of JSON, ~1.5 MB
+  // compressed) and stored as base64; genome numbers are rounded to 6 significant digits.
+  const round = (k, v) => (typeof v === 'number' && !Number.isInteger(v) ? +v.toPrecision(6) : v);
+  function toB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+  function fromB64(str) { const s = atob(str), u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i); return u8; }
+  async function pipe(u8, stream) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+  async function encode(world) {
+    const snap = serialize(world);
+    if (snap.life) snap.life.genomes = JSON.parse(JSON.stringify(snap.life.genomes, round));
+    const json = JSON.stringify(snap);
+    if (typeof CompressionStream === 'undefined') return json;
+    return 'gz:' + toB64(await pipe(new TextEncoder().encode(json), new CompressionStream('gzip')));
   }
-  function load() {
+  async function decode(str) {
+    if (!str.startsWith('gz:')) return JSON.parse(str);
+    return JSON.parse(new TextDecoder().decode(await pipe(fromB64(str.slice(3)), new DecompressionStream('gzip'))));
+  }
+  async function save(world) {
+    try { localStorage.setItem(KEY, await encode(world)); return true; } catch (e) { console.warn(e); return false; }
+  }
+  async function load() {
     const s = localStorage.getItem(KEY);
     if (!s) return null;
-    try { return restore(JSON.parse(s)); } catch (e) { console.warn(e); return null; }
+    try { return restore(await decode(s)); } catch (e) { console.warn(e); return null; }
   }
   function hasSave() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
 
-  PR.save = { serialize, restore, save, load, hasSave };
+  PR.save = { serialize, restore, save, load, hasSave, encode, decode };
 })(typeof window !== 'undefined' ? window : globalThis);

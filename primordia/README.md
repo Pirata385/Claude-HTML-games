@@ -13,14 +13,19 @@ Open `index.html` in a browser (it also works from `file://`). UI in English.
   4. **Life:** individual organisms you can watch, from bacteria about 50 px across down at the deepest zoom, up to animals. They swim by real low-Reynolds-number physics, with Brownian jitter; bacteria run and tumble up food gradients. They feed and divide, predators chase and engulf prey, and the dead burst. Before life appears, lipid vesicles holding RNA strands form, grow and bud. Every body is built from its genes.
   5. **Atoms:** a live box of atoms sampled from the water or air at that spot. Bonds form and break by the same energies the planet uses.
 - **Pan** by dragging or with the arrow keys. Double-click to zoom in on a place.
-- **Time:** pause (`Space`), **real time (1 s/s)**, 1 min/s, 1 h/s (cells divide), 1 day/s, 1 yr/s, 1 kyr/s, 100 kyr/s, 3 Myr/s or MAX. At slow speeds the clock shows the year, the day and the planet's local time, the globe and map turn through day and night, and light in the Life scale follows the sun.
+- **Time:** pause (`Space`), **real time (1 s/s)**, 1 min/s, 1 h/s (cells divide), 1 day/s, 1 yr/s, 1 kyr/s, 100 kyr/s, 3 Myr/s, **10 Myr/s** or MAX. At high speeds each planet step covers up to a million years. Every model integrates its step, gas exchange in short sub-steps, or counts events per step (mutations, migrations), so evolution keeps its pace per year. Pausing freezes everything, atoms and cells included. At slow speeds the clock shows the year, the day and the planet's local time, the globe and map turn through day and night, and light in the Life scale follows the sun.
 - **Watch it:** when life appears, the notice offers a button that takes you to the first cells, at one hour per second. Click an individual to inspect it, then **Track this individual** to follow it.
 - **Inspect** (click): a place (temperature, pressure, pH, dissolved molecules, elements), an organism or a species. An organism shows an animated portrait and its genome: domain, enzymes and their metal cofactors, tolerances, body plan, top speed, and how thick its legs are against what gravity requires.
 - **Life tab:** biomass and diversity, the phylogenetic tree, the species list, and a chronicle of origins, innovations and extinctions. Mark a lineage with **★** to favourite it, and **Follow ★** keeps the camera on it.
 - **Planet tab:** star and orbit, the habitable-zone bar (where the planet sits now and in 2 billion years), atmosphere, Jeans escape per gas, carbon cycle (volcanoes, land and seafloor weathering) and a history chart.
 - **Elements tab:** the periodic table coloured by how strongly the selected element bonds with each of the others, its best partners, and a map overlay of where it is.
 - **Cataclysm tab:** pick an event, set its size, click a target (`Esc` cancels). The choices are an asteroid impact (size, speed, composition), a supervolcano, flood basalts, a gamma-ray burst, a stellar superflare, a global glaciation or ocean anoxia. A report of species lost follows some time later.
-- **New planet** takes a seed (the same seed gives the same planet). **Save** and **Load** use the browser's storage; the game also autosaves every two minutes.
+- **New planet** takes a seed (the same seed gives the same planet). **Save** and **Load** use the browser's storage; saves are gzip-compressed, since an evolved world holds thousands of genomes. The game also autosaves every two minutes.
+- **Phones and tablets**, upright or sideways:
+  - upright, the panel is a bottom sheet; sideways, it is a drawer from the right;
+  - a speed menu and a ⋮ menu (New, Save, Load, Full screen) replace the button rows;
+  - tap to inspect, double-tap to zoom in, pinch to zoom.
+- **Full screen:** the ⛶ button or `F` (where the browser allows it; iPhone Safari does not).
 
 **The great transitions** are announced in the chronicle as they happen:
 

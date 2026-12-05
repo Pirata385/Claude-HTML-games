@@ -7,7 +7,7 @@
   // Continuous traits: [min, max, mutation step, distance scale]
   const TRAITS = {
     tOpt: [235, 400, 3, 10], tWidth: [3, 40, 1.5, 8], salt: [0, 1, 0.06, 0.35], uvTol: [0, 1, 0.05, 0.35],
-    o2Tol: [0, 1, 0.05, 0.3], desic: [0, 1, 0.04, 0.3], logSize: [-6.3, 1.3, 0.08, 0.5], motility: [0, 1, 0.06, 0.35],
+    o2Tol: [0, 1, 0.05, 0.3], desic: [0, 1, 0.04, 0.3], logSize: [-6.3, 1.3, 0.12, 0.5], motility: [0, 1, 0.06, 0.35],
     aggression: [0, 1, 0.05, 0.3], shell: [0, 1, 0.05, 0.35], mutRate: [-3, -0.3, 0.1, 0.6],
     hue: [0, 360, 12, 400], pattern: [0, 1, 0.08, 3], adhesion: [0, 1, 0.04, 0.3],
   };
@@ -122,7 +122,7 @@
     let d = 0;
     for (const k in TRAITS) {
       if (k === 'hue') { const h = Math.abs(a.t.hue - b.t.hue); d += Math.min(h, 360 - h) / TRAITS.hue[3]; }
-      else d += Math.abs(a.t[k] - b.t[k]) / TRAITS[k][3];
+      else d += Math.abs(a.t[k] - b.t[k]) / TRAITS[k][3] * 0.5;
     }
     const multi = express(a).multicell || express(b).multicell;
     for (const k in BODYC) if (multi || CELL_GENES.includes(k)) d += Math.abs(a.b[k] - b.b[k]) / BODYC[k][3] * 0.3;
@@ -196,9 +196,11 @@
   // Water: density 1000 kg/m³, viscosity 1e-3 Pa·s. Speeds in m/s.
   function express(g) {
     const t = g.t, b = g.b;
-    const size = Math.pow(10, t.logSize); // longest dimension, metres
     const euk = !!b.euk;
-    const multicell = euk && t.logSize > -4.6 && t.adhesion > 0.35;
+    const multicell = euk && t.logSize > -4.8 && t.adhesion > 0.35; // ~16 µm cells: early colonial algae and sponges
+    // longest dimension (m): a cell, or for a multicellular body the cells times how well they stick
+    // together, so a colony grows smoothly into a body
+    const cellSize = Math.pow(10, t.logSize), size = multicell ? cellSize * (1 + 6 * t.adhesion) : cellSize;
     const macro = size > 1e-4;
     const land = t.desic > 0.55;
     let speed = 0, cost = 1, armor = t.shell, support = 1, sense = 0, legReq = 0, mass;
@@ -227,7 +229,9 @@
       const undulate = b.sym && b.seg >= 4 && b.skel !== 3 ? 0.4 + 0.05 * b.seg : 0;
       const jet = !b.sym ? 1 : 0; // a bell that pulses
       const streamline = fine / (fine + 2);
-      let blps = (fins + undulate + jet + (b.app === 3 ? 0.2 : 0)) * streamline * 4 * Math.pow(L / 0.01, -0.2);
+      // the cells' own cilia and flagella still beat: early bodies glide like Volvox or comb jellies
+      const ciliary = (b.cilia * 1.2 + Math.min(b.flag, 3) * 0.2) * Math.pow(L / 1e-4, -0.5);
+      let blps = (fins + undulate + jet + (b.app === 3 ? 0.2 : 0)) * streamline * 4 * Math.pow(L / 0.01, -0.2) + ciliary;
       // legs on land: a leg must carry its share of the weight (stress ∝ m·g / thickness²)
       const legs = b.app === 2 ? b.appN * Math.max(1, b.seg - 1) * 2 : 0;
       if (land) {
@@ -247,7 +251,7 @@
       cost *= 1 - 0.02 * b.eyes - 0.015 * b.seg - (legs ? 0.01 * legs * b.appThick * 5 : 0) - 0.04 * b.jaw;
     }
     // cells that stick together are too big for a predator to swallow (colonies as a defence)
-    const escapeSize = multicell ? size : size * (1 + 6 * t.adhesion * (euk ? 1 : 0.3));
+    const escapeSize = multicell ? size : cellSize * (1 + 6 * t.adhesion * (euk ? 1 : 0.3));
     if (!multicell) cost *= 1 - 0.04 * t.adhesion;
     const blps = speed / size;
     const capability = PR.clamp(Math.log10(1 + blps) / 1.3, 0, 1);
@@ -260,7 +264,9 @@
     const preyPeak = multicell ? Math.log10(0.04 + 0.5 * b.mouth + 0.2 * b.jaw) : -0.8;
     return {
       size, massG: mass * 1000, multicell, macro, land, motility, diet, euk, speed, blps, cost: Math.max(0.2, cost), armor,
-      sense, support, legReq, canHunt, preyPeak, escapeSize,
+      sense, support, legReq, canHunt, preyPeak, escapeSize, cellSize,
+      // metabolic size: growth is set by the cells while bodies are small, by the body (Kleiber) later
+      metSize: multicell ? Math.sqrt(cellSize * size) : size,
     };
   }
 

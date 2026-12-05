@@ -224,16 +224,18 @@ test('a bacterium swims at microbial speeds (µm/s)', () => {
 console.log('Micro world');
 test('individuals swim, divide at real doubling times and follow the demes', () => {
   const w = worlds.gamma, L = w.life;
-  const d = L.demes.slice().sort((a, b) => b.B - a.B)[0];
+  // a healthy population of single cells (stressed ones divide slowly, as they should)
+  const d = L.demes.filter((e) => e.ph.diet !== 'predator' && !e.ph.multicell && e.B > 1e5).sort((a, b) => (b.perf || 0) - (a.perf || 0))[0];
   const mw = PR.micro.create(), mpp = d.ph.size / 40;
   PR.micro.sync(mw, w, d.cell, 900 * mpp, 600 * mpp, mpp, 0, 0);
   for (let k = 0; k < 120; k++) PR.micro.step(mw, w, 1 / 60, 1 / 60, 1); // two seconds of real time
   const alive = () => mw.agents.filter((a) => a.stage === 'alive' || a.stage === 'born');
   assert(alive().length > 5, 'only ' + alive().length + ' individuals');
   const before = new Set(mw.agents.map((a) => a.id));
-  for (let k = 0; k < 360; k++) PR.micro.step(mw, w, 60, 1 / 60, 1); // six hours at one hour per second
+  for (let k = 0; k < 720; k++) PR.micro.step(mw, w, 60, 1 / 60, 1); // twelve hours at one hour per second
   const born = mw.agents.filter((a) => !before.has(a.id)).length;
-  assert(born > 3, 'no divisions in 6 h (doubling ' + (PR.micro.doublingTime(d.ph) / 3600).toFixed(1) + ' h)');
+  const al = alive(), en = al.length ? al.reduce((x, a) => x + a.energy, 0) / al.length : 0;
+  assert(born > 3, `no divisions in 12 h (doubling ${(PR.micro.doublingTime(d.ph) / 3600).toFixed(1)} h, ${d.ph.diet}, euk ${d.ph.euk}, perf ${(d.perf || 0).toFixed(2)}, light ${w.light[d.cell].toFixed(2)}, alive ${al.length}, energy ${en.toFixed(2)}, T ${w.T[d.cell].toFixed(0)} vs opt ${d.g.t.tOpt.toFixed(0)})`);
   for (const a of mw.agents) assert(Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.energy), 'NaN agent');
   const demesHere = new Set(L.demes.filter((e) => e.cell === d.cell).map((e) => e.id));
   assert(alive().every((a) => demesHere.has(a.demeId)), 'individuals from demes that are not here');

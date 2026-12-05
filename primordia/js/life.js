@@ -81,8 +81,11 @@
     const h2s = world.atm.H2S || 0;
     if (h2s > 5e-5 && G.hasEnz(d.g, 'RESP') > 0.05) p *= Math.exp(-(h2s - 5e-5) / 2e-4);
     if (ph.macro) { // diffusion limit: large bodies need oxygen and an aerobic metabolism
-      const need = 2e-3 * Math.pow(ph.size / 1e-4, 0.35);
-      p *= G.hasEnz(d.g, 'RESP') > 0.05 || G.hasEnz(d.g, 'PHOTO') > 0.05 ? Math.min(1, o2 / need) : 0.02;
+      // (photosynthetic bodies make their own oxygen: multicellular algae are not held back)
+      // ~0.0004 bar at 0.1 mm (sponge-like diffusion), 0.006 at 1 cm, 0.1 bar at 1 m (with circulation)
+      const need = 4e-4 * Math.pow(ph.size / 1e-4, 0.6);
+      const alga = G.hasEnz(d.g, 'PHOTO') > 0.05 && t.aggression < 0.45 && ph.motility < 0.3;
+      if (!alga) p *= G.hasEnz(d.g, 'RESP') > 0.05 ? Math.min(1, o2 / need) : 0.02;
     }
     return p;
   }
@@ -102,7 +105,7 @@
   // metal availability, scaled by environmental performance, costs and size (diffusion, canopy).
   function affinities(world, i, g, ph, perf, ocean, o2, nh3) {
     const sizeMic = ph.size / 1e-6;
-    const diffusion = Math.pow(sizeMic, -0.3); // small cells take up dissolved food better
+    const diffusion = Math.pow((ph.cellSize || ph.size) / 1e-6, -0.3); // small cells take up dissolved food better (each cell feeds)
     const cof = (rx) => { const e = G.enzyme(g, rx); return e ? e.eff * C.cofactorFit(C.RX[rx], e.cof) * Math.min(1, 0.3 + PR.geochem.availability(world, i, e.cof)) : 0; };
     const generalist = Math.pow(8 / g.t.tWidth, 0.25);
     const load = 1 - 0.3 * Math.pow(10, g.t.mutRate); // mutational load: most mutations are harmful
@@ -112,13 +115,20 @@
     const k = perf * cost * nitro;
     const canopy = !ocean ? Math.pow(Math.max(1, sizeMic / 1e4), 0.15) : Math.pow(sizeMic, -0.1);
     const respPart = cof('RESP') * sat(o2, 1e-4) * 8, fermPart = cof('FERM');
+    // a body cannot be both a good photosynthesiser (still, spread out to the light) and a good
+    // hunter (fast, with a gut): multicellular lineages split into algae and animals
+    let lightK = 1, preyK = 1;
+    if (ph.multicell) {
+      lightK = (1 - 0.7 * Math.min(1, g.t.aggression * 1.6)) * (1 - 0.5 * ph.motility);
+      if (cof('PHOTO') > 0) preyK = 0.35;
+    }
     return {
       a: {
-        light: cof('PHOTO') * k * canopy,
+        light: cof('PHOTO') * k * canopy * lightK,
         anoxy: cof('ANOXY') * k * canopy,
         h2: cof('METHANOGEN') * k * diffusion,
         glu: (respPart + fermPart) * k * (g.t.aggression > 0.3 ? 1 : diffusion),
-        prey: ph.canHunt ? 6 * g.t.aggression * perf * cost * (0.5 + ph.motility) * (0.7 + 0.3 * ph.sense) : 0,
+        prey: ph.canHunt ? 6 * g.t.aggression * perf * cost * (0.5 + ph.motility) * (0.7 + 0.3 * ph.sense) * preyK : 0,
       },
       nfix, respFrac: respPart + fermPart > 0 ? respPart / (respPart + fermPart) : 0,
     };
@@ -133,7 +143,7 @@
     let pressure = 0;
     if (S.preds) for (const p of S.preds) pressure += p.B * p.a.prey * predMatch(p, { ph, g });
     pressure /= (S.cellB || 0) + 1;
-    return s * Math.pow(ph.size / 1e-6, -0.25) / (1 + 5 * pressure); // faster turnover for small bodies
+    return s * Math.pow((ph.metSize || ph.size) / 1e-6, -0.25) / (1 + 5 * pressure); // faster turnover for small bodies
   }
 
   function update(world, dt) {
@@ -146,7 +156,7 @@
     lastSupplies = supplies;
     for (const d of L.demes) { let a = byCell.get(d.cell); if (!a) byCell.set(d.cell, (a = [])); a.push(d); }
     const gas = { O2: 0, CO2: 0, CH4: 0, H2: 0, H2S: 0, N2: 0 };
-    let photoFix = 0, buriedTotal = 0;
+    let photoFix = 0, buriedTotal = 0, respO2 = 0;
     // carbon fixation slows as CO2 runs out (half-saturation ~200 ppm of a bar, as for RuBisCO)
     const carbonLim = sat(atm.CO2 || 0, 2e-4);
     const Gmax = 2.5; // how far biomass can move toward its target per step (e-folds)
@@ -160,8 +170,8 @@
       // Resource supplies (mol C per year) in this cell
       const light = world.light[i] * area;
       const S = {
-        light: 2e11 * light * (ocean ? 1 : 0.8) * nutrient * carbonLim,
-        anoxy: 2e11 * light * sat(aq.H2S[i], 0.01) * nutrient * 0.6 * carbonLim,
+        light: 9e11 * light * (ocean ? 1 : 0.8) * nutrient * carbonLim, // ~Earth's ocean productivity per area
+        anoxy: 9e11 * light * sat(aq.H2S[i], 0.01) * nutrient * 0.6 * carbonLim,
         h2: 3e10 * area * sat(H2 * 0.78 + 0.4 * world.vent[i], 0.02) * (1 + 3 * world.vent[i]) * nutrient,
         glu: Math.min(aq.GLU[i] * vol * 6e-3 / Math.max(1, dt) + L.detritus[i], 1e13),
         prey: 0,
@@ -173,7 +183,7 @@
         const f = affinities(world, i, d.g, d.ph, perf, ocean, o2, nh3);
         d.a = f.a; d.nfix = f.nfix; d.respFrac = f.respFrac;
         d.yield = YIELD;
-        d.turn = 15 * Math.pow(d.ph.size / 1e-6, -0.25) * (1 + 0.6 * d.ph.motility); // turnover (1/yr)
+        d.turn = 15 * Math.pow((d.ph.metSize || d.ph.size) / 1e-6, -0.25) * (1 + 0.6 * d.ph.motility); // turnover (1/yr)
       }
       // prey supply: trophic transfer from organisms the hunters here can catch
       let potPrey = 0, cellB = 0;
@@ -209,6 +219,7 @@
           else if (r === 'glu') {
             const c = p / d.yield.glu, resp = d.respFrac;
             gas.O2 -= c * resp * dt; gas.CO2 += c * (resp + (1 - resp) * 0.5) * dt; gas.CH4 += c * (1 - resp) * 0.5 * dt;
+            respO2 += c * resp * dt;
           }
         }
         if (r === 'glu') { usedGlu = used; const take = used * dt * 1000 / (6 * vol); aq.GLU[i] = Math.max(0, aq.GLU[i] - take); }
@@ -264,6 +275,13 @@
       const back = Math.min(photoFix, -co2Avail - gas.CO2);
       gas.CO2 += back; gas.O2 -= back;
     }
+    // ...and oxygen cannot be breathed that is not there: respiration beyond what the air (plus
+    // this step's photosynthesis) holds falls back to fermentation (half CO2, half CH4)
+    const o2Avail = (atm.O2 || 0) * mpb;
+    if (gas.O2 < -o2Avail && respO2 > 0) {
+      const back = Math.min(respO2, -o2Avail - gas.O2);
+      gas.O2 += back; gas.CO2 -= back * 0.5; gas.CH4 += back * 0.5;
+    }
     for (const k in gas) atm[k] = Math.max(0, (atm[k] || 0) + gas[k] / mpb);
     L.gasFlux = gas;
 
@@ -277,7 +295,7 @@
       // by its selective advantage here (harmful ones are lost; neutral ones fix by drift). Neutral
       // substitutions keep ticking regardless — the molecular clock that lets isolated
       // populations drift apart.
-      const subRate = Math.pow(10, d.g.t.mutRate) * 0.07 * step;
+      const subRate = Math.pow(10, d.g.t.mutRate) * 0.2 * step;
       if (rng.chance(Math.min(0.9, subRate))) {
         const S = supplies.get(d.cell);
         const { g, changes } = G.mutate(d.g, rng, (sym) => PR.geochem.availability(world, d.cell, sym), mutEnv);

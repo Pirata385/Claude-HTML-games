@@ -35,7 +35,7 @@
         genomes: [...genomes.entries()], nextGenome: PR.genome.nextId,
         demes: L.demes.map((d) => ({ id: d.id, g: d.g.id, sp: d.sp, cell: d.cell, B: d.B, age: d.age })),
         species: [...L.species.values()].map((s) => ({ ...s, founder: 'f' + s.id })),
-        nextDeme: L.nextDeme, nextSpecies: L.nextSpecies, extinctions: L.extinctions, favorite: L.favorite, dead: L.dead || false,
+        nextDeme: L.nextDeme, nextSpecies: L.nextSpecies, extinctions: L.extinctions, favorite: L.favorite, dead: L.dead || false, done: L.done || {},
       };
     }
     return snap;
@@ -59,7 +59,7 @@
         const g = G.get(d.g);
         L.demes.push({ ...d, g, ph: PR.genome.express(g), x: d.cell % world.W + 0.5, y: ((d.cell / world.W) | 0) + 0.5 });
       }
-      Object.assign(L, { nextDeme: snap.life.nextDeme, nextSpecies: snap.life.nextSpecies, extinctions: snap.life.extinctions, favorite: snap.life.favorite, dead: snap.life.dead });
+      Object.assign(L, { nextDeme: snap.life.nextDeme, nextSpecies: snap.life.nextSpecies, extinctions: snap.life.extinctions, favorite: snap.life.favorite, dead: snap.life.dead, done: snap.life.done || {} });
       PR.genome.setNextId(snap.life.nextGenome);
       world.life = L;
       PR.life.update(world, 1); // rebuild derived tallies

@@ -94,7 +94,7 @@ canvas.tree { cursor: pointer; }
 .toast button { margin-top: 5px; }
 .toast { background: #0e1220f0; border: 1px solid var(--line); border-left: 3px solid var(--accent2); padding: 6px 9px; border-radius: 3px; animation: fade 7s forwards; }
 .toast.k-life { border-left-color: var(--good); color: var(--ink); } .toast.k-extinct { border-left-color: var(--bad); color: var(--ink); }
-.toast.k-event { border-left-color: #ffae5a; color: var(--ink); } .toast.k-fav { border-left-color: var(--accent); color: var(--ink); }
+.toast.k-event { border-left-color: #ffae5a; color: var(--ink); } .toast.k-milestone { border-left-color: #c78bff; color: var(--ink); font-weight: 600; } .toast.k-fav { border-left-color: var(--accent); color: var(--ink); }
 @keyframes fade { 0% { opacity: 0; transform: translateY(6px); } 6% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
 
 .modal { position: fixed; inset: 0; background: #03040aee; display: flex; align-items: center; justify-content: center; z-index: 20; }

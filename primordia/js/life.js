@@ -90,6 +90,12 @@
     return p;
   }
 
+  // fraction of the prey biomass in a cell that falls in a hunter's prey window (0..1)
+  function preyFit(pred, list) {
+    let m = 0, tot = 0;
+    for (const q of list) if (q !== pred && q.sp !== pred.sp) { m += q.B * predMatch(pred, q); tot += q.B; }
+    return tot > 0 ? m / tot : 0;
+  }
   function predMatch(pred, prey) {
     // prey near the size the predator's mouth suits; armour, speed and poor eyesight spoil the hunt
     const r = Math.log10((prey.ph.escapeSize || prey.ph.size) / pred.ph.size);
@@ -118,16 +124,18 @@
     // a body cannot be both a good photosynthesiser (still, spread out to the light) and a good
     // hunter (fast, with a gut): multicellular lineages split into algae and animals
     let lightK = 1, preyK = 1;
-    if (ph.multicell) {
-      lightK = (1 - 0.7 * Math.min(1, g.t.aggression * 1.6)) * (1 - 0.5 * ph.motility);
-      if (cof('PHOTO') > 0) preyK = 0.35;
+    if (ph.multicell) { // phased in with size: small colonies can still be mixotrophs
+      const ts = PR.clamp((Math.log10(ph.size) + 5) / 2, 0, 1); // 0 at 10 µm, 1 at 1 mm
+      lightK = 1 - ts * (1 - (1 - 0.7 * Math.min(1, g.t.aggression * 1.6)) * (1 - 0.5 * ph.motility));
+      if (cof('PHOTO') > 0) preyK = 1 - 0.65 * ts;
     }
     return {
       a: {
         light: cof('PHOTO') * k * canopy * lightK,
         anoxy: cof('ANOXY') * k * canopy,
         h2: cof('METHANOGEN') * k * diffusion,
-        glu: (respPart + fermPart) * k * (g.t.aggression > 0.3 ? 1 : diffusion),
+        // (colonies of heterotrophic cells stir up a shared feeding current, like choanoflagellates)
+        glu: (respPart + fermPart) * k * (g.t.aggression > 0.3 ? 1 : diffusion) * (ph.euk ? 1 + 0.25 * Math.min(1, g.t.adhesion * 3) : 1),
         prey: ph.canHunt ? 6 * g.t.aggression * perf * cost * (0.5 + ph.motility) * (0.7 + 0.3 * ph.sense) * preyK : 0,
       },
       nfix, respFrac: respPart + fermPart > 0 ? respPart / (respPart + fermPart) : 0,
@@ -138,12 +146,37 @@
     const ocean = world.height[i] < 0;
     const perf = performance(world, { g, ph }, i);
     const a = affinities(world, i, g, ph, perf, ocean, world.atm.O2 || 0, world.aq.NH3[i]).a;
+    if (a.prey > 0 && S.list) a.prey *= Math.min(1, 2 * preyFit({ ph, g, sp: -1 }, S.list));
     let s = 0; for (const r in YIELD) s += (S[r] || 0) * a[r] * YIELD[r];
     // the hunters that would find this genotype in their prey window
     let pressure = 0;
     if (S.preds) for (const p of S.preds) pressure += p.B * p.a.prey * predMatch(p, { ph, g });
     pressure /= (S.cellB || 0) + 1;
     return s * Math.pow((ph.metSize || ph.size) / 1e-6, -0.25) / (1 + 5 * pressure); // faster turnover for small bodies
+  }
+
+  // The great transitions, announced the first time they happen.
+  const MILESTONES = [
+    ['photo', (d) => G.hasEnz(d.g, 'PHOTO') > 0.05, (sp) => `Oxygenic photosynthesis: ${sp} splits water with light and releases oxygen.`],
+    ['euk', (d) => d.ph.euk, (sp) => `Endosymbiosis: ${sp} has swallowed a respiring bacterium and kept it. The first eukaryote, with a nucleus and mitochondria.`],
+    ['plast', (d) => d.g.b.plast, (sp) => `A eukaryote, ${sp}, has kept a photosynthetic bacterium as a chloroplast: the first alga.`],
+    ['multi', (d) => d.ph.multicell, (sp) => `Multicellular life: the cells of ${sp} stay together after dividing.`],
+    ['macro', (d) => d.ph.size > 1e-3, (sp) => `Visible life: ${sp} grows bodies over a millimetre long.`],
+    ['eyes', (d) => d.ph.multicell && d.g.b.eyes > 0, (sp) => `Eyes: ${sp} can see.`],
+    ['fins', (d) => d.ph.multicell && (d.g.b.tailFin > 0 || d.g.b.app === 1), (sp) => `Fins: ${sp} swims with fins.`],
+    ['legs', (d) => d.ph.multicell && d.g.b.app === 2, (sp) => `Legs: ${sp} walks.`],
+    ['land', (d) => d.ph.land && d.B > 1e4, (sp) => `Life on land: ${sp} has left the water.`],
+  ];
+  function milestones(world, L, demes) {
+    L.done = L.done || {};
+    for (const [key, test, text] of MILESTONES) {
+      if (L.done[key]) continue;
+      const d = demes.find((e) => e.B > 1e3 && test(e));
+      if (!d) continue;
+      L.done[key] = world.age;
+      const sp = L.species.get(d.sp);
+      PR.world.note(world, text(sp ? sp.name : 'a new lineage'), 'milestone');
+    }
   }
 
   function update(world, dt) {
@@ -185,6 +218,9 @@
         d.yield = YIELD;
         d.turn = 15 * Math.pow((d.ph.metSize || d.ph.size) / 1e-6, -0.25) * (1 + 0.6 * d.ph.motility); // turnover (1/yr)
       }
+      // a hunter's take depends on how much of the prey here fits its mouth: hunters and prey
+      // co-evolve in size (an arms race)
+      for (const pr of list) if (pr.a.prey > 0) pr.a.prey *= Math.min(1, 2 * preyFit(pr, list));
       // prey supply: trophic transfer from organisms the hunters here can catch
       let potPrey = 0, cellB = 0;
       const preds = list.filter((pr) => pr.a.prey > 0);
@@ -197,7 +233,7 @@
       }
       // what a mutant would face here: prey it could hunt (even before any hunter lives here) and
       // the hunters that would hunt it
-      supplies.set(i, { ...S, prey: Math.max(S.prey, potPrey * 0.2), preds, cellB });
+      supplies.set(i, { ...S, prey: Math.max(S.prey, potPrey * 0.2), preds, cellB, list });
       // share each resource
       const prod = new Map();
       let usedGlu = 0;
@@ -423,6 +459,7 @@
       if (sp.established) alive++;
     }
     L.speciesAlive = alive;
+    milestones(world, L, demes);
     // most abundant deme per cell (for rendering)
     L.cellTop.fill(-1);
     const best = new Map();

@@ -9,7 +9,7 @@
     tOpt: [235, 400, 3, 10], tWidth: [3, 40, 1.5, 8], salt: [0, 1, 0.06, 0.35], uvTol: [0, 1, 0.05, 0.35],
     o2Tol: [0, 1, 0.05, 0.3], desic: [0, 1, 0.04, 0.3], logSize: [-6.3, 1.3, 0.12, 0.5], motility: [0, 1, 0.06, 0.35],
     aggression: [0, 1, 0.05, 0.3], shell: [0, 1, 0.05, 0.35], mutRate: [-3, -0.3, 0.1, 0.6],
-    hue: [0, 360, 12, 400], pattern: [0, 1, 0.08, 3], adhesion: [0, 1, 0.04, 0.3],
+    hue: [0, 360, 12, 400], pattern: [0, 1, 0.08, 3], adhesion: [0, 1, 0.07, 0.3],
   };
   // Body genes. Every visible part of an organism comes from these, and every part has a physical
   // effect (thrust, drag, support, sensing, cost), so natural selection is what shapes the body.
@@ -197,13 +197,18 @@
   function express(g) {
     const t = g.t, b = g.b;
     const euk = !!b.euk;
-    const multicell = euk && t.logSize > -4.8 && t.adhesion > 0.35; // ~16 µm cells: early colonial algae and sponges
+    // multicellular: eukaryotic cells that stay stuck together after dividing (like the first
+    // colonial algae and choanoflagellate-sponges); the body then grows under selection
+    const multicell = euk && t.adhesion > 0.35;
     // longest dimension (m): a cell, or for a multicellular body the cells times how well they stick
     // together, so a colony grows smoothly into a body
     const cellSize = Math.pow(10, t.logSize), size = multicell ? cellSize * (1 + 6 * t.adhesion) : cellSize;
     const macro = size > 1e-4;
     const land = t.desic > 0.55;
     let speed = 0, cost = 1, armor = t.shell, support = 1, sense = 0, legReq = 0, mass;
+    // how fast one of its cells swims on its own (Stokes drag on an elongated cell)
+    const rc = cellSize / (2 * Math.sqrt(b.aspect)), dragC = 6 * Math.PI * 1e-3 * rc * (0.7 + 0.3 * b.aspect);
+    const cellSpeed = ((b.flag ? (euk ? 8e-12 : 0.3e-12) * Math.sqrt(b.flag) * Math.sqrt(b.flagLen) * (b.flagPos ? 0.8 : 1) : 0) + (euk ? b.cilia * 4e-6 * 2 * Math.PI * rc * cellSize : 0)) / dragC;
     if (!multicell) {
       // a single cell (or a colony of them): Stokes drag 6πηr on an elongated body
       const r = size / (2 * Math.sqrt(b.aspect)), drag = 6 * Math.PI * 1e-3 * r * (0.7 + 0.3 * b.aspect);
@@ -245,7 +250,8 @@
         } else blps *= 0.05; // flopping on the ground
       }
       blps *= 1 - 0.45 * armor * (b.skel === 3 ? 1.5 : 1);
-      speed = blps * L;
+      // a small colony still rows with its cells' flagella and cilia (Volvox)
+      speed = Math.max(blps * L, cellSpeed * 0.5 * Math.min(1, 3e-4 / L));
       sense = PR.clamp(b.eyes * b.eyeSize * 1.2 + b.ant * 0.15 * b.antLen, 0, 1);
       armor = PR.clamp(armor * (b.skel === 2 ? 1.3 : b.skel === 3 ? 1.6 : 1), 0, 1);
       cost *= 1 - 0.02 * b.eyes - 0.015 * b.seg - (legs ? 0.01 * legs * b.appThick * 5 : 0) - 0.04 * b.jaw;

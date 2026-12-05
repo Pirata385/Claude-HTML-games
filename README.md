@@ -23,8 +23,6 @@ A collection of self-contained browser games. Open **`index.html`** at the repos
 | Sinuca do Além | [`sinuca-do-alem/`](sinuca-do-alem/) | A 2.5D pool roguelike in canvas 2D (in Portuguese), drawn in a hand-inked, semi-realistic style and set in a haunted Brazilian bar: every table has a points target and a few shots, and combos, bank shots, caroms and streaks multiply the score. A run is three acts of three tables (the third is a boss) plus an endless mode; between tables you spend coins on 37 amulets, 12 special balls for your ball bag and 10 one-shot chalks, then choose a door to stranger tables (bumpers, portals, a black hole, wind, ice, a blackout). Six starting cues, three difficulties, seeded and daily runs, an almanac, saves; two control schemes for mouse, keyboard and touch, portrait or landscape, fullscreen and settings. |
 | Ring of Beakers | [`ring-of-beakers/`](ring-of-beakers/) | A bird-fighting and genetics game in flat vector canvas 2D (in English): net wild birds on a seeded map of six biomes, breed them with real two-copy genes (14 chromosome pairs, ZW sex, 34 kinds that hybridise), dig for relics and fossils, splice genes at a lab with a CRISPR timing game, and fight physics ragdolls in five arenas where body shape decides the bout, with three trainer commands and betting. Neighbours who buy, breed, duel and can be netted, a sheriff, a sideshow, and BFC, the fried chicken place for unwanted birds. Synthesised sound, three save slots with export; mouse, keyboard and touch, portrait or landscape. |
 | Mutatrix — Laboratório de Vírus Mutantes | [`mutatrix/`](mutatrix/) | A 2.5D pixel-art cartoon lab game rendered with PixiJS (in Portuguese): build endless procedural viruses on a retro machine (8 capsids, a gene tape with 12 reagent themes, virulence and chaos dials, a seed and shareable strain codes) and inject them into a lab rat, a biomechanical robot, a plant or an amoeba. 50 mutation archetypes skinned per species stack on the same subject as parts, body changes and behaviours, harmless, bizarre, dangerous (they attack the glass) or destructive (12 lab disasters), with 16 synergies, instability and 10 collapse endings. Procedural clients with contracts, a shop of machine upgrades, reagents and decor, a Mutapédia with milestones, a specimen shelf and a printable specimen card. Generative bossa soundtrack and synthesised effects, autosave with export; mouse, keyboard and touch, portrait or landscape, fullscreen and settings. |
-| Planolândia — Fora do Plano | [`planolandia/`](planolandia/) | A 2.5D pixel-art cartoon metroidvania built with Phaser 4 (in Portuguese): a square from Flatland is dragged into a real 3D world but only sees the 2D slice at its depth. Sliding forwards and backwards changes the slice, so spheres grow and vanish, trunks thin out and disappear, tilted slabs become depth elevators and rotated bars carry you sideways. Hollow Knight style real-time combat (an edge slash in four directions, pogo, a healing focus), procedural animation, 3D enemies you dodge by changing depth and flat enemies that vanish when you leave their plane. Milestones 1–2 of 8: the Borda do Plano (10 rooms, the Cubo Carcereiro boss, whose cross-section warns of its next attack and whose core is hit only from the right depth, and the dash) and the Bosque dos Cones (11 rooms, bouncing mushrooms, wall-cling and wall-jump, NPCs with dialogue, a shop, six equippable Teoremas, vein rocks and the Mãe-Esfera boss, who splits in two). Save points, map, a death outline to recover, synthesised music; keyboard, gamepad and touch. |
-| Wildmire — Mutant Ecosystems | [`wildmire/`](wildmire/) | An open-world pixel-art platformer of living mutant ecosystems (in English): six seeded biomes and 36 procedurally generated species from dozens of animal families, from tiny foragers to giant apex predators, with procedural bodies that hunt, flee, defend, eat, sleep and breed with or without you. Play as any creature in the food chain through 12-minute days, 12-minute nights and storms, with recorded music per biome, cycle and place (ruins, caves, dens, underwater). Keyboard and touch; journal, map and autosave. |
 
 ## Apps
 
@@ -47,6 +45,15 @@ The menu has a third tab, **Animações**, for animations rather than games. The
 | Raio × Sangue | [`animacoes/stickman-duel/`](animacoes/stickman-duel/) | A 90-second stickman fight (in Portuguese) between an electric fighter and a blood bender, with impact frames, hit-stop and synthesised sound effects. |
 | Tico e a Geladeira | [`animacoes/rato-geladeira/`](animacoes/rato-geladeira/) | A comic and tragic cartoon short (in Portuguese): a rat fails to open a fridge in ever more ingenious ways, gets in at last, and is shut inside with a slice of cheesecake. |
 
+## Archived
+
+Games that were removed from the menu but kept in the repository live in [`archived/`](archived/). They are not listed in the `GAMES` registry and are not part of the active collection; the work in them is paused. Each keeps its own folder, code, assets and documentation.
+
+| Game | Folder |
+| --- | --- |
+| Planolândia — Fora do Plano | [`archived/planolandia/`](archived/planolandia/) |
+| Wildmire — Mutant Ecosystems | [`archived/wildmire/`](archived/wildmire/) |
+
 ## Structure
 
 ```
@@ -57,6 +64,8 @@ CLAUDE.md                       instructions for AI assistants working in this r
   index.html                    the game or app (self-contained: HTML, CSS and JS)
   README.md                     the game's own documentation
   tests/                        optional automated tests for the game's logic
+archived/
+  <game-folder>/                games removed from the menu (same layout as a game folder)
 animacoes/
   README.md                     list of animations
   <animation-folder>/

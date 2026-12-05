@@ -89,14 +89,15 @@
 
   function predMatch(pred, prey) {
     // prey near the size the predator's mouth suits; armour, speed and poor eyesight spoil the hunt
-    const r = Math.log10(prey.ph.size / pred.ph.size);
+    const r = Math.log10((prey.ph.escapeSize || prey.ph.size) / pred.ph.size);
     let m = Math.exp(-(((r - pred.ph.preyPeak) / 0.7) ** 2));
     m *= 1 - 0.65 * prey.ph.armor;
     m *= 1 - 0.4 * prey.ph.motility * (1 - pred.ph.motility * 0.5);
     return m;
   }
 
-  const YIELD = { light: 1, anoxy: 1, h2: 0.12, glu: 0.45, prey: 0.12 };
+  let lastSupplies = null; // per-cell supplies of the last update (for tests and diagnostics)
+  const YIELD = { light: 1, anoxy: 1, h2: 0.12, glu: 0.45, prey: 0.3 }; // phagotrophs keep ~30% of what they eat
   // How well a genotype can take up each resource in a cell: enzyme efficiency × metal fit ×
   // metal availability, scaled by environmental performance, costs and size (diffusion, canopy).
   function affinities(world, i, g, ph, perf, ocean, o2, nh3) {
@@ -117,7 +118,7 @@
         anoxy: cof('ANOXY') * k * canopy,
         h2: cof('METHANOGEN') * k * diffusion,
         glu: (respPart + fermPart) * k * (g.t.aggression > 0.3 ? 1 : diffusion),
-        prey: ph.canHunt ? g.t.aggression * perf * cost * (0.3 + ph.motility) * (0.6 + 0.4 * ph.sense) : 0,
+        prey: ph.canHunt ? 6 * g.t.aggression * perf * cost * (0.5 + ph.motility) * (0.7 + 0.3 * ph.sense) : 0,
       },
       nfix, respFrac: respPart + fermPart > 0 ? respPart / (respPart + fermPart) : 0,
     };
@@ -128,7 +129,11 @@
     const perf = performance(world, { g, ph }, i);
     const a = affinities(world, i, g, ph, perf, ocean, world.atm.O2 || 0, world.aq.NH3[i]).a;
     let s = 0; for (const r in YIELD) s += (S[r] || 0) * a[r] * YIELD[r];
-    return s * Math.pow(ph.size / 1e-6, -0.25); // faster turnover for small bodies
+    // the hunters that would find this genotype in their prey window
+    let pressure = 0;
+    if (S.preds) for (const p of S.preds) pressure += p.B * p.a.prey * predMatch(p, { ph, g });
+    pressure /= (S.cellB || 0) + 1;
+    return s * Math.pow(ph.size / 1e-6, -0.25) / (1 + 5 * pressure); // faster turnover for small bodies
   }
 
   function update(world, dt) {
@@ -138,6 +143,7 @@
     const o2 = atm.O2 || 0, H2 = atm.H2 || 0;
     // group demes by cell
     const byCell = new Map(), supplies = new Map();
+    lastSupplies = supplies;
     for (const d of L.demes) { let a = byCell.get(d.cell); if (!a) byCell.set(d.cell, (a = [])); a.push(d); }
     const gas = { O2: 0, CO2: 0, CH4: 0, H2: 0, H2S: 0, N2: 0 };
     let photoFix = 0, buriedTotal = 0;
@@ -169,14 +175,19 @@
         d.yield = YIELD;
         d.turn = 15 * Math.pow(d.ph.size / 1e-6, -0.25) * (1 + 0.6 * d.ph.motility); // turnover (1/yr)
       }
-      supplies.set(i, S);
-      // prey supply: trophic transfer from smaller organisms in the cell
+      // prey supply: trophic transfer from organisms the hunters here can catch
+      let potPrey = 0, cellB = 0;
+      const preds = list.filter((pr) => pr.a.prey > 0);
       for (const prey of list) {
         let w = 0;
-        for (const pr of list) if (pr !== prey && pr.a.prey > 0) w += pr.B * pr.a.prey * predMatch(pr, prey);
+        for (const pr of preds) if (pr !== prey && pr.sp !== prey.sp) w += pr.B * pr.a.prey * predMatch(pr, prey);
         prey._predW = w;
         if (w > 0) S.prey += prey.B * prey.turn * 0.5;
+        potPrey += prey.B * prey.turn * 0.5; cellB += prey.B;
       }
+      // what a mutant would face here: prey it could hunt (even before any hunter lives here) and
+      // the hunters that would hunt it
+      supplies.set(i, { ...S, prey: Math.max(S.prey, potPrey * 0.2), preds, cellB });
       // share each resource
       const prod = new Map();
       let usedGlu = 0;
@@ -207,11 +218,15 @@
       for (const d of list) {
         const P = prod.get(d) || 0;
         const stress = d.perf < 0.05 ? 8 : 0;
-        const predLoss = d._predW > 0 ? d.turn * 0.5 : 0;
+        // predation pressure: how much hunting biomass is matched to this prey
+        const predLoss = d._predW > 0 ? d.turn * 1.2 * d._predW / (d._predW + 0.3 * d.B + 1) : 0;
         const target = P / (d.turn + stress + predLoss);
         const ratio = target / Math.max(1e-30, d.B);
-        const f = ratio <= 0 ? -Gmax * 2 : PR.clamp(Math.log(ratio), -Gmax * (stress ? 3 : 1), Gmax);
-        d.B *= Math.exp(f) * Math.exp(0.08 * rng.normal()); // drift
+        // move toward the target at the population's own pace (turnover), so a short tick at slow
+        // speeds changes little and a long one settles
+        const pace = 1 - Math.exp(-(d.turn + stress) * dt);
+        const f = (ratio <= 0 ? -Gmax * 2 : PR.clamp(Math.log(ratio), -Gmax * (stress ? 3 : 1), Gmax)) * pace;
+        d.B *= Math.exp(f) * Math.exp(0.08 * Math.sqrt(Math.min(1, dt / 2e4)) * rng.normal()); // drift
         detr += Math.min(d.B, target) * d.turn * 0.9;
         if (!ocean && d.a.light > 0) veg += d.B;
         L.cellB[i] += d.B;
@@ -309,12 +324,7 @@
         // clocks blend by biomass, which keeps connected populations from drifting apart.
         const same = (byCell.get(b.cell) || []).find((e) => e.sp === b.from.sp && e.B >= B_MIN);
         if (same) {
-          if (same.g !== b.g && (same.g.nd | 0) !== (b.g.nd | 0)) {
-            const n = G.clone(same.g);
-            n.nd = Math.round((same.g.nd * same.B + b.g.nd * b.B) / (same.B + b.B));
-            n.id = same.g.id; // same genotype, only the neutral clock moved
-            same.g = n;
-          }
+          if (same.g !== b.g) { same.g = G.blend(same.g, b.g, b.B / (same.B + b.B), rng); same.ph = G.express(same.g); }
           same.B += b.B; continue;
         }
         addDeme(world, b.g, sp, b.cell, b.B);
@@ -413,5 +423,5 @@
     return false;
   }
 
-  PR.life = { init, update, seed, performance, isFavClade, addDeme, newSpecies };
+  PR.life = { init, update, seed, performance, isFavClade, addDeme, newSpecies, score, affinities, _supplies: () => lastSupplies };
 })(typeof window !== 'undefined' ? window : globalThis);

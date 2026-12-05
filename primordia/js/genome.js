@@ -135,14 +135,35 @@
     return d;
   }
 
+  // Gene flow: a migrant's genes mix into the resident population in proportion to its share.
+  // Continuous traits blend; discrete genes and enzymes are taken over with that probability.
+  function blend(res, mig, share, rng) {
+    const g = clone(res); g.id = res.id;
+    for (const k in TRAITS) if (k !== 'hue') g.t[k] += (mig.t[k] - g.t[k]) * share;
+    for (const k in BODYC) g.b[k] += (mig.b[k] - g.b[k]) * share;
+    for (const k in BODYD) if (rng.chance(share)) g.b[k] = mig.b[k];
+    // pathways spread with the migrants (and by gene transfer) but are never erased by them;
+    // for a pathway both carry, efficiency blends
+    for (const e of mig.enz) {
+      const mine = g.enz.find((x) => x.rx === e.rx);
+      if (mine) mine.eff += (e.eff - mine.eff) * share;
+      else if (g.enz.length < 5 && rng.chance(share)) g.enz.push({ ...e, dup: false });
+    }
+    g.nd = Math.round(res.nd * (1 - share) + mig.nd * share);
+    return g;
+  }
+
   // ---------- body mutations ----------
   function mutateBody(g, rng) {
     const b = g.b, ph = express(g);
     // Endosymbiosis: a host cell takes in a respiring bacterium for good (mitochondria), and later
     // a eukaryote may keep a photosynthetic one (a chloroplast), gaining its whole pathway.
     // (needs free oxygen in the water: the guest is an aerobic, respiring bacterium)
-    if (!b.euk && (envMut.o2 || 0) > 1e-4 && rng.chance(0.006) && ph.size > 1e-6) {
+    if (!b.euk && (envMut.o2 || 0) > 1e-4 && rng.chance(0.006)) {
       b.euk = 1; b.wall = 0; if (!hasEnz(g, 'RESP')) g.enz.push({ rx: 'RESP', eff: 0.25, cof: 'Fe' });
+      // the host was a cell that could engulf another: a larger, amoeboid phagotroph
+      b.lobes = Math.max(b.lobes, 0.45); g.t.aggression = Math.max(g.t.aggression, 0.3);
+      g.t.logSize = Math.min(TRAITS.logSize[1], g.t.logSize + 0.4);
       return 'endosymbiosis: eukaryote';
     }
     if (b.euk && !b.plast && rng.chance(0.004) && g.t.aggression > 0.25) {
@@ -191,6 +212,7 @@
       cost *= 1 - 0.012 * b.flag - 0.06 * b.cilia - 0.02 * b.eyespot - 0.015 * b.gasVes - 0.03 * (b.wall >= 2 ? 1 : 0);
       if (!euk && size > 5e-6) cost *= Math.pow(5e-6 / size, 1.5); // prokaryotes cannot power a big cell
       if (euk) cost *= 0.92; // nucleus and organelles have a price
+      if (size > 5e-5) cost *= Math.pow(5e-5 / size, 0.8); // a single cell this big starves inside: diffusion limit
       sense = b.eyespot ? 0.3 : 0.1;
       mass = 1000 * Math.PI / 6 * size * size * size / b.aspect;
     } else {
@@ -224,6 +246,9 @@
       armor = PR.clamp(armor * (b.skel === 2 ? 1.3 : b.skel === 3 ? 1.6 : 1), 0, 1);
       cost *= 1 - 0.02 * b.eyes - 0.015 * b.seg - (legs ? 0.01 * legs * b.appThick * 5 : 0) - 0.04 * b.jaw;
     }
+    // cells that stick together are too big for a predator to swallow (colonies as a defence)
+    const escapeSize = multicell ? size : size * (1 + 6 * t.adhesion * (euk ? 1 : 0.3));
+    if (!multicell) cost *= 1 - 0.04 * t.adhesion;
     const blps = speed / size;
     const capability = PR.clamp(Math.log10(1 + blps) / 1.3, 0, 1);
     const motility = t.motility * (0.1 + 0.9 * capability) * Math.min(1, support);
@@ -235,7 +260,7 @@
     const preyPeak = multicell ? Math.log10(0.04 + 0.5 * b.mouth + 0.2 * b.jaw) : -0.8;
     return {
       size, massG: mass * 1000, multicell, macro, land, motility, diet, euk, speed, blps, cost: Math.max(0.2, cost), armor,
-      sense, support, legReq, canHunt, preyPeak,
+      sense, support, legReq, canHunt, preyPeak, escapeSize,
     };
   }
 
@@ -286,6 +311,6 @@
     return g1 + g2 + ' ' + rng.pick(EP);
   }
 
-  PR.genome = { TRAITS, BODYC, BODYD, BODY_DEFAULT, APP, BIO, ADJ, METALS, make, clone, mutate, distance, express, describe, bodyPlanText,
+  PR.genome = { TRAITS, BODYC, BODYD, BODY_DEFAULT, APP, BIO, ADJ, METALS, make, clone, mutate, blend, distance, express, describe, bodyPlanText,
     hasEnz, enzyme, bestCofactor, speciesName, setGravity, env, setNextId, get nextId() { return nextId; } };
 })(typeof window !== 'undefined' ? window : globalThis);

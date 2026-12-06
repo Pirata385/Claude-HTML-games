@@ -99,6 +99,57 @@
       }
     }
     outlinePoly(pts, c) { for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) this.line(pts[j][0], pts[j][1], pts[i][0], pts[i][1], c); }
+    // ---------- HD pixel-art helpers ----------
+    copy(src) { this.px.set(src.px); }
+    // pixel-art translucency: a disc filled through an ordered-dither screen (level 0..1)
+    discD(cx, cy, r, c, level) {
+      const r2 = r * r, y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(this.h - 1, Math.ceil(cy + r));
+      for (let y = y0; y <= y1; y++) {
+        const dy = y + 0.5 - cy, w = r2 - dy * dy; if (w < 0) continue;
+        const s = Math.sqrt(w), xa = Math.max(0, Math.round(cx - s)), xb = Math.min(this.w, Math.round(cx + s));
+        for (let x = xa; x < xb; x++) if (BAYER[(y & 3) * 4 + (x & 3)] < level) this.px[y * this.w + x] = c;
+      }
+    }
+    // A shaded sphere: banded tones (no smooth gradients), dithered between bands, a 1-px dark
+    // outline and a specular pixel. light = [lx, ly] direction toward the light (screen space).
+    sphere(cx, cy, r, c, opt = {}) {
+      if (r < 1.2) { this.disc(cx, cy, Math.max(0.6, r), c); return; }
+      const lx = opt.lx === undefined ? -0.6 : opt.lx, ly = opt.ly === undefined ? -0.7 : opt.ly;
+      const tones = [shade(c, 0.55), shade(c, 0.78), c, mix(c, 0xffffffff, 0.28)];
+      const outline = opt.outline === undefined ? shade(c, 0.32) : opt.outline;
+      const r2 = r * r, ri2 = (r - 1) * (r - 1);
+      const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(this.h - 1, Math.ceil(cy + r));
+      for (let y = y0; y <= y1; y++) {
+        const dy = y + 0.5 - cy;
+        const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(this.w - 1, Math.ceil(cx + r));
+        for (let x = x0; x <= x1; x++) {
+          const dx = x + 0.5 - cx, d2 = dx * dx + dy * dy;
+          if (d2 > r2) continue;
+          if (outline && d2 > ri2) { this.px[y * this.w + x] = outline; continue; }
+          const nx = dx / r, ny = dy / r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+          let L = (-nx * lx - ny * ly) * 0.75 + nz * 0.55; // 0..~1.3
+          L = L * 2.2 + BAYER[(y & 3) * 4 + (x & 3)] * 0.9 - 0.1;
+          this.px[y * this.w + x] = tones[L < 0.9 ? 0 : L < 1.7 ? 1 : L < 2.6 ? 2 : 3];
+        }
+      }
+      if (opt.spec !== false && r > 2.5) this.set(cx - r * 0.4, cy - r * 0.45, mix(c, 0xffffffff, 0.8));
+    }
+    // A body outline: polygon with a dark rim, its fill, a shadow band and a highlight band
+    // (both clipped inside by drawing shrunk, offset copies). pts are in screen pixels.
+    body(pts, c, opt = {}) {
+      if (pts.length < 3) return;
+      let cx = 0, cy = 0; for (const p of pts) { cx += p[0]; cy += p[1]; } cx /= pts.length; cy /= pts.length;
+      const lx = opt.lx === undefined ? -0.6 : opt.lx, ly = opt.ly === undefined ? -0.7 : opt.ly;
+      const grow = (k, ox, oy) => pts.map((p) => [cx + (p[0] - cx) * k + ox, cy + (p[1] - cy) * k + oy]);
+      let ext = 0; for (const p of pts) ext = Math.max(ext, Math.hypot(p[0] - cx, p[1] - cy));
+      const one = ext > 0 ? 1 / ext : 0;
+      if (opt.outline !== false) this.poly(grow(1 + one * 1.2, 0, 0), opt.outline || shade(c, 0.3));
+      this.poly(pts, shade(c, 0.72));
+      if (ext > 3) {
+        this.poly(grow(0.86, lx * ext * 0.1, ly * ext * 0.1), c);
+        if (ext > 5) this.poly(grow(0.42, lx * ext * 0.32, ly * ext * 0.32), mix(c, 0xffffffff, 0.25));
+      } else this.poly(grow(0.8, 0, 0), c);
+    }
     // 3×5 pixel font for tiny labels
     text(str, x, y, c) {
       let cx = x | 0;
@@ -109,6 +160,8 @@
       }
     }
   }
+  // 4×4 ordered dither (Bayer), values in [0, 1)
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
   // 3×5 glyphs: five rows, each a 3-bit mask (4 = left pixel).
   const FONT = {};
   ('A25755 B65656 C34443 D65556 E74647 F74644 G34553 H55755 I72227 J11152 K55655 L44447 M57755 N65555 O25552 P65644 ' +
@@ -118,5 +171,5 @@
   });
   FONT[' '] = [0, 0, 0, 0, 0];
 
-  PR.pix = { FB, rgb, hex, mix, shade, hsl, R, G: Gc, B };
+  PR.pix = { FB, rgb, hex, mix, shade, hsl, R, G: Gc, B, BAYER };
 })(typeof window !== 'undefined' ? window : globalThis);

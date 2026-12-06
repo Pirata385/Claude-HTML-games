@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07090f">
 <title>Primordia — Physics, Chemistry, Life</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -15,21 +18,38 @@
   <div id="worldName" class="world-name"></div>
   <div id="clock" class="clock" title="Time since the planet formed">0 yr</div>
   <div class="speeds" role="group" aria-label="Simulation speed">
-    <button data-speed="0" title="Pause (Space)">❚❚</button>
-    <button data-speed="1000" title="1,000 years per second">1k</button>
-    <button data-speed="100000" title="100,000 years per second">100k</button>
-    <button data-speed="3000000" title="3 million years per second">3M</button>
-    <button data-speed="Infinity" title="As fast as your computer allows">MAX</button>
+    <button data-speed="pause" title="Pause (Space)">❚❚</button>
+    <button data-speed="1s" title="Real time: one second per second">1s</button>
+    <button data-speed="1m" title="One minute per second">1m</button>
+    <button data-speed="1h" title="One hour per second: watch cells divide">1h</button>
+    <button data-speed="1d" title="One day per second">1d</button>
+    <button data-speed="1y" title="One year per second">1y</button>
+    <button data-speed="1k" title="1,000 years per second">1k</button>
+    <button data-speed="100k" title="100,000 years per second">100k</button>
+    <button data-speed="3M" title="3 million years per second">3M</button>
+    <button data-speed="10M" title="10 million years per second">10M</button>
+    <button data-speed="max" title="As fast as your computer allows">MAX</button>
   </div>
+  <button id="btnPause" class="only-narrow" title="Pause / resume">❚❚</button>
+  <select id="speedSel" class="only-narrow" aria-label="Simulation speed">
+    <option value="1s">real time</option><option value="1m">1 min/s</option><option value="1h">1 h/s</option><option value="1d">1 day/s</option>
+    <option value="1y">1 yr/s</option><option value="1k">1 kyr/s</option><option value="100k">100 kyr/s</option><option value="3M">3 Myr/s</option>
+    <option value="10M">10 Myr/s</option><option value="max">MAX</option>
+  </select>
   <div id="rate" class="rate"></div>
   <div class="spacer"></div>
-  <button id="btnNew" title="Generate a new planet">New planet</button>
-  <button id="btnSave" title="Save to this browser">Save</button>
-  <button id="btnLoad" title="Load the saved planet">Load</button>
+  <div id="menu" class="menu">
+    <button id="btnNew" title="Generate a new planet">New planet</button>
+    <button id="btnSave" title="Save to this browser">Save</button>
+    <button id="btnLoad" title="Load the saved planet">Load</button>
+    <button id="btnFull" title="Full screen (F)">⛶ <span class="only-narrow-inline">Full screen</span></button>
+  </div>
+  <button id="btnMenu" class="only-narrow" title="Menu" aria-haspopup="true" aria-controls="menu">⋮</button>
   <button id="btnPanel" class="only-narrow" title="Show or hide the side panel">☰</button>
 </header>
 
 <aside id="panel">
+  <button id="btnPanelClose" class="only-narrow panel-close" title="Close the panel" aria-label="Close the panel">✕</button>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="inspect" aria-selected="true">Inspect</button>
     <button role="tab" data-tab="life">Life</button>
@@ -51,8 +71,8 @@
     <button id="zoomIn" title="Zoom in (+)">+</button>
     <div class="zoom-labels"><span>Star</span><span>Globe</span><span>Map</span><span>Life</span><span>Atoms</span></div>
   </div>
-  <label class="overlay">Overlay
-    <select id="overlay">
+  <label class="overlay"><span class="wide">Overlay</span>
+    <select id="overlay" aria-label="Map overlay">
       <option value="terrain">Terrain</option>
       <option value="temperature">Temperature</option>
       <option value="life">Life (biomass)</option>
@@ -62,8 +82,8 @@
       <optgroup label="Element availability" id="ovElements"></optgroup>
     </select>
   </label>
-  <button id="btnClouds" class="toggle on" title="Show clouds">Clouds</button>
-  <button id="btnFollow" class="toggle" title="Keep the camera on your favourite lineage">Follow ★</button>
+  <button id="btnClouds" class="toggle on" title="Show clouds"><span class="wide">Clouds</span><span class="narrow">☁</span></button>
+  <button id="btnFollow" class="toggle" title="Keep the camera on your favourite lineage"><span class="wide">Follow ★</span><span class="narrow">★</span></button>
   <div id="scale" class="scale"><div class="bar"></div><span></span></div>
 </footer>
 
@@ -75,7 +95,7 @@
     <h1>PRIMORDIA</h1>
     <p class="sub">A planet, two engines — physics and chemistry — and all the time in the world.</p>
     <p>Every element of the periodic table interacts with every other through real bond energies. A young planet cools with oceans, volcanoes and a lifeless sky. Watch molecules build up, and wait: a self-replicating cell may or may not appear. If it does, it mutates, competes and changes the air it breathes. Favourite a lineage, follow it, or strike the world with a cataclysm.</p>
-    <p class="small">Scroll or pinch to zoom from the star system down to atoms. Drag to move. Click to inspect. Space pauses.</p>
+    <p class="small">Scroll or pinch to zoom from the star system down to atoms. Drag to move. Click or tap to inspect; double-tap to zoom in. Space pauses, F toggles full screen.</p>
     <div class="row">
       <label>Seed <input id="seed" type="text" spellcheck="false" maxlength="40"></label>
       <button id="btnRandomSeed" title="Random seed">⚄</button>
@@ -98,6 +118,7 @@
 <script src="js/abiogenesis.js"></script>
 <script src="js/events.js"></script>
 <script src="js/world.js"></script>
+<script src="js/micro.js"></script>
 <script src="js/save.js"></script>
 <script src="js/render/pix.js"></script>
 <script src="js/render/map.js"></script>

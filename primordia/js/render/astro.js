@@ -26,17 +26,18 @@
     const R2 = r * r, Ro = r * (1 + thick), Ro2 = Ro * Ro;
     const x0 = Math.max(0, Math.floor(cx - Ro)), x1 = Math.min(fb.w - 1, Math.ceil(cx + Ro));
     const y0 = Math.max(0, Math.floor(cy - Ro)), y1 = Math.min(fb.h - 1, Math.ceil(cy + Ro));
-    const drift = t * 0.01;
-    for (let y = y0; y <= y1; y++) {
-      const dy = (y + 0.5 - cy);
-      for (let x = x0; x <= x1; x++) {
-        const dx = (x + 0.5 - cx), d2 = dx * dx + dy * dy;
+    const drift = t * 0.01, k = opts.k || 1, BAY = P.BAYER, sun = opts.sun;
+    for (let y = y0; y <= y1; y += k) {
+      const dy = (y + k / 2 - cy);
+      for (let x = x0; x <= x1; x += k) {
+        const dx = (x + k / 2 - cx), d2 = dx * dx + dy * dy;
         if (d2 > Ro2) continue;
         const idx = y * fb.w + x;
+        const put = (c) => { if (k === 1) { fb.px[idx] = c; return; } for (let yy = y; yy < Math.min(y + k, fb.h); yy++) fb.px.fill(c, yy * fb.w + x, yy * fb.w + Math.min(x + k, fb.w)); };
         if (d2 > R2) { // atmosphere rim
           const f = 1 - (Math.sqrt(d2) - r) / (Ro - r);
           const lit = PR.clamp(0.3 + (-(dx / r) * lx - (dy / r) * ly) * 0.8, 0, 1);
-          fb.px[idx] = P.mix(fb.px[idx], atmo, f * f * 0.85 * lit);
+          put(P.mix(fb.px[idx], atmo, f * f * 0.85 * lit));
           continue;
         }
         const nx = dx / r, ny = -dy / r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
@@ -44,23 +45,31 @@
         const yy = ny * cl0 + nz * sl0, zz = -ny * sl0 + nz * cl0;
         const wx = zz * co0 - nx * so0, wz = zz * so0 + nx * co0;
         const lat = Math.asin(PR.clamp(yy, -1, 1)), lon = Math.atan2(wz, wx);
-        const u = ((((lon / Math.PI + 1) / 2) * DW) | 0) % DW, v = Math.min(DH - 1, (((0.5 - lat / Math.PI)) * DH) | 0);
+        // dithered texture lookup: blends neighbouring texels without smoothing the pixels
+        const dth = BAY[(y & 3) * 4 + (x & 3)];
+        const u = ((((lon / Math.PI + 1) / 2) * DW | 0) % DW + DW) % DW, v = PR.clamp(((0.5 - lat / Math.PI) * DH) | 0, 0, DH - 1);
         let c = tex[v * DW + u];
-        if (clouds) {
-          const ci = Math.min(H - 1, (v / 4) | 0) * W + (((u / 4) + drift * 6) | 0) % W;
-          const n = PR.hash01((u + (drift * 24 | 0)) >> 1, v >> 1, 3);
-          const cv = cloud[ci] + (n - 0.5) * 0.5 - 0.2;
-          if (cv > 0.42) c = P.mix(c, 0xfff4f4f4, Math.min(0.85, (cv - 0.42) * 3));
+        if (clouds) { // smooth cloud banks drifting with the winds, dithered at their edges
+          const cu = (lon / Math.PI + 1) / 2 * W + drift * 6, cvv = (0.5 - lat / Math.PI) * H;
+          const a = PR.mapView.cloudAt(world, cu, cvv);
+          if (a > 0) { const aa = Math.min(1, a * 2.2); if (dth < aa) c = a > 0.3 ? 0xfff4f4f4 : 0xffd6dce2; }
         }
         // lighting with a pixel-art terminator
         const sx = dx / r, sy = dy / r;
-        let L = -sx * lx - sy * ly + nz * lz;
-        L = L > 0.05 ? 0.35 + 0.65 * Math.min(1, L * 1.2) : L > -0.08 ? 0.22 : 0.08;
-        c = L < 0.1 ? P.mix(night, c, 0.18) : P.shade(c, L);
+        let L;
+        if (sun) { // the real sun: day side, twilight band, night side turning with the planet
+          const e = wx * sun.x + yy * sun.y + wz * sun.z;
+          L = e > 0.1 ? 0.4 + 0.6 * Math.min(1, e * 1.3) : e > -0.1 ? (dth < (e + 0.1) / 0.2 ? 0.4 : 0.12) : 0.06;
+        } else {
+          L = -sx * lx - sy * ly + nz * lz;
+          L = L > 0.08 ? 0.35 + 0.65 * Math.min(1, L * 1.2) : L > -0.08 ? (dth < (L + 0.08) / 0.16 ? 0.35 : 0.12) : 0.07;
+        }
+        c = L < 0.1 ? P.mix(night, c, 0.09) : P.shade(c, L);
+        if (L < 0.1 && world.volcano[Math.min(H - 1, (v / 4) | 0) * W + ((u / 4) | 0)] > 0.6) c = P.hex('#ff7a2a'); // lava glows at night
         // limb haze
         const edge = Math.sqrt(d2) / r;
         if (edge > 0.82) c = P.mix(c, atmo, (edge - 0.82) * 1.6 * Math.max(0.2, L));
-        fb.px[idx] = c;
+        put(c);
       }
     }
   }
@@ -75,9 +84,10 @@
 
   function starDisc(fb, world, cx, cy, r, t) {
     const sc = PR.mapView.starColor(world.star.Teff);
-    for (let k = 5; k >= 1; k--) fb.discA(cx, cy, r * (1 + k * 0.7), sc, 0.06);
-    fb.disc(cx, cy, r, sc);
-    fb.disc(cx - r * 0.25, cy - r * 0.25, r * 0.45, P.mix(sc, 0xffffffff, 0.6));
+    // corona: dithered rings fading outward
+    for (let k = 3; k >= 1; k--) fb.discD(cx, cy, r * (1 + k * 0.28), P.mix(sc, 0xff000000, 0.3 + k * 0.12), 0.12 + (3 - k) * 0.12);
+    // limb darkening: the edge of a star is cooler and dimmer than its centre (banded)
+    for (let k = 0; k < 5; k++) fb.disc(cx, cy, r * (1 - k * 0.16), P.mix(P.shade(sc, 0.72), 0xffffffff, k * 0.16));
     // granulation / flare flicker
     for (let k = 0; k < Math.max(3, r); k++) {
       const a = PR.hash01(k, (t * 3) | 0, 9) * Math.PI * 2, rr = r * Math.sqrt(PR.hash01(k, (t * 3) | 0, 10));
@@ -97,6 +107,20 @@
     const wpx = Math.cos(ang) * R0, wpy = Math.sin(ang) * R0 * 0.35;
     const sx = w / 2 - wpx * f * zoom, sy = h / 2 - wpy * f * zoom;
     const orbitR = R0 * zoom;
+    // the habitable zone: where liquid water is possible for this star today (dithered band)
+    const hz = world.star.hz, Lnow = PR.climate.luminosity(world);
+    if (hz) {
+      const rin = orbitR * Math.sqrt(Lnow / hz.inner) / world.planet.au, rout = orbitR * Math.sqrt(Lnow / hz.outer) / world.planet.au;
+      const green = P.hex('#2f7a4a'), steps = Math.min(2400, Math.round(rout * 4));
+      for (let k = 0; k < steps; k++) {
+        const a = k / steps * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        for (let rr = rin; rr <= rout; rr += Math.max(1, (rout - rin) / 14)) {
+          const x = sx + ca * rr, y = sy + sa * rr * 0.35;
+          if (P.BAYER[((y | 0) & 3) * 4 + ((x | 0) & 3)] < 0.18) fb.blend(x, y, green, 0.7);
+        }
+      }
+      if (s < 0.3) fb.text('HABITABLE ZONE', sx + rout * 0.72 - 28, sy + rout * 0.35 * 0.72 + 6, P.hex('#4aa86a'));
+    }
     const n = Math.min(1600, Math.round(220 * zoom));
     for (let k = 0; k < n; k++) {
       const a = k / n * Math.PI * 2;

@@ -2,10 +2,10 @@
 // (climate, chemistry, terrain scars, life) is restored from the snapshot.
 (function (root) {
   const PR = root.PR = root.PR || {};
-  const KEY = 'primordia-save-v1';
+  const KEY = 'primordia-save-v2'; // v2: new body genome and climate (v1 saves are not compatible)
   const FIELDS = ['height', 'vent', 'volcano', 'T', 'ice', 'precip', 'cloud', 'veg', 'waterAct', 'light', 'uv'];
   const SCALARS = ['age', 'time', 'ticks', 'fineUntil', 'dustTau', 'aerosol', 'orbitalForcing', 'uvBurst', 'meanT', 'volcanism', 'glacialUntil',
-    'anoxia', 'anoxiaUntil', 'prebiotic', '_lastHist', 'kerogen'];
+    'anoxia', 'anoxiaUntil', 'prebiotic', '_lastHist', 'kerogen', 'volatile'];
 
   function b64(arr) {
     const u8 = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
@@ -19,7 +19,7 @@
   }
 
   function serialize(world) {
-    const snap = { v: 1, seed: world.seed, planetAu: world.planet.au, fields: {}, aq: {}, scalars: {}, atm: { ...world.atm } };
+    const snap = { v: 2, seed: world.seed, planetAu: world.planet.au, fields: {}, aq: {}, scalars: {}, atm: { ...world.atm } };
     for (const f of FIELDS) snap.fields[f] = b64(world[f]);
     for (const s in world.aq) snap.aq[s] = b64(world.aq[s]);
     for (const k of SCALARS) snap.scalars[k] = world[k];
@@ -35,7 +35,7 @@
         genomes: [...genomes.entries()], nextGenome: PR.genome.nextId,
         demes: L.demes.map((d) => ({ id: d.id, g: d.g.id, sp: d.sp, cell: d.cell, B: d.B, age: d.age })),
         species: [...L.species.values()].map((s) => ({ ...s, founder: 'f' + s.id })),
-        nextDeme: L.nextDeme, nextSpecies: L.nextSpecies, extinctions: L.extinctions, favorite: L.favorite, dead: L.dead || false,
+        nextDeme: L.nextDeme, nextSpecies: L.nextSpecies, extinctions: L.extinctions, favorite: L.favorite, dead: L.dead || false, done: L.done || {},
       };
     }
     return snap;
@@ -59,7 +59,7 @@
         const g = G.get(d.g);
         L.demes.push({ ...d, g, ph: PR.genome.express(g), x: d.cell % world.W + 0.5, y: ((d.cell / world.W) | 0) + 0.5 });
       }
-      Object.assign(L, { nextDeme: snap.life.nextDeme, nextSpecies: snap.life.nextSpecies, extinctions: snap.life.extinctions, favorite: snap.life.favorite, dead: snap.life.dead });
+      Object.assign(L, { nextDeme: snap.life.nextDeme, nextSpecies: snap.life.nextSpecies, extinctions: snap.life.extinctions, favorite: snap.life.favorite, dead: snap.life.dead, done: snap.life.done || {} });
       PR.genome.setNextId(snap.life.nextGenome);
       world.life = L;
       PR.life.update(world, 1); // rebuild derived tallies
@@ -67,15 +67,32 @@
     return world;
   }
 
-  function save(world) {
-    try { localStorage.setItem(KEY, JSON.stringify(serialize(world))); return true; } catch (e) { console.warn(e); return false; }
+  // Saves are gzip-compressed (an evolved world holds thousands of genomes: ~6 MB of JSON, ~1.5 MB
+  // compressed) and stored as base64; genome numbers are rounded to 6 significant digits.
+  const round = (k, v) => (typeof v === 'number' && !Number.isInteger(v) ? +v.toPrecision(6) : v);
+  function toB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+  function fromB64(str) { const s = atob(str), u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i); return u8; }
+  async function pipe(u8, stream) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+  async function encode(world) {
+    const snap = serialize(world);
+    if (snap.life) snap.life.genomes = JSON.parse(JSON.stringify(snap.life.genomes, round));
+    const json = JSON.stringify(snap);
+    if (typeof CompressionStream === 'undefined') return json;
+    return 'gz:' + toB64(await pipe(new TextEncoder().encode(json), new CompressionStream('gzip')));
   }
-  function load() {
+  async function decode(str) {
+    if (!str.startsWith('gz:')) return JSON.parse(str);
+    return JSON.parse(new TextDecoder().decode(await pipe(fromB64(str.slice(3)), new DecompressionStream('gzip'))));
+  }
+  async function save(world) {
+    try { localStorage.setItem(KEY, await encode(world)); return true; } catch (e) { console.warn(e); return false; }
+  }
+  async function load() {
     const s = localStorage.getItem(KEY);
     if (!s) return null;
-    try { return restore(JSON.parse(s)); } catch (e) { console.warn(e); return null; }
+    try { return restore(await decode(s)); } catch (e) { console.warn(e); return null; }
   }
   function hasSave() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
 
-  PR.save = { serialize, restore, save, load, hasSave };
+  PR.save = { serialize, restore, save, load, hasSave, encode, decode };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -15,6 +15,11 @@
   }
   function fmtRate(r) {
     if (!r) return 'paused';
+    const sec = r * 31557600;
+    if (sec < 1.5) return 'real time';
+    if (sec < 3600) return (sec / 60).toFixed(sec < 600 ? 1 : 0) + ' min/s';
+    if (sec < 86400) return (sec / 3600).toFixed(1) + ' h/s';
+    if (r < 0.5) return (sec / 86400).toFixed(1) + ' days/s';
     if (r >= 1e6) return (r / 1e6).toFixed(r >= 1e7 ? 0 : 1) + ' Myr/s';
     if (r >= 1e3) return (r / 1e3).toFixed(0) + ' kyr/s';
     return r.toFixed(1) + ' yr/s';
@@ -40,6 +45,12 @@
     const el = document.createElement('div');
     el.className = 'toast k-' + n.kind;
     el.textContent = `${fmtAge(n.age)} · ${n.text}`;
+    if (n.kind === 'life' && /^Life!/.test(n.text)) {
+      const btn = document.createElement('button'); btn.textContent = 'Watch it'; btn.className = 'primary';
+      btn.onclick = () => { PR.main.watchFirstLife(); el.remove(); };
+      el.appendChild(document.createElement('br')); el.appendChild(btn);
+      setTimeout(() => el.remove(), 30000);
+    }
     $('toasts').appendChild(el);
     while ($('toasts').children.length > 5) $('toasts').firstChild.remove();
     setTimeout(() => el.remove(), 7200);
@@ -51,7 +62,7 @@
     activeTab = tab;
     document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     document.querySelectorAll('.tab').forEach((s) => { s.hidden = s.id !== 'tab-' + tab; });
-    if (window.innerWidth <= 820) $('panel').classList.add('open');
+    if (matchMedia('(max-width: 820px), (max-height: 500px)').matches) $('panel').classList.add('open');
     refresh();
   }
 
@@ -77,6 +88,8 @@
       <p class="muted">Zoom with the wheel or the slider: star system → globe → map → organisms → atoms.</p>`;
     el.innerHTML = html;
     bindCommon(el);
+    portraitCanvas = $('portrait');
+    if (portraitCanvas) { if (!portraitFB) portraitFB = new PR.pix.FB(160, 110); drawPortrait(); }
   }
 
   function cellHTML(i) {
@@ -123,12 +136,17 @@
     }).join('');
   }
 
+  function fmtSpeed(v) {
+    if (v >= 1) return v.toFixed(1) + ' m/s';
+    if (v >= 1e-3) return (v * 1000).toFixed(v >= 0.01 ? 0 : 1) + ' mm/s';
+    return (v * 1e6).toFixed(v >= 1e-5 ? 0 : 1) + ' µm/s';
+  }
   function demeHTML(d) {
     const w = state.world, L = w.life, sp = L.species.get(d.sp), g = d.g, ph = d.ph;
     const fav = L.favorite === d.sp;
     const N = d.B * 12 / Math.max(1e-30, ph.massG * 0.1);
     const t = g.t;
-    let h = `<h3>Organism</h3><p class="big"><button class="star ${fav ? 'on' : ''}" data-fav="${d.sp}" title="Favourite this lineage">★</button>${esc(sp ? sp.name : '?')}</p>
+    let h = `<canvas class="portrait" id="portrait" width="160" height="110"></canvas><h3>Organism</h3><p class="big"><button class="star ${fav ? 'on' : ''}" data-fav="${d.sp}" title="Favourite this lineage">★</button>${esc(sp ? sp.name : '?')}</p>
       <p class="muted">${esc(G.describe(g))}</p><div class="kv">
       <span>Body size</span><span>${PR.formatLength(ph.size)}</span>
       <span>Individuals here</span><span>≈ ${sci(N)}</span>
@@ -137,15 +155,17 @@
       <span>Optimum temperature</span><span>${degC(t.tOpt)} ± ${t.tWidth.toFixed(0)}</span>
       <span>Habitat</span><span>${ph.land ? 'land' : 'water'} · salt ${t.salt.toFixed(2)}</span>
       <span>UV / O₂ tolerance</span><span>${t.uvTol.toFixed(2)} / ${t.o2Tol.toFixed(2)}</span>
-      <span>Motility</span><span>${ph.motility.toFixed(2)}${t.aggression > 0.45 ? ' · hunts' : ''}</span>
+      <span>Top speed</span><span>${fmtSpeed(ph.speed)} · ${ph.blps < 10 ? ph.blps.toFixed(1) : Math.round(ph.blps)} body lengths/s${ph.diet === 'predator' ? ' · hunts' : ''}</span>
+      ${ph.legReq ? `<span>Legs</span><span>thickness ${(g.b.appThick * 100).toFixed(0)}% of length (needs ${(ph.legReq * 100).toFixed(0)}% at ${PR.genome.env.g.toFixed(1)} m/s²)</span>` : ''}
+      <span>Domain</span><span>${ph.euk ? 'eukaryote' : 'prokaryote'}${g.b.plast ? ' · with chloroplasts' : ''}</span>
       <span>Shell</span><span>${t.shell.toFixed(2)}</span>
       <span>Multicellular</span><span>${ph.multicell ? 'yes' : 'no'} (adhesion ${t.adhesion.toFixed(2)})</span>
-      <span>Body plan</span><span>${g.b.sym ? 'bilateral' : 'radial'} · ${g.b.seg} seg · ${g.b.limbs} legs · ${g.b.fins} fins · ${g.b.flag} flagella</span>
+      <span>Body plan</span><span>${PR.genome.bodyPlanText(g)}</span>
       <span>Mutation rate</span><span>10<sup>${t.mutRate.toFixed(1)}</sup></span>
     </div>
     <h3>Enzymes</h3><table class="data"><tr class="muted"><td>Reaction</td><td>Metal</td><td class="n">Eff.</td><td class="n">Fit</td></tr>${enzymeRows(g) || '<tr><td colspan=4 class="muted">none</td></tr>'}</table>
     <p class="muted">Fit: how well the metal binds the reaction's key atom, from the periodic-table interaction values (Sabatier principle).</p>
-    <p><button data-act="follow" data-sp="${d.sp}">Follow</button> <button data-act="zoomdeme" data-deme="${d.id}">Zoom to it</button></p>`;
+    <p><button data-act="follow" data-sp="${d.sp}">Follow</button> <button data-act="zoomdeme" data-deme="${d.id}">Zoom to it</button>${state.selAgent && state.selAgent.demeId === d.id && state.selAgent.stage !== 'dead' ? ` <button data-act="track" class="${state.mw.track === state.selAgent ? 'on' : ''}">${state.mw.track === state.selAgent ? 'Tracking' : 'Track this individual'}</button>` : ''}</p>`;
     if (sp) h += lineageHTML(sp);
     return h;
   }
@@ -255,11 +275,25 @@
     show('inspect');
   }
 
+  // Where the planet sits in its star's habitable zone (insolation, log scale), now and as the
+  // star brightens with age.
+  function hzBar(w) {
+    const hz = w.star.hz; if (!hz) return '';
+    const S = w.S0 / 1361 / (w.orbitalForcing || 1), lo = Math.log(hz.outer * 0.6), hi = Math.log(hz.inner * 1.4);
+    const pos = (v) => PR.clamp((Math.log(v) - lo) / (hi - lo) * 100, 0, 100).toFixed(1);
+    const Lfut = w.star.L0 * (0.7 + 0.3 * Math.min(1, (w.age + 2e9) / (0.46 * w.star.lifetime))) / w.planet.au ** 2;
+    const where = S > hz.inner ? 'too close: runaway greenhouse' : S < hz.outer ? 'too far: even thick CO₂ cannot keep it warm' : 'inside the habitable zone';
+    return `<div class="hz"><div class="hzband" style="left:${pos(hz.outer)}%;width:${(pos(hz.inner) - pos(hz.outer)).toFixed(1)}%"></div>
+      <div class="hzmark" style="left:${pos(S)}%" title="now"></div><div class="hzmark future" style="left:${pos(Lfut)}%" title="in 2 billion years"></div>
+      <span class="hzl">outer edge</span><span class="hzr">inner edge</span></div>
+      <p class="muted">Habitable zone (Kopparapu et al.): ${where}. ◆ now, ◇ in 2 Gyr as the star brightens.</p>`;
+  }
+
   // ---------- Planet ----------
   function renderPlanet() {
     const w = state.world, s = w.star, p = w.planet, a = w.atm;
     const Pt = w.pressure;
-    const gases = Object.entries(a).filter(([k, v]) => typeof v === 'number' && k !== 'O3scale' && v > 0).sort((x, y) => y[1] - x[1]);
+    const gases = Object.entries(a).filter(([k, v]) => typeof v === 'number' && k !== 'O3scale' && v > 1e-12).sort((x, y) => y[1] - x[1]);
     let h = `<h3>${esc(p.name)}</h3><div class="kv">
       <span>Mass / radius</span><span>${p.mass.toFixed(2)} / ${p.radius.toFixed(2)} Earth</span>
       <span>Surface gravity</span><span>${p.g.toFixed(1)} m/s²</span>
@@ -267,6 +301,7 @@
       <span>Orbit</span><span>${p.au.toFixed(2)} AU · year ${(p.year * 365.25).toFixed(0)} days</span>
       <span>Day · axial tilt</span><span>${p.day.toFixed(0)} h · ${p.tilt.toFixed(0)}°</span>
       <span>Sunlight (now)</span><span>${(w.S0 / 1361).toFixed(2)} × Earth</span>
+    </div>${hzBar(w)}<div class="kv">
       <span>Mean temperature</span><span>${degC(w.meanT)}</span>
       <span>Surface pressure</span><span>${Pt.toPrecision(3)} bar</span>
       <span>Water boils at</span><span>${degC(w.Tboil)}</span>
@@ -279,7 +314,7 @@
       <span>Luminosity now</span><span>${PR.climate.luminosity(w).toFixed(2)} Sun</span><span>Main-sequence life</span><span>${fmtAge(s.lifetime)}</span></div>
     <h3>Atmosphere</h3><table class="data">${gases.map(([k, v]) => `<tr><td>${esc(C.SP[k] ? C.SP[k].name : k)}</td><td class="n">${pressureStr(v)}</td><td class="n">${(100 * v / Pt).toPrecision(2)}%</td></tr>`).join('')}</table>
     <h3>Escape (Jeans parameter λ)</h3><p>${Object.entries(w.escape).map(([g, j]) => `<span class="pill" title="λ = ${j.lambda.toFixed(0)}">${g} ${j.retained ? 'kept' : '<span class="warn">escaping</span>'}</span>`).join('')}</p>
-    <h3>Carbon cycle</h3><div class="kv"><span>Volcanic CO₂</span><span>${sci(w.flux.outgas)} mol/yr</span><span>Weathering sink</span><span>${sci(w.flux.weather)} mol/yr</span></div>
+    <h3>Carbon cycle</h3><div class="kv"><span>Volcanic CO₂</span><span>${sci(w.flux.outgas)} mol/yr</span><span>Weathering sink</span><span>${sci(w.flux.weather)} mol/yr</span><span>· of which seafloor</span><span>${sci(w.flux.seafloor || 0)} mol/yr</span></div>
     <h3>History</h3><canvas class="chart" id="histCanvas" width="316" height="150"></canvas>
     <div class="legend"><span style="color:#ff8a5a">■ temperature</span><span style="color:#6ad0ff">■ O₂ (log)</span><span style="color:#c8c8c8">■ CO₂ (log)</span><span style="color:#d8913a">■ CH₄ (log)</span><span style="color:#7fe08a">■ species</span></div>`;
     $('tab-planet').innerHTML = h;
@@ -416,6 +451,8 @@
       if (act === 'zoomcell') b.onclick = () => { PR.main.focusCell(+b.dataset.cell); cam.z = 2.2; syncZoom(); };
       if (act === 'follow') b.onclick = () => { state.world.life.favorite = +b.dataset.sp; state.follow = true; $('btnFollow').classList.add('on'); state.overlay = { kind: 'lineage' }; $('overlay').value = 'lineage'; state.mapDirty = true; refresh(); };
       if (act === 'target') b.onclick = startTarget;
+      if (act === 'track') b.onclick = () => { PR.main.track(state.mw.track === state.selAgent ? null : state.selAgent); refresh(); };
+      if (act === 'watchlife') b.onclick = () => PR.main.watchFirstLife();
       if (act === 'fireRandom') b.onclick = () => { const w = state.world; PR.main.trigger(evType, w.rng.int(0, w.N - 1), evParams[evType]); renderEvents(); };
       if (act === 'fireGlobal') b.onclick = () => { PR.main.trigger(evType, cam.cell(), evParams[evType]); renderEvents(); };
     });
@@ -437,9 +474,23 @@
 
   // ---------- bottom bar / top bar ----------
   function syncZoom() { $('zoom').value = cam.z; }
+  // Speeds in simulated years per real second, from real time to as fast as the computer allows.
+  const SPEEDS = { pause: 0, '1s': 1 / 31557600, '1m': 1 / 525960, '1h': 1 / 8766, '1d': 1 / 365.25, '1y': 1, '1k': 1e3, '100k': 1e5, '3M': 3e6, '10M': 1e7, max: Infinity };
   function setSpeed(v) {
     state.speed = v;
-    document.querySelectorAll('.speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.speed === v || (b.dataset.speed === 'Infinity' && v === Infinity)));
+    const same = (sv) => sv === v || (sv > 0 && v > 0 && Math.abs(Math.log(sv / v)) < 0.01);
+    document.querySelectorAll('.speeds button').forEach((b) => b.classList.toggle('on', same(SPEEDS[b.dataset.speed])));
+    // phone controls: a pause button and a speed menu
+    const sel = $('speedSel'); if (sel && v > 0) { const k = Object.keys(SPEEDS).find((key) => key !== 'pause' && same(SPEEDS[key])); if (k) sel.value = k; }
+    const bp = $('btnPause'); if (bp) { bp.textContent = v === 0 ? '▶' : '❚❚'; bp.classList.toggle('on', v === 0); }
+    if (v > 0) lastSpeed = v;
+  }
+  // full screen (where the browser allows it: not on iPhone Safari)
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function toggleFullscreen() {
+    const d = document.documentElement;
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: 'hide' });
   }
   let lastSpeed = 100000;
   function togglePause() { if (state.speed === 0) setSpeed(lastSpeed || 100000); else { lastSpeed = state.speed; setSpeed(0); } }
@@ -451,14 +502,30 @@
     refresh();
   }
 
+  // Year, day of the planet's year and local time, when time runs slowly enough to read it.
+  function fineClock(w) {
+    const p = w.planet, c = state.clock || w.age, days = c * 8766 / p.day;
+    const dayOfYear = Math.floor((c / p.year % 1) * (p.year * 8766 / p.day)), frac = days % 1;
+    const hh = Math.floor(frac * 24), mm = Math.floor((frac * 24 - hh) * 60);
+    return `${Math.floor(c).toLocaleString('en')} yr · day ${dayOfYear + 1} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
+  // animated portrait of the selected organism
+  let portraitFB = null, portraitCanvas = null;
+  function drawPortrait() {
+    if (!portraitCanvas || !portraitCanvas.isConnected || !state.selDeme) return;
+    PR.organisms.portrait(portraitFB, state.world, state.selDeme.g, state.selDeme.ph, PR.main.animTime());
+    portraitCanvas.getContext('2d').putImageData(portraitFB.img, 0, 0);
+  }
+
   let uiClock = 0;
   function tick(dt) {
     const w = state.world;
-    $('clock').textContent = fmtAge(w.age);
+    $('clock').textContent = state.speed > 0 && state.speed < 3 ? fineClock(w) : fmtAge(w.age);
     $('rate').textContent = (w.age < w.fineUntil ? '⚠ cataclysm · ' : '') + fmtRate(state.effRate);
-    const mpp = cam.metresPerPixel(w, { w: Math.ceil(innerWidth / 3), h: Math.ceil(innerHeight / 3) });
-    const pxPerArt = innerWidth / Math.ceil(innerWidth / 3);
-    $('scale').querySelector('span').textContent = PR.formatLength(mpp * 80 / pxPerArt);
+    const v = PR.main.view();
+    const mpp = cam.metresPerPixel(w, v);
+    $('scale').querySelector('span').textContent = PR.formatLength(mpp * 80 / v.px);
+    if (portraitFB && activeTab === 'inspect') drawPortrait();
     uiClock += dt;
     if (dirtySoon || uiClock > (activeTab === 'events' || activeTab === 'elements' ? 1e9 : 1.2)) { uiClock = 0; dirtySoon = false; refresh(); }
     if (activeTab === 'events' && uiClock > 3) { uiClock = 0; }
@@ -467,8 +534,19 @@
   function init(s, c) {
     state = s; cam = c;
     document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => show(b.dataset.tab));
-    document.querySelectorAll('.speeds button').forEach((b) => b.onclick = () => setSpeed(b.dataset.speed === 'Infinity' ? Infinity : +b.dataset.speed));
+    document.querySelectorAll('.speeds button').forEach((b) => b.onclick = () => setSpeed(SPEEDS[b.dataset.speed]));
     setSpeed(100000);
+    $('speedSel').onchange = () => setSpeed(SPEEDS[$('speedSel').value]);
+    $('btnPause').onclick = () => togglePause();
+    $('btnMenu').onclick = (e) => { e.stopPropagation(); $('menu').classList.toggle('open'); };
+    document.addEventListener('pointerdown', (e) => { if (!$('menu').contains(e.target) && e.target !== $('btnMenu')) $('menu').classList.remove('open'); });
+    $('menu').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => $('menu').classList.remove('open')));
+    const canFull = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+    if (!canFull) $('btnFull').hidden = true;
+    $('btnFull').onclick = toggleFullscreen;
+    const fsSync = () => $('btnFull').classList.toggle('on', !!fsEl());
+    document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+    $('btnPanelClose').onclick = () => $('panel').classList.remove('open');
     $('zoom').oninput = () => { cam.z = +$('zoom').value; };
     $('zoomIn').onclick = () => { cam.z = PR.clamp(cam.z + 0.15, 0, 4); syncZoom(); };
     $('zoomOut').onclick = () => { cam.z = PR.clamp(cam.z - 0.15, 0, 4); syncZoom(); };
@@ -489,14 +567,14 @@
     };
     $('btnPanel').onclick = () => $('panel').classList.toggle('open');
     $('btnNew').onclick = () => { $('seed').value = randomSeed(); $('intro').hidden = false; $('btnContinue').hidden = !PR.save.hasSave(); };
-    $('btnSave').onclick = () => toast({ age: state.world.age, text: PR.save.save(state.world) ? 'Planet saved in this browser.' : 'Could not save (storage full?).', kind: 'info' });
-    $('btnLoad').onclick = () => { const w = PR.save.load(); if (w) PR.main.startWorld(w); else toast({ age: state.world ? state.world.age : 0, text: 'No saved planet found.', kind: 'info' }); };
+    $('btnSave').onclick = async () => toast({ age: state.world.age, text: (await PR.save.save(state.world)) ? 'Planet saved in this browser.' : 'Could not save (storage full?).', kind: 'info' });
+    $('btnLoad').onclick = async () => { const w = await PR.save.load(); if (w) PR.main.startWorld(w); else toast({ age: state.world ? state.world.age : 0, text: 'No saved planet found.', kind: 'info' }); };
     $('btnRandomSeed').onclick = () => { $('seed').value = randomSeed(); };
     $('btnStart').onclick = () => {
       $('btnStart').textContent = 'Forming…';
       setTimeout(() => { PR.main.newWorld($('seed').value.trim() || randomSeed()); $('btnStart').textContent = 'Form the planet'; }, 30);
     };
-    $('btnContinue').onclick = () => { const w = PR.save.load(); if (w) PR.main.startWorld(w); };
+    $('btnContinue').onclick = async () => { const w = await PR.save.load(); if (w) PR.main.startWorld(w); };
     const q = new URLSearchParams(location.search).get('seed');
     $('seed').value = q || randomSeed();
     $('btnContinue').hidden = !PR.save.hasSave();
@@ -507,5 +585,5 @@
     return a[Math.floor(Math.random() * a.length)] + '-' + Math.floor(Math.random() * 9000 + 1000);
   }
 
-  PR.ui = { init, onWorld, toast, show, refresh, refreshSoon() { dirtySoon = true; }, syncZoom, hover, fireTarget, cancelTarget, togglePause, tick, fmtAge };
+  PR.ui = { init, onWorld, toast, show, refresh, refreshSoon() { dirtySoon = true; }, syncZoom, hover, fireTarget, cancelTarget, togglePause, tick, fmtAge, setSpeed, toggleFullscreen };
 })();

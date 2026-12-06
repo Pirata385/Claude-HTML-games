@@ -41,6 +41,17 @@
     return { lambda, vth, tau, retained: lambda > 30 };
   }
 
+  // Habitable zone in insolation relative to Earth's (Kopparapu et al. 2013): inner edge at the
+  // runaway greenhouse, outer edge at the maximum CO2 greenhouse, both shifting with the star's colour.
+  function habitableZone(Teff) {
+    const t = Teff - 5780;
+    const f = (S, a, b, c, d) => S + a * t + b * t * t + c * t ** 3 + d * t ** 4;
+    return {
+      inner: f(1.0385, 1.2456e-4, 1.4612e-8, -7.6345e-12, -1.7511e-15),
+      outer: f(0.3507, 5.9578e-5, 1.6707e-9, -3.0058e-12, -5.1925e-16),
+    };
+  }
+
   function generate(seed) {
     const rng = new PR.RNG('planet:' + seed);
     const noise = new PR.Noise3(PR.hashString('terrain:' + seed));
@@ -64,10 +75,16 @@
       radiusM: 6.371e6 * Rp,
     };
     planet.areaM2 = 4 * Math.PI * planet.radiusM ** 2;
-    // Orbit: somewhere in or around the habitable zone (flux 0.75–1.35 of Earth's today).
-    planet.flux0 = rng.range(0.78, 1.3);
-    planet.au = Math.sqrt(star.L0 / planet.flux0);
+    // Orbit: always inside the star's habitable zone (Kopparapu et al. 2013) at the age the story
+    // starts. Whether the planet is actually warm, hot or frozen is up to its air.
+    const age0 = rng.range(30e6, 60e6); // the magma ocean has just solidified
+    const L0start = star.L0 * (0.7 + 0.3 * age0 / (0.46 * star.lifetime));
+    const hz = habitableZone(star.Teff);
+    planet.Sstart = rng.range(hz.outer, hz.inner); // insolation relative to Earth's today
+    planet.au = Math.sqrt(L0start / planet.Sstart);
+    planet.flux0 = star.L0 / planet.au ** 2;
     planet.year = Math.sqrt(planet.au ** 3 / Ms); // Kepler's third law, in Earth years
+    star.hz = hz;
 
     // ---------- Terrain: plates on the sphere ----------
     const nPlates = rng.int(9, 16);
@@ -167,10 +184,15 @@
 
     // ---------- Atmosphere ----------
     const Texo = 900 * Math.pow(planet.flux0 * star.uvFactor, 0.25) + 200;
-    const pressure = rng.range(0.4, 4) * Math.pow(Mp, 0.6);
+    const pressure = rng.range(0.4, 2.5) * Math.pow(Mp, 0.6); // background gases (N2, Ar…)
     const reducing = rng.range(0, 1); // 1 = strongly reducing (H2, CH4, NH3), 0 = neutral (CO2, N2)
+    // Volatile carbon: Earth holds ~60–90 bar of CO2 locked in carbonates. A young planet still has
+    // much of its inventory in the air, so it starts as a hot, steamy CO2 world; weathering on land
+    // and on the seafloor then draws it down over tens of millions of years.
+    const volatile = rng.range(0.15, 1.8) * (1.2 - reducing * 0.8);
+    const co2Start = 60 * volatile * Math.pow(Mp, 0.9) * rng.range(0.35, 0.9);
     const frac = {
-      N2: rng.range(0.55, 0.9), CO2: rng.range(0.01, 0.25) * (1.2 - reducing * 0.8),
+      N2: rng.range(0.55, 0.9), CO2: 0,
       CH4: rng.range(0.0005, 0.02) * reducing, H2: rng.range(0.001, 0.06) * reducing, NH3: rng.range(0, 0.0004) * reducing,
       CO: rng.range(0, 0.01) * reducing, Ar: rng.range(0.005, 0.015), H2S: rng.range(0.00001, 0.0005), SO2: rng.range(0, 0.00005),
       He: 0.0005, O2: 1e-7, O3: 0,
@@ -178,6 +200,7 @@
     const ftot = Object.values(frac).reduce((a, b) => a + b, 0);
     const atm = {};
     for (const [k, v] of Object.entries(frac)) atm[k] = (v / ftot) * pressure;
+    atm.CO2 = co2Start;
     const escape = {};
     for (const g of ['H2', 'He', 'N2', 'O2', 'CO2', 'CH4', 'NH3', 'H2O', 'Ar']) {
       const m = g === 'H2O' ? 18 : g === 'He' ? 4 : g === 'Ar' ? 40 : PR.chem.SP[g].mass;
@@ -187,7 +210,7 @@
     const world = {
       seed: String(seed), W, H, N, star, planet, plates, plate, height, vent, volcano, felsic, boundary: btype,
       oceanFrac, atm, escape, Texo, reducing,
-      age: 0.1e9, // years since the planet formed; the story starts after the crust cools
+      age: age0, volatile, // years since the planet formed; the story starts as the crust solidifies
     };
     world.molsPerBar = (planet.areaM2 * 1e5 / planet.g) / 0.029;
     let oceanCells = 0, depthSum = 0;
@@ -199,5 +222,5 @@
     return world;
   }
 
-  PR.planet = { W, H, N, LAT, COSLAT, VX, VY, VZ, idx, wrapX, neighbors4, generate, jeans, makeName };
+  PR.planet = { W, H, N, LAT, COSLAT, VX, VY, VZ, idx, wrapX, neighbors4, generate, jeans, makeName, habitableZone };
 })(typeof window !== 'undefined' ? window : globalThis);

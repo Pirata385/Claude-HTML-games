@@ -1317,8 +1317,9 @@
     lofi: ['x-----x-x---x---', '..x---x---x-x---', 'x---x-x-----x---', 'x--x----x---x-x-', '..x-x-----x-x---', 'x-----x---x-----'],
     boomBap: ['x-----x-x-------', 'x---x---x-x-x---', '..x---x---x-x...', 'x-x-----x---x---', 'x--x--x-----x---'],
   };
-  const DROP_R = ['x..x..x...x..x..', 'x..x..x.x..x..x.', 'x.x..x..x.x..x..', '..x..x..x..x.x..', 'x..x..x...x.x...', 'x..x...x..x.x...'];
-  const TECHNO_R = ['x.....x...x.....', '..x...x...x.x...', 'x.x.....x.x.....', '...x..x....x..x.', 'x.......x.x.....'];
+  const DROP_R = ['x..x..x...x..x..', 'x..x..x.x..x..x.', 'x.x..x..x.x..x..', '..x..x..x..x.x..', 'x..x..x...x.x...', 'x..x...x..x.x...',
+    'x.....x...x.....', 'x..x......x.....', '..x...x...x.....', 'x..x.xx.x..x.xx.', 'x.xx.x..x.xx.x..', 'x..xx.x.x..x.x.x'];
+  const TECHNO_R = ['x.....x...x.....', '..x...x...x.x...', 'x.x.....x.x.....', '...x..x....x..x.', 'x.......x.x.....', 'x.......x.......', '..x.x..x..x.x..x', 'x..x.x..x.xx..x.'];
   const COWBELL_R = ['x..x..x.x..x..x.', 'x.xx.x.xx.x..x.x', 'x..x.x..x..x.xx.', 'xx.x..x.x.x..x..', 'x..x..x.x.xx.x..', 'x.x..x.xx..x.x..'];
   const COMPOUND_CELLS = ['x-x-x-', 'x---x-', 'x-----', 'x-xxx-', 'x-x---', '..x-x-', 'x---xx'];
 
@@ -1609,6 +1610,77 @@
           }
         }
       }
+    }
+  }
+
+  // Seams between a locked run (memorised hook copy) and free notes: the free side (up to 3 notes of
+  // the same phrase) is re-pitched so the line meets the hook by step, or leaves it with the
+  // recovery its last leap expects. Small exhaustive search; applied only when it removes faults.
+  function smoothLockedSeams(ctx, notes, lo, hi, locked) {
+    const n = notes.length;
+    const bar = ctx.M.bar;
+    const isL = (i) => !!locked(i);
+    const gapOK = (i) => i > 0 && i < n && notes[i].tick - (notes[i - 1].tick + notes[i - 1].dur) < bar;
+    const penOf = (i, m) => {
+      if (m < lo || m > hi) return null;
+      const nt = notes[i];
+      const sec = sectionAt(ctx, nt.tick);
+      const ch = chordAt(sec, nt.tick).chord;
+      const pc = mod12(m);
+      if (inArr(ch.pcs, pc)) return 0;
+      if (!T.inScale(pc, sec.tonic, sec.mode)) return null;
+      return nt.tick % ctx.M.beat === 0 ? 4 : 0.5;
+    };
+    for (let j = 1; j < n; j++) {
+      const lj = isL(j);
+      if (lj === isL(j - 1) || !gapOK(j)) continue;
+      const w = [];
+      if (lj) {
+        for (let k = j - 1; k >= 0 && w.length < 3 && !isL(k); k--) { w.unshift(k); if (!gapOK(k)) break; }
+      } else {
+        for (let k = j; k < n && w.length < 3 && !isL(k); k++) { w.push(k); if (!gapOK(k + 1)) break; }
+      }
+      if (!w.length) continue;
+      const assign = {};
+      const val = (i) => (assign[i] !== undefined ? assign[i] : notes[i].midi);
+      const w0 = w[0], w1 = w[w.length - 1];
+      const cost = () => {
+        let c = 0;
+        for (const i of w) c += 0.3 * Math.abs(val(i) - notes[i].midi) + penOf(i, val(i));
+        for (let i = Math.max(1, w0); i <= Math.min(n - 1, w1 + 1); i++) {
+          const d = Math.abs(val(i) - val(i - 1));
+          if (d === 6 || d > 12) c += 1000;
+          else if (d >= 5) c += 1;
+        }
+        for (let i = Math.max(1, w0 - 1); i <= Math.min(n - 2, w1 + 1); i++) {
+          const iv = val(i) - val(i - 1);
+          if (Math.abs(iv) < 5 || !gapOK(i) || !gapOK(i + 1)) continue;
+          const iv2 = val(i + 1) - val(i);
+          if (!(sign(iv2) === -sign(iv) && Math.abs(iv2) <= 2)) c += 100;
+        }
+        return c;
+      };
+      const base = w.map((i) => notes[i].midi);
+      if (base.some((m, k) => penOf(w[k], m) === null)) continue;
+      const orig = cost();
+      if (orig < 100) continue;
+      const cands = w.map((i) => {
+        const o = [];
+        for (let m = notes[i].midi - 9; m <= notes[i].midi + 9; m++) if (penOf(i, m) !== null) o.push(m);
+        return o;
+      });
+      let best = orig, bestA = null;
+      const rec = (k) => {
+        if (k === w.length) {
+          const c = cost();
+          if (c < best) { best = c; bestA = w.map((i) => assign[i]); }
+          return;
+        }
+        for (const m of cands[k]) { assign[w[k]] = m; rec(k + 1); }
+        delete assign[w[k]];
+      };
+      rec(0);
+      if (bestA) w.forEach((i, k) => { notes[i].midi = bestA[k]; });
     }
   }
 
@@ -1905,15 +1977,19 @@
     const tool = scaleTool(sec.tonic, sec.mode, refMidiFor(ctx, sec, lo, hi));
     const items = [];
     if (ctx.R.genre === 'techno') {
-      const r = barRhythm(rng, M, TECHNO_R);
-      const notesN = rng.int(1, 2);
+      const dens = leadDensity(ctx, 3.6);
+      const r = M.compound ? barRhythm(rng, M, TECHNO_R) : rng.weighted(TECHNO_R.map((x) => [x, 1 / (1 + (rhythm(x).length - dens) * (rhythm(x).length - dens))]));
+      const notesN = rng.int(1, ctx.R.complexity >= 0.6 ? 3 : 2);
       const root = tool.deg(placePc(sec.tonic, (lo + hi) / 2, lo, hi));
       const pool = [root, root + rng.pick([4, 7, 6])].slice(0, notesN + 1);
       rhythm(fitSteps(r, M)).forEach((h, i) => items.push({ rel: h.s * STEP, dur: Math.min(h.d, 2) * STEP, deg: pool[i % pool.length], kind: 'drop', fixedKey: true }));
       return { bars: 1, items, name: 'drop' };
     }
-    const r1 = barRhythm(rng, M, DROP_R);
-    const r2 = rng.chance(0.5) ? r1 : barRhythm(rng, M, DROP_R);
+    // complexity drives the riff density (sparse 3-note stabs ... busy 16th syncopations)
+    const dens = leadDensity(ctx, 5.2);
+    const pickR = () => (M.compound ? barRhythm(rng, M, DROP_R) : rng.weighted(DROP_R.map((x) => [x, 1 / (1 + (rhythm(x).length - dens) * (rhythm(x).length - dens))])));
+    const r1 = pickR();
+    const r2 = rng.chance(0.5) ? r1 : pickR();
     const n1 = nCount(M, r1), n2 = nCount(M, r2);
     const c = contour(rng, n1 + n2, rng.weighted([['arch', 2], ['wave', 2], ['descent', 1], ['neighbor', 1]]));
     const A = anchorDeg(ctx, sec, tool, lo, hi, 0.6);
@@ -2237,6 +2313,7 @@
     const lockFn = (i) => !!lockedTicks[out[i].tick];
     ctx.leadLocked = lockedTicks;
     recoverLeaps(ctx, null, out, lo, hi, lockFn);
+    smoothLockedSeams(ctx, out, lo, hi, lockFn);
     repairLine(ctx, out, lo, hi, lockFn);
     ctx.leadOnsets = out.map((n) => n.tick);
     return out;
@@ -2840,7 +2917,9 @@
       // final melodic check after the drop gap / ending edits
       parts.lead.sort((a, b) => a.tick - b.tick);
       const L = parts.lead;
-      repairLine(ctx, L, ctx.leadRange[0], ctx.leadRange[1], (i) => !!(ctx.leadLocked && ctx.leadLocked[L[i].tick]));
+      const lockL = (i) => !!(ctx.leadLocked && ctx.leadLocked[L[i].tick]);
+      smoothLockedSeams(ctx, L, ctx.leadRange[0], ctx.leadRange[1], lockL);
+      repairLine(ctx, L, ctx.leadRange[0], ctx.leadRange[1], lockL);
     }
 
     const unitTicks = ctx.swing.unit === 8 ? 48 : 24;

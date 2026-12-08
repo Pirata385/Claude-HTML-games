@@ -312,7 +312,7 @@ test('hook is memorised: identical in every chorus but the last (topline pop)', 
   }
 });
 
-test('complexity changes neither title, form, harmony plan nor drums; energy keeps title and form', () => {
+test('complexity keeps title, form, drums and duration but changes the parts; energy keeps title and form', () => {
   for (const genre of ['pop', 'trap', 'metal', 'house', 'lofi', 'funkCarioca']) {
     const a = song({ seed: 'cx', genre, complexity: 0 });
     const b = song({ seed: 'cx', genre, complexity: 1 });

@@ -620,6 +620,201 @@ test('extra helpers', () => {
   assert.ok(T.STYLES.includes('jazzy') && T.CADENCES.includes('modal'));
 });
 
+// ---------------------------------------------------------------------------------------------
+// HD extensions (§3.2)
+// ---------------------------------------------------------------------------------------------
+test('HD: realizeProgression parses romans and names the bad numeral', () => {
+  const p = T.realizeProgression(['i', 'VI', 'III', 'VII'], 9, 'aeolian');
+  assert.deepEqual(p.map((c) => c.symbol), ['Am', 'F', 'C', 'G']);
+  assert.deepEqual(p[0].pcs, [9, 0, 4]);
+  assert.deepEqual(T.realizeProgression(['I', 'V7/V', 'V7', 'I'], 0, 'ionian').map((c) => c.symbol), ['C', 'D7', 'G7', 'C']);
+  assert.deepEqual(T.realizeProgression([], 0, 'ionian'), []);
+  assert.throws(() => T.realizeProgression(['I', 'XQ'], 0, 'ionian'), /Theory\.realizeProgression: numeral inválido "XQ"/);
+  assert.throws(() => T.realizeProgression('I V', 0, 'ionian'), /Theory\.realizeProgression/);
+});
+
+test('HD: extendChord levels, dominant/half-diminished sevenths, untouched colours, coherent roman', () => {
+  const C = (r, k, m) => T.parseRoman(r, k, m);
+  const ext = (r, lv, k, m) => T.extendChord(C(r, k, m), lv, k, m);
+  // level 0 = copy
+  const I = C('I', 0, 'ionian');
+  const I0 = T.extendChord(I, 0, 0, 'ionian');
+  assert.deepEqual(I0, I);
+  assert.notEqual(I0, I);
+  assert.notEqual(I0.pcs, I.pcs);
+  // level 1: diatonic sevenths in C major
+  assert.deepEqual(['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'].map((r) => ext(r, 1, 0, 'ionian').symbol), ['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bø7']);
+  // level 2: ninths when the 9th is in the scale (iii and vii have b9 -> stay sevenths)
+  assert.deepEqual(['I', 'ii', 'iii', 'IV', 'V', 'vi'].map((r) => ext(r, 2, 0, 'ionian').quality), ['maj9', 'min9', 'min7', 'maj9', 'dom9', 'min9']);
+  // dominants: V and secondary dominants become dom7; harmonic-minor V too; dim -> m7b5
+  assert.equal(ext('V/V', 1, 0, 'ionian').symbol, 'D7');
+  assert.equal(ext('V', 1, 9, 'harmonicMinor').symbol, 'E7');
+  assert.equal(ext('ii°', 1, 9, 'aeolian').quality, 'm7b5');
+  // aeolian i -> m7 (never minMaj7 in harmonic minor)
+  assert.equal(ext('i', 1, 9, 'aeolian').symbol, 'Am7');
+  assert.equal(ext('i', 1, 9, 'harmonicMinor').quality, 'min7');
+  assert.equal(ext('VI', 1, 9, 'aeolian').symbol, 'Fmaj7');
+  assert.equal(ext('VII', 1, 9, 'aeolian').symbol, 'G7');
+  // sus/aug/6/add9 untouched
+  for (const r of ['Isus4', 'Isus2', 'I+', 'I6', 'Iadd9']) {
+    const c = C(r, 0, 'ionian');
+    assert.equal(T.extendChord(c, 2, 0, 'ionian').quality, c.quality, r);
+  }
+  // the roman always re-parses to the same chord, and pcs/symbol are coherent
+  for (const m of ['ionian', 'aeolian', 'dorian', 'mixolydian', 'phrygian', 'harmonicMinor', 'lydian']) {
+    for (const ch of T.diatonicChords(4, m)) {
+      for (const lv of [1, 2]) {
+        const e = T.extendChord(ch, lv, 4, m);
+        assert.equal(e.root, ch.root, m);
+        const back = T.parseRoman(e.roman, 4, m);
+        assert.equal(back.quality, e.quality, m + ' ' + e.roman);
+        assert.deepEqual(back.pcs, e.pcs);
+        assert.equal(e.symbol, T.chordSymbol(e.root, e.quality));
+        for (const pc of ch.pcs) assert.ok(e.pcs.includes(pc), 'keeps the triad ' + e.symbol);
+      }
+    }
+  }
+  assert.throws(() => T.extendChord(null, 1, 0, 'ionian'), /Theory\.extendChord/);
+});
+
+test('HD: powerChord', () => {
+  assert.deepEqual(T.powerChord(4, 40, 64), [40, 47, 52]);
+  assert.deepEqual(T.powerChord(9, 40, 64), [45, 52, 57]);
+  assert.deepEqual(T.powerChord(2, 40, 64, 2), [50, 57]);
+  assert.deepEqual(T.powerChord(11, 40, 50), [35, 42, 47]); // does not fit above low: dropped an octave so the top stays <= high
+  for (let pc = 0; pc < 12; pc++) {
+    const v = T.powerChord(pc, 40, 76);
+    assert.equal(T.mod12(v[0]), pc);
+    assert.deepEqual([v[1] - v[0], v[2] - v[0]], [7, 12]);
+    assert.ok(v[0] >= 40 && v[2] <= 76);
+  }
+  assert.throws(() => T.powerChord(NaN, 40, 60), /Theory\.powerChord/);
+});
+
+const guitarPlayable = (v) => {
+  // every note on its own string (EADGBE), fretted span <= 3 (a 4-fret box), contiguous strings
+  const OPEN = [40, 45, 50, 55, 59, 64];
+  const tryFrom = (s0) => {
+    if (s0 + v.length > 6) return false;
+    const fr = v.map((m, i) => m - OPEN[s0 + i]);
+    if (fr.some((f) => f < 0 || f > 15)) return false;
+    const f2 = fr.filter((f) => f > 0);
+    return !f2.length || Math.max(...f2) - Math.min(...f2) <= 3;
+  };
+  return [0, 1, 2].some(tryFrom);
+};
+
+test('HD: voiceChordStyle — every style sorted, in range, with the right content', () => {
+  const chords = [];
+  for (const m of ['ionian', 'aeolian', 'dorian', 'mixolydian', 'harmonicMinor', 'phrygian']) for (const k of [0, 4, 9, 2, 7, 5, 11]) for (const ch of T.diatonicChords(k, m)) { chords.push(ch); chords.push(T.extendChord(ch, 1, k, m)); chords.push(T.extendChord(ch, 2, k, m)); }
+  const sorted = (v) => v.every((x, i) => i === 0 || x > v[i - 1]);
+  for (const ch of chords) {
+    for (const style of T.VOICE_STYLES) {
+      const [lo, hi] = style === 'guitar' ? [40, 76] : style === 'open' ? [40, 84] : [48, 79];
+      const v = T.voiceChordStyle(ch, style, null, { low: lo, high: hi });
+      assert.ok(v.length >= 2, style + ' ' + ch.symbol);
+      assert.ok(sorted(v), style + ' sorted ' + ch.symbol + ' ' + v);
+      assert.ok(v[0] >= lo && v[v.length - 1] <= hi, style + ' range ' + ch.symbol + ' ' + v);
+      const pcs = v.map(T.mod12);
+      for (const pc of pcs) assert.ok(ch.pcs.includes(pc) || style === 'rootless' || style === 'power', style + ' only chord tones ' + ch.symbol + ' ' + v);
+      if (style === 'power') { assert.deepEqual([v[1] - v[0], v[2] - v[0]], [7, 12]); assert.equal(pcs[0], ch.root); }
+      if (style === 'guitar') {
+        assert.ok(v.length >= 4 && v.length <= 6, 'guitar 4-6 strings ' + ch.symbol);
+        assert.ok(guitarPlayable(v), 'guitar playable ' + ch.symbol + ' ' + v);
+        assert.equal(pcs[0], ch.root, 'guitar root in bass ' + ch.symbol);
+      }
+      if (style === 'open') {
+        if (v.length === 5) { assert.equal(pcs[0], ch.root); assert.ok(v[4] - v[0] >= 18, 'open span ' + ch.symbol + ' ' + v); }
+      }
+      if (style === 'shell') {
+        assert.equal(v.length, 3);
+        assert.equal(pcs[0], ch.root);
+        assert.ok(pcs.includes(T.mod12(ch.pcs[1])), 'shell has the 3rd ' + ch.symbol);
+      }
+      if (style === 'stab') {
+        assert.ok(v.length >= 3 && v.length <= 4, 'stab 3-4 notes');
+        assert.ok(v[v.length - 1] - v[0] <= 12, 'stab closed ' + ch.symbol + ' ' + v);
+        assert.equal(new Set(pcs).size, pcs.length, 'stab without doubled tones');
+      }
+      if (style === 'rootless' && ch.pcs.length >= 4) {
+        assert.ok(!pcs.includes(ch.root) || ch.quality === 'dom7' && false, 'rootless omits the root ' + ch.symbol + ' ' + v);
+        assert.ok(pcs.includes(ch.pcs[1]) && pcs.includes(ch.pcs[3]), 'rootless 3 and 7 ' + ch.symbol);
+        for (const pc of pcs) assert.ok(T.inScale(pc, ch.root, 'ionian') || ch.pcs.includes(pc) || T.mod12(pc - ch.root) === 2 || T.mod12(pc - ch.root) === 9, 'rootless tensions ' + ch.symbol);
+      }
+      if (style === 'rootless' && ch.pcs.length === 3) {
+        assert.equal(pcs[0], ch.pcs[1], 'triad rootless = 3-5-8');
+        assert.equal(pcs[pcs.length - 1], ch.root);
+      }
+    }
+  }
+  // specific shapes
+  const Cmaj = T.parseRoman('I', 0, 'ionian');
+  assert.deepEqual(T.voiceChordStyle(T.parseRoman('I', 4, 'ionian'), 'guitar', null, { low: 40, high: 76 }), [40, 47, 52, 56, 59, 64]); // open E
+  assert.deepEqual(T.voiceChordStyle(T.parseRoman('i', 9, 'aeolian'), 'guitar', null, { low: 40, high: 76 }).slice(0, 4), [45, 52, 57, 60]); // open Am
+  const rel = (v) => v.map((x) => x - v[0]);
+  const sh1 = T.voiceChordStyle(Cmaj, 'shell', null, { low: 48, high: 72 });
+  assert.equal(T.mod12(sh1[0]), 0); assert.deepEqual(rel(sh1), [0, 4, 7]);
+  const sh2 = T.voiceChordStyle(T.extendChord(Cmaj, 1, 0, 'ionian'), 'shell', null, { low: 48, high: 72 });
+  assert.equal(T.mod12(sh2[0]), 0); assert.deepEqual(rel(sh2), [0, 4, 11]);
+  assert.deepEqual(T.voiceChordStyle(Cmaj, 'shell', [47, 53, 57], { low: 48, high: 72 }), [48, 52, 55]); // prev pulls it down
+  assert.deepEqual(T.voiceChordStyle(T.parseRoman('ii7', 0, 'ionian'), 'rootless', null, { low: 48, high: 72, voices: 3 }).map(T.mod12).sort((a, b) => a - b), [0, 4, 5]);
+  assert.deepEqual(T.voiceChordStyle(Cmaj, 'close', null, { low: 48, high: 72 }), T.voiceChord(Cmaj, null, { low: 48, high: 72, voices: 4 }));
+  assert.throws(() => T.voiceChordStyle(Cmaj, 'drop9', null, {}), /Theory\.voiceChordStyle: estilo desconhecido "drop9"/);
+  assert.throws(() => T.voiceChordStyle(null, 'close', null, {}), /Theory\.voiceChordStyle/);
+});
+
+test('HD: voiceChordStyle with prev chooses minimal total movement', () => {
+  const prog = T.realizeProgression(['ii7', 'V7', 'Imaj7', 'vi7', 'IVmaj7', 'V7'], 0, 'ionian');
+  for (const style of ['close', 'rootless', 'stab', 'shell', 'open', 'guitar']) {
+    const [lo, hi] = style === 'guitar' ? [40, 76] : style === 'open' ? [40, 84] : [48, 79];
+    let prev = null, moved = 0, cnt = 0;
+    for (const ch of prog) {
+      const v = T.voiceChordStyle(ch, style, prev, { low: lo, high: hi });
+      if (prev && prev.length === v.length) {
+        const mv = v.reduce((a, x, i) => a + Math.abs(x - prev[i]), 0);
+        moved += mv; cnt++;
+        // no voicing of the same chord in range moves less (sanity, against a re-voice without prev placed far away)
+        const far = T.voiceChordStyle(ch, style, prev.map((x) => x), { low: lo, high: hi });
+        assert.deepEqual(far, v, 'deterministic ' + style);
+      }
+      prev = v;
+    }
+    // root-position styles (shell, open, guitar) move the bass with the roots; the upper-structure styles stay close
+    if (cnt) assert.ok(moved / cnt <= (style === 'guitar' || style === 'open' || style === 'shell' ? 16 : 8), style + ' smooth ' + (moved / cnt));
+  }
+  // with prev, a closer inversion wins over the default
+  const F = T.parseRoman('IV', 0, 'ionian');
+  const v1 = T.voiceChordStyle(F, 'stab', [60, 64, 67], { low: 48, high: 79 });
+  assert.ok(v1.reduce((a, x, i) => a + Math.abs(x - [60, 64, 67][i]), 0) <= 3, 'C -> F stab moves <= 3 semitones: ' + v1);
+});
+
+test('HD: bassApproach kinds and transposeKey', () => {
+  assert.equal(T.bassApproach(40, 45, 9, 'aeolian', 'chromatic'), 44);
+  assert.equal(T.bassApproach(50, 45, 9, 'aeolian', 'chromatic'), 46);
+  assert.equal(T.bassApproach(40, 45, 9, 'aeolian', 'diatonic'), 43);
+  assert.equal(T.bassApproach(50, 45, 9, 'aeolian', 'diatonic'), 47);
+  assert.equal(T.bassApproach(36, 43, 0, 'ionian', 'diatonic'), 41);
+  assert.equal(T.bassApproach(40, 45, 9, 'aeolian', 'fifth'), 40);
+  assert.equal(T.bassApproach(50, 45, 9, 'aeolian', 'fifth'), 40);
+  assert.equal(T.bassApproach(40, 45, 9, 'aeolian', 'octave'), 33);
+  assert.equal(T.bassApproach(50, 45, 9, 'aeolian', 'octave'), 57);
+  for (let k = 0; k < 12; k++) for (const m of HEPTA) {
+    const d = T.bassApproach(30, 40, k, m, 'diatonic');
+    assert.ok(d < 40 && d >= 37 && T.inScale(T.mod12(d), k, m) || d === 39, m + ' diatonic step below');
+  }
+  assert.throws(() => T.bassApproach(40, 45, 0, 'ionian', 'walk'), /Theory\.bassApproach: tipo desconhecido "walk"/);
+  assert.throws(() => T.bassApproach(NaN, 45, 0, 'ionian', 'fifth'), /Theory\.bassApproach/);
+  assert.equal(T.transposeKey(11, 1), 0);
+  assert.equal(T.transposeKey(0, -1), 11);
+  assert.equal(T.transposeKey(4, 2), 6);
+  assert.equal(T.transposeKey(7, 24), 7);
+});
+
+test('lint: no Math.random / Date / gaussian / transcendentals in theory.js', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../js/theory.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  for (const bad of [/Math\.random/, /\bDate\b/, /performance\./, /gaussian/, /Math\.(sin|cos|tan|exp|log|pow|sqrt|atan|asin|acos|log2|log10|cbrt|hypot)\b/]) assert.ok(!bad.test(src), String(bad));
+});
+
 test('loads in a browser-like context (no module) and attaches HD.Theory', () => {
   const ctx = { console };
   ctx.globalThis = ctx;

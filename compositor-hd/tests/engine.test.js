@@ -177,7 +177,7 @@ test('API: constants, time helpers and browser-style load', () => {
   for (const f of ['rng.js', 'dsp.js', 'fx.js', 'engine.js']) vm.runInContext(fs.readFileSync(path.join(JS, f), 'utf8'), ctx, { filename: f });
   assert.equal(typeof ctx.HD.Engine.renderSync, 'function');
   const r = ctx.HD.Engine.renderSync(bareSong([track('a', 'lead', 'dcPoly', [{ tick: 0, dur: 96, midi: 60, vel: 0.8 }])]), { instruments: REG, tailSec: 0.1 });
-  assert.ok(r.length > 0 && r.left instanceof ctx.Float32Array);
+  assert.ok(r.length > 0 && r.left instanceof vm.runInContext('Float32Array', ctx));
   assert.throws(() => E.renderSync(null), /^Error: Engine\.renderSync: música inválida/);
 });
 
@@ -407,7 +407,7 @@ test('make-up: output loudness within ±1 dB of targetRmsDb (and reported rmsDb 
   for (const target of [-9, -11, -13]) {
     const song = denseSong({ bars: 16, loop: null });
     song.master.targetRmsDb = target;
-    for (const t of song.tracks) t.mix.volumeDb += 3;    // a louder pre-mix: makeup not clamped
+    for (const t of song.tracks) t.mix.volumeDb += 9;    // a louder pre-mix: makeup not clamped
     const r = E.renderSync(song, { instruments: REG, loopSeam: false });
     const m = FX.createLoudness(44100);
     m.add(r.left, r.right, r.length, 0);

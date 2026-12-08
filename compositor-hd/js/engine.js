@@ -316,6 +316,18 @@
         });
       }
       notes = dedupe(notes, mode, keepLow);
+      if (mode === 'mono' || mode === 'legato') {
+        // voice chains as the runtime builds them (startNote): a note joins the sounding voice when that
+        // voice is still in gate (touching counts) and the mode is legato or the note glides. The seam
+        // windows pre-roll a whole chain so a long legato line keeps its exact voice state.
+        let head = -1, off = -1, pm = null;
+        for (let i = 0; i < notes.length; i++) {
+          const e = notes[i] = Object.assign({}, notes[i]);
+          if (!(head >= 0 && off >= e.start && (mode === 'legato' || e.glide))) head = i;
+          e.head = head; e.prevMidi = pm;
+          pm = e.midi; off = e.start + e.gate;
+        }
+      }
       let choke = null;
       if (Array.isArray(def.choke) && def.choke.length) {
         const groups = Array.isArray(def.choke[0]) && Array.isArray(def.choke[0][0]) ? def.choke : [def.choke];
@@ -400,20 +412,34 @@
   // [s0, s1), or (heldMin !== null) when it is still gated at s0 and starts in [heldMin, s0). A note gated
   // at s0 that started earlier, in [heldFloor, heldMin), is taken as a "pre-roll" note: only its voice is
   // fast-forwarded to the window start (no strip work), so long notes (pads, textures) keep their exact
-  // voice state at the seam. Taken notes move by -shift. Returns own copies.
-  function selectEvents(list, sel) {
+  // voice state at the seam. On mono/legato tracks the voice sounding at s0 is the chain of the last note
+  // started before s0: its earlier links are pre-rolled too. Taken notes move by -shift. Returns copies.
+  function selectEvents(list, sel, mono) {
     const out = [];
+    const take = function (e, s, pre) { out.push(Object.assign({}, e, { start: e.start - s.shift, preroll: pre })); };
     for (let r = 0; r < sel.length; r++) {
       const s = sel[r];
+      if (mono && s.heldMin !== null) {
+        let j = -1, lo = 0, hi = list.length;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].start < s.s0) lo = mid + 1; else hi = mid; }
+        j = lo - 1;
+        if (j >= 0 && list[j].start + list[j].gate > s.s0) {
+          for (let i = list[j].head; i <= j; i++) {
+            const e = list[i];
+            if (e.start < s.heldFloor) continue;
+            take(e, s, !(i === j && e.start >= s.heldMin));
+          }
+        }
+        for (let i = lo; i < list.length && list[i].start < s.s1; i++) take(list[i], s, false);
+        continue;
+      }
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
-        let mode = 0;
-        if (e.start >= s.s0 && e.start < s.s1) mode = 1;
+        if (e.start >= s.s0 && e.start < s.s1) take(e, s, false);
         else if (s.heldMin !== null && e.start < s.s0 && e.start + e.gate > s.s0) {
-          if (e.start >= s.heldMin) mode = 1;
-          else if (e.start >= s.heldFloor) mode = 2;
+          if (e.start >= s.heldMin) take(e, s, false);
+          else if (e.start >= s.heldFloor) take(e, s, true);
         }
-        if (mode) out.push(Object.assign({}, e, { start: e.start - s.shift, preroll: mode === 2 }));
       }
     }
     out.sort(function (a, b) { return a.start - b.start || a.index - b.index; });
@@ -491,12 +517,13 @@
       const info = P.tracks[t];
       if (!info.render) continue;
       // own event objects per window (the main render may annotate the prepared ones)
-      const evs = sel ? selectEvents(info.notes, sel) : info.notes;
-      // NoteEvents (§3.7)
-      let prevMidi = null;
       const mono = info.mode === 'mono' || info.mode === 'legato';
+      const evs = sel ? selectEvents(info.notes, sel, mono) : info.notes;
+      // NoteEvents (§3.7); a window's first note glides from its predecessor in the song
+      let prevMidi = null;
       for (let i = 0; i < evs.length; i++) {
         const e = evs[i];
+        if (i === 0 && mono && e.prevMidi !== undefined) prevMidi = e.prevMidi;
         const glide = mono && e.glide && prevMidi !== null;
         e.note = {
           midi: e.midi, vel: e.vel, gate: e.gate, index: e.index, seed: DSP.hash32(info.trackSeed, e.index, 0),
@@ -549,28 +576,22 @@
     const span = end - base;
     const map = win && win.map ? win.map : null;
     const state = { pos: base, pos2: base, voiceCount: 0, peak: 0, pass1Done: false, pass2Done: false };
-    // pre-roll notes: run their voices alone from their start up to the window start
+    // pre-roll notes: run their voices alone (same note logic as the render, output discarded) from the
+    // first one's block up to the window start; links that start at or after it stay normal events
     if (win) {
-      const sL = new Float64Array(BLOCK), sR = new Float64Array(BLOCK);
       for (let t = 0; t < TR.length; t++) {
         const T = TR[t];
         if (!T.preroll) continue;
-        for (let k = 0; k < T.preroll.length; k++) {
-          const e = T.preroll[k];
-          const v = T.def.createVoice(T.env);
-          v.start(e.note);
-          let alive = true;
-          for (let a = e.start; a < base && alive; a += BLOCK) {
-            const m = Math.min(BLOCK, base - a);
-            sL.fill(0); sR.fill(0);
-            alive = v.process(sL, sR, 0, m);
-          }
-          if (!alive) continue;
-          if (T.mode === 'mono' || T.mode === 'legato') for (let q = 0; q < T.slots.length; q++) killSlot(T, T.slots[q]);
-          T.slots.push({ voice: v, midi: e.midi, piece: e.piece, start: e.start, offAt: e.start + e.gate, released: false, killed: false });
-          T.live++; state.voiceCount++;
-          T.idle = false;
+        const normal = T.events;
+        T.events = T.preroll; T.evi = 0;
+        for (let p = Math.floor(T.preroll[0].start / BLOCK) * BLOCK; p < base; p += BLOCK) {
+          T.L.fill(0); T.R.fill(0);
+          runVoices(T, p, Math.min(BLOCK, base - p));
         }
+        const rest = T.evi < T.events.length ? T.events.slice(T.evi) : null;
+        T.events = rest ? rest.concat(normal) : normal; T.evi = 0;
+        T.preroll = null;
+        if (T.slots.length) T.idle = false;
       }
     }
     function autoPos(p) { return map && p < map.before ? p + map.shift : p; }
@@ -1044,7 +1065,7 @@
       const pre = Math.round(SEAM_PRE * sr), hold = Math.round(SEAM_HOLD * sr);
       winX = { s1: ls + TS, map: null, sel: [{ s0: Math.max(0, ls - pre), s1: ls + TS, shift: 0, heldMin: Math.max(0, ls - pre - hold), heldFloor: 0 }] };
       winY = { s1: ls + TS, map: { before: ls, shift: le - ls }, sel: [
-        { s0: Math.max(ls, le - pre), s1: le, shift: le - ls, heldMin: Math.max(ls, le - pre - hold), heldFloor: ls },
+        { s0: Math.max(ls, le - pre), s1: le, shift: le - ls, heldMin: Math.max(ls, le - pre - hold), heldFloor: 0 },
         { s0: ls, s1: ls + TS, shift: 0, heldMin: null, heldFloor: ls }] };
     }
     const W2 = 0.12;                                   // relative cost of pass 2
@@ -1124,7 +1145,7 @@
       return {
         sampleRate: sr, length: P.length, durationSec: P.length / sr,
         left: main.left, right: main.right,
-        peak: main.state.peak, rmsDb: main.postLoudness(), makeupDb: makeupDb,
+        peak: Math.fround(main.state.peak), rmsDb: main.postLoudness(), makeupDb: makeupDb,
         loopStartSample: ls, loopEndSample: le, loopSeam: loopSeam,
         meters: meters, stem: P.only ? P.only.slice() : null
       };

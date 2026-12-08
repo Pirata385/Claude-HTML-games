@@ -423,11 +423,12 @@
         let j = -1, lo = 0, hi = list.length;
         while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].start < s.s0) lo = mid + 1; else hi = mid; }
         j = lo - 1;
-        if (j >= 0 && list[j].start + list[j].gate > s.s0) {
+        // the chain of the last note before s0, when it still sounds at s0 or the note at s0 joins it
+        if (j >= 0 && (list[j].start + list[j].gate > s.s0 || (lo < list.length && list[lo].head <= j))) {
           for (let i = list[j].head; i <= j; i++) {
             const e = list[i];
             if (e.start < s.heldFloor) continue;
-            take(e, s, !(i === j && e.start >= s.heldMin));
+            take(e, s, !(i === j && e.start >= s.heldMin && e.start + e.gate > s.s0));
           }
         }
         for (let i = lo; i < list.length && list[i].start < s.s1; i++) take(list[i], s, false);
@@ -535,7 +536,7 @@
       let pre = null;
       if (sel) {
         for (let i = 0; i < evs.length; i++) if (evs[i].preroll) (pre || (pre = [])).push(evs[i]);
-        if (pre) for (let i = evs.length - 1; i >= 0; i--) if (evs[i].preroll) evs.splice(i, 1);
+        if (pre) { let w = 0; for (let i = 0; i < evs.length; i++) if (!evs[i].preroll) evs[w++] = evs[i]; evs.length = w; }
       }
       if (evs.length && evs[0].start < firstEvent) firstEvent = evs[0].start;
       const env = { sr: sr, invSr: 1 / sr, block: BLOCK, bpm: P.bpm, beatSec: P.beatSec, params: info.params,

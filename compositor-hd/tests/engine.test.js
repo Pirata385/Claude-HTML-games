@@ -126,7 +126,8 @@ function denseSong(o) {
       drums.push({ tick: t, dur: 24, midi: s % 4 === 2 ? 46 : 42, vel: 0.55 });
       arp.push({ tick: t, dur: 22, midi: 72 + prog[b % 4] + [0, 4, 7, 12][s % 4], vel: 0.6 });
     }
-    for (let s = 0; s < 8; s++) bass.push({ tick: b * bar + s * 48, dur: 48, midi: 36 + prog[b % 4] + (s === 7 ? 12 : 0), vel: 0.8, glide: s === 7 || undefined });
+    // legato bass: touching notes form one voice per bar (the gliding last note ends early)
+    for (let s = 0; s < 8; s++) bass.push({ tick: b * bar + s * 48, dur: s === 7 ? 40 : 48, midi: 36 + prog[b % 4] + (s === 7 ? 12 : 0), vel: 0.8, glide: s === 7 || undefined });
     for (const iv of [0, 7, 12, 16]) pad.push({ tick: b * bar, dur: bar, midi: 48 + prog[b % 4] + iv, vel: 0.6 });
     for (let s = 0; s < 8; s++) lead.push({ tick: b * bar + s * 48, dur: 40, midi: 76 + [0, 2, 4, 7, 9, 7, 4, 2][s] + prog[b % 4], vel: 0.8 });
   }

@@ -231,7 +231,7 @@
     drive = drive && typeof drive === 'object' ? drive : {};
     const type = drive.type === 'tape' || drive.type === 'hard' || drive.type === 'bit' ? drive.type : 'soft';
     const d = clamp(num(drive.drive, 0.3), 0, 1);
-    const mix = clamp(num(drive.mix, 1), 0, 1);
+    const mix = clamp(num(drive.mix, 1), 0, 1), dry = 1 - mix;
     const g = dbToGain(24 * d), ig = 1 / g;
     // tape: pre-emphasis / de-emphasis shelves around 2.5 kHz, asymmetric bias, DC blocker
     const tg = dbToGain(18 * d), itg = 1 / tg;
@@ -257,7 +257,7 @@
         dl += cEm * (vl - dl); dr += cEm * (vr - dr);
         const ol = vl - deK * (vl - dl), or = vr - deK * (vr - dr);
         cl += cDc * (ol - cl); cr += cDc * (or - cr);
-        L[i] = x + mix * (ol - cl - x); R[i] = z + mix * (or - cr - z);
+        L[i] = dry * x + mix * (ol - cl); R[i] = dry * z + mix * (or - cr);
       }
       if (pl < FLUSH && pl > -FLUSH) pl = 0;
       if (pr < FLUSH && pr > -FLUSH) pr = 0;
@@ -275,16 +275,16 @@
         if (type === 'soft') {
           for (let i = 0; i < n; i++) {
             const l = L[i], r = R[i];
-            L[i] = l + mix * (sclip(g * l) * ig - l);
-            R[i] = r + mix * (sclip(g * r) * ig - r);
+            L[i] = dry * l + mix * (sclip(g * l) * ig);
+            R[i] = dry * r + mix * (sclip(g * r) * ig);
           }
         } else if (type === 'hard') {
           for (let i = 0; i < n; i++) {
             const l = L[i], r = R[i];
             let a = g * l; a = a > 1 ? 1 : a < -1 ? -1 : a;
             let b = g * r; b = b > 1 ? 1 : b < -1 ? -1 : b;
-            L[i] = l + mix * (a * ig - l);
-            R[i] = r + mix * (b * ig - r);
+            L[i] = dry * l + mix * (a * ig);
+            R[i] = dry * r + mix * (b * ig);
           }
         } else if (type === 'tape') {
           processTape(L, R, n);
@@ -295,8 +295,8 @@
             const l = L[i], r = R[i];
             if (c === 0) { hl = Math.round(l * q) * iq; hr = Math.round(r * q) * iq; }
             if (++c >= hold) c = 0;
-            L[i] = l + mix * (hl - l);
-            R[i] = r + mix * (hr - r);
+            L[i] = dry * l + mix * hl;
+            R[i] = dry * r + mix * hr;
           }
           st[6] = hl; st[7] = hr; cnt = c;
         }
@@ -451,8 +451,11 @@
     function modAt(k, p) { return modDepth * M.sin(TWO_PI * phaseAt(p, REV_MOD_HZ[k], sr, period)); }
 
     function run(L, R, o, n, pos) {
-      const ma = modAt(0, pos), mb = modAt(1, pos);
-      const dma = (modAt(0, pos + n) - ma) / n, dmb = (modAt(1, pos + n) - mb) / n;
+      // modulation: linear between the values at the surrounding multiples of SUB (absolute position)
+      const g0p = pos - (((pos % SUB) + SUB) % SUB), off = pos - g0p;
+      const ma0 = modAt(0, g0p), mb0 = modAt(1, g0p);
+      const dma = (modAt(0, g0p + SUB) - ma0) / SUB, dmb = (modAt(1, g0p + SUB) - mb0) / SUB;
+
       let h0 = st[0], h1 = st[1];
       let f0 = st[2], f1 = st[3], f2 = st[4], f3 = st[5], f4 = st[6], f5 = st[7], f6 = st[8], f7 = st[9];
       let j = w;
@@ -474,8 +477,8 @@
         bo = A2[(j - P2a) & AM]; v = ar + 0.7 * bo; A2[aj] = v; ar = bo - 0.7 * v;
         bo = A3[(j - P3) & AM]; v = ar + 0.7 * bo; A3[aj] = v; ar = bo - 0.7 * v;
         // FDN: read (lines 0 and 5 with modulated fractional delay), damp, gain
-        const dl0 = D0 + ma + dma * i, i0 = Math.floor(dl0), fr0 = dl0 - i0, q0 = j - i0;
-        const dl5 = D5 + mb + dmb * i, i5 = Math.floor(dl5), fr5 = dl5 - i5, q5 = j - i5;
+        const dl0 = D0 + ma0 + dma * (off + i), i0 = Math.floor(dl0), fr0 = dl0 - i0, q0 = j - i0;
+        const dl5 = D5 + mb0 + dmb * (off + i), i5 = Math.floor(dl5), fr5 = dl5 - i5, q5 = j - i5;
         const r0 = d0[q0 & MK], r5 = d5[q5 & MK];
         f0 += cD * (r0 + fr0 * (d0[(q0 - 1) & MK] - r0) - f0);
         f1 += cD * (d1[(j - D1) & MK] - f1);
@@ -518,10 +521,11 @@
     return {
       process: function (L, R, n, pos) {
         let p = typeof pos === 'number' ? pos : (expect < 0 ? 0 : expect);
-        for (let o = 0; o < n; o += SUB) {
-          const m = Math.min(SUB, n - o);
+        let o = 0;
+        while (o < n) {                    // never cross a multiple of SUB in absolute position
+          const m = Math.min(n - o, SUB - (((p % SUB) + SUB) % SUB));
           run(L, R, o, m, p);
-          p += m;
+          o += m; p += m;
         }
         expect = p;
       },
@@ -598,61 +602,78 @@
   //   (so s_i <= r_i: the gain is already down when the peak arrives); g_i = s_i when falling, else a
   //   one-pole rise towards s_i (g_i <= s_i always).
   // ------------------------------------------------------------------------------------------------
+  const LIM_SUB = 4096;
   function createLimiter(o, sr) {
     sr = srOf(sr);
     o = o || {};
     const ceil = dbToGain(clamp(num(o.ceilingDb, -1), -24, 0));
     const la = Math.max(1, Math.round(clamp(num(o.lookaheadMs, 1.5), 0.05, 20) * sr / 1000));
+    const W = la + 1;                        // window [i, i + la]; van Herk / Gil-Werman blocks of W
     const rel = DSP.timeCoef(clamp(num(o.releaseMs, 60), 1, 5000) / 1000, sr);
-    const cap = la + 2;
-    const qIdx = new Float64Array(cap), qVal = new Float64Array(cap);
-    const ring = new Float64Array(la);
-    let qh = 0, qt = 0, qn = 0;             // deque of (index, required gain) for samples over the ceiling
-    let rk = 0, sum = la, g = 1, t = 0, ahead = 0, inG = 1, ones = la;
-    ring.fill(1);
+    const ringA = new Float64Array(la);
+    const iLa = 1 / la;
+    let rqA = new Float64Array(0), sufA = rqA, preA = rqA, HA = rqA;
+    let rk = 0, sum = la, g = 1, t = 0, inG = 1, ones = la;
+    ringA.fill(1);
 
     return {
       lookahead: la,
       ceiling: ceil,
       setInputGain: function (x) { inG = num(x, 1); },
       process: function (L, R, n, offset, end) {
-        const off = offset > 0 ? offset : 0;
+        const o0 = offset > 0 ? offset : 0;
         const stop = typeof end === 'number' ? Math.min(end, L.length) : L.length;
-        const base = t - off;               // stream index of array element k is base + k
-        const c = ceil, ig = inG, lastK = stop - 1;
-        let gg = g, s1 = sum, r1 = rk, on = ones, h = 1, q1 = qh, q2 = qt, qc = qn, ah = ahead, pk = 0;
-        for (let i = off; i < off + n; i++) {
-          // look ahead: register samples up to i + la that exceed the ceiling (others need gain 1)
-          let lim = i + la; if (lim > lastK) lim = lastK;
-          for (let k = ah - base; k <= lim; k++) {
-            const l = L[k] * ig, r = R[k] * ig;
-            const al = l < 0 ? -l : l, ar = r < 0 ? -r : r, a = al > ar ? al : ar;
-            if (a > c) {
-              const req = c / a;
-              while (qc > 0) { const bt = q2 === 0 ? cap - 1 : q2 - 1; if (qVal[bt] >= req) { q2 = bt; qc--; } else break; }
-              qIdx[q2] = base + k; qVal[q2] = req; q2 = q2 + 1 === cap ? 0 : q2 + 1; qc++;
-            }
+        let pk = 0;
+        for (let d = 0; d < n; d += LIM_SUB) {      // cache-sized pieces
+          const p = run(L, R, Math.min(LIM_SUB, n - d), o0 + d, stop);
+          if (p > pk) pk = p;
+        }
+        return pk;                           // peak of the processed output
+      },
+      reset: function () { rk = 0; sum = la; g = 1; t = 0; ones = la; ringA.fill(1); },
+      gain: function () { return g; }
+    };
+    function run(L, R, n, off, stop) {
+        const c = ceil, ig = inG;
+        // 1) required gain r = min(1, c/|x|) for stream positions [t, t + n + la] (array k = off + q)
+        const m = n + la + 1;
+        if (rqA.length < m) { rqA = new Float64Array(m); sufA = new Float64Array(m); preA = new Float64Array(m); HA = new Float64Array(m); }
+        const avail = Math.min(m, stop - off);
+        const rq = rqA, suf = sufA, pre = preA, H = HA, ring = ringA;
+        let any = false;
+        for (let q = 0; q < avail; q++) {
+          const l = L[off + q] * ig, r = R[off + q] * ig;
+          const al = l < 0 ? -l : l, ar = r < 0 ? -r : r, a = al > ar ? al : ar;
+          if (a > c) { rq[q] = c / a; any = true; } else rq[q] = 1;
+        }
+        for (let q = avail; q < m; q++) rq[q] = 1;
+        // 2) sliding minimum over [i, i + la]: prefix / suffix mins inside blocks of W anchored at
+        //    absolute multiples of W (exact, so chunking never matters)
+        if (any) {
+          const ph = t % W;                  // stream position of q = 0 within its block
+          for (let q = 0; q < m;) {
+            const bend = Math.min(m, q + W - ((ph + q) % W));
+            let mn = 1;
+            for (let k = q; k < bend; k++) { const v = rq[k]; if (v < mn) mn = v; pre[k] = mn; }
+            mn = 1;
+            for (let k = bend - 1; k >= q; k--) { const v = rq[k]; if (v < mn) mn = v; suf[k] = mn; }
+            q = bend;
           }
-          if (lim + 1 + base > ah) ah = lim + 1 + base;
-          const ti = base + i;
-          while (qc > 0 && qIdx[q1] < ti) { q1 = q1 + 1 === cap ? 0 : q1 + 1; qc--; }
-          if (qc === 0 && on >= la) {               // nothing over the ceiling within the look-ahead
-            if (gg !== 1) { gg += (1 - gg) * rel; if (gg > 0.999999999) gg = 1; }
-            const m = ig * gg, l = L[i] * m, r = R[i] * m;
-            L[i] = l; R[i] = r;
-            const al = l < 0 ? -l : l, ar = r < 0 ? -r : r;
-            if (al > pk) pk = al;
-            if (ar > pk) pk = ar;
-            continue;
-          }
-          h = qc > 0 ? qVal[q1] : 1;
-          if (h === 1) { if (on < la) on++; } else on = 0;
-          if (on >= la) { s1 = la; ring.fill(1); r1 = 0; }
-          else { s1 += h - ring[r1]; ring[r1] = h; if (++r1 === la) r1 = 0; }
-          const sm = s1 / la;
-          if (sm < gg) gg = sm; else { gg += (sm - gg) * rel; if (gg > 0.999999999) gg = 1; }
-          const m = ig * gg;
-          let l = L[i] * m, r = R[i] * m;
+          for (let q = 0; q < n; q++) { const x = suf[q], y = pre[q + la]; H[q] = x < y ? x : y; }
+        } else H.fill(1, 0, n);
+        // 3) box average of h over the last la samples (so the gain is down when the peak arrives),
+        //    one-pole release, clamp at the ceiling
+        let gg = g, s1 = sum, r1 = rk, on = ones, pk = 0;
+        for (let q = 0; q < n; q++) {
+          const i = off + q, h = H[q];
+          if (h === 1) {
+            if (on < la) { on++; s1 += 1 - ring[r1]; ring[r1] = 1; if (++r1 === la) r1 = 0; if (on === la) s1 = la; }
+          } else { on = 0; s1 += h - ring[r1]; ring[r1] = h; if (++r1 === la) r1 = 0; }
+          const sm = s1 * iLa;
+          if (sm < gg) gg = sm;
+          else if (gg !== 1) { gg += (sm - gg) * rel; if (gg > 0.999999999) gg = 1; }
+          const mg = ig * gg;
+          let l = L[i] * mg, r = R[i] * mg;
           if (l > c) l = c; else if (l < -c) l = -c;
           if (r > c) r = c; else if (r < -c) r = -c;
           L[i] = l; R[i] = r;
@@ -660,16 +681,10 @@
           if (al > pk) pk = al;
           if (ar > pk) pk = ar;
         }
-        g = gg; sum = s1; rk = r1; ones = on; qh = q1; qt = q2; qn = qc;
-        t = base + off + n;
-        ahead = ah < t ? t : ah;
-        return pk;                          // peak of the processed output
-      },
-      reset: function () {
-        qh = qt = qn = 0; rk = 0; sum = la; g = 1; t = 0; ahead = 0; ones = la; ring.fill(1);
-      },
-      gain: function () { return g; }
-    };
+        g = gg; sum = s1; rk = r1; ones = on;
+        t += n;
+        return pk;
+    }
   }
 
   // ------------------------------------------------------------------------------------------------

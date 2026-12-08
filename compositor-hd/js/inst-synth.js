@@ -64,142 +64,166 @@
       this.ph = new Float64Array(n); this.inc = new Float64Array(n); this.ratio = new Float64Array(n);
       this.og = new Float64Array(n); this.gl = new Float64Array(n); this.gr = new Float64Array(n);
       this.dRate = new Float64Array(n); this.dDepth = new Float64Array(n); this.dPh = new Float64Array(n);
-      this.pw = new Float64Array(n);
+      this.oPhase = new Float64Array(n); this.oSeed = new Uint8Array(n); this.pwmOsc = new Uint8Array(n);
+      this.pw = 0;
       this.sel = []; this.tabs = [];
-      let stereo = !!cfg.stereo;
+      let stereo = !!cfg.stereo, anyPwm = false;
       for (let j = 0; j < n; j++) {
         const o = cfg.osc[j];
-        this.sel.push(selFor(o.shape, env.sr)); this.tabs.push(null);
+        this.sel.push(selFor(o.shape, env.sr)); this.tabs.push(SINE_T);
         this.ratio[j] = M.exp2(((o.oct || 0) * 100 + (o.det || 0)) / 1200);
         this.og[j] = o.gain === undefined ? 1 : o.gain;
         const pg = L.panGains(o.pan || 0);
         this.gl[j] = this.og[j] * pg[0]; this.gr[j] = this.og[j] * pg[1];
         if (o.pan) stereo = true;
         if (o.drift) { this.dRate[j] = o.drift[0]; this.dDepth[j] = o.drift[1]; }
+        this.oSeed[j] = o.phase === 'seed' ? 1 : 0; this.oPhase[j] = typeof o.phase === 'number' ? o.phase : 0;
+        if (o.shape === 'pwm') { this.pwmOsc[j] = 1; anyPwm = true; }
       }
-      this.stereo = stereo;
-      this.isPwm = cfg.osc.map((o) => o.shape === 'pwm');
+      this.stereo = stereo; this.anyPwm = anyPwm;
+      this.headroom = cfg.headroom || 1.02;
+      // flattened config (keeps the hot code monomorphic across instruments)
+      const lp = cfg.lp || null, e = lp && lp.env ? lp.env : null;
+      this.lpOn = !!lp; this.four = !!(lp && lp.poles === 4);
+      this.lpCut = lp ? lp.cutoff : 1000; this.lpKt = lp ? (lp.kt || 0) : 0; this.lpQ = lp ? (lp.q || 0.7071) : 0.7071;
+      this.lpVel = lp ? (lp.vel || 0) : 0; this.lpUseParam = !!(lp && lp.useParam);
+      this.eOn = !!e; this.eAmt = e ? e.amt : 0; this.eA = e ? e.a : 0; this.eS = e ? (e.s || 0) : 0;
+      this.eK = e ? M.exp2(-M.LOG2E * CTRL / (e.tau * env.sr)) : 1;
+      this.hpQ = cfg.hpFund || 0;
+      this.nzOn = !!cfg.noise; this.nzGain = cfg.noise ? cfg.noise.gain : 0;
+      this.nzF = cfg.noise ? cfg.noise.f : 1000; this.nzQ = cfg.noise ? cfg.noise.q : 1;
+      this.pwmRate = cfg.pwm ? cfg.pwm.rate : 0; this.pwmDepth = cfg.pwm ? cfg.pwm.depth : 0; this.pwmWidth = cfg.pwm ? cfg.pwm.width : 0.5;
+      this.scoopSemi = cfg.scoop ? cfg.scoop[0] : 0; this.scoopSec = cfg.scoop ? cfg.scoop[1] : 0;
+      this.vibD = cfg.vib ? cfg.vib[0] : 0; this.vibR = cfg.vib ? cfg.vib[1] : 5.5; this.vibDl = cfg.vib ? cfg.vib[2] : 0;
+      this.gain = cfg.gain;
       this.bL = new Float64Array(CTRL); this.bR = new Float64Array(CTRL);
-      // filter state (two cascaded SVF per channel) and interpolated coefficients
       this.s = new Float64Array(8);
-      this.c = { a1: 0, a2: 0, a3: 0, k: 0 }; this.c2 = { a1: 0, a2: 0, a3: 0, k: 0 };
-      this.a1 = 0; this.a2 = 0; this.a3 = 0; this.k1 = 0; this.b1 = 0; this.b2 = 0; this.b3 = 0; this.k2 = 0;
+      this.c = { g: 0, a1: 0, a2: 0, a3: 0, k: 0 }; this.c2 = { g: 0, a1: 0, a2: 0, a3: 0, k: 0 };
+      this.a1 = 0; this.a2 = 0; this.a3 = 0; this.b1 = 0; this.b2 = 0; this.b3 = 0;
       this.da1 = 0; this.da2 = 0; this.da3 = 0; this.db1 = 0; this.db2 = 0; this.db3 = 0;
-      this.hp = new Float64Array(4); this.hc = { a1: 0, a2: 0, a3: 0, k: 0 };
-      this.fe = 0; this.feStage = 0; this.lastFc = -1;
-      this.nz = cfg.noise ? { a1: 0, a2: 0, a3: 0, k: 0 } : null; this.ns = 1; this.n1 = 0; this.n2 = 0;
-      this.amp = 0; this.lpOn = !!cfg.lp; this.first = true;
+      this.hp = new Float64Array(4); this.hc = { g: 0, a1: 0, a2: 0, a3: 0, k: 0 };
+      this.fe = 0; this.feStage = 0; this.lastFc = -1; this.lastHp = -1;
+      this.nz = { g: 0, a1: 0, a2: 0, a3: 0, k: 0 }; this.ns = 1; this.n1 = 0; this.n2 = 0;
+      this.amp = 0; this.first = true; this.scoopT = 0; this.pwPh = 0;
       this.brightness = (env.params.brightness !== undefined ? env.params.brightness : 1);
-      this.cutoffP = env.params.cutoff;
+      this.cutoffP = env.params.cutoff !== undefined ? env.params.cutoff : this.lpCut;
       this.tailSamples = Math.round(((cfg.amp && cfg.amp[3]) || 0.3) * 2 * env.sr) + CTRL;
-      this.drv = cfg.drive || 0; this.dcb = !!cfg.drive; this.dcR = 1 - M.TWO_PI * 8 / env.sr; this.dc = new Float64Array(4);
+      this.drv = cfg.drive || 0; this.dn = this.drv > 0 ? 1 / DSP.softClip(this.drv) : 1;
+      this.dcb = this.drv > 0; this.dcR = 1 - M.TWO_PI * 8 / env.sr; this.dc = new Float64Array(4);
     }
     onStart(note) {
-      const cfg = this.cfg, a = cfg.amp;
+      const a = this.cfg.amp;
       this.setADSR(a[0], a[1], a[2], a[3], a[4] || 0);
       for (let j = 0; j < this.nOsc; j++) {
-        const o = cfg.osc[j];
-        this.ph[j] = o.phase === 'seed' ? seedPhase(this.seed, j) : (o.phase || 0) * TN;
+        this.ph[j] = this.oSeed[j] ? seedPhase(this.seed, j) : this.oPhase[j] * TN;
         this.dPh[j] = (DSP.hash32(this.seed, j, 99) & 1023) / 1024;
-        this.tabs[j] = null;
       }
       this.s.fill(0); this.hp.fill(0); this.dc.fill(0); this.n1 = 0; this.n2 = 0;
       this.ns = (this.seed ^ 0x5bd1e995) | 0 || 1;
-      this.fe = cfg.lp && cfg.lp.env && cfg.lp.env.a > 0 ? 0 : 1; this.feStage = this.fe === 0 ? 0 : 1;
-      this.amp = cfg.gain * DSP.velAmp(note.vel);
-      if (cfg.vib) {
-        const d = cfg.vib[0];
-        if (d > this.vibDepth) this.vibDepth = d;
-        this.vibRate = cfg.vib[1]; this.vibDelay = Math.round(cfg.vib[2] * this.sr);
+      this.fe = this.eOn && this.eA > 0 ? 0 : 1; this.feStage = this.fe === 0 ? 0 : 1;
+      this.amp = this.gain * DSP.velAmp(note.vel);
+      if (this.vibD > 0) {
+        if (this.vibD > this.vibDepth) this.vibDepth = this.vibD;
+        this.vibRate = this.vibR; this.vibDelay = Math.round(this.vibDl * this.sr);
       }
-      this.scoopT = cfg.scoop ? cfg.scoop[1] * this.sr : 0;
-      this.pitchOfs = cfg.scoop ? cfg.scoop[0] : 0;
+      this.scoopT = this.scoopSec * this.sr;
+      this.pitchOfs = this.scoopSemi;
       this.pwPh = (DSP.hash32(this.seed, 5, 5) & 1023) / 1024;
-      if (this.nz) L.svf(cfg.noise.f, cfg.noise.q, this.sr, this.nz);
-      this.first = true;
+      this.pw = this.pwmWidth * TN;
+      if (this.nzOn) L.svf(this.nzF, this.nzQ, this.sr, this.nz);
+      this.first = true; this.lastFc = -1; this.lastHp = -1;
     }
-    onLegato(note) {
-      this.amp = this.cfg.gain * DSP.velAmp(note.vel);
-    }
-    onRelease() {}
+    onLegato(note) { this.amp = this.gain * DSP.velAmp(note.vel); }
     onPitch() { this.setIncs(); }
     setIncs() {
-      const hz = this.hz, cfg = this.cfg, k = TN * this.invSr;
+      const hz = this.hz, k = TN * this.invSr, hr = this.headroom;
       for (let j = 0; j < this.nOsc; j++) {
         let r = this.ratio[j];
         if (this.dDepth[j] > 0) r *= 1 + this.dDepth[j] * 0.000578 * this.lfo(this.dPh[j]);
         const f = hz * r;
         this.inc[j] = f * k;
-        this.tabs[j] = this.sel[j].get(f * (cfg.headroom || 1.02));
+        this.tabs[j] = this.sel[j].get(f * hr);
       }
     }
     onControl() {
-      const cfg = this.cfg, dt = CTRL * this.invSr;
+      const dt = CTRL * this.invSr;
       if (this.scoopT > 0) {
-        const t = this.noteAge;
-        this.pitchOfs = t < this.scoopT ? cfg.scoop[0] * (1 - t / this.scoopT) * (1 - t / this.scoopT) : 0;
+        const t = this.noteAge, x = 1 - t / this.scoopT;
+        this.pitchOfs = t < this.scoopT ? this.scoopSemi * x * x : 0;
         if (t >= this.scoopT) this.scoopT = 0;
+        this.updatePitch();
       }
       for (let j = 0; j < this.nOsc; j++) if (this.dRate[j] > 0) this.dPh[j] += this.dRate[j] * dt;
-      if (cfg.pwm) {
-        this.pwPh += cfg.pwm.rate * dt;
-        const w = cfg.pwm.width + cfg.pwm.depth * this.lfo(this.pwPh);
-        for (let j = 0; j < this.nOsc; j++) this.pw[j] = w * TN;
+      if (this.anyPwm) {
+        this.pwPh += this.pwmRate * dt;
+        this.pw = (this.pwmWidth + this.pwmDepth * this.lfo(this.pwPh)) * TN;
       }
-      if (cfg.scoop) this.updatePitch();
       this.setIncs();
       if (this.lpOn) this.updateFilter(dt);
-      if (cfg.hpFund) {
-        L.svf(this.hz * 0.9, cfg.hpFund, this.sr, this.hc);
+      if (this.hpQ > 0) {
+        const f = this.hz * 0.9;
+        if (f !== this.lastHp) { L.svf(f, this.hpQ, this.sr, this.hc); this.lastHp = f; }
       }
     }
     updateFilter(dt) {
-      const lp = this.cfg.lp, e = lp.env;
-      if (e) {
+      if (this.eOn) {
         if (this.feStage === 0) {
-          this.fe += dt / e.a;
+          this.fe += dt / this.eA;
           if (this.fe >= 1) { this.fe = 1; this.feStage = 1; }
         } else {
-          const s = e.s || 0;
-          this.fe = s + (this.fe - s) * M.exp2(-M.LOG2E * dt / e.tau);
+          const s = this.eS;
+          this.fe = s + (this.fe - s) * this.eK;
         }
       }
-      const base = (this.cutoffP !== undefined && lp.useParam ? this.cutoffP : lp.cutoff) * this.brightness;
-      let oct = (lp.kt || 0) * (this.semis - 60) / 12;
-      if (e) oct += e.amt * this.fe * (1 - (lp.vel || 0) + (lp.vel || 0) * this.vel);
+      const base = (this.lpUseParam ? this.cutoffP : this.lpCut) * this.brightness;
+      let oct = this.lpKt * (this.semis - 60) / 12;
+      if (this.eOn) oct += this.eAmt * this.fe * (1 - this.lpVel + this.lpVel * this.vel);
       let fc = base * M.exp2(oct);
       const top = 0.45 * this.sr;
       if (fc > top) fc = top;
       if (fc < 20) fc = 20;
-      const q = lp.q || 0.7071;
-      if (!this.first && fc === this.lastFc) {
+      if (!this.first) {      // the previous ramp ended exactly on its target
+        this.a1 = this.c.a1; this.a2 = this.c.a2; this.a3 = this.c.a3;
+        this.b1 = this.c2.a1; this.b2 = this.c2.a2; this.b3 = this.c2.a3;
+      }
+      if (!this.first && Math.abs(fc - this.lastFc) < 1e-3 * fc) {
         this.da1 = 0; this.da2 = 0; this.da3 = 0; this.db1 = 0; this.db2 = 0; this.db3 = 0;
         return;
       }
       this.lastFc = fc;
-      if (lp.poles === 4) {
-        L.svf(fc, 0.5412, this.sr, this.c);
-        L.svf(fc, q > 1.3066 ? q : 1.3066, this.sr, this.c2);
-      } else L.svf(fc, q, this.sr, this.c);
+      const q = this.lpQ, c = this.c, c2 = this.c2;
+      if (this.four) {
+        L.svf(fc, 0.5412, this.sr, c);
+        L.svf(fc, q > 1.3066 ? q : 1.3066, this.sr, c2);
+      } else L.svf(fc, q, this.sr, c);
       if (this.first) {
-        this.a1 = this.c.a1; this.a2 = this.c.a2; this.a3 = this.c.a3; this.k1 = this.c.k;
-        this.b1 = this.c2.a1; this.b2 = this.c2.a2; this.b3 = this.c2.a3;
+        this.a1 = c.a1; this.a2 = c.a2; this.a3 = c.a3; this.b1 = c2.a1; this.b2 = c2.a2; this.b3 = c2.a3;
         this.first = false;
       }
       const inv = 1 / CTRL;
-      this.da1 = (this.c.a1 - this.a1) * inv; this.da2 = (this.c.a2 - this.a2) * inv; this.da3 = (this.c.a3 - this.a3) * inv;
-      this.k1 = this.c.k;
-      this.db1 = (this.c2.a1 - this.b1) * inv; this.db2 = (this.c2.a2 - this.b2) * inv; this.db3 = (this.c2.a3 - this.b3) * inv;
+      this.da1 = (c.a1 - this.a1) * inv; this.da2 = (c.a2 - this.a2) * inv; this.da3 = (c.a3 - this.a3) * inv;
+      this.db1 = (c2.a1 - this.b1) * inv; this.db2 = (c2.a2 - this.b2) * inv; this.db3 = (c2.a3 - this.b3) * inv;
+    }
+    // one 2-pole TPT low-pass pass over buf, coefficients ramped per sample; state in S[o], S[o+1]
+    static lp2(buf, len, S, o, A1, A2, A3, da1, da2, da3, ph) {
+      let z1 = S[o], z2 = S[o + 1];
+      for (let k = 0; k < len; k++) {
+        const t = ph + k + 1, a1 = A1 + da1 * t, a2 = A2 + da2 * t, a3 = A3 + da3 * t;
+        const v3 = buf[k] - z2, v1 = a1 * z1 + a2 * v3, v2 = z2 + a2 * z1 + a3 * v3;
+        z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
+        buf[k] = v2;
+      }
+      S[o] = z1; S[o + 1] = z2;
     }
     render(outL, outR, off, len) {
-      const bL = this.bL, bR = this.bR, stereo = this.stereo, cfg = this.cfg;
+      const bL = this.bL, bR = this.bR, stereo = this.stereo;
       for (let k = 0; k < len; k++) bL[k] = 0;
       if (stereo) for (let k = 0; k < len; k++) bR[k] = 0;
       for (let j = 0; j < this.nOsc; j++) {
         const t = this.tabs[j], inc = this.inc[j], gl = this.gl[j], gr = this.gr[j];
         let p = this.ph[j];
-        if (this.isPwm[j]) {
-          const w = this.pw[j];
+        if (this.pwmOsc[j] === 1) {
+          const w = this.pw;
           for (let k = 0; k < len; k++) {
             const i0 = p | 0, f0 = p - i0;
             let q = p + w; if (q >= TN) q -= TN;
@@ -223,13 +247,12 @@
         }
         this.ph[j] = p;
       }
-      if (this.nz) {
-        const c = this.nz, g = cfg.noise.gain;
+      if (this.nzOn) {
+        const c = this.nz, g = this.nzGain;
         let s = this.ns, z1 = this.n1, z2 = this.n2;
         for (let k = 0; k < len; k++) {
           s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
-          const x = s * INV31;
-          const v3 = x - z2, v1 = c.a1 * z1 + c.a2 * v3, v2 = z2 + c.a2 * z1 + c.a3 * v3;
+          const v3 = s * INV31 - z2, v1 = c.a1 * z1 + c.a2 * v3, v2 = z2 + c.a2 * z1 + c.a3 * v3;
           z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
           const y = v1 * g;
           bL[k] += y; if (stereo) bR[k] += y;
@@ -238,66 +261,47 @@
       }
       const S = this.s;
       if (this.lpOn) {
-        const four = cfg.lp.poles === 4;
-        let a1 = this.a1, a2 = this.a2, a3 = this.a3, b1 = this.b1, b2 = this.b2, b3 = this.b3;
-        const da1 = this.da1, da2 = this.da2, da3 = this.da3, db1 = this.db1, db2 = this.db2, db3 = this.db3;
-        let l1 = S[0], l2 = S[1], l3 = S[2], l4 = S[3], r1 = S[4], r2 = S[5], r3 = S[6], r4 = S[7];
-        for (let k = 0; k < len; k++) {
-          a1 += da1; a2 += da2; a3 += da3;
-          let x = bL[k];
-          let v3 = x - l2, v1 = a1 * l1 + a2 * v3, v2 = l2 + a2 * l1 + a3 * v3;
-          l1 = 2 * v1 - l1; l2 = 2 * v2 - l2; x = v2;
-          if (four) {
-            b1 += db1; b2 += db2; b3 += db3;
-            v3 = x - l4; v1 = b1 * l3 + b2 * v3; v2 = l4 + b2 * l3 + b3 * v3;
-            l3 = 2 * v1 - l3; l4 = 2 * v2 - l4; x = v2;
-          }
-          bL[k] = x;
-          if (stereo) {
-            x = bR[k];
-            v3 = x - r2; v1 = a1 * r1 + a2 * v3; v2 = r2 + a2 * r1 + a3 * v3;
-            r1 = 2 * v1 - r1; r2 = 2 * v2 - r2; x = v2;
-            if (four) {
-              v3 = x - r4; v1 = b1 * r3 + b2 * v3; v2 = r4 + b2 * r3 + b3 * v3;
-              r3 = 2 * v1 - r3; r4 = 2 * v2 - r4; x = v2;
-            }
-            bR[k] = x;
-          }
+        // a1..a3 / b1..b3 hold the coefficients at the last control tick; ramp by offset inside the tick
+        const ph = this.age & 31;
+        const a1 = this.a1, a2 = this.a2, a3 = this.a3, da1 = this.da1, da2 = this.da2, da3 = this.da3;
+        VAVoice.lp2(bL, len, S, 0, a1, a2, a3, da1, da2, da3, ph);
+        if (stereo) VAVoice.lp2(bR, len, S, 4, a1, a2, a3, da1, da2, da3, ph);
+        if (this.four) {
+          const b1 = this.b1, b2 = this.b2, b3 = this.b3, db1 = this.db1, db2 = this.db2, db3 = this.db3;
+          VAVoice.lp2(bL, len, S, 2, b1, b2, b3, db1, db2, db3, ph);
+          if (stereo) VAVoice.lp2(bR, len, S, 6, b1, b2, b3, db1, db2, db3, ph);
         }
-        this.a1 = a1; this.a2 = a2; this.a3 = a3; this.b1 = b1; this.b2 = b2; this.b3 = b3;
-        S[0] = l1; S[1] = l2; S[2] = l3; S[3] = l4; S[4] = r1; S[5] = r2; S[6] = r3; S[7] = r4;
       }
-      if (cfg.hpFund) {
-        const c = this.hc, H = this.hp;
-        let z1 = H[0], z2 = H[1], w1 = H[2], w2 = H[3];
+      if (this.hpQ > 0) {
+        const c = this.hc, H = this.hp, a1 = c.a1, a2 = c.a2, a3 = c.a3, kk = c.k;
+        let z1 = H[0], z2 = H[1];
         for (let k = 0; k < len; k++) {
-          let x = bL[k];
-          let v3 = x - z2, v1 = c.a1 * z1 + c.a2 * v3, v2 = z2 + c.a2 * z1 + c.a3 * v3;
+          const x = bL[k], v3 = x - z2, v1 = a1 * z1 + a2 * v3, v2 = z2 + a2 * z1 + a3 * v3;
           z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
-          bL[k] = x - c.k * v1 - v2;
-          if (stereo) {
-            x = bR[k];
-            v3 = x - w2; v1 = c.a1 * w1 + c.a2 * v3; v2 = w2 + c.a2 * w1 + c.a3 * v3;
-            w1 = 2 * v1 - w1; w2 = 2 * v2 - w2;
-            bR[k] = x - c.k * v1 - v2;
-          }
+          bL[k] = x - kk * v1 - v2;
         }
-        H[0] = z1; H[1] = z2; H[2] = w1; H[3] = w2;
+        H[0] = z1; H[1] = z2;
+        if (stereo) {
+          z1 = H[2]; z2 = H[3];
+          for (let k = 0; k < len; k++) {
+            const x = bR[k], v3 = x - z2, v1 = a1 * z1 + a2 * v3, v2 = z2 + a2 * z1 + a3 * v3;
+            z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
+            bR[k] = x - kk * v1 - v2;
+          }
+          H[2] = z1; H[3] = z2;
+        }
       }
       const eb = this.eb, amp = this.amp, drv = this.drv;
       if (drv > 0) {
-        const dn = 1 / DSP.softClip(drv);
-        for (let k = 0; k < len; k++) {
-          let x = bL[k] * drv; x = x <= -3 ? -1 : x >= 3 ? 1 : x * (27 + x * x) / (27 + 9 * x * x); bL[k] = x * dn;
-          if (stereo) { x = bR[k] * drv; x = x <= -3 ? -1 : x >= 3 ? 1 : x * (27 + x * x) / (27 + 9 * x * x); bR[k] = x * dn; }
-        }
-      }
-      if (this.dcb) {
-        const R = this.dcR, D = this.dc;
+        const dn = this.dn, R = this.dcR, D = this.dc;
         let xl = D[0], yl = D[1], xr = D[2], yr = D[3];
         for (let k = 0; k < len; k++) {
-          let x = bL[k]; yl = x - xl + R * yl; xl = x; bL[k] = yl;
-          if (stereo) { x = bR[k]; yr = x - xr + R * yr; xr = x; bR[k] = yr; }
+          let x = bL[k] * drv; x = (x <= -3 ? -1 : x >= 3 ? 1 : x * (27 + x * x) / (27 + 9 * x * x)) * dn;
+          yl = x - xl + R * yl; xl = x; bL[k] = yl;
+          if (stereo) {
+            x = bR[k] * drv; x = (x <= -3 ? -1 : x >= 3 ? 1 : x * (27 + x * x) / (27 + 9 * x * x)) * dn;
+            yr = x - xr + R * yr; xr = x; bR[k] = yr;
+          }
         }
         D[0] = xl; D[1] = yl; D[2] = xr; D[3] = yr;
       }
@@ -306,7 +310,10 @@
       } else {
         for (let k = 0; k < len; k++) { const y = bL[k] * eb[k] * amp; outL[off + k] += y; outR[off + k] += y; }
       }
-      if (((this.age + len) & 31) === 0) { for (let i = 0; i < 8; i++) if (S[i] < FLUSH && S[i] > -FLUSH) S[i] = 0; }   // flush only on control ticks (slice-independent)
+      if (((this.age + len) & 31) === 0) {
+        for (let i = 0; i < 8; i++) if (S[i] < FLUSH && S[i] > -FLUSH) S[i] = 0;
+        const H = this.hp; for (let i = 0; i < 4; i++) if (H[i] < FLUSH && H[i] > -FLUSH) H[i] = 0;
+      }
     }
   }
 
@@ -350,21 +357,21 @@
     { detune: P(0.42, 0, 1), mix: P(0.78, 0, 1), width: P(1, 0, 1), brightness: P(1, 0.25, 3) },
     supersawCfg, 0.8, { cost: 'heavy' });
 
-  const sawLeadCfg = { osc: [{ shape: 'saw', det: -7, pan: -0.3, phase: 'seed' }, { shape: 'saw', det: 7, pan: 0.3, phase: 'seed' },
+  const sawLeadCfg = { osc: [{ shape: 'saw', det: -7, phase: 'seed' }, { shape: 'saw', det: 7, phase: 'seed' },
     { shape: 'square', oct: -12, gain: 0.32 }],
   lp: { cutoff: 1900, kt: 0.55, q: 1.05, env: { amt: 2.2, a: 0, tau: 0.22, s: 0.15 }, vel: 0.5 },
   amp: [0.005, 0.5, 0.86, 0.16], vib: [0.13, 5.4, 0.28], gain: 0.205 };
   vaDef('sawLead', 'Lead Serra', 'synth', [55, 96], 'mono', 1, 81,
     { glideMs: GLIDE, brightness: P(1, 0.25, 3) }, () => sawLeadCfg, 0.5, { cost: 'medium' });
 
-  const sqLeadCfg = { osc: [{ shape: 'pwm', det: -4, pan: -0.2, phase: 'seed' }, { shape: 'pwm', det: 4, pan: 0.2, phase: 'seed' }],
+  const sqLeadCfg = { osc: [{ shape: 'pwm', det: -4, phase: 'seed' }, { shape: 'pwm', det: 4, phase: 'seed' }],
     pwm: { rate: 0.35, depth: 0.18, width: 0.5 },
     lp: { cutoff: 2600, kt: 0.5, q: 0.85, env: { amt: 1.3, a: 0, tau: 0.18, s: 0.2 }, vel: 0.4 },
     amp: [0.004, 0.4, 0.85, 0.13], vib: [0.1, 5.6, 0.3], gain: 0.16 };
   vaDef('squareLead', 'Lead Quadrado', 'synth', [55, 96], 'mono', 1, 80,
     { glideMs: GLIDE, brightness: P(1, 0.25, 3) }, () => sqLeadCfg, 0.45, { cost: 'medium' });
 
-  const pluckCfg = { osc: [{ shape: 'saw', gain: 0.75, pan: -0.25, phase: 'seed' }, { shape: 'square', det: 6, gain: 0.5, pan: 0.25, phase: 'seed' }],
+  const pluckCfg = { osc: [{ shape: 'saw', gain: 0.75, phase: 'seed' }, { shape: 'square', det: 6, gain: 0.5, phase: 'seed' }],
     lp: { cutoff: 260, kt: 0.65, q: 1.15, env: { amt: 5.4, a: 0, tau: 0.15, s: 0 }, vel: 0.5 },
     amp: [0.0015, 1.1, 0, 0.3], gain: 0.5 };
   vaDef('pluck', 'Pluck', 'synth', [48, 96], 'poly', 8, 84, { brightness: P(1, 0.25, 3) }, () => pluckCfg, 0.5, { cost: 'medium' });
@@ -379,7 +386,6 @@
     { shape: 'tri', det: 7, pan: 0.6, phase: 'seed', drift: [0.27, 3] }, { shape: 'sine', oct: 12, gain: 0.3, phase: 'seed' },
     { shape: 'sine', oct: 0, gain: 0.45, phase: 'seed' }],
   noise: { gain: 0.14, f: 5200, q: 0.9 },
-  lp: { cutoff: 6000, kt: 0.2, q: 0.7 },
   amp: [0.8, 1.5, 0.92, 1.2], gain: 0.2, stereo: true };
   vaDef('padAir', 'Pad Etéreo', 'synth', [48, 96], 'poly', 6, 88, { brightness: P(1, 0.25, 3) }, () => padAirCfg, 1.9, { cost: 'medium' });
 
@@ -390,7 +396,7 @@
   amp: [0.25, 1.0, 0.95, 0.45], vib: [0.14, 5.2, 0.3], gain: 0.185, stereo: true };
   vaDef('strings', 'Cordas', 'synth', [36, 96], 'poly', 8, 48, { brightness: P(1, 0.25, 3) }, () => stringsCfg, 0.8, { cost: 'medium' });
 
-  const brassCfg = { osc: [{ shape: 'saw', det: -5, pan: -0.3, phase: 'seed' }, { shape: 'saw', det: 5, pan: 0.3, phase: 'seed' },
+  const brassCfg = { osc: [{ shape: 'saw', det: -5, phase: 'seed' }, { shape: 'saw', det: 5, phase: 'seed' },
     { shape: 'pulse25', gain: 0.35, phase: 'seed' }],
   lp: { cutoff: 520, kt: 0.6, q: 1.1, env: { amt: 3.2, a: 0.07, tau: 0.35, s: 0.45 }, vel: 0.6 },
   scoop: [-1, 0.07], amp: [0.025, 0.6, 0.85, 0.2], vib: [0.08, 5.0, 0.35], gain: 0.25 };
@@ -402,10 +408,10 @@
   vaDef('synthBass', 'Baixo Synth', 'bass', [28, 60], 'mono', 1, 38,
     { glideMs: GLIDE, brightness: P(1, 0.25, 3) }, () => synthBassCfg, 0.25, { cost: 'medium' });
 
-  const reeseCfg = { osc: [{ shape: 'saw', det: -12, pan: -0.35, drift: [0.13, 3] }, { shape: 'saw', det: 12, pan: 0.35, drift: [0.17, 3] },
+  const reeseCfg = { osc: [{ shape: 'saw', det: -12, drift: [0.13, 3] }, { shape: 'saw', det: 12, drift: [0.17, 3] },
     { shape: 'sine', gain: 0.75 }],
   lp: { cutoff: 900, kt: 0.15, q: 1.6, poles: 4, useParam: true },
-  drive: 1.6, amp: [0.006, 0.5, 1, 0.12], gain: 0.19, stereo: true };
+  drive: 1.6, amp: [0.006, 0.5, 1, 0.12], gain: 0.19 };
   vaDef('reese', 'Reese', 'bass', [24, 55], 'legato', 1, 39,
     { glideMs: GLIDE, cutoff: P(900, 80, 8000), brightness: P(1, 0.25, 3) }, () => reeseCfg, 0.3, { cost: 'medium' });
 
@@ -720,44 +726,64 @@
     const hornHz = fast ? 6.7 : 0.8, drumHz = fast ? 5.8 : 0.67;
     const N = 2048, MASK = N - 1;
     const bufH = new Float64Array(N), bufD = new Float64Array(N);
-    const xo = L.svf(800, 0.7071, sr);
-    let z1 = 0, z2 = 0, w = 0, n = 0, hPh = 0.13, dPh = 0.61;
+    const xo = L.svf(800, 0.7071, sr), xa1 = xo.a1, xa2 = xo.a2, xa3 = xo.a3;
     const hBase = 0.0025 * sr, hDep = 0.00044 * sr, dBase = 0.003 * sr, dDep = 0.0006 * sr;
-    let hdl = hBase, hdr = hBase, ddl = dBase, ddr = dBase, hal = 1, har = 1, dal = 1, dar = 1;
-    let dhdl = 0, dhdr = 0, dddl = 0, dddr = 0, dhal = 0, dhar = 0, ddal = 0, ddar = 0;
-    function lfoS(ph) { const x = (ph - Math.floor(ph)) * 4096, i = x | 0; return SIN[i] + (x - i) * (SIN[i + 1] - SIN[i]); }
-    function read(buf, pos) {
-      const ip = Math.floor(pos), f = pos - ip;
-      return buf[ip & MASK] + f * (buf[(ip + 1) & MASK] - buf[ip & MASK]);
-    }
+    // state: 0 z1, 1 z2, 2 hPh, 3 dPh, 4..11 hdl hdr ddl ddr hal har dal dar, 12 w, 13 n
+    const st = new Float64Array(14);
+    st[2] = 0.13; st[3] = 0.61; st[4] = hBase; st[5] = hBase; st[6] = dBase; st[7] = dBase;
+    st[8] = 1; st[9] = 1; st[10] = 1; st[11] = 1;
+    const dt = 32 / sr, inv = 1 / 32;
     return {
       tailSec: 0.1,
       process(Lb, Rb, len) {
-        for (let k = 0; k < len; k++) {
-          if ((n & 31) === 0) {
-            const dt = 32 / sr;
-            hPh += hornHz * dt; dPh += drumHz * dt;
-            const hs = lfoS(hPh), hc = lfoS(hPh + 0.25), ds = lfoS(dPh), dc = lfoS(dPh + 0.25);
-            const inv = 1 / 32;
-            dhdl = (hBase + hDep * hs - hdl) * inv; dhdr = (hBase - hDep * hs - hdr) * inv;
-            dddl = (dBase + dDep * ds - ddl) * inv; dddr = (dBase - dDep * ds - ddr) * inv;
-            dhal = (1 + 0.32 * hc - hal) * inv; dhar = (1 - 0.32 * hc - har) * inv;
-            dal += 0; ddal = (1 + 0.14 * dc - dal) * inv; ddar = (1 - 0.14 * dc - dar) * inv;
+        let z1 = st[0], z2 = st[1], hPh = st[2], dPh = st[3];
+        let hdl = st[4], hdr = st[5], ddl = st[6], ddr = st[7], hal = st[8], har = st[9], dal = st[10], dar = st[11];
+        let w = st[12] | 0, n = st[13];
+        let k = 0;
+        while (k < len) {
+          const ph = n % 32;
+          let dhdl = 0, dhdr = 0, dddl = 0, dddr = 0, dhal = 0, dhar = 0, ddal = 0, ddar = 0;
+          // ramp targets for this 32-sample tick (recomputed identically for a partial tick)
+          {
+            const t0 = n - ph;
+            const hp = 0.13 + hornHz * dt * (t0 / 32 + 1), dp = 0.61 + drumHz * dt * (t0 / 32 + 1);
+            hPh = hp; dPh = dp;
+            let x = (hp - Math.floor(hp)) * 4096, i = x | 0; const hs = SIN[i] + (x - i) * (SIN[i + 1] - SIN[i]);
+            x = (hp + 0.25 - Math.floor(hp + 0.25)) * 4096; i = x | 0; const hc = SIN[i] + (x - i) * (SIN[i + 1] - SIN[i]);
+            x = (dp - Math.floor(dp)) * 4096; i = x | 0; const ds = SIN[i] + (x - i) * (SIN[i + 1] - SIN[i]);
+            x = (dp + 0.25 - Math.floor(dp + 0.25)) * 4096; i = x | 0; const dc = SIN[i] + (x - i) * (SIN[i + 1] - SIN[i]);
+            const rem = 32 - ph, ir = 1 / rem;
+            dhdl = (hBase + hDep * hs - hdl) * ir; dhdr = (hBase - hDep * hs - hdr) * ir;
+            dddl = (dBase + dDep * ds - ddl) * ir; dddr = (dBase - dDep * ds - ddr) * ir;
+            dhal = (1 + 0.32 * hc - hal) * ir; dhar = (1 - 0.32 * hc - har) * ir;
+            ddal = (1 + 0.14 * dc - dal) * ir; ddar = (1 - 0.14 * dc - dar) * ir;
           }
-          n++;
-          const x = 0.5 * (Lb[k] + Rb[k]);
-          const v3 = x - z2, v1 = xo.a1 * z1 + xo.a2 * v3, v2 = z2 + xo.a2 * z1 + xo.a3 * v3;
-          z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
-          if (z1 < FLUSH && z1 > -FLUSH) z1 = 0;
-          if (z2 < FLUSH && z2 > -FLUSH) z2 = 0;
-          const lo = v2, hi = x - v2;
-          bufH[w] = hi; bufD[w] = lo;
-          hdl += dhdl; hdr += dhdr; ddl += dddl; ddr += dddr; hal += dhal; har += dhar; dal += ddal; dar += ddar;
-          const yl = read(bufH, w - hdl) * hal + read(bufD, w - ddl) * dal;
-          const yr = read(bufH, w - hdr) * har + read(bufD, w - ddr) * dar;
-          w = (w + 1) & MASK;
-          Lb[k] = yl; Rb[k] = yr;
+          const seg = Math.min(len - k, 32 - ph);
+          for (let j = 0; j < seg; j++, k++) {
+            const x = 0.5 * (Lb[k] + Rb[k]);
+            const v3 = x - z2, v1 = xa1 * z1 + xa2 * v3, v2 = z2 + xa2 * z1 + xa3 * v3;
+            z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
+            bufH[w] = x - v2; bufD[w] = v2;
+            hdl += dhdl; hdr += dhdr; ddl += dddl; ddr += dddr; hal += dhal; har += dhar; dal += ddal; dar += ddar;
+            // fractional delay reads (positions kept positive: w + N - delay)
+            let pos = w + N - hdl, ip = pos | 0, f = pos - ip, i0 = ip & MASK;
+            let yl = (bufH[i0] + f * (bufH[(ip + 1) & MASK] - bufH[i0])) * hal;
+            pos = w + N - ddl; ip = pos | 0; f = pos - ip; i0 = ip & MASK;
+            yl += (bufD[i0] + f * (bufD[(ip + 1) & MASK] - bufD[i0])) * dal;
+            pos = w + N - hdr; ip = pos | 0; f = pos - ip; i0 = ip & MASK;
+            let yr = (bufH[i0] + f * (bufH[(ip + 1) & MASK] - bufH[i0])) * har;
+            pos = w + N - ddr; ip = pos | 0; f = pos - ip; i0 = ip & MASK;
+            yr += (bufD[i0] + f * (bufD[(ip + 1) & MASK] - bufD[i0])) * dar;
+            w = (w + 1) & MASK;
+            Lb[k] = yl; Rb[k] = yr;
+          }
+          n += seg;
         }
+        if (z1 < FLUSH && z1 > -FLUSH) z1 = 0;
+        if (z2 < FLUSH && z2 > -FLUSH) z2 = 0;
+        st[0] = z1; st[1] = z2; st[2] = hPh; st[3] = dPh;
+        st[4] = hdl; st[5] = hdr; st[6] = ddl; st[7] = ddr; st[8] = hal; st[9] = har; st[10] = dal; st[11] = dar;
+        st[12] = w; st[13] = n;
       }
     };
   }
@@ -774,7 +800,7 @@
       this.u = new Float64Array(3); this.v = new Float64Array(3); this.c = new Float64Array(3); this.s = new Float64Array(3);
       this.a = new Float64Array(3); this.k = new Float64Array(3); this.n = 0;
       this.ns = 1; this.na = 0; this.nk = 0; this.z1 = 0; this.z2 = 0; this.bc = { a1: 0, a2: 0, a3: 0, k: 0 };
-      this.amp = 0; this.tailSamples = Math.round(0.3 * env.sr); this.acc = new Float64Array(CTRL);
+      this.amp = 0; this.tailSamples = Math.round(0.3 * env.sr); this.acc = new Float64Array(CTRL); this.nOn = false;
     }
     onStart(note) {
       this.setADSR(0.0005, 0, 1, 0.25, 0);
@@ -799,6 +825,7 @@
     onControl() {
       const U = this.u, V = this.v;
       for (let j = 0; j < this.n; j++) { const r = 1.5 - 0.5 * (U[j] * U[j] + V[j] * V[j]); U[j] *= r; V[j] *= r; }
+      this.nOn = this.na > 1e-6;
       if (this.a[0] < 2e-5 && this.age > 1000) this.on = false;
     }
     render(outL, outR, off, len) {
@@ -813,7 +840,7 @@
         }
         this.u[j] = u; this.v[j] = v; this.a[j] = a;
       }
-      if (this.na > 1e-6) {
+      if (this.nOn) {
         const c = this.bc, nk = this.nk;
         let s = this.ns, na = this.na, z1 = this.z1, z2 = this.z2;
         for (let k = 0; k < len; k++) {
@@ -1011,7 +1038,7 @@
   }
   reg({ key: 'cowbellPhonk', label: 'Cowbell Phonk', family: 'synth', kind: 'melodic', voiceMode: 'poly',
     range: [60, 96], maxVoices: 4, tailSec: 0.5, midiProgram: 113,
-    params: { decay: P(0.35, 0.15, 0.6), drive: P(0.5, 0, 1) }, cost: 'light',
+    params: { decay: P(0.35, 0.15, 0.6), drive: P(0.5, 0, 1) }, cost: 'medium',
     createVoice(env) { return new CowbellVoice(env); } });
 
   // ------------------------------------------------------------------------------------------------

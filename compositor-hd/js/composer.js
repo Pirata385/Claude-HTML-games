@@ -37,6 +37,12 @@
   function sign(x) { return x > 0 ? 1 : x < 0 ? -1 : 0; }
   function inArr(arr, v) { return arr.indexOf(v) >= 0; }
   function has(obj, k) { return !!obj && Object.prototype.hasOwnProperty.call(obj, k); }
+  // octave-fold a pitch into [lo, hi] (keeps the pitch class when the range spans an octave)
+  function fold(m, lo, hi) {
+    while (m < lo) m += 12;
+    while (m > hi) m -= 12;
+    return m < lo ? lo : m;
+  }
 
   const METERS = {
     '4/4': { key: '4/4', sig: [4, 4], bar: 384, beat: 96, beats: 4, steps: 16, spb: 4, compound: false },
@@ -140,15 +146,23 @@
     const tgt = (L.target[0] + L.target[1]) / 2;
     const barSec = ctx.M.bar / TPB * 60 / ctx.bpm;
     let best = null;
+    // compound bars are shorter (6/8 = 3 quarter beats): one more repetition of the group is allowed
+    const groupTimes = ctx.M.compound ? [0, 1, 2, 3] : [0, 1, 2];
     for (const f of list) {
-      for (const gt of [0, 1, 2]) {
-        for (const half of [false, true]) {
+      for (const gt of groupTimes) {
+        for (const half of [0, 1, 2]) {
           let secs = Gn.parseForm(f[0], gt);
           const noise = rng.float(0, 0.05);
-          if (half) {
+          if (half === 1) {
+            // DESIGN §7.1: verses/choruses (and drops) halved when all of them have >= 8 bars
             const hv = secs.filter((s) => inArr(HALVABLE, s.type));
             if (!hv.length || !hv.every((s) => s.bars >= 8)) continue;
             secs = secs.map((s) => (inArr(HALVABLE, s.type) ? { type: s.type, bars: s.bars / 2 } : s));
+          } else if (half === 2) {
+            // extra: long DJ-style sections (>= 16 bars) halved instead
+            const long = (s) => s.bars >= 16 && s.type !== 'chorus' && s.type !== 'drop';
+            if (!secs.some(long)) continue;
+            secs = secs.map((s) => (long(s) ? { type: s.type, bars: s.bars / 2 } : s));
           }
           let bars = 0;
           for (const s of secs) bars += s.bars;
@@ -156,7 +170,7 @@
           let score = Math.abs(dur - tgt) / tgt;
           if (dur < L.range[0]) score += 1 + (L.range[0] - dur) / 10;
           if (dur > L.range[1]) score += 1 + (dur - L.range[1]) / 10;
-          score += (1 - f[1] / wMax) * 0.06 + noise + (half ? 0.08 : 0);
+          score += (1 - f[1] / wMax) * 0.06 + noise + (half === 1 ? 0.08 : half === 2 ? 0.04 : 0);
           if (!best || score < best.score) best = { score, secs, form: f[0], groups: gt, half };
         }
       }
@@ -233,25 +247,40 @@
     if (iv === 7 && majorish && q !== 'maj7' && q !== 'maj9') return true; // V / V7
     if (maj && majorish && (iv === 10 || iv === 8 || iv === 3)) return true; // bVII, bVI, bIII
     if (maj && (q === 'min' || q === 'min7') && iv === 5) return true; // minor iv
-    if (!maj && majorish && iv === 5) return true; // dorian IV in minor
+    if (!maj && (q === 'maj' || q === 'dom7' || q === 'dom9') && iv === 5) return true; // dorian IV in minor
     return false;
   }
 
+  // Fit an archetype into a mode. A non-conventional chromatic chord is adapted to the mode's own chord
+  // on the same degree (numerals are mode-relative: aeolian 'VII' becomes 'vii' in phrygian), at most twice.
+  // Returns {romans, chords} or null.
   function fitArchetype(arch, tonic, mode) {
     if (arch[2] && !inArr(arch[2], mode)) return null;
     let chords;
     try { chords = T.realizeProgression(arch[0], tonic, mode); } catch (e) { return null; }
     const minorT = T.MODES[mode].intervals[2] === 3;
     const chrom = {};
-    for (const c of chords) {
+    const romans = arch[0].slice();
+    let adapted = 0;
+    for (let i = 0; i < chords.length; i++) {
+      let c = chords[i];
       if (c.root === mod12(tonic) && (c.pcs.indexOf(mod12(tonic + 3)) >= 0) !== minorT) return null;
-      if (c.chromatic) {
-        if (!conventionalChromatic(c, tonic, mode)) return null;
-        chrom[c.roman] = 1;
+      if (c.chromatic && !conventionalChromatic(c, tonic, mode)) {
+        if (c.secondaryOf || adapted >= 2) return null;
+        const seventh = c.pcs.length >= 4;
+        const d = T.diatonicChord(tonic, mode, c.degree, { seventh });
+        if (d.chromatic || inArr(['dim', 'aug', 'augMaj7', 'm7b5', 'dim7', 'aug7', 'minMaj7'], d.quality)) return null;
+        if (d.root !== c.root && mod12(d.root - c.root) !== 0) {
+          // the degree's diatonic root differs (b/# numeral): reject
+          if (Math.abs(mod12(d.root - c.root + 6) - 6) > 1) return null;
+        }
+        chords[i] = d; romans[i] = d.roman; c = d; adapted++;
+        for (let j = i + 1; j < chords.length; j++) if (arch[0][j] === arch[0][i]) { chords[j] = d; romans[j] = d.roman; }
       }
+      if (c.chromatic) chrom[c.roman] = 1;
     }
     if (Object.keys(chrom).length > 1) return null;
-    return chords;
+    return { romans, chords };
   }
 
   function startsMinor(chords) { return chords.length && chords[0].pcs.indexOf(mod12(chords[0].root + 3)) >= 0; }
@@ -280,10 +309,10 @@
         if (!list) continue;
         const cands = [];
         for (const a of list) {
-          const ch = fitArchetype(a, home.tonic, home.mode);
-          if (!ch) continue;
-          const f = startsMinor(ch) ? 1 + mb : 1 - mb;
-          cands.push([a[0], a[1] * Math.max(0.1, f)]);
+          const fit = fitArchetype(a, home.tonic, home.mode);
+          if (!fit) continue;
+          const f = startsMinor(fit.chords) ? 1 + mb : 1 - mb;
+          cands.push([fit.romans, a[1] * Math.max(0.1, f)]);
         }
         if (cands.length) {
           if ((type === 'chorus' || type === 'drop') && archOf.verse && rng.chance(0.3)) { romans = archOf.verse; from = 'verse'; }
@@ -667,6 +696,8 @@
           lanes = b < sec.bars - 2 || g !== 'edm' ? { K: (set.lo && set.lo.K) || 'x...x...x...x...', H: (set.a && set.a.H) || 'x.x.x.x.x.x.x.x.' } : {};
         }
         const variation = b % 4 === 3 && !lastBar;
+        const kOn = lanes.K ? onsets(lanes.K.slice(0, M.steps)) : [];
+        const fourFloor = kOn.length === M.steps / 4 && kOn.every((x) => x % 4 === 0);
         for (const lane of Object.keys(lanes)) {
           let str = lanes[lane];
           if (lane === 'K' && doubleKick && e >= 0.8 && gk !== 'breakdown' && gk !== 'lo') str = 'XxxxXxxxXxxxXxxx'.slice(0, M.steps).padEnd(M.steps, 'x');
@@ -677,7 +708,7 @@
           const midi = Gn.DRUM_LANES[lane];
           for (const h of hits) {
             const tick = barStart + h.step * STEP;
-            if (tick >= fillT0 && !(lane === 'K' && tick === fillT0) && fillType !== 'minimal') continue;
+            if (tick >= fillT0 && !(lane === 'K' && (tick === fillT0 || fourFloor)) && fillType !== 'minimal') continue;
             if (fillType === 'minimal' && tick >= fillT0 && (lane === 'H' || lane === 'O')) continue;
             let n = h.n;
             if (rolls && lane === 'H' && n === 1 && (gk === 'a' || gk === 'b')) n = 1;
@@ -813,7 +844,7 @@
       const kicks = ctx.kicks[sec.id] || [];
       const secEnd = sec.startTick + sec.lengthTicks;
       const verseLike = !isHigh(sec);
-      const push = (tick, dur, midi, v, extra) => { if (dur > 0 && tick < secEnd) notes.push(noteObj(tick, Math.min(dur, secEnd - tick), clamp(midi, lo, hi), v, extra)); };
+      const push = (tick, dur, midi, v, extra) => { if (dur > 0 && tick < secEnd) notes.push(noteObj(tick, Math.min(dur, secEnd - tick), fold(midi, lo, hi), v, extra)); };
       for (let ci = 0; ci < sec.chords.length; ci++) {
         const ce = sec.chords[ci];
         const nextC = sec.chords[ci + 1] || (sec.next && sec.next.chords ? sec.next.chords[0] : null);
@@ -1477,8 +1508,8 @@
         let u = Math.abs(m - it.target) * (it.kind === 'hook' ? 0.9 : 0.55);
         if (!isChord) {
           if (it.goal) u += 14;
-          else if (downbeat) u += opts.loose ? 5 : 11;
-          else if (onBeat) u += opts.loose ? 3 : 6;
+          else if (downbeat) u += opts.loose ? 5 : 10;
+          else if (onBeat) u += opts.loose ? 2.5 : 3.5;
           else if (eighth) u += 0.9;
           else u += 0.35;
         }
@@ -1489,7 +1520,7 @@
       if (!out.length) {
         const inR = T.chordMidisInRange(ch, lo, hi).sort((a, b) => Math.abs(a - it.target) - Math.abs(b - it.target));
         for (const m of inR.slice(0, 3)) out.push({ m, chord: true, pc: mod12(m), u: Math.abs(m - it.target), root: ch.root, atChange: false });
-        if (!out.length) out.push({ m: clamp(it.target, lo, hi), chord: false, pc: mod12(it.target), u: 0, root: ch.root, atChange: false });
+        if (!out.length) out.push({ m: fold(it.target, lo, hi), chord: false, pc: mod12(it.target), u: 0, root: ch.root, atChange: false });
       }
       return out;
     });
@@ -1584,31 +1615,37 @@
   // Post-pass on a mono line: no tritone leaps, no leaps above an octave. Modifies `notes` in place;
   // `locked(i)` protects notes (e.g. hook copies) — the other note of the pair moves instead.
   function repairLine(ctx, notes, lo, hi, locked) {
-    for (let pass = 0; pass < 3; pass++) {
+    const tryMove = (i, moveIdx) => {
+      const a = notes[i - 1], b = notes[i];
+      const n = notes[moveIdx];
+      const other = moveIdx === i ? a : b;
+      const sec = sectionAt(ctx, n.tick);
+      const ch = chordAt(sec, n.tick).chord;
+      const sc = T.scalePcs(sec.tonic, sec.mode);
+      const strong = (n.tick - sec.startTick) % ctx.M.beat === 0;
+      const nb = moveIdx === i ? notes[i + 1] : notes[i - 2];
+      let best = null, bc = 1e9;
+      for (let m = lo; m <= hi; m++) {
+        const d = Math.abs(m - other.midi);
+        if (d === 6 || d > 12) continue;
+        if (nb && (Math.abs(nb.midi - m) === 6 || Math.abs(nb.midi - m) > 12)) continue;
+        const isC = inArr(ch.pcs, mod12(m)), isS = inArr(sc, mod12(m));
+        if (!isC && (!isS || strong)) continue;
+        const c = Math.abs(m - n.midi) + (isC ? 0 : 1.5) + (d > 7 ? 2 : 0);
+        if (c < bc) { bc = c; best = m; }
+      }
+      if (best === null || best === n.midi) return false;
+      n.midi = best;
+      return true;
+    };
+    for (let pass = 0; pass < 4; pass++) {
       let changed = false;
       for (let i = 1; i < notes.length; i++) {
-        const a = notes[i - 1], b = notes[i];
-        const iv = b.midi - a.midi;
+        const iv = notes[i].midi - notes[i - 1].midi;
         if (Math.abs(iv) !== 6 && Math.abs(iv) <= 12) continue;
-        const moveIdx = locked && locked(i) && !(locked(i - 1)) ? i - 1 : i;
-        const n = notes[moveIdx];
-        const other = moveIdx === i ? a : b;
-        const sec = sectionAt(ctx, n.tick);
-        const ch = chordAt(sec, n.tick).chord;
-        const sc = T.scalePcs(sec.tonic, sec.mode);
-        const strong = (n.tick - sec.startTick) % ctx.M.beat === 0;
-        let best = null, bc = 1e9;
-        for (let m = Math.max(lo, n.midi - 12); m <= Math.min(hi, n.midi + 12); m++) {
-          const d = Math.abs(m - other.midi);
-          if (d === 6 || d > 12) continue;
-          const nb = moveIdx === i ? notes[i + 1] : notes[i - 2];
-          if (nb && (Math.abs(nb.midi - m) === 6 || Math.abs(nb.midi - m) > 12)) continue;
-          const isC = inArr(ch.pcs, mod12(m)), isS = inArr(sc, mod12(m));
-          if (!isC && (!isS || strong)) continue;
-          const c = Math.abs(m - n.midi) + (isC ? 0 : 1.5) + (d > 7 ? 2 : 0);
-          if (c < bc) { bc = c; best = m; }
-        }
-        if (best !== null && best !== n.midi) { n.midi = best; changed = true; }
+        const first = locked && locked(i) && !(locked(i - 1)) ? i - 1 : i;
+        // the unlocked note moves; as a last resort the other one does
+        if (tryMove(i, first) || tryMove(i, first === i ? i - 1 : i)) changed = true;
       }
       if (!changed) break;
     }
@@ -1817,7 +1854,8 @@
     const bars = Math.max(2, sec.bars);
     for (let b = 0; b < bars; b += 2) {
       const climax = b + 2 >= bars;
-      const kind = climax ? 'run' : rng.weighted([['call', 3], ['run', 2], ['bend', bend ? 2 : 0.5]]);
+      const cx = ctx.R.complexity;
+      const kind = climax ? 'run' : rng.weighted([['call', 3], ['run', 1 + 2 * cx], ['bend', (bend ? 2 : 0.5) * (1.4 - cx)]]);
       if (kind === 'call') {
         const r = barRhythm(rng, M, HOOK_R);
         const c = contour(rng, nCount(M, r), rng.pick(['arch', 'wave', 'climb']));
@@ -1913,7 +1951,8 @@
           const kick = onsets(kLane.slice((b % nb) * M.steps, (b % nb + 1) * M.steps));
           const free = [];
           for (let s = 0; s < M.steps; s += kind === 'hook' ? 4 : 2) if (!inArr(kick, s)) free.push(s);
-          const nExtra = Math.max(kind === 'hook' ? 0 : 1, Math.min(free.length, Math.floor(kick.length * 0.6), rng.int(kind === 'hook' ? 0 : 1, kind === 'hook' ? 2 : 4)));
+          const cx = ctx.R.complexity;
+          const nExtra = Math.max(kind === 'hook' ? 0 : 1, Math.min(free.length, Math.floor(kick.length * 0.6), rng.int(kind === 'hook' ? 0 : 1, Math.round((kind === 'hook' ? 2 : 4) * (0.5 + cx)))));
           on = kick.concat(rng.shuffle(free).slice(0, nExtra)).sort((x, y) => x - y);
         }
         for (const s of on) steps.push(b * M.steps + s);
@@ -1970,7 +2009,7 @@
     return abs.map((a) => {
       const ch = chordAt(sec, a.tick).chord;
       if (ch.root !== prevRoot) {
-        const ref = prevBase === null ? center - 4 : prevBase;
+        const ref = prevBase === null ? center - 3 : Math.round((prevBase + center - 3) / 2);
         prevBase = placePc(ch.root, ref, lo, hi - 5);
         prevRoot = ch.root;
       }
@@ -1983,7 +2022,7 @@
         if (Math.abs(c - m) <= 2 && c >= lo && c <= hi) m = c;
       }
       if (!inArr(sc, mod12(m)) && !inArr(ch.pcs, mod12(m))) m = T.nearestScaleMidi(sec.tonic, sec.mode, m, a.iv >= 0 ? 1 : -1);
-      return clamp(m, lo, hi);
+      return fold(m, lo, hi);
     });
   }
 
@@ -2096,7 +2135,8 @@
       return { intro: P.teaser ? 'intro' : null, verse: 'verse', pre: 'pre', chorus: 'hook', drop: 'hook', post: ctx.inst.vox ? null : 'intro', bridge: 'bridge', breakdown: 'bridge', build: 'pre', solo: 'solo', outro: 'intro' }[t] || null;
     }
     if (mode === 'loop') {
-      if (t === 'verse') return P.verseLead ? 'loop' : null;
+      if (t === 'verse') return P.verseLead ? 'loopSparse' : null;
+      if (t === 'breakdown' || t === 'outro') return 'loopSparse';
       return 'loop';
     }
     if (mode === 'riff') {
@@ -2110,7 +2150,7 @@
       return tbl[t] || null;
     }
     // drop
-    return { verse: 'dropSparse', drop: 'drop', chorus: 'drop', breakdown: 'dropLong' }[t] || null;
+    return { verse: g === 'edm' ? null : 'dropSparse', drop: 'drop', chorus: 'drop', breakdown: 'dropLong' }[t] || null;
   }
 
   function composeLead(ctx) {
@@ -2154,7 +2194,10 @@
         case 'pre': plan = plans['pre' + sec.bars] || (plans['pre' + sec.bars] = planPre(ctx, sec, lo, hi)); break;
         case 'bridge': plan = plans.bridge || (plans.bridge = planBridge(ctx, sec, lo, hi)); break;
         case 'solo': plan = plans.solo || (plans.solo = planSolo(ctx, sec, lo, hi)); break;
-        case 'loop': plan = plans.loop || (plans.loop = planLoop(ctx, sec, lo, hi)); break;
+        case 'loop': case 'loopSparse':
+          plan = plans.loop || (plans.loop = planLoop(ctx, sec, lo, hi));
+          if (role === 'loopSparse') opts.sparse = 2;
+          break;
         case 'riff': case 'riffSparse': {
           plan = plans.riff || (plans.riff = planRiff(ctx, sec, lo, hi, 'verse'));
           if (role === 'riffSparse') opts.sparse = 2;
@@ -2178,11 +2221,21 @@
         if (t2.length && t2.every((n) => n.midi + 12 <= hi)) for (const n of t2) n.midi += 12;
       }
       const isHook = sec.type === ht;
+      // register seam: a non-hook section may move by an octave to meet the previous note
+      if (!isHook && notes.length && out.length) {
+        const prev = out[out.length - 1].midi;
+        const d0 = notes[0].midi - prev;
+        if (Math.abs(d0) > 9) {
+          const sh = d0 > 0 ? -12 : 12;
+          if (Math.abs(d0 + sh) < Math.abs(d0) && notes.every((n) => n.midi + sh >= lo && n.midi + sh <= hi)) for (const n of notes) n.midi += sh;
+        }
+      }
       for (const n of notes) { if (isHook) lockedTicks[n.tick] = 1; out.push(n); }
     }
     out.sort((a, b) => a.tick - b.tick);
     for (let i = 0; i + 1 < out.length; i++) if (out[i].tick + out[i].dur > out[i + 1].tick) out[i].dur = Math.max(1, out[i + 1].tick - out[i].tick);
     const lockFn = (i) => !!lockedTicks[out[i].tick];
+    ctx.leadLocked = lockedTicks;
     recoverLeaps(ctx, null, out, lo, hi, lockFn);
     repairLine(ctx, out, lo, hi, lockFn);
     ctx.leadOnsets = out.map((n) => n.tick);
@@ -2238,7 +2291,7 @@
     const firstHook = ctx.sections.find((s) => s.type === ht);
     const chordTone = (sec, tick, ref, lo, hi) => {
       const ch = chordAt(sec, tick).chord;
-      return clamp(T.nearestChordMidi(clamp(ref, lo, hi), ch, 0), lo, hi);
+      return fold(T.nearestChordMidi(clamp(ref, lo, hi), ch, 0), lo, hi);
     };
     const vowels = g === 'phonk' ? [0, 3] : g === 'funkCarioca' ? [0, 1, 3] : [0, 3, 1];
     let vi = 0;
@@ -2619,7 +2672,8 @@
       }
       if (parts.lead && ctx.inst.lead && ctx.leadRange) {
         const [lo, hi] = ctx.leadRange;
-        parts.lead.push(noteObj(lastBar, M.bar - 2, T.nearestChordMidi(Math.round((lo + hi) / 2), [ton.root], 0), 0.85, { vib: 0.4 }));
+        const prev = parts.lead.length ? parts.lead.reduce((a, b) => (b.tick > a.tick ? b : a)).midi : Math.round((lo + hi) / 2);
+        parts.lead.push(noteObj(lastBar, M.bar - 2, fold(T.nearestChordMidi(prev, ton.pcs, 0), lo, hi), 0.85, { vib: 0.4 }));
       }
     } else {
       // fade: the lead and the arpeggio leave halfway through the outro
@@ -2782,6 +2836,12 @@
     if (ctx.inst.texture) parts.texture = composeTexture(ctx);
     applyDropGap(ctx, parts);
     applyEnding(ctx, parts);
+    if (parts.lead && parts.lead.length) {
+      // final melodic check after the drop gap / ending edits
+      parts.lead.sort((a, b) => a.tick - b.tick);
+      const L = parts.lead;
+      repairLine(ctx, L, ctx.leadRange[0], ctx.leadRange[1], (i) => !!(ctx.leadLocked && ctx.leadLocked[L[i].tick]));
+    }
 
     const unitTicks = ctx.swing.unit === 8 ? 48 : 24;
     const tracks = [];

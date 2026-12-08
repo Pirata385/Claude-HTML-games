@@ -41,7 +41,7 @@
       this.w = 0; this.N = 2; this.eta = 0; this.rho = 0.99; this.bb = 0; this.cc = 1;
       this.r1 = 0; this.r2 = 0; this.ax = 0; this.ay = 0; this.excLen = 0;
       this.lp = 0; this.lpC = 1; this.amp = 0; this.curSemis = -1;
-      this.ck = 0; this.cA = 0; this.ns = 1; this.ch1 = 0;
+      this.ck = 0; this.cA = 0; this.ns = 1; this.ch1 = 0; this.cOn = false;
       this.mode = 0; // 0 normal, 1 palm mute, 2 dead
       this.t60 = 1;
       this.tailSamples = Math.round((cfg.rel * 1.6 + 0.05) * env.sr);
@@ -118,7 +118,7 @@
       this.rho = rho;
       this.curSemis = this.semis;
     }
-    onControl() { if (this.semis !== this.curSemis) this.tune(); }
+    onControl() { this.cOn = this.cA > 1e-5; if (this.semis !== this.curSemis) this.tune(); }
     render(outL, outR, off, len) {
       const buf = this.buf, exc = this.exc, eLen = this.excLen, eb = this.eb, amp = this.amp;
       const N = this.N, eta = this.eta, rho = this.rho, b = this.bb, c = this.cc, lpC = this.lpC;
@@ -137,7 +137,7 @@
         const o = lp * eb[k] * amp;
         outL[off + k] += o; outR[off + k] += o;
       }
-      if (this.cA > 1e-5) {
+      if (this.cOn) {
         let s = this.ns, ca = this.cA, h = this.ch1;
         const ck = this.ck, g = amp;
         for (let k = 0; k < len; k++) {
@@ -195,33 +195,42 @@
     const sr = env.sr, sr2 = 2 * sr;
     const pre = chain(cfg.pre, sr), post = chain(cfg.post, sr);
     const inter = cfg.inter ? chain(cfg.inter, sr2) : null;
-    const up = cfg.os ? chain([['lp', 0.45 * sr, 0.5412], ['lp', 0.45 * sr, 1.3066]], sr2) : null;
-    const down = cfg.os ? chain([['lp', 0.45 * sr, 0.5412], ['lp', 0.45 * sr, 1.3066]], sr2) : null;
+    const up = cfg.os ? chain([['lp', 0.42 * sr, 0.7071]], sr2) : null;
+    const down = cfg.os ? chain([['lp', 0.42 * sr, 0.7071]], sr2) : null;
     const stages = cfg.stages;
-    const offs = stages.map((s) => sc(s.bias || 0));
-    let x = new Float64Array(256), x2 = new Float64Array(512);
+    const offs = new Float64Array(stages.map((s) => sc(s.bias || 0)));
+    const gains = new Float64Array(stages.map((s) => s.gain)), biases = new Float64Array(stages.map((s) => s.bias || 0));
+    const nst = stages.length;
+    let xs = new Float64Array(256), x2s = new Float64Array(512);
     const out = cfg.out;
     return {
       tailSec: 0.08,
       process(Lb, Rb, len) {
-        if (x.length < len) { x = new Float64Array(len); x2 = new Float64Array(2 * len); }
+        if (xs.length < len) { xs = new Float64Array(len); x2s = new Float64Array(2 * len); }
+        const x = xs, x2 = x2s;
         for (let k = 0; k < len; k++) x[k] = 0.5 * (Lb[k] + Rb[k]);
         pre.run(x, len);
         if (cfg.os) {
           const n2 = 2 * len;
           for (let k = 0; k < len; k++) { x2[2 * k] = 2 * x[k]; x2[2 * k + 1] = 0; }
           up.run(x2, n2);
-          for (let si = 0; si < stages.length; si++) {
-            const g = stages[si].gain, bias = stages[si].bias || 0, o = offs[si];
-            for (let k = 0; k < n2; k++) x2[k] = sc(x2[k] * g + bias) - o;
+          for (let si = 0; si < nst; si++) {
+            const g = gains[si], bias = biases[si], o = offs[si];
+            for (let k = 0; k < n2; k++) {
+              const v = x2[k] * g + bias;
+              x2[k] = (v <= -3 ? -1 : v >= 3 ? 1 : v * (27 + v * v) / (27 + 9 * v * v)) - o;
+            }
             if (si === 0 && inter) inter.run(x2, n2);
           }
           down.run(x2, n2);
           for (let k = 0; k < len; k++) x[k] = x2[2 * k];
         } else {
-          for (let si = 0; si < stages.length; si++) {
-            const g = stages[si].gain, bias = stages[si].bias || 0, o = offs[si];
-            for (let k = 0; k < len; k++) x[k] = sc(x[k] * g + bias) - o;
+          for (let si = 0; si < nst; si++) {
+            const g = gains[si], bias = biases[si], o = offs[si];
+            for (let k = 0; k < len; k++) {
+              const v = x[k] * g + bias;
+              x[k] = (v <= -3 ? -1 : v >= 3 ? 1 : v * (27 + v * v) / (27 + 9 * v * v)) - o;
+            }
           }
         }
         post.run(x, len);
@@ -230,8 +239,8 @@
     };
   }
 
-  const CAB = [['hp', 80, 0.7071], ['peak', 115, 1.1, 2.5], ['peak', 420, 1.0, -2], ['peak', 2400, 1.2, 3],
-    ['lp', 5000, 0.5412], ['lp', 5000, 1.3066], ['lp', 7800, 0.7071]];
+  const CAB = [['hp', 80, 0.7071], ['peak', 115, 1.1, 2.5], ['peak', 2400, 1.2, 3],
+    ['lp', 5000, 0.5412], ['lp', 5000, 1.3066]];
 
   function cleanAmp(env) {
     return createAmp(env, {
@@ -246,18 +255,18 @@
       pre: [['hp', 110, 0.7071], ['peak', 850, 0.9, 5]],
       stages: [{ gain: 9, bias: 0.18 }], os: true,
       post: [['lowshelf', 120, 0.7071, 1]].concat(CAB),
-      out: 0.250
+      out: 0.232
     });
   }
   function distAmp(env) {
     const p = env.params;
     const gain = p.gain, tone = p.tone, scoop = p.scoop, tight = p.tight;
     return createAmp(env, {
-      pre: [['hp', 50 + 650 * tight, 0.7071], ['peak', 1100, 0.8, 6], ['lp', 7000, 0.7071]],
+      pre: [['hp', 50 + 650 * tight, 0.7071], ['peak', 1100, 0.8, 6]],
       stages: [{ gain: 6 + 40 * gain, bias: 0.22 }, { gain: 1.6 + 5 * gain, bias: 0 }], os: true,
-      inter: [['hp', 60, 0.7071], ['lp', 6500, 0.7071]],
-      post: [['lowshelf', 110, 0.7071, 2.5], ['peak', 650, 0.7, -11 * scoop], ['highshelf', 2800, 0.7071, (tone - 0.5) * 12]].concat(CAB),
-      out: 0.146
+      post: [['lowshelf', 110, 0.7071, 3.5], ['peak', 600, 0.7, -2 - 11 * scoop], ['highshelf', 2800, 0.7071, (tone - 0.5) * 12]]
+        .concat(CAB.filter((c) => c[0] !== 'peak' || c[1] !== 115)),
+      out: 0.152
     });
   }
   function bodyInsert(env) {

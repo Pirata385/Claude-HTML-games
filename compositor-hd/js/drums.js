@@ -162,7 +162,9 @@
     kick2: { g: 0.6, t: [118, 47, 0.04, 1, 0.6], d: 1.6 },
     snare: { g: 0.5, t: [185, 172, 0.02, 0.5, 0.15], n: ['bp', 3500, 0.5, 0.85, 0.26], c: [0.25, 0.0015, 2000, 1], d: 1.6, vs: 0.6, rr: 1 },
     rim: { g: 0.45, t: [1600, 1550, 0.01, 0.45, 0.04], n: ['bp', 2000, 1.8, 0.6, 0.045], d: 1.3, rr: 1 },
-    clap: { g: 0.5, b: [3, 0.0115, 1, 0.006, 1000, 1.0], n: ['bp', 1000, 1.0, 0.5, 0.25, 0.03], d: 1.4 }
+    clap: { g: 0.5, b: [3, 0.0115, 1, 0.006, 1000, 1.0], n: ['bp', 1000, 1.0, 0.5, 0.25, 0.03], d: 1.4 },
+    shaker: { g: 0.4, pan: 0.3, atk: 0.012, n: ['bp', 4200, 0.8, 1, 0.13] },
+    shaker2: { g: 0.4, pan: -0.3, atk: 0.01, n: ['bp', 4600, 0.8, 1, 0.11] }
   });
   KITS.kitBreak = Object.assign({}, acoustic, {
     kick: { g: 0.6, t: [125, 56, 0.026, 1, 0.3], c: [0.6, 0.0015, 3600, 1.1], n: ['lp', 1400, 0.7, 0.18, 0.07], d: 1.6, vs: 0.5, rr: 1 },
@@ -196,15 +198,15 @@
     tom1: 0.55, tom2: 0.55, tom3: 0.55, tom4: 0.52, tom5: 0.52, tom6: 0.5, cowbell: 0.4, tamb: 0.36,
     shaker: 0.26, shaker2: 0.26, congaMute: 0.45, congaOpen: 0.48, congaLow: 0.5, scratch: 0.4 };
   const CAL = {
-    kit808: { scratch: 0.5287, sticks: 0.986, kick2: 1.039, kick: 1.037, rim: 0.9023, snare: 0.8423, clap: 1.267, snare2: 0.8417, tom1: 0.3842, chh: 0.9206, tom2: 0.4083, phh: 0.9961, tom3: 0.4528, ohh: 0.751, tom4: 0.4468, tom5: 0.3975, crash: 0.6203, tom6: 0.3576, ride: 0.8261, china: 0.4628, bell: 0.6843, tamb: 0.7068, splash: 0.879, cowbell: 0.3371, crash2: 0.6357, congaMute: 0.5671, congaOpen: 0.5854, congaLow: 0.5738, shaker: 0.8172, shaker2: 0.8229 },
-    kit909: { scratch: 0.5287, sticks: 0.986, kick2: 1.028, kick: 1.027, rim: 1.09, snare: 1.027, clap: 1.11, snare2: 0.9939, tom1: 0.4126, chh: 0.8858, tom2: 0.4331, phh: 0.9044, tom3: 0.4743, ohh: 0.851, tom4: 0.4726, tom5: 0.432, crash: 0.6678, tom6: 0.3916, ride: 0.8261, china: 0.4813, bell: 0.7623, tamb: 0.7068, splash: 0.7566, cowbell: 0.3371, crash2: 0.6934, congaMute: 0.5671, congaOpen: 0.5854, congaLow: 0.5738, shaker: 0.8172, shaker2: 0.8229 },
-    kitTrap: { scratch: 0.5287, sticks: 0.986, kick2: 1.034, kick: 1.027, rim: 0.9023, snare: 1.051, clap: 0.9187, snare2: 1.012, tom1: 0.3842, chh: 0.8215, tom2: 0.4083, phh: 0.8851, tom3: 0.4528, ohh: 0.6948, tom4: 0.4468, tom5: 0.3975, crash: 0.6203, tom6: 0.3576, ride: 0.8261, china: 0.4628, bell: 0.6843, tamb: 0.7068, splash: 0.879, cowbell: 0.3371, crash2: 0.6357, congaMute: 0.5671, congaOpen: 0.5854, congaLow: 0.5738, shaker: 0.8172, shaker2: 0.8229 },
-    kitAcoustic: { scratch: 0.5287, sticks: 0.986, kick2: 1.017, kick: 0.9588, rim: 1.223, snare: 1.242, clap: 1.442, snare2: 1.221, tom1: 0.4052, chh: 1.056, tom2: 0.4315, phh: 1.182, tom3: 0.4813, ohh: 0.8971, tom4: 0.4775, tom5: 0.4225, crash: 0.585, tom6: 0.3767, ride: 0.7557, china: 0.3931, bell: 0.7248, tamb: 0.7068, splash: 0.7062, cowbell: 0.3371, crash2: 0.588, congaMute: 0.6223, congaOpen: 0.6432, congaLow: 0.6245, shaker: 0.8172, shaker2: 0.8229 },
-    kitMetal: { scratch: 0.5287, sticks: 0.986, kick2: 0.9797, kick: 0.9797, rim: 1.223, snare: 1.101, clap: 1.442, snare2: 1.221, tom1: 0.4135, chh: 1.056, tom2: 0.4404, phh: 1.182, tom3: 0.4876, ohh: 0.8971, tom4: 0.4837, tom5: 0.4308, crash: 0.5573, tom6: 0.3841, ride: 0.7255, china: 0.4168, bell: 0.6799, tamb: 0.7068, splash: 0.71, cowbell: 0.3371, crash2: 0.5575, congaMute: 0.6223, congaOpen: 0.6432, congaLow: 0.6245, shaker: 0.8172, shaker2: 0.8229 },
-    kitLofi: { scratch: 0.5287, sticks: 0.986, kick2: 1.04, kick: 1.041, rim: 1.242, snare: 1.258, clap: 1.36, snare2: 1.221, tom1: 0.4052, chh: 0.9418, tom2: 0.4315, phh: 1.069, tom3: 0.4813, ohh: 0.7327, tom4: 0.4775, tom5: 0.4225, crash: 0.585, tom6: 0.3767, ride: 0.7557, china: 0.3931, bell: 0.7248, tamb: 0.7068, splash: 0.7062, cowbell: 0.3371, crash2: 0.588, congaMute: 0.6223, congaOpen: 0.6432, congaLow: 0.6245, shaker: 0.8172, shaker2: 0.8229 },
-    kitBreak: { scratch: 0.5287, sticks: 0.986, kick2: 1.017, kick: 1.008, rim: 1.223, snare: 1.078, clap: 1.442, snare2: 1.221, tom1: 0.4052, chh: 1.081, tom2: 0.4315, phh: 1.182, tom3: 0.4813, ohh: 0.8971, tom4: 0.4775, tom5: 0.4225, crash: 0.585, tom6: 0.3767, ride: 0.623, china: 0.3931, bell: 0.7248, tamb: 0.7068, splash: 0.7062, cowbell: 0.3371, crash2: 0.588, congaMute: 0.6223, congaOpen: 0.6432, congaLow: 0.6245, shaker: 0.8172, shaker2: 0.8229 },
-    kitFunk: { scratch: 0.5287, sticks: 0.986, kick2: 1.038, kick: 1.038, rim: 0.8568, snare: 0.8423, clap: 1.487, snare2: 0.8417, tom1: 0.3857, chh: 0.9206, tom2: 0.4089, phh: 0.9961, tom3: 0.4489, ohh: 0.751, tom4: 0.4414, tom5: 0.4022, crash: 0.6203, tom6: 0.3606, ride: 0.8261, china: 0.4628, bell: 0.6843, tamb: 0.7856, splash: 0.879, cowbell: 0.3371, crash2: 0.6357, congaMute: 0.5671, congaOpen: 0.5854, congaLow: 0.5738, shaker: 0.8172, shaker2: 0.8229 },
-    kitSynthwave: { scratch: 0.5287, sticks: 0.986, kick2: 1.03, kick: 1.028, rim: 0.9406, snare: 1.267, clap: 1.674, snare2: 1.284, tom1: 0.3725, chh: 0.7413, tom2: 0.4026, phh: 0.8842, tom3: 0.4509, ohh: 0.7391, tom4: 0.4567, tom5: 0.4066, crash: 0.646, tom6: 0.3604, ride: 0.8261, china: 0.4554, bell: 0.7608, tamb: 0.7068, splash: 0.7466, cowbell: 0.3371, crash2: 0.6839, congaMute: 0.5671, congaOpen: 0.5854, congaLow: 0.5738, shaker: 0.8172, shaker2: 0.8229 }
+    kit808: { scratch: 0.6394, sticks: 0.6843, kick2: 1.039, kick: 1.038, rim: 0.9023, snare: 0.8423, clap: 1.694, snare2: 0.8417, tom1: 0.3842, chh: 0.9206, tom2: 0.4083, phh: 0.9961, tom3: 0.4528, ohh: 0.751, tom4: 0.4468, tom5: 0.3975, crash: 0.6203, tom6: 0.3576, ride: 0.7503, china: 0.4628, bell: 0.6843, tamb: 0.8827, splash: 0.879, cowbell: 0.3366, crash2: 0.6357, congaMute: 0.5671, congaOpen: 0.5854, congaLow: 0.5738, shaker: 0.8172, shaker2: 0.8229 },
+    kit909: { scratch: 0.6394, sticks: 0.6843, kick2: 1.023, kick: 1.027, rim: 1.09, snare: 1.027, clap: 1.738, snare2: 0.9939, tom1: 0.4126, chh: 0.8858, tom2: 0.4331, phh: 0.9044, tom3: 0.4743, ohh: 0.851, tom4: 0.4726, tom5: 0.432, crash: 0.6678, tom6: 0.3916, ride: 0.7503, china: 0.4813, bell: 0.7623, tamb: 0.8827, splash: 0.7566, cowbell: 0.3366, crash2: 0.6934, congaMute: 0.5671, congaOpen: 0.5854, congaLow: 0.5738, shaker: 0.8172, shaker2: 0.8229 },
+    kitTrap: { scratch: 0.6394, sticks: 0.6843, kick2: 1.031, kick: 1.023, rim: 0.9023, snare: 1.058, clap: 0.9656, snare2: 1.012, tom1: 0.3842, chh: 0.8215, tom2: 0.4083, phh: 0.8851, tom3: 0.4528, ohh: 0.6948, tom4: 0.4468, tom5: 0.3975, crash: 0.6203, tom6: 0.3576, ride: 0.7503, china: 0.4628, bell: 0.6843, tamb: 0.8827, splash: 0.879, cowbell: 0.3366, crash2: 0.6357, congaMute: 0.5671, congaOpen: 0.5854, congaLow: 0.5738, shaker: 0.8172, shaker2: 0.8229 },
+    kitAcoustic: { scratch: 0.6394, sticks: 0.6843, kick2: 1.024, kick: 0.9637, rim: 1.058, snare: 1.236, clap: 1.603, snare2: 1.198, tom1: 0.4052, chh: 1.056, tom2: 0.4315, phh: 1.174, tom3: 0.4813, ohh: 0.8971, tom4: 0.4775, tom5: 0.4225, crash: 0.585, tom6: 0.3767, ride: 0.6917, china: 0.3931, bell: 0.7248, tamb: 0.8827, splash: 0.7062, cowbell: 0.3366, crash2: 0.588, congaMute: 0.6223, congaOpen: 0.6432, congaLow: 0.6245, shaker: 0.8172, shaker2: 0.8229 },
+    kitMetal: { scratch: 0.6394, sticks: 0.6843, kick2: 0.9605, kick: 0.9605, rim: 1.058, snare: 1.107, clap: 1.603, snare2: 1.198, tom1: 0.4135, chh: 1.056, tom2: 0.4404, phh: 1.174, tom3: 0.4876, ohh: 0.8971, tom4: 0.4837, tom5: 0.4308, crash: 0.5573, tom6: 0.3841, ride: 0.6641, china: 0.4168, bell: 0.6799, tamb: 0.8827, splash: 0.71, cowbell: 0.3366, crash2: 0.5575, congaMute: 0.6223, congaOpen: 0.6432, congaLow: 0.6245, shaker: 0.8172, shaker2: 0.8229 },
+    kitLofi: { scratch: 0.6394, sticks: 0.6843, kick2: 1.04, kick: 1.033, rim: 1.242, snare: 1.331, clap: 1.684, snare2: 1.198, tom1: 0.4052, chh: 0.9418, tom2: 0.4315, phh: 1.069, tom3: 0.4813, ohh: 0.7327, tom4: 0.4775, tom5: 0.4225, crash: 0.585, tom6: 0.3767, ride: 0.6917, china: 0.3931, bell: 0.7248, tamb: 0.8827, splash: 0.7062, cowbell: 0.3366, crash2: 0.588, congaMute: 0.6223, congaOpen: 0.6432, congaLow: 0.6245, shaker: 1.417, shaker2: 1.619 },
+    kitBreak: { scratch: 0.6394, sticks: 0.6843, kick2: 1.024, kick: 0.9995, rim: 1.058, snare: 1.089, clap: 1.603, snare2: 1.198, tom1: 0.4052, chh: 1.081, tom2: 0.4315, phh: 1.174, tom3: 0.4813, ohh: 0.8971, tom4: 0.4775, tom5: 0.4225, crash: 0.585, tom6: 0.3767, ride: 0.5723, china: 0.3931, bell: 0.7248, tamb: 0.8827, splash: 0.7062, cowbell: 0.3366, crash2: 0.588, congaMute: 0.6223, congaOpen: 0.6432, congaLow: 0.6245, shaker: 0.8172, shaker2: 0.8229 },
+    kitFunk: { scratch: 0.6394, sticks: 0.6843, kick2: 1.038, kick: 1.036, rim: 0.8568, snare: 0.8423, clap: 1.165, snare2: 0.8417, tom1: 0.3857, chh: 0.9206, tom2: 0.4089, phh: 0.9961, tom3: 0.4489, ohh: 0.751, tom4: 0.4414, tom5: 0.4022, crash: 0.6203, tom6: 0.3606, ride: 0.7503, china: 0.4628, bell: 0.6843, tamb: 0.7769, splash: 0.879, cowbell: 0.3366, crash2: 0.6357, congaMute: 0.5671, congaOpen: 0.5854, congaLow: 0.5738, shaker: 0.8172, shaker2: 0.8229 },
+    kitSynthwave: { scratch: 0.6394, sticks: 0.6843, kick2: 1.034, kick: 1.022, rim: 0.9406, snare: 1.332, clap: 1.902, snare2: 1.284, tom1: 0.3725, chh: 0.7413, tom2: 0.4026, phh: 0.8842, tom3: 0.4509, ohh: 0.7391, tom4: 0.4567, tom5: 0.4066, crash: 0.646, tom6: 0.3604, ride: 0.7503, china: 0.4554, bell: 0.7608, tamb: 0.8827, splash: 0.7466, cowbell: 0.3366, crash2: 0.6839, congaMute: 0.5671, congaOpen: 0.5854, congaLow: 0.5738, shaker: 0.8172, shaker2: 0.8229 }
   };
 
   // ------------------------------------------------------------------------------------------------
@@ -230,10 +232,12 @@
       this.bAmp = new Float64Array(2); this.bA = new Float64Array(2); this.bK = new Float64Array(2); this.bz = new Float64Array(4);
       // metal
       this.mph = new Int32Array(6); this.minc = new Int32Array(6); this.mN = 0; this.mc = { a1: 0, a2: 0, a3: 0, k: 0 };
-      this.mType = 0; this.ma = 0; this.mak = 1; this.m1 = 0; this.m2 = 0; this.mNorm = 1;
+      this.mType = 0; this.ma = 0; this.mak = 1; this.m1 = 0; this.m2 = 0; this.mNorm = 1; this.mCow = false;
+      this.mT0 = DSP.getTable('square', 540, env.sr); this.mT1 = this.mT0;
       // scratch
       this.scOn = false; this.scRate = 0; this.scBase = 0; this.scOct = 0; this.sz1 = 0; this.sz2 = 0; this.sc = { a1: 0, a2: 0, a3: 0, k: 0 };
-      this.ns = 1; this.drive = 0; this.dn = 1; this.lpC = 1; this.lp = 0; this.gl = 1; this.gr = 1; this.amp = 0;
+      this.on0 = false; this.on1 = false; this.cOn = false; this.mOn = false; this.sOn = false; this.bOn0 = false; this.bOn1 = false;
+      this.ns = 1; this.cs = 1; this.ss = 1; this.bs = new Int32Array(2); this.drive = 0; this.dn = 1; this.lpC = 1; this.lp = 0; this.gl = 1; this.gr = 1; this.amp = 0;
       this.tailSamples = Math.round(4 * env.sr);
     }
     noteOff() { /* one-shot: only kill() / choke stop a hit */ }
@@ -258,6 +262,8 @@
         this.ta[j] = t[3]; this.tak[j] = t60k(t[4]);
       }
       this.ns = (this.seed ^ 0x4F1BBCDC) | 0 || 17;
+      this.cs = (this.seed ^ 0x1D872B41) | 0 || 19; this.ss = (this.seed ^ 0x5A17C3E9) | 0 || 23;
+      this.bs[0] = (this.seed ^ 0x2E0F3A57) | 0 || 29; this.bs[1] = (this.seed ^ 0x6B4E1D93) | 0 || 31;
       const n = p.n;
       this.nOn = !!n;
       if (n) {
@@ -293,6 +299,10 @@
             this.mph[j] = DSP.hash32(this.seed, j, 21) | 0;
           } else { this.minc[j] = 0; this.mph[j] = (j & 1) ? -1 : 0; }
         }
+        this.mCow = !!m[6];
+        if (this.mCow) {     // tonal cowbell: band-limited squares (table index = top 11 phase bits)
+          this.mT0 = DSP.getTable('square', COW[0] * m[0] * rr, sr); this.mT1 = DSP.getTable('square', COW[1] * m[0] * rr, sr);
+        }
         this.mType = NT[m[1]];
         svfSet(this.mc, Math.min(m[2], 0.45 * sr), m[3], sr);
         this.ma = m[4] * bright; this.mak = t60k(m[5]); this.mNorm = 1 / Math.sqrt(this.mN);
@@ -323,6 +333,10 @@
         const x = this.scRate * t, w = Math.abs(this.lfo(x * 0.5));
         svfSet(this.sc, Math.min(this.scBase * M.exp2(this.scOct * w), 0.42 * sr), 2.5, sr);
       }
+      // component activity is decided here, on control ticks, so rendering is slice-independent
+      this.on0 = this.nt > 0 && this.ta[0] >= 1e-6; this.on1 = this.nt > 1 && this.ta[1] >= 1e-6;
+      this.cOn = this.ca > 1e-6; this.mOn = this.ma > 1e-6; this.sOn = this.scOn && this.scA > 1e-6;
+      this.bOn0 = this.bLeft[0] > 0 || this.bA[0] >= 1e-6; this.bOn1 = this.bLeft[1] > 0 || this.bA[1] >= 1e-6;
       // finished?
       let live = this.nt > 0 && (this.ta[0] > 1e-4 || (this.nt > 1 && this.ta[1] > 1e-4));
       if (this.nOn && (this.na > 1e-4 || this.age < this.nStart)) live = true;
@@ -335,8 +349,8 @@
       for (let k = 0; k < len; k++) acc[k] = 0;
       const sr = this.sr, ksr = 4096 / sr;
       for (let j = 0; j < this.nt; j++) {
+        if (j === 0 ? !this.on0 : !this.on1) continue;
         let ph = this.tp[j], f = this.tf[j], a = this.ta[j];
-        if (a < 1e-6) continue;
         const fe = this.tfe[j], fk = this.tk[j], ak = this.tak[j];
         for (let k = 0; k < len; k++) {
           const i = ph | 0;
@@ -346,9 +360,9 @@
         }
         this.tp[j] = ph; this.tf[j] = f; this.ta[j] = a;
       }
-      let s = this.ns;
       const age0 = this.age;
       if (this.nOn) {
+        let s = this.ns;
         const c = this.nc, type = this.nType, ak = this.nak, hold = this.nHold, cut = this.nCut, start = this.nStart;
         let a = this.na, z1 = this.n1, z2 = this.n2;
         for (let k = 0; k < len; k++) {
@@ -363,11 +377,11 @@
           a *= (hold > 0 && age >= start + hold) ? cut : ak;
         }
         if (((this.age + len) & 31) === 0) { if (z1 < FLUSH && z1 > -FLUSH) z1 = 0; if (z2 < FLUSH && z2 > -FLUSH) z2 = 0; }   // flush only on control ticks (slice-independent)
-        this.na = a; this.n1 = z1; this.n2 = z2;
+        this.na = a; this.n1 = z1; this.n2 = z2; this.ns = s;
       }
-      if (this.ca > 1e-6) {
+      if (this.cOn) {
         const c = this.cc, ak = this.cak;
-        let a = this.ca, z1 = this.c1, z2 = this.c2;
+        let a = this.ca, z1 = this.c1, z2 = this.c2, s = this.cs;
         for (let k = 0; k < len; k++) {
           s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
           const x = s * INV31;
@@ -375,12 +389,12 @@
           z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
           acc[k] += v1 * a * 2; a *= ak;
         }
-        this.ca = a; this.c1 = z1; this.c2 = z2;
+        this.ca = a; this.c1 = z1; this.c2 = z2; this.cs = s;
       }
       for (let i = 0; i < 2; i++) {
-        if (this.bLeft[i] === 0 && this.bA[i] < 1e-6) continue;
+        if (i === 0 ? !this.bOn0 : !this.bOn1) continue;
         const c = this.bc[i], ak = this.bK[i], gap = this.bGap[i], amp = this.bAmp[i];
-        let a = this.bA[i], left = this.bLeft[i], next = this.bNext[i], z1 = this.bz[2 * i], z2 = this.bz[2 * i + 1];
+        let a = this.bA[i], left = this.bLeft[i], next = this.bNext[i], z1 = this.bz[2 * i], z2 = this.bz[2 * i + 1], s = this.bs[i];
         for (let k = 0; k < len; k++) {
           if (left > 0 && age0 + k === next) { a = amp; left--; next += gap; }
           s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
@@ -389,16 +403,18 @@
           z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
           acc[k] += v1 * a * 1.6; a *= ak;
         }
-        this.bA[i] = a; this.bLeft[i] = left; this.bNext[i] = next; this.bz[2 * i] = z1; this.bz[2 * i + 1] = z2;
+        this.bA[i] = a; this.bLeft[i] = left; this.bNext[i] = next; this.bz[2 * i] = z1; this.bz[2 * i + 1] = z2; this.bs[i] = s;
       }
-      if (this.ma > 1e-6) {
+      if (this.mOn) {
         const c = this.mc, ak = this.mak, MI = this.minc, MP = this.mph, norm = this.mNorm, bp = this.mType === 1;
         let a = this.ma, z1 = this.m1, z2 = this.m2;
         let q0 = MP[0], q1 = MP[1], q2 = MP[2], q3 = MP[3], q4 = MP[4], q5 = MP[5];
         const u0 = MI[0], u1 = MI[1], u2 = MI[2], u3 = MI[3], u4 = MI[4], u5 = MI[5];
+        const cow = this.mCow, T0 = this.mT0, T1 = this.mT1;
         for (let k = 0; k < len; k++) {
           q0 = (q0 + u0) | 0; q1 = (q1 + u1) | 0; q2 = (q2 + u2) | 0; q3 = (q3 + u3) | 0; q4 = (q4 + u4) | 0; q5 = (q5 + u5) | 0;
-          const x = ((q0 >> 31 | 1) + (q1 >> 31 | 1) + (q2 >> 31 | 1) + (q3 >> 31 | 1) + (q4 >> 31 | 1) + (q5 >> 31 | 1)) * norm;
+          const x = cow ? (T0[q0 >>> 21] + T1[q1 >>> 21]) * norm
+            : ((q0 >> 31 | 1) + (q1 >> 31 | 1) + (q2 >> 31 | 1) + (q3 >> 31 | 1) + (q4 >> 31 | 1) + (q5 >> 31 | 1)) * norm;
           const v3 = x - z2, v1 = c.a1 * z1 + c.a2 * v3, v2 = z2 + c.a2 * z1 + c.a3 * v3;
           z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
           acc[k] += (bp ? v1 : x - c.k * v1 - v2) * a; a *= ak;
@@ -406,9 +422,9 @@
         MP[0] = q0; MP[1] = q1; MP[2] = q2; MP[3] = q3; MP[4] = q4; MP[5] = q5;
         this.ma = a; this.m1 = z1; this.m2 = z2;
       }
-      if (this.scOn && this.scA > 1e-6) {
+      if (this.sOn) {
         const c = this.sc, ak = this.scK;
-        let a = this.scA, z1 = this.sz1, z2 = this.sz2;
+        let a = this.scA, z1 = this.sz1, z2 = this.sz2, s = this.ss;
         for (let k = 0; k < len; k++) {
           s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
           const x = s * INV31;
@@ -416,9 +432,8 @@
           z1 = 2 * v1 - z1; z2 = 2 * v2 - z2;
           acc[k] += v1 * a * 2.5; a *= ak;
         }
-        this.scA = a; this.sz1 = z1; this.sz2 = z2;
+        this.scA = a; this.sz1 = z1; this.sz2 = z2; this.ss = s;
       }
-      this.ns = s;
       const eb = this.eb, drive = this.drive, dn = this.dn, lpC = this.lpC;
       const gl = this.gl * this.amp, gr = this.gr * this.amp;
       let lp = this.lp;
@@ -456,19 +471,23 @@
     const taps = tapsMs.map((t) => Math.round(t * scale * 0.001 * sr));
     const gains = tapsMs.map((t, i) => mix * (0.9 - 0.08 * i));
     const lpC = DSP.onePoleCoef(5500, sr);
-    let w = 0, lpl = 0, lpr = 0;
+    const t0 = taps[0], t1 = taps[1], t2 = taps[2], t3 = taps[3], t4 = taps[4], t5 = taps[5], t6 = taps[6], t7 = taps[7];
+    const g0 = gains[0], g1 = gains[1], g2 = gains[2], g3 = gains[3], g4 = gains[4], g5 = gains[5], g6 = gains[6], g7 = gains[7];
+    const st = new Float64Array(3);   // w, lpl, lpr
     return {
       tailSec: 0.1,
       process(Lb, Rb, len) {
+        let w = st[0] | 0, lpl = st[1], lpr = st[2];
         for (let k = 0; k < len; k++) {
           buf[w] = 0.5 * (Lb[k] + Rb[k]);
-          let el = 0, er = 0;
-          for (let i = 0; i < 8; i++) { const v = buf[(w - taps[i]) & MASK] * gains[i]; if (i & 1) er += v; else el += v; }
+          const el = buf[(w - t0) & MASK] * g0 + buf[(w - t2) & MASK] * g2 + buf[(w - t4) & MASK] * g4 + buf[(w - t6) & MASK] * g6;
+          const er = buf[(w - t1) & MASK] * g1 + buf[(w - t3) & MASK] * g3 + buf[(w - t5) & MASK] * g5 + buf[(w - t7) & MASK] * g7;
           w = (w + 1) & MASK;
           lpl += lpC * (el - lpl); lpr += lpC * (er - lpr);
-          if (lpl < FLUSH && lpl > -FLUSH) lpl = 0; if (lpr < FLUSH && lpr > -FLUSH) lpr = 0;
           Lb[k] += lpl; Rb[k] += lpr;
         }
+        if (lpl < FLUSH && lpl > -FLUSH) lpl = 0; if (lpr < FLUSH && lpr > -FLUSH) lpr = 0;
+        st[0] = w; st[1] = lpl; st[2] = lpr;
       }
     };
   }
@@ -492,7 +511,7 @@
     kitAcoustic: (env) => createRoom(env, 0.22, 1),
     kitMetal: (env) => createRoom(env, 0.16, 0.8),
     kitLofi: (env) => createColor(env, 1.8, [['lp', 7000, 0.7071], ['lp', 7000, 0.7071], ['lowshelf', 120, 0.7071, 1.5]], 1.1),
-    kitBreak: (env) => createColor(env, 2.0, [['highshelf', 6000, 0.7071, 3], ['hp', 30, 0.7071]], 1.2)
+    kitBreak: (env) => createColor(env, 2.0, [['highshelf', 6000, 0.7071, 2.5], ['hp', 30, 0.7071]], 1.05)
   };
 
   const LABELS = { kit808: 'Kit 808', kit909: 'Kit 909', kitTrap: 'Kit Trap', kitAcoustic: 'Bateria Acústica',

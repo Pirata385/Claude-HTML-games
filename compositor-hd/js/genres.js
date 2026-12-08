@@ -205,7 +205,7 @@
         bridge: [[P('ii IV vi V'), 2], [P('iv VI VII VII'), 1, ['aeolian', 'dorian']]],
       },
       hr: [[1, 1]],
-      forms: { short: [['I8 V8 C8 (V8 C8) R8 S8 C8 O4', 1]], medium: [['I8 V8 C8 (V8 C8) R8 S8 C8 O4', 1], ['I8 V16 C8 (V16 C8) R8 S8 C8 C8 O8', 0.7]], long: [['I8 V8 C8 (V8 C8) R8 S8 C8 O4', 0.6], ['I8 V16 C8 (V16 C8) R8 S8 C8 C8 O8', 1]] },
+      forms: { short: [['I8 V8 C8 (V8 C8) R8 S8 C8 O4', 1]], medium: [['I8 V8 C8 (V8 C8) R8 S8 C8 O4', 1], ['I8 V16 C8 (V16 C8) R8 S8 C8 C8 O8', 0.7]], long: [['I8 V8 C8 (V8 C8) R8 S8 C8 O4', 0.6], ['I8 V16 C8 (V16 C8) R8 S8 C8 C8 O8', 1], ['I8 V16 C16 (V16 C16) R8 S8 C16 O8', 0.8]] },
       kits: [['kitAcoustic', 1]],
       grooves: {
         a: { K: 'x.....x...x.....', S: '....X.......X...', H: 'x.x.x.x.x.x.x.x.' },
@@ -242,7 +242,7 @@
         bridge: [[P('vi IV I V'), 2], [P('iv VI VII VII'), 2]],
       },
       hr: [[1, 1]],
-      forms: { short: [['I4 V8 P4 C8 (V8 P4 C8) S8 C8 C8 O4', 1]], medium: [['I4 V8 P4 C8 (V8 P4 C8) S8 C8 C8 O4', 1]], long: [['I4 V8 P4 C8 (V8 P4 C8) S8 C8 C8 O4', 0.6], ['I4 V16 P4 C8 (V16 P4 C8) S8 C8 C8 O4', 1]] },
+      forms: { short: [['I4 V8 P4 C8 (V8 P4 C8) S8 C8 C8 O4', 1]], medium: [['I4 V8 P4 C8 (V8 P4 C8) S8 C8 C8 O4', 1]], long: [['I4 V8 P4 C8 (V8 P4 C8) S8 C8 C8 O4', 0.6], ['I4 V16 P4 C8 (V16 P4 C8) S8 C8 C8 O4', 1], ['I4 V16 P4 C16 (V16 P4 C16) S8 C16 C8 O4', 0.7]] },
       kits: [['kitAcoustic', 1]],
       grooves: {
         a: { K: 'x.....x.x.......', S: '....X.......X...', H: 'x.x.x.x.x.x.x.x.' },
@@ -443,7 +443,7 @@
         bridge: [[P('IVmaj7 iii7 ii7 V7'), 2], [P('iv7 VII7 IIImaj7 VImaj7'), 1.5, ['aeolian', 'dorian']]],
       },
       hr: [[1, 1]],
-      forms: { short: [['I4 V8 C8 (V8 C8) R8 C8 O4', 1]], medium: [['I4 V8 C8 (V8 C8) R8 C8 O4', 1]], long: [['I4 V8 C8 (V8 C8) R8 C8 O4', 1]] },
+      forms: { short: [['I4 V8 C8 (V8 C8) R8 C8 O4', 1]], medium: [['I4 V8 C8 (V8 C8) R8 C8 O4', 1]], long: [['I4 V8 C8 (V8 C8) R8 C8 O4', 1], ['I8 V16 C8 (V16 C8) R8 C8 C8 O8', 0.8]] },
       kits: [['kitLofi', 1]],
       grooves: {
         lo: { K: 'x.......x.......', X: '....o.......o...' },

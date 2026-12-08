@@ -79,9 +79,18 @@ test('a flying kick knocks the foe flat and slams it into the wall (the damage i
   assert.ok(kicks > 0 && slams > 0, kicks + ' flying kicks, ' + slams + ' slams');
 });
 
-test('each weight class has its own limit on the physical numbers (75 for the lightest, 300 for the heaviest); speed stays within 100', () => {
-  const r = new Rng(5), cap = RB.pheno.PHYS_CAP;
-  assert.strictEqual(cap[0], 75); assert.strictEqual(cap[cap.length - 1], 300);
+test('each weight class has its own limit on the physical numbers (75 for the lightest, 300 for a Titan, 400 for a Colossal); speed stays within 100', () => {
+  const r = new Rng(5), cap = RB.pheno.PHYS_CAP, W = RB.pheno.WEIGHT_CLASSES;
+  assert.strictEqual(cap[0], 75); assert.strictEqual(cap[cap.length - 2], 300); assert.strictEqual(cap[cap.length - 1], 400);
+  assert.deepStrictEqual(W.slice(-2).map((w) => w[0]), ['Titan', 'Colossal']);
+  assert.strictEqual(RB.pheno.weightClass(249), W.length - 2); assert.strictEqual(RB.pheno.weightClass(251), W.length - 1);
+  assert.strictEqual(cap.length, W.length);
+  // a colossal: a giant elephant bird, built up at the lab, goes past a Titan's 300
+  const g = RB.species.make('elephant', new Rng(1), { sport: 0, sex: 'M' });
+  for (const k of ['size', 'bone', 'bodyDepth', 'bodyLen', 'hide', 'lungs']) RB.lab.studioSet(g, k, 1);
+  RB.lab.studioSet(g, 'gigas', true);
+  const G = RB.pheno.express(g);
+  assert.ok(G.weightKg > 250 && W[G.weightClass][0] === 'Colossal' && G.rateCap.tough === 400 && G.rate.tough > 300, 'colossal ' + G.weightKg.toFixed(0) + ' kg, tough ' + G.rate.tough);
   for (let i = 1; i < cap.length; i++) assert.ok(cap[i] > cap[i - 1]);
   let over100 = 0;
   for (const id of Object.keys(RB.species.SPECIES)) {

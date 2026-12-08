@@ -1,5 +1,5 @@
 // scenes/coop.js — home. A side-on yard where the birds are real ragdolls: tap one for its card,
-// drag one into the truck, a nest, the training dummy or the BFC pick-up box. The truck's bed is
+// drag one into the truck, a nest, the training dummy or the BFC truck. The truck's bed is
 // part of the yard: whoever rides in it stands in it, and can be dragged in and out at any time. Feed from the bar
 // at the bottom, sleep to end the day, or drive out to the map.
 (function () {
@@ -10,6 +10,10 @@
   const DT = RB.fight.DT;
 
   let S, pw, birds, cam, parts, acc, selected, grab, cand, rng, lay, pan, t, hit, bedBox, ev, evT, fur, furP, flashT = 0;
+  // the double kick at the end of a dispute: screen shake, the yard held still for the impact frames,
+  // the camera pulling back (zk), and the walls at either end wobbling when a bird slams into them
+  let shake = 0, stop = 0, impact = null, zk = 1, wallHit = [0, 0];
+  let find = null, findT = 0, incT = 0, incFull = 0; // a find lying in the yard; the incubator's clock
   const BED_Y = -46, BED_MAX = 380;
 
   function layout() {
@@ -18,15 +22,18 @@
     lay.bedR = lay.truck + 18; lay.house = lay.bedR - BED_MAX - 150; lay.left = lay.house - 120;
     for (let i = 0; i < n; i++) lay.nests.push(80 + i * 150);
     let x = 80 + n * 150;
+    lay.inc = null;
+    if (ST.incLevel(S)) { lay.inc = x - 5; x += 130; } // the electronic incubator, by the nests
     if (S.up.dummy) { lay.dummy = x - 10; x += 120; }
-    lay.box = x + 20; lay.fame = lay.box + 140; lay.right = lay.fame + 90; lay.walk0 = lay.truck + 90; lay.walk1 = lay.box - 80;
+    lay.box = x + 58; lay.fame = lay.box + 175; lay.right = lay.fame + 90; lay.walk0 = lay.truck + 90; lay.walk1 = lay.box - 118; // lay.box: the BFC truck
     lay.bedLen = 80;
   }
   // Landscape fits the whole yard when it can; portrait stays close and pans.
-  function zoom() {
+  function baseZoom() {
     const v = ui.view, byH = v.h * 0.72 / 330;
     return v.portrait ? clamp(byH, 0.8, 1.45) : clamp(Math.min(byH, v.w / (lay.right - lay.left + 30)), 0.82, 1.25);
   }
+  const zoom = () => baseZoom() * zk; // zk < 1 while the camera pulls back for a dispute's finale
   const groundY = () => ui.view.h - 92;
   const toWorld = (px, py) => ({ x: cam.x + (px - ui.view.w / 2) / zoom(), y: (py - groundY()) / zoom() });
 
@@ -62,6 +69,13 @@
   function spark(x, y, kind, n, text) {
     for (let i = 0; i < (n || 1); i++) parts.push({ x: x + rng.range(-12, 12), y: y + rng.range(-8, 8), vx: rng.range(-40, 40), vy: rng.range(-90, -30), life: 1, kind, text, rot: rng.range(0, TAU) });
   }
+  // Bits flying out every way from (x, y): 'star', 'dust' or 'feather' (col: its colour).
+  function burst(x, y, n, kind, col, sp) {
+    for (let i = 0; i < n; i++) { const a = rng.range(0, TAU), v = rng.range(60, sp || 300); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, life: rng.range(0.6, 1.1), kind, text: col, rot: rng.range(0, TAU) }); }
+  }
+  // A word that pops up and floats away ("SLAM!").
+  function word(x, y, str, col, size) { parts.push({ x, y, vx: 0, vy: -50, life: 1.3, kind: 'word', text: str, col, size: size || 26, rot: 0 }); }
+  const impactOn = () => !RB.game.settings || RB.game.settings.impactFrames !== false;
 
 
   // ---- habits and little happenings (all for show: nothing here touches the save)
@@ -79,7 +93,7 @@
   // Shoo a bird a little way off from x.
   function startle(o, fromX) {
     if (o.c.visitor) { o.mode = 'leave'; if ((o.rag.midX() < fromX ? -1 : 1) !== o.rag.f && !o.rag.act) o.rag.flip(); return; }
-    if (o.mode === 'dispute' || o.mode === 'curio') return;
+    if (o.mode === 'dispute' || o.mode === 'curio' || o.mode === 'brawl') return;
     o.mode = 'walk'; o.tx = clamp(o.rag.midX() + (o.rag.midX() < fromX ? -1 : 1) * rng.range(110, 220), lay.walk0, lay.walk1); o.t = 3;
     if (!o.c.person && rng.chance(0.5)) RB.audio.voice(o.P.voice, 'squawk');
     spark(o.rag.midX(), o.rag.midY() - o.P.TD * 0.5, 'feather', 2, o.P.css.body);
@@ -97,14 +111,16 @@
   const CURIOS = [['a bottle cap', '#c9c2b2', 'disc'], ['an odd sock', '#e76f51', 'sock'], ['a rubber duck', '#f2c14e', 'duck'], ['a glass marble', '#6fa8c9', 'ball'], ['a rusty key', '#a0522d', 'key'],
     ['a toy soldier', '#3d6fa5', 'stick'], ['a shiny pebble', '#dfe7ee', 'ball'], ['a tiny trophy', '#f2c14e', 'cup'], ['a fortune cookie', '#e2b862', 'disc'], ['a lost earring', '#c9a227', 'ring'], ['a mysterious egg-shaped stone', '#8b97a8', 'egg']];
   const CURIO_END = ['Hmph.', 'Mine!', '?!', '...', 'Boring.', 'Ooh.', 'Hm.'];
+  const yardBirds = () => birds.filter((e) => !inBed(e.c) && !e.c.person && !e.c.visitor && e.rag.state === 'stand' && !e.mode.startsWith('dispute') && e.mode !== 'brawl' && (!grab || grab.e !== e));
   function startEvent(kind) {
-    const yard = birds.filter((e) => !inBed(e.c) && !e.c.person && !e.c.visitor && e.rag.state === 'stand' && e.mode !== 'dispute');
-    kind = kind || rng.weighted([['dispute', 3], ['invader', 3], ['curio', 4]], (q) => q[1])[0];
+    if (kind === 'curio') return startFind();
+    const yard = yardBirds();
+    kind = kind || rng.weighted([['dispute', 3], ['invader', 3]], (q) => q[1])[0];
     if (kind === 'dispute') {
       if (yard.length < 2) return false;
       const a = rng.pick(yard), b = rng.pick(yard.filter((o) => o !== a));
-      ev = { kind, a, b, t: 7, mid: clamp((a.rag.midX() + b.rag.midX()) / 2, lay.walk0 + 70, lay.walk1 - 70), gap: (a.P.TL + b.P.TL) * 0.45 + 18 };
-      a.mode = 'dispute'; b.mode = 'dispute';
+      ev = { kind, a, b, t: 8, stage: 'standoff', mid: clamp((a.rag.midX() + b.rag.midX()) / 2, lay.walk0 + 70, lay.walk1 - 70), gap: (a.P.TL + b.P.TL) * 0.45 + 18 };
+      a.mode = 'dispute'; b.mode = 'dispute'; a.kicked = false; b.kicked = false;
       ui.toast(a.c.name + ' and ' + b.c.name + ' square off over a patch of the yard.', pal.brick);
       RB.audio.voice(a.P.voice, 'squawk');
       return true;
@@ -115,19 +131,47 @@
       const c = { id: -1 - rng.int(1, 1e6), name: 'A wild ' + nm, g, age: 60, train: { muscle: 0, lungs: 0, reflex: 0, courage: 0 }, cond: 1, hp: 1, fed: true, visitor: true, at: 'home', person: null, hat: null };
       const v = mkRag(c, lay.walk1);
       v.mode = 'walk'; v.tx = rng.range(lay.walk0 + 100, lay.walk1 - 60); v.t = 4; v.visits = rng.int(2, 3);
-      ev = { kind, v, t: 22 };
+      ev = { kind, v, t: 22, stage: 'wander', notice: rng.range(1.5, 3), nm };
       ui.toast((/^[aeiou]/.test(nm) ? 'An ' : 'A ') + nm + ' wanders into the yard.', pal.teal);
       return true;
     }
-    if (kind === 'curio') {
-      if (!yard.length) return false;
-      const o = rng.pick(CURIOS), finder = yard.find((e) => ST.quirkOf(S, e.c) === 'starer') || rng.pick(yard);
-      ev = { kind, o, x: rng.range(lay.walk0 + 40, lay.walk1 - 40), finder, t: 12, found: false };
-      finder.mode = 'curio';
-      ui.toast(finder.c.name + ' has found ' + o[0] + '.', pal.plum);
-      return true;
-    }
     return false;
+  }
+  // ---- finds: now and then a bird turns something up in the yard. It lies there glinting under a '?' until
+  // you tap it to see what it is (state.js: curioPrize: an item, clothes, money or a mystery egg), or a
+  // couple of minutes go by and it is lost in the grass.
+  function startFind() {
+    const yard = yardBirds().filter((e) => e.mode !== 'curio');
+    if (find || !yard.length) return false;
+    const o = rng.pick(CURIOS), finder = yard.find((e) => ST.quirkOf(S, e.c) === 'starer') || rng.pick(yard);
+    find = { o, x: rng.range(lay.walk0 + 40, lay.walk1 - 40), finder, t: 150, peck: 7, found: false };
+    finder.mode = 'curio';
+    ui.toast(finder.c.name + ' has found ' + o[0] + '. Tap it to see what it is!', pal.plum);
+    return true;
+  }
+  function updateFind(dt) {
+    find.t -= dt;
+    const f = find.finder;
+    if (find.found) find.peck -= dt;
+    if (f && (!birds.includes(f) || f.mode !== 'curio' || find.peck <= 0)) { // the finder loses interest; the find stays put
+      if (birds.includes(f) && f.mode === 'curio') { f.mode = 'idle'; f.t = 1; f.say = { text: rng.pick(CURIO_END), t: 2.2 }; }
+      find.finder = null;
+    }
+    if (find.t <= 0) { spark(find.x, -8, 'poof', 3); if (find.finder && find.finder.mode === 'curio') find.finder.mode = 'idle'; find = null; }
+  }
+  function claimFind() {
+    const f = find; find = null;
+    if (f.finder && birds.includes(f.finder) && f.finder.mode === 'curio') { f.finder.mode = 'idle'; f.finder.t = 1; }
+    const p = ST.curioPrize(S, rng), the = f.o[0].replace(/^(a|an) /, 'the ');
+    let msg = 'Under ' + the + ': ' + p.text + '!';
+    if (p.kind === 'egg') msg += p.inc ? ' Into the incubator it goes.' : ' It goes in the basket by the house' + (ST.incLevel(S) ? ' (the incubator is full).' : '.');
+    if (p.kind === 'clothes') msg += ' Dress a bird in it from its card.';
+    ui.toast(msg, p.kind === 'money' ? pal.mustard : p.kind === 'egg' ? pal.plum : pal.teal);
+    RB.audio.play(p.kind === 'money' ? 'coin' : 'found');
+    burst(f.x, -14, 7, 'star', '#f2c14e', 160);
+    word(f.x, -40, p.kind === 'money' ? '+$' + p.amount : p.kind === 'egg' ? 'an egg!' : p.kind === 'clothes' ? 'clothes!' : '+' + (p.n > 1 ? p.n + ' ' : '') + RB.items.ITEMS[p.id].name.toLowerCase(), p.kind === 'money' ? '#c9962a' : pal.plum, 18);
+    common.checkAch(S);
+    RB.game.save();
   }
   // ---- Furacão, the rooster of the night (state.js): on a rare night, a clap of thunder and there he is,
   // perched on top of the Hall of Fame board on one leg, blazing in a golden aura. He looks your weakest
@@ -221,41 +265,224 @@
     }
     ctx.restore();
   }
+  // ---- a dispute: two birds square off over a patch of the yard, puffing up and pecking, until it ends the way
+  // these things end: both leap and kick at once, the kicks meet in mid-air (impact frames, the yard held
+  // still), and each is flung the other way across the yard into the wall at its end. The whole yard shakes.
+  // Stages: standoff, kick, clash, fly, after (dizzy for a bit, then back to their business).
+  const KICK_AT = 3.2; // seconds of the standoff left when they go for it
+  const IMPACT_FRAMES = 0.2, IMPACT_LEN = 0.45;
+  const wallX = (dir) => (dir < 0 ? lay.left - 20 : lay.right + 20); // the face of the wall at either end
   function endDispute() {
-    for (const e of [ev.a, ev.b]) if (birds.includes(e) && e.mode === 'dispute') { e.mode = 'walk'; e.tx = clamp(e.rag.midX() + (e === ev.a ? -1 : 1) * rng.range(100, 200), lay.walk0, lay.walk1); e.t = 3; }
+    for (const e of [ev.a, ev.b]) {
+      e.fly = null;
+      if (birds.includes(e) && (e.mode === 'dispute')) { e.mode = 'walk'; e.tx = clamp(e.rag.midX() + (e === ev.a ? -1 : 1) * rng.range(100, 200), lay.walk0, lay.walk1); e.t = 3; }
+    }
     ev = null;
+  }
+  function disputeGone() {
+    return [ev.a, ev.b].some((e) => !birds.includes(e) || inBed(e.c) || (grab && grab.e === e));
+  }
+  // Both kicks land at once.
+  function clash() {
+    const a = ev.a, b = ev.b, foot = (e) => (e.rag.act && e.rag.act.type === 'kick' && e.rag.act.leg ? e.rag.act.leg.foot : null), fa = foot(a), fb = foot(b);
+    let x = (a.rag.midX() + b.rag.midX()) / 2, y = (a.rag.midY() + b.rag.midY()) / 2;
+    if (fa && fb) { x = (fa.x + fb.x) / 2; y = (fa.y + fb.y) / 2; }
+    ev.stage = 'clash';
+    const on = impactOn();
+    stop = on ? 0.38 : 0.12;
+    impact = { t: 0, x, y, seed: rng.next() * TAU, on, birds: [a, b] };
+    shake = Math.max(shake, 1.4);
+    RB.audio.play('crit'); RB.audio.play('kick');
+  }
+  // After the impact frames: away they go, each towards the wall behind it, arriving a little above the ground.
+  function launch() {
+    const a = ev.a, b = ev.b, g = pw.g, dirA = Math.sign(a.rag.midX() - b.rag.midX()) || -1;
+    ev.stage = 'fly'; ev.ft = 0;
+    for (const [e, dir] of [[a, dirA], [b, -dirA]]) {
+      const rag = e.rag, dist = Math.max(40, Math.abs(wallX(dir) - rag.midX()) - e.P.TL * 0.5);
+      rag.endAct(); rag.knockdown(2.4); rag.eye = 'scared';
+      const T = Math.max(0.6, dist / 2200), vx = dir * dist / T, vy = (g * T * T / 2 + 110) / T;
+      for (const p of rag.parts) if (p.im > 0) { p.vx = vx; p.vy = -vy; }
+      e.fly = { dir, hit: false };
+      burst(rag.midX(), rag.midY(), 5, 'feather', e.P.css.body, 220);
+      if (!e.c.person) RB.audio.voice(e.P.voice, 'squawk');
+    }
+    word(impact ? impact.x : (a.rag.midX() + b.rag.midX()) / 2, (impact ? impact.y : -60) - 40, 'POW!', pal.coral, 30);
+    RB.audio.play('whoosh');
+  }
+  function wallSlam(e, d) {
+    e.fly.hit = true; e.dizzy = 4.5;
+    const W = wallX(d), y = e.rag.midY();
+    shake = 3; wallHit[d < 0 ? 0 : 1] = 1; hit = 1;
+    burst(W - d * 8, y, 12, 'dust', '#d9c39a', 260); burst(W - d * 8, y, 6, 'star', '#ffffff', 200); burst(W - d * 8, y, 5, 'feather', e.P.css.body, 200);
+    word(W - d * 90, y - 50, 'SLAM!', pal.coral, 30);
+    RB.audio.play('thud'); RB.audio.play('crit');
+  }
+  // The camera for the finale: on the clash as they leap, then pulled back to show both walls; where the
+  // screen is too narrow for that, it follows one bird to its wall and then swings over to the other.
+  function cinema(dt) {
+    let zT = 1, xT = null;
+    const d = ev && ev.kind === 'dispute' ? ev : null;
+    if (d && (d.stage === 'kick' || d.stage === 'clash')) { xT = (d.a.rag.midX() + d.b.rag.midX()) / 2; zT = 1.3; } // in close for the kicks
+    else if (d && (d.stage === 'fly' || (d.stage === 'after' && d.at < 2.2))) {
+      const v = ui.view, base = baseZoom(), fit = v.w / (lay.right - lay.left + 240), floor = v.portrait ? 0.58 : 0.36;
+      zT = Math.min(base, Math.max(fit, floor)) / base;
+      if (fit >= floor) xT = (lay.left + lay.right) / 2;
+      else { const e = d.ft > 1.25 ? d.b : d.a; if (birds.includes(e)) xT = e.rag.midX(); }
+    }
+    zk += (zT - zk) * Math.min(1, dt * (zT < zk ? 8 : zT > 1 ? 9 : 2));
+    if (xT !== null && !grab) cam.x += (xT - cam.x) * Math.min(1, dt * (zT < 1 && ui.view.portrait ? 10 : 6));
+  }
+  function updateDispute(dt) {
+    const a = ev.a, b = ev.b;
+    if (ev.stage === 'standoff') {
+      if (disputeGone() || ev.t <= -4) { endDispute(); return; }
+      const near = Math.abs(a.rag.midX() - b.rag.midX()) < ev.gap * 2 + 40;
+      if (ev.t <= KICK_AT && near && a.rag.state === 'stand' && b.rag.state === 'stand') { ev.stage = 'kick'; ev.kt = 0; for (const e of [a, b]) { e.rag.vxDes = 0; if (!e.c.person) RB.audio.voice(e.P.voice, 'squawk'); } }
+    } else if (ev.stage === 'kick') {
+      if (disputeGone()) { endDispute(); return; }
+      ev.kt += dt;
+      const d = Math.abs(a.rag.midX() - b.rag.midX()), out = (e) => !!(e.rag.act && e.rag.act.type === 'kick' && e.rag.act.phase >= 2);
+      const reach = (a.P.TL + b.P.TL) * 0.5 + (a.P.LL + b.P.LL) * 0.4;
+      if ((out(a) && out(b) && d <= reach) || (ev.kt > 0.55 && (out(a) || out(b)) && d <= reach * 1.4) || ev.kt > 0.95) clash();
+    } else if (ev.stage === 'fly' || ev.stage === 'after') {
+      ev.ft += dt;
+      for (const e of [a, b]) {
+        if (!birds.includes(e) || !e.fly || e.fly.hit) continue;
+        const d = e.fly.dir, W = wallX(d);
+        if (e.rag.parts.some((p) => (W - p.x) * d <= (p.r || 2) + 2.5)) wallSlam(e, d);
+        else if (ev.ft > 2.5) e.fly.hit = true; // it never got there
+      }
+      if (ev.stage === 'fly' && [a, b].every((e) => !birds.includes(e) || !e.fly || e.fly.hit)) { ev.stage = 'after'; ev.at = 0; }
+      if (ev.stage === 'after') {
+        ev.at += dt;
+        if ((ev.at > 1.5 && [a, b].every((e) => !birds.includes(e) || e.rag.state === 'stand')) || ev.at > 9) endDispute();
+      }
+    }
+  }
+
+  // ---- a wild visitor: it wanders in, and the most aggressive bird in the yard goes for it. Your bird always
+  // wins (it is on home ground); the loser is left flat on its back, and you decide whether to keep it.
+  // Stages: wander, charge, brawl, beaten (waiting for your answer), leaving.
+  function champion() {
+    const all = yardBirds().filter((e) => !e.c.visitor && e.mode !== 'curio');
+    const grown = all.filter((e) => e.P.stage !== 'chick'), pool = grown.length ? grown : all;
+    let best = null;
+    for (const e of pool) if (!best || e.P.aggression > best.P.aggression) best = e;
+    return best;
+  }
+  function visitorBeaten() {
+    const v = ev.v, f = ev.f;
+    ev.stage = 'beaten'; ev.bt = 0;
+    v.rag.endAct(); v.rag.knockdown(1e9); v.rag.eye = 'ko'; v.dizzy = 1e9;
+    const dir = Math.sign(v.rag.midX() - f.rag.midX()) || 1;
+    for (const p of v.rag.parts) if (p.im > 0) { p.vx = dir * 380; p.vy = -330; }
+    shake = Math.max(shake, 1.6); hit = 1;
+    burst(v.rag.midX(), v.rag.midY(), 8, 'feather', v.P.css.body, 260); burst(v.rag.midX(), v.rag.midY(), 5, 'star', '#ffffff', 180);
+    word(v.rag.midX(), v.rag.midY() - 60, 'K.O.!', pal.coral, 28);
+    RB.audio.play('crit'); RB.audio.play('thud');
+    f.mode = 'idle'; f.t = 2.5; f.say = { text: rng.pick(['Hah!', 'And stay out!', 'My yard!', '!!']), t: 2.4 }; f.rag.wingV = 18;
+    if (!f.c.person) RB.audio.voice(f.P.voice, 'crow');
+  }
+  // The question, once the visitor has landed.
+  function askKeep() {
+    const v = ev.v, f = ev.f, nm = ev.nm;
+    ev.asked = true;
+    ui.confirm('Keep the ' + nm + '?', (f ? f.c.name : 'Your bird') + ' beat the wild ' + nm + ' fair and square. Keep it' + (ST.atHome(S).length < ST.coopCap(S) ? '' : ' (the coop is full: it goes in the truck)') + ', or let it go home?', 'Keep it', () => {
+      if (!ev || ev.v !== v) return;
+      const x = v.rag.midX(), c = ST.keepVisitor(S, v.c.g, f ? f.c : null);
+      dropRag(v); ev = null;
+      const e = mkRag(c, clamp(x, lay.walk0, lay.walk1)); e.rag.knockdown(1.2); e.rag.eye = 'ko'; e.dizzy = 2;
+      common.discover(S, c);
+      ui.toast(c.name + ', a ' + ST.kind(c).toLowerCase() + ', joins your flock' + (c.at === 'cage' ? ' (in the truck)' : '') + '.', pal.teal);
+      RB.audio.play('catch');
+      common.checkAch(S); RB.game.save();
+    }, { fill: pal.teal, no: 'Let it go', onNo: () => letGo(v) });
+  }
+  function letGo(v) {
+    if (!ev || ev.v !== v) return;
+    ev.stage = 'leaving'; ev.t = 30;
+    v.rag.downDur = v.rag.stateT + 0.2; v.rag.eye = ''; v.dizzy = 1.5; v.mode = 'leave'; v.flee = true;
+  }
+  function updateInvader(dt) {
+    const v = ev.v;
+    if (!birds.includes(v) || v.gone || (ev.stage !== 'beaten' && ev.t < -12)) {
+      if (birds.includes(v)) { spark(v.rag.midX(), v.rag.midY(), 'poof', 4); dropRag(v); }
+      if (ev.f && birds.includes(ev.f) && ev.f.mode === 'brawl') { ev.f.mode = 'idle'; ev.f.t = 1; }
+      ev = null; return;
+    }
+    const f = ev.f, fGone = f && (!birds.includes(f) || inBed(f.c) || (grab && grab.e === f) || f.rag.state === 'ko');
+    if (ev.stage === 'wander') {
+      ev.notice -= dt;
+      if (ev.t <= 0 && v.mode !== 'leave') { v.mode = 'leave'; if (v.rag.f < 0 && !v.rag.act) v.rag.flip(); }
+      for (const e of birds) { // the flock takes notice
+        if (e === v || inBed(e.c) || e.mode !== 'idle' || e.rag.state !== 'stand' || e.c.person) continue;
+        if (Math.abs(v.rag.midX() - e.rag.midX()) < 260 && rng.chance(dt * 2)) face(e, v.rag.midX());
+      }
+      if (ev.notice <= 0 && v.mode !== 'leave' && v.rag.midX() < lay.walk1 + 40) {
+        const c = champion();
+        if (c) {
+          ev.f = c; ev.stage = 'charge'; c.mode = 'brawl'; c.target = null; c.say = { text: '!', t: 1.2 }; c.rag.eye = 'angry';
+          v.mode = 'brawl';
+          if (!c.c.person) RB.audio.voice(c.P.voice, 'squawk');
+          ui.toast(c.c.name + ' goes for the ' + ev.nm + '!', pal.brick);
+        }
+      }
+    } else if (ev.stage === 'charge' || ev.stage === 'brawl') {
+      if (fGone) { letGo(v); v.rag.downDur = 0; return; } // its foe gone, the visitor makes a run for it
+      ev.bt = (ev.bt || 0) + dt;
+      const near = Math.abs(v.rag.midX() - f.rag.midX()) < f.P.TL * 0.5 + v.P.TL * 0.5 + f.P.NL * 0.8 + 16;
+      if (ev.stage === 'charge' && near) { ev.stage = 'brawl'; ev.bt = 0; ev.hits = 0; ev.need = rng.int(3, 5); ev.pend = null; f.cd = 0.2; }
+      if (ev.stage === 'brawl') {
+        // a blow lands a moment after it is thrown, if the two are still close enough
+        if (ev.pend && ev.bt >= ev.pend.at) {
+          const pnd = ev.pend; ev.pend = null;
+          const dir = Math.sign(v.rag.midX() - f.rag.midX()) || 1, close = Math.abs(v.rag.midX() - f.rag.midX()) < f.P.TL * 0.6 + v.P.TL * 0.6 + f.P.NL + f.P.LL + 20;
+          if (close && v.rag.state !== 'down') {
+            ev.hits++;
+            if (ev.hits >= ev.need || ev.bt > 12) { visitorBeaten(); return; }
+            v.rag.push(dir * (pnd.kick ? 230 : 150), -50, pnd.kick ? 'body' : 'head');
+            burst(v.rag.midX(), v.rag.midY() - v.P.TD * 0.3, 3, 'feather', v.P.css.body, 160);
+            RB.audio.play(pnd.kick ? 'kick' : 'peck');
+            if (rng.chance(0.4)) v.say = { text: rng.pick(['!', '?!', '#@!']), t: 0.8 };
+          }
+        }
+        if (ev.bt > 14) { visitorBeaten(); return; }
+      }
+    } else if (ev.stage === 'beaten') {
+      ev.bt += dt;
+      if (!ev.asked && ev.bt > 1.1 && !ui.modals.length) askKeep();
+    } else if (ev.stage === 'leaving') {
+      if (ev.f && birds.includes(ev.f) && ev.f.mode === 'brawl') { ev.f.mode = 'idle'; ev.f.t = 1; }
+    }
   }
   function updateEvent(dt) {
     ev.t -= dt;
-    if (ev.kind === 'dispute') {
-      if (!birds.includes(ev.a) || !birds.includes(ev.b) || inBed(ev.a.c) || inBed(ev.b.c) || ev.t <= 0) endDispute();
-    } else if (ev.kind === 'invader') {
-      const v = ev.v;
-      if (!birds.includes(v) || v.gone || ev.t < -12) {
-        if (birds.includes(v)) { spark(v.rag.midX(), v.rag.midY(), 'poof', 4); dropRag(v); }
-        for (const e of birds) if (e.target === v) { e.mode = 'idle'; e.target = null; e.t = 1; }
-        ev = null; return;
-      }
-      if (ev.t <= 0 && v.mode !== 'leave') { v.mode = 'leave'; if (v.rag.f < 0 && !v.rag.act) v.rag.flip(); }
-      // the flock takes notice; the bolder ones see it off
-      for (const e of birds) {
-        if (e === v || inBed(e.c) || e.mode !== 'idle' || e.rag.state !== 'stand' || e.c.person) continue;
-        const dx = v.rag.midX() - e.rag.midX();
-        if (Math.abs(dx) < 260 && rng.chance(dt * 2)) face(e, v.rag.midX());
-        if (Math.abs(dx) < 220 && e.P.aggression > 0.7 && rng.chance(dt * 0.3)) { e.mode = 'chase'; e.target = v; e.t = 3; }
-      }
-    } else if (ev.kind === 'curio') {
-      if (!birds.includes(ev.finder) || ev.t <= 0) {
-        spark(ev.x, -8, 'poof', 3);
-        if (birds.includes(ev.finder) && ev.finder.mode === 'curio') { ev.finder.mode = 'idle'; ev.finder.t = 1; ev.finder.say = { text: rng.pick(CURIO_END), t: 2.2 }; }
-        ev = null;
-      }
-    }
+    if (ev.kind === 'dispute') updateDispute(dt);
+    else if (ev.kind === 'invader') updateInvader(dt);
   }
   // A visiting wild bird: wanders to a spot or two, then leaves the way it came.
   function visitorThink(e, dt) {
     const rag = e.rag; e.t -= dt;
-    if (e.mode === 'leave') { rag.vxDes = rag.f * walkSp(e.P, 0.55); if (rag.midX() > lay.right - 30 || rag.midX() < lay.left + 40) e.gone = true; return; }
+    if (e.mode === 'brawl' && ev && ev.kind === 'invader' && ev.v === e) { // squaring up to the bird that came for it
+      const f = ev.f;
+      rag.eye = 'angry'; rag.vxDes = 0;
+      if (f && birds.includes(f)) {
+        face(e, f.rag.midX());
+        if (ev.stage === 'brawl' && !rag.act && rng.chance(dt * 0.9)) rag.startPeck(() => ({ x: f.rag.head.x, y: f.rag.head.y })); // pecks back, for all the good it does
+      }
+      return;
+    }
+    if (e.mode === 'leave') {
+      if (e.flee) { // running for it
+        const dir = 1; // out the way it came in
+        if (dir !== rag.f && !rag.act) rag.flip();
+        rag.vxDes = dir * walkSp(e.P, 1);
+        if (rng.chance(dt * 3)) spark(rag.midX() - dir * e.P.TL * 0.5, -4, 'poof', 1);
+      } else rag.vxDes = rag.f * walkSp(e.P, 0.55);
+      if (rag.midX() > lay.right - 30 || rag.midX() < lay.left + 40) e.gone = true;
+      return;
+    }
     if (e.mode !== 'walk' || e.t <= 0) {
       if (e.visits-- <= 0) { e.mode = 'leave'; if (rag.f < 0 && !rag.act) rag.flip(); return; }
       e.mode = 'walk'; e.tx = rng.range(lay.walk0 + 60, lay.walk1 - 40); e.t = rng.range(3, 5);
@@ -265,6 +492,32 @@
   // A bird in one of the special moods above. Returns true if it took charge this frame.
   function moodThink(e, dt) {
     const rag = e.rag, P = e.P;
+    if (e.mode === 'dispute' && ev && ev.kind === 'dispute' && ev.stage !== 'standoff') {
+      const other = e === ev.a ? ev.b : ev.a;
+      rag.vxDes = 0; rag.eye = 'angry';
+      if (ev.stage === 'kick' && !e.kicked && rag.state === 'stand') { // both go for it at once
+        if (rag.act && rag.act.type !== 'kick') rag.endAct();
+        face(e, other.rag.midX());
+        if (rag.startKick(() => ({ x: other.rag.midX(), y: other.rag.midY() }), 0.9)) e.kicked = true;
+      }
+      return true;
+    }
+    if (e.mode === 'brawl' && ev && ev.kind === 'invader' && ev.f === e) { // seeing off a wild visitor
+      const v = ev.v, dx = v.rag.midX() - rag.midX(), reach = P.TL * 0.5 + v.P.TL * 0.5 + P.NL * 0.6 + 10;
+      rag.eye = 'angry';
+      if (Math.abs(dx) > reach) goTo(e, v.rag.midX() - Math.sign(dx) * (reach - 6), ev.stage === 'charge' ? 0.85 : 0.6);
+      else { rag.vxDes = 0; face(e, v.rag.midX()); }
+      if (ev.stage === 'brawl') {
+        e.cd = (e.cd || 0) - dt;
+        if (e.cd <= 0 && !rag.act && !ev.pend && Math.abs(dx) < reach + 30) {
+          const kick = rng.chance(0.35) && rag.planted > 0;
+          const ok = kick ? rag.startKick(() => ({ x: v.rag.midX(), y: v.rag.midY() }), 0.6) : rag.startPeck(() => ({ x: v.rag.head.x, y: v.rag.head.y }));
+          if (ok) { ev.pend = { at: ev.bt + (kick ? 0.3 : 0.2), kick }; e.cd = rng.range(0.45, 0.85); rag.wingV = 12; }
+          if (rng.chance(0.3) && !e.c.person) RB.audio.voice(P.voice, 'squawk');
+        }
+      }
+      return true;
+    }
     if (e.mode === 'dispute' && ev && ev.kind === 'dispute') {
       const other = e === ev.a ? ev.b : ev.a, side = e === ev.a ? -1 : 1;
       if (goTo(e, ev.mid + side * ev.gap, 0.45)) {
@@ -275,15 +528,16 @@
       }
       return true;
     }
-    if (e.mode === 'curio' && ev && ev.kind === 'curio' && ev.finder === e) {
-      const side = rag.midX() < ev.x ? -1 : 1;
-      if (goTo(e, ev.x + side * (P.TL * 0.5 + 14), 0.4)) {
-        face(e, ev.x);
-        if (!ev.found) { ev.found = true; e.say = { text: '?', t: 1.5 }; }
-        if (!rag.act && rng.chance(dt * 0.9)) rag.startPeck(() => ({ x: ev.x, y: -3 }));
+    if (e.mode === 'curio' && find && find.finder === e) {
+      const side = rag.midX() < find.x ? -1 : 1;
+      if (goTo(e, find.x + side * (P.TL * 0.5 + 14), 0.4)) {
+        face(e, find.x);
+        if (!find.found) { find.found = true; e.say = { text: '?', t: 1.5 }; }
+        if (!rag.act && rng.chance(dt * 0.9)) rag.startPeck(() => ({ x: find.x, y: -3 }));
       }
       return true;
     }
+    if (e.mode === 'curio' || e.mode === 'brawl' || e.mode === 'dispute') { e.mode = 'idle'; e.t = 0.5; } // what it was busy with is over
     return false;
   }
 
@@ -376,7 +630,7 @@
     } else if (e) { spark(e.rag.midX(), e.rag.midY(), 'poof', 5); dropRag(e); }
     RB.audio.play(to === 'crate' ? 'thud' : 'click');
     if (to === 'home' && x !== undefined && e) { /* dragged out: it stays where it was dropped */ }
-    if (to === 'crate') ui.toast(c.name + ' waits for the BFC van tonight. Take ' + (c.person ? 'them' : 'it') + ' back before you sleep, if you change your mind.', pal.brick);
+    if (to === 'crate') ui.toast(c.name + ' is in the BFC truck, which drives off tonight. Changed your mind? Tap the truck and take ' + (c.person ? 'them' : 'it') + ' out before you sleep.', pal.brick);
     return true;
   }
   function release(c) {
@@ -394,21 +648,21 @@
   // Each session says what it trains, how much it adds, and which of the bird's numbers go up.
   const RATE_NAMES = { power: 'Power', speed: 'Speed', tough: 'Toughness', stamina: 'Stamina', guts: 'Guts', wits: 'Wits', fury: 'Fury' };
   function trainPick(c) {
-    const labels = { muscle: 'Strength', reflex: 'Reflexes', lungs: 'Wind', courage: 'Nerve' };
+    const labels = { muscle: 'Strength', reflex: 'Reflexes', lungs: 'Wind', courage: 'Nerve', tough: 'Toughness' };
     const pct = (x) => Math.round(x * 1000) / 10 + '%';
     ui.open({ draw() {
-      const box = ui.window('Train ' + c.name, 380, 346, {});
+      const box = ui.window('Train ' + c.name, 380, 368, {});
       if (!box) return;
       const left = ST.sessionsLeft(S, c), cap = pct(ST.TRAIN_MAX), weights = c.gear === 'anklets';
       ui.para('One session a day (a tonic adds two more, once a day). Each session adds ' + pct(ST.TRAIN_STEP * (weights ? 1.5 : 1)) + (weights ? ' (training weights: half again as much)' : '') + ' to one kind of training, up to ' + cap + '. Sessions left today: ' + left + '.', box.x, box.y, box.w, { size: 12 });
       ST.TRAIN.forEach((stat, i) => {
-        const y = box.y + 52 + i * 60, pv = ST.trainPreview(c, stat), maxed = pv.gain <= 0, tx = box.x + 132, tw = box.w - 132;
+        const y = box.y + 52 + i * 52, pv = ST.trainPreview(c, stat), maxed = pv.gain <= 0, tx = box.x + 132, tw = box.w - 132;
         ui.text(maxed ? labels[stat] + ' maxed out (' + cap + ')' : '+' + pct(pv.gain) + ' ' + labels[stat].toLowerCase() + ' (now ' + pct(pv.from) + ')', tx, y + 14, { size: 12, maxW: tw });
         const shown = new Set(pv.rates.map((r) => r[0]));
         const parts = pv.rates.map((r) => RATE_NAMES[r[0]] + ' +' + r[1]).concat(pv.affects.filter((k) => !shown.has(k)).map((k) => RATE_NAMES[k] + ' +<1'));
         ui.text(maxed ? 'Nothing more to gain here.' : parts.length ? parts.join(' · ') : 'Too small to show in the numbers yet.', tx, y + 30, { size: 11, bold: false, color: maxed ? pal.grey : pal.teal, maxW: tw });
-        ui.bar(tx, y + 38, tw, 6, c.train[stat] / ST.TRAIN_MAX, pal.mustard);
-        if (ui.btn(box.x, y, 122, 46, labels[stat], { fill: pal.mustard, color: pal.ink, size: 13, disabled: maxed })) {
+        ui.bar(tx, y + 38, tw, 6, (c.train[stat] || 0) / ST.TRAIN_MAX, pal.mustard);
+        if (ui.btn(box.x, y, 122, 44, labels[stat], { fill: pal.mustard, color: pal.ink, size: 13, disabled: maxed })) {
           const msg = ST.train(S, c, stat);
           if (msg) ui.toast(msg, pal.coral); else { hit = 1; RB.audio.play('kick'); ui.toast(c.name + ' trained ' + labels[stat].toLowerCase() + '.', pal.teal); const e = birds.find((b) => b.c === c); if (e) { const x = e.rag.midX(); dropRag(e); mkRag(c, x); } }
           ui.close();
@@ -443,9 +697,52 @@
       }
     } });
   }
+  const eggFrom = (e) => (e.amalgam ? 'An egg made into an amalgam of ' + e.amalgam.length + ' ' + RB.lab.poolWord(e.amalgam) + ' at the lab: ' + e.amalgam.map((d) => d.name).join(', ') + '.' : e.mystery ? 'A mystery egg your birds turned up in the yard. Nobody knows what is inside.' : e.fossil ? 'Rebuilt at the lab from fossil fragments of a ' + e.mom.toLowerCase() + '.' : 'From a ' + e.dad.toLowerCase() + ' and a ' + e.mom.toLowerCase() + '.');
   function eggWindow(e) {
-    const d = e.hatch - S.day;
-    ui.message('Egg', 'From a ' + e.dad.toLowerCase() + ' and a ' + e.mom.toLowerCase() + '. It hatches ' + (d <= 1 ? 'tomorrow morning' : 'in ' + d + ' mornings') + ', if the coop has room.');
+    if (e.nest === 'inc') { incubatorWindow(); return; }
+    const d = e.hatch - S.day, when = ' It hatches ' + (d <= 1 ? 'tomorrow morning' : 'in ' + d + ' mornings') + ', if the coop has room.';
+    if (ST.incLevel(S)) {
+      const full = ST.inIncubator(S).length >= ST.incCap(S);
+      ui.confirm('Egg', eggFrom(e) + when + (full ? ' The incubator is full.' : ' In the incubator it would hatch ' + (ST.incInstant(S) ? 'right away.' : 'in about ' + ST.INC_HOURS + ' hours.')), full ? 'Incubator' : 'Into the incubator', () => (full ? incubatorWindow() : intoIncubator(e)), { fill: pal.teal, no: 'Leave it' });
+    } else ui.message('Egg', eggFrom(e) + when);
+  }
+  // ---- the electronic incubator (state.js: incubate, hatchIncubator): eggs go in from here or from an
+  // egg's own window; each hatches about six hours of the clock later (at once, fully upgraded).
+  function intoIncubator(e) {
+    const msg = ST.incubate(S, e);
+    if (msg) { ui.toast(msg, pal.coral); RB.audio.play('error'); return false; }
+    RB.audio.play('click'); RB.game.save();
+    ui.toast(ST.incInstant(S) ? 'Into the incubator: it hatches at once!' : 'Into the incubator. It hatches in about ' + ST.INC_HOURS + ' hours' + (ST.canSkipTime(S) ? ' (or tap the clock to wait).' : ' (an hour of the clock passes every ' + ST.HOUR_SECONDS + ' s).'), pal.teal);
+    incT = 0;
+    return true;
+  }
+  const fmtLeft = (h) => (h <= 0 ? 'ready' : h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0'));
+  function incubatorWindow() {
+    ui.open({ draw() {
+      const v = ui.view, box = ui.window('Electronic incubator', 460, Math.min(v.h - 16, 560), {});
+      if (!box) return;
+      const inside = ST.inIncubator(S), cap = ST.incCap(S), out = S.eggs.filter((e) => e.nest !== 'inc'), lvl = ST.incLevel(S);
+      const ph = ui.para((ST.incInstant(S) ? 'Holds ' + cap + ' eggs and hatches each the moment it goes in.' : 'Holds ' + cap + ' eggs. Each hatches about ' + ST.INC_HOURS + ' hours after it goes in (an hour of the clock passes every ' + ST.HOUR_SECONDS + ' s, here or out on the map' + (ST.canSkipTime(S) ? '; or tap the clock to wait' : '') + ').') + (lvl < ST.INC_CAP.length - 1 ? ' Upgrades at Feed & Seed.' : ''), box.x, box.y, box.w, { size: 12 });
+      const rows = inside.map((e) => ({ e, in: true })).concat(out.map((e) => ({ e, in: false })));
+      const y0 = box.y + ph + 26;
+      ui.text('In it: ' + inside.length + '/' + cap + (out.length ? '  ·  eggs elsewhere: ' + out.length : ''), box.x, y0 - 6, { size: 12, color: pal.plum });
+      if (!rows.length) { ui.para('No eggs anywhere yet. Pair birds in a nest, rebuild a fossil at the lab, or tap what your birds dig up in the yard.', box.x, y0 + 6, box.w, { size: 12, bold: false }); return; }
+      ui.list('incub', box.x, y0, box.w, box.y + box.h - y0, rows.length, 58, (i, x, y, w) => {
+        const r = rows[i], e = r.e, ctx = ui.ctx;
+        ui.rect(x, y + 2, w - 6, 52, r.in ? '#e6f1ee' : pal.paper, 10);
+        RB.art.drawEgg(ctx, x + 26, y + 28, 15, e.col, e.spot, e.id);
+        const where = r.in ? null : e.nest < 0 ? 'in the basket' : 'in nest ' + (e.nest + 1);
+        ui.text(e.amalgam ? 'Amalgam egg (' + e.amalgam.length + ' ' + RB.lab.poolWord(e.amalgam) + ')' : e.mystery ? 'Mystery egg' : e.fossil ? e.mom + ' (fossil)' : e.dad + ' × ' + e.mom, x + 50, y + 22, { size: 13, maxW: w - 170 });
+        if (r.in) {
+          const left = ST.incLeft(S, e);
+          ui.bar(x + 50, y + 32, w - 170, 7, 1 - left / ST.INC_HOURS, pal.teal);
+          ui.text(left <= 0 ? 'Ready: it hatches as soon as the coop has room' : 'Hatches in ' + fmtLeft(left), x + 50, y + 50, { size: 10, bold: false, color: pal.grey, maxW: w - 170 });
+        } else {
+          ui.text(where + ' · hatches ' + (e.hatch - S.day <= 1 ? 'tomorrow' : 'in ' + (e.hatch - S.day) + ' days'), x + 50, y + 40, { size: 11, bold: false, color: pal.grey, maxW: w - 170 });
+          if (ui.btn(x + w - 112, y + 9, 100, 38, 'Put in', { size: 13, fill: pal.teal, disabled: inside.length >= cap })) intoIncubator(e);
+        }
+      });
+    } });
   }
   function doSleep() {
     const rep = ST.sleep(S);
@@ -490,7 +787,7 @@
   function inside(where, title) {
     const list = ST.at(S, where);
     if (!list.length) return false;
-    common.pick(title, list, (c) => place(c, 'home', where === 'cage' ? lay.truck + 120 : undefined), () => ({ text: '', ok: true, label: 'Take out' }));
+    common.pick(title, list, (c) => place(c, 'home', where === 'cage' ? lay.truck + 120 : where === 'crate' ? lay.box - 130 : undefined), () => ({ text: '', ok: true, label: 'Take out' }));
     return true;
   }
 
@@ -572,6 +869,76 @@
     for (let i = 0; i < n; i++) { ctx.fillStyle = '#d9b45a'; ctx.fillRect(x - 50 + (i % 4) * 26, -104 + Math.floor(i / 4) * 9, 22, 6); }
   }
 
+  // The walls at either end of the yard (what a bird flung by a double kick slams into): planks on a frame.
+  function drawWall(ctx, x, d, wob) {
+    const w = 26, h = 150, x0 = d < 0 ? x - w : x, k = Math.sin(t * 70) * wob * 5;
+    ctx.save(); ctx.translate(k, 0);
+    ctx.fillStyle = '#7a5236'; ctx.fillRect(x0 - 3, -h - 8, w + 6, 10); // the cap
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? '#a77548' : '#b98656'; ctx.fillRect(x0 + i * (w / 3), -h, w / 3 - 1, h); }
+    ctx.fillStyle = '#7a5236'; ctx.fillRect(x0, -h * 0.75, w, 7); ctx.fillRect(x0, -h * 0.3, w, 7);
+    ctx.fillStyle = 'rgba(35,49,74,0.16)'; ctx.fillRect(d < 0 ? x - 4 : x, -h, 4, h);
+    ctx.restore();
+  }
+  // The electronic incubator: a white box with a glass front, the eggs on a warm tray, a little screen
+  // with the time to the next hatching, a light, and (fully upgraded) a lightning-bolt sticker.
+  function drawIncubator(ctx, x) {
+    const cap = ST.incCap(S), eggs = ST.inIncubator(S), cols = cap <= 2 ? 2 : 3, rowsN = cap <= 2 ? 1 : 2;
+    const w = 86 + (cols - 2) * 18, h = 46 + rowsN * 22, y0 = -h - 14;
+    ctx.fillStyle = '#9aa3ad'; ctx.fillRect(x - w / 2 + 6, -14, 6, 14); ctx.fillRect(x + w / 2 - 12, -14, 6, 14); // legs
+    ctx.fillStyle = '#eef1f4'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y0, w, h, 9) : ctx.rect(x - w / 2, y0, w, h); ctx.fill();
+    ctx.fillStyle = '#d5dbe1'; ctx.fillRect(x - w / 2, y0 + h - 8, w, 8);
+    // the window and the warm tray
+    const wx = x - w / 2 + 7, wy = y0 + 18, ww = w - 14, wh = h - 30;
+    ctx.fillStyle = '#ffd59a'; ctx.fillRect(wx, wy, ww, wh);
+    ctx.fillStyle = 'rgba(255,170,80,' + (0.25 + 0.12 * Math.sin(t * 3)).toFixed(2) + ')'; ctx.fillRect(wx, wy, ww, wh);
+    const cw = ww / cols, ch = wh / rowsN;
+    for (let i = 0; i < cap; i++) {
+      const cx = wx + (i % cols + 0.5) * cw, cy = wy + (Math.floor(i / cols) + 0.62) * ch, e = eggs[i];
+      ctx.fillStyle = 'rgba(122,82,54,0.35)'; ctx.beginPath(); ctx.ellipse(cx, cy + ch * 0.28, cw * 0.32, 2.5, 0, 0, TAU); ctx.fill();
+      if (e) { const ready = ST.incLeft(S, e) <= 0, wig = ready ? Math.sin(t * 18 + i) * 0.12 : 0; ctx.save(); ctx.translate(cx, cy); ctx.rotate(wig); RB.art.drawEgg(ctx, 0, 0, Math.min(9, ch * 0.42), e.col, e.spot, e.id); ctx.restore(); }
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx + 4, wy + wh - 4); ctx.lineTo(wx + 14, wy + 4); ctx.stroke(); // glare
+    // the screen and the light
+    const next = eggs.length ? Math.min(...eggs.map((e) => ST.incLeft(S, e))) : null;
+    ctx.fillStyle = '#1f2a33'; ctx.fillRect(x - w / 2 + 7, y0 + 4, w - 30, 11);
+    props.label(ctx, next === null ? '-- : --' : next <= 0 ? 'READY' : ST.incInstant(S) ? 'NOW' : Math.floor(next) + 'h' + String(Math.round((next % 1) * 60)).padStart(2, '0'), x - 11, y0 + 10, 8, next !== null && next <= 0 ? '#7cf29a' : '#ff9d5c');
+    ctx.fillStyle = eggs.length ? (Math.sin(t * 5) > 0 ? '#ff5a4e' : '#a8322b') : '#5b6b5f'; ctx.beginPath(); ctx.arc(x + w / 2 - 14, y0 + 9.5, 4, 0, TAU); ctx.fill();
+    if (ST.incInstant(S)) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.moveTo(x + w / 2 - 6, y0 + h - 30); ctx.lineTo(x + w / 2 - 14, y0 + h - 18); ctx.lineTo(x + w / 2 - 9, y0 + h - 18); ctx.lineTo(x + w / 2 - 13, y0 + h - 8); ctx.lineTo(x + w / 2 - 3, y0 + h - 22); ctx.lineTo(x + w / 2 - 8, y0 + h - 22); ctx.closePath(); ctx.fill(); }
+  }
+  // Dizzy stars going round over a bird's head.
+  function drawDizzy(ctx, e) {
+    const r = e.rag, hx = r.head.x, hy = r.head.y - e.P.HR * 1.8;
+    for (let i = 0; i < 3; i++) {
+      const a = t * 5 + i * TAU / 3, sx = hx + Math.cos(a) * (e.P.HR * 1.6 + 8), sy = hy + Math.sin(a) * 4;
+      ctx.fillStyle = i % 2 ? '#f2c14e' : '#ffffff'; ctx.beginPath();
+      for (let k = 0; k < 10; k++) { const rr = (k % 2 ? 2.2 : 5.5), b = k * Math.PI / 5 + a; ctx.lineTo(sx + Math.cos(b) * rr, sy + Math.sin(b) * rr); }
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  // The impact frames of the double kick, over the whole yard: two stark frames (black with white cut-outs,
+  // then white with black), speed lines bursting from where the kicks met, then a shockwave.
+  function drawImpact(ctx, z) {
+    const v = ui.view, it = impact, L = 90, x0 = cam.x - v.w / 2 / z - 60, x1 = cam.x + v.w / 2 / z + 60, y0 = -groundY() / z - 60, y1 = (v.h - groundY()) / z + 60;
+    if (it.on && it.t < IMPACT_FRAMES) {
+      const dark = it.t < IMPACT_FRAMES / 2, bg = dark ? '#0b0b12' : '#fdfbf3', fg = dark ? '#fdfbf3' : '#0b0b12';
+      ctx.fillStyle = bg; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.strokeStyle = fg; ctx.lineCap = 'round';
+      for (let i = 0; i < 32; i++) {
+        const a = it.seed + i * TAU / 32 + (i % 2) * 0.06, r0 = L * (0.28 + 0.12 * (i % 3)), r1 = L * (5 + (i % 4) * 1.6);
+        ctx.lineWidth = L * (0.012 + 0.02 * ((i * 7) % 3));
+        ctx.beginPath(); ctx.moveTo(it.x + Math.cos(a) * r0, it.y + Math.sin(a) * r0); ctx.lineTo(it.x + Math.cos(a) * r1, it.y + Math.sin(a) * r1); ctx.stroke();
+      }
+      for (const e of it.birds) if (birds.includes(e)) RB.art.drawCreature(ctx, e.P, e.rag.getPose(), { sil: fg });
+      ctx.fillStyle = fg; ctx.beginPath();
+      for (let k = 0; k < 16; k++) { const r = L * (k % 2 ? 0.14 : 0.4), b = it.seed + k * Math.PI / 8; ctx.lineTo(it.x + Math.cos(b) * r, it.y + Math.sin(b) * r); }
+      ctx.closePath(); ctx.fill();
+    } else {
+      const u = it.on ? (it.t - IMPACT_FRAMES) / (IMPACT_LEN - IMPACT_FRAMES) : it.t / IMPACT_LEN;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.9 * (1 - u)).toFixed(2) + ')'; ctx.lineWidth = L * 0.06 * (1 - u) + 0.5;
+      ctx.beginPath(); ctx.arc(it.x, it.y, L * (0.3 + 2.2 * u), 0, TAU); ctx.stroke();
+    }
+  }
+
   // The odd thing found in the yard, lying on the ground at x.
   function drawCurio(ctx, o, x) {
     const col = o[1], sh = o[2];
@@ -587,8 +954,12 @@
     else if (sh === 'cup') { ctx.beginPath(); ctx.moveTo(-6, -16); ctx.lineTo(6, -16); ctx.lineTo(3, -8); ctx.lineTo(-3, -8); ctx.closePath(); ctx.fill(); ctx.fillRect(-1, -8, 2, 5); ctx.fillRect(-5, -3, 10, 3); }
     else if (sh === 'ring') { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -5, 4, 0, TAU); ctx.stroke(); ctx.fillStyle = '#6fa8c9'; ctx.beginPath(); ctx.arc(0, -9.5, 2, 0, TAU); ctx.fill(); }
     else if (sh === 'egg') { ctx.beginPath(); ctx.ellipse(0, -8, 6, 8, 0.2, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-2, -11, 1.5, 3, 0.4, 0, TAU); ctx.fill(); }
-    // a little glint so it catches the eye
+    // a little glint so it catches the eye, and a '?' bobbing over it: tap me
     if (Math.sin(t * 4) > 0.6) { ctx.fillStyle = '#ffffff'; ctx.fillRect(6, -20, 2, 6); ctx.fillRect(4, -18, 6, 2); }
+    const by = -40 + Math.sin(t * 3) * 4;
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.arc(0, by, 11, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-4, by + 9); ctx.lineTo(4, by + 9); ctx.lineTo(0, by + 15); ctx.closePath(); ctx.fill();
+    props.label(ctx, '?', 0, by + 1, 15, pal.plum);
     ctx.restore();
   }
 
@@ -597,9 +968,10 @@
       S = RB.game.S; rng = new Rng((S.seed ^ S.day * 977 ^ 0xc00b) >>> 0);
       pw = new RB.physics.World(); pw.box(-4000, 0, 4000, 600);
       birds = []; parts = []; acc = 0; selected = null; grab = null; cand = null; pan = null; t = 0; hit = 0; ev = null; evT = rng.range(40, 110);
+      shake = 0; stop = 0; impact = null; zk = 1; wallHit = [0, 0]; find = null; findT = rng.range(25, 60); incT = 0; incFull = 0;
       layout();
       pw.box(-4000, -3000, lay.left - 20, 0); pw.box(lay.right + 20, -3000, 4000, 0);
-      bedBox = pw.box(lay.bedR - 80, BED_Y, lay.bedR, -16);
+      bedBox = pw.box(lay.bedR - 80, BED_Y, lay.bedR, -16); bedBox.only = true; // only those riding in the truck stand on its bed; the rest walk by
       cam = { x: (lay.truck + lay.box) / 2 };
       rebuild();
       ST.fameCheck(S);
@@ -613,12 +985,24 @@
       }
     },
     exit() { for (const e of birds.slice()) e.rag.remove(); birds = []; bedBox = null; },
-    debug() { return { fur: () => fur, furacaoStart, birds, lay, cam, zoom: zoom(), groundY: groundY(), trainPick, feederWindow, startEvent, ev: () => ev, hallWindow: () => hallWindow(), wear: (c) => wear(c) }; },
+    debug() { return { fur: () => fur, furacaoStart, birds, lay, cam, zoom: zoom(), groundY: groundY(), trainPick, feederWindow, startEvent, ev: () => ev, find: () => find, claimFind: () => find && claimFind(), impact: () => impact, stop: () => stop, shake: () => shake,
+      incubatorWindow, eggWindow, toWorld, hallWindow: () => hallWindow(), wear: (c) => wear(c) }; },
 
     update(dt) {
       if (common.checkBroke(S, 'coop')) return;
-      t += dt; hit = Math.max(0, hit - dt * 3);
+      // time passes at home as it does out on the map: an hour every 30 s. Night falls in the yard (and on a
+      // rare night Furacão comes); stay up until dawn and the night is over as if you had gone to bed.
+      const before = S.time;
+      S.time = Math.min(29.95, S.time + dt * ST.timeRate(S, 1)); // the map's speed-up (sandbox) stays out on the map
+      if (before < 19 && S.time >= 19) {
+        ui.toast('Night falls. The Cellar and the Night Market are open.', pal.plum);
+        if (!fur && ST.furacaoTonight(S)) fur = { wait: rng.range(3, 6) };
+      }
+      if (S.time >= 29.95 && !grab && !ev) { find = null; doSleep(); return; }
+      t += dt; hit = Math.max(0, hit - dt * 3); shake = Math.max(0, shake - dt * 4.5); wallHit = wallHit.map((w) => Math.max(0, w - dt * 2.2));
+      if (impact) { impact.t += dt; if (impact.t > IMPACT_LEN) impact = null; }
       RB.audio.setTune(S.time >= 19 ? 'night' : 'day'); // night music after dark, day music again in the morning
+      cinema(dt);
       const v = ui.view, z = zoom();
       // pointers: grab a bird, or pan the yard
       for (const p of input.ptrs) {
@@ -647,7 +1031,7 @@
           rag.stateT = 0; rag.downDur = 0.8; rag.eye = '';
           let to = null;
           if (x > bedL() - 14 && x < lay.truck + 66) to = 'cage';
-          else if (Math.abs(x - lay.box) < 62) to = 'crate';
+          else if (Math.abs(x - lay.box) < 86) to = 'crate';
           else if (lay.dummy !== null && Math.abs(x - lay.dummy) < 50) { trainPick(e.c); }
           else lay.nests.forEach((nx, i) => { if (Math.abs(x - nx) < 72) to = 'nest' + i; });
           if (!to && inBed(e.c)) to = 'home';
@@ -668,11 +1052,17 @@
         const w = toWorld(tap.x, tap.y);
         let best = null, bd = 1e9;
         for (const e of birds) { const d = Math.hypot(e.rag.midX() - w.x, e.rag.midY() - w.y), r = e.P.TD * 0.8 + e.P.TL * 0.35 + 16 / z; if (d < r && d < bd) { bd = d; best = e; } }
-        if (best && best.c.visitor) ui.toast(best.c.name + ' is only passing through.', pal.teal);
+        const fr = Math.max(28, 34 / z);
+        if (find && Math.abs(w.x - find.x) < fr && w.y > -60 && w.y < 20) { claimFind(); best = null; }
+        else if (lay.inc !== null && !best && Math.abs(w.x - lay.inc) < 55 && w.y > -100) { RB.audio.play('click'); incubatorWindow(); }
+        else if (best && best.c.visitor) {
+          if (ev && ev.kind === 'invader' && ev.v === best && ev.stage === 'beaten' && !ui.modals.length) askKeep();
+          else ui.toast(best.c.name + ' is only passing through.', pal.teal);
+        }
         else if (best) { if (selected) feedBird(best.c, best.rag.midX(), best.rag.midY() - best.P.TD); else { RB.audio.play('click'); common.card(best.c, actions); } }
         else if (w.x > bedL() - 10 && w.x < lay.truck + 70 && w.y > -110) truckWindow();
         else if (Math.abs(w.x - lay.feeder) < 55 && w.y > -60) { if (selected === 'grain' && ST.take(S, 'grain')) { S.feeder++; RB.audio.play('click'); } else feederWindow(); }
-        else if (Math.abs(w.x - lay.box) < 60 && w.y > -90) { if (!inside('crate', 'Waiting for the BFC van')) ui.toast('The BFC pick-up box. Drop an unwanted bird in and the van takes it tonight.', pal.brick); }
+        else if (Math.abs(w.x - lay.box) < 88 && w.y > -130) { if (!inside('crate', 'In the BFC truck')) ui.toast('The BFC truck. Drag a bird you are done with into it: it drives off with them tonight.', pal.brick); }
         else if (lay.dummy !== null && Math.abs(w.x - lay.dummy) < 45 && w.y > -130) ui.toast('Drag a bird onto the dummy to train it.');
         else if (Math.abs(w.x - lay.fame) < 66 && w.y > -175) { RB.audio.play('click'); hallWindow(); }
         else if (Math.abs(w.x - lay.house) < 100 && w.y > -200) ui.confirm('Sleep?', 'Sleeping ends the day. Everyone eats from the feeder, eggs are laid and hatch.', 'Sleep', doSleep, { fill: pal.plum });
@@ -688,10 +1078,29 @@
 
       flashT = Math.max(0, flashT - dt * 1.8);
       if (fur && !ui.modals.length) furacaoUpdate(dt);
-      // now and then something happens in the yard
-      evT -= dt;
+      // now and then something happens in the yard (a dispute, a visitor), and every so often a bird finds something
+      evT -= dt; findT -= dt;
       if (ev) updateEvent(dt);
-      else if (evT <= 0) { evT = rng.range(75, 150); if (!ui.modals.length && !grab && S.time < 19.5 && rng.chance(0.55)) startEvent(); }
+      else if (evT <= 0) { evT = rng.range(70, 140); if (!ui.modals.length && !grab && S.time < 19.5 && rng.chance(0.6)) startEvent(); }
+      if (find) updateFind(dt);
+      else if (findT <= 0) { findT = rng.range(40, 90); if (!ui.modals.length && !grab && S.time < 19.5) startFind(); }
+      // the incubator's clock
+      incT -= dt;
+      if (incT <= 0 && ST.inIncubator(S).length) {
+        incT = 0.4;
+        const out = ST.hatchIncubator(S);
+        for (const h of out) {
+          const x = lay.inc !== null ? lay.inc : lay.feeder, e = mkRag(h.chick, clamp(x + rng.range(-40, 40), lay.walk0, lay.walk1));
+          spark(e.rag.midX(), -20, 'heart', 3); burst(x, -40, 5, 'star', '#f2c14e', 140);
+          ui.toast(h.line, pal.teal); RB.audio.play('hatch');
+        }
+        if (out.length) { common.checkAch(S); RB.game.save(); }
+        if (out.full && incFull <= 0) { ui.toast('An egg in the incubator is ready to hatch, but the coop is full.', pal.coral); incFull = 30; }
+      }
+      incFull -= dt;
+      for (const e of birds) if (e.dizzy > 0) e.dizzy -= dt;
+      // the double kick holds the yard still for its impact frames, then flings them apart
+      if (stop > 0) { stop -= dt; if (stop <= 0 && ev && ev.kind === 'dispute' && ev.stage === 'clash') launch(); return; }
       // creatures think and the yard steps
       for (const e of birds) {
         if (e.P !== ST.pheno(e.c)) { const x = e.rag.midX(); dropRag(e); mkRag(e.c, x); continue; }
@@ -703,7 +1112,7 @@
           const C = grab.e.rag.C, nx = lerp(C.x, grab.tx, 0.35), ny = lerp(C.y, grab.ty, 0.35);
           grab.vx = (nx - C.x) / DT; grab.vy = (ny - C.y) / DT; C.vx = grab.vx; C.vy = grab.vy; C.x = nx; C.y = ny;
         }
-        for (const e of birds) e.rag.control(DT);
+        for (const e of birds) { const gh = !inBed(e.c) && !(grab && grab.e === e); if (e.rag.ghost !== gh) e.rag.setGhost(gh); e.rag.control(DT); }
         pw.step(DT);
         for (const e of birds) e.rag.post();
         for (const e of birds) {
@@ -713,7 +1122,13 @@
         }
         acc -= DT;
       }
-      for (const p of parts) { p.life -= dt * (p.kind === 'heart' ? 0.9 : p.kind === 'feather' ? 0.7 : 1.6); p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.kind === 'heart' ? -20 : p.kind === 'feather' ? 30 : 120) * dt; if (p.kind === 'feather') { p.vx *= 0.97; p.rot += dt * 3; } }
+      for (const p of parts) {
+        const k = p.kind;
+        p.life -= dt * (k === 'heart' ? 0.9 : k === 'feather' ? 0.7 : k === 'word' ? 0.8 : k === 'star' ? 1.2 : k === 'dust' ? 1.1 : 1.6);
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.vy += (k === 'heart' ? -20 : k === 'feather' ? 30 : k === 'word' ? 0 : k === 'star' ? 260 : k === 'dust' ? 60 : 120) * dt;
+        if (k === 'feather' || k === 'dust') { p.vx *= 0.97; p.rot += dt * 3; } else if (k === 'star') p.rot += dt * 8;
+      }
       parts = parts.filter((p) => p.life > 0);
     },
 
@@ -734,8 +1149,10 @@
       ctx.fillStyle = common.mix('#a6c067', '#38554d', sky.night * 0.7); ctx.fillRect(0, gy + 18, v.w, v.h - gy);
 
       ctx.save();
-      ctx.translate(v.w / 2 - cam.x * z, gy); ctx.scale(z, z);
+      const shx = shake ? Math.sin(t * 91) * shake * 4 : 0, shy = shake ? Math.cos(t * 77) * shake * 4 : 0; // the whole yard shakes
+      ctx.translate(v.w / 2 - cam.x * z + shx, gy + shy); ctx.scale(z, z);
       props.fence(ctx, lay.left, lay.right, -6);
+      drawWall(ctx, wallX(-1), -1, wallHit[0]); drawWall(ctx, wallX(1), 1, wallHit[1]);
       props.house(ctx, lay.house, 0);
       // the truck and who is in it
       const caged = ST.at(S, 'cage');
@@ -754,11 +1171,10 @@
         S.eggs.filter((e) => e.nest === i).forEach((e, k) => RB.art.drawEgg(ctx, nx - 14 + k * 28, -60, 10, e.col, e.spot, e.id));
         if (pair.length === 2) { ctx.fillStyle = pal.coral; const b = Math.sin(t * 3) * 3; ctx.save(); ctx.translate(nx, -150 + b); ctx.beginPath(); ctx.arc(-5, -3, 6, 0, TAU); ctx.arc(5, -3, 6, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(-10.5, 0); ctx.lineTo(10.5, 0); ctx.lineTo(0, 12); ctx.closePath(); ctx.fill(); ctx.restore(); }
       });
+      if (lay.inc !== null) drawIncubator(ctx, lay.inc);
       if (lay.dummy !== null) props.dummy(ctx, lay.dummy, 0, hit * Math.sin(t * 30));
       S.eggs.filter((e) => e.nest < 0).forEach((e, k) => RB.art.drawEgg(ctx, lay.house + 140 + k * 22, -11, 10, e.col, e.spot, e.id));
-      const crate = ST.at(S, 'crate');
-      crate.forEach((c, i) => RB.art.drawFitted(ctx, ST.pheno(c), lay.box - 40 + i * 26, -112, 54, 56, Object.assign({ f: 1, eye: 'scared' }, common.drawOpts(c))));
-      props.bfcBox(ctx, lay.box, 0);
+      props.bfcTruck(ctx, lay.box, 0, ST.at(S, 'crate').length); // whoever is in it rides out of sight
       drawHallBoard(ctx, lay.fame);
       // the flock
       const order = birds.slice().sort((a, b) => b.P.S - a.P.S);
@@ -766,14 +1182,19 @@
       if (grab) { RB.art.drawShadow(ctx, grab.e.rag.midX(), 1, grab.e.P.TL * 0.4); RB.art.drawCreature(ctx, grab.e.P, grab.e.rag.getPose(), common.drawOpts(grab.e.c)); }
       for (const e of birds) if (e.c.person && e.rag.state === 'stand' && Math.sin(t * 0.7 + e.c.id) > 0.92) props.label(ctx, '...', e.rag.head.x, e.rag.head.y - e.P.HR * 2.2, 16, pal.ink);
       for (const e of birds) if (e.say) props.label(ctx, e.say.text, e.rag.head.x, e.rag.head.y - e.P.HR * 2.4, 17, e.say.text[0] === '♪' ? pal.plum : pal.ink);
-      if (ev && ev.kind === 'curio') drawCurio(ctx, ev.o, ev.x);
+      if (find) drawCurio(ctx, find.o, find.x);
+      for (const e of birds) if (e.dizzy > 0 && (!grab || grab.e !== e)) drawDizzy(ctx, e);
       for (const p of parts) {
         ctx.globalAlpha = clamp(p.life, 0, 1);
         if (p.kind === 'heart') { ctx.fillStyle = pal.coral; ctx.beginPath(); ctx.arc(p.x - 3, p.y, 4, 0, TAU); ctx.arc(p.x + 3, p.y, 4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(p.x - 7, p.y + 2); ctx.lineTo(p.x + 7, p.y + 2); ctx.lineTo(p.x, p.y + 10); ctx.closePath(); ctx.fill(); }
         else if (p.kind === 'feather') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.text || pal.paper; ctx.beginPath(); ctx.ellipse(0, 0, 7, 2.6, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+        else if (p.kind === 'word') props.label(ctx, p.text, p.x, p.y, p.size, p.col);
+        else if (p.kind === 'star') { ctx.fillStyle = p.text; ctx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 2.6 : 6.5, b = k * Math.PI / 5 + p.rot; ctx.lineTo(p.x + Math.cos(b) * r, p.y + Math.sin(b) * r); } ctx.closePath(); ctx.fill(); }
+        else if (p.kind === 'dust') { ctx.fillStyle = p.text; ctx.beginPath(); ctx.arc(p.x, p.y, 11 * p.life + 3, 0, TAU); ctx.fill(); }
         else { ctx.fillStyle = pal.paper; ctx.beginPath(); ctx.arc(p.x, p.y, 9 * p.life + 3, 0, TAU); ctx.fill(); }
       }
       ctx.globalAlpha = 1;
+      if (impact) drawImpact(ctx, z); // over everything in the yard
       ctx.restore();
       if (sky.night > 0) { ctx.fillStyle = 'rgba(25,32,70,' + sky.night * 0.34 + ')'; ctx.fillRect(0, 0, v.w, v.h); }
       if (fur) { ctx.save(); ctx.translate(v.w / 2 - cam.x * z, gy); ctx.scale(z, z); furacaoDraw(ctx); ctx.restore(); } // Furacão shines through the dark

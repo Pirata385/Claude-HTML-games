@@ -343,7 +343,7 @@
       RB.game.save(); RB.game.go('coop'); return; // riders stay in the truck: drag them out in the yard
     }
     const night = site.id === 'cellar' || site.id === 'market';
-    if (night && !isNight()) { ui.toast(site.name + ' opens after dark (19:00). Speed time up, or tap the clock to wait.'); return; }
+    if (night && !isNight()) { ui.toast(site.name + ' opens after dark (19:00).' + (ST.canSkipTime(S) ? ' Speed time up, or tap the clock to wait.' : ' Come back once night falls.')); return; }
     const base = world.npcs.find((n) => n.site === site.id);
     const empty = RB.npc.vacancy(S, base);
     // nobody minding the place: put someone in charge, or come back later
@@ -409,9 +409,9 @@
       if (common.checkBroke(S, 'map')) return;
       t += dt; stun = Math.max(0, stun - dt);
       RB.audio.setTune(mapMood()); // night music at nightfall, sea music past the shore
-      // world time: an hour every 30 s, or faster with the speed button; it drops back to normal at nightfall
+      // world time: an hour every 30 s (in a sandbox game, faster with the speed button; it drops back to normal at nightfall)
       const before = S.time, g = RB.game;
-      S.time += dt / 30 * (g.timeSpeed || 1);
+      S.time += dt * ST.timeRate(S, g.timeSpeed);
       if (before < 19 && S.time >= 19) { if (g.timeSpeed > 1) g.timeSpeed = 1; ui.toast('Night falls. The Cellar and the Night Market are open.', pal.plum); }
       // staying out all night costs nothing: at dawn the new day simply starts wherever you are
       if (S.time >= 30) { dawn(); return; }
@@ -536,9 +536,9 @@
         } else if (w.state === 'land') {
           w.alt -= 200 * dt; vx = Math.cos(w.dir) * 200; vy = Math.sin(w.dir) * 200;
           if (w.alt <= 0) { w.alt = 0; w.state = 'graze'; w.t = rng.range(1, 3); w.stam = Math.max(0, w.stam - 25); }
-        } else if (w.state === 'charge') {
+        } else if (w.state === 'charge') { // it bumps the truck and honks off; the truck drives on (being stopped dead each time was no fun)
           const s = ms * 1.1; vx = -dx / d * s; vy = -dy / d * s;
-          if (d < 62) { stun = 0.8; car.vx = -dx / d * -260; car.vy = -dy / d * -260; RB.audio.play('thud'); RB.audio.voice(P.voice, 'squawk'); puff(car.x, car.y - 40, 6, pal.paper, 'HONK!'); w.state = 'flee'; w.t = 2.5; if (!warned) { warned = true; ui.toast('That one fights back. Imagine it in the ring.', pal.coral); } }
+          if (d < 62) { RB.audio.play('thud'); RB.audio.voice(P.voice, 'squawk'); puff(car.x, car.y - 40, 6, pal.paper, 'HONK!'); w.state = 'flee'; w.t = 2.5; if (!warned) { warned = true; ui.toast('That one fights back. Imagine it in the ring.', pal.coral); } }
           else if (w.t <= 0 || d > 800) { w.state = 'graze'; w.t = 2; }
         } else if (w.state === 'trapped') { if (w.t <= 0) { w.state = 'flee'; w.t = 2; } }
         // water ahead: slide along the shore if one way is still dry, or stop (bouncing back every frame
@@ -752,14 +752,14 @@
       if (ST.count(S, 'bignet')) tools.push(['bignet', ST.fmtCount(ST.count(S, 'bignet'))]);
       if (ST.count(S, 'seed')) tools.push(['seed', ST.fmtCount(ST.count(S, 'seed'))]);
       const bs = 54, by = v.h - bs - 10;
-      // zoom out to see further (up to twice as far), or back in, above the clock
-      const vz = viewZoom(), zw = (bs - 4) / 2, zy = by - 46 - 42;
+      // zoom out to see further (up to twice as far), or back in, above the shovel (and the time speed-up, in a sandbox game)
+      const vz = viewZoom(), zw = (bs - 4) / 2, zy = ST.canSkipTime(S) ? by - 46 - 42 : by - 42;
       if (ui.btn(v.w - 10 - bs, zy, zw, 34, '', { icon: 'minus', fill: pal.paper, iconCol: pal.ink, disabled: vz >= ZOOM_MAX - 0.001 })) { setViewZoom(vz * 1.25); RB.audio.play('click'); }
       if (ui.btn(v.w - 10 - zw, zy, zw, 34, '', { icon: 'plus', fill: pal.paper, iconCol: pal.ink, disabled: vz <= 1.001 })) { setViewZoom(vz / 1.25); RB.audio.play('click'); }
       if (vz > 1.001) ui.text('x' + vz.toFixed(1), v.w - 10 - bs / 2, zy - 6, { size: 11, align: 'center', color: n > 0.5 ? pal.white : pal.ink });
-      // time speed, above the shovel
+      // time speed, above the shovel (sandbox games only: in a normal game the hours pass as they come)
       const sp1 = RB.game.timeSpeed || 1;
-      if (ui.btn(v.w - 10 - bs, by - 46, bs, 38, 'x' + sp1, { icon: 'clock', fill: sp1 > 1 ? pal.plum : pal.paper, color: sp1 > 1 ? pal.white : pal.ink, iconCol: sp1 > 1 ? pal.white : pal.plum, size: 13, key: 'KeyT' })) {
+      if (ST.canSkipTime(S) && ui.btn(v.w - 10 - bs, by - 46, bs, 38, 'x' + sp1, { icon: 'clock', fill: sp1 > 1 ? pal.plum : pal.paper, color: sp1 > 1 ? pal.white : pal.ink, iconCol: sp1 > 1 ? pal.white : pal.plum, size: 13, key: 'KeyT' })) {
         RB.game.timeSpeed = sp1 === 1 ? 4 : sp1 === 4 ? 12 : 1; RB.audio.play('click');
       }
       let bx = v.w - 10 - bs;

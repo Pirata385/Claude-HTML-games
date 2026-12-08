@@ -31,15 +31,17 @@
       this.sticks.push(s); return s;
     }
     box(x0, y0, x1, y1) { const b = { x0, y0, x1, y1 }; this.boxes.push(b); return b; }
-    // Top of the first surface found going down from yFrom at x, or null.
-    surfaceAt(x, yFrom) {
+    // Top of the first surface found going down from yFrom at x, or null. ghost: pass through boxes marked
+    // .only (a surface only some bodies stand on, like the truck bed in the yard).
+    surfaceAt(x, yFrom, ghost) {
       let best = null;
-      for (const b of this.boxes) if (x >= b.x0 && x <= b.x1 && b.y0 >= yFrom - 1e-6 && (best === null || b.y0 < best)) best = b.y0;
+      for (const b of this.boxes) if (x >= b.x0 && x <= b.x1 && b.y0 >= yFrom - 1e-6 && (best === null || b.y0 < best) && !(ghost && b.only)) best = b.y0;
       return best;
     }
     collideStatic(p) {
       const r = p.r;
       for (const b of this.boxes) {
+        if (p.ghost && b.only) continue;
         if (p.x + r <= b.x0 || p.x - r >= b.x1 || p.y + r <= b.y0 || p.y - r >= b.y1) continue;
         const dTop = p.y + r - b.y0;
         if (p.oy + r <= b.y0 + 3 && p.x >= b.x0 && p.x <= b.x1) { p.y = b.y0 - r; p.gnd = true; continue; }

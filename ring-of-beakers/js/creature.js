@@ -138,7 +138,7 @@
         const s = Math.min(1, sw.t), e = smooth(s);
         const tx = ax + vx * sw.dur * (1 - s) * 0.5 + (moving ? dir * hs : leg.neutral * f);
         sw.x1 += (tx - sw.x1) * 0.35;
-        const nx = lerp(sw.x0, sw.x1, e), surf = w.surfaceAt(nx, ay - 1);
+        const nx = lerp(sw.x0, sw.x1, e), surf = w.surfaceAt(nx, ay - 1, this.ghost);
         const ny = lerp(sw.y0, surf === null ? sw.y0 : surf, e) - Math.sin(s * Math.PI) * LLv * (0.1 + 0.18 * frac);
         F.vx = (nx - F.x) / dt; F.vy = (ny - F.y) / dt; F.x = nx; F.y = ny;
         leg.lift = Math.sin(s * Math.PI);
@@ -162,7 +162,7 @@
             leg.planted = false; planted--; swinging++;
           }
         } else { // no footing: hang under the body until there is ground again
-          const nx = lerp(F.x, ax, 0.25), surf = w.surfaceAt(nx, ay - 1);
+          const nx = lerp(F.x, ax, 0.25), surf = w.surfaceAt(nx, ay - 1, this.ghost);
           let ny = lerp(F.y, ay + 0.9 * P.rest, 0.25);
           if (surf !== null && surf <= ay + 0.98 * LL) { ny = surf; leg.planted = true; planted++; }
           F.vx = (nx - F.x) / dt; F.vy = (ny - F.y) / dt; F.x = nx; F.y = ny;
@@ -180,7 +180,7 @@
         const F = leg.foot, ax = this.ax(leg), ay = this.ay(leg);
         const nx = lerp(F.x, ax - this.f * 0.1 * P.LLv, 0.3);
         let ny = lerp(F.y, ay + P.rest * 0.92, 0.3);
-        const surf = w.surfaceAt(nx, ay - 1);
+        const surf = w.surfaceAt(nx, ay - 1, this.ghost);
         leg.planted = false; leg.sw = null;
         if (surf !== null && ny >= surf && vy > -40 && this.stateT > 0.06) { ny = surf; leg.planted = true; landed++; }
         F.vx = (nx - F.x) / dt; F.vy = (ny - F.y) / dt; F.x = nx; F.y = ny;
@@ -204,8 +204,12 @@
     ko() { this.knockdown(1e9); this.state = 'ko'; this.dead = true; this.eye = 'ko'; }
 
     startRise() {
-      const surf = this.world.surfaceAt(this.midX(), Math.min(this.H.y, this.C.y) - this.P.TD);
+      const surf = this.world.surfaceAt(this.midX(), Math.min(this.H.y, this.C.y) - this.P.TD, this.ghost);
       if (surf === null) { this.stateT = 0; this.downDur = 0.3; return; }
+      // only from the ground: a bird still flying through the air (thrown, or knocked high) gets up once it lands,
+      // or its feet would reach all the way down to the ground and the rise would fling it skywards
+      const low = Math.max(this.H.y, this.C.y) + this.P.TD * 0.5;
+      if (surf - low > this.P.LL * 0.5 + 6 || this.vy() < -60 || this.vy() > 220) { this.stateT = this.downDur - 0.05; return; }
       this.setState('rise'); this.riseSurf = surf; this.restMul = 0.2;
       this.riseDur = 0.5 / Math.sqrt(this.P.reflex);
       for (const leg of this.legs) { const F = leg.foot; F.im = 0; F.vx = 0; F.vy = 0; leg.planted = true; leg.from = { x: F.x, y: F.y }; }
@@ -217,6 +221,7 @@
         const F = leg.foot;
         F.x = lerp(leg.from.x, this.ax(leg) + leg.neutral * this.f, e); F.y = lerp(leg.from.y, this.riseSurf, e);
         leg.lift = 1 - e;
+        this.reach(leg);
       }
       this.restMul = lerp(0.2, 1, smooth(u)); this.kBal = smooth(u);
       if (u >= 1) { this.setState('stand'); this.kBal = 1; this.restMul = 1; this.H.fr = 0; this.C.fr = 0; this.neckK = this.neckK0; }
@@ -359,6 +364,7 @@
       return true;
     }
     endAct() {
+      for (const leg of this.legs) if (leg.kick) { leg.kick = false; leg.planted = false; leg.sw = null; } // a kick cut short: the leg comes back under the body
       this.act = null; this.weapon = null; this.guard = 0; this.crouchT = 1; this.leanT = 0; this.neckBend = 0; this.neckK = this.neckK0; this.headAngT = null; this.beakOpen = 0;
     }
 
@@ -434,12 +440,22 @@
       }
     }
 
-    // After the world step: a planted strut never launches the body, so kill upward speed.
+    // After the world step: a planted strut never launches the body, so kill upward speed; and a foot the
+    // body carries (swinging, kicking, tucked up in a leap, or on its way down as it gets up) stays within
+    // the leg's reach of its hip, so legs never stretch like rubber however fast the body moves.
     post() {
-      if (this.state === 'stand' && this.planted > 0) {
-        if (this.H.vy < 0) this.H.vy *= 0.5;
-        if (this.C.vy < 0) this.C.vy *= 0.5;
+      const st = this.state;
+      if ((st === 'stand' && this.planted > 0) || st === 'rise') {
+        const k = st === 'rise' ? 0.3 : 0.5;
+        if (this.H.vy < 0) this.H.vy *= k;
+        if (this.C.vy < 0) this.C.vy *= k;
       }
+      for (const leg of this.legs) if (leg.foot.im === 0 && !(st === 'stand' && leg.planted && !leg.sw)) this.reach(leg);
+    }
+    // Pull a foot back to within the leg's length of where the leg meets the body.
+    reach(leg) {
+      const F = leg.foot, ax = this.ax(leg), ay = this.ay(leg), dx = F.x - ax, dy = F.y - ay, d = Math.hypot(dx, dy), max = this.P.LL;
+      if (d > max) { const k = max / d; F.x = ax + dx * k; F.y = ay + dy * k; }
     }
 
     // Impulse from a blow, as a change of velocity. part: 'head' | 'body'.
@@ -469,10 +485,17 @@
       const pose = { f: this.f, hx: this.H.x, hy: this.H.y, cx: this.C.x, cy: this.C.y, neck: [], headAng: this.headAng, legs: [],
         tx: this.T ? this.T.x : NaN, ty: this.T ? this.T.y : NaN, wing: this.wing, beakOpen: this.beakOpen, eye: this.eye };
       for (const p of this.neck) pose.neck.push(p.x, p.y);
-      for (const leg of this.legs) pose.legs.push({ ax: this.ax(leg), ay: this.ay(leg), fx: leg.foot.x, fy: leg.foot.y, side: leg.side, pair: leg.pair, lift: leg.lift });
+      for (const leg of this.legs) {
+        // drawn no longer than the leg is (a planted strut may give a hair before it lets go)
+        const ax = this.ax(leg), ay = this.ay(leg), dx = leg.foot.x - ax, dy = leg.foot.y - ay, d = Math.hypot(dx, dy), k = d > this.P.LL ? this.P.LL / d : 1;
+        pose.legs.push({ ax, ay, fx: ax + dx * k, fy: ay + dy * k, side: leg.side, pair: leg.pair, lift: leg.lift });
+      }
       if (this.hands.length) pose.arms = this.hands.map((h) => ({ sx: h.sx, sy: h.sy, x: h.p.x, y: h.p.y, side: h.side }));
       return pose;
     }
+
+    // A ghost passes through the world's .only boxes (physics.js), feet and all.
+    setGhost(v) { this.ghost = !!v; for (const p of this.parts) p.ghost = this.ghost; }
 
     remove() {
       const w = this.world, parts = new Set(this.parts), sticks = new Set(this.sticks);

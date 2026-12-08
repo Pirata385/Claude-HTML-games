@@ -127,7 +127,10 @@
     tires: { name: 'Mud tyres', prices: [600], at: 'garage', desc: 'No slowing in swamp or sand.' },
     coop: { name: 'Coop extension', prices: [250, 800, 2200], at: 'feed', desc: 'Room for more birds.' },
     nest: { name: 'Nest box', prices: [300, 900], at: 'feed', desc: 'One more breeding pair.' },
-    incubator: { name: 'Incubator', prices: [500], at: 'feed', desc: 'Eggs hatch a day sooner.' },
+    incubator: { name: 'Nest heat lamp', prices: [500], at: 'feed', desc: 'Eggs in the nests hatch a day sooner.' },
+    // the electronic incubator: bought, then three upgrades (state.js: INC_CAP, INC_HOURS)
+    eincub: { name: 'Electronic incubator', prices: [650, 900, 1400, 3200], at: 'feed', desc: 'Holds 6 eggs and hatches each the moment it goes in.',
+      descs: ['Hatches any egg in about 6 hours: from your nests, ones your birds find, the lab\'s. Holds 2.', 'Upgrade: holds 4 eggs.', 'Upgrade: holds 6 eggs.', 'Upgrade: eggs hatch the moment they go in.'] },
     dummy: { name: 'Training dummy', prices: [280], at: 'feed', desc: 'Train a bird once a day.' },
     // only for sale once the open sea is unlocked (the Grand Ring won and the debt paid)
     boat: { name: 'Speedboat kit', prices: [6000], at: 'garage', open: true, desc: 'The truck turns into a speedboat as soon as it drives into water. The open sea is yours.' },

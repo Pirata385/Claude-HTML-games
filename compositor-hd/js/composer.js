@@ -1981,7 +1981,8 @@
       const r = M.compound ? barRhythm(rng, M, TECHNO_R) : rng.weighted(TECHNO_R.map((x) => [x, 1 / (1 + (rhythm(x).length - dens) * (rhythm(x).length - dens))]));
       const notesN = rng.int(1, ctx.R.complexity >= 0.6 ? 3 : 2);
       const root = tool.deg(placePc(sec.tonic, (lo + hi) / 2, lo, hi));
-      const pool = [root, root + rng.pick([4, 7, 6])].slice(0, notesN + 1);
+      const pool = [root, root + rng.pick([4, 7, 6])];
+      if (notesN >= 3) pool.push(root + rng.pick([2, 3])); // busier at high complexity: a third pitch
       rhythm(fitSteps(r, M)).forEach((h, i) => items.push({ rel: h.s * STEP, dur: Math.min(h.d, 2) * STEP, deg: pool[i % pool.length], kind: 'drop', fixedKey: true }));
       return { bars: 1, items, name: 'drop' };
     }

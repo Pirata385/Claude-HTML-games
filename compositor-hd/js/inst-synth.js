@@ -25,7 +25,7 @@
     strings: 1.269, brass: 0.808, synthBass: 0.723, reese: 0.982, epianoFM: 1.536, bells: 1.203, fmBass: 0.91,
     piano: 1.78, organ: 0.463, mallet: 1.379, choirPad: 0.234, vocalChop: 0.254, sub: 1.285, acid: 1.902,
     riser: 1.294, downlifter: 1.217, impact: 0.74, noiseSweep: 1.325, reverseCrash: 2.133, vinyl: 2.363,
-    rain: 2.468
+    rain: 2.39
   };
   function reg(def) { if (LEVEL[def.key] !== undefined) def.level = LEVEL[def.key]; return Instruments.register(def); }
 
@@ -1486,7 +1486,7 @@
           l1 += lc * (pkl - l1); l2 += lc * (l1 - l2);
           r1 += lc * (pkr - r1); r2 += lc * (r1 - r2);
           hl += hc * (l2 - hl); hr += hc * (r2 - hr);
-          let dl = (l2 - hl) * 0.05, dr = (r2 - hr) * 0.05;
+          let dl = (l2 - hl) * 0.057, dr = (r2 - hr) * 0.057;
           // drops: impulses into 4 round-robin resonators with random pitch and pan
           const u = (b >>> 0) / 4294967296;
           let imp = -1;
@@ -1498,7 +1498,7 @@
           }
           for (let j = 0; j < 4; j++) {
             const c = RC[j], o = 10 + 2 * j;
-            const xin = j === imp ? (0.4 + 0.9 * this.rnd()) : 0;
+            const xin = j === imp ? (0.18 + 0.4 * this.rnd()) : 0;
             const z0 = Z[o], z1 = Z[o + 1];
             const v3 = xin - z1, v1 = c.a1 * z0 + c.a2 * v3, v2 = z1 + c.a2 * z0 + c.a3 * v3;
             Z[o] = 2 * v1 - z0; Z[o + 1] = 2 * v2 - z1;

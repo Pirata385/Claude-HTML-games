@@ -55,6 +55,7 @@ Games that were removed from the menu but kept in the repository live in [`archi
 | --- | --- |
 | Planolândia — Fora do Plano | [`archived/planolandia/`](archived/planolandia/) |
 | Wildmire — Mutant Ecosystems | [`archived/wildmire/`](archived/wildmire/) |
+| Gravador de Tela (Android app, APK only — not in the menu) | [`archived/gravador-tela/`](archived/gravador-tela/) |
 
 ## Structure
 

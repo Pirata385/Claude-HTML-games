@@ -24,6 +24,11 @@ fica arquivado e **não aparece no menu** do repositório — o que interessa é
 - Bitrate: automático ou de 1 a 50 Mbps.
 - Codificador H.264 (compatível) ou H.265/HEVC (arquivos menores), com volta automática para H.264.
 - Orientação automática, retrato ou paisagem.
+- **Girar o celular durante a gravação (orientação automática):** um MP4 não pode mudar de tamanho no meio do
+  arquivo, então, por padrão, cada vez que a orientação muda o app fecha o arquivo atual e continua numa **nova parte
+  em tela cheia** na orientação nova (`Gravacao_…mp4`, `Gravacao_…_parte2.mp4`, …). Assim o vídeo nunca fica pequeno
+  e pixelado no meio de bordas pretas. O áudio segue sem interrupção entre as partes, e a notificação final
+  compartilha todas de uma vez. Quem preferir um arquivo só pode escolher "Manter um arquivo só (com bordas pretas)".
 
 **Áudio**
 - Fonte: sem áudio, microfone, áudio interno (sons do aparelho) ou áudio interno + microfone mixados.
@@ -53,9 +58,11 @@ fica arquivado e **não aparece no menu** do repositório — o que interessa é
 - `ScreenRecorderEngine.kt` — MediaProjection → VirtualDisplay → MediaCodec (superfície de entrada) para o vídeo;
   AudioRecord do microfone e/ou `AudioPlaybackCaptureConfiguration` (áudio interno), mixados com ganho e limitação,
   → AAC; tudo gravado num MP4 com MediaMuxer. A pausa descarta amostras e desloca os carimbos de tempo; na retomada
-  pede um quadro-chave.
+  pede um quadro-chave. Ao girar, `rotate()` cria um codificador novo do tamanho da nova orientação, troca a
+  superfície do VirtualDisplay (`resize` + `setSurface`) e passa a escrever num novo MP4, sem refazer a captura.
 - `RecorderService.kt` — serviço em primeiro plano (`mediaProjection|microphone`), contagem regressiva, notificação,
-  gravação no MediaStore.
+  gravação no MediaStore. Detecta a rotação com `DisplayListener` (e uma verificação a cada 1 s como reserva) numa
+  thread própria, para não depender da thread principal.
 - `FloatingService.kt` — botão flutuante (sobreposição) com o menu.
 - `ProjectionActivity.kt` — tela invisível que pede permissões e o consentimento de captura.
 - `MainActivity.kt` / `Ui.kt` — configurações (interface feita em código, sem bibliotecas).

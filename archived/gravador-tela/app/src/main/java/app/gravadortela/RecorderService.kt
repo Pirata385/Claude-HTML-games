@@ -39,10 +39,20 @@ class RecorderService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private var projection: MediaProjection? = null
-    private var engine: ScreenRecorderEngine? = null
-    private var pfd: ParcelFileDescriptor? = null
-    private var itemUri: Uri? = null
-    private var fileName = ""
+    @Volatile private var engine: ScreenRecorderEngine? = null
+    // Parte atual (alteradas na thread de trabalho depois do início).
+    @Volatile private var pfd: ParcelFileDescriptor? = null
+    @Volatile private var itemUri: Uri? = null
+    private var baseName = ""
+    @Volatile private var partIndex = 1
+    private val savedParts = java.util.Collections.synchronizedList(ArrayList<Uri>())
+    @Volatile private var currentLandscape = false
+    @Volatile private var rotating = false
+    @Volatile private var rotationRegistered = false
+    // A rotação é tratada numa thread própria: a thread principal pode estar ocupada
+    // (por exemplo recriando a tela do app ao girar) e atrasar a troca de parte.
+    private val rotThread = android.os.HandlerThread("rotacao").apply { start() }
+    private val rotHandler = Handler(rotThread.looper)
     private var wantsAudio = false
     private var screenReceiver: BroadcastReceiver? = null
     private var countdownLeft = 0
@@ -130,25 +140,21 @@ class RecorderService : Service() {
         val s = Settings(this)
         try {
             val cfg = buildConfig(s, wantsAudio)
-            fileName = "Gravacao_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".mp4"
-            val values = ContentValues().apply {
-                put(MediaStore.Video.Media.DISPLAY_NAME, fileName)
-                put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/${App.SAVE_FOLDER}")
-                put(MediaStore.Video.Media.IS_PENDING, 1)
-            }
-            val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val uri = contentResolver.insert(collection, values) ?: throw IllegalStateException("Sem acesso ao armazenamento")
+            baseName = "Gravacao_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+            partIndex = 1
+            savedParts.clear()
+            val (uri, fd) = createPart(partIndex)
             itemUri = uri
-            val fd = contentResolver.openFileDescriptor(uri, "rw") ?: throw IllegalStateException("Não foi possível criar o arquivo")
             pfd = fd
 
             val e = ScreenRecorderEngine(proj, cfg, fd.fileDescriptor)
             engine = e
             val warning = e.start()
+            currentLandscape = cfg.width > cfg.height
             RecorderState.onRecordingStarted()
             updateNotification()
             if (s.stopOnScreenOff) registerScreenOff()
+            if (s.orientation == 0 && s.rotateFollow) registerRotation()
             warning?.let { toast(it) }
         } catch (e: Exception) {
             Log.e(TAG, "falha ao iniciar", e)
@@ -157,7 +163,133 @@ class RecorderService : Service() {
         }
     }
 
-    private fun buildConfig(s: Settings, audio: Boolean): RecordingConfig {
+    private fun partName(index: Int) = if (index == 1) "$baseName.mp4" else "${baseName}_parte$index.mp4"
+
+    /** Cria o item da parte no MediaStore (pendente) e abre o arquivo para escrita. */
+    private fun createPart(index: Int): Pair<Uri, ParcelFileDescriptor> {
+        val values = ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, partName(index))
+            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/${App.SAVE_FOLDER}")
+            put(MediaStore.Video.Media.IS_PENDING, 1)
+        }
+        val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val uri = contentResolver.insert(collection, values) ?: throw IllegalStateException("Sem acesso ao armazenamento")
+        val fd = try {
+            contentResolver.openFileDescriptor(uri, "rw")
+        } catch (e: Exception) {
+            null
+        }
+        if (fd == null) {
+            try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+            throw IllegalStateException("Não foi possível criar o arquivo")
+        }
+        return uri to fd
+    }
+
+    /** Fecha o arquivo da parte: publica na galeria se ficou válido, senão apaga. (thread de trabalho) */
+    private fun finalizePart(uri: Uri?, fd: ParcelFileDescriptor?, ok: Boolean) {
+        try { fd?.close() } catch (_: Exception) {}
+        if (uri == null) return
+        try {
+            if (ok) {
+                contentResolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+                savedParts += uri
+            } else {
+                contentResolver.delete(uri, null, null)
+            }
+        } catch (ex: Exception) {
+            Log.e(TAG, "finalizar arquivo", ex)
+        }
+    }
+
+    // ------------------------------------------------------------ rotação
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != Display.DEFAULT_DISPLAY) return
+            rotHandler.removeCallbacks(rotationCheck)
+            rotHandler.postDelayed(rotationCheck, ROTATION_DEBOUNCE_MS)
+        }
+    }
+
+    private fun registerRotation() {
+        if (rotationRegistered) return
+        getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, rotHandler)
+        rotationRegistered = true
+        rotHandler.postDelayed(rotationPoll, ROTATION_POLL_MS)
+    }
+
+    /** Verificação periódica de reserva, caso algum aviso de mudança de tela não chegue. */
+    private val rotationPoll: Runnable = object : Runnable {
+        override fun run() {
+            if (!rotationRegistered) return
+            rotationCheck.run()
+            rotHandler.postDelayed(this, ROTATION_POLL_MS)
+        }
+    }
+
+    private fun unregisterRotation() {
+        rotHandler.removeCallbacks(rotationCheck)
+        rotHandler.removeCallbacks(rotationPoll)
+        if (!rotationRegistered) return
+        try { getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) } catch (_: Exception) {}
+        rotationRegistered = false
+    }
+
+    /**
+     * Se a tela girou (retrato <-> paisagem), continua a gravação numa nova parte no tamanho da
+     * nova orientação, para o vídeo não ficar pequeno com bordas pretas.
+     */
+    private val rotationCheck: Runnable = Runnable {
+        val e = engine ?: return@Runnable
+        if (!RecorderState.status.capturing || rotating) return@Runnable
+        val s = Settings(this)
+        val (w, h, _) = targetSize(s)
+        val landscape = w > h
+        if (landscape == currentLandscape) return@Runnable
+
+        val next = partIndex + 1
+        val (newUri, newFd) = try {
+            createPart(next)
+        } catch (ex: Exception) {
+            Log.e(TAG, "nova parte", ex)
+            return@Runnable
+        }
+        rotating = true
+        currentLandscape = landscape
+        partIndex = next
+        worker.execute {
+            val oldUri = itemUri
+            val oldFd = pfd
+            var switched = false
+            try {
+                val okOld = e.rotate(w, h, newFd.fileDescriptor)
+                switched = true
+                itemUri = newUri
+                pfd = newFd
+                finalizePart(oldUri, oldFd, okOld)
+            } catch (ex: Exception) {
+                Log.e(TAG, "rotação", ex)
+                finalizePart(newUri, newFd, false)
+            }
+            rotHandler.post {
+                rotating = false
+                if (!switched) {
+                    currentLandscape = !landscape
+                } else {
+                    toast(if (landscape) "Paisagem: continuando em nova parte" else "Retrato: continuando em nova parte")
+                }
+                // A tela pode ter girado de novo durante a troca.
+                rotHandler.postDelayed(rotationCheck, ROTATION_DEBOUNCE_MS)
+            }
+        }
+    }
+
+    /** Tamanho do vídeo para a orientação atual da tela, respeitando as configurações. */
+    private fun targetSize(s: Settings): Triple<Int, Int, Int> {
         val dm = getSystemService(DisplayManager::class.java)
         val display = dm.getDisplay(Display.DEFAULT_DISPLAY)
         val metrics = DisplayMetrics()
@@ -175,10 +307,15 @@ class RecorderService : Service() {
             w = (w * f).roundToInt()
             h = (h * f).roundToInt()
         }
+        return Triple(w and 1.inv(), h and 1.inv(), metrics.densityDpi)
+    }
+
+    private fun buildConfig(s: Settings, audio: Boolean): RecordingConfig {
+        val (w, h, dpi) = targetSize(s)
         return RecordingConfig(
-            width = w and 1.inv(),
-            height = h and 1.inv(),
-            dpi = metrics.densityDpi,
+            width = w,
+            height = h,
+            dpi = dpi,
             fps = s.fps,
             bitrate = s.videoBitrate * 1_000_000,
             hevc = s.hevc,
@@ -214,37 +351,28 @@ class RecorderService : Service() {
         }
         main.removeCallbacks(countdownTick)
         unregisterScreenOff()
+        unregisterRotation()
         RecorderState.set(RecorderState.Status.STOPPING)
         updateNotification()
 
         val e = engine
         engine = null
-        val uri = itemUri
-        val fd = pfd
         val proj = projection
-        val name = fileName
-        itemUri = null; pfd = null; projection = null
+        projection = null
 
+        // Roda depois de uma eventual troca de parte já enfileirada (mesma thread de trabalho).
         worker.execute {
             val ok = try { e?.stop() ?: false } catch (ex: Exception) { Log.e(TAG, "stop", ex); false }
-            try { fd?.close() } catch (_: Exception) {}
-            if (uri != null) {
-                try {
-                    if (ok) {
-                        contentResolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
-                    } else {
-                        contentResolver.delete(uri, null, null)
-                    }
-                } catch (ex: Exception) {
-                    Log.e(TAG, "finalizar arquivo", ex)
-                }
-            }
+            finalizePart(itemUri, pfd, ok)
+            itemUri = null; pfd = null
+            val parts = ArrayList(savedParts)
+            savedParts.clear()
             try { proj?.unregisterCallback(projectionCallback) } catch (_: Exception) {}
             try { proj?.stop() } catch (_: Exception) {}
 
             main.post {
                 RecorderState.set(RecorderState.Status.IDLE)
-                if (ok && uri != null) notifySaved(uri, name)
+                if (parts.isNotEmpty()) notifySaved(parts)
                 else if (e != null) toast("A gravação ficou vazia e foi descartada")
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -254,6 +382,7 @@ class RecorderService : Service() {
 
     private fun cleanupAfterFailure() {
         unregisterScreenOff()
+        unregisterRotation()
         val e = engine; engine = null
         try { e?.stop() } catch (_: Exception) {}
         try { pfd?.close() } catch (_: Exception) {}
@@ -343,22 +472,29 @@ class RecorderService : Service() {
         getSystemService(NotificationManager::class.java).notify(App.NOTIF_RECORDING, buildNotification())
     }
 
-    private fun notifySaved(uri: Uri, name: String) {
-        val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        val share = Intent.createChooser(
-            Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-            "Compartilhar gravação"
-        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun notifySaved(parts: List<Uri>) {
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val list = Intent(this, RecordingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val single = parts.size == 1
+        val open = if (single) {
+            Intent(Intent.ACTION_VIEW).setDataAndType(parts[0], "video/mp4")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        } else list
+        val send = if (single) {
+            Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, parts[0])
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).setType("video/mp4")
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(parts))
+        }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val share = Intent.createChooser(send, "Compartilhar gravação").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val text = if (single) "$baseName.mp4 • Filmes/${App.SAVE_FOLDER}"
+        else "${parts.size} partes (uma por orientação) • Filmes/${App.SAVE_FOLDER}"
         val n = Notification.Builder(this, App.CH_SAVED)
             .setSmallIcon(R.drawable.ic_stat_rec)
             .setContentTitle("Gravação salva")
-            .setContentText("$name • Filmes/${App.SAVE_FOLDER}")
+            .setContentText(text)
             .setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(this, 10, view, flags))
+            .setContentIntent(PendingIntent.getActivity(this, 10, open, flags))
             .addAction(action(R.drawable.ic_share, "Compartilhar", PendingIntent.getActivity(this, 11, share, flags)))
             .addAction(action(R.drawable.ic_folder, "Gravações", PendingIntent.getActivity(this, 12, list, flags)))
             .build()
@@ -366,7 +502,7 @@ class RecorderService : Service() {
             getSystemService(NotificationManager::class.java).notify(App.NOTIF_SAVED, n)
         } catch (_: SecurityException) {
         }
-        toast("Gravação salva em Filmes/${App.SAVE_FOLDER}")
+        toast(if (single) "Gravação salva em Filmes/${App.SAVE_FOLDER}" else "Gravação salva em ${parts.size} partes em Filmes/${App.SAVE_FOLDER}")
     }
 
     private fun toast(msg: String) {
@@ -376,6 +512,8 @@ class RecorderService : Service() {
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
         unregisterScreenOff()
+        unregisterRotation()
+        rotThread.quitSafely()
         worker.shutdown()
         super.onDestroy()
     }
@@ -389,6 +527,8 @@ class RecorderService : Service() {
         const val ACTION_TOGGLE_PAUSE = "app.gravadortela.TOGGLE_PAUSE"
         const val EXTRA_CODE = "code"
         const val EXTRA_DATA = "data"
+        private const val ROTATION_DEBOUNCE_MS = 150L
+        private const val ROTATION_POLL_MS = 1000L
 
         fun send(ctx: Context, action: String) {
             try {

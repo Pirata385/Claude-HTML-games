@@ -11,6 +11,11 @@
 // the player was listening to, and could show media controls). Only one track is decoded at a time
 // (two while one fades into the next), in a context of its own at 32 kHz, to keep memory down.
 // Opened straight from disk (file://), where the files cannot be fetched, it falls back to <audio>.
+//
+// The loading screen fetches every track once, as the game opens (audio.preloadMusic), and keeps
+// them packed (mp3 bytes, as Blobs the browser may keep on disk), so nothing is downloaded while
+// you play: a new place's music is only unpacked, which takes a moment. The menu's track is
+// unpacked during the loading screen too, so it starts the moment the title appears.
 (function () {
   'use strict';
   const RB = globalThis.RB;
@@ -41,6 +46,7 @@
   let useWA = !!(AC && window.fetch && location.protocol !== 'file:');
   let ctx = null;
   const cache = new Map(); // track name -> Promise<AudioBuffer>
+  const packed = new Map(); // track name -> Blob of its mp3, fetched by the loading screen
   function context() {
     if (!ctx) {
       try { ctx = new AC({ sampleRate: 32000, latencyHint: 'playback' }); } catch (e) { ctx = new AC(); }
@@ -50,15 +56,15 @@
   }
   function load(name) {
     if (!cache.has(name)) {
-      cache.set(name, fetch('music/' + name + '.mp3')
-        .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-        .then((ab) => new Promise((ok, no) => { const p = context().decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); })));
+      const bytes = packed.has(name) ? packed.get(name).arrayBuffer() // preloaded: no download, only unpacking
+        : fetch('music/' + name + '.mp3').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
+      cache.set(name, bytes.then((ab) => new Promise((ok, no) => { const p = context().decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); })));
     }
     return cache.get(name);
   }
-  // keep only what is playing or fading in memory
+  // keep only what is playing or fading in memory (and the menu's track until the title has it)
   function forget() {
-    const keep = new Set([m.cur && m.cur.name].concat(m.fading.map((f) => f.name)));
+    const keep = new Set([m.cur && m.cur.name].concat(m.fading.map((f) => f.name), m.mood ? [] : [TRACKS.menu[0]]));
     for (const k of [...cache.keys()]) if (!keep.has(k)) cache.delete(k);
   }
   function waTrack(name, loop, onEnd) {
@@ -118,6 +124,70 @@
       stop: () => { el.pause(); el.src = ''; },
     };
   }
+
+  // ---- the loading screen: fetch every track now, so none is downloaded mid-game
+  const ALL = [...new Set(Object.values(TRACKS).flat())];
+  // Fetch one track, reporting how much of it has arrived (0..1). Resolves to a Blob.
+  function fetchTrack(name, onPart) {
+    return fetch('music/' + name + '.mp3').then((r) => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const len = +r.headers.get('Content-Length') || 0;
+      if (!r.body || !r.body.getReader || !len) return r.blob();
+      const reader = r.body.getReader(), parts = [];
+      let got = 0;
+      const pump = () => reader.read().then(({ done, value }) => {
+        if (done) return new Blob(parts, { type: 'audio/mpeg' });
+        parts.push(value); got += value.length; onPart(Math.min(1, got / len), got);
+        return pump();
+      });
+      return pump();
+    });
+  }
+  // From disk (file://) there is nothing to download: each track is only opened once, so the
+  // browser has it ready.
+  function warmTrack(name) {
+    return new Promise((ok) => {
+      const el = new Audio();
+      let done = false;
+      const end = () => { if (!done) { done = true; el.src = ''; ok(); } };
+      el.preload = 'auto';
+      el.addEventListener('canplaythrough', end); el.addEventListener('error', end);
+      setTimeout(end, 4000);
+      el.src = 'music/' + name + '.mp3';
+    });
+  }
+  let preloading = null;
+  // onProgress({ done, total, frac (0..1 overall), bytes, name, failed }) as tracks arrive. Resolves
+  // when every track is in (or has failed: then it is fetched later, when it is wanted, as before).
+  audio.preloadMusic = function (onProgress) {
+    if (preloading) return preloading;
+    const total = ALL.length, part = {}, st = { done: 0, total, frac: 0, bytes: 0, name: '', failed: 0 };
+    const tell = (name) => {
+      st.name = name || st.name;
+      st.frac = ALL.reduce((a, n) => a + (part[n] || 0), 0) / total;
+      if (onProgress) onProgress(Object.assign({}, st));
+    };
+    const one = (name) => {
+      const finish = (ok) => { part[name] = 1; st.done++; if (!ok) st.failed++; tell(name); };
+      if (!useWA) return warmTrack(name).then(() => finish(true));
+      let had = 0;
+      return fetchTrack(name, (f, got) => { part[name] = f * 0.999; st.bytes += got - had; had = got; tell(name); })
+        .then((blob) => {
+          packed.set(name, blob);
+          if (!had) st.bytes += blob.size;
+          if (name === TRACKS.menu[0]) load(name).catch(() => {}); // the title's music, unpacked ahead
+          finish(true);
+        }, () => finish(false));
+    };
+    // three at a time, the menu's track first
+    const queue = [TRACKS.menu[0]].concat(ALL.filter((n) => n !== TRACKS.menu[0]));
+    const worker = () => (queue.length ? one(queue.shift()).then(worker) : Promise.resolve());
+    preloading = Promise.all([worker(), worker(), worker()]).then(() => { st.frac = 1; tell(''); return Object.assign({}, st); });
+    return preloading;
+  };
+  audio.musicTracks = () => ALL.slice();
+  // Whether a track (or a mood's first track: 'title', 'fight'...) can start without a download.
+  audio.musicPreloaded = (name) => { const mood = TRACKS[name] ? name : ALIAS[name]; return !useWA || packed.has(mood ? TRACKS[mood][0] : name); };
 
   // a track not just heard, if the mood has more than one
   function pick(mood) {

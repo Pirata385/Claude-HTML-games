@@ -1,6 +1,7 @@
 package net.ringofbeakers.game;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Color;
 import android.net.Uri;
@@ -8,6 +9,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -21,9 +23,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.Charset;
 import java.util.HashMap;
 import java.util.Map;
+
+import org.json.JSONObject;
 
 /** Runs the bundled HTML game full screen in a WebView, served from the APK's assets. */
 public class MainActivity extends Activity {
@@ -65,6 +70,94 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean paused;
 
+    // Save files (.rob): the game hands one over to keep, or asks for one to open. A WebView cannot
+    // download what the page makes, nor read a picked file back, so the game calls this bridge
+    // (window.RobAndroid) and the system's own "save as" and file picker do the rest.
+    private static final int REQ_SAVE = 41, REQ_OPEN = 42;
+    private String pendingSave;
+
+    final class Bridge {
+        @JavascriptInterface
+        public void saveFile(final String name, final String text) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    pendingSave = text;
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("application/octet-stream");
+                    i.putExtra(Intent.EXTRA_TITLE, name);
+                    try {
+                        startActivityForResult(i, REQ_SAVE);
+                    } catch (Exception e) {
+                        pendingSave = null;
+                        callJs("window.__rbFileSaved&&window.__rbFileSaved(false)");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openFile() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("*/*"); // a .rob has no type Android knows: show every file, the game checks it
+                    try {
+                        startActivityForResult(i, REQ_OPEN);
+                    } catch (Exception e) {
+                        callJs("window.__rbFileOpened&&window.__rbFileOpened(null)");
+                    }
+                }
+            });
+        }
+    }
+
+    private void callJs(String js) {
+        if (web != null) web.evaluateJavascript(js, null);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int result, Intent data) {
+        super.onActivityResult(req, result, data);
+        Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+        if (req == REQ_SAVE) {
+            boolean ok = false;
+            if (uri != null && pendingSave != null) {
+                try {
+                    OutputStream out = getContentResolver().openOutputStream(uri, "wt");
+                    out.write(pendingSave.getBytes(Charset.forName("UTF-8")));
+                    out.close();
+                    ok = true;
+                } catch (Exception e) {
+                    ok = false;
+                }
+            }
+            pendingSave = null;
+            callJs("window.__rbFileSaved&&window.__rbFileSaved(" + ok + ")");
+        } else if (req == REQ_OPEN) {
+            String text = null;
+            if (uri != null) {
+                try {
+                    InputStream in = getContentResolver().openInputStream(uri);
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    byte[] chunk = new byte[8192];
+                    for (int n; (n = in.read(chunk)) > 0; ) {
+                        buf.write(chunk, 0, n);
+                        if (buf.size() > 32 * 1024 * 1024) throw new IOException("too big for a save");
+                    }
+                    in.close();
+                    text = new String(buf.toByteArray(), Charset.forName("UTF-8"));
+                } catch (Exception e) {
+                    text = null;
+                }
+            }
+            callJs("window.__rbFileOpened&&window.__rbFileOpened(" + (text == null ? "null" : JSONObject.quote(text)) + ")");
+        }
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -87,8 +180,9 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
 
         // The base WebChromeClient shows the native dialogs for window.prompt/confirm/alert
-        // (used for renaming birds and for save export/import).
+        // (used for renaming birds and for pasting an old text backup).
         web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new Bridge(), "RobAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
@@ -296,7 +390,7 @@ public class MainActivity extends Activity {
     // Back acts as Escape inside the game (closes windows, leaves sites); on the title screen it exits.
     private static final String BACK_JS =
             "(function(){try{var g=window.RB&&RB.game,u=window.RB&&RB.ui;"
-            + "if(g&&g.name==='title'&&!(u&&u.modals&&u.modals.length))return 'exit';"
+            + "if(g&&(g.name==='title'||g.name==='boot')&&!(u&&u.modals&&u.modals.length))return 'exit';"
             + "var o={key:'Escape',code:'Escape',bubbles:true};"
             + "window.dispatchEvent(new KeyboardEvent('keydown',o));"
             + "setTimeout(function(){window.dispatchEvent(new KeyboardEvent('keyup',o));},80);"

@@ -43,8 +43,9 @@ build.sh                builds and signs the APK
 - Always landscape (`sensorLandscape`: it still flips when the phone is turned round), full screen, screen kept on.
 - Leaving the app (home, app switcher, screen off, a call) pauses the game: it saves, its sound and music stop and every JavaScript timer and animation frame stops (`WebView.pauseTimers`). Coming back carries on from the same moment. To reach the sound, the app adds a small script to the top of `index.html` as it serves it (the game's files are not changed): it keeps track of the game's `AudioContexts` (effects, bird calls and the recorded music) and any `<audio>` elements (the music's fallback when its files cannot be fetched), pauses whatever is playing, holds back any `resume()` or `play()` while the app is away, and plays it again on return.
 - Files stored uncompressed in the APK (the `.mp3`s) are served with byte ranges (`206 Partial Content`), so the music knows its length, can seek and can loop.
-- `window.prompt` and `confirm` show native dialogs (renaming birds, save export and import).
-- The back button acts as Escape in the game; on the title screen it closes the app. So does the title screen's "All games" button, since the collection's menu is not in the APK.
+- `window.prompt` and `confirm` show native dialogs (renaming birds, pasting an old text backup).
+- Saves go out and come in as `.rob` files through a small JavaScript bridge (`RobAndroid`), since a WebView cannot download or pick files by itself: **Export** opens Android's "save as" dialog (`ACTION_CREATE_DOCUMENT`) and writes the file where you choose, **Import** opens its file picker (`ACTION_OPEN_DOCUMENT`) and hands the file's text to the game.
+- The back button acts as Escape in the game; on the loading screen and the title screen it closes the app. So does the title screen's "All games" button, since the collection's menu is not in the APK.
 
 ## The key is public
 

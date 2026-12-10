@@ -83,6 +83,6 @@
   // ?scene=coop&seed=7 jumps straight into a throwaway game (used by the automated checks)
   const q = new URLSearchParams(location.search);
   if (q.get('scene')) { game.slot = -1; game.S = RB.state.create(+(q.get('seed') || 7)); game.world = RB.world.generate(game.S.seed); game.go(q.get('scene')); }
-  else game.go('title');
+  else game.go(q.get('boot') === '0' ? 'title' : 'boot'); // the loading screen fetches the music first (?boot=0 skips it)
   requestAnimationFrame(frame);
 })();

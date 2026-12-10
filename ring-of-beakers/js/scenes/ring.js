@@ -52,7 +52,11 @@
             if (was.legend) ST.title(c, 'Beat the legend');
             A.prizes = ST.bossPrizes(S); // the first two bosses hand over a tool that never wears out
             for (const id of A.prizes) out.push(['Prize: the ' + RB.items.ITEMS[id].name.toLowerCase() + '!', 0]);
-            if (A.arena.boss.final) S.won = true;
+            ST.noteRematch(S, A.arena, c, A.b); // the title screen's Belt stages it again now and then
+            if (A.arena.boss.final) {
+              S.won = true;
+              if (!S.sandbox && RB.save.unlock('belt')) A.unlockedBelt = true; // told after the belt is handed over
+            }
           } else { lg.wins++; out.push(['Wins here: ' + lg.wins + (lg.wins >= A.arena.need ? ' (the boss will see you)' : ' of ' + A.arena.need), 0]); }
         }
       } else {
@@ -104,7 +108,8 @@
       const S = RB.game.S;
       mine = !!(A.a && A.a.c);
       const card = A.card || {};
-      rng = new Rng(hashStr(String(card.key || 'x')) ^ S.seed ^ (S.stats.fights * 7919));
+      // a fresh seed for every bout, even the same card watched twice: nothing is settled before the bell
+      rng = new Rng((hashStr(String(card.key || 'x')) ^ S.seed ^ Math.floor(Math.random() * 4294967296) ^ Date.now()) >>> 0);
       const a = mine ? { P: ST.pheno(A.a.c), name: A.a.c.name, auto: false, bond: A.a.c.bond, gear: A.a.c.gear ? { [A.a.c.gear]: true } : {}, hpFrac: A.a.c.hp, fired: A.a.c.buff === 'chili' } : { P: A.a.P, name: A.a.name, gear: A.a.gear || {} };
       const b = { P: A.b.P, name: A.b.name, gear: A.b.gear || {} };
       fight = new RB.fight.Fight({ a, b, mode: card.mode || 'pit', seed: rng.int(1, 2e9), timeLimit: 60 });
@@ -138,6 +143,7 @@
           text(e.x, e.y - 10, String(Math.max(1, Math.round(e.dmg))), e.crit ? pal.coral : pal.ink, e.crit ? 1.5 : 1);
           RB.audio.play(e.crit ? 'crit' : e.weapon === 'beak' ? 'peck' : e.weapon === 'body' || e.weapon === 'wing' ? 'thud' : 'kick');
           cheer = 0.5;
+          if (e.lucky && !e.thunder) { text(e.x, e.y - 30, 'Lucky shot!', '#d9a21b', 1.2); cheer = Math.max(cheer, 0.9); }
           if (e.thunder) { // Furacão's blessing: the storm behind the blow
             shake = Math.max(shake, 1.6); cheer = Math.max(cheer, 1.2); boom(e.x, e.y, 10, '#bfe3ff', 'star');
             text(e.x, e.y - 34, 'THUNDER!', '#3d6fa5', 1.5); RB.audio.play('thunder'); thunderFlash = 0.35;
@@ -304,6 +310,10 @@
         ui.text('vs', v.w / 2, y + 6, { size: 18, color: pal.mustard, align: 'center' });
         ui.text(F[1].name, v.w / 2 + 34 + (1 - k) * 200, y + 8, { size: 24, color: pal.white, maxW: v.w / 2 - 50 });
         if (A.b.trainer) ui.text('trained by ' + A.b.trainer, v.w / 2 + 34, y + 28, { size: 11, color: pal.sand, bold: false });
+        // how each bird has come in today (fight.js: LUCK), when it shows
+        const day = (f) => (f.form > 1.28 ? 'looks sharp today' : f.form < 0.78 ? 'looks off today' : '');
+        if (day(F[0])) ui.text(day(F[0]), v.w / 2 - 34 - (1 - k) * 200, y - 20, { size: 11, color: F[0].form > 1 ? pal.mustard : pal.sand, align: 'right', bold: false });
+        if (day(F[1])) ui.text(day(F[1]), v.w / 2 + 34 + (1 - k) * 200, y - 20, { size: 11, color: F[1].form > 1 ? pal.mustard : pal.sand, bold: false });
       } else if (phase === 'fight' && mine && !fight.over) {
         // the three commands, with their cooldowns
         const me = F[0], n = CMD.length, cw = Math.min(118, (v.w - 78) / n), x0 = (v.w - (cw * n + (n - 1) * 6) - 52) / 2, y = v.h - 58;
@@ -332,7 +342,10 @@
             goldshovel: 'Dona Zefa hands over a golden shovel. "My grandfather dug half this county with it." It digs ten holes a day, every day, and never wears out. Your other shovels take over when it is done for the day.',
           };
           if (prize) ui.message(RB.items.ITEMS[prize].name, PRIZE_TEXT[prize], () => RB.game.go(A.back || 'coop', A.backArgs), { head: pal.mustard });
-          else if (mine && card.boss && r.winner === 0 && A.arena.boss.final) ui.message('Champion!', ((A.b && A.b.trainer) || 'Madame Plume') + ' hands over the belt without a word. ' + F[0].name + ' crows until the lights go out.\n\nThe Grand Ring is yours. If Big Wattle still has his hand out, the bank is open. Either way the map, the lab and every strange egg are still there.', () => RB.game.go(A.back || 'coop', A.backArgs), { head: pal.mustard });
+          else if (mine && card.boss && r.winner === 0 && A.arena.boss.final) ui.message('Champion!', ((A.b && A.b.trainer) || 'Madame Plume') + ' hands over the belt without a word. ' + F[0].name + ' crows until the lights go out.\n\nThe Grand Ring is yours. If Big Wattle still has his hand out, the bank is open. Either way the map, the lab and every strange egg are still there.', () => {
+            if (!A.unlockedBelt) { RB.game.go(A.back || 'coop', A.backArgs); return; }
+            ui.message('New title screen: The Belt', 'The belt now hangs on the title screen, on red velvet. Now and then its curtains open on a rematch: your champions against the bosses they beat.\n\nPick it in Settings (the gear on the title screen).', () => RB.game.go(A.back || 'coop', A.backArgs), { head: pal.mustard });
+          }, { head: pal.mustard });
           else RB.game.go(A.back || 'coop', A.backArgs);
         }
       }

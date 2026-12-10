@@ -32,10 +32,43 @@
   const infoCache = new Map();
   const forget = (slot) => infoCache.delete(slot);
 
+  // ---- what stays won whatever happens to the slots: unlocks (the title screen's Belt) and the hall
+  // of rematches it stages, each boss a champion of yours beat, with both birds as they were then.
+  // Only normal games count, not sandbox ones.
+  let unl = null; // read once: the title screen asks every frame
+  function unlocks() {
+    if (!unl) { try { unl = JSON.parse(get('unlocks') || '{}') || {}; } catch (e) { unl = {}; } }
+    return Object.assign({}, unl);
+  }
+  const unlocked = (id) => !!unlocks()[id];
+  // Returns true the first time.
+  function unlock(id) { const u = unlocks(); if (u[id]) return false; u[id] = Date.now(); unl = u; set('unlocks', JSON.stringify(u)); return true; }
+  const HALL = 30;
+  const hallKey = (r) => r.arena + '|' + r.champ.name + '|' + r.boss.name + '|' + r.day + '|' + RB.core.hashStr(JSON.stringify(r.champ.g)); // names repeat between games; birds do not
+  function rematches() { try { const l = JSON.parse(get('rematches') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function keepRematches(list) {
+    if (!list || !list.length) return;
+    const hall = rematches(), have = new Set(hall.map(hallKey));
+    let added = false;
+    for (const r of list) if (r && r.champ && r.boss && !have.has(hallKey(r))) { hall.push(r); have.add(hallKey(r)); added = true; }
+    if (added) set('rematches', JSON.stringify(hall.slice(-HALL)));
+  }
+  // A save written before rematches were kept: the bosses its birds still hold titles over.
+  function pastOf(data) {
+    if (!data || data.rematch || !Object.values(data.league || {}).some((l) => l && l.boss)) return null;
+    try { return RB.state.deserialize(JSON.parse(JSON.stringify(data))).rematch; } catch (e) { return null; }
+  }
+  function harvest(meta, data) {
+    if (!meta || meta.sandbox || !data) return;
+    keepRematches(data.rematch || pastOf(data));
+    if (meta.won) unlock('belt'); // a game won before the Belt could be unlocked
+  }
+
   // Returns whether the browser kept it.
   function save(slot, S) {
     try {
       forget(slot);
+      if (!S.sandbox) keepRematches(S.rematch);
       return set('slot' + slot, JSON.stringify({ meta: metaOf(S), data: RB.state.serialize(S) }));
     } catch (e) { return false; }
   }
@@ -47,6 +80,7 @@
       if (o) {
         meta = o.meta || {};
         if (meta.champ === undefined && o.data) meta.champ = champOf(o.data.birds); // a save from before the slots showed a bird
+        harvest(meta, o.data);
       }
     } catch (e) { meta = null; }
     infoCache.set(slot, meta);
@@ -74,7 +108,7 @@
     return { raw: r.raw, meta, header: r.header, legacy: r.legacy };
   }
   // Put a read .rob file into a slot. Returns whether the browser kept it.
-  function storeRob(slot, read) { forget(slot); return set('slot' + slot, read.raw); }
+  function storeRob(slot, read) { forget(slot); const ok = set('slot' + slot, read.raw); info(slot); return ok; }
 
   // Hand a file to the player: inside the Android app through its bridge (a "save as" dialog), in a
   // browser as a download. Promise of true once it is on its way.
@@ -120,10 +154,10 @@
   // musicMode: 'always' (one track after another) or 'sometimes' (quiet stretches between the open-air tracks)
   // viewZoom: how far the road map sees, from 1 (the usual view) to 2 (twice as far)
   // impactFrames: a flying kick that lands freezes the bout for a moment with two stark black-and-white frames
-  // menuStyle: which title screen (1 to 5)
-  const DEFAULTS = { sfx: 0.8, music: 0.5, fast: false, crispr: true, goals: true, musicMode: 'always', viewZoom: 1, impactFrames: true, menuStyle: 1 };
+  // titleLook: which title screen ('yard' unless changed; title.js has the five)
+  const DEFAULTS = { sfx: 0.8, music: 0.5, fast: false, crispr: true, goals: true, musicMode: 'always', viewZoom: 1, impactFrames: true, titleLook: 'yard' };
   function settings() { try { return Object.assign({}, DEFAULTS, JSON.parse(get('settings') || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); } }
   const setSettings = (o) => set('settings', JSON.stringify(o));
 
-  RB.save = { SLOTS, save, info, load, remove, used, champOf, exportRob, readRob, storeRob, saveFile, openFile, settings, setSettings };
+  RB.save = { SLOTS, save, info, load, remove, used, champOf, exportRob, readRob, storeRob, saveFile, openFile, settings, setSettings, unlocks, unlocked, unlock, rematches };
 })();

@@ -28,7 +28,7 @@
   function create(seed, opts) {
     const S = {
       v: 1, seed: seed >>> 0, rs: (seed ^ 0x51ab) >>> 0, day: 1, time: 6, money: 150, debt: 15000, heat: 0, heatPeople: 0, heatDays: 0, nextId: 1,
-      birds: [], eggs: [], roost: [], released: [], markers: {}, visited: {}, isles: [], netted: {}, unlocked: {}, fame: [], bills: 1,
+      birds: [], eggs: [], roost: [], released: [], markers: {}, visited: {}, isles: [], netted: {}, unlocked: {}, fame: [], bills: 1, rematch: [],
       inv: { net: 3, shovel: 10, grain: 8 }, equip: {}, up: { cage: 0, engine: 0, tires: 0, coop: 0, nest: 0, incubator: 0, eincub: 0, dummy: 0, boat: 0 },
       feeder: 0, pos: null, dug: {}, marksDug: {}, wildGone: null, npc: {}, league: {}, bets: {},
       lab: { power: false, fuses: 0, atlas: {}, vials: [], fossils: {}, seq: {}, feesV: 1 },
@@ -1060,7 +1060,46 @@
       for (const e of S.eggs) if (e.momKey === 'trex' && e.dadKey === 'trex') GN.setGeneBases(e.g, gi, jaws, 'both');
       S.bills = 1;
     }
+    // the bosses you had beaten before the title screen kept them (for its rematches)
+    if (!S.rematch) S.rematch = pastRematches(S);
     return S;
+  }
+
+  // ---- rematches: each arena boss you have beaten, and the bird that beat it, as they were then.
+  // The title screen (The Belt) stages them now and then behind its curtains. One per arena, the latest.
+  const birdRec = (c) => ({ name: c.name, g: GN.serialize(c.g), age: bodyAge(c), cond: c.cond, train: Object.assign({}, c.train), blessed: !!c.blessed, edit: c.edit || null, hat: c.hat || null, clothes: c.clothes || null, acc: c.acc || null });
+  // A rematch's two birds, fit to fight: { a: { P, name, hat, clothes, acc }, b: {...} }.
+  function rematchBirds(r) {
+    const c = r.champ, b = r.boss;
+    const P = RB.pheno.override(RB.pheno.express(GN.deserialize(c.g), { age: c.age, train: c.train, cond: c.cond, blessed: !!c.blessed }), c.edit);
+    const Q = RB.pheno.express(GN.deserialize(b.g), { train: b.train });
+    return { a: { P, name: c.name, hat: c.hat, clothes: c.clothes, acc: c.acc }, b: { P: Q, name: b.name, trainer: b.trainer, acc: b.acc, legend: b.legend } };
+  }
+  function rematchOf(S, arena, c, boss) {
+    const g = boss.g || (boss.legend ? legendGenome(S) : null);
+    if (!g || !c || !c.g) return null;
+    const train = boss.legend ? { muscle: 0.3, reflex: 0.3, lungs: 0.3, courage: 0.3, tough: 0.3 } : RB.economy.bossTrain(RB.economy.bossOf(S, arena));
+    return { arena: arena.id, where: arena.name, day: S.day, champ: birdRec(c), boss: { name: boss.name, trainer: boss.trainer || '', g: GN.serialize(g), train, legend: !!boss.legend, acc: boss.acc || null } };
+  }
+  function noteRematch(S, arena, c, boss) {
+    const r = rematchOf(S, arena, c, boss);
+    if (!r) return null;
+    S.rematch = (S.rematch || []).filter((x) => x.arena !== arena.id).concat([r]);
+    return r;
+  }
+  // An older save: every title still held, by a bird still in the coop, against the boss it beat.
+  function pastRematches(S) {
+    const out = [];
+    try {
+      for (const arena of RB.economy.ARENAS) {
+        const lg = S.league && S.league[arena.id];
+        if (!lg || !lg.boss) continue;
+        const c = S.birds.find((b) => b.id === lg.champ);
+        const r = c && rematchOf(S, arena, c, RB.economy.makeBoss(S, arena));
+        if (r) out.push(r);
+      }
+    } catch (e) { /* the rest of the save matters more */ }
+    return out;
   }
 
   const article = (s) => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
@@ -1172,5 +1211,5 @@
     RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, makeBird,
     wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, FURACAO_ODDS, furacaoTonight, furacaoPick, furacaoCandidates, bless, furacaoGenome, LEGEND_NAME, LEGEND_ACC, LEGEND_ODDS, legendGenome, legendCaught, legendHoldsGrand, legendToday, catchLegend, ISLE_EXTRA,
     CLAIM_COST, RAISE_COST, RAISE_R, CLEAN_COST, DOSE, isleOf, isleCap, claimIsle, raiseIsle, toIsle, fromIsle, dose, cleanIsle, colonyNight, byId, at, atHome, cageCap, coopCap, nestCount, count, give, take, move, feed, train, TRAIN,
-    layChance, sleep, serialize, deserialize, crossKey, normKey, keyName, fixKinds, freeName, BIRD_NAMES, eat, soldPerson, kindKey, isCross, label };
+    layChance, sleep, serialize, deserialize, noteRematch, pastRematches, rematchBirds, crossKey, normKey, keyName, fixKinds, freeName, BIRD_NAMES, eat, soldPerson, kindKey, isCross, label };
 })();

@@ -148,3 +148,32 @@ test('hybrids and people-bird crosses stand and walk too', () => {
     assert.ok(finite(w) && rag.state === 'stand', a + ' x ' + b + ' fell over walking');
   }
 });
+
+test('no bout is decided before it starts: the likelier bird usually wins, but upsets happen', () => {
+  // Two gamecocks a little apart (one trained a bit more): over many seeds each wins some, the
+  // better one more often. Before luck, small differences like this decided every bout the same way.
+  const rng = new Rng(21), T = (k) => ({ muscle: k, reflex: k, lungs: k, courage: k, tough: k });
+  let fav = 0, dog = 0, lucky = 0, forms = [];
+  for (let p = 0; p < 4; p++) {
+    const A = RB.pheno.express(RB.species.make('gamecock', rng, { sex: 'M', sport: 0 }), { train: T(0.15) });
+    const B = RB.pheno.express(RB.species.make('gamecock', rng, { sex: 'M', sport: 0 }), { train: T(0.05) });
+    const a = RB.economy.winChance(A, B) >= 0.5 ? 0 : 1;
+    let w = [0, 0];
+    for (let i = 0; i < 20; i++) {
+      const f = new RB.fight.Fight({ a: { P: A }, b: { P: B }, seed: 100 + i * 7919 + p * 31 }), r = f.run();
+      w[r.winner]++; forms.push(f.fighters[0].form);
+      lucky += f.events.filter((e) => e.type === 'hit' && e.lucky).length;
+    }
+    fav += w[a]; dog += w[1 - a];
+    assert.ok(w[0] > 0 && w[1] > 0, 'pair ' + p + ': one bird won all 20 (' + w + ')');
+  }
+  assert.ok(fav > dog, 'the likelier bird should win more often: ' + fav + ' to ' + dog);
+  assert.ok(dog >= 8, 'upsets should happen: ' + dog + ' of 80');
+  assert.ok(lucky > 0, 'no lucky shots at all');
+  // each bird's day spreads both ways around 1
+  assert.ok(forms.some((f) => f > 1.2) && forms.some((f) => f < 0.83), 'form does not spread');
+  // and a fixed form is honoured (for checks)
+  const P = RB.pheno.express(RB.species.make('chicken', rng, { sex: 'M', sport: 0 }));
+  const f = new RB.fight.Fight({ a: { P }, b: { P }, seed: 3, form: [1.5, 0.5] });
+  assert.deepStrictEqual(f.fighters.map((x) => x.form), [1.5, 0.5]);
+});

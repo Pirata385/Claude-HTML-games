@@ -3,7 +3,9 @@
 // moment it lands, sharpness, mass, where it lands). Stamina and morale decide who lasts.
 // Every bout is fought in a walled pit: nobody falls out. Each arena adds its own twist instead
 // (see TWISTS). Deterministic for a given seed and fixed step, so it runs headless for odds and
-// tests. No DOM.
+// tests; the ring gives every real bout a fresh random seed, so no bout is decided before it starts.
+// Luck is part of it (LUCK): each bird comes in on a good or a bad day, and now and then a blow lands
+// cleaner than it should. The likelier bird usually wins, but an upset can always happen. No DOM.
 (function () {
   'use strict';
   const RB = globalThis.RB;
@@ -19,6 +21,11 @@
   // own (Gnat to Colossal); a bout between classes takes the mean of the two. TUNE.damage scales them all.
   const PACE = [7, 1.5, 0.9, 1.02, 0.64, 0.54, 0.68, 0.68];
   const TUNE = { damage: 1 };
+  // Luck. form: each bird's day, a spread on every blow it lands for the whole bout (its log spread;
+  // the mean stays 1, so bouts last as long as before). lucky: the chance that a blow lands as a lucky
+  // shot, and how much harder. Drawn from a stream of their own, so the rest of a bout plays as before.
+  const LUCK = { form: 0.3, lucky: 0.05, luckyHit: 1.8 };
+  function gauss(r) { const u = Math.max(1e-9, r.next()), v = r.next(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   const paceOf = (P) => PACE[P.weightClass] || 1;
   const KNOCK = { beak: 0.2, foot: 0.45, fist: 0.3, wing: 0.7, body: 0.9 };
   const LOC = { head: 1.7, neck: 1.35, body: 1, leg: 0.7 };
@@ -62,6 +69,9 @@
       else if (this.mode === 'dark') { this.dark = 0; this.darkT = 5 + this.tr.next() * 2; this.darkOn = false; }
       else if (this.mode === 'rounds') { this.round = 1; this.roundLen = o.roundLen || 30; this.roundT0 = 0; this.breakUntil = 0; this.roundDmg = [0, 0]; this.roundsWon = [0, 0]; }
       this.fighters = [this.mkFighter(0, o.a, -startX, 1), this.mkFighter(1, o.b, startX, -1)];
+      // each bird's day: good, bad or middling (o.form fixes it, for checks)
+      this.luck = new Rng(((o.seed || 1) ^ 0x10c4) >>> 0);
+      for (const f of this.fighters) f.form = o.form ? o.form[f.side] : Math.exp(gauss(this.luck) * LUCK.form - LUCK.form * LUCK.form / 2);
       this.fighters[0].tg = this.targets(this.fighters[1].rag); this.fighters[1].tg = this.targets(this.fighters[0].rag);
       w.solvers.push(this);
     }
@@ -417,7 +427,10 @@
       if (att.gear.horseshoe && crit) dmg *= 1.15;
       if (def.gear.mail && !crit) dmg *= 0.85;
       if (fly) dmg *= 1.4;
-      dmg *= this.pace;
+      dmg *= this.pace * att.form;
+      // a lucky shot: cleaner than it had any right to be
+      const lucky = LUCK.lucky > 0 && this.luck.chance(LUCK.lucky);
+      if (lucky) dmg *= LUCK.luckyHit;
       // Furacão's blessing (state.js: bless): now and then a blow lands with the storm behind it, half again as hard, and stuns
       const thunder = !!A.blessed && rng.chance(0.15);
       if (thunder) { dmg *= 1.5; def.stag += 0.7; }
@@ -446,7 +459,7 @@
       }
       const frac = dmg / def.hpMax * 100;
       def.morale -= frac * (1.5 - 1.1 * D.courage); att.morale = Math.min(100, att.morale + frac * 0.35);
-      this.events.push({ type: 'hit', x, y, dmg, weapon: w, part: hit.part, crit, side: att.side, fly, thunder });
+      this.events.push({ type: 'hit', x, y, dmg, weapon: w, part: hit.part, crit, side: att.side, fly, thunder, lucky });
       this.hitStop = clamp(dmg / def.hpMax * 0.6, 0.02, 0.12);
       if (def.hp <= 0) { def.hp = 0; def.rag.ko(); if (this.roundsWon) this.endRound(att.side, 'ko'); else this.finish(att.side, 'ko'); }
     }
@@ -528,5 +541,5 @@
     return total ? wins / total : 0.5;
   }
 
-  RB.fight = { Fight, estimate, DT, CMD_CD, TWISTS, TUNE, PACE };
+  RB.fight = { Fight, estimate, DT, CMD_CD, TWISTS, TUNE, PACE, LUCK };
 })();

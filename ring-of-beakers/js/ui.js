@@ -215,6 +215,7 @@
       case 'male': ctx.lineWidth = s * 0.13; ctx.beginPath(); ctx.arc(-0.2 * u, 0.2 * u, 0.52 * u, 0, TAU); ctx.stroke(); L(0.2, -0.2, 0.85, -0.85); L(0.4, -0.85, 0.85, -0.85, 0.85, -0.4); break;
       case 'female': ctx.lineWidth = s * 0.13; ctx.beginPath(); ctx.arc(0, -0.3 * u, 0.52 * u, 0, TAU); ctx.stroke(); L(0, 0.22, 0, 0.95); L(-0.35, 0.6, 0.35, 0.6); break;
       case 'hat': R(-0.95, 0.35, 1.9, 0.3, 0.08); R(-0.55, -0.75, 1.1, 1.15, 0.1); break;
+      case 'disk': ctx.lineWidth = s * 0.11; rr(ctx, -0.8 * u, -0.8 * u, 1.6 * u, 1.6 * u, 0.2 * u); ctx.stroke(); R(-0.42, -0.8, 0.84, 0.5, 0.04); R(-0.5, 0.15, 1.0, 0.65, 0.08); break;
       default: C(0, 0, 0.8);
     }
     ctx.restore();

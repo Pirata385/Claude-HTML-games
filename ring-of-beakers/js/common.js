@@ -436,6 +436,7 @@
   const RB = globalThis.RB, ui = RB.ui, pal = RB.pal;
   RB.common.settings = function (inGame) {
     const game = RB.game;
+    let shown = null; // the title look the picker is on (a locked one is shown, not kept)
     ui.open({ draw() {
       const box = ui.window('Settings', 340, inGame ? 566 : 506, {});
       if (!box) return;
@@ -449,7 +450,7 @@
       }
       const st = game.settings;
       let y = box.y + 4;
-      // seven rows and the full-screen button; on a short screen the rows draw closer together
+      // six rows (seven from the title screen) and the full-screen button; on a short screen the rows draw closer together
       const step = Math.max(38, Math.min(46, (box.h - (inGame ? 46 : 0) - 44) / 7));
       const vol = (label, key, icon) => {
         ui.icon(icon, box.x + 12, y + 18, 18, pal.ink); ui.text(label, box.x + 30, y + 23, { size: 14 });
@@ -473,6 +474,26 @@
       toggle('Gene-edit mini-game', 'crispr', 'dna'); // off: gene edits apply at once
       toggle('Goal hints', 'goals', 'target');         // off: no goal line at the top of the screen
       toggle('Impact frames', 'impactFrames', 'bolt'); // off: a landed flying kick does not freeze and flash
+      // from the title screen: which look it wears (it changes behind this window as you pick)
+      const T = RB.scenes.title;
+      if (!inGame && T && T.looks) {
+        const looks = T.looks(), n = looks.length;
+        if (shown === null) shown = Math.max(0, looks.findIndex((l) => l.id === T.lookId()));
+        const L = looks[shown], bx = box.x + box.w - 172;
+        ui.icon('flag', box.x + 12, y + 18, 18, pal.ink); ui.text('Title screen', box.x + 30, y + 23, { size: 14, maxW: bx - box.x - 34 });
+        const go = (d) => {
+          shown = (shown + d + n) % n; RB.audio.play('click');
+          const to = looks[shown];
+          if (to.locked) ui.toast(to.locked, pal.coral); else T.choose(to.id);
+        };
+        if (ui.btn(bx, y, 36, 36, '', { icon: 'left', fill: pal.grey, key: 'BracketLeft' })) go(-1);
+        ui.rect(bx + 40, y, 92, 36, L.locked ? pal.grey : pal.teal, 8);
+        if (L.locked) ui.icon('lock', bx + 54, y + 18, 14, pal.white);
+        ui.text(L.name, bx + 86 + (L.locked ? 7 : 0), y + 18, { size: 13, color: pal.white, align: 'center', base: 'middle', maxW: L.locked ? 66 : 84 });
+        if (L.locked && ui.tapIn(bx + 40, y, 92, 36)) ui.toast(L.locked, pal.coral);
+        if (ui.btn(bx + 136, y, 36, 36, '', { icon: 'right', fill: pal.grey, key: 'BracketRight' })) go(1);
+        y += step;
+      }
       if (ui.btn(box.x, y, box.w, 38, 'Full screen', { icon: 'full', fill: pal.plum })) game.fullscreen();
       y += 48;
       if (y + 44 < box.y + box.h - (inGame ? 46 : 0)) ui.para('Mouse or touch for everything. On the map: WASD or arrows drive, hold the mouse to aim a net, E enters, Q digs, 1-3 pick a tool.', box.x, y, box.w, { size: 11, color: pal.grey }); // when there is room

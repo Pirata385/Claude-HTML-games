@@ -20,6 +20,11 @@ class Settings(context: Context) {
     var hevc: Boolean get() = bool("hevc", false); set(v) = put("hevc", v)
     /** 0 = automática, 1 = retrato, 2 = paisagem. */
     var orientation: Int get() = int("orientation", 0); set(v) = put("orientation", v)
+    /**
+     * Na orientação automática: ao girar a tela durante a gravação, continua numa nova parte
+     * no tamanho da nova orientação (true) ou mantém um único arquivo com bordas (false).
+     */
+    var rotateFollow: Boolean get() = bool("rotateFollow", true); set(v) = put("rotateFollow", v)
 
     // ---- Áudio ----
     var audioSource: Int get() = int("audioSource", AUDIO_INTERNAL); set(v) = put("audioSource", v)

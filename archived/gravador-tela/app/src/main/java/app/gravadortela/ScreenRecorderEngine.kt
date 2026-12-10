@@ -45,27 +45,113 @@ data class RecordingConfig(
  * Captura a tela via MediaProjection -> VirtualDisplay -> MediaCodec (superfície de entrada),
  * captura/mixa áudio (microfone e/ou áudio interno) -> AAC e grava tudo num MP4 com MediaMuxer.
  * Suporta pausa/retomada ajustando os carimbos de tempo.
+ *
+ * Rotação: um MP4 tem um único tamanho de quadro. Para o vídeo acompanhar a orientação do celular
+ * sem encolher a imagem, [rotate] fecha a parte atual e continua a gravação numa nova parte
+ * (novo arquivo) com o codificador e a tela virtual no tamanho da nova orientação. O áudio segue
+ * sem interrupção de uma parte para a outra.
  */
 class ScreenRecorderEngine(
     private val projection: MediaProjection,
     private val cfg: RecordingConfig,
-    output: FileDescriptor,
+    private val output: FileDescriptor,
 ) {
-    private val muxer = MediaMuxer(output, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-    private val muxLock = Any()
-    private var videoTrack = -1
-    private var audioTrack = -1
-    private var muxerStarted = false
-    private var expectAudio = false
-    private val pending = ArrayList<Triple<Boolean, ByteBuffer, MediaCodec.BufferInfo>>()
-    private var pendingBytes = 0L
-    private var wroteVideo = false
+    /** Um arquivo MP4 (uma "parte" da gravação). */
+    private inner class Sink(fd: FileDescriptor, private var expectAudio: Boolean) {
+        private val muxer = MediaMuxer(fd, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        private val lock = Any()
+        private var videoTrack = -1
+        private var audioTrack = -1
+        private var started = false
+        private var finished = false
+        private val pending = ArrayList<Triple<Boolean, ByteBuffer, MediaCodec.BufferInfo>>()
+        private var pendingBytes = 0L
+        private var wroteVideo = false
 
-    private var videoCodec: MediaCodec? = null
-    private var inputSurface: Surface? = null
+        fun onFormat(video: Boolean, fmt: MediaFormat) {
+            synchronized(lock) {
+                if (started || finished) return
+                if (video && videoTrack < 0) videoTrack = muxer.addTrack(fmt)
+                if (!video && audioTrack < 0) audioTrack = muxer.addTrack(fmt)
+                maybeStart()
+            }
+        }
+
+        fun noAudio() {
+            synchronized(lock) {
+                expectAudio = false
+                if (!finished) maybeStart()
+            }
+        }
+
+        private fun maybeStart() {
+            if (started || videoTrack < 0) return
+            if (expectAudio && audioTrack < 0) return
+            muxer.start()
+            started = true
+            for ((v, b, i) in pending) put(v, b, i)
+            pending.clear()
+            pendingBytes = 0
+        }
+
+        fun write(video: Boolean, buf: ByteBuffer, info: MediaCodec.BufferInfo) {
+            synchronized(lock) {
+                if (finished) return
+                if (!started) {
+                    if (pendingBytes > 64L * 1024 * 1024) return
+                    buf.position(info.offset)
+                    buf.limit(info.offset + info.size)
+                    val copy = ByteBuffer.allocate(info.size)
+                    copy.put(buf)
+                    copy.flip()
+                    val ci = MediaCodec.BufferInfo().apply { set(0, info.size, info.presentationTimeUs, info.flags) }
+                    pending += Triple(video, copy, ci)
+                    pendingBytes += info.size
+                    return
+                }
+                put(video, buf, info)
+            }
+        }
+
+        private fun put(video: Boolean, buf: ByteBuffer, info: MediaCodec.BufferInfo) {
+            val track = if (video) videoTrack else audioTrack
+            if (track < 0) return
+            buf.position(info.offset)
+            buf.limit(info.offset + info.size)
+            muxer.writeSampleData(track, buf, info)
+            if (video) wroteVideo = true
+        }
+
+        /** Finaliza o arquivo. Retorna true se ficou um MP4 válido com vídeo. */
+        fun finish(): Boolean {
+            synchronized(lock) {
+                if (finished) return false
+                finished = true
+                var ok = false
+                if (started) {
+                    ok = try { muxer.stop(); wroteVideo } catch (e: Exception) { Log.w(TAG, "muxer.stop", e); false }
+                }
+                try { muxer.release() } catch (_: Exception) {}
+                pending.clear()
+                return ok
+            }
+        }
+    }
+
+    /** Uma sessão do codificador de vídeo (troca a cada rotação). */
+    private class VideoSegment(val codec: MediaCodec, val surface: Surface) {
+        var thread: Thread? = null
+        @Volatile var ending = false
+    }
+
+    @Volatile private var sinkRef: Sink? = null
+    private val sink: Sink get() = sinkRef!!
+    private var segment: VideoSegment? = null
     private var virtualDisplay: VirtualDisplay? = null
-    private var videoThread: Thread? = null
     private var audio: AudioPipeline? = null
+    @Volatile private var audioActive = false
+    @Volatile private var audioFormat: MediaFormat? = null
+    private val switchLock = Any()
 
     @Volatile private var paused = false
     @Volatile private var pausedTotalUs = 0L
@@ -74,9 +160,9 @@ class ScreenRecorderEngine(
     @Volatile private var stopping = false
     private var pauseStartUs = 0L
 
-    /** Tamanho final efetivamente usado (pode ser ajustado ao que o codificador suporta). */
-    var finalWidth = cfg.width; private set
-    var finalHeight = cfg.height; private set
+    /** Tamanho efetivamente usado na parte atual (pode ser ajustado ao que o codificador suporta). */
+    @Volatile var finalWidth = cfg.width; private set
+    @Volatile var finalHeight = cfg.height; private set
     var usedHevc = cfg.hevc; private set
 
     private fun nowUs() = System.nanoTime() / 1000
@@ -90,17 +176,16 @@ class ScreenRecorderEngine(
                 val a = AudioPipeline()
                 a.prepare()?.let { warnings += it }
                 audio = a
-                expectAudio = true
+                audioActive = true
             } catch (e: Exception) {
                 Log.w(TAG, "áudio indisponível", e)
                 warnings += "Áudio indisponível: gravando sem som"
             }
         }
 
-        val codec = createVideoCodec(warnings)
-        videoCodec = codec
+        sinkRef = Sink(output, audioActive)
+        val codec = createVideoCodec(cfg.width, cfg.height, warnings)
         val surface = codec.createInputSurface()
-        inputSurface = surface
         codec.start()
 
         virtualDisplay = projection.createVirtualDisplay(
@@ -108,13 +193,59 @@ class ScreenRecorderEngine(
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, null
         )
 
-        videoThread = Thread({ videoLoop(codec) }, "video-enc").also { it.start() }
+        segment = startSegment(codec, surface, sink)
         audio?.start()
         return warnings.takeIf { it.isNotEmpty() }?.joinToString("\n")
     }
 
-    private fun createVideoCodec(warnings: MutableList<String>): MediaCodec {
-        var mime = if (cfg.hevc) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
+    private fun startSegment(codec: MediaCodec, surface: Surface, target: Sink): VideoSegment {
+        val seg = VideoSegment(codec, surface)
+        seg.thread = Thread({ videoLoop(seg, target) }, "video-enc").also { it.start() }
+        return seg
+    }
+
+    /**
+     * Continua a gravação numa nova parte com o tamanho [reqW]x[reqH] (nova orientação).
+     * Retorna true se a parte anterior ficou válida. Bloqueante (use fora da thread principal).
+     */
+    fun rotate(reqW: Int, reqH: Int, newOutput: FileDescriptor): Boolean {
+        synchronized(switchLock) {
+            if (stopping) throw IllegalStateException("gravação já parada")
+            val old = segment ?: throw IllegalStateException("sem vídeo ativo")
+            val oldSink = sink
+
+            val codec = createVideoCodec(reqW, reqH, ArrayList())
+            val surface = codec.createInputSurface()
+            codec.start()
+
+            val newSink = Sink(newOutput, audioActive)
+            audioFormat?.let { newSink.onFormat(false, it) }
+            sinkRef = newSink // o áudio passa a ir para a nova parte
+
+            val vd = virtualDisplay
+            if (vd != null) {
+                vd.surface = null // pausa o desenho durante a troca de tamanho
+                vd.resize(finalWidth, finalHeight, cfg.dpi)
+                vd.surface = surface
+            }
+            segment = startSegment(codec, surface, newSink)
+
+            endSegment(old)
+            return oldSink.finish()
+        }
+    }
+
+    private fun endSegment(seg: VideoSegment) {
+        seg.ending = true
+        try { seg.codec.signalEndOfInputStream() } catch (_: Exception) {}
+        try { seg.thread?.join(4000) } catch (_: InterruptedException) {}
+        try { seg.codec.stop() } catch (_: Exception) {}
+        try { seg.codec.release() } catch (_: Exception) {}
+        try { seg.surface.release() } catch (_: Exception) {}
+    }
+
+    private fun createVideoCodec(reqW: Int, reqH: Int, warnings: MutableList<String>): MediaCodec {
+        var mime = if (usedHevc) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
         var codec = try {
             MediaCodec.createEncoderByType(mime)
         } catch (e: Exception) {
@@ -131,9 +262,7 @@ class ScreenRecorderEngine(
         for ((i, factor) in attempts.withIndex()) {
             try {
                 val caps = codec.codecInfo.getCapabilitiesForType(mime).videoCapabilities
-                val (w, h) = fitSize(caps, (cfg.width * factor).roundToInt(), (cfg.height * factor).roundToInt())
-                finalWidth = w
-                finalHeight = h
+                val (w, h) = fitSize(caps, (reqW * factor).roundToInt(), (reqH * factor).roundToInt())
                 var bitrate = if (cfg.bitrate > 0) cfg.bitrate else autoBitrate(w, h, cfg.fps, mime)
                 bitrate = caps.bitrateRange.clamp(bitrate)
 
@@ -148,6 +277,8 @@ class ScreenRecorderEngine(
                     setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, cfg.fps.toFloat())
                 }
                 codec.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                finalWidth = w
+                finalHeight = h
                 if (i > 0) warnings += "Resolução reduzida para ${w}x$h (limite do codificador)"
                 return codec
             } catch (e: Exception) {
@@ -195,110 +326,70 @@ class ScreenRecorderEngine(
         waitKeyframe = true
         paused = false
         try {
-            videoCodec?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
+            segment?.codec?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
         } catch (_: Exception) {}
     }
 
-    /** Para tudo e finaliza o arquivo. Retorna true se o MP4 ficou válido. Bloqueante. */
+    /** Para tudo e finaliza a parte atual. Retorna true se o MP4 ficou válido. Bloqueante. */
     fun stop(): Boolean {
-        stopping = true
-        try { audio?.stop() } catch (e: Exception) { Log.w(TAG, "stop áudio", e) }
-        try { videoCodec?.signalEndOfInputStream() } catch (_: Exception) {}
-        try { videoThread?.join(4000) } catch (_: InterruptedException) {}
-        try { virtualDisplay?.release() } catch (_: Exception) {}
-        try { videoCodec?.stop() } catch (_: Exception) {}
-        try { videoCodec?.release() } catch (_: Exception) {}
-        try { inputSurface?.release() } catch (_: Exception) {}
-
-        var ok = false
-        synchronized(muxLock) {
-            if (muxerStarted) {
-                ok = try { muxer.stop(); wroteVideo } catch (e: Exception) { Log.w(TAG, "muxer.stop", e); false }
+        synchronized(switchLock) {
+            stopping = true
+            try { audio?.stop() } catch (e: Exception) { Log.w(TAG, "stop áudio", e) }
+            segment?.let { seg ->
+                seg.ending = true
+                try { seg.codec.signalEndOfInputStream() } catch (_: Exception) {}
+                try { seg.thread?.join(4000) } catch (_: InterruptedException) {}
             }
-            try { muxer.release() } catch (_: Exception) {}
-        }
-        return ok
-    }
-
-    // ------------------------------------------------------------------ muxer
-
-    private fun onTrackFormat(video: Boolean, fmt: MediaFormat) {
-        synchronized(muxLock) {
-            if (muxerStarted) return
-            if (video && videoTrack < 0) videoTrack = muxer.addTrack(fmt)
-            if (!video && audioTrack < 0) audioTrack = muxer.addTrack(fmt)
-            maybeStartMuxer()
+            try { virtualDisplay?.release() } catch (_: Exception) {}
+            segment?.let { seg ->
+                try { seg.codec.stop() } catch (_: Exception) {}
+                try { seg.codec.release() } catch (_: Exception) {}
+                try { seg.surface.release() } catch (_: Exception) {}
+            }
+            segment = null
+            return sinkRef?.finish() ?: false
         }
     }
 
-    private fun maybeStartMuxer() {
-        if (muxerStarted || videoTrack < 0) return
-        if (expectAudio && audioTrack < 0) return
-        muxer.start()
-        muxerStarted = true
-        for ((v, b, i) in pending) write(v, b, i)
-        pending.clear()
-        pendingBytes = 0
+    // ------------------------------------------------------------------ amostras
+
+    private fun onAudioFormat(fmt: MediaFormat) {
+        audioFormat = fmt
+        sink.onFormat(false, fmt)
     }
 
     private fun audioFailed() {
-        synchronized(muxLock) {
-            expectAudio = false
-            maybeStartMuxer()
-        }
-    }
-
-    private fun writeSample(video: Boolean, buf: ByteBuffer, info: MediaCodec.BufferInfo) {
-        synchronized(muxLock) {
-            if (!muxerStarted) {
-                if (pendingBytes > 64L * 1024 * 1024) return
-                buf.position(info.offset)
-                buf.limit(info.offset + info.size)
-                val copy = ByteBuffer.allocate(info.size)
-                copy.put(buf)
-                copy.flip()
-                val ci = MediaCodec.BufferInfo().apply { set(0, info.size, info.presentationTimeUs, info.flags) }
-                pending += Triple(video, copy, ci)
-                pendingBytes += info.size
-                return
-            }
-            write(video, buf, info)
-        }
-    }
-
-    private fun write(video: Boolean, buf: ByteBuffer, info: MediaCodec.BufferInfo) {
-        val track = if (video) videoTrack else audioTrack
-        if (track < 0) return
-        buf.position(info.offset)
-        buf.limit(info.offset + info.size)
-        muxer.writeSampleData(track, buf, info)
-        if (video) wroteVideo = true
+        audioActive = false
+        sink.noAudio()
     }
 
     // ------------------------------------------------------------------ vídeo
 
-    private fun videoLoop(codec: MediaCodec) {
+    private fun videoLoop(seg: VideoSegment, target: Sink) {
+        val codec = seg.codec
         val info = MediaCodec.BufferInfo()
         var lastPts = -1L
         var stopDeadline = 0L
         while (true) {
-            if (stopping && stopDeadline == 0L) stopDeadline = System.nanoTime() + 3_000_000_000L
+            if ((stopping || seg.ending) && stopDeadline == 0L) stopDeadline = System.nanoTime() + 3_000_000_000L
             val idx = try {
                 codec.dequeueOutputBuffer(info, 10_000)
             } catch (e: Exception) {
                 break
             }
             when {
-                idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> onTrackFormat(true, codec.outputFormat)
+                idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> target.onFormat(true, codec.outputFormat)
                 idx >= 0 -> {
                     val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     val buf = codec.getOutputBuffer(idx)
                     val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                     if (!isConfig && info.size > 0 && buf != null) {
                         val raw = info.presentationTimeUs
+                        val key = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                         var drop = paused
+                        // Cada parte precisa começar num quadro-chave.
+                        if (!drop && lastPts < 0 && !key) drop = true
                         if (!drop && waitKeyframe) {
-                            val key = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                             if (key && raw >= resumeUs) waitKeyframe = false else drop = true
                         }
                         if (!drop) {
@@ -306,7 +397,7 @@ class ScreenRecorderEngine(
                             if (pts <= lastPts) pts = lastPts + 1
                             lastPts = pts
                             info.presentationTimeUs = pts
-                            writeSample(true, buf, info)
+                            target.write(true, buf, info)
                         }
                     }
                     codec.releaseOutputBuffer(idx, false)
@@ -541,11 +632,11 @@ class ScreenRecorderEngine(
             while (true) {
                 val idx = codec.dequeueOutputBuffer(info, if (untilEos) 10_000 else 0)
                 when {
-                    idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> onTrackFormat(false, codec.outputFormat)
+                    idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> onAudioFormat(codec.outputFormat)
                     idx >= 0 -> {
                         val buf = codec.getOutputBuffer(idx)
                         val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-                        if (!isConfig && info.size > 0 && buf != null) writeSample(false, buf, info)
+                        if (!isConfig && info.size > 0 && buf != null) sink.write(false, buf, info)
                         codec.releaseOutputBuffer(idx, false)
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
                     }

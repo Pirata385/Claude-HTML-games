@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var floatingSwitch: Switch
     private lateinit var micSlider: View
     private lateinit var intSlider: View
+    private lateinit var rotateRow: View
     private var waitingOverlayPermission = false
     private var syncing = false
     private val main = Handler(Looper.getMainLooper())
@@ -83,7 +84,7 @@ class MainActivity : Activity() {
         ) { s.resolution = resValues[it] }
 
         val fpsValues = listOf(15, 24, 30, 48, 60, 90, 120)
-        video.spinner("Taxa de quadros", fpsValues.map { "$it fps" }, fpsValues.indexOf(s.fps).coerceAtLeast(2)) {
+        video.spinner("Taxa de quadros", fpsValues.map { "$it fps" }, indexOr(fpsValues, s.fps, 2)) {
             s.fps = fpsValues[it]
         }
 
@@ -99,10 +100,17 @@ class MainActivity : Activity() {
             if (s.hevc) 1 else 0
         ) { s.hevc = it == 1 }
 
-        video.spinner("Orientação do vídeo", listOf("Automática (a da tela ao iniciar)", "Retrato", "Paisagem"), s.orientation) {
+        video.spinner("Orientação do vídeo", listOf("Automática (acompanha o celular)", "Sempre retrato", "Sempre paisagem"), s.orientation) {
             s.orientation = it
+            rotateRow.visibility = if (it == 0) View.VISIBLE else View.GONE
         }
-        video.note("Valores acima do que o aparelho suporta são ajustados automaticamente. Telas de 90/120 Hz são limitadas ao FPS escolhido.")
+        rotateRow = video.spinner(
+            "Ao girar o celular durante a gravação",
+            listOf("Girar o vídeo junto (nova parte em tela cheia)", "Manter um arquivo só (com bordas pretas)"),
+            if (s.rotateFollow) 0 else 1
+        ) { s.rotateFollow = it == 0 }.parent as View
+        rotateRow.visibility = if (s.orientation == 0) View.VISIBLE else View.GONE
+        video.note("Valores acima do que o aparelho suporta são ajustados automaticamente. Telas de 90/120 Hz são limitadas ao FPS escolhido. Um vídeo MP4 não muda de formato no meio: para acompanhar a rotação sem perder qualidade, cada orientação vira uma parte (Gravacao_…_parte2.mp4).")
 
         // ---------- Áudio
         val audio = Ui.Section(this, col, "Áudio")
@@ -121,12 +129,12 @@ class MainActivity : Activity() {
         intSlider = audio.slider("Volume do áudio interno", 0, 200, s.internalGain, { "$it%" }) { s.internalGain = it }
 
         val rates = listOf(44100, 48000)
-        audio.spinner("Taxa de amostragem", listOf("44,1 kHz", "48 kHz"), rates.indexOf(s.sampleRate).coerceAtLeast(1)) {
+        audio.spinner("Taxa de amostragem", listOf("44,1 kHz", "48 kHz"), indexOr(rates, s.sampleRate, 1)) {
             s.sampleRate = rates[it]
         }
         audio.spinner("Canais", listOf("Mono", "Estéreo"), if (s.stereo) 1 else 0) { s.stereo = it == 1 }
         val abr = listOf(64, 96, 128, 160, 192, 256, 320)
-        audio.spinner("Bitrate de áudio", abr.map { "$it kbps" }, abr.indexOf(s.audioBitrate).coerceAtLeast(4)) {
+        audio.spinner("Bitrate de áudio", abr.map { "$it kbps" }, indexOr(abr, s.audioBitrate, 4)) {
             s.audioBitrate = abr[it]
         }
         audio.switch("Redução de ruído do microfone", "Usa o supressor de ruído do aparelho, se houver", s.noiseSuppression) {
@@ -170,6 +178,10 @@ class MainActivity : Activity() {
 
         setContentView(scroll)
     }
+
+    /** Posição do valor salvo na lista; se não existir, usa a posição padrão. */
+    private fun indexOr(list: List<Int>, value: Int, default: Int): Int =
+        list.indexOf(value).let { if (it >= 0) it else default }
 
     private fun updateAudioVisibility() {
         val src = s.audioSource

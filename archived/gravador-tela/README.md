@@ -24,11 +24,13 @@ fica arquivado e **não aparece no menu** do repositório — o que interessa é
 - Bitrate: automático ou de 1 a 50 Mbps.
 - Codificador H.264 (compatível) ou H.265/HEVC (arquivos menores), com volta automática para H.264.
 - Orientação automática, retrato ou paisagem.
-- **Girar o celular durante a gravação (orientação automática):** um MP4 não pode mudar de tamanho no meio do
-  arquivo, então, por padrão, cada vez que a orientação muda o app fecha o arquivo atual e continua numa **nova parte
-  em tela cheia** na orientação nova (`Gravacao_…mp4`, `Gravacao_…_parte2.mp4`, …). Assim o vídeo nunca fica pequeno
-  e pixelado no meio de bordas pretas. O áudio segue sem interrupção entre as partes, e a notificação final
-  compartilha todas de uma vez. Quem preferir um arquivo só pode escolher "Manter um arquivo só (com bordas pretas)".
+- **Girar o celular durante a gravação (orientação automática):** o vídeo muda de formato junto com o celular,
+  **no mesmo arquivo**: a parte em retrato fica em retrato e a parte em paisagem fica em paisagem, sempre em tela
+  cheia e na resolução nativa, sem bordas pretas e sem a imagem encolhida. O áudio não é interrompido.
+  Testado no player padrão do Android (MediaPlayer), no Chrome e no FFmpeg, inclusive pulando para qualquer
+  ponto do vídeo. Se algum app mostrar o vídeo esticado ou errado (alguns editores, apps de mensagem e players
+  da Apple só usam o formato do início), escolha "Manter o formato do início (com bordas pretas)" em
+  "Ao girar o celular durante a gravação".
 
 **Áudio**
 - Fonte: sem áudio, microfone, áudio interno (sons do aparelho) ou áudio interno + microfone mixados.
@@ -58,8 +60,14 @@ fica arquivado e **não aparece no menu** do repositório — o que interessa é
 - `ScreenRecorderEngine.kt` — MediaProjection → VirtualDisplay → MediaCodec (superfície de entrada) para o vídeo;
   AudioRecord do microfone e/ou `AudioPlaybackCaptureConfiguration` (áudio interno), mixados com ganho e limitação,
   → AAC; tudo gravado num MP4 com MediaMuxer. A pausa descarta amostras e desloca os carimbos de tempo; na retomada
-  pede um quadro-chave. Ao girar, `rotate()` cria um codificador novo do tamanho da nova orientação, troca a
-  superfície do VirtualDisplay (`resize` + `setSurface`) e passa a escrever num novo MP4, sem refazer a captura.
+  pede um quadro-chave. Ao girar, `rotate()` cria um codificador novo do tamanho da nova orientação, termina o
+  antigo, troca a superfície do VirtualDisplay (`resize` + `setSurface`) e continua escrevendo **na mesma trilha
+  de vídeo do mesmo MP4**. A configuração do codificador (SPS/PPS no H.264, VPS/SPS/PPS no H.265) vai embutida
+  em todos os quadros-chave: é assim que o H.264/H.265 sinaliza troca de resolução no meio do fluxo, e repetir
+  em cada quadro-chave faz o player acertar o tamanho também ao pular para qualquer ponto do vídeo.
+- `Mp4Fix.kt` — se houve rotação, zera a largura/altura de apresentação no cabeçalho da trilha (`tkhd`) depois
+  de fechar o arquivo. Sem isso o MediaPlayer do Android força a proporção do início e espreme a outra
+  orientação; com 0 ("sem tamanho definido") ele segue o tamanho real de cada quadro.
 - `RecorderService.kt` — serviço em primeiro plano (`mediaProjection|microphone`), contagem regressiva, notificação,
   gravação no MediaStore. Detecta a rotação com `DisplayListener` (e uma verificação a cada 1 s como reserva) numa
   thread própria, para não depender da thread principal.

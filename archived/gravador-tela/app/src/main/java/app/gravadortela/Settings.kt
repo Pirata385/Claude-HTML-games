@@ -21,8 +21,8 @@ class Settings(context: Context) {
     /** 0 = automática, 1 = retrato, 2 = paisagem. */
     var orientation: Int get() = int("orientation", 0); set(v) = put("orientation", v)
     /**
-     * Na orientação automática: ao girar a tela durante a gravação, continua numa nova parte
-     * no tamanho da nova orientação (true) ou mantém um único arquivo com bordas (false).
+     * Na orientação automática: ao girar a tela durante a gravação, o vídeo muda para o tamanho
+     * da nova orientação no mesmo arquivo (true) ou mantém o tamanho do início com bordas (false).
      */
     var rotateFollow: Boolean get() = bool("rotateFollow", true); set(v) = put("rotateFollow", v)
 

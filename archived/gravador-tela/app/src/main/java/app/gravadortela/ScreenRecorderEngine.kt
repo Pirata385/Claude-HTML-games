@@ -46,17 +46,19 @@ data class RecordingConfig(
  * captura/mixa áudio (microfone e/ou áudio interno) -> AAC e grava tudo num MP4 com MediaMuxer.
  * Suporta pausa/retomada ajustando os carimbos de tempo.
  *
- * Rotação: um MP4 tem um único tamanho de quadro. Para o vídeo acompanhar a orientação do celular
- * sem encolher a imagem, [rotate] fecha a parte atual e continua a gravação numa nova parte
- * (novo arquivo) com o codificador e a tela virtual no tamanho da nova orientação. O áudio segue
- * sem interrupção de uma parte para a outra.
+ * Rotação: [rotate] troca o codificador por um novo no tamanho da nova orientação e redimensiona a
+ * tela virtual, mas continua escrevendo na MESMA trilha de vídeo do mesmo MP4. A configuração do
+ * codificador (SPS/PPS, ou VPS/SPS/PPS no H.265) vai embutida em todos os quadros-chave, que é como
+ * o H.264/H.265 sinaliza mudança de resolução no meio do fluxo; repetir em cada quadro-chave faz o
+ * player acertar o tamanho também ao pular para qualquer ponto do vídeo. Assim o arquivo é um só,
+ * cada orientação fica em tela cheia na resolução nativa e o áudio não é interrompido.
  */
 class ScreenRecorderEngine(
     private val projection: MediaProjection,
     private val cfg: RecordingConfig,
     private val output: FileDescriptor,
 ) {
-    /** Um arquivo MP4 (uma "parte" da gravação). */
+    /** O arquivo MP4 de saída (MediaMuxer), com buffer até as trilhas estarem prontas. */
     private inner class Sink(fd: FileDescriptor, private var expectAudio: Boolean) {
         private val muxer = MediaMuxer(fd, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         private val lock = Any()
@@ -144,13 +146,15 @@ class ScreenRecorderEngine(
         @Volatile var ending = false
     }
 
-    @Volatile private var sinkRef: Sink? = null
-    private val sink: Sink get() = sinkRef!!
+    private lateinit var sink: Sink
     private var segment: VideoSegment? = null
+    /** Último carimbo de tempo de vídeo escrito (compartilhado entre as sessões do codificador). */
+    @Volatile private var lastVideoPts = -1L
+    /** Houve troca de tamanho durante a gravação. */
+    @Volatile private var rotated = false
     private var virtualDisplay: VirtualDisplay? = null
     private var audio: AudioPipeline? = null
     @Volatile private var audioActive = false
-    @Volatile private var audioFormat: MediaFormat? = null
     private val switchLock = Any()
 
     @Volatile private var paused = false
@@ -160,7 +164,7 @@ class ScreenRecorderEngine(
     @Volatile private var stopping = false
     private var pauseStartUs = 0L
 
-    /** Tamanho efetivamente usado na parte atual (pode ser ajustado ao que o codificador suporta). */
+    /** Tamanho efetivamente usado agora (pode ser ajustado ao que o codificador suporta). */
     @Volatile var finalWidth = cfg.width; private set
     @Volatile var finalHeight = cfg.height; private set
     var usedHevc = cfg.hevc; private set
@@ -183,7 +187,7 @@ class ScreenRecorderEngine(
             }
         }
 
-        sinkRef = Sink(output, audioActive)
+        sink = Sink(output, audioActive)
         val codec = createVideoCodec(cfg.width, cfg.height, warnings)
         val surface = codec.createInputSurface()
         codec.start()
@@ -193,45 +197,47 @@ class ScreenRecorderEngine(
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, null
         )
 
-        segment = startSegment(codec, surface, sink)
+        segment = startSegment(codec, surface)
         audio?.start()
         return warnings.takeIf { it.isNotEmpty() }?.joinToString("\n")
     }
 
-    private fun startSegment(codec: MediaCodec, surface: Surface, target: Sink): VideoSegment {
+    private fun startSegment(codec: MediaCodec, surface: Surface): VideoSegment {
         val seg = VideoSegment(codec, surface)
-        seg.thread = Thread({ videoLoop(seg, target) }, "video-enc").also { it.start() }
+        seg.thread = Thread({ videoLoop(seg) }, "video-enc").also { it.start() }
         return seg
     }
 
     /**
-     * Continua a gravação numa nova parte com o tamanho [reqW]x[reqH] (nova orientação).
-     * Retorna true se a parte anterior ficou válida. Bloqueante (use fora da thread principal).
+     * Passa a gravar no tamanho [reqW]x[reqH] (nova orientação), no mesmo arquivo.
+     * Bloqueante (use fora da thread principal).
      */
-    fun rotate(reqW: Int, reqH: Int, newOutput: FileDescriptor): Boolean {
+    fun rotate(reqW: Int, reqH: Int) {
         synchronized(switchLock) {
             if (stopping) throw IllegalStateException("gravação já parada")
             val old = segment ?: throw IllegalStateException("sem vídeo ativo")
-            val oldSink = sink
+            val oldW = finalWidth
+            val oldH = finalHeight
 
-            val codec = createVideoCodec(reqW, reqH, ArrayList())
+            // Prepara o codificador novo enquanto o antigo ainda grava (é a parte mais demorada).
+            val codec = try {
+                createVideoCodec(reqW, reqH, ArrayList())
+            } catch (e: Exception) {
+                finalWidth = oldW; finalHeight = oldH
+                throw e
+            }
             val surface = codec.createInputSurface()
             codec.start()
 
-            val newSink = Sink(newOutput, audioActive)
-            audioFormat?.let { newSink.onFormat(false, it) }
-            sinkRef = newSink // o áudio passa a ir para a nova parte
-
+            // O codificador antigo precisa terminar de escrever antes do novo começar: depois da
+            // configuração nova no fluxo, nenhum quadro do tamanho antigo pode aparecer.
             val vd = virtualDisplay
-            if (vd != null) {
-                vd.surface = null // pausa o desenho durante a troca de tamanho
-                vd.resize(finalWidth, finalHeight, cfg.dpi)
-                vd.surface = surface
-            }
-            segment = startSegment(codec, surface, newSink)
-
+            vd?.surface = null
             endSegment(old)
-            return oldSink.finish()
+            vd?.resize(finalWidth, finalHeight, cfg.dpi)
+            vd?.surface = surface
+            segment = startSegment(codec, surface)
+            if (finalWidth != oldW || finalHeight != oldH) rotated = true
         }
     }
 
@@ -330,7 +336,7 @@ class ScreenRecorderEngine(
         } catch (_: Exception) {}
     }
 
-    /** Para tudo e finaliza a parte atual. Retorna true se o MP4 ficou válido. Bloqueante. */
+    /** Para tudo e finaliza o arquivo. Retorna true se o MP4 ficou válido. Bloqueante. */
     fun stop(): Boolean {
         synchronized(switchLock) {
             stopping = true
@@ -347,14 +353,16 @@ class ScreenRecorderEngine(
                 try { seg.surface.release() } catch (_: Exception) {}
             }
             segment = null
-            return sinkRef?.finish() ?: false
+            val ok = if (::sink.isInitialized) sink.finish() else false
+            // Com troca de tamanho: tira o tamanho fixo do cabeçalho para o player seguir cada quadro.
+            if (ok && rotated) Mp4Fix.clearVideoDisplaySize(output)
+            return ok
         }
     }
 
     // ------------------------------------------------------------------ amostras
 
     private fun onAudioFormat(fmt: MediaFormat) {
-        audioFormat = fmt
         sink.onFormat(false, fmt)
     }
 
@@ -365,10 +373,11 @@ class ScreenRecorderEngine(
 
     // ------------------------------------------------------------------ vídeo
 
-    private fun videoLoop(seg: VideoSegment, target: Sink) {
+    private fun videoLoop(seg: VideoSegment) {
         val codec = seg.codec
         val info = MediaCodec.BufferInfo()
-        var lastPts = -1L
+        var started = false
+        var config: ByteArray? = null
         var stopDeadline = 0L
         while (true) {
             if ((stopping || seg.ending) && stopDeadline == 0L) stopDeadline = System.nanoTime() + 3_000_000_000L
@@ -378,26 +387,49 @@ class ScreenRecorderEngine(
                 break
             }
             when {
-                idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> target.onFormat(true, codec.outputFormat)
+                idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                    val fmt = codec.outputFormat
+                    if (config == null) config = configFromFormat(fmt)
+                    // Só a primeira sessão define a trilha; as seguintes vão na mesma trilha.
+                    sink.onFormat(true, fmt)
+                }
                 idx >= 0 -> {
                     val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     val buf = codec.getOutputBuffer(idx)
                     val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-                    if (!isConfig && info.size > 0 && buf != null) {
+                    if (isConfig && info.size > 0 && buf != null) {
+                        buf.position(info.offset)
+                        buf.limit(info.offset + info.size)
+                        config = ByteArray(info.size).also { buf.get(it) }
+                    } else if (info.size > 0 && buf != null) {
                         val raw = info.presentationTimeUs
                         val key = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                         var drop = paused
-                        // Cada parte precisa começar num quadro-chave.
-                        if (!drop && lastPts < 0 && !key) drop = true
+                        // Cada sessão do codificador precisa começar num quadro-chave.
+                        if (!drop && !started && !key) drop = true
                         if (!drop && waitKeyframe) {
                             if (key && raw >= resumeUs) waitKeyframe = false else drop = true
                         }
                         if (!drop) {
                             var pts = raw - pausedTotalUs
-                            if (pts <= lastPts) pts = lastPts + 1
-                            lastPts = pts
-                            info.presentationTimeUs = pts
-                            target.write(true, buf, info)
+                            if (pts <= lastVideoPts) pts = lastVideoPts + 1
+                            lastVideoPts = pts
+                            val cfgBytes = config
+                            if (key && cfgBytes != null) {
+                                // Configuração (SPS/PPS) embutida antes de cada quadro-chave.
+                                buf.position(info.offset)
+                                buf.limit(info.offset + info.size)
+                                val merged = ByteBuffer.allocate(cfgBytes.size + info.size)
+                                merged.put(cfgBytes)
+                                merged.put(buf)
+                                merged.flip()
+                                val mi = MediaCodec.BufferInfo().apply { set(0, merged.limit(), pts, info.flags) }
+                                sink.write(true, merged, mi)
+                            } else {
+                                info.presentationTimeUs = pts
+                                sink.write(true, buf, info)
+                            }
+                            started = true
                         }
                     }
                     codec.releaseOutputBuffer(idx, false)
@@ -406,6 +438,17 @@ class ScreenRecorderEngine(
                 else -> if (stopDeadline != 0L && System.nanoTime() > stopDeadline) break
             }
         }
+    }
+
+    /** Configuração do codificador (csd-0 + csd-1, com códigos de início) a partir do formato de saída. */
+    private fun configFromFormat(fmt: MediaFormat): ByteArray? {
+        val parts = listOf("csd-0", "csd-1", "csd-2").mapNotNull { k ->
+            fmt.getByteBuffer(k)?.let { b -> val d = b.duplicate(); ByteArray(d.remaining()).also { d.get(it) } }
+        }
+        if (parts.isEmpty()) return null
+        val out = java.io.ByteArrayOutputStream()
+        parts.forEach { out.write(it) }
+        return out.toByteArray()
     }
 
     // ------------------------------------------------------------------ áudio

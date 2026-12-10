@@ -106,11 +106,11 @@ class MainActivity : Activity() {
         }
         rotateRow = video.spinner(
             "Ao girar o celular durante a gravação",
-            listOf("Girar o vídeo junto (nova parte em tela cheia)", "Manter um arquivo só (com bordas pretas)"),
+            listOf("Girar o vídeo junto (tela cheia)", "Manter o formato do início (com bordas pretas)"),
             if (s.rotateFollow) 0 else 1
         ) { s.rotateFollow = it == 0 }.parent as View
         rotateRow.visibility = if (s.orientation == 0) View.VISIBLE else View.GONE
-        video.note("Valores acima do que o aparelho suporta são ajustados automaticamente. Telas de 90/120 Hz são limitadas ao FPS escolhido. Um vídeo MP4 não muda de formato no meio: para acompanhar a rotação sem perder qualidade, cada orientação vira uma parte (Gravacao_…_parte2.mp4).")
+        video.note("Valores acima do que o aparelho suporta são ajustados automaticamente. Telas de 90/120 Hz são limitadas ao FPS escolhido. Na orientação automática, ao girar o celular o vídeo muda de formato junto, no mesmo arquivo e em tela cheia. Se algum app mostrar esse vídeo esticado, use “Manter o formato do início”.")
 
         // ---------- Áudio
         val audio = Ui.Section(this, col, "Áudio")

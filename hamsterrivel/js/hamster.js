@@ -318,10 +318,13 @@
       }
     }
 
-    // ---- actions (edges from press counters)
+    // ---- actions (edges from press counters); the first moments of a run are a truce: no bites,
+    // shoves or grabs while everyone leaves the start together
+    const truce = world.truceT > world.t;
+    if (truce && h.grabHeld) h.grabHeld = false;
     if (inp.nBite !== h.lastNBite) {
       h.lastNBite = inp.nBite;
-      if (h.biteCd <= 0 && !h.loco.incap && !h.body.parts.head.gone) {
+      if (!truce && h.biteCd <= 0 && !h.loco.incap && !h.body.parts.head.gone) {
         h.biteCd = 0.42;
         if (h.cheeks > 0 && world.safe && world.spitAlmond) world.spitAlmond(h);   // spitting is a cage game; in a race the bite stays a bite
         else doBite(world, h);
@@ -329,7 +332,8 @@
     }
     if (inp.nGrab !== h.lastNGrab) {
       h.lastNGrab = inp.nGrab;
-      if (h.grab || h.carry) { throwHeld(world, h); h.grabHeld = false; h.grabT = -1; }
+      if (truce) h.grabHeld = false;
+      else if (h.grab || h.carry) { throwHeld(world, h); h.grabHeld = false; h.grabT = -1; }
       else { h.grabHeld = true; h.grabT = 0; }
     }
     if (h.grabHeld) {

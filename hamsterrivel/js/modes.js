@@ -97,7 +97,12 @@
     world.proj = [];
     world.event({ e: 'obsReset' });
   }
-  function freezeAll(world, on) { for (const h of world.hams) h.frozen = on; }
+  // Freezing for a countdown; unfreezing starts a run with a short truce (see Ham.step).
+  Modes.TRUCE = 2;
+  function freezeAll(world, on) {
+    for (const h of world.hams) h.frozen = on;
+    if (!on) world.truceT = world.t + Modes.TRUCE;
+  }
 
   // World: replace the level (new round) and instantiate its obstacles.
   HR.World.prototype.setLevel = function (L, keepObs) {

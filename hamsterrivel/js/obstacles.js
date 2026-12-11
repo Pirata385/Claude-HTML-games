@@ -26,7 +26,8 @@
   OB.dirOf = (o) => (o.rot === 2 ? -1 : 1);
   OB.footprint = function (o) {
     const d = OB.defs[o.type];
-    const w = (o.span ? o.span + 2 * T : (o.len ? o.len * T : d.w * T));
+    // len counts tiles for a conveyor; a laser's len is its beam, not its body
+    const w = (o.span ? o.span + 2 * T : (o.len && o.type !== 'laser' ? o.len * T : d.w * T));
     return { x: o.x, y: o.y, w, h: d.h * T };
   };
   const cyc = (o, period) => (((o.t + (o.phase || 0) * period) % period) + period) % period;
@@ -84,6 +85,45 @@
     for (let i = 0; i < k * 3; i++) { s = (s * 16807) % 2147483647; const px = x + (s % w); s = (s * 16807) % 2147483647; const py = y + (s % h); P(ctx, px, py, BLOOD[i % 3]); }
   }
 
+  // ---- mounts: hanging hazards are held by something you can see ----------------------------------
+  // A pole from the floor below, a rod from the ceiling above, or a crane arm from the nearest
+  // ground beside (over a gap). Visual only; cached per level.
+  const solidAt = (L, tx, ty) => { const t = HR.Phys.tileAt(L, tx, ty); return t === 1 || t === 2; };
+  function mountOf(o, world, cx, cy, prefer) {
+    const L = world && world.level;
+    if (!L) return null;
+    if (o._mountL === L && o._mountX === o.x && o._mountY === o.y) return o._mount;
+    const tx = Math.floor(cx / T), ty = Math.floor(cy / T);
+    const floorBelow = (col, from, max) => { for (let y = from; y < Math.min(L.h, from + max); y++) if (solidAt(L, col, y)) return y * T; return null; };
+    const ceilAbove = (col, from, max) => { for (let y = from; y >= Math.max(0, from - max); y--) if (HR.Phys.tileAt(L, col, y) === 1) return (y + 1) * T; return null; };
+    let m = null;
+    const pole = () => { const f = floorBelow(tx, ty + 1, 6); return f !== null ? { k: 'pole', y1: f } : null; };
+    const rod = () => { const c = ceilAbove(tx, ty - 1, 9); return c !== null ? { k: 'rod', y0: c } : null; };
+    const arm = () => {
+      for (let dx = 1; dx <= 6; dx++) for (const sg of [1, -1]) {
+        const col = tx + dx * sg, f = floorBelow(col, ty, 8);
+        if (f !== null && !solidAt(L, col, ty)) return { k: 'arm', x: col * T + 8, y1: f };
+      }
+      return null;
+    };
+    for (const f of prefer === 'hang' ? [rod, arm, pole] : [pole, rod, arm]) { m = f(); if (m) break; }
+    o._mount = m; o._mountL = L; o._mountX = o.x; o._mountY = o.y;
+    return m;
+  }
+  // draws the mount (behind the hazard); top = how far above the axle the arm runs
+  function drawMount(ctx, m, cx, cy, top) {
+    const dark = '#4f5560', lite = '#7c8899';
+    if (m.k === 'pole') { R(ctx, cx - 1, cy, 3, m.y1 - cy, dark); R(ctx, cx - 1, cy, 1, m.y1 - cy, lite); R(ctx, cx - 4, m.y1 - 2, 9, 2, '#3a3f48'); }
+    else if (m.k === 'rod') { R(ctx, cx - 1, m.y0, 2, cy - m.y0, dark); R(ctx, cx - 3, m.y0, 6, 2, '#3a3f48'); }
+    else if (m.k === 'arm') {
+      const ay = cy - top;
+      R(ctx, m.x - 1, ay, 3, m.y1 - ay, dark); R(ctx, m.x - 1, ay, 1, m.y1 - ay, lite); R(ctx, m.x - 4, m.y1 - 2, 9, 2, '#3a3f48');
+      R(ctx, Math.min(m.x, cx), ay, Math.abs(m.x - cx) + 1, 3, dark); R(ctx, Math.min(m.x, cx), ay, Math.abs(m.x - cx) + 1, 1, lite);
+      R(ctx, cx - 1, ay, 2, top, dark);
+    }
+  }
+  OB.mountOf = mountOf;
+
   // ---- generic danger probe: hazards at a future time ------------------------------------------
   OB.dangerAt = function (o, world, x, y, ahead, pad) {
     const d = OB.defs[o.type];
@@ -107,9 +147,11 @@
   OB.defs.saw = {
     name: 'Serra circular', cat: 'hazard', w: 2, h: 2, desc: 'Gira sem parar. Fatia o que encostar.',
     hazards(o) { return [{ shape: 'circle', x: o.x + 16, y: o.y + 16, r: 12, type: 'slash', dmg: 15, cd: 0.12, knock: { x: 0, y: -90 }, onHit: bloodHit(o) }]; },
-    draw(ctx, o) {
+    draw(ctx, o, world) {
       const cx = o.x + 16, cy = o.y + 16;
-      R(ctx, cx - 1, o.y - 2, 2, 6, '#5a5f6b');
+      const m = world ? mountOf(o, world, cx, cy) : null;
+      if (m) drawMount(ctx, m, cx, cy, 18);
+      else R(ctx, cx - 1, o.y - 2, 2, 6, '#5a5f6b');
       disc(ctx, cx, cy, 12, '#9aa3ad');
       disc(ctx, cx, cy, 10, '#c3cad3');
       const a0 = o.t * 18;
@@ -131,7 +173,15 @@
     init(o) { if (!o.span) o.span = 4 * T; },
     pos(o) { const k = 0.5 - 0.5 * Math.cos(o.t * 1.6 + (o.phase || 0) * TAU); return { x: o.x + 16 + o.span * k, y: o.y + 16 }; },
     hazards(o) { const p = this.pos(o); return [{ shape: 'circle', x: p.x, y: p.y, r: 12, type: 'slash', dmg: 15, cd: 0.12, knock: { x: 0, y: -90 }, onHit: bloodHit(o) }]; },
-    draw(ctx, o) {
+    draw(ctx, o, world) {
+      // legs from both rail ends down to whatever is underneath
+      if (world && world.level && (o._legsL !== world.level || o._legsX !== o.x)) {
+        o._legsL = world.level; o._legsX = o.x; o._legs = [];
+        for (const lx of [o.x + 9, o.x + o.span + 22]) {
+          for (let y = Math.floor((o.y + 18) / T); y < Math.min(world.level.h, Math.floor((o.y + 18) / T) + 5); y++) if (solidAt(world.level, Math.floor(lx / T), y)) { o._legs.push({ x: lx, y1: y * T }); break; }
+        }
+      }
+      for (const lg of o._legs || []) { R(ctx, lg.x - 1, o.y + 17, 2, lg.y1 - o.y - 17, '#4f5560'); R(ctx, lg.x - 3, lg.y1 - 2, 6, 2, '#3a3f48'); }
       R(ctx, o.x + 8, o.y + 15, o.span + 16, 2, '#3b3f48');
       R(ctx, o.x + 8, o.y + 17, o.span + 16, 1, '#23262c');
       for (let x = o.x + 10; x < o.x + o.span + 24; x += 12) P(ctx, x, o.y + 15, '#8d939d');
@@ -243,7 +293,14 @@
     },
     draw(ctx, o, world) {
       const x = this.ext(o, world);
-      R(ctx, o.x + 12, o.y - 400, 8, 400, '#55606e'); R(ctx, o.x + 13, o.y - 400, 2, 400, '#7c8899');
+      // the piston column runs up to the ceiling it hangs from (or out of sight)
+      if (world && world.level && (o._topL !== world.level || o._topX !== o.x || o._topY !== o.y)) {
+        o._topL = world.level; o._topX = o.x; o._topY = o.y; o._top = o.y - 400;
+        for (let y = Math.floor(o.y / T) - 1; y >= 0; y--) if (HR.Phys.tileAt(world.level, Math.floor((o.x + 16) / T), y) === 1) { o._top = (y + 1) * T; break; }
+      }
+      const top = o._top !== undefined ? o._top : o.y - 400;
+      R(ctx, o.x + 12, top, 8, o.y - top, '#55606e'); R(ctx, o.x + 13, top, 2, o.y - top, '#7c8899');
+      if (top > o.y - 400) { R(ctx, o.x + 6, top, 20, 3, '#3a3f48'); R(ctx, o.x + 6, top + 3, 20, 1, '#23262c'); }
       R(ctx, o.x, o.y, 32, 12, '#e0b030'); R(ctx, o.x, o.y + 10, 32, 2, '#a97f17'); R(ctx, o.x, o.y, 32, 1, '#f6d872');
       for (let i = 0; i < 4; i++) R(ctx, o.x + 2 + i * 8, o.y + 3, 4, 6, i % 2 ? '#2a2a2a' : '#e0b030');
       R(ctx, o.x + 13, o.y + 12, 6, x.e, '#c9cfd6'); R(ctx, o.x + 14, o.y + 12, 1, x.e, '#f1f4f7');
@@ -324,9 +381,11 @@
       if (c < 1.6 || c > 1.8) return [];
       return [{ shape: 'rect', x: o.x + 1, y: o.y + 8, w: 30, h: 16, type: 'slash', dmg: 34, cd: 0.5, onHit: bloodHit(o) }];
     },
-    draw(ctx, o) {
+    draw(ctx, o, world) {
       const a = this.ang(o), cx = o.x + 16, cy = o.y + 16;
-      R(ctx, cx - 1, o.y - 30, 2, 30, '#555b66');
+      const m = world ? mountOf(o, world, cx, cy, 'hang') : null;
+      if (m) drawMount(ctx, m, cx, cy, 20);
+      else R(ctx, cx - 1, o.y - 30, 2, 30, '#555b66');
       const blade = (sgn, col) => {
         const aa = sgn * a;
         for (let i = -16; i <= 14; i++) {
@@ -350,7 +409,7 @@
       if (o.s.cd <= 0) {
         o.s.cd = 1.6;
         const d = OB.dirOf(o);
-        world.proj.push({ id: HR.uid(), kind: 'staple', x: o.x + (d > 0 ? 33 : -1), y: o.y + 6, vx: d * 290, vy: 0, t: 0, life: 3, owner: o.owner, src: o.id, srcType: 'stapler' });
+        world.proj.push({ id: HR.uid(), kind: 'staple', x: o.x + (d > 0 ? 33 : -1), y: o.y + 6, vx: d * 290, vy: 0, t: 0, life: (14 * T) / 290, owner: o.owner, src: o.id, srcType: 'stapler' });   // staples fly 14 tiles (its reach box), not across the whole map
         o.s.kick = 0.12;
         world.event({ e: 'sfx', s: 'staple', x: o.x + 16, y: o.y + 6 });
       }

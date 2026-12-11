@@ -45,3 +45,12 @@ test('a void death within 3 s of an obstacle hit credits the obstacle owner', ()
   w.kill(ha, 'void', { kind: 'void' });
   assert.strictEqual(w.mode.stats[2].kills, 0, 'too old: no credit');
 });
+
+test('Party Run boxes: the demolition bomb is common, and commoner on a crowded map', () => {
+  const share = (placed) => { const r = HR.rng(7); let k = 0; for (let i = 0; i < 2000; i++) if (HR.Modes.rollBox(r, 6, placed).includes('demolish')) k++; return k / 2000; };
+  const empty = share(0), crowded = share(15);
+  assert.ok(empty > 0.2, 'about one box in four or more: ' + empty);
+  assert.ok(crowded > empty + 0.15, 'more when the map is full: ' + crowded);
+  const r = HR.rng(3);
+  for (let i = 0; i < 500; i++) assert.ok(HR.Modes.rollBox(r, 4, 30).filter((t) => t === 'demolish').length <= 1);
+});

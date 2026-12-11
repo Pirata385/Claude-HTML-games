@@ -126,7 +126,7 @@
   Ham.onOutcomes = function (world, h, outs) {
     for (const o of outs) {
       if (o.k === 'stun') h.stunT = Math.max(h.stunT, o.dur || 0.6);
-      if (o.k === 'pin') { h.pinT = 0.55; h.vx *= 0.2; }
+      if (o.k === 'pin') { h.pinT = 0.35; h.vx *= 0.2; }
       if (o.k === 'bisect') {
         // the front half keeps going; shift the body box so it stays centred on what is left
         h.x -= h.face * Ham.HALF_OFFSET;
@@ -258,6 +258,11 @@
     if (h.fat > 0 && !world.safe) h.fat = Math.max(0, h.fat - dt * 0.02);
     else if (h.fat > 0) h.fat = Math.max(0, h.fat - dt * 0.004);
 
+    // passive regeneration (host only): a few seconds after the last hit, the body slowly mends
+    if (world.regen && world.isHost && world.t - (h.lastDmgT === undefined ? -1e9 : h.lastDmgT) > D.REGEN.delay) {
+      h.regenT = (h.regenT || 0) + dt;
+      if (h.regenT >= D.REGEN.step) { h.regenT = 0; D.regen(h.body, D.REGEN.amount); }
+    }
     h.loco = D.locomotion(h.body, { stun: h.stunT });
     Ham.updateShape(h);
 
@@ -358,13 +363,9 @@
     if (h.y - h.h > level.killY) world.kill(h, 'void');
   };
 
+  // Landing never hurts (falls only kill when they go off the map); it just thuds.
   function onLand(world, h, vy) {
     const s = vy;
-    if (s > 470 && !world.safe) {
-      const amt = (s - 470) / 5.5;
-      for (const leg of ['legFN', 'legFF', 'legBN', 'legBF']) world.damage(h, { part: leg, type: 'fall', amount: amt * (0.7 + world.rng() * 0.6), dir: { x: 0, y: 1 }, x: h.x, y: h.y }, { kind: 'fall' });
-      if (h.loco.mode === 'worm' || h.body.halved) world.damage(h, { part: 'chest', type: 'fall', amount: amt * 0.5, dir: { x: 0, y: 1 }, x: h.x, y: h.y - 6 }, { kind: 'fall' });
-    }
     if (s > 200) world.event({ e: 'sfx', s: 'thud', x: h.x, y: h.y, v: Math.min(1, s / 600) });
     if (h.loco.mode === 'hop' && world.rng() < 0.35) { h.stunT = Math.max(h.stunT, 0.35); world.event({ e: 'pop', text: 'PLOFT', x: h.x + h.face * 12, y: h.y - 8, c: 0 }); }
   }

@@ -233,7 +233,7 @@
 
   OB.defs.blender = {
     name: 'Liquidificador', cat: 'hazard', w: 3, h: 3, desc: 'Caiu, virou vitamina.',
-    hazards(o) { return [{ shape: 'rect', x: o.x + 5, y: o.y + 6, w: 38, h: 38, type: 'slash', dmg: 26, cd: 0.07, all: true, cause: 'blender', knock: { x: 0, y: -170 }, onHit: bloodHit(o) }]; },
+    hazards(o) { return [{ shape: 'rect', x: o.x + 5, y: o.y + 6, w: 38, h: 38, type: 'slash', dmg: 26, cd: 0.07, all: true, cause: 'blender', trap: true, knock: { x: 0, y: -170 }, onHit: bloodHit(o) }]; },
     dangerAt(o, world, x, y) { return x > o.x - 2 && x < o.x + 50 && y > o.y - 6 && y < o.y + 48; },
     solids(o) { return [{ x: o.x, y: o.y, w: 4, h: 48 }, { x: o.x + 44, y: o.y, w: 4, h: 48 }, { x: o.x, y: o.y + 44, w: 48, h: 4 }]; },
     draw(ctx, o) {
@@ -312,7 +312,8 @@
 
   OB.defs.tacks = {
     name: 'Tachinhas', cat: 'hazard', w: 2, h: 1, desc: 'Pontudas e coloridas.',
-    hazards(o) { return [{ shape: 'rect', x: o.x + 1, y: o.y + 9, w: 30, h: 7, type: 'pierce', dmg: 9, cd: 0.4, knock: { x: 0, y: -170 }, onHit: bloodHit(o) }]; },
+    // a yelp and a hop forward off the tacks, with one cooldown for the whole body (no bouncing in place)
+    hazards(o) { return [{ shape: 'rect', x: o.x + 1, y: o.y + 9, w: 30, h: 7, type: 'pierce', dmg: 9, cd: 0.9, cdAll: true, knock: { x: 150, y: -210 }, knockDir: 'face', lock: 0.12, onHit: bloodHit(o) }]; },
     draw(ctx, o) {
       const cols = ['#e2453c', '#3c7de2', '#f2c230', '#4cc26a'];
       for (let i = 0; i < 5; i++) {

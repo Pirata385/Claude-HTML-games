@@ -108,3 +108,25 @@ test('pack/unpack round-trips the body', () => {
   assert.strictEqual(u.eye + u.teeth, b.eye + b.teeth);
   assert.strictEqual(u.parts.belly.marks.length, b.parts.belly.marks.length);
 });
+
+test('regeneration brings hp back, closes wounds lightest first, mends bones, never regrows', () => {
+  const D = HR.Damage;
+  const b = D.newBody();
+  D.apply(b, { part: 'chest', type: 'slash', amount: 14 }, { rng: () => 0.5 });   // an open wound
+  D.apply(b, { part: 'legBN', type: 'crush', amount: 6 }, { rng: () => 0.5 });    // a broken leg
+  D.apply(b, { part: 'tail', type: 'slash', amount: 99 }, { rng: () => 0.5 });    // gone for good
+  assert.ok(b.parts.legBN.broken && b.parts.tail.gone && b.parts.chest.marks.length);
+  const hp0 = b.parts.chest.hp;
+  D.regen(b, D.REGEN.amount);
+  assert.ok(b.parts.chest.hp > hp0, 'hp comes back');
+  for (let i = 0; i < 60; i++) D.regen(b, D.REGEN.amount);
+  assert.strictEqual(b.parts.chest.hp, b.parts.chest.max);
+  assert.strictEqual(b.parts.chest.marks.length, 0, 'the wound closed');
+  assert.ok(!b.parts.legBN.broken, 'the bone mended');
+  assert.ok(b.parts.tail.gone, 'the tail did not grow back');
+  assert.strictEqual(D.locomotion(b).mode, 'run');
+  // a dead body stays dead
+  const d = D.newBody();
+  D.apply(d, { part: 'head', type: 'crush', amount: 999 }, { rng: () => 0.5 });
+  assert.strictEqual(D.regen(d, 5), false);
+});

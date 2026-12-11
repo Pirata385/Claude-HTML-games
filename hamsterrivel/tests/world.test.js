@@ -148,3 +148,47 @@ test('almond race: a hamster left as a worm (not carried) is rescued whole after
   assert.strictEqual(h.cheeks, 0);
   assert.ok(w.items.length >= before + 2, 'almonds spilled');
 });
+
+test('landing from any height does no damage (only falling off the map kills)', () => {
+  const w = setup(1);
+  const h = w.hamOf(1);
+  h.y = 1 * T; h.vy = 0; h.onGround = false;
+  let hits = 0;
+  for (let i = 0; i < 120; i++) { w.step(); for (const e of w.drainEvents()) if (e.e === 'hit') hits++; }
+  assert.ok(h.onGround && !h.dead, 'landed alive');
+  assert.strictEqual(hits, 0);
+  for (const k of HR.Damage.ORDER) assert.strictEqual(h.body.parts[k].hp, h.body.parts[k].max, k + ' untouched');
+});
+
+test('regeneration (host option): wounds mend after a quiet moment, and not when it is off', () => {
+  for (const regen of [true, false]) {
+    const w = setup(1);
+    w.regen = regen;
+    const h = w.hamOf(1);
+    w.damage(h, { part: 'chest', type: 'slash', amount: 14, dir: { x: 1, y: 0 }, x: h.x, y: h.y - 8 }, { kind: 'obstacle', owner: 0, otype: 'saw' });
+    const hp0 = h.body.parts.chest.hp;
+    run(w, 60 * 2, {});
+    assert.strictEqual(h.body.parts.chest.hp, hp0, 'nothing in the first seconds after the hit');
+    run(w, 60 * 12, {});
+    if (regen) { assert.strictEqual(h.body.parts.chest.hp, h.body.parts.chest.max); assert.strictEqual(h.body.parts.chest.marks.length, 0); }
+    else assert.strictEqual(h.body.parts.chest.hp, hp0);
+  }
+});
+
+test('tacks, a stove: a hamster standing on them is thrown off instead of bouncing forever', () => {
+  for (const type of ['tacks', 'stove']) {
+    const w = setup(1);
+    const h = w.hamOf(1);
+    const o = w.addObstacle(type, Math.round(h.x - 16), 14 * T, 0, 0);
+    w.rebuildEnv();
+    let hits = 0, off = null;
+    for (let i = 0; i < 60 * 6 && !h.dead; i++) {
+      w.step();
+      for (const e of w.drainEvents()) if (e.e === 'hit') hits++;
+      if (off === null && (h.x - h.w / 2 > o.x + 34 || h.x + h.w / 2 < o.x - 2)) off = w.t;
+    }
+    assert.ok(!h.dead, type + ': survived');
+    assert.ok(off !== null && off < 1, type + ': off it within a second (' + off + ')');
+    assert.ok(hits < 40, type + ': a few hits, not a loop (' + hits + ')');
+  }
+});

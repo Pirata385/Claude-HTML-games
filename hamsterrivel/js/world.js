@@ -242,8 +242,8 @@
           for (const h of this.hams) {
             if (h.dead || h.inside || h.station || h.body.parts.cheeks.gone || h.body.parts.head.gone) continue;
             if (h.cheeks >= Ham.MAX_CHEEKS) continue;
-            const mx = h.x + h.face * (Ham.MOUTH.x - 3 + Ham.offset(h));
-            if (Math.abs(mx - it.x) < 10 && Math.abs(h.y - 6 - it.y) < 12) {
+            const k = Ham.K, mx = h.x + h.face * (Ham.MOUTH.x - 3 * k + Ham.offset(h));
+            if (Math.abs(mx - it.x) < 10 * k && Math.abs(h.y - 6 * k - it.y) < 12 * k) {
               h.cheeks++; it.dead = true;
               this.event({ e: 'sfx', s: 'plim', x: it.x, y: it.y });
               if (this.mode && this.mode.onPickup) this.mode.onPickup(this, h, it);
@@ -260,8 +260,8 @@
       n = Math.min(n, h.cheeks);
       for (let i = 0; i < n; i++) {
         h.cheeks--;
-        const hx = h.x + h.face * (12 + Ham.offset(h));
-        this.spawnItem('almond', hx, h.y - 8, (this.rng() - 0.5) * 220, -160 - this.rng() * 120, { noPick: 0.6 });
+        const hx = h.x + h.face * (12 * Ham.K + Ham.offset(h));
+        this.spawnItem('almond', hx, h.y - 8 * Ham.K, (this.rng() - 0.5) * 220, -160 - this.rng() * 120, { noPick: 0.6 });
       }
       if (n > 0) this.event({ e: 'sfx', s: 'spill', x: h.x, y: h.y });
     }

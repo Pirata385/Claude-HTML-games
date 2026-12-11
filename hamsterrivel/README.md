@@ -59,7 +59,7 @@ Each hamster has these parts: head (eyes, teeth), cheeks, chest, belly, butt, ta
 | Pause | Esc or P | ⏸ | Start |
 | Place an item (Party Run) | mouse and click (or Enter); R, Q, right-click or the wheel rotates | drag a finger, COLOCAR / GIRAR | stick, A / B or X |
 
-Settings cover volume, music, sharpness (view height), gore intensity, blood style and screen shake. Settings, nickname and look are saved in `localStorage`.
+Settings cover fullscreen (also on the title screen), volume, music, sharpness (view height), gore intensity, blood style and screen shake. Safari on iPhone cannot make a page fullscreen: add the game to the home screen instead. Settings, nickname and look are saved in `localStorage`.
 
 ## Online rooms
 

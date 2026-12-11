@@ -100,8 +100,8 @@
       legFN: [7.6, -3.6], legFF: [4.4, -3.6], legBN: [-6.6, -3.6], legBF: [-9.8, -3.6], tail: [-14.8, -9.2], ears: [8.6, -15.6],
       cheeks: [12.2, -8.2], head: [9, -10], belly: [1.6, -7], butt: [-5.6, -7.4],
     }[part] || [0, -8];
-    const ox = h.body.halved ? HR.Ham.HALF_OFFSET : 0;
-    return { x: h.x + h.face * (A[0] + ox), y: h.y + A[1] };
+    const k = HR.Ham.K, ox = h.body.halved ? HR.Ham.HALF_BASE : 0;
+    return { x: h.x + h.face * (A[0] + ox) * k, y: h.y + A[1] * k };
   }
   Gore.stumpWorld = stumpWorld;
 
@@ -265,7 +265,7 @@
       if (h.body.halved && !h.body.parts.chest.gone) {
         let rope = Gore.guts.get(h.id);
         const sp = stumpWorld(h, 'belly');
-        if (!rope) { rope = makeRope(sp.x, sp.y + 3, 9); Gore.guts.set(h.id, rope); }
+        if (!rope) { rope = makeRope(sp.x, sp.y + 3, Math.round(9 * HR.Ham.K)); Gore.guts.set(h.id, rope); }
         HR.Phys.rope(rope, sp.x, sp.y + 3, 2.2, level, dt);
         if (Math.abs(h.vx) > 10 && Math.random() < 0.35 * Gore.intensity) drop(Math.random, sp.x - h.face * 2, sp.y + 2, -h.face * 10, 10);
       } else if (Gore.guts.has(h.id)) Gore.guts.delete(h.id);

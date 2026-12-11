@@ -72,11 +72,13 @@
       case 'look-set': { const [k, raw] = v.split(':'); const look = Object.assign({}, HR.Profile.data.look); look[k] = k === 'cloth' ? +raw : k === 'boots' ? raw === 'true' : raw; A.setLook(look); UI.renderPanel(); break; }
       case 'look-random': { A.setLook(HR.Spr.defaultLook((Math.random() * 1e9) | 0)); UI.renderPanel(); break; }
       case 'name-random': { const n = HR.Profile.randomName(); A.setLook(HR.Profile.data.look, n); UI.renderPanel(); const ti = $('#title-name'); if (ti) ti.value = n; break; }
-      case 'set': { const [k, raw] = v.split(':'); const s = HR.Profile.loadSettings(); s[k] = raw === 'true' ? true : raw === 'false' ? false : isNaN(+raw) ? raw : +raw; HR.Profile.saveSettings(s); UI.applySettings(s); UI.renderPanel(); break; }
+      case 'set': { const [k, raw] = v.split(':'); if (k === 'hamScale') A.hamOverride = null; const s = HR.Profile.loadSettings(); s[k] = raw === 'true' ? true : raw === 'false' ? false : isNaN(+raw) ? raw : +raw; HR.Profile.saveSettings(s); UI.applySettings(s); UI.renderPanel(); break; }
     }
   };
 
   UI.applySettings = function (s) {
+    const k = (HR.App && HR.App.hamOverride) || s.hamScale || 1;
+    if (HR.App && HR.App.applyHamScale && k !== HR.Ham.K) HR.App.applyHamScale(k);
     if (HR.Render && HR.Render.canvas) HR.Render.setViewH(HR.Profile.VIEW_H[s.sharp] || HR.C.VIEW_H);
     if (HR.Gore) { HR.Gore.intensity = s.gore; HR.Gore.style = s.blood; HR.Gore.noShake = !s.shake; }
     if (HR.Audio) HR.Audio.setVolume(s.volume, s.music);
@@ -167,11 +169,13 @@
       const ay = running ? Math.abs(Math.sin(h.anim.t * 14)) * 300 : 0;
       for (const k of ['belly', 'butt', 'cheeks']) HR.Phys.spring(h.jig[k], -ax * 0.004, -ay * 0.004, 160, 9, dt, 3);
       const spr = HR.Spr.render(h, { key: 'preview' });
+      const K = HR.Spr.K, PW = Math.round(64 * K), PH = Math.round(48 * K);
       for (const c of previews) {
+        if (c.width !== PW || c.height !== PH) { c.width = PW; c.height = PH; }   // more pixels for bigger models; CSS keeps the size
         const x = c.getContext('2d');
         x.imageSmoothingEnabled = false;
         x.clearRect(0, 0, c.width, c.height);
-        x.save(); x.translate(c.width / 2 - 2, c.height - 6);
+        x.save(); x.translate(Math.round(c.width / 2 - 2 * K), Math.round(c.height - 6 * K));
         HR.Spr.drawCape(x, h, 0, 0, 1);
         x.drawImage(spr, -HR.Spr.OX, -HR.Spr.OY);
         x.restore();
@@ -291,6 +295,7 @@
       const s = HR.Profile.loadSettings();
       h = `<h2>Configurações</h2>
         <h3>Nitidez (tamanho dos pixels)</h3>${seg('set', [['sharp:grande', 'Pixels grandes'], ['sharp:media', 'Média'], ['sharp:fina', 'Fina']], 'sharp:' + s.sharp)}
+        <h3>Tamanho do hamster (em teste)</h3>${seg('set', [['hamScale:1', 'Atual'], ['hamScale:1.25', 'Modelo 1'], ['hamScale:1.5', 'Modelo 2'], ['hamScale:1.75', 'Modelo 3'], ['hamScale:2', 'Modelo 4']], 'hamScale:' + (s.hamScale || 1))}
         <h3>Gore</h3>${seg('set', [['gore:0.35', 'Leve'], ['gore:1', 'Normal'], ['gore:1.6', 'Exagerado']], 'gore:' + s.gore)}
         <h3>Cor do sangue</h3>${seg('set', [['blood:sangue', 'Vermelho'], ['blood:verde', 'Gosma verde'], ['blood:confete', 'Confete']], 'blood:' + s.blood)}
         <h3>Tremor de tela</h3>${seg('set', [['shake:true', 'Ligado'], ['shake:false', 'Desligado']], 'shake:' + s.shake)}

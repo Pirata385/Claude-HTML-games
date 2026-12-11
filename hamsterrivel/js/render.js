@@ -270,16 +270,17 @@
     const sprite = Spr.render(h);
     const x = Math.round(h.x), y = Math.round(h.y);
     const upside = h.dead || (h.carriedBy && h.loco.incap);
+    const k = Ham.K;
     c.save();
     if (upside) {
-      c.translate(x, y - 19); c.scale(h.face, -1);
+      c.translate(x, y - Math.round(19 * k)); c.scale(h.face, -1);
     } else if (h.station && h.station.type === 'tube') {
-      c.translate(x, y - 7); c.rotate(h.station.ang || 0); c.translate(0, 7);
+      c.translate(x, y - 7 * k); c.rotate(h.station.ang || 0); c.translate(0, 7 * k);
       c.scale(h.face, 1);
     } else {
       c.translate(x, y);
-      if (h.anim.spin) { c.translate(0, -8); c.rotate(h.anim.t * h.anim.spin); c.translate(0, 8); }
-      if (h.station && h.station.type === 'sand') { c.translate(0, -7); c.rotate(h.anim.t * 9); c.translate(0, 7); }
+      if (h.anim.spin) { c.translate(0, -8 * k); c.rotate(h.anim.t * h.anim.spin); c.translate(0, 8 * k); }
+      if (h.station && h.station.type === 'sand') { c.translate(0, -7 * k); c.rotate(h.anim.t * 9); c.translate(0, 7 * k); }
       c.scale(h.face, 1);
     }
     if (!upside) Spr.drawCape(c, h, 0, 0, 1);
@@ -291,39 +292,43 @@
       for (let i = 0; i < 3; i++) {
         const a = h.anim.t * 6 + i * 2.1;
         c.fillStyle = i === 1 ? '#fff' : '#ffd23f';
-        c.fillRect(Math.round(h.x + h.face * 9 + Math.cos(a) * 7), Math.round(h.y - 22 + Math.sin(a) * 2), 1, 1);
+        c.fillRect(Math.round(h.x + (h.face * 9 + Math.cos(a) * 7) * k), Math.round(h.y + (-22 + Math.sin(a) * 2) * k), 1, 1);
       }
     }
   };
 
   function drawXray(c, h) {
-    // a comic skeleton flash: dark silhouette with white bones
-    const ox = h.body.halved ? Ham.HALF_OFFSET : 0;
+    // a comic skeleton flash: dark silhouette with white bones (drawn in base units, snapped)
+    const k = Ham.K;
+    const F = (x, y, w, hh) => { const X = Math.round(x * k), Y = Math.round(y * k); c.fillRect(X, Y, Math.max(1, Math.round((x + w) * k) - X), Math.max(1, Math.round((y + hh) * k) - Y)); };
+    const ox = h.body.halved ? Ham.HALF_BASE : 0;
     c.fillStyle = 'rgba(20,20,40,0.75)';
-    c.fillRect(-14 + ox + (h.body.halved ? 8 : 0), -18, h.body.halved ? 20 : 32, 17);
+    F(-14 + ox + (h.body.halved ? 8 : 0), -18, h.body.halved ? 20 : 32, 17);
     c.fillStyle = '#ffffff';
     const P = h.body.parts;
-    if (!P.head.gone) { c.fillRect(8 + ox, -16, 6, 5); c.fillStyle = '#000'; c.fillRect(12 + ox, -15, 1, 1); c.fillStyle = '#fff'; c.fillRect(14 + ox, -12, 2, 1); }
-    c.fillRect((h.body.halved ? 1 : -12) + ox, -10, h.body.halved ? 8 : 20, 1);
-    for (let i = (h.body.halved ? 2 : -9); i < 8; i += 3) c.fillRect(i + ox, -12, 1, 4);
-    for (const leg of ['legFN', 'legBN']) if (!P[leg].gone) c.fillRect(HR.Ham.GEO[leg].cx + ox, -9, 1, 8);
+    if (!P.head.gone) { F(8 + ox, -16, 6, 5); c.fillStyle = '#000'; F(12 + ox, -15, 1, 1); c.fillStyle = '#fff'; F(14 + ox, -12, 2, 1); }
+    F((h.body.halved ? 1 : -12) + ox, -10, h.body.halved ? 8 : 20, 1);
+    for (let i = (h.body.halved ? 2 : -9); i < 8; i += 3) F(i + ox, -12, 1, 4);
+    for (const leg of ['legFN', 'legBN']) if (!P[leg].gone) F(Ham.BASE[leg].cx + ox, -9, 1, 8);
   }
 
   function drawGhost(c, h, t) {
     const g = h.ghost;
     if (!g) return;
     const x = Math.round(g.x), y = Math.round(g.y + Math.sin(t * 3 + h.id) * 2);
+    const k = Ham.K;
+    const F = (x0, y0, w, hh) => { const X = Math.round(x0 * k), Y = Math.round(y0 * k); c.fillRect(X, Y, Math.max(1, Math.round((x0 + w) * k) - X), Math.max(1, Math.round((y0 + hh) * k) - Y)); };
     c.save();
     c.globalAlpha = 0.55;
     c.translate(x, y); c.scale(g.face || 1, 1);
     c.fillStyle = '#f4f8ff';
-    c.fillRect(-9, -9, 18, 8); c.fillRect(-7, -11, 12, 2); c.fillRect(2, -13, 8, 7);
-    for (let i = -9; i < 9; i += 3) c.fillRect(i, -1 + ((i + Math.floor(t * 8)) % 2), 2, 2);
-    c.fillStyle = '#20202a'; c.fillRect(6, -11, 1, 2); c.fillRect(8, -11, 1, 2);
+    F(-9, -9, 18, 8); F(-7, -11, 12, 2); F(2, -13, 8, 7);
+    for (let i = -9; i < 9; i += 3) F(i, -1 + ((i + Math.floor(t * 8)) % 2), 2, 2);
+    c.fillStyle = '#20202a'; F(6, -11, 1, 2); F(8, -11, 1, 2);
     c.globalAlpha = 0.9;
     c.fillStyle = '#ffe35a';
-    for (let i = -3; i <= 3; i++) c.fillRect(4 + i, -16 - (Math.abs(i) === 3 ? 0 : 1) + (Math.abs(i) < 2 ? -0 : 0), 1, 1);
-    c.fillRect(1, -16, 7, 1);
+    for (let i = -3; i <= 3; i++) F(4 + i, -16 - (Math.abs(i) === 3 ? 0 : 1), 1, 1);
+    F(1, -16, 7, 1);
     c.restore();
   }
 
@@ -382,7 +387,7 @@
     // names and pops
     for (const h of world.hams) {
       if (h.inside || (h.dead && !h.ghost)) continue;
-      const nx = h.dead ? h.ghost.x : h.x, ny = h.dead ? h.ghost.y - 20 : h.y - h.h - 13 - (h.look && h.look.hat !== 'none' ? 6 : 0);
+      const nx = h.dead ? h.ghost.x : h.x, ny = h.dead ? h.ghost.y - 20 * Ham.K : h.y - h.h - 6 - 7 * Ham.K - (h.look && h.look.hat !== 'none' ? 6 * Ham.K : 0);
       const col = Render.playerColor(world, h.pid);
       const name = (h.name || '?').slice(0, 12);
       if (h.pid !== view.localPid || view.showOwnName) Render.text(c, name, nx - Render.textWidth(name) / 2, ny, h.dead ? '#cfd6ff' : col, 1, 'rgba(20,14,10,0.85)');

@@ -70,9 +70,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean paused;
 
-    // Save files (.rob): the game hands one over to keep, or asks for one to open. A WebView cannot
+    // Save files (.rotb): the game hands one over to keep, or asks for one to open. A WebView cannot
     // download what the page makes, nor read a picked file back, so the game calls this bridge
-    // (window.RobAndroid) and the system's own "save as" and file picker do the rest.
+    // (window.RotbAndroid) and the system's own "save as" and file picker do the rest.
     private static final int REQ_SAVE = 41, REQ_OPEN = 42;
     private String pendingSave;
 
@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
                 public void run() {
                     Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     i.addCategory(Intent.CATEGORY_OPENABLE);
-                    i.setType("*/*"); // a .rob has no type Android knows: show every file, the game checks it
+                    i.setType("*/*"); // a .rotb (or an old .rob) has no type Android knows: show every file, the game checks it
                     try {
                         startActivityForResult(i, REQ_OPEN);
                     } catch (Exception e) {
@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
         // The base WebChromeClient shows the native dialogs for window.prompt/confirm/alert
         // (used for renaming birds and for pasting an old text backup).
         web.setWebChromeClient(new WebChromeClient());
-        web.addJavascriptInterface(new Bridge(), "RobAndroid");
+        web.addJavascriptInterface(new Bridge(), "RotbAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {

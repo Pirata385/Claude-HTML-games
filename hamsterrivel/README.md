@@ -42,7 +42,15 @@ Each hamster has these parts: head (eyes, teeth), cheeks, chest, belly, butt, ta
 
 **What kills:** a ruined head, a ruined chest, or falling off the world. The dead float around as little ghosts until the next round.
 
-**What's cosmetic and seeded per hit:** blood drops and decals, spurting stumps, flying pieces that keep their clothes, organs, onomatopoeia and screen shake. A stuck, wriggling hamster nobody carries is rescued after a while in modes that respawn anyway.
+**What's cosmetic and seeded per hit:**
+- Wounds open onto fat, meat and bone, and blood runs down the fur from them. Stumps show a cross-section (fat, muscle, bone and marrow), and a hamster cut in half shows its spine, ribs and guts.
+- Blood drops splat and streak on floors, run down walls, and soak into the fur of hamsters nearby.
+- A pool spreads under every corpse. Crawling halves and sliding pieces smear trails, and maimed hamsters keep dripping from their stumps.
+- Flying pieces keep their clothes. There are meat and fat chunks, bone splinters and organs: eyes with their nerve, a heart that keeps beating, lungs, liver, kidneys, guts, brain, teeth, ribs and vertebrae.
+- Bloody saws fling blood as they spin, and presses and rolling pins squash hamsters into pancakes.
+- Onomatopoeia and screen shake.
+
+A stuck, wriggling hamster nobody carries is rescued after a while in modes that respawn anyway.
 
 **The cage is safe:** you can scratch and cut there, but nothing gets severed and nobody dies.
 

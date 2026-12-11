@@ -22,7 +22,7 @@
     }
     if (!best) return null;
     const g = typeof best.g.a === 'string' ? best.g : RB.genome.serialize(best.g);
-    return { name: best.name, g, age: best.age || 0, wins: best.wins || 0, hat: best.hat || null, clothes: best.clothes || null, acc: best.acc || null };
+    return { name: best.name, g, age: best.age || 0, wins: best.wins || 0, hat: best.hat || null, clothes: best.clothes || null, acc: best.acc || null, mutant: best.mutant || null };
   }
   function metaOf(S) {
     return { day: S.day, money: S.money, birds: S.birds.length, won: !!S.won, sandbox: !!S.sandbox, champ: champOf(S.birds), at: Date.now() };
@@ -159,5 +159,8 @@
   function settings() { try { return Object.assign({}, DEFAULTS, JSON.parse(get('settings') || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); } }
   const setSettings = (o) => set('settings', JSON.stringify(o));
 
-  RB.save = { SLOTS, save, info, load, remove, used, champOf, exportRob, readRob, storeRob, saveFile, openFile, settings, setSettings, unlocks, unlocked, unlock, rematches };
+  // The loading screen's tips already read (short hashes of their text), so each opening starts with ones not seen yet.
+  function seenTips() { try { const a = JSON.parse(get('tips') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function setSeenTips(a) { set('tips', JSON.stringify((a || []).slice(-300))); }
+  RB.save = { SLOTS, save, info, load, remove, used, champOf, exportRob, readRob, storeRob, saveFile, openFile, settings, setSettings, unlocks, unlocked, unlock, rematches, seenTips, setSeenTips };
 })();

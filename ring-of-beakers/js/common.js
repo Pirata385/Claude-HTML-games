@@ -114,6 +114,7 @@
     win1: ['Beginner\'s pluck', 'Win a bout.', (S) => S.stats.wins >= 1],
     win10: ['Feathers will fly', 'Win ten bouts.', (S) => S.stats.wins >= 10],
     hatch: ['Nest egg', 'Hatch a chick.', (S) => S.stats.bred >= 1],
+    vault: ['Secret recipe', 'Find what the Coronel keeps behind the sealed door.', (S) => !!(S.vault && (S.vault.roast || S.vault.nuggets))],
     hybrid: ['What is that?', 'Hatch a creature that looks like no single kind.', (S) => S.birds.some((c) => c.origin === 'born' && !ST.pheno(c).species.pure)],
     dig10: ['Dirt under the nails', 'Dig ten holes.', (S) => S.stats.dug >= 10],
     power: ['Let there be light', 'Power up the lab.', (S) => S.lab.power],
@@ -181,7 +182,7 @@
     ui.open({ draw() {
       if (!(o && o.has ? o.has(c) : S.birds.includes(c))) { ui.close(); return; }
       const P = ST.pheno(c), v = ui.view, wide = v.w >= 560;
-      const acts = actions ? actions(c) : [];
+      const acts = (actions ? actions(c) : []).concat(ST.isColonel(c) ? [colonelPockets(S)] : []);
       const rows = Math.ceil(acts.length / (wide ? 4 : 2));
       const box0 = ui.window(c.name, wide ? 540 : 340, (wide ? 340 : 470) + rows * 46, {});
       if (!box0) return;
@@ -197,6 +198,10 @@
       if (st.tab === 2 && names[2]) { common.editTab(c, box, wide); return; } // (the actions stay on the other tabs: the numbers need the room)
       const pw = wide ? 150 : 118;
       common.portrait(c, box.x, box.y, pw, pw);
+      if (ST.isColonel(c)) { // his planter's hat: a glint now and then, and a tap turns it over
+        if (Math.sin(ui.time * 1.6) > 0.93) { const gx = box.x + pw * 0.6, gy = box.y + pw * 0.14, k = (Math.sin(ui.time * 1.6) - 0.93) / 0.07 * 5; ui.ctx.fillStyle = '#fffbe6'; ui.ctx.beginPath(); ui.ctx.moveTo(gx, gy - k); ui.ctx.lineTo(gx + k * 0.3, gy); ui.ctx.lineTo(gx, gy + k); ui.ctx.lineTo(gx - k * 0.3, gy); ui.ctx.closePath(); ui.ctx.fill(); ui.ctx.beginPath(); ui.ctx.moveTo(gx - k, gy); ui.ctx.lineTo(gx, gy + k * 0.3); ui.ctx.lineTo(gx + k, gy); ui.ctx.lineTo(gx, gy - k * 0.3); ui.ctx.closePath(); ui.ctx.fill(); }
+        if (ui.tapIn(box.x + pw * 0.12, box.y, pw * 0.76, pw * 0.36)) { RB.audio.play('click'); common.hatInside(c); }
+      }
       let tx = box.x + pw + 12, ty = box.y + 14;
       const tw = box.w - pw - 12;
       ui.icon(P.sex === 'M' ? 'male' : 'female', tx + 8, ty - 4, 15, P.sex === 'M' ? '#3d6fa5' : pal.coral);
@@ -230,11 +235,12 @@
   // ---- Family: the mother and the father (drawn if you still have them, or if the Hall of Fame
   // remembers them), and the young the bird has had that are still with you or on your islands.
   const famePs = new Map();
-  const famePheno = (e) => { const k = e.id + ':' + e.age; let P = famePs.get(k); if (!P) { P = RB.pheno.express(RB.genome.deserialize(e.g), { age: e.age }); famePs.set(k, P); } return P; };
+  const famePheno = (e) => { const k = e.id + ':' + e.age; let P = famePs.get(k); if (!P) { P = RB.pheno.express(RB.genome.deserialize(e.g), { age: e.age }); if (e.mutant) RB.pheno.mutant(P, e.mutant); famePs.set(k, P); } return P; };
   common.familyTab = function (c, box, wide, actions) {
     const S = RB.game.S, fam = ST.family(S, c), pw = wide ? 96 : 76;
     const unknown = c.origin === 'start' ? 'One of the two chickens Aunt Dalva left you: nobody knows its parents.'
       : c.origin === 'wild' ? 'Caught in the wild: its parents are out there somewhere.'
+        : c.origin === 'vault' ? 'Found in a secret lab behind the sealed door of the BFC basement. What it was before it was cooked, nobody can say.'
         : c.origin === 'born' ? ((c.log || []).some((n) => /fossil/.test(n.t)) ? 'Hatched from an egg rebuilt from fossil fragments: its parents lived long ago.' : 'Its parents were not written down.')
           : 'Bought or traded: its parents were never known.';
     if (c.amalgam) { // made in the lab's chamber: no parents, but the birds whose DNA went into it
@@ -403,14 +409,52 @@
 
   // ---- a place with nobody minding it: put a creature from the truck in charge
   // base: the person from world.npcs; empty: 'away' or 'sold'. onDone runs once someone runs it.
+  // ---- the Coronel's secrets (state.js: pickPockets, vaultCode). His pockets hold the BFC keys; the
+  // inside of his hat, the code of the sealed door in the BFC basement.
+  function colonelPockets(S) {
+    const V = ST.vault(S);
+    return { label: V.keys ? 'Pockets (empty)' : 'Pockets', icon: 'bag', fill: pal.brick, disabled: V.keys, fn: (c) => {
+      const why = ST.pickPockets(S, c);
+      if (why) { ui.toast(why, pal.coral); return; }
+      RB.audio.play('found'); RB.game.save();
+      ui.message('His pockets', 'A handkerchief, three toothpicks, a coupon for a free bucket, a chicken bone (do not ask), and a heavy ring of keys stamped BFC. One of them says BASEMENT.\n\nYou keep the keys. BFC is yours to walk into.', null, { ok: 'Take the keys' });
+    } };
+  }
+  common.hatInside = function (c) {
+    const S = RB.game.S, code = ST.vaultCode(S);
+    ui.open({ draw() {
+      const box = ui.window('Inside the Coronel\'s hat', 360, 360, {});
+      if (!box) return;
+      const ctx = ui.ctx, cx = box.x + box.w / 2, cy = box.y + box.h * 0.48, R = Math.min(box.w * 0.46, box.h * 0.4);
+      // the hat upside down: the white brim, the dark inside of the crown, the leather sweatband
+      ctx.fillStyle = '#d9d3c2'; ctx.beginPath(); ctx.ellipse(cx, cy + 4, R, R * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f4f1e8'; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7a5a3a'; ctx.beginPath(); ctx.ellipse(cx, cy, R * 0.6, R * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3a2e26'; ctx.beginPath(); ctx.ellipse(cx, cy, R * 0.53, R * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+      // a folded slip tucked under the sweatband, the numbers in the Coronel's own hand
+      ctx.save(); ctx.translate(cx, cy + R * 0.02); ctx.rotate(-0.08);
+      ctx.fillStyle = '#fff8dc'; ctx.fillRect(-R * 0.4, -R * 0.15, R * 0.8, R * 0.3);
+      ctx.strokeStyle = '#c9bf9a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-R * 0.4, 0); ctx.lineTo(R * 0.4, 0); ctx.stroke();
+      ctx.fillStyle = '#1f2a4a'; ctx.font = 'italic bold ' + Math.round(R * 0.2) + 'px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(code.split('').join(' '), 0, R * 0.01);
+      ctx.restore();
+      ui.para('Tucked under the sweatband: four numbers in the Coronel\'s own hand. He never could remember them.', box.x, box.y + box.h - 72, box.w, { size: 12, align: 'center' });
+      if (ui.btn(cx - 70, box.y + box.h - 40, 140, 38, 'Put it back', { fill: pal.teal })) ui.close();
+    } });
+  };
   common.vacant = function (S, site, base, empty, onDone) {
     const was = RB.npc.current(S, base);
     const text = (empty === 'sold' ? 'The place stands empty. Someone new will move in before long.' : 'Nobody is minding the place: ' + was.name + ' is... away.') +
       ' Or put someone in charge yourself: a person you netted, or any bird in the truck. A bird put in charge wakes up sentient and carries on the trade.';
     ui.open({ draw() {
-      const box = ui.window(site.kind === 'house' ? 'An empty house' : site.name, 360, 230, {});
+      const keys = site.id === 'bfc' && ST.vault(S).keys; // the Coronel's keys let you in while he is away
+      const box = ui.window(site.kind === 'house' ? 'An empty house' : site.name, 360, keys ? 280 : 230, {});
       if (!box) return;
       ui.para(text, box.x, box.y + 2, box.w, { size: 12 });
+      if (keys && ui.btn(box.x, box.y + box.h - 96, box.w, 42, 'Use the Coronel\'s keys', { icon: 'lock', fill: pal.brick })) {
+        ui.close(); RB.audio.play('click'); RB.game.save(); RB.game.go('vault', { site: site.id });
+        return;
+      }
       const list = ST.at(S, 'cage');
       if (ui.btn(box.x, box.y + box.h - 46, box.w, 42, list.length ? 'Put someone in charge' : 'The truck is empty', { icon: 'right', fill: pal.teal, disabled: !list.length })) {
         ui.close();

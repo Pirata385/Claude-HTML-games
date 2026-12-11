@@ -66,7 +66,7 @@
       if (row(x, y, w, { icon: ids[i] === 'cage' || ids[i] === 'engine' || ids[i] === 'tires' ? 'truck' : ids[i] === 'nest' || ids[i] === 'incubator' || ids[i] === 'eincub' ? 'egg' : ids[i] === 'dummy' ? 'weight' : 'home', iconCol: pal.teal,
         title: u.name + (u.descs ? (lvl ? ' (upgrades ' + (lvl - 1) + '/' + (u.prices.length - 1) + ')' : '') : u.prices.length > 1 ? ' (' + lvl + '/' + u.prices.length + ')' : ''), // bought first, then upgraded
         sub: u.descs && !max ? u.descs[lvl] : u.desc, price: max ? undefined : u.prices[lvl], btn: max ? 'Done' : 'Buy', off: max })) {
-        if (pay(u.prices[lvl])) S.up[ids[i]]++;
+        if (pay(u.prices[lvl])) { S.up[ids[i]]++; for (const e of S.eggs) RB.state.eggSync(S, e); } // a faster incubator keeps the work its eggs have done
       }
     });
   }
@@ -103,8 +103,14 @@
     ui.text('Today\'s special: ' + sp.label, b.x + 70, b.y + 24, { size: 15, color: pal.white, maxW: b.w - 80 });
     ui.text('Double pay for those. Everything else by the kilo.', b.x + 70, b.y + 42, { size: 11, color: pal.white, bold: false, maxW: b.w - 80 });
     // the counter, or the contract for your islands
-    const y1 = b.y + 64 + tabs(['Counter', 'Island contract'], b.x, b.y + 64, b.w);
+    const keys = ST.vault(S).keys;
+    const y1 = b.y + 64 + tabs(['Counter', 'Island contract'].concat(keys ? ['Basement'] : []), b.x, b.y + 64, b.w);
     if (tab === 1) { bfcContract(b, y1); return; }
+    if (tab === 2 && keys) { // the Coronel's keys: one says BASEMENT
+      ui.para('A door at the back, behind the fryers, says STAFF ONLY. One of the Coronel\'s keys fits it. Stairs go down into the cold.', b.x + 4, y1 + 8, b.w - 8, { size: 13 });
+      if (ui.btn(b.x + 4, y1 + 76, Math.min(260, b.w - 8), 44, 'Go down to the basement', { icon: 'down', fill: pal.brick })) { RB.game.save(); RB.game.go('vault', { site: 'bfc' }); }
+      return;
+    }
     // loyalty card
     ui.text('Loyalty card', b.x + 4, y1 + 15, { size: 12 });
     for (let i = 0; i < 10; i++) { const cx = b.x + 96 + i * 21; ui.rect(cx - 8, y1 + 2, 16, 16, i < S.bfc.stamps ? '#d7372f' : pal.soft, 8); if (i < S.bfc.stamps) ui.icon('check', cx, y1 + 10, 9, pal.white); }

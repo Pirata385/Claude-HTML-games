@@ -42,7 +42,8 @@
     return out;
   }
   // Sequencing is no longer needed (the atlas is complete); kept so older saves and callers work.
-  function sequence(S, c) { if (sequenced(S, c)) return ''; const why = pay(S, 'sequence'); if (why) return why; S.lab.seq[c.id] = true; return ''; }
+  const COOKED = 'Its DNA is cooked through: there is nothing in it the lab can read, copy or change.';
+  function sequence(S, c) { if (c.mutant) return COOKED; if (sequenced(S, c)) return ''; const why = pay(S, 'sequence'); if (why) return why; S.lab.seq[c.id] = true; return ''; }
 
   // Pull one copy of a gene into a beaker. Returns the vial, or a string saying why not.
   // The beaker remembers which copy it holds (A or B), and goes back into that copy when injected.
@@ -200,6 +201,7 @@
   }
   // Why these creatures cannot go in ('' if they can).
   function chamberCheck(list) {
+    if (list.some((c) => c.mutant)) return COOKED;
     if (list.length < CHAMBER_MIN) return 'Put at least ' + CHAMBER_MIN + ' creatures in the chamber.';
     return '';
   }
@@ -279,6 +281,7 @@
   // Write a studio design into a creature for good (sandbox games only).
   function studioApply(S, c, g) {
     if (!S.sandbox) return 'The design studio is for sandbox games.';
+    if (c.mutant) return COOKED;
     c.g = GN.clone(g);
     const P = RB.pheno.express(c.g);
     if (c.person && !P.person) { RB.state.soldPerson(S, c); c.person = null; }
@@ -449,7 +452,7 @@
     }
     const g = RB.species.make(set, S._rng, { sport: 0.1 });
     const name = RB.species.nameOf(RB.species.SPECIES[set], g.sex);
-    S.eggs.push({ id: S.nextId++, g, nest: -1, hatch: S.day + 2, mom: RB.species.generic(set), dad: RB.species.generic(set), momKey: set, dadKey: set, col: '#e8dcc0', spot: '#8a7a5a', fossil: true });
+    RB.state.layEgg(S, { id: S.nextId++, g, nest: -1, mom: RB.species.generic(set), dad: RB.species.generic(set), momKey: set, dadKey: set, col: '#e8dcc0', spot: '#8a7a5a', fossil: true });
     return '';
   }
   function powerOn(S) {
@@ -459,5 +462,5 @@
     return true;
   }
 
-  RB.lab = { CHAMBER_MIN, poolWord, AMALGAM_FEE, mixGenomes, chamberCheck, amalgamate, PICKS, SHAPES, studioKind, studioGet, studioSet, studioSex, studioApply, EDIT_FEE, INJECT_FEE, CLONE_FEE, FEES, feeOf, pay, sequenced, SHAPE_WORDS, shapeSpell, changeSex, related, intoCopy, GUIDE_INTRO, GENE_GUIDE, GROUP_NAMES, GROUP_ORDER, guideEntries, guideOf, FRAGMENTS, REBUILD_COST, SEQ_FEE, known, knownCount, codingCount, geneLabel, reveal, sequence, extract, vialSum, copyGenome, vialGenome, genomeGene, removeVial, inject, preview, edit, offTarget, guide, describe, fragments, addFragment, rebuild, powerOn };
+  RB.lab = { COOKED, CHAMBER_MIN, poolWord, AMALGAM_FEE, mixGenomes, chamberCheck, amalgamate, PICKS, SHAPES, studioKind, studioGet, studioSet, studioSex, studioApply, EDIT_FEE, INJECT_FEE, CLONE_FEE, FEES, feeOf, pay, sequenced, SHAPE_WORDS, shapeSpell, changeSex, related, intoCopy, GUIDE_INTRO, GENE_GUIDE, GROUP_NAMES, GROUP_ORDER, guideEntries, guideOf, FRAGMENTS, REBUILD_COST, SEQ_FEE, known, knownCount, codingCount, geneLabel, reveal, sequence, extract, vialSum, copyGenome, vialGenome, genomeGene, removeVial, inject, preview, edit, offTarget, guide, describe, fragments, addFragment, rebuild, powerOn };
 })();

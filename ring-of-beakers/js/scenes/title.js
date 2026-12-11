@@ -161,7 +161,7 @@
   const champs = new WeakMap(); // a slot's info -> its champion's phenotype
   function champP(info) {
     if (!info || !info.champ) return null;
-    if (!champs.has(info)) { let P = null; try { P = RB.pheno.express(RB.genome.deserialize(info.champ.g)); } catch (e) { P = null; } champs.set(info, P); }
+    if (!champs.has(info)) { let P = null; try { P = RB.pheno.express(RB.genome.deserialize(info.champ.g)); if (info.champ.mutant) RB.pheno.mutant(P, info.champ.mutant); } catch (e) { P = null; } champs.set(info, P); }
     return champs.get(info);
   }
   function slotLines(i, info) {

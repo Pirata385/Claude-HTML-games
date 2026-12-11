@@ -29,7 +29,7 @@
     const S = {
       v: 1, seed: seed >>> 0, rs: (seed ^ 0x51ab) >>> 0, day: 1, time: 6, money: 150, debt: 15000, heat: 0, heatPeople: 0, heatDays: 0, nextId: 1,
       birds: [], eggs: [], roost: [], released: [], markers: {}, visited: {}, isles: [], netted: {}, unlocked: {}, fame: [], bills: 1, rematch: [],
-      inv: { net: 3, shovel: 10, grain: 8 }, equip: {}, up: { cage: 0, engine: 0, tires: 0, coop: 0, nest: 0, incubator: 0, eincub: 0, dummy: 0, boat: 0 },
+      inv: { net: 3, shovel: 10, grain: 8 }, equip: {}, up: { cage: 0, engine: 0, tires: 0, coop: 0, nest: 0, incubator: 0, eincub: 0, isotray: 0, dummy: 0, boat: 0 },
       feeder: 0, pos: null, dug: {}, marksDug: {}, wildGone: null, npc: {}, league: {}, bets: {},
       lab: { power: false, fuses: 0, atlas: {}, vials: [], fossils: {}, seq: {}, feesV: 1 },
       codex: { species: {}, ach: {} }, bfc: { stamps: 0, sold: 0 },
@@ -96,7 +96,7 @@
   // Phenotype of a creature, cached until something that shapes it changes.
   function pheno(c) {
     const age = bodyAge(c), key = age + '|' + c.train.muscle + '/' + c.train.lungs + '/' + c.train.reflex + '/' + c.train.courage + '/' + (c.train.tough || 0) + '|' + c.cond + (c.blessed ? '|b' : '') + (c.edit ? '|' + JSON.stringify(c.edit) : '');
-    if (!c._P || c._Pk !== key) { c._P = RB.pheno.override(RB.pheno.express(c.g, { age, train: c.train, cond: c.cond, blessed: !!c.blessed }), c.edit); c._Pk = key; } // c.edit: numbers set by hand (sandbox)
+    if (!c._P || c._Pk !== key) { c._P = RB.pheno.override(RB.pheno.express(c.g, { age, train: c.train, cond: c.cond, blessed: !!c.blessed }), c.edit); if (c.mutant) RB.pheno.mutant(c._P, c.mutant); c._Pk = key; } // c.edit: numbers set by hand (sandbox)
     return c._P;
   }
   const dirty = (c) => { c._P = null; };
@@ -147,14 +147,17 @@
   }
   const isCross = (c) => !!(c.momKey && c.dadKey && c.momKey !== c.dadKey);
   // A sex-neutral name for a kind, used to name crosses after both parents.
+  const mutantName = (c) => (RB.pheno.MUTANTS[c.mutant] || {}).name || 'Mutant';
   function label(c) {
     if (c.person) return c.kindName || 'Person';
+    if (c.mutant) return mutantName(c);
     const k = c.momKey && c.dadKey ? kindKey(c) : c.momKey;
     return k ? keyName(k) : RB.species.generic(pheno(c).species.id);
   }
   // What to call its kind on its card: crosses are named after their kinds.
   function kind(c) {
     if (c.person) return c.kindName || 'Person'; // a person, or the Coronel's sort of person: a rooster-man
+    if (c.mutant) return mutantName(c); // the BFC vault's roast chicken or nugget bucket
     const k = c.momKey && c.dadKey ? kindKey(c) : c.momKey;
     if (k) return keyName(k, c.g.sex);
     if (c.amalgam) return pheno(c).species.name + ' amalgam'; // made in the lab's chamber from several creatures: named after what it looks most like
@@ -178,7 +181,7 @@
   // A sandbox bird with eternal vigor never retires.
   const isRetired = (c) => !c.person && c.eternal !== 2 && c.age >= pheno(c).lifespan;
   // Can still raise young: not retired, or kept going by eternal vigor.
-  const canBreed = (c) => !isRetired(c) || !!c.eternal;
+  const canBreed = (c) => !c.mutant && (!isRetired(c) || !!c.eternal); // the vault's mutants are cooked: they never breed
 
   const byId = (S, id) => S.birds.find((b) => b.id === id) || null;
   const at = (S, where) => S.birds.filter((b) => b.at === where);
@@ -353,7 +356,7 @@
   function fameLeave(S, c, why) { const e = fameOf(S, c.id); if (e) { e.status = why + ' on day ' + S.day; e.gone = true; } }
   function snapshot(S, c, where) {
     const P = pheno(c);
-    return { id: c.id, name: c.name, kind: kind(c), sex: c.g.sex, g: GN.serialize(c.g), age: c.age, kg: +P.weightKg.toFixed(2), wins: c.wins, losses: c.losses,
+    return { id: c.id, name: c.name, kind: kind(c), sex: c.g.sex, g: GN.serialize(c.g), mutant: c.mutant || null, age: c.age, kg: +P.weightKg.toFixed(2), wins: c.wins, losses: c.losses,
       speed: P.rate.speed, power: P.rate.power, tough: P.rate.tough, score: Math.round(statScore(P)), great: outstanding(P), shows: c.shows || 0, showWins: c.showWins || 0,
       origin: c.origin, mom: c.mom, dad: c.dad, gen: c.gen || 0, taken: c.taken || 0, retired: isRetired(c), quirk: quirkOf(S, c),
       hat: c.hat || null, acc: c.acc ? Object.assign({}, c.acc) : null, odd: P.odd.slice(), log: (c.log || []).slice(), status: where, gone: false, day: S.day };
@@ -493,6 +496,7 @@
     if (to === 'cage') { /* the truck takes everyone */ }
     else if (to === 'home') { if (c.at === 'cage' && atHome(S).length >= coopCap(S)) return 'The coop is full.'; }
     else if (to.startsWith('nest')) {
+      if (c.mutant) return c.name + ' is cooked through: it will never nest.';
       if (!canBreed(c)) return c.name + ' is retired: no more nesting.';
       if (!isAdult(c)) return c.name + ' is too young to nest.';
       const there = at(S, to);
@@ -626,17 +630,14 @@
       if (r.chance(p)) {
         const g = GN.breed(mom.g, dad.g, r);
         const Pm = pheno(mom), Pd = pheno(dad);
-        S.eggs.push({ id: S.nextId++, g, nest: n, hatch: S.day + 1 + (S.up.incubator ? 1 : 2), mom: label(mom), dad: label(dad), momKey: kindKey(mom), dadKey: kindKey(dad), ma: parentOf(mom), pa: parentOf(dad), col: Pm.css.belly, spot: Pd.css.body });
+        layEgg(S, { id: S.nextId++, g, nest: n, mom: label(mom), dad: label(dad), momKey: kindKey(mom), dadKey: kindKey(dad), ma: parentOf(mom), pa: parentOf(dad), col: Pm.css.belly, spot: Pd.css.body });
         lines.push(mom.name + ' laid an egg.');
       } else lines.push(mom.name + ' and ' + dad.name + ' did not manage an egg' + (p < 0.4 ? ' (they are very different animals).' : '.'));
     }
     S.day++; S.time = 6;
-    // eggs hatch
-    for (const e of S.eggs.slice()) {
-      if (e.nest === 'inc' ? hourNow(S) < e.ready : S.day < e.hatch) continue; // in the incubator it goes by the hour
-      const h = hatchEgg(S, e);
-      lines.push(h ? h.line : 'An egg is ready to hatch, but the coop is full.');
-    }
+    // eggs whose time has come wait to be tapped and helped out of the shell (coop: the hatching window)
+    for (const e of readyEggs(S)) lines.push('An egg ' + eggWhere(e) + ' is ready to hatch: tap it in the yard.');
+    if (S.incRad > 0) S.incRad = Math.max(0, +(S.incRad - 0.25).toFixed(2)); // the incubator's isotopes cool off
     // a day older
     for (const c of S.birds.slice()) {
       c.fed = false; c.bouts = 0; c.trained = false; c.trainedN = 0; c.tired = false;
@@ -706,11 +707,12 @@
   function trainPreview(c, stat) {
     const from = c.train[stat] || 0, to = Math.min(TRAIN_MAX, +(from + trainStep(c)).toFixed(3));
     const opts = { age: bodyAge(c), cond: c.cond };
-    const A = RB.pheno.express(c.g, Object.assign({ train: c.train }, opts));
-    const B = RB.pheno.express(c.g, Object.assign({ train: Object.assign({}, c.train, { [stat]: to }) }, opts));
+    const mx = (P) => (c.mutant ? RB.pheno.mutant(P, c.mutant) : P);
+    const A = mx(RB.pheno.express(c.g, Object.assign({ train: c.train }, opts)));
+    const B = mx(RB.pheno.express(c.g, Object.assign({ train: Object.assign({}, c.train, { [stat]: to }) }, opts)));
     // which numbers this kind of training moves at all (some steps are too small to show yet)
-    const Z = RB.pheno.express(c.g, Object.assign({ train: Object.assign({}, c.train, { [stat]: TRAIN_MAX }) }, opts));
-    const Y = RB.pheno.express(c.g, Object.assign({ train: Object.assign({}, c.train, { [stat]: 0 }) }, opts));
+    const Z = mx(RB.pheno.express(c.g, Object.assign({ train: Object.assign({}, c.train, { [stat]: TRAIN_MAX }) }, opts)));
+    const Y = mx(RB.pheno.express(c.g, Object.assign({ train: Object.assign({}, c.train, { [stat]: 0 }) }, opts)));
     const rates = [], affects = [];
     for (const k of Object.keys(A.rate)) {
       if (B.rate[k] !== A.rate[k]) rates.push([k, B.rate[k] - A.rate[k]]);
@@ -886,7 +888,7 @@
       c.age++; dirty(c);
       if (!c.eternal && c.age >= pheno(c).lifespan + 2) { isle.birds.splice(isle.birds.indexOf(c), 1); died++; if (c.person) soldPerson(S, c); else fameLeave(S, c, 'Passed away of old age on ' + isle.name); } // out here the old pass away
     }
-    const adults = isle.birds.filter((c) => isAdult(c) && (c.age < pheno(c).lifespan || c.eternal));
+    const adults = isle.birds.filter((c) => isAdult(c) && !c.mutant && (c.age < pheno(c).lifespan || c.eternal)); // the vault's mutants never breed
     const males = r.shuffle(adults.filter((c) => c.g.sex === 'M')), females = r.shuffle(adults.filter((c) => c.g.sex === 'F'));
     for (let i = 0; i < Math.min(males.length, females.length) && isle.birds.length < isleCap(isle); i++) {
       const mom = females[i], dad = males[i];
@@ -1048,6 +1050,12 @@
     for (const e of S.fame) if (e.log) e.log = oneRetirement(e.log);
     for (const c of S.roost) { c.g = GN.deserialize(c.g); c._P = null; }
     for (const e of S.eggs) e.g = GN.deserialize(e.g);
+    S.up.isotray = S.up.isotray || 0; // the incubator's isotope tray came later
+    for (const e of S.eggs) if (e.need === undefined) { // eggs from before every egg kept a clock: ready when they were due
+      e.need = eggHours(e.g);
+      if (e.ready === undefined) e.ready = (e.hatch || S.day + 1) * 24 + 6;
+      e.spd = eggSpeed(S, e); delete e.hatch;
+    }
     // kind keys that grew over the generations (see crossKey), and the names made from them
     for (const o of S.birds.concat(S.roost, S.eggs, S.released, (S.lab && S.lab.vials) || [], ...S.isles.map((i) => i.birds))) fixKinds(o);
     for (const e of S.fame) { e.kind = shortName(e.kind); e.mom = shortName(e.mom); e.dad = shortName(e.dad); }
@@ -1067,11 +1075,12 @@
 
   // ---- rematches: each arena boss you have beaten, and the bird that beat it, as they were then.
   // The title screen (The Belt) stages them now and then behind its curtains. One per arena, the latest.
-  const birdRec = (c) => ({ name: c.name, g: GN.serialize(c.g), age: bodyAge(c), cond: c.cond, train: Object.assign({}, c.train), blessed: !!c.blessed, edit: c.edit || null, hat: c.hat || null, clothes: c.clothes || null, acc: c.acc || null });
+  const birdRec = (c) => ({ name: c.name, mutant: c.mutant || null, g: GN.serialize(c.g), age: bodyAge(c), cond: c.cond, train: Object.assign({}, c.train), blessed: !!c.blessed, edit: c.edit || null, hat: c.hat || null, clothes: c.clothes || null, acc: c.acc || null });
   // A rematch's two birds, fit to fight: { a: { P, name, hat, clothes, acc }, b: {...} }.
   function rematchBirds(r) {
     const c = r.champ, b = r.boss;
     const P = RB.pheno.override(RB.pheno.express(GN.deserialize(c.g), { age: c.age, train: c.train, cond: c.cond, blessed: !!c.blessed }), c.edit);
+    if (c.mutant) RB.pheno.mutant(P, c.mutant);
     const Q = RB.pheno.express(GN.deserialize(b.g), { train: b.train });
     return { a: { P, name: c.name, hat: c.hat, clothes: c.clothes, acc: c.acc }, b: { P: Q, name: b.name, trainer: b.trainer, acc: b.acc, legend: b.legend } };
   }
@@ -1107,11 +1116,13 @@
   function hatchEgg(S, e) {
     if (atHome(S).length >= coopCap(S)) return null;
     S.eggs.splice(S.eggs.indexOf(e), 1);
+    if (e.rad > 0) mutateYoung(e.g, e.rad, new Rng((S.seed ^ Math.imul(e.id, 2654435761) ^ S.day) >>> 0)); // the isotope tray's work
     const chick = addBird(S, e.g, { age: 0, bond: 0.35, origin: 'born', mom: e.mom, dad: e.dad, momKey: e.momKey, dadKey: e.dadKey, ma: e.ma, pa: e.pa });
     chick.hatched = S.day;
     if (e.fossil) { note(S, chick, 'hatched from an egg rebuilt from fossil fragments'); title(chick, 'Back from extinction'); }
     if (e.mystery) note(S, chick, 'hatched from a mystery egg your birds turned up in the yard');
     if (e.nest === 'inc') note(S, chick, 'hatched in the electronic incubator');
+    if (e.rad > 0) { note(S, chick, 'hatched in an incubator hot with isotopes'); title(chick, 'Hatched glowing'); }
     if (e.amalgam) { // an egg the lab's amalgam went into: no parents, the birds it was made from
       chick.amalgam = e.amalgam; delete chick.mom; delete chick.dad; delete chick.momKey; delete chick.dadKey;
       const w = RB.lab.poolWord(e.amalgam);
@@ -1121,31 +1132,79 @@
     const what = chick.name + ', ' + article(kind(chick).toLowerCase()) + ' chick';
     return { chick, line: e.mystery ? 'The mystery egg hatched: ' + what + '!' : e.nest === 'inc' ? 'An egg hatched in the incubator: ' + what + '.' : 'An egg hatched: ' + what + '.' };
   }
-  // ---- the electronic incubator (an upgrade at Feed & Seed). Any egg can go in: from a nest, the basket
-  // by the house (the lab's fossil eggs, eggs found in the yard) or straight from a find. It hatches
-  // INC_HOURS hours of the clock later. It holds 2 eggs; the next two upgrades make it 4 and 6, and the
-  // last one hatches an egg the moment it goes in.
-  const INC_CAP = [0, 2, 4, 6, 6], INC_HOURS = 6;
+  // ---- eggs and their clocks. How long an egg takes depends on what will hatch: the weight class the
+  // chick will grow into. At a nest's pace a Gnat or Fly egg takes a day (ready the next
+  // day), a Feather or Light one three, a Middle or Heavy one three to four by weight, a Titan or
+  // Colossal one five. The nest heat lamp takes a day off a nest egg (never below one); the electronic
+  // incubator runs 1.5 times as fast, then 2, 4 and 8 times with its upgrades. An egg's clock counts
+  // its work (need: hours at a nest's pace) and when it will be done (ready: on the clock), kept at the
+  // pace of where it sits (spd); moving it, or upgrading the incubator, keeps the work done so far.
+  // A ready egg does not hatch on its own: tap it and help the chick out (coop: the hatching window).
+  const HATCH_HOURS = [24, 24, 72, 72, 72, 96, 120, 120];
+  function eggHours(g) {
+    const P = RB.pheno.express(g), wc = P.weightClass, W = RB.pheno.WEIGHT_CLASSES;
+    if (wc === 4 || wc === 5) { const lo = W[3][1], hi = W[5][1]; return Math.round(72 + 24 * clamp(Math.log(P.weightKg / lo) / Math.log(hi / lo), 0, 1)); } // Middle to Heavy: 72 to 96
+    return HATCH_HOURS[wc];
+  }
+  // The electronic incubator: bought, then three upgrades. Room for 2, 4, 6, then 10 eggs; 1.5, 2, 4, then 8 times a nest's pace.
+  const INC_CAP = [0, 2, 4, 6, 10], INC_SPEED = [1, 1.5, 2, 4, 8];
   const incLevel = (S) => (S.up && S.up.eincub) || 0;
   const incCap = (S) => INC_CAP[Math.min(INC_CAP.length - 1, incLevel(S))];
-  const incInstant = (S) => incLevel(S) >= INC_CAP.length - 1;
+  const incSpeed = (S) => INC_SPEED[Math.min(INC_SPEED.length - 1, incLevel(S))];
   const inIncubator = (S) => S.eggs.filter((e) => e.nest === 'inc');
   const hourNow = (S) => S.day * 24 + S.time; // the clock, in hours since the start (the small hours after midnight are still the same day)
-  const incLeft = (S, e) => Math.max(0, e.ready - hourNow(S));
+  const eggSpeed = (S, e) => (e.nest === 'inc' ? incSpeed(S) : 1);
+  // Keep an egg's clock at the pace of where it is now (moved, or the incubator upgraded).
+  function eggSync(S, e) {
+    const sp = eggSpeed(S, e);
+    if (e.spd === sp) return e;
+    const now = hourNow(S), work = Math.max(0, e.ready - now) * (e.spd || 1);
+    e.ready = now + work / sp; e.spd = sp;
+    return e;
+  }
+  const eggLeft = (S, e) => Math.max(0, eggSync(S, e).ready - hourNow(S)); // hours of the clock until it is ready
+  const eggReady = (S, e) => eggLeft(S, e) <= 0;
+  const eggProgress = (S, e) => clamp(1 - eggLeft(S, e) * e.spd / (e.need || 1), 0, 1);
+  const eggWhere = (e) => (e.nest === 'inc' ? 'in the incubator' : e.nest >= 0 ? 'in nest ' + (e.nest + 1) : 'in the basket');
+  // A new egg: its clock starts now. Returns it (in S.eggs).
+  function layEgg(S, e) {
+    e.need = eggHours(e.g);
+    if (S.up.incubator && e.nest >= 0) e.need = Math.max(24, e.need - 24); // the nest heat lamp
+    e.spd = eggSpeed(S, e); e.ready = hourNow(S) + e.need / e.spd;
+    delete e.hatch;
+    S.eggs.push(e);
+    return e;
+  }
+  // Eggs that have come ready since the last call (each told once).
+  function readyEggs(S) { return S.eggs.filter((e) => !e.told && eggReady(S, e) && (e.told = true)); }
   // Put an egg in. Returns '' or why not.
   function incubate(S, e) {
     if (!incLevel(S)) return 'You have no incubator yet. Feed & Seed sells one.';
     if (e.nest === 'inc') return 'That egg is already in the incubator.';
     if (inIncubator(S).length >= incCap(S)) return 'The incubator is full (' + incCap(S) + ' eggs).';
-    e.nest = 'inc'; e.ready = hourNow(S) + (incInstant(S) ? 0 : INC_HOURS);
+    eggSync(S, e); e.nest = 'inc'; eggSync(S, e);
+    if (S.incRad > 0) e.rad = Math.max(e.rad || 0, S.incRad); // still hot from the isotopes
     return '';
   }
-  // The eggs whose time has come hatch now (the coop calls this as the clock moves on). Returns the
-  // hatchings ({ chick, line }); .full is set if an egg is ready but the coop has no room.
-  function hatchIncubator(S) {
-    const out = [];
-    for (const e of inIncubator(S)) if (hourNow(S) >= e.ready) { const h = hatchEgg(S, e); if (h) out.push(h); else out.full = true; }
-    return out;
+
+  // ---- the isotope tray (Prof. Bequer fits it to the electronic incubator): a glowing isotope in the
+  // tray makes the incubator hot for a few days, and every egg in it while it is hot hatches mutated
+  // (like the young of a radioactive island: the hotter, the stranger). It cools a quarter a night.
+  const ISOTRAY_PRICE = 1800, ISO_DOSE = 0.5;
+  const isoTray = (S) => !!(S.up && S.up.isotray);
+  function fitIsoTray(S) {
+    if (isoTray(S)) return 'The isotope tray is already fitted.';
+    if (!incLevel(S)) return 'There is no incubator to fit it to yet: Feed & Seed sells one.';
+    if (!S.sandbox) { if (S.money < ISOTRAY_PRICE) return 'Fitting it costs $' + ISOTRAY_PRICE + '.'; S.money -= ISOTRAY_PRICE; }
+    S.up.isotray = 1;
+    return '';
+  }
+  function dropIsotope(S) {
+    if (!isoTray(S)) return 'The incubator has no isotope tray.';
+    if (!take(S, 'isotope')) return 'You have no glowing isotope. The Night Market sells them.';
+    S.incRad = Math.min(1, +((S.incRad || 0) + ISO_DOSE).toFixed(2));
+    for (const e of inIncubator(S)) e.rad = Math.max(e.rad || 0, S.incRad);
+    return '';
   }
 
   // ---- odd things your birds turn up in the yard (the coop shows them). Tap one and it turns out to be
@@ -1161,8 +1220,7 @@
     r = r || S._rng;
     const SP = RB.species.SPECIES, ids = RB.species.IDS.filter((id) => id !== 'human' && !SP[id].legend);
     const id = r.weighted(ids, (k) => MYSTERY_TIER[SP[k].tier] || 1), g = RB.species.make(id, r, { sport: 0.2 }), name = RB.species.generic(id);
-    const e = { id: S.nextId++, g, nest: -1, hatch: S.day + 2, mom: name, dad: name, momKey: id, dadKey: id, col: '#ece4f4', spot: '#7a5ea8', mystery: true };
-    S.eggs.push(e);
+    const e = layEgg(S, { id: S.nextId++, g, nest: -1, mom: name, dad: name, momKey: id, dadKey: id, col: '#ece4f4', spot: '#7a5ea8', mystery: true });
     return e;
   }
   // What the find turns out to be, given to you at once. Returns { kind: 'item'|'clothes'|'money'|'egg', id, n, amount, egg, text }.
@@ -1202,12 +1260,53 @@
     return c;
   }
 
+  // ---- the BFC vault. Net the Coronel, go through his pockets for his keys, let yourself into BFC and
+  // go down to the basement: a sealed metal door with a keypad. The code is written inside his hat
+  // (tap the hat on his card). Behind the door, a lab where two cooked chickens got up and walked: the
+  // mutant roast chicken and the mutant nugget bucket (phenotype.js: mutant). Each comes with you once,
+  // and there are no others: they never breed, and the lab cannot read their DNA.
+  const VAULT_KINDS = ['roast', 'nuggets'], VAULT_NAMES = { roast: 'Sunday Roast', nuggets: 'Nuggets' };
+  const vault = (S) => (S.vault = S.vault || { keys: false, open: false, roast: 0, nuggets: 0 });
+  const vaultCode = (S) => String(1000 + (hashStr('bfc-vault:' + S.seed) % 9000)); // four digits, never starting with 0
+  const isColonel = (c) => !!(c && c.person === 'k_bfc');
+  // Go through the netted Coronel's pockets. Returns '' (his keys are yours) or why not.
+  function pickPockets(S, c) {
+    if (!isColonel(c)) return 'Only the Coronel carries the BFC keys.';
+    const V = vault(S);
+    if (V.keys) return 'His pockets are empty: you have his keys already.';
+    V.keys = true;
+    note(S, c, 'had his pockets gone through, and his BFC keys taken');
+    return '';
+  }
+  // The keypad on the sealed door. Returns '' (it opens), 'keys' (you cannot get down there) or 'wrong'.
+  function tryVaultCode(S, code) {
+    const V = vault(S);
+    if (!V.keys) return 'keys';
+    if (String(code) !== vaultCode(S)) return 'wrong';
+    V.open = true;
+    return '';
+  }
+  // What each was before it was cooked: a chicken of this game's own (the same one every time).
+  const mutantGenome = (S, kind) => RB.species.make('chicken', new Rng((S.seed ^ hashStr('mutant:' + kind)) >>> 0), { sex: kind === 'roast' ? 'M' : 'F', sport: 0 });
+  // Take one of the two mutants into the truck. Returns the creature, or why not.
+  function takeMutant(S, kind) {
+    const V = vault(S);
+    if (!V.open) return 'The door is sealed.';
+    if (!VAULT_KINDS.includes(kind)) return 'There is nothing like that in here.';
+    if (V[kind]) return 'It is gone: you took it already.';
+    const c = addBird(S, mutantGenome(S, kind), { at: 'cage', name: VAULT_NAMES[kind], bond: 0.05, origin: 'vault' });
+    c.mutant = kind; dirty(c);
+    V[kind] = c.id;
+    note(S, c, 'was found in a secret lab behind the sealed door of the BFC basement'); title(c, 'From the BFC vault');
+    return c;
+  }
+
   // Time: an hour of the clock every 30 s of play, out on the map, in the yard and at Sunset Roost. Only a
   // sandbox game may skip hours (the clock's Wait buttons) or speed the clock up (the map's x4 / x12).
   const HOUR_SECONDS = 30;
   const canSkipTime = (S) => !!S.sandbox;
   const timeRate = (S, speed) => (canSkipTime(S) ? speed || 1 : 1) / HOUR_SECONDS; // hours of the clock per second
-  RB.state = { HOUR_SECONDS, canSkipTime, timeRate, create, hatchEgg, INC_CAP, INC_HOURS, incLevel, incCap, incInstant, inIncubator, hourNow, incLeft, incubate, hatchIncubator, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
+  RB.state = { HOUR_SECONDS, canSkipTime, timeRate, create, VAULT_KINDS, VAULT_NAMES, vault, vaultCode, isColonel, pickPockets, tryVaultCode, mutantGenome, takeMutant, hatchEgg, INC_CAP, INC_SPEED, incLevel, incCap, incSpeed, inIncubator, hourNow, incubate, HATCH_HOURS, eggHours, eggSync, eggLeft, eggReady, eggProgress, eggWhere, layEgg, readyEggs, ISOTRAY_PRICE, ISO_DOSE, isoTray, fitIsoTray, dropIsotope, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
     RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, makeBird,
     wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, FURACAO_ODDS, furacaoTonight, furacaoPick, furacaoCandidates, bless, furacaoGenome, LEGEND_NAME, LEGEND_ACC, LEGEND_ODDS, legendGenome, legendCaught, legendHoldsGrand, legendToday, catchLegend, ISLE_EXTRA,
     CLAIM_COST, RAISE_COST, RAISE_R, CLEAN_COST, DOSE, isleOf, isleCap, claimIsle, raiseIsle, toIsle, fromIsle, dose, cleanIsle, colonyNight, byId, at, atHome, cageCap, coopCap, nestCount, count, give, take, move, feed, train, TRAIN,

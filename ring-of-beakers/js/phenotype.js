@@ -234,5 +234,34 @@
     return P;
   }
 
-  RB.pheno = { express, rerate, override, EDITABLE, weightClass, WEIGHT_CLASSES, PHYS_CAP, classScale, PATTERNS, COMBS, ramp, SHAPE_BITE };
+  // ---- the two mutants from the lab behind the BFC basement's sealed door (state.js: c.mutant). Cooked
+  // through, they keep the body of the chicken they were but nothing to peck with: the roast chicken
+  // has no head and no feet, and fights with slaps of its bare wings and kicks of its drumstick bones;
+  // the nugget bucket is armoured by its bucket, kicks with stubby nugget legs and slams its body
+  // about. They never breed, and the lab can do nothing with their DNA (birdart.js draws them).
+  const MUTANTS = {
+    roast: { name: 'Mutant roast chicken', odd: ['no head', 'roasted', 'bone legs'], voice: 'pelican' },
+    nuggets: { name: 'Mutant nugget bucket', odd: ['bucket body', 'nuggets', 'no face'], voice: 'hummingbird' },
+  };
+  function mutant(P, kind) {
+    const M = MUTANTS[kind];
+    if (!M || P.mutant === kind) return P;
+    P.mutant = kind;
+    P.hasBeak = false; P.peckSharp = 0; P.BL = 0; P.twoHeads = false; P.punchSharp = 0;
+    P.species = Object.assign({}, P.species, { name: M.name, mutant: kind });
+    P.voice = Object.assign({}, P.voice, { kind: M.voice, kind2: null });
+    P.odd = M.odd.slice();
+    if (kind === 'roast') {
+      P.wingSharp = Math.max(P.wingSharp, 0.6) * 1.5; P.kickSharp *= 1.35; P.hpMax *= 1.15;
+      P.courage = 1; P.aggression = Math.min(1, P.aggression + 0.2); P.focus *= 0.7; // nothing to lose, and nothing to see with
+      P.WL = Math.max(P.WL, P.TL * 0.55);
+    } else {
+      P.hpMax *= 1.9; P.kickSharp *= 0.75; P.wingSharp = 0.9 * Math.sqrt(P.bone); P.speedMax *= 0.8; P.stamMax *= 1.2;
+      P.courage = Math.max(P.courage, 0.9);
+      P.WL = Math.max(P.WL, P.TL * 0.5); // reach of a body slam
+    }
+    return rerate(P);
+  }
+
+  RB.pheno = { express, rerate, override, EDITABLE, weightClass, WEIGHT_CLASSES, PHYS_CAP, classScale, PATTERNS, COMBS, ramp, SHAPE_BITE, MUTANTS, mutant };
 })();

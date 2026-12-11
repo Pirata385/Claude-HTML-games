@@ -114,7 +114,7 @@
     win1: ['Beginner\'s pluck', 'Win a bout.', (S) => S.stats.wins >= 1],
     win10: ['Feathers will fly', 'Win ten bouts.', (S) => S.stats.wins >= 10],
     hatch: ['Nest egg', 'Hatch a chick.', (S) => S.stats.bred >= 1],
-    vault: ['Secret recipe', 'Find what the Coronel keeps behind the sealed door.', (S) => !!(S.vault && (S.vault.roast || S.vault.nuggets))],
+    vault: ['Project Eternal Crispy', 'Find what the Coronel keeps behind the sealed door.', (S) => !!(S.vault && (S.vault.roast || S.vault.nuggets))],
     hybrid: ['What is that?', 'Hatch a creature that looks like no single kind.', (S) => S.birds.some((c) => c.origin === 'born' && !ST.pheno(c).species.pure)],
     dig10: ['Dirt under the nails', 'Dig ten holes.', (S) => S.stats.dug >= 10],
     power: ['Let there be light', 'Power up the lab.', (S) => S.lab.power],
@@ -141,6 +141,9 @@
     free: ['Free as a bird', 'Pay off the whole debt.', (S) => S.debt <= 0],
   };
   common.ACH = ACH;
+  // Feats the codex keeps to itself (name and all) until they are won: they would give a secret away.
+  common.ACH_SECRET = { vault: true };
+  common.achShown = (S, id) => (common.ACH_SECRET[id] && !S.codex.ach[id] ? ['???', 'A secret achievement.'] : ACH[id]);
   common.award = function (S, id) {
     if (S.codex.ach[id]) return;
     S.codex.ach[id] = true;

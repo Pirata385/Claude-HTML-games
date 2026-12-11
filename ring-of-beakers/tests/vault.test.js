@@ -37,6 +37,25 @@ test('the Coronel\'s keys, the code in his hat, and the sealed door', () => {
   assert.deepStrictEqual(back.vault, { keys: true, open: true, roast: 0, nuggets: 0 });
 });
 
+test('behind his own counter, the Coronel lets slip every other day that he keeps things under his hat', () => {
+  const S = ST.create(31), w = RB.world.generate(S.seed), base = w.npcs.find((n) => n.site === 'bfc'); // as the site scene finds him
+  assert.ok(base && base.colonel);
+  S.day = 1;
+  assert.strictEqual(RB.npc.coronelHint(S, base), '', 'not every day');
+  S.day = 2;
+  assert.strictEqual(RB.npc.coronelHint(S, base), RB.npc.CORONEL_HINT);
+  assert.match(RB.npc.CORONEL_HINT, /under my hat/);
+  const st = RB.npc.info(S, base.id);
+  st.gen = 1;
+  assert.strictEqual(RB.npc.coronelHint(S, base), RB.npc.CORONEL_HINT, 'his son keeps the family secret the same way');
+  st.gone = true;
+  assert.strictEqual(RB.npc.coronelHint(S, base), '', 'not while he is away in somebody\'s truck');
+  st.sub = ST.serBird(S.birds[0]);
+  assert.strictEqual(RB.npc.coronelHint(S, base), '', 'nor from whoever minds the counter in his place');
+  // nobody else in town says it
+  for (const n of w.npcs.filter((x) => !x.colonel)) assert.strictEqual(RB.npc.coronelHint(S, n), '', n.name);
+});
+
 test('the two mutants: taken once each, no beak, their own way of fighting, never breed, and the lab cannot touch them', () => {
   const S = ST.create(32);
   S.vault = { keys: true, open: true, roast: 0, nuggets: 0 };

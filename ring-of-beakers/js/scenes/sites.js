@@ -497,6 +497,7 @@
       base = world.npcs.find((n) => n.site === site.id) || null;
       keeper = base ? RB.npc.current(S, base) : null;
       say = site.kind === 'house' || site.kind === 'exotic' ? RB.npc.greeting(S, keeper) : RB.npc.chirp(keeper) + (LINES[site.id] || site.line || 'Hello.');
+      if (site.id === 'bfc') say = RB.npc.coronelHint(S, base) || say; // every other day, the Coronel lets slip where he keeps things
       if (keeper) RB.npc.info(S, keeper.id).met = true;
       // the arenas' lobby and the night shops have music of their own; elsewhere the day or night music plays on
       RB.audio.setTune(site.id === 'cellar' || site.id === 'market' ? 'nightshop' : site.kind === 'arena' ? 'arena' : S.time >= 19 ? 'night' : 'day');

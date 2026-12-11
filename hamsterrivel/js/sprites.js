@@ -127,7 +127,7 @@
     if (!c) {
       const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(SW, SH) : document.createElement('canvas');
       cv.width = SW; cv.height = SH;
-      const ctx = cv.getContext('2d');
+      const ctx = cv.getContext('2d', key === '__gib' ? { willReadFrequently: true } : undefined);
       c = { cv, ctx, img: ctx.createImageData(SW, SH), own: new Int8Array(SW * SH) };
       cache.set(key, c);
     }

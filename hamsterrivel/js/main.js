@@ -174,7 +174,8 @@
 
   // ---- online rooms (implementation in net.js) ----------------------------------------------
   App.hostRoom = function (keepSession) {
-    if (!keepSession || App.role !== 'offline') App.playOffline();
+    if (App.role === 'host' && App.net) App.leaveNet();   // "try again": keep the cage, the bots and the match
+    else if (!keepSession || App.role !== 'offline') App.playOffline();
     App.role = 'host';
     App.net = HR.Net.host(App);
     HR.UI.openPanel('invite');

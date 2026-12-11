@@ -383,6 +383,18 @@
     h.jig.belly.y += Math.sin(h.anim.t * 3.2 + h.id) * 0.012;
   }
 
+  // Animation and jiggle only, for hamsters mirrored from the network: no physics, no side effects.
+  Ham.cosmetic = function (h, dt, tick) {
+    h.anim.t += dt;
+    if (h.anim.bite > 0) h.anim.bite -= dt;
+    if (h.anim.push > 0) h.anim.push -= dt;
+    if (h.anim.squeak > 0) h.anim.squeak -= dt;
+    h.anim.blink -= dt; if (h.anim.blink < -0.12) h.anim.blink = 1.5 + ((h.id * 7 + (tick || 0)) % 30) / 10;
+    h.loco = D.locomotion(h.body, { stun: h.stunT });
+    Ham.updateShape(h);
+    updateJiggle(h, dt);
+  };
+
   // External impulse that also shakes the fat bits.
   Ham.impulse = function (h, ix, iy) {
     h.vx += ix; h.vy += iy;

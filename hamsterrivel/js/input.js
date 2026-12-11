@@ -73,6 +73,11 @@
       if (Input.placeMode && e.touches.length) { const t = e.touches[0]; Input.mouse.x = t.clientX; Input.mouse.y = t.clientY; Input.cursor.moved = 'mouse'; }
     }, { passive: true });
     buildTouch();
+    // phones and tablets get the on-screen controls from the start, not after a first tap
+    const mm = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
+    const touchOn = () => { if (!Input.usingTouch) { Input.usingTouch = true; document.body.classList.add('touch'); } };
+    if (mm('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && !mm('(pointer: fine)'))) touchOn();
+    window.addEventListener('touchstart', touchOn, { capture: true, passive: true });
   };
 
   // ---- on-screen touch controls ---------------------------------------------------------------

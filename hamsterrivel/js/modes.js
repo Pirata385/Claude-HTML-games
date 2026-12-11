@@ -67,6 +67,22 @@
     return true;
   }
 
+  // Players who joined mid-match (online guests, bots added later) watch until the mode lets them in.
+  function admitLate(world) {
+    const list = world.players.filter((p) => p.lateJoin);
+    for (const p of list) { p.lateJoin = false; p.spectator = false; }
+    return list;
+  }
+  Modes.admitLate = admitLate;
+  // ... and modes that respawn anyway let them in at once.
+  function admitNow(world, mode, place) {
+    for (const p of admitLate(world)) {
+      const h = place(p);
+      if (mode.totals && mode.totals[p.id] === undefined) mode.totals[p.id] = 0;
+      world.event({ e: 'respawn', id: h.id });
+    }
+  }
+
   const humans = (world) => world.players.filter((p) => !p.bot && !p.spectator);
   const activePlayers = (world) => world.players.filter((p) => !p.spectator);
   const nameOf = (world, pid) => { const p = world.playerById(pid); return p ? p.name : '?'; };
@@ -114,6 +130,7 @@
         world.hud = baseHud(this, { title: 'Treino livre' });
       },
       update(world, dt) {
+        admitNow(world, this, (p) => { const s = world.level.spawn; return world.spawnHam(p, s.x + (p.id % 5) * 10, s.y); });
         for (const h of world.hams) {
           if (h.dead) {
             this.respawn[h.id] = (this.respawn[h.id] || 0) + dt;
@@ -138,6 +155,7 @@
         this.round++;
         const seed = this.cfg.seed + this.round * 7919;
         world.setLevel(HR.Level.genCourse(seed, this.cfg.difficulty + (this.round - 1) * 0.12));
+        for (const p of admitLate(world)) if (this.totals[p.id] === undefined) this.totals[p.id] = 0;
         spawnAll(world);
         this.order = []; this.dead = {}; this.phase = 'intro'; this.t = 3; this.firstT = 0;
         freezeAll(world, true);
@@ -259,6 +277,7 @@
       },
       beginPick(world) {
         this.phase = 'pick'; this.t = 15;
+        for (const p of admitLate(world)) if (this.totals[p.id] === undefined) this.totals[p.id] = 0;
         const n = activePlayers(world).length + 2;
         const types = rollBox(this.rng, n);
         const L = world.level;
@@ -438,6 +457,8 @@
         world.event({ e: 'banner', text: 'COLOQUE UMA ARMADILHA' });
       },
       update(world, dt) {
+        const L0 = world.level;
+        admitNow(world, this, (p) => { const s = L0.spawns[p.id % L0.spawns.length]; const h = world.spawnHam(p, s.x, s.y); h.frozen = this.phase !== 'run'; return h; });
         if (this.phase === 'place') {
           this.placeT -= dt;
           for (const p of activePlayers(world)) {

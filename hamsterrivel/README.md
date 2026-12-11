@@ -18,6 +18,8 @@ Open `index.html` in a browser (it also works from `file://`). Play against bots
 
 **Regeneração** (in the mode board, on by default; the host can turn it off): about 3 s after the last hit, hp starts coming back (about 8% of each part per second). Wounds close, lightest first, and bones mend and burns fade once a part is healthy again. Lost parts never grow back.
 
+**PvP** (in the mode board, on by default; the host can turn it off): with it off, nobody can bite, shove or pull another hamster, and bots only ever help. You can still carry a fallen hamster, but releasing it sets it down in front of you instead of throwing it.
+
 Every run starts with a 2 s truce: nobody can bite, shove or grab while everyone leaves the start line.
 
 Everyone meets in **the Gaiola** (cage), a playable lobby with:

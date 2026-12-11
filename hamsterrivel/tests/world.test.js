@@ -192,3 +192,43 @@ test('tacks, a stove: a hamster standing on them is thrown off instead of bounci
     assert.ok(hits < 40, type + ': a few hits, not a loop (' + hits + ')');
   }
 });
+
+test('a shove moves a hamster a short way, not across the room', () => {
+  const w = setup(2);
+  const a = w.hamOf(1), b = w.hamOf(2);
+  a.x = b.x - 16; a.face = 1;
+  const x0 = b.x;
+  run(w, 4, { 1: (i) => inp({ grab: i < 2, nGrab: 1 }) });
+  run(w, 2, { 1: inp({ nGrab: 1 }) });
+  assert.ok(b.vx <= HR.Ham.PUSH.vx + 1 && b.vx > 100, 'shove speed ' + b.vx);
+  run(w, 90, { 1: inp({ nGrab: 1 }) });
+  const moved = (b.x - x0) / T;
+  assert.ok(moved > 1 && moved < 4, 'moved ' + moved.toFixed(2) + ' tiles');
+});
+
+test('PvP off (host option): no bites, shoves or pulls between hamsters; the fallen can still be carried and set down', () => {
+  const w = setup(2);
+  w.pvp = false;
+  const a = w.hamOf(1), b = w.hamOf(2);
+  a.x = b.x - 16; a.face = 1;
+  let hits = 0;
+  const count = () => { for (const e of w.drainEvents()) if (e.e === 'hit') hits++; };
+  run(w, 3, { 1: (i) => inp({ nBite: 1 + (i > 1 ? 1 : 0) }) }); count();
+  run(w, 30, { 1: inp({ nBite: 2 }) }); count();
+  assert.strictEqual(hits, 0, 'the bite did not hurt');
+  const x0 = b.x;
+  run(w, 4, { 1: (i) => inp({ nBite: 2, grab: i < 2, nGrab: 1 }) });
+  run(w, 30, { 1: inp({ nBite: 2, nGrab: 1 }) });
+  assert.ok(Math.abs(b.x - x0) < 2, 'the shove did nothing');
+  run(w, 30, { 1: (i) => inp({ nBite: 2, grab: true, nGrab: 2 }) });
+  assert.ok(!a.grab && !b.grabbedBy, 'no pulling the healthy');
+  // an incapacitated hamster can still be carried, and is set down gently
+  run(w, 10, { 1: inp({ nBite: 2, nGrab: 2 }) });
+  for (const leg of ['legFN', 'legFF', 'legBN', 'legBF']) b.body.parts[leg].gone = true;
+  a.x = b.x - 16; a.face = 1;
+  run(w, 30, { 1: inp({ nBite: 2, grab: true, nGrab: 3 }) });
+  assert.strictEqual(a.carry, b.id, 'carrying the fallen');
+  run(w, 2, { 1: inp({ nBite: 2, grab: false, nGrab: 3 }) });
+  assert.ok(!a.carry, 'set down');
+  assert.ok(Math.abs(b.vx) < 80 && b.vy > -100, 'gently: vx ' + b.vx + ' vy ' + b.vy);
+});

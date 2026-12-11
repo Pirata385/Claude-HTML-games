@@ -10,6 +10,7 @@
     lobbyCfg: {
       mode: 'course',
       regen: true,   // passive regeneration, on unless the host turns it off
+      pvp: true,     // bites, shoves and pulls between hamsters
       course: { rounds: 3, difficulty: 0.6 },
       party: { limitType: 'points', limit: 20, map: -1 },
       almond: { time: 180, source: 'random', waves: true },
@@ -99,7 +100,7 @@
   App.toCage = function (result) {
     const w = new HR.World(null, { seed: (Math.random() * 1e9) | 0 });
     for (const p of App.players) { p.spectator = false; p.lateJoin = false; w.addPlayer(p); }
-    w.regen = App.lobbyCfg.regen !== false;
+    w.regen = App.lobbyCfg.regen !== false; w.pvp = App.lobbyCfg.pvp !== false;
     w.mode = HR.Modes.cage({});
     w.mode.start(w);
     if (result) w.lobby.lastResult = result;
@@ -116,7 +117,7 @@
     const w = new HR.World(null, { seed: (Math.random() * 1e9) | 0 });
     for (const p of App.players) { p.spectator = false; p.lateJoin = false; w.addPlayer(p); }
     const cfg = Object.assign({}, App.lobbyCfg[modeId] || {});
-    w.regen = App.lobbyCfg.regen !== false;
+    w.regen = App.lobbyCfg.regen !== false; w.pvp = App.lobbyCfg.pvp !== false;
     w.mode = HR.Modes[modeId](cfg);
     w.mode.start(w);
     App.setWorld(w);
@@ -231,7 +232,8 @@
       if (typeof patch[k] === 'object' && App.lobbyCfg[k]) Object.assign(App.lobbyCfg[k], patch[k]);
       else App.lobbyCfg[k] = patch[k];
     }
-    if (App.world && 'regen' in patch) App.world.regen = App.lobbyCfg.regen !== false;   // takes effect at once
+    if (App.world && 'regen' in patch) App.world.regen = App.lobbyCfg.regen !== false;   // both take effect at once
+    if (App.world && 'pvp' in patch) App.world.pvp = App.lobbyCfg.pvp !== false;
     if (App.net && App.role === 'host') App.net.broadcastCfg();
     HR.UI.refreshPanels();
   };

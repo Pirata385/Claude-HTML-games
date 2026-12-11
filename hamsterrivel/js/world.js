@@ -31,7 +31,8 @@
       this.inputs = {};
       this.lastInputs = {};
       this.isHost = opts.isHost !== false;
-      this.regen = !!opts.regen;   // passive regeneration (a host option; main.js sets it from the lobby config)
+      this.regen = !!opts.regen;
+      this.pvp = opts.pvp !== false;   // biting, shoving and pulling other hamsters (a host option)   // passive regeneration (a host option; main.js sets it from the lobby config)
       this.statics = [];      // extra static solids (level pieces placed by mode code)
       this.nextItemId = 1;
     }

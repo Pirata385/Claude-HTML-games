@@ -184,6 +184,7 @@
       }
     }
     world.event({ e: 'sfx', s: 'chomp', x: mx, y: my });
+    if (best && world.pvp === false) best = null;   // PvP off: teeth only for the gnawing block
     if (best) {
       const o = best.o;
       const amount = (h.body.teeth >= 2 ? 2.5 : h.body.teeth === 1 ? 4.5 : 7) * (h.loco.mode === 'run' ? 1 : 0.8);
@@ -198,12 +199,14 @@
     return false;
   }
 
+  Ham.PUSH = { vx: 165, vy: 100, carry: 0.2, lock: 0.2 };   // a shove, not a launch
   function doPush(world, h) {
     h.anim.push = 0.25;
     const t = findTarget(world, h, 24);
     world.event({ e: 'sfx', s: 'whoosh', x: h.x, y: h.y - 8 });
-    if (!t) return;
-    t.vx = h.face * 250 + h.vx * 0.3; t.vy = Math.min(t.vy, -150); t.onGround = false; t.lockT = 0.28;
+    if (!t || world.pvp === false) return;
+    const P = Ham.PUSH;
+    t.vx = h.face * P.vx + h.vx * P.carry; t.vy = Math.min(t.vy, -P.vy); t.onGround = false; t.lockT = P.lock;
     t.lastTouch = { pid: h.pid, t: world.t, how: 'push' };
     if (t.grabbedBy) Ham.releaseAll(t, world);
     world.event({ e: 'pop', text: 'POF!', x: t.x, y: t.y - 20, c: 0 });
@@ -213,6 +216,7 @@
   function startGrab(world, h) {
     const t = findTarget(world, h, 22, (o) => !o.grabbedBy);
     if (!t) return false;
+    if (world.pvp === false && !(t.loco.incap || t.dead)) return false;   // PvP off: you may still carry the fallen, not drag the healthy
     if (t.loco.incap || t.dead) {
       Ham.releaseAll(t, world);
       h.carry = t.id; t.carriedBy = h.id;
@@ -231,6 +235,13 @@
     const wasCarry = !!h.carry;
     Ham.releaseAll(h, world);
     if (!t) return;
+    if (world.pvp === false) {
+      // PvP off: set them down in front of you, no throwing anyone into a saw
+      if (wasCarry) { t.x = h.x + h.face * 6 * Ham.K; t.y = h.y - h.h - 1; }
+      t.vx = h.face * 40 + h.vx * 0.3; t.vy = -60; t.onGround = false; t.lockT = 0.1;
+      world.event({ e: 'sfx', s: 'lift', x: h.x, y: h.y });
+      return;
+    }
     if (wasCarry) {
       t.x = h.x + h.face * 6 * Ham.K; t.y = h.y - h.h - 1;
       t.vx = h.face * 270 + h.vx * 0.5; t.vy = -250;
@@ -311,6 +322,7 @@
     if (h.pinT > 0) h.vx *= 0.5;
     if (!wasGround && h.onGround) onLand(world, h, preVy);
 
+    if (h.grab && world.pvp === false) Ham.releaseAll(h, world);   // the host just turned PvP off
     // pulled body follows the grabber
     if (h.grab) {
       const t = world.hamById(h.grab);

@@ -117,3 +117,51 @@ test('a mutant is drawn as itself, in every pose, and as a silhouette', () => {
     }
   }
 });
+
+test('the Project Eternal Crispy feat gives the roast chicken suit: a full-body piece, the wearer\'s head out of it', () => {
+  require('../js/birdart.js');
+  const IT = RB.items;
+  assert.ok(IT.SLOTS.includes('body') && IT.SLOT_NAMES.body === 'Full body');
+  assert.strictEqual(IT.UNLOCKS.vault, 'roastsuit');
+  assert.strictEqual(IT.ITEMS.roastsuit.kind, 'body');
+  const S = ST.create(33);
+  assert.deepStrictEqual(ST.grantUnlocks(S), [], 'not before the feat');
+  S.codex.ach.vault = true;
+  assert.deepStrictEqual(ST.grantUnlocks(S), ['roastsuit']);
+  assert.deepStrictEqual(ST.grantUnlocks(S), [], 'once');
+  assert.strictEqual(ST.count(S, 'roastsuit'), 1);
+  // the vault's mutants have no body to put it over
+  S.vault = { keys: true, open: true, roast: 0, nuggets: 0 };
+  for (const kind of ST.VAULT_KINDS) assert.match(ST.wear(S, ST.takeMutant(S, kind), 'roastsuit'), /already|Nothing fits/);
+  assert.strictEqual(ST.count(S, 'roastsuit'), 1, 'still in the bag');
+  // on a bird it goes in a place of its own, beside a hat, and comes off back into the bag
+  const c = S.birds.find((x) => !x.mutant);
+  ST.give(S, 'tophat');
+  assert.strictEqual(ST.wear(S, c, 'tophat'), '');
+  assert.strictEqual(ST.wear(S, c, 'roastsuit'), '');
+  assert.strictEqual(ST.wornIn(c, 'body'), 'roastsuit');
+  assert.strictEqual(c.hat, 'tophat');
+  assert.strictEqual(ST.count(S, 'roastsuit'), 0);
+  const back = ST.deserialize(JSON.parse(JSON.stringify(ST.serialize(S))));
+  assert.strictEqual(ST.wornIn(back.birds.find((x) => x.id === c.id), 'body'), 'roastsuit', 'kept in a save');
+  // drawn as the roast chicken (its golden skin), with the bird's own head on top
+  const P = ST.pheno(c), seen = new Set();
+  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { if (k === 'fillStyle' || k === 'strokeStyle') seen.add(v); o[k] = v; return true; } });
+  for (const f of [1, -1]) {
+    const pose = RB.pose.animPose(P, { x: 0, y: 0, f, time: 0.4, speed: 120 });
+    seen.clear(); RB.art.drawCreature(ctx, P, pose, common(c));
+    assert.ok(seen.has('#c9772f'), 'the roast\'s skin');
+    assert.ok(seen.has(P.css.head), 'and its own head');
+    seen.clear(); RB.art.drawCreature(ctx, P, pose, { hat: c.hat });
+    assert.ok(!seen.has('#c9772f'), 'without it, just the bird');
+    seen.clear(); RB.art.drawCreature(ctx, P, pose, Object.assign(common(c), { sil: '#000000' }));
+    assert.ok(!seen.has('#c9772f') && seen.has('#000000'), 'a silhouette in the suit\'s shape, in the silhouette\'s colour');
+  }
+  assert.strictEqual(ST.unwear(S, c, 'body'), 'roastsuit');
+  assert.strictEqual(ST.count(S, 'roastsuit'), 1);
+  // endless in a sandbox, like every other piece to wear
+  const SB = ST.create(34); SB.sandbox = true;
+  assert.strictEqual(ST.count(SB, 'roastsuit'), Infinity);
+});
+// as common.drawOpts (common.js needs the UI)
+function common(c) { return { hat: c.hat || null, clothes: c.clothes || null, acc: c.acc || null }; }

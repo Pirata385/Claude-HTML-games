@@ -296,7 +296,7 @@
     if (ui.btn(box.x + 158, yb, 120, 34, 'All to the cap', { size: 12, fill: pal.plum })) { const e = {}; for (const b of BARS) e[b[0]] = P.rateCap[b[0]]; c.edit = e; c._P = null; }
   };
 
-  // ---- the wardrobe: one thing per place (head, face, neck, back, feet, tail) and one piece of
+  // ---- the wardrobe: one thing per place (head, face, neck, back, feet, tail, full body) and one piece of
   // fighting kit. What comes off goes back in the bag. Works wherever the bird is: the yard or the truck.
   common.wardrobe = function (c) {
     const S = RB.game.S, IT = RB.items, SL = IT.SLOTS;

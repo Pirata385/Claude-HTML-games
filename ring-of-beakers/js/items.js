@@ -99,6 +99,9 @@
     pompom: { name: 'Pom-pom', kind: 'tail', price: 35, desc: 'A fluffy ball on the behind. Bounces.' },
     streamers: { name: 'Party streamers', kind: 'tail', price: 45, desc: 'Every step is a parade.' },
 
+    // full body: one piece over the whole body, wings, legs and tail (birdart.js draws it); the head stays out
+    roastsuit: { name: 'Roast chicken suit', kind: 'body', price: 0, ach: 'vault', desc: 'For finding Project Eternal Crispy. Golden skin, drumstick legs, bare wings. Only the head sticks out.' },
+
     beaker: { name: 'Empty beaker', kind: 'lab', price: 40, desc: 'Holds one extracted gene.' },
     enzyme: { name: 'Cas enzyme', kind: 'lab', price: 90, desc: 'One CRISPR edit.' },
     fuse: { name: 'Fuse', kind: 'lab', price: 250, desc: 'The lab generator needs three.' },
@@ -142,8 +145,8 @@
   const FOSSILS = { dodo: 'Dodo', terror: 'Terror bird', moa: 'Moa', archaeo: 'Archaeopteryx', raptor: 'Raptor', elephant: 'Elephant bird', trex: 'Tyrannosaurus', haast: 'Haast\'s eagle', auk: 'Great auk', pelagornis: 'Pelagornis', gastornis: 'Gastornis', gallimimus: 'Gallimimus', pteranodon: 'Pteranodon', spino: 'Spinosaurus' };
 
   // What can be worn, and where. One of each per bird; 'gear' is the fighting kit (one piece).
-  const SLOTS = ['hat', 'face', 'neck', 'back', 'feet', 'tail', 'gear'];
-  const SLOT_NAMES = { hat: 'Head', face: 'Face', neck: 'Neck', back: 'Back', feet: 'Feet', tail: 'Tail', gear: 'Fighting kit' };
+  const SLOTS = ['hat', 'face', 'neck', 'back', 'feet', 'tail', 'body', 'gear'];
+  const SLOT_NAMES = { hat: 'Head', face: 'Face', neck: 'Neck', back: 'Back', feet: 'Feet', tail: 'Tail', body: 'Full body', gear: 'Fighting kit' };
   // Pieces only won through a feat: achievement id -> item
   const UNLOCKS = {};
   for (const id of Object.keys(ITEMS)) if (ITEMS[id].ach) UNLOCKS[ITEMS[id].ach] = id;

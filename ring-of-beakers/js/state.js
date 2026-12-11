@@ -191,7 +191,7 @@
   const nestCount = (S) => 1 + S.up.nest;
   // In a sandbox game every useful item and every cosmetic is endless: tools, feed, gear, hats and
   // lab supplies (not relics, which are only worth selling, and not bundles like the grain sack).
-  const ENDLESS_KINDS = ['tool', 'feed', 'gear', 'hat', 'face', 'neck', 'back', 'feet', 'tail', 'lab'];
+  const ENDLESS_KINDS = ['tool', 'feed', 'gear', 'hat', 'face', 'neck', 'back', 'feet', 'tail', 'body', 'lab'];
   const endless = (S, item) => { const it = RB.items.ITEMS[item]; return !!S.sandbox && !!it && ENDLESS_KINDS.includes(it.kind) && !it.gives; };
   const count = (S, item) => (endless(S, item) ? Infinity : S.inv[item] || 0);
   // the items you have, as ids: what is in the bag, and in a sandbox every endless one
@@ -204,7 +204,8 @@
   function give(S, item, n) { if (endless(S, item)) return; S.inv[item] = (S.inv[item] || 0) + (n === undefined ? 1 : n); }
   function take(S, item, n) { n = n === undefined ? 1 : n; if (endless(S, item)) return true; if (count(S, item) < n) return false; S.inv[item] -= n; if (S.inv[item] <= 0) delete S.inv[item]; return true; }
   // ---- what a creature wears: a hat, something on the face, the neck, the back, the feet and the
-  // tail (all for show), and one piece of fighting kit. c.hat and c.gear as before; the rest in c.acc.
+  // tail, a full-body suit (all for show), and one piece of fighting kit. c.hat and c.gear as before;
+  // the rest in c.acc.
   const slotOf = (id) => (RB.items.ITEMS[id] || {}).kind;
   function wornIn(c, slot) { return slot === 'hat' ? c.hat || null : slot === 'gear' ? c.gear || null : (c.acc && c.acc[slot]) || null; }
   function setSlot(c, slot, id) {
@@ -215,6 +216,7 @@
   function wear(S, c, id) {
     const slot = slotOf(id);
     if (!RB.items.SLOTS.includes(slot)) return 'That is not something to wear.';
+    if (slot === 'body' && c.mutant) return c.mutant === 'roast' ? 'It is a roast chicken already.' : 'Nothing fits over a bucket.';
     if (!take(S, id)) return 'You have none left.';
     const old = wornIn(c, slot);
     if (old) give(S, old);

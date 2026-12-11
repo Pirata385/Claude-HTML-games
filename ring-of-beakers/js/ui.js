@@ -226,7 +226,7 @@
     bandana: ['hat', pal.coral], crown: ['trophy', pal.mustard], bucket: ['bucket', pal.white], beaker: ['beaker', pal.teal], enzyme: ['dna', pal.plum], fuse: ['fuse', pal.mustard], cap: ['coin', pal.grey], boot: ['boot', pal.brick],
     shard: ['shard', pal.brick], oldspur: ['spur', pal.mustard], idol: ['trophy', pal.mustard],
     beakcap: ['spur', '#8b97a8'], mail: ['shield', '#8b97a8'], wingwax: ['feather', pal.mustard], horseshoe: ['star', pal.mustard], springs: ['up', pal.teal], flask: ['bottle', pal.coral] };
-  const DRAWN = ['hat', 'face', 'neck', 'back', 'feet', 'tail'];
+  const DRAWN = ['hat', 'face', 'neck', 'back', 'feet', 'tail', 'body'];
   ui.itemIcon = function (id, x, y, s) {
     const it = RB.items && RB.items.ITEMS[id];
     if (!ITEM_ICON[id] && it && DRAWN.includes(it.kind) && RB.art && RB.art.accIcon) { RB.art.accIcon(ui.ctx, id, x, y, s); return; } // a little picture of the thing itself

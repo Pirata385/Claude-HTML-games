@@ -50,12 +50,12 @@
       common.portrait(c, x + 3, b.y + 3, 42, 42, { fill: pal.paper });
       if (ui.tapIn(x, b.y, 48, 48)) { subject = c; gene = -1; RB.audio.play('click'); }
     });
-    if (ui.btn(b.x + b.w - cbw, b.y + 2, cbw, 44, b.w > 520 ? 'Copy whole genome' : 'Copy genome', { icon: 'dna', fill: pal.plum, size: 12, disabled: !L.sequenced(S, subject) })) {
+    if (ui.btn(b.x + b.w - cbw, b.y + 2, cbw, 44, b.w > 520 ? 'Copy whole genome' : 'Copy genome', { icon: 'dna', fill: pal.plum, size: 12, disabled: !L.sequenced(S, subject) || !!subject.mutant })) {
       L.copyGenome(S, subject); RB.audio.play('zap');
       ui.toast('All of ' + subject.name + '\'s genes are in one beaker. ' + subject.name + ' is worn out for today, not hurt.', pal.plum);
     }
     const male = subject.g.sex === 'M';
-    if (ui.btn(b.x + b.w - cbw - sbw - 6, b.y + 2, sbw, 44, b.w > 520 ? (male ? 'Make female' : 'Make male') : (male ? 'To female' : 'To male'), { icon: 'heart', fill: male ? '#d98cab' : '#3d6fa5', size: 12 })) {
+    if (ui.btn(b.x + b.w - cbw - sbw - 6, b.y + 2, sbw, 44, b.w > 520 ? (male ? 'Make female' : 'Make male') : (male ? 'To female' : 'To male'), { icon: 'heart', fill: male ? '#d98cab' : '#3d6fa5', size: 12, disabled: !!subject.mutant })) {
       const c = subject;
       ui.confirm('Change ' + c.name + '\'s sex?', c.name + ' is ' + (male ? 'male' : 'female') + '. The lab can make ' + (c.person ? (male ? 'him a woman' : 'her a man') : (male ? 'it a female' : 'it a male')) + ' for good: ' + (male ? 'one Z chromosome becomes a W' : 'the Z chromosome is doubled') + '. It is free, and leaves ' + c.name + ' worn out for today.', 'Change', () => {
         const sex = L.changeSex(S, c); RB.audio.play('zap'); gene = -1; RB.game.save();
@@ -63,6 +63,7 @@
       }, { fill: pal.plum });
     }
     const y0 = b.y + 56, g = subject.g, wide = b.w > 520, detailH = 94;
+    if (subject.mutant) { ui.para(subject.name + ': ' + L.COOKED + ' (Whatever made it walk again, it is not in its genes.)', b.x + 4, y0 + 6, b.w - 8, { size: 13 }); return; }
     if (!L.sequenced(S, subject)) { // a creature's genome has to be read first (once)
       ui.para(subject.name + '\'s genome has not been read yet. Sequencing reads all of it, once, for $' + L.feeOf(S, 'sequence') + '. Then you can study its genes, take them out and copy them.', b.x + 4, y0 + 6, b.w - 8, { size: 13 });
       if (ui.btn(b.x + 4, y0 + 70, 240, 44, 'Sequence · $' + L.feeOf(S, 'sequence'), { icon: 'dna', fill: pal.teal, disabled: S.money < L.feeOf(S, 'sequence') })) {
@@ -117,7 +118,7 @@
   // copy it was taken from, unless you pick the other), or into both.
   const INTO = [['a', 'Copy A'], ['b', 'Copy B'], ['both', 'Both']];
   function injectPick(v) {
-    const targets = caged().map((c) => ({ c })).concat(S.eggs.map((e) => ({ e })));
+    const targets = caged().filter((c) => !c.mutant).map((c) => ({ c })).concat(S.eggs.map((e) => ({ e }))); // the vault's mutants are cooked through
     let into = v.copy === 'b' ? 'b' : 'a';
     ui.open({ draw() {
       const top = v.full ? 18 : 62;
@@ -140,7 +141,7 @@
         ui.rect(x, y + 2, w - 6, 56, pal.soft, 10);
         if (tg.c) common.portrait(tg.c, x + 4, y + 6, 48, 48, { fill: pal.paper }); else RB.art.drawEgg(ui.ctx, x + 28, y + 30, 18, tg.e.col, tg.e.spot, tg.e.id);
         ui.text(tg.c ? tg.c.name : (tg.e.amalgam ? 'Amalgam egg' : 'Egg (' + tg.e.dad + ' × ' + tg.e.mom + ')'), x + 60, y + 26, { size: 13, maxW: w - 150 });
-        ui.text(tg.c ? ST.kind(tg.c) : 'hatches day ' + tg.e.hatch, x + 60, y + 42, { size: 11, bold: false });
+        ui.text(tg.c ? ST.kind(tg.c) : ST.eggReady(S, tg.e) ? 'ready to hatch' : 'ready in ' + Math.ceil(ST.eggLeft(S, tg.e)) + ' h', x + 60, y + 42, { size: 11, bold: false });
         if (ui.btn(x + w - 90, y + 12, 78, 36, 'Preview', { icon: 'eye', fill: pal.plum, size: 12 })) previewWindow(v, tg, into);
       });
     } });
@@ -422,6 +423,7 @@
     ch.lw.x1 = -ch.W / 2; ch.rw.x0 = ch.W / 2; ch.top.y1 = -ch.H;
   }
   function chamberAdd(c) {
+    if (c.mutant) { ui.toast(c.name + ': ' + L.COOKED, pal.coral); RB.audio.play('error'); return; }
     const P = ST.pheno(c), b = RB.pose.bounds(P, RB.pose.animPose(P, { x: 0, y: 0, f: 1, time: 0 }));
     const e = { c, P, h: -b.y0, w: b.x1 - b.x0, t: ch.rng.range(0.6, 1.8), vx: 0 };
     ch.birds.push(e); chamberSize();
@@ -645,7 +647,7 @@
   const SD_GROUP = { body: 'Body', head: 'Head', beak: 'Beak', legs: 'Legs', wings: 'Wings', crest: 'Comb', colour: 'Colour', vigour: 'Strength', mind: 'Mind', life: 'Life', odd: 'Oddities' };
   const SHAPE_NAME = { plain: 'Plain', spoon: 'Spoon', down: 'Sickle', up: 'Awl', crossed: 'Crossed', casque: 'Helmet', skimmer: 'Skimmer', sword: 'Needle', jaws: 'Toothy jaws', snout: 'Long snout' };
   const PICK_NAME = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  function studioPick(c) { sd = { c, g: GN.clone(c.g), base: GN.clone(c.g), P: null, grp: sd ? sd.grp : 'body' }; }
+  function studioPick(c) { if (c && c.mutant) { ui.toast(c.name + ': ' + L.COOKED, pal.coral); return; } sd = { c, g: GN.clone(c.g), base: GN.clone(c.g), P: null, grp: sd ? sd.grp : 'body' }; }
   function studioFrom(id) {
     const g = RB.species.make(id, new Rng((S.nextId * 7919 + RB.core.hashStr(id)) >>> 0), { sex: sd ? sd.g.sex : 'M', sport: 0 });
     sd = { c: null, g, base: GN.clone(g), P: null, grp: sd ? sd.grp : 'body', from: id };
@@ -745,7 +747,7 @@
     } });
   }
   function studioTab(b) {
-    const list = caged(), narrow = b.w < 620;
+    const list = caged().filter((c) => !c.mutant), narrow = b.w < 620; // the vault's mutants are cooked through
     if (sd && sd.c && !list.includes(sd.c)) sd = null;
     if (!sd) { if (list.length) studioPick(list[0]); else studioFrom('chicken'); }
     // who: a creature in the truck, or a fresh bird of any kind
@@ -827,6 +829,36 @@
     ui.rect(cp.x, cy, cp.w, cp.y + cp.h - cy, pal.paper, 10);
     ui.list('studio-' + sd.grp, cp.x, cy + 2, cp.w, cp.y + cp.h - cy - 4, defs.length, 38, (i, x, y, w) => studioRow(defs[i], x, y, w - 6));
   }
+  // ---- a word with whoever runs the lab: they can fit an isotope tray to your electronic incubator
+  // (state.js: fitIsoTray). With a glowing isotope in it, whatever hatches in there comes out mutated.
+  function talkWindow(boss) {
+    ui.open({ draw() {
+      const box = ui.window('Talk to ' + boss.name, 420, 380, {});
+      if (!box) return;
+      const ctx = ui.ctx, inc = ST.incLevel(S), fitted = ST.isoTray(S), price = S.sandbox ? 0 : ST.ISOTRAY_PRICE;
+      common.portrait({ P: RB.pheno.express(boss.g) }, box.x, box.y, 80, 90, { fill: '#efe2f3', draw: { clothes: boss.clothes } });
+      const say = fitted
+        ? 'Your incubator has my isotope tray. Drop a glowing isotope in it and every egg inside hatches... different. The hotter, the stranger. It cools a quarter a night. The Night Market sells isotopes, and birds dig them up now and then.'
+        : inc
+          ? 'An electronic incubator! I could fit it with an isotope tray: a lead box with a little window. Put a glowing isotope in and the eggs in there soak it up, and the chicks hatch with mutations. ' + (price ? '$' + price + ' for parts and labour.' : 'For you, free.')
+          : 'If you ever buy an electronic incubator at Feed & Seed, come back: I can fit it with an isotope tray, and your chicks will hatch with mutations.';
+      ui.para(boss.name + ': "' + RB.npc.chirp(boss) + say + '"', box.x + 92, box.y, box.w - 92, { size: 13 });
+      // the tray, as a picture
+      const tx = box.x + 40, ty = box.y + 150;
+      ctx.fillStyle = '#59636b'; ctx.fillRect(tx - 26, ty - 18, 52, 46); ctx.fillStyle = '#434b52'; ctx.fillRect(tx - 26, ty - 18, 52, 8);
+      ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(tx, ty + 8, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1f2a33'; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 3; ctx.beginPath(); ctx.moveTo(tx, ty + 8); ctx.arc(tx, ty + 8, 12, a - 0.5, a + 0.5); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(tx, ty + 8, 4, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#1f2a33'; ctx.beginPath(); ctx.arc(tx, ty + 8, 2.4, 0, Math.PI * 2); ctx.fill();
+      const by = box.y + box.h - 44;
+      if (fitted) ui.text('Fitted. Tap the incubator in your yard to use it.', box.x + box.w / 2, by - 12, { size: 12, align: 'center', color: pal.teal });
+      const label = fitted ? 'Isotope tray fitted' : !inc ? 'You need an electronic incubator' : 'Fit the isotope tray' + (price ? ' ($' + price + ')' : '');
+      if (ui.btn(box.x, by, box.w, 40, label, { icon: 'atom', fill: '#5d8f2f', disabled: fitted || !inc || S.money < price })) {
+        const msg = ST.fitIsoTray(S);
+        if (msg) { ui.toast(msg, pal.coral); RB.audio.play('error'); }
+        else { RB.audio.play('buy'); RB.game.save(); ui.toast('The isotope tray is fitted to your incubator.', '#5d8f2f'); }
+      }
+    } });
+  }
   RB.scenes.lab = {
     enter() { S = RB.game.S; tab = 0; subject = null; gene = -1; t = 0; ch = null; sd = null; RB.audio.setTune('lab'); base = RB.game.world.npcs.find((n) => n.site === 'lab') || null; },
     update(dt) { t += dt; dtLast = dt; if (tab === 4) chamberUpdate(dt); },
@@ -840,8 +872,10 @@
       if (boss) { common.portrait({ P: RB.pheno.express(boss.g) }, 8, 6, 44, 44, { fill: pal.paper, draw: { clothes: boss.clothes } }); common.keeperTap(S, base, 8, 6, 44, 44, () => RB.game.go('map')); }
       else ui.icon('beaker', 28, 28, 30, pal.teal);
       ui.text('The Lab', 60, 24, { size: 16, color: pal.white });
-      ui.text((boss ? boss.name + ' · ' : '') + (S.lab.power ? 'All ' + GN.N_GENES + ' genes mapped' : 'No power'), 60, 42, { size: 11, color: pal.sand, bold: false, maxW: v.w - 180 });
-      ui.money(S.money, v.w - 104, 33, { size: 14, color: pal.white, align: 'right' });
+      const talkW = boss ? (v.w < 460 ? 56 : 80) : 0;
+      ui.text((boss ? boss.name + ' · ' : '') + (S.lab.power ? 'All ' + GN.N_GENES + ' genes mapped' : 'No power'), 60, 42, { size: 11, color: pal.sand, bold: false, maxW: v.w - 180 - talkW });
+      ui.money(S.money, v.w - 104 - talkW, 33, { size: 14, color: pal.white, align: 'right' });
+      if (boss && ui.btn(v.w - 98 - talkW, 8, talkW - 4, 40, 'Talk', { icon: v.w < 460 ? undefined : 'person', fill: pal.teal, size: 13 })) { RB.audio.play('click'); talkWindow(boss); }
       if (ui.btn(v.w - 96, 8, 88, 40, 'Leave', { icon: 'left', fill: pal.coral, size: 13, key: 'Escape' })) { RB.game.save(); RB.game.go('map'); }
       const bw = Math.min(v.w - 16, 700), b = { x: (v.w - bw) / 2, y: 64, w: bw, h: v.h - 72 };
       if (!S.lab.power) {

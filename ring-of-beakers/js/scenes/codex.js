@@ -76,7 +76,7 @@
         const st = S.stats;
         ui.text('Bouts ' + st.fights + ' · wins ' + st.wins + ' · caught ' + st.caught + ' · hatched ' + st.bred + ' · holes ' + st.dug + ' · earned $' + st.earned, b.x + 4, y0 + 12, { size: 11, bold: false, maxW: b.w - 8 });
         ui.list('codexFeats', b.x, y0 + 20, b.w, h - 20, ids.length, 44, (i, x, y, w) => {
-          const a = common.ACH[ids[i]], got = S.codex.ach[ids[i]];
+          const a = common.achShown(S, ids[i]), got = S.codex.ach[ids[i]];
           ui.rect(x, y + 2, w - 6, 40, got ? pal.paper : pal.soft, 8);
           ui.icon(got ? 'trophy' : 'lock', x + 22, y + 22, 20, got ? pal.mustard : pal.grey);
           ui.text(a[0], x + 44, y + 19, { size: 13, color: got ? pal.ink : pal.grey }); const prize = RB.items.UNLOCKS[ids[i]];

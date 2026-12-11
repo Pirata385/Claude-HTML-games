@@ -13,7 +13,7 @@
   // the double kick at the end of a dispute: screen shake, the yard held still for the impact frames,
   // the camera pulling back (zk), and the walls at either end wobbling when a bird slams into them
   let shake = 0, stop = 0, impact = null, zk = 1, wallHit = [0, 0];
-  let find = null, findT = 0, incT = 0, incFull = 0; // a find lying in the yard; the incubator's clock
+  let find = null, findT = 0, incT = 0; // a find lying in the yard; the eggs' clock
   const BED_Y = -46, BED_MAX = 380;
 
   function layout() {
@@ -698,52 +698,154 @@
     } });
   }
   const eggFrom = (e) => (e.amalgam ? 'An egg made into an amalgam of ' + e.amalgam.length + ' ' + RB.lab.poolWord(e.amalgam) + ' at the lab: ' + e.amalgam.map((d) => d.name).join(', ') + '.' : e.mystery ? 'A mystery egg your birds turned up in the yard. Nobody knows what is inside.' : e.fossil ? 'Rebuilt at the lab from fossil fragments of a ' + e.mom.toLowerCase() + '.' : 'From a ' + e.dad.toLowerCase() + ' and a ' + e.mom.toLowerCase() + '.');
+  const eggName = (e) => (e.amalgam ? 'Amalgam egg (' + e.amalgam.length + ' ' + RB.lab.poolWord(e.amalgam) + ')' : e.mystery ? 'Mystery egg' : e.fossil ? e.mom + ' (fossil)' : e.dad + ' × ' + e.mom);
+  // Hours of the clock, as text: '2 days 3 h', '5 h 20', '12 min'.
+  function fmtLeft(h) {
+    if (h <= 0) return 'ready';
+    if (h < 1) return Math.max(1, Math.round(h * 60)) + ' min';
+    if (h >= 24) { const d = Math.floor(h / 24), r = Math.floor(h - d * 24); return d + (d === 1 ? ' day' : ' days') + (r ? ' ' + r + ' h' : ''); }
+    return Math.floor(h) + ' h ' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
+  }
+  const clockNote = () => ' (an hour of the clock passes every ' + ST.HOUR_SECONDS + ' s, here or out on the map' + (ST.canSkipTime(S) ? '; or tap the clock to wait' : '') + ')';
   function eggWindow(e) {
+    if (ST.eggReady(S, e)) { hatchWindow(e); return; }
     if (e.nest === 'inc') { incubatorWindow(); return; }
-    const d = e.hatch - S.day, when = ' It hatches ' + (d <= 1 ? 'tomorrow morning' : 'in ' + d + ' mornings') + ', if the coop has room.';
+    const when = ' It will be ready to hatch in ' + fmtLeft(ST.eggLeft(S, e)) + ' (a ' + Math.round(e.need) + '-hour egg); then tap it and help the chick out.';
     if (ST.incLevel(S)) {
-      const full = ST.inIncubator(S).length >= ST.incCap(S);
-      ui.confirm('Egg', eggFrom(e) + when + (full ? ' The incubator is full.' : ' In the incubator it would hatch ' + (ST.incInstant(S) ? 'right away.' : 'in about ' + ST.INC_HOURS + ' hours.')), full ? 'Incubator' : 'Into the incubator', () => (full ? incubatorWindow() : intoIncubator(e)), { fill: pal.teal, no: 'Leave it' });
+      const full = ST.inIncubator(S).length >= ST.incCap(S), sp = ST.incSpeed(S);
+      ui.confirm('Egg', eggFrom(e) + when + (full ? ' The incubator is full.' : ' The incubator would hatch it ' + sp + ' times as fast: ready in ' + fmtLeft(ST.eggLeft(S, e) / sp) + '.'), full ? 'Incubator' : 'Into the incubator', () => (full ? incubatorWindow() : intoIncubator(e)), { fill: pal.teal, no: 'Leave it' });
     } else ui.message('Egg', eggFrom(e) + when);
   }
-  // ---- the electronic incubator (state.js: incubate, hatchIncubator): eggs go in from here or from an
-  // egg's own window; each hatches about six hours of the clock later (at once, fully upgraded).
+  // ---- the electronic incubator (state.js: incubate, eggLeft): eggs go in from here or from an egg's
+  // own window, and hatch 1.5, 2, 4 or 8 times as fast as in a nest. With Prof. Bequer's isotope tray,
+  // a glowing isotope makes it hot: eggs in it while it is hot hatch mutated.
   function intoIncubator(e) {
     const msg = ST.incubate(S, e);
     if (msg) { ui.toast(msg, pal.coral); RB.audio.play('error'); return false; }
     RB.audio.play('click'); RB.game.save();
-    ui.toast(ST.incInstant(S) ? 'Into the incubator: it hatches at once!' : 'Into the incubator. It hatches in about ' + ST.INC_HOURS + ' hours' + (ST.canSkipTime(S) ? ' (or tap the clock to wait).' : ' (an hour of the clock passes every ' + ST.HOUR_SECONDS + ' s).'), pal.teal);
-    incT = 0;
+    const left = ST.eggLeft(S, e);
+    ui.toast(left <= 0 ? 'Into the incubator: it is ready to hatch!' : 'Into the incubator. Ready to hatch in ' + fmtLeft(left) + '.', pal.teal);
     return true;
   }
-  const fmtLeft = (h) => (h <= 0 ? 'ready' : h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0'));
+  // The radiation trefoil: three blades round a dot.
+  function radSign(ctx, x, y, r, hot) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = hot ? '#1f2a33' : '#6b6255';
+    for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * TAU / 3; ctx.beginPath(); ctx.moveTo(Math.cos(a - 0.5) * r * 0.26, Math.sin(a - 0.5) * r * 0.26); ctx.arc(0, 0, r * 0.84, a - 0.5, a + 0.5); ctx.arc(0, 0, r * 0.26, a + 0.5, a - 0.5, true); ctx.closePath(); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.16, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
   function incubatorWindow() {
     ui.open({ draw() {
-      const v = ui.view, box = ui.window('Electronic incubator', 460, Math.min(v.h - 16, 560), {});
+      const v = ui.view, box = ui.window('Electronic incubator', 460, Math.min(v.h - 16, 600), {});
       if (!box) return;
-      const inside = ST.inIncubator(S), cap = ST.incCap(S), out = S.eggs.filter((e) => e.nest !== 'inc'), lvl = ST.incLevel(S);
-      const ph = ui.para((ST.incInstant(S) ? 'Holds ' + cap + ' eggs and hatches each the moment it goes in.' : 'Holds ' + cap + ' eggs. Each hatches about ' + ST.INC_HOURS + ' hours after it goes in (an hour of the clock passes every ' + ST.HOUR_SECONDS + ' s, here or out on the map' + (ST.canSkipTime(S) ? '; or tap the clock to wait' : '') + ').') + (lvl < ST.INC_CAP.length - 1 ? ' Upgrades at Feed & Seed.' : ''), box.x, box.y, box.w, { size: 12 });
+      const inside = ST.inIncubator(S), cap = ST.incCap(S), out = S.eggs.filter((e) => e.nest !== 'inc'), lvl = ST.incLevel(S), sp = ST.incSpeed(S), ctx = ui.ctx;
+      const ph = ui.para('Holds ' + cap + ' eggs and hatches them ' + sp + ' times as fast as a nest' + clockNote() + '. When an egg is ready, tap it to help the chick out.' + (lvl < ST.INC_CAP.length - 1 ? ' Upgrades at Feed & Seed.' : ''), box.x, box.y, box.w, { size: 12 });
+      let y0 = box.y + ph + 8;
+      if (ST.isoTray(S)) { // the isotope tray: how hot it is, and a button to drop another isotope in
+        const rad = S.incRad || 0, have = ST.count(S, 'isotope');
+        ui.rect(box.x, y0, box.w, 52, rad > 0 ? '#e3f4c8' : pal.paper, 10);
+        radSign(ctx, box.x + 24, y0 + 26, 15, rad > 0);
+        ui.text(rad > 0 ? 'Isotope tray: hot' : 'Isotope tray: cold', box.x + 48, y0 + 20, { size: 13, maxW: box.w - 200 });
+        ui.bar(box.x + 48, y0 + 30, box.w - 200, 8, rad, '#7bc043');
+        ui.text(rad > 0 ? 'Eggs in it now hatch mutated · cools a quarter a night' : 'Drop in a glowing isotope to make it hot', box.x + 48, y0 + 48, { size: 10, bold: false, color: pal.grey, maxW: box.w - 200 });
+        if (ui.btn(box.x + box.w - 140, y0 + 8, 132, 36, 'Add isotope (' + ST.fmtCount(have) + ')', { size: 12, fill: '#5d8f2f', disabled: !have || rad >= 1 })) {
+          const msg = ST.dropIsotope(S);
+          if (msg) { ui.toast(msg, pal.coral); RB.audio.play('error'); } else { RB.audio.play('zap'); RB.game.save(); ui.toast('The isotope tray glows. Eggs in the incubator will hatch mutated.', '#5d8f2f'); }
+        }
+        y0 += 60;
+      }
       const rows = inside.map((e) => ({ e, in: true })).concat(out.map((e) => ({ e, in: false })));
-      const y0 = box.y + ph + 26;
-      ui.text('In it: ' + inside.length + '/' + cap + (out.length ? '  ·  eggs elsewhere: ' + out.length : ''), box.x, y0 - 6, { size: 12, color: pal.plum });
+      ui.text('In it: ' + inside.length + '/' + cap + (out.length ? '  ·  eggs elsewhere: ' + out.length : ''), box.x, y0 + 12, { size: 12, color: pal.plum });
+      y0 += 18;
       if (!rows.length) { ui.para('No eggs anywhere yet. Pair birds in a nest, rebuild a fossil at the lab, or tap what your birds dig up in the yard.', box.x, y0 + 6, box.w, { size: 12, bold: false }); return; }
       ui.list('incub', box.x, y0, box.w, box.y + box.h - y0, rows.length, 58, (i, x, y, w) => {
-        const r = rows[i], e = r.e, ctx = ui.ctx;
-        ui.rect(x, y + 2, w - 6, 52, r.in ? '#e6f1ee' : pal.paper, 10);
-        RB.art.drawEgg(ctx, x + 26, y + 28, 15, e.col, e.spot, e.id);
-        const where = r.in ? null : e.nest < 0 ? 'in the basket' : 'in nest ' + (e.nest + 1);
-        ui.text(e.amalgam ? 'Amalgam egg (' + e.amalgam.length + ' ' + RB.lab.poolWord(e.amalgam) + ')' : e.mystery ? 'Mystery egg' : e.fossil ? e.mom + ' (fossil)' : e.dad + ' × ' + e.mom, x + 50, y + 22, { size: 13, maxW: w - 170 });
-        if (r.in) {
-          const left = ST.incLeft(S, e);
-          ui.bar(x + 50, y + 32, w - 170, 7, 1 - left / ST.INC_HOURS, pal.teal);
-          ui.text(left <= 0 ? 'Ready: it hatches as soon as the coop has room' : 'Hatches in ' + fmtLeft(left), x + 50, y + 50, { size: 10, bold: false, color: pal.grey, maxW: w - 170 });
-        } else {
-          ui.text(where + ' · hatches ' + (e.hatch - S.day <= 1 ? 'tomorrow' : 'in ' + (e.hatch - S.day) + ' days'), x + 50, y + 40, { size: 11, bold: false, color: pal.grey, maxW: w - 170 });
-          if (ui.btn(x + w - 112, y + 9, 100, 38, 'Put in', { size: 13, fill: pal.teal, disabled: inside.length >= cap })) intoIncubator(e);
-        }
+        const r = rows[i], e = r.e, ready = ST.eggReady(S, e), left = ST.eggLeft(S, e);
+        ui.rect(x, y + 2, w - 6, 52, ready ? '#fff1c9' : r.in ? '#e6f1ee' : pal.paper, 10);
+        if (e.rad > 0) { ctx.fillStyle = 'rgba(140,230,90,' + (0.25 + 0.15 * Math.sin(ui.time * 4)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(x + 26, y + 28, 21, 0, TAU); ctx.fill(); }
+        ctx.save(); ctx.translate(x + 26, y + 28); if (ready) ctx.rotate(Math.sin(ui.time * 14 + i) * 0.15);
+        RB.art.drawEgg(ctx, 0, 0, 15, e.col, e.spot, e.id); ctx.restore();
+        ui.text(eggName(e), x + 50, y + 22, { size: 13, maxW: w - 170 });
+        ui.bar(x + 50, y + 30, w - 170, 7, ST.eggProgress(S, e), ready ? '#e0a526' : r.in ? pal.teal : pal.grey);
+        ui.text((r.in ? '' : ST.eggWhere(e) + ' · ') + (ready ? 'ready: tap Hatch!' : 'ready in ' + fmtLeft(left)) + (e.rad > 0 ? ' · glowing' : ''), x + 50, y + 49, { size: 10, bold: false, color: pal.grey, maxW: w - 170 });
+        if (ready) { if (ui.btn(x + w - 112, y + 9, 100, 38, 'Hatch', { size: 13, fill: '#e0a526', color: pal.ink })) { ui.close(); hatchWindow(e); } }
+        else if (!r.in && ui.btn(x + w - 112, y + 9, 100, 38, 'Put in', { size: 13, fill: pal.teal, disabled: inside.length >= cap })) intoIncubator(e);
       });
     } });
   }
+  // ---- hatching: the ready egg rocks in its window; tap it a few times (more for a bigger egg) and the
+  // shell cracks a bit more each time, until the chick breaks out. Then it walks into the yard.
+  function hatchWindow(e) {
+    if (!S.eggs.includes(e)) return;
+    if (ST.atHome(S).length >= ST.coopCap(S)) { RB.audio.play('error'); ui.message('No room', 'This egg is ready to hatch, but the coop is full (' + ST.coopCap(S) + '). Make room first: put someone in the truck, a nest or the BFC truck, or build onto the coop at Feed & Seed.'); return; }
+    const need = clamp(4 + Math.round((e.need || 24) / 24), 5, 10), er = new Rng(e.id * 7919 + 13);
+    const cracks = []; // one zigzag per tap, from a random point on the shell
+    for (let i = 0; i < need; i++) { const a = er.range(-2.4, 2.4), pts = [[Math.sin(a) * 0.9, -Math.cos(a) * 0.9]]; for (let k = 0; k < 4; k++) { const p = pts[pts.length - 1]; pts.push([p[0] * 0.72 + er.range(-0.18, 0.18), p[1] * 0.72 + er.range(-0.12, 0.2)]); } cracks.push(pts); }
+    const st = { taps: 0, kick: 0, h: null, P: null, bits: [], t: 0, flash: 0 };
+    ui.open({ onClose() { if (st.h) hatchedNews(st.h); }, draw(_, dt) {
+      dt = Math.min(0.05, dt || 0.016); st.t += dt; st.kick = Math.max(0, st.kick - dt * 3); st.flash = Math.max(0, st.flash - dt * 2);
+      const box = ui.window(st.h ? 'Hatched!' : 'Hatching', 380, 460, {});
+      if (!box) return;
+      const ctx = ui.ctx, cx = box.x + box.w / 2, cy = box.y + box.h * 0.46, r = Math.min(box.w * 0.24, box.h * 0.22);
+      if (!st.h) ui.para('Tap the egg to help the chick out!', box.x, box.y, box.w, { size: 13, align: 'center' });
+      // the glow of a hot egg, and the nest under it
+      if (e.rad > 0) { ctx.fillStyle = 'rgba(140,230,90,' + (0.22 + 0.12 * Math.sin(st.t * 5)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(cx, cy, r * 1.7, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#c99a5b'; ctx.beginPath(); ctx.ellipse(cx, cy + r * 1.28, r * 1.4, r * 0.32, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#a07a44'; ctx.lineWidth = 2; for (let i = -5; i <= 5; i++) { ctx.beginPath(); ctx.moveTo(cx + i * r * 0.24, cy + r * 1.08); ctx.lineTo(cx + i * r * 0.22 + 8, cy + r * 1.48); ctx.stroke(); }
+      if (!st.h) {
+        // the egg rocks, harder with every crack, and jumps when tapped
+        const k = st.taps / need, ang = Math.sin(st.t * (5 + k * 9)) * (0.08 + k * 0.18) + Math.sin(st.t * 40) * st.kick * 0.12;
+        ctx.save(); ctx.translate(cx, cy + r * 1.1); ctx.rotate(ang); ctx.translate(0, -r * 1.1 - st.kick * 10);
+        RB.art.drawEgg(ctx, 0, 0, r, e.col, e.spot, e.id);
+        ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+        for (let i = 0; i < st.taps; i++) { const pts = cracks[i]; ctx.beginPath(); pts.forEach((p, j) => (j ? ctx.lineTo : ctx.moveTo).call(ctx, p[0] * r * 0.8, p[1] * r)); ctx.stroke(); }
+        ctx.restore();
+        ui.bar(box.x + 40, box.y + box.h - 30, box.w - 80, 10, k, '#e0a526');
+        if (ui.tapIn(cx - r * 1.4, cy - r * 1.6, r * 2.8, r * 3)) {
+          st.taps++; st.kick = 1; RB.audio.play(st.taps >= need ? 'hatch' : 'peck');
+          for (let i = 0; i < 5; i++) { const a = er.range(0, TAU), sp = er.range(80, 220); st.bits.push({ x: cx + Math.cos(a) * r * 0.6, y: cy + Math.sin(a) * r * 0.8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, rot: er.range(0, TAU), life: 1 }); }
+          if (st.taps >= need) {
+            const h = ST.hatchEgg(S, e);
+            if (!h) { ui.close(); ui.message('No room', 'The coop filled up: make room, then try again.'); return; }
+            st.h = h; st.P = ST.pheno(h.chick); st.flash = 1; st.t = 0;
+            for (let i = 0; i < 14; i++) { const a = er.range(0, TAU), sp = er.range(120, 320); st.bits.push({ x: cx, y: cy - r * 0.4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 160, rot: er.range(0, TAU), life: 1.3 }); }
+            hatched(h, e);
+          }
+        }
+      } else {
+        // the chick stands in the bottom half of the shell
+        const pop = Math.min(1, st.t * 3), bob = Math.sin(st.t * 6) * 2;
+        RB.art.drawFitted(ctx, st.P, cx - r * 1.3, cy - r * 1.7 + (1 - pop) * r + bob, r * 2.6, r * 2.2, common.drawOpts(st.h.chick));
+        ctx.save(); ctx.translate(cx, cy + r * 0.45);
+        ctx.fillStyle = e.col; ctx.beginPath(); ctx.moveTo(-r * 0.86, 0);
+        for (let i = 0; i <= 8; i++) ctx.lineTo(-r * 0.86 + i * r * 0.215, i % 2 ? -r * 0.24 : 0);
+        ctx.lineTo(r * 0.86, 0); ctx.ellipse(0, 0, r * 0.86, r * 0.7, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+        const c = st.h.chick;
+        ui.text(c.name, cx, box.y + 18, { size: 20, align: 'center' });
+        ui.text(ST.kind(c) + ' · ' + (c.g.sex === 'M' ? 'male' : 'female') + (e.rad > 0 ? ' · hatched glowing' : ''), cx, box.y + 38, { size: 12, align: 'center', bold: false, color: pal.grey, maxW: box.w - 10 });
+        if (ui.btn(cx - 80, box.y + box.h - 44, 160, 40, 'Welcome!', { fill: pal.teal, key: 'Enter' })) ui.close();
+      }
+      // flying bits of shell, and the flash as it breaks
+      for (const b of st.bits) {
+        b.life -= dt; b.vy += 600 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += dt * 8;
+        if (b.life <= 0) continue;
+        ctx.save(); ctx.globalAlpha = Math.min(1, b.life * 2); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+        ctx.fillStyle = e.col; ctx.beginPath(); ctx.moveTo(-5, -3); ctx.lineTo(4, -4); ctx.lineTo(5, 3); ctx.lineTo(-3, 4); ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+      st.bits = st.bits.filter((b) => b.life > 0);
+      if (st.flash > 0) { ctx.fillStyle = 'rgba(255,250,220,' + (st.flash * 0.7).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(cx, cy, r * 2.2, 0, TAU); ctx.fill(); }
+    } });
+  }
+  // A chick just out of its shell walks into the yard (the news, and any achievement, once its window closes).
+  function hatched(h, egg) {
+    const x = egg.nest === 'inc' && lay.inc !== null ? lay.inc : egg.nest >= 0 ? lay.nests[egg.nest] : egg.nest < 0 ? lay.house + 150 : lay.feeder;
+    const e = mkRag(h.chick, clamp((x === undefined ? lay.feeder : x) + rng.range(-40, 40), lay.walk0, lay.walk1));
+    spark(e.rag.midX(), -20, 'heart', 3); burst(e.rag.midX(), -30, 5, 'star', '#f2c14e', 140);
+    RB.game.save();
+  }
+  function hatchedNews(h) { ui.toast(h.line, pal.teal); common.checkAch(S); RB.game.save(); }
   function doSleep() {
     const rep = ST.sleep(S);
     layout(); rebuild();
@@ -797,7 +899,7 @@
   function famePheno(e) {
     const k = e.id + ':' + e.age + ':' + e.g.a.slice(0, 24);
     let P = fameP.get(k);
-    if (!P) { P = RB.pheno.express(RB.genome.deserialize(e.g), { age: e.age }); fameP.set(k, P); }
+    if (!P) { P = RB.pheno.express(RB.genome.deserialize(e.g), { age: e.age }); if (e.mutant) RB.pheno.mutant(P, e.mutant); fameP.set(k, P); }
     return P;
   }
   function hallWindow() {
@@ -879,31 +981,49 @@
     ctx.fillStyle = 'rgba(35,49,74,0.16)'; ctx.fillRect(d < 0 ? x - 4 : x, -h, 4, h);
     ctx.restore();
   }
+  // An egg in the yard (a nest or the basket): a ready one rocks and shines, a hot one glows green.
+  function drawYardEgg(ctx, e, x, y, k) {
+    const ready = ST.eggReady(S, e);
+    if (e.rad > 0) { ctx.fillStyle = 'rgba(140,230,90,' + (0.25 + 0.15 * Math.sin(t * 4 + k)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(x, y, 16, 0, TAU); ctx.fill(); }
+    if (ready) { ctx.fillStyle = 'rgba(255,222,120,' + (0.35 + 0.2 * Math.sin(t * 6 + k)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(x, y, 15, 0, TAU); ctx.fill(); }
+    ctx.save(); ctx.translate(x, y + 9); if (ready) ctx.rotate(Math.sin(t * 16 + k * 1.7) * 0.18 * (Math.sin(t * 2.3 + k) > -0.2 ? 1 : 0.2)); ctx.translate(0, -9);
+    RB.art.drawEgg(ctx, 0, 0, 10, e.col, e.spot, e.id); ctx.restore();
+    if (ready) props.label(ctx, '!', x, y - 18 + Math.sin(t * 5 + k) * 2, 14, '#c47f00');
+  }
   // The electronic incubator: a white box with a glass front, the eggs on a warm tray, a little screen
-  // with the time to the next hatching, a light, and (fully upgraded) a lightning-bolt sticker.
+  // with the time to the next egg being ready, a light, a lightning-bolt sticker when fully upgraded, and
+  // the isotope tray on its side once Prof. Bequer has fitted it (glowing green while hot).
   function drawIncubator(ctx, x) {
-    const cap = ST.incCap(S), eggs = ST.inIncubator(S), cols = cap <= 2 ? 2 : 3, rowsN = cap <= 2 ? 1 : 2;
+    const cap = ST.incCap(S), eggs = ST.inIncubator(S), cols = cap <= 2 ? 2 : cap <= 6 ? 3 : 5, rowsN = Math.ceil(cap / cols);
     const w = 86 + (cols - 2) * 18, h = 46 + rowsN * 22, y0 = -h - 14;
     ctx.fillStyle = '#9aa3ad'; ctx.fillRect(x - w / 2 + 6, -14, 6, 14); ctx.fillRect(x + w / 2 - 12, -14, 6, 14); // legs
+    if (ST.isoTray(S)) { // the isotope tray: a lead box on the side, with the trefoil
+      const rad = S.incRad || 0, tx = x + w / 2 - 4, ty = y0 + h - 40;
+      if (rad > 0) { ctx.fillStyle = 'rgba(140,230,90,' + (0.2 + 0.25 * rad + 0.1 * Math.sin(t * 5)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(tx + 12, ty + 16, 30, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#59636b'; ctx.fillRect(tx, ty, 26, 30); ctx.fillStyle = '#434b52'; ctx.fillRect(tx, ty, 26, 5);
+      radSign(ctx, tx + 13, ty + 18, 8, rad > 0);
+    }
     ctx.fillStyle = '#eef1f4'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y0, w, h, 9) : ctx.rect(x - w / 2, y0, w, h); ctx.fill();
     ctx.fillStyle = '#d5dbe1'; ctx.fillRect(x - w / 2, y0 + h - 8, w, 8);
-    // the window and the warm tray
-    const wx = x - w / 2 + 7, wy = y0 + 18, ww = w - 14, wh = h - 30;
-    ctx.fillStyle = '#ffd59a'; ctx.fillRect(wx, wy, ww, wh);
-    ctx.fillStyle = 'rgba(255,170,80,' + (0.25 + 0.12 * Math.sin(t * 3)).toFixed(2) + ')'; ctx.fillRect(wx, wy, ww, wh);
+    // the window and the warm tray (green while the isotopes are hot)
+    const wx = x - w / 2 + 7, wy = y0 + 18, ww = w - 14, wh = h - 30, hot = (S.incRad || 0) > 0;
+    ctx.fillStyle = hot ? '#d9f5a8' : '#ffd59a'; ctx.fillRect(wx, wy, ww, wh);
+    ctx.fillStyle = (hot ? 'rgba(120,220,70,' : 'rgba(255,170,80,') + (0.25 + 0.12 * Math.sin(t * 3)).toFixed(2) + ')'; ctx.fillRect(wx, wy, ww, wh);
     const cw = ww / cols, ch = wh / rowsN;
     for (let i = 0; i < cap; i++) {
       const cx = wx + (i % cols + 0.5) * cw, cy = wy + (Math.floor(i / cols) + 0.62) * ch, e = eggs[i];
       ctx.fillStyle = 'rgba(122,82,54,0.35)'; ctx.beginPath(); ctx.ellipse(cx, cy + ch * 0.28, cw * 0.32, 2.5, 0, 0, TAU); ctx.fill();
-      if (e) { const ready = ST.incLeft(S, e) <= 0, wig = ready ? Math.sin(t * 18 + i) * 0.12 : 0; ctx.save(); ctx.translate(cx, cy); ctx.rotate(wig); RB.art.drawEgg(ctx, 0, 0, Math.min(9, ch * 0.42), e.col, e.spot, e.id); ctx.restore(); }
+      if (e) { const ready = ST.eggReady(S, e), wig = ready ? Math.sin(t * 18 + i) * 0.14 : 0; ctx.save(); ctx.translate(cx, cy); ctx.rotate(wig); RB.art.drawEgg(ctx, 0, 0, Math.min(9, ch * 0.42, cw * 0.36), e.col, e.spot, e.id); ctx.restore(); }
     }
     ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx + 4, wy + wh - 4); ctx.lineTo(wx + 14, wy + 4); ctx.stroke(); // glare
     // the screen and the light
-    const next = eggs.length ? Math.min(...eggs.map((e) => ST.incLeft(S, e))) : null;
+    const next = eggs.length ? Math.min(...eggs.map((e) => ST.eggLeft(S, e))) : null;
     ctx.fillStyle = '#1f2a33'; ctx.fillRect(x - w / 2 + 7, y0 + 4, w - 30, 11);
-    props.label(ctx, next === null ? '-- : --' : next <= 0 ? 'READY' : ST.incInstant(S) ? 'NOW' : Math.floor(next) + 'h' + String(Math.round((next % 1) * 60)).padStart(2, '0'), x - 11, y0 + 10, 8, next !== null && next <= 0 ? '#7cf29a' : '#ff9d5c');
+    const scr = next === null ? '-- : --' : next <= 0 ? 'READY' : next >= 24 ? Math.floor(next / 24) + 'd' + String(Math.floor(next % 24)).padStart(2, '0') + 'h' : Math.floor(next) + 'h' + String(Math.floor((next % 1) * 60)).padStart(2, '0');
+    props.label(ctx, scr, x - 11, y0 + 10, 8, next !== null && next <= 0 ? '#7cf29a' : '#ff9d5c');
     ctx.fillStyle = eggs.length ? (Math.sin(t * 5) > 0 ? '#ff5a4e' : '#a8322b') : '#5b6b5f'; ctx.beginPath(); ctx.arc(x + w / 2 - 14, y0 + 9.5, 4, 0, TAU); ctx.fill();
-    if (ST.incInstant(S)) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.moveTo(x + w / 2 - 6, y0 + h - 30); ctx.lineTo(x + w / 2 - 14, y0 + h - 18); ctx.lineTo(x + w / 2 - 9, y0 + h - 18); ctx.lineTo(x + w / 2 - 13, y0 + h - 8); ctx.lineTo(x + w / 2 - 3, y0 + h - 22); ctx.lineTo(x + w / 2 - 8, y0 + h - 22); ctx.closePath(); ctx.fill(); }
+    props.label(ctx, ST.incSpeed(S) + '×', x - w / 2 + 14, y0 + h - 2, 8, '#56606a');
+    if (ST.incLevel(S) >= ST.INC_CAP.length - 1) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.moveTo(x + w / 2 - 6, y0 + h - 30); ctx.lineTo(x + w / 2 - 14, y0 + h - 18); ctx.lineTo(x + w / 2 - 9, y0 + h - 18); ctx.lineTo(x + w / 2 - 13, y0 + h - 8); ctx.lineTo(x + w / 2 - 3, y0 + h - 22); ctx.lineTo(x + w / 2 - 8, y0 + h - 22); ctx.closePath(); ctx.fill(); }
   }
   // Dizzy stars going round over a bird's head.
   function drawDizzy(ctx, e) {
@@ -968,7 +1088,7 @@
       S = RB.game.S; rng = new Rng((S.seed ^ S.day * 977 ^ 0xc00b) >>> 0);
       pw = new RB.physics.World(); pw.box(-4000, 0, 4000, 600);
       birds = []; parts = []; acc = 0; selected = null; grab = null; cand = null; pan = null; t = 0; hit = 0; ev = null; evT = rng.range(40, 110);
-      shake = 0; stop = 0; impact = null; zk = 1; wallHit = [0, 0]; find = null; findT = rng.range(25, 60); incT = 0; incFull = 0;
+      shake = 0; stop = 0; impact = null; zk = 1; wallHit = [0, 0]; find = null; findT = rng.range(25, 60); incT = 0;
       layout();
       pw.box(-4000, -3000, lay.left - 20, 0); pw.box(lay.right + 20, -3000, 4000, 0);
       bedBox = pw.box(lay.bedR - 80, BED_Y, lay.bedR, -16); bedBox.only = true; // only those riding in the truck stand on its bed; the rest walk by
@@ -985,7 +1105,7 @@
       }
     },
     exit() { for (const e of birds.slice()) e.rag.remove(); birds = []; bedBox = null; },
-    debug() { return { fur: () => fur, furacaoStart, birds, lay, cam, zoom: zoom(), groundY: groundY(), trainPick, feederWindow, startEvent, ev: () => ev, find: () => find, claimFind: () => find && claimFind(), impact: () => impact, stop: () => stop, shake: () => shake,
+    debug() { return { hatchWindow, incubatorWindow, eggWindow, fur: () => fur, furacaoStart, birds, lay, cam, zoom: zoom(), groundY: groundY(), trainPick, feederWindow, startEvent, ev: () => ev, find: () => find, claimFind: () => find && claimFind(), impact: () => impact, stop: () => stop, shake: () => shake,
       incubatorWindow, eggWindow, toWorld, hallWindow: () => hallWindow(), wear: (c) => wear(c) }; },
 
     update(dt) {
@@ -1054,7 +1174,7 @@
         for (const e of birds) { const d = Math.hypot(e.rag.midX() - w.x, e.rag.midY() - w.y), r = e.P.TD * 0.8 + e.P.TL * 0.35 + 16 / z; if (d < r && d < bd) { bd = d; best = e; } }
         const fr = Math.max(28, 34 / z);
         if (find && Math.abs(w.x - find.x) < fr && w.y > -60 && w.y < 20) { claimFind(); best = null; }
-        else if (lay.inc !== null && !best && Math.abs(w.x - lay.inc) < 55 && w.y > -100) { RB.audio.play('click'); incubatorWindow(); }
+        else if (lay.inc !== null && !best && Math.abs(w.x - lay.inc) < 70 && w.y > -130) { RB.audio.play('click'); const rd = ST.inIncubator(S).find((e) => ST.eggReady(S, e)); if (rd) hatchWindow(rd); else incubatorWindow(); }
         else if (best && best.c.visitor) {
           if (ev && ev.kind === 'invader' && ev.v === best && ev.stage === 'beaten' && !ui.modals.length) askKeep();
           else ui.toast(best.c.name + ' is only passing through.', pal.teal);
@@ -1065,15 +1185,15 @@
         else if (Math.abs(w.x - lay.box) < 88 && w.y > -130) { if (!inside('crate', 'In the BFC truck')) ui.toast('The BFC truck. Drag a bird you are done with into it: it drives off with them tonight.', pal.brick); }
         else if (lay.dummy !== null && Math.abs(w.x - lay.dummy) < 45 && w.y > -130) ui.toast('Drag a bird onto the dummy to train it.');
         else if (Math.abs(w.x - lay.fame) < 66 && w.y > -175) { RB.audio.play('click'); hallWindow(); }
-        else if (Math.abs(w.x - lay.house) < 100 && w.y > -200) ui.confirm('Sleep?', 'Sleeping ends the day. Everyone eats from the feeder, eggs are laid and hatch.', 'Sleep', doSleep, { fill: pal.plum });
+        else if (Math.abs(w.x - lay.house) < 100 && w.y > -200) ui.confirm('Sleep?', 'Sleeping ends the day. Everyone eats from the feeder and eggs are laid. (Eggs hatch when you tap them, once they are ready.)', 'Sleep', doSleep, { fill: pal.plum });
         else lay.nests.forEach((nx, i) => {
           if (Math.abs(w.x - nx) > 72 || w.y < -160) return;
-          const egg = S.eggs.find((e) => e.nest === i);
+          const mine = S.eggs.filter((e) => e.nest === i), egg = mine.find((e) => ST.eggReady(S, e)) || mine[0];
           if (egg && w.y > -75) eggWindow(egg);
           else if (!inside('nest' + i, 'Nest ' + (i + 1))) ui.toast('Drag a male and a female here, then sleep.');
         });
         const basket = S.eggs.filter((e) => e.nest < 0);
-        if (!best && basket.length && Math.abs(w.x - (lay.house + 150)) < 40 && w.y > -50) eggWindow(basket[0]);
+        if (!best && basket.length && Math.abs(w.x - (lay.house + 150)) < 40 + basket.length * 6 && w.y > -50) eggWindow(basket.find((e) => ST.eggReady(S, e)) || basket[0]);
       }
 
       flashT = Math.max(0, flashT - dt * 1.8);
@@ -1084,20 +1204,12 @@
       else if (evT <= 0) { evT = rng.range(70, 140); if (!ui.modals.length && !grab && S.time < 19.5 && rng.chance(0.6)) startEvent(); }
       if (find) updateFind(dt);
       else if (findT <= 0) { findT = rng.range(40, 90); if (!ui.modals.length && !grab && S.time < 19.5) startFind(); }
-      // the incubator's clock
+      // the eggs' clock: tell when one comes ready (it waits to be tapped)
       incT -= dt;
-      if (incT <= 0 && ST.inIncubator(S).length) {
-        incT = 0.4;
-        const out = ST.hatchIncubator(S);
-        for (const h of out) {
-          const x = lay.inc !== null ? lay.inc : lay.feeder, e = mkRag(h.chick, clamp(x + rng.range(-40, 40), lay.walk0, lay.walk1));
-          spark(e.rag.midX(), -20, 'heart', 3); burst(x, -40, 5, 'star', '#f2c14e', 140);
-          ui.toast(h.line, pal.teal); RB.audio.play('hatch');
-        }
-        if (out.length) { common.checkAch(S); RB.game.save(); }
-        if (out.full && incFull <= 0) { ui.toast('An egg in the incubator is ready to hatch, but the coop is full.', pal.coral); incFull = 30; }
+      if (incT <= 0 && S.eggs.length) {
+        incT = 0.5;
+        for (const e of ST.readyEggs(S)) { ui.toast('An egg ' + ST.eggWhere(e) + ' is ready to hatch: tap it!', '#c47f00'); RB.audio.play('bell'); }
       }
-      incFull -= dt;
       for (const e of birds) if (e.dizzy > 0) e.dizzy -= dt;
       // the double kick holds the yard still for its impact frames, then flings them apart
       if (stop > 0) { stop -= dt; if (stop <= 0 && ev && ev.kind === 'dispute' && ev.stage === 'clash') launch(); return; }
@@ -1168,12 +1280,12 @@
         const pair = ST.at(S, 'nest' + i);
         pair.forEach((c, k) => RB.art.drawFitted(ctx, ST.pheno(c), nx - 50 + k * 50, -110, 50, 60, Object.assign({ f: k ? -1 : 1 }, common.drawOpts(c))));
         props.nestFront(ctx, nx, 0);
-        S.eggs.filter((e) => e.nest === i).forEach((e, k) => RB.art.drawEgg(ctx, nx - 14 + k * 28, -60, 10, e.col, e.spot, e.id));
+        S.eggs.filter((e) => e.nest === i).forEach((e, k) => drawYardEgg(ctx, e, nx - 14 + k * 28, -60, k));
         if (pair.length === 2) { ctx.fillStyle = pal.coral; const b = Math.sin(t * 3) * 3; ctx.save(); ctx.translate(nx, -150 + b); ctx.beginPath(); ctx.arc(-5, -3, 6, 0, TAU); ctx.arc(5, -3, 6, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(-10.5, 0); ctx.lineTo(10.5, 0); ctx.lineTo(0, 12); ctx.closePath(); ctx.fill(); ctx.restore(); }
       });
       if (lay.inc !== null) drawIncubator(ctx, lay.inc);
       if (lay.dummy !== null) props.dummy(ctx, lay.dummy, 0, hit * Math.sin(t * 30));
-      S.eggs.filter((e) => e.nest < 0).forEach((e, k) => RB.art.drawEgg(ctx, lay.house + 140 + k * 22, -11, 10, e.col, e.spot, e.id));
+      S.eggs.filter((e) => e.nest < 0).forEach((e, k) => drawYardEgg(ctx, e, lay.house + 140 + k * 22, -11, k + 3));
       props.bfcTruck(ctx, lay.box, 0, ST.at(S, 'crate').length); // whoever is in it rides out of sight
       drawHallBoard(ctx, lay.fame);
       // the flock
@@ -1204,7 +1316,7 @@
       common.hud(S);
       common.drawGoal(S, 44);
       const wide = v.w > 640, bw = wide ? 92 : 42;
-      const btns = [['Map', 'truck', pal.teal, () => RB.game.go('map')], ['Sleep', 'moon', pal.plum, () => ui.confirm('Sleep?', 'Sleeping ends the day. Everyone eats from the feeder, eggs are laid and hatch.', 'Sleep', doSleep, { fill: pal.plum })],
+      const btns = [['Map', 'truck', pal.teal, () => RB.game.go('map')], ['Sleep', 'moon', pal.plum, () => ui.confirm('Sleep?', 'Sleeping ends the day. Everyone eats from the feeder and eggs are laid. (Eggs hatch when you tap them, once they are ready.)', 'Sleep', doSleep, { fill: pal.plum })],
         ['Codex', 'book', pal.ink, () => RB.game.go('codex', { back: 'coop' })], ['', 'gear', pal.grey, () => common.settings(true)]];
       let bx = v.w - 8;
       for (let i = btns.length - 1; i >= 0; i--) {

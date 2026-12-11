@@ -18,6 +18,25 @@
     if (!s) { s = silCache[col] = new Proxy({}, { get: () => col }); }
     return s;
   }
+  // A silhouette is one colour all over. The palette covers the creature's own colours, but some parts
+  // have fixed ones (the white of an eye and its pupil, a peacock's eyespots, talons, spurs, teeth, a
+  // hat), so a silhouette is drawn through this stand-in for the context: every fill and stroke set on
+  // it is the silhouette's colour. One per context and colour, its methods bound once.
+  const silCtxs = new WeakMap();
+  function silCtx(ctx, col) {
+    let byCol = silCtxs.get(ctx);
+    if (!byCol) silCtxs.set(ctx, (byCol = new Map()));
+    let p = byCol.get(col);
+    if (!p) {
+      const fns = new Map();
+      p = new Proxy(ctx, {
+        get: (t, k) => { const v = t[k]; if (typeof v !== 'function') return v; let b = fns.get(k); if (!b) fns.set(k, (b = v.bind(t))); return b; },
+        set: (t, k, v) => { t[k] = k === 'fillStyle' || k === 'strokeStyle' ? col : v; return true; },
+      });
+      byCol.set(col, p);
+    }
+    return p;
+  }
 
   function patternData(P) {
     if (P._pat) return P._pat;
@@ -934,8 +953,9 @@
   // o: { clothes: { shirt, shirtDark, pants, pantsDark, hat }, hat, sil (colour: draw a silhouette), flash (0..1 white) }
   function drawCreature(ctx, P, pose, o) {
     o = o || {};
-    drawPass(ctx, P, pose, o, o.sil ? silPalette(P, o.sil) : P.css);
-    if (o.flash > 0) { ctx.save(); ctx.globalAlpha *= clamp(o.flash, 0, 1); drawPass(ctx, P, pose, o, silPalette(P, WHITE)); ctx.restore(); }
+    if (o.sil) drawPass(silCtx(ctx, o.sil), P, pose, o, silPalette(P, o.sil)); // nothing but the outline: no eyes, no eyespots
+    else drawPass(ctx, P, pose, o, P.css);
+    if (o.flash > 0) { ctx.save(); ctx.globalAlpha *= clamp(o.flash, 0, 1); drawPass(silCtx(ctx, WHITE), P, pose, o, silPalette(P, WHITE)); ctx.restore(); }
   }
 
   function drawShadow(ctx, x, y, w) {

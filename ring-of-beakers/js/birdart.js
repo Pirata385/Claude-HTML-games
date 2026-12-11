@@ -18,6 +18,25 @@
     if (!s) { s = silCache[col] = new Proxy({}, { get: () => col }); }
     return s;
   }
+  // A silhouette is one colour all over. The palette covers the creature's own colours, but some parts
+  // have fixed ones (the white of an eye and its pupil, a peacock's eyespots, talons, spurs, teeth, a
+  // hat), so a silhouette is drawn through this stand-in for the context: every fill and stroke set on
+  // it is the silhouette's colour. One per context and colour, its methods bound once.
+  const silCtxs = new WeakMap();
+  function silCtx(ctx, col) {
+    let byCol = silCtxs.get(ctx);
+    if (!byCol) silCtxs.set(ctx, (byCol = new Map()));
+    let p = byCol.get(col);
+    if (!p) {
+      const fns = new Map();
+      p = new Proxy(ctx, {
+        get: (t, k) => { const v = t[k]; if (typeof v !== 'function') return v; let b = fns.get(k); if (!b) fns.set(k, (b = v.bind(t))); return b; },
+        set: (t, k, v) => { t[k] = k === 'fillStyle' || k === 'strokeStyle' ? col : v; return true; },
+      });
+      byCol.set(col, p);
+    }
+    return p;
+  }
 
   function patternData(P) {
     if (P._pat) return P._pat;
@@ -396,6 +415,17 @@
     else if (kind === 'back') { ctx.translate(s * 0.05, s * 0.18); drawBackAcc(ctx, id, s * 0.3, s * 0.22, true); ctx.fillStyle = '#e9dcc0'; ell(ctx, 0, 0, s * 0.32, s * 0.22, 0); drawBackAcc(ctx, id, s * 0.3, s * 0.22, false); }
     else if (kind === 'feet') { ctx.translate(-s * 0.2, s * 0.25); seg(ctx, 0, -s * 0.6, 0, 0, s * 0.1, '#e9b44c'); drawShin(ctx, id, 0, 0, 0, -s * 0.6, s * 0.1, false); drawFeetAcc(ctx, id, s * 0.55, s * 0.12, false); }
     else if (kind === 'tail') { ctx.translate(-s * 0.15, s * 0.3); ctx.fillStyle = '#e9dcc0'; ell(ctx, s * 0.15, 0, s * 0.25, s * 0.15, 0); drawTailAcc(ctx, id, -s * 0.05, 0, 1, s * 0.55); }
+    else if (kind === 'body') { // the roast chicken suit: a little roast on a drumstick bone, a head out of its collar
+      ctx.translate(-s * 0.06, s * 0.08);
+      seg(ctx, -s * 0.02, s * 0.18, -s * 0.06, s * 0.42, s * 0.08, ROAST.bone); ctx.fillStyle = ROAST.bone; circ(ctx, -s * 0.1, s * 0.44, s * 0.05); circ(ctx, -s * 0.02, s * 0.44, s * 0.05);
+      ctx.fillStyle = ROAST.dark; ell(ctx, 0, 0, s * 0.36, s * 0.27, -0.45);
+      ctx.fillStyle = ROAST.skin; ell(ctx, -s * 0.02, -s * 0.02, s * 0.32, s * 0.23, -0.45);
+      ctx.fillStyle = ROAST.shine; ell(ctx, -s * 0.06, -s * 0.12, s * 0.14, s * 0.05, -0.45);
+      ctx.fillStyle = ROAST.dark; ell(ctx, -s * 0.2, -s * 0.17, s * 0.13, s * 0.05, -2.1); // the wing, swept back
+      seg(ctx, s * 0.2, -s * 0.14, s * 0.28, -s * 0.38, s * 0.11, '#e9dcc0'); ctx.fillStyle = ROAST.deep; ell(ctx, s * 0.2, -s * 0.15, s * 0.08, s * 0.05, -0.45); seg(ctx, s * 0.21, -s * 0.17, s * 0.28, -s * 0.38, s * 0.11, '#e9dcc0');
+      ctx.fillStyle = '#e9dcc0'; circ(ctx, s * 0.3, -s * 0.42, s * 0.12); ctx.fillStyle = '#d9a21b'; tri(ctx, s * 0.39, -s * 0.45, s * 0.52, -s * 0.4, s * 0.39, -s * 0.36);
+      ctx.fillStyle = INK; circ(ctx, s * 0.32, -s * 0.45, s * 0.025);
+    }
     ctx.restore();
   }
 
@@ -601,7 +631,216 @@
     ctx.restore();
   }
 
+  // ---- the two mutants from the BFC vault (phenotype.js: mutant). Drawn from the same pose as any
+  // bird (hind end, chest, legs, wing), so they walk, fight and tumble like one. In a silhouette (c is
+  // not P.css) every colour is the silhouette's.
+  const ROAST = { skin: '#c9772f', dark: '#8c4a1b', deep: '#6a3412', shine: '#f4b766', herb: '#56652a', pepper: '#3b2414', hole: '#4a1d0c', bone: '#efe4cc', boneDk: '#c9b48c' };
+  const BUCKET = { red: '#c8202e', redDk: '#981824', white: '#f7f2e6', whiteDk: '#ddd3bf', nug: '#d9a441', nugDk: '#a8701f', nugLt: '#f2cd78', goo: '#8be04e' };
+  // How far the body is tipped from the way it stands at rest (facing-relative: + is chest down).
+  function restTip(P, pose) {
+    if (P._restAng === undefined) { const p0 = RB.pose.animPose(P, { x: 0, y: 0, f: 1, time: 0, speed: 0 }); P._restAng = Math.atan2(p0.cy - p0.hy, p0.cx - p0.hx); }
+    let a = Math.atan2(pose.cy - pose.hy, (pose.cx - pose.hx) * pose.f) - P._restAng;
+    while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU;
+    return a;
+  }
+  function drawMutant(ctx, P, pose, o, c) {
+    const real = c === P.css, K = (pal, k) => (real ? pal[k] : c.body);
+    if (P.mutant === 'roast') drawRoast(ctx, P, pose, real, (k) => K(ROAST, k));
+    else drawBucket(ctx, P, pose, real, (k) => K(BUCKET, k));
+  }
+  // A drumstick leg: the meat on the thigh and the top of the shin, then the bare bone and its knob (no foot).
+  function drumstick(ctx, P, leg, f, far, col) {
+    const l1 = P.LL * (1 - P.shin), l2 = P.LL * P.shin;
+    const k = RB.pose.knee(leg.ax, leg.ay, leg.fx, leg.fy, l1, l2, f);
+    const mx = k.x + (leg.fx - k.x) * 0.38, my = k.y + (leg.fy - k.y) * 0.38, w = Math.max(1.4, P.LT);
+    const kx = leg.fx, ky = leg.fy - w * 0.9;
+    seg(ctx, mx, my, kx, ky, w * 1.15, col(far ? 'boneDk' : 'bone'));
+    ctx.fillStyle = col(far ? 'boneDk' : 'bone'); circ(ctx, kx - w * 0.55, ky + w * 0.25, w * 0.85); circ(ctx, kx + w * 0.55, ky + w * 0.25, w * 0.85); // the knob
+    // the meat: a fat teardrop from the hip down past the knee
+    const ang = Math.atan2(my - leg.ay, mx - leg.ax), len = Math.hypot(mx - leg.ax, my - leg.ay), fat = Math.max(w * 2.6, P.TD * 0.32);
+    ctx.save(); ctx.translate(leg.ax, leg.ay); ctx.rotate(ang);
+    ctx.fillStyle = col(far ? 'dark' : 'skin');
+    ctx.beginPath(); ctx.moveTo(-fat * 0.3, 0); ctx.bezierCurveTo(-fat * 0.3, -fat * 0.75, len * 0.6, -fat * 0.7, len + w * 0.6, -w * 0.5);
+    ctx.lineTo(len + w * 0.6, w * 0.5); ctx.bezierCurveTo(len * 0.6, fat * 0.7, -fat * 0.3, fat * 0.75, -fat * 0.3, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = col('shine'); ctx.globalAlpha *= far ? 0.25 : 0.5; ell(ctx, len * 0.3, -fat * 0.28, len * 0.22, fat * 0.12, 0); ctx.globalAlpha /= far ? 0.25 : 0.5;
+    ctx.restore();
+  }
+  // A bare roasted wing held up and back: from the shoulder it rises behind the back, bends at the
+  // elbow and the forewing points back towards the tail, the crispy tip hanging down. Angles are
+  // worked out facing forward (ROAST_SLOPE undoes the body's standing slope, so the wings stay
+  // swept back however the body is drawn), and it swings further back as the pose's wing opens.
+  const ROAST_SLOPE = -0.62;
+  function roastWing(ctx, P, rx, ry, lift, far, col) {
+    const L0 = Math.max(P.WL, P.TL * 0.55), L = (P.mutant ? L0 : Math.min(L0, P.TL * 0.85)) * 0.6, w = Math.max(2, P.TD * 0.17); // the suit's wings stay roast-sized on a big-winged wearer
+    ctx.save(); ctx.translate(rx * 0.12, -ry * (far ? 0.42 : 0.3));
+    ctx.rotate(-ROAST_SLOPE); // now +x is forward, -y is up
+    ctx.rotate(-1.62 - lift * 0.5 + (far ? -0.2 : 0)); // the upper wing: up and back
+    ctx.fillStyle = col(far ? 'dark' : 'skin');
+    ell(ctx, L * 0.5, 0, L * 0.58, w, 0);
+    ctx.translate(L, 0); ctx.rotate(-1.15 - lift * 0.25); // the elbow: the forewing folds back towards the tail
+    ell(ctx, L * 0.42, 0, L * 0.5, w * 0.8, 0);
+    ctx.translate(L * 0.86, 0); ctx.rotate(-0.45); // the crispy tip, hanging back and down
+    ctx.fillStyle = col(far ? 'deep' : 'dark'); ell(ctx, L * 0.18, 0, L * 0.24, w * 0.55, 0);
+    ctx.restore();
+  }
+  // suit (optional): the roast chicken suit on a creature (drawRoastSuit) - { back, tail, head(sx, sy) }.
+  // Where the mutant has its open cavity and a wisp of steam, the suit has a collar, and head() draws
+  // the wearer's own neck and head out of it (sx, sy: the collar).
+  function drawRoast(ctx, P, pose, real, col, suit) {
+    const f = pose.f, hx = pose.hx, hy = pose.hy, cx = pose.cx, cy = pose.cy;
+    const aF = ROAST_SLOPE + restTip(P, pose) * 0.85, mx = (hx + cx) / 2, my = (hy + cy) / 2 - P.TD * 0.12; // breast up, like a roast on the platter stood on end
+    const TL = P.TL, TD = P.TD, ry = TD * 0.74, rx = TL * 0.42 + TD * 0.26, lift = clamp(0.45 + (pose.wing || 0), 0, 1.4);
+    const frame = () => { ctx.translate(mx, my); ctx.scale(f, 1); ctx.rotate(aF); };
+    const toWorld = (qx, qy) => [mx + f * (qx * Math.cos(aF) - qy * Math.sin(aF)), my + qx * Math.sin(aF) + qy * Math.cos(aF)];
+    ctx.save(); frame(); roastWing(ctx, P, rx, ry, lift, true, col); ctx.restore();
+    for (const leg of pose.legs) if (leg.side === 1) drumstick(ctx, P, leg, f, true, col);
+    if (suit && suit.tail) { const q = toWorld(-rx * 0.98, -ry * 0.05); drawTailAcc(ctx, suit.tail, q[0], q[1], f, Math.max(TD * 0.6, 4)); } // on the parson's nose
+    ctx.save(); frame();
+    if (suit && suit.back) drawBackAcc(ctx, suit.back, rx, ry, true);
+    // the body: plump, glossy, golden brown, a little darker round the edge
+    ctx.fillStyle = col('dark'); ell(ctx, 0, 0, rx, ry, 0);
+    ctx.fillStyle = col('skin'); ell(ctx, -rx * 0.04, -ry * 0.06, rx * 0.92, ry * 0.86, 0);
+    ctx.fillStyle = col('dark'); ell(ctx, -rx * 0.98, -ry * 0.05, TD * 0.16, TD * 0.13, 0); // the parson's nose
+    if (real) {
+      ctx.fillStyle = col('shine'); ctx.globalAlpha *= 0.55; ell(ctx, -rx * 0.1, -ry * 0.48, rx * 0.5, ry * 0.18, -0.08); ctx.globalAlpha /= 0.55;
+      const r = new Rng(91);
+      for (let i = 0; i < 26; i++) { const a = r.range(0, TAU), d = Math.sqrt(r.next()) * 0.82; ctx.fillStyle = i % 3 ? col('pepper') : col('herb'); circ(ctx, Math.cos(a) * d * rx, Math.sin(a) * d * ry, TD * r.range(0.018, 0.035)); }
+      ctx.strokeStyle = col('deep'); ctx.lineWidth = Math.max(0.6, TD * 0.035); ctx.lineCap = 'round'; // the trussing marks
+      ctx.beginPath(); ctx.moveTo(-rx * 0.2, ry * 0.55); ctx.quadraticCurveTo(rx * 0.05, ry * 0.3, rx * 0.3, ry * 0.58); ctx.stroke();
+    }
+    if (suit) {
+      if (suit.back) drawBackAcc(ctx, suit.back, rx, ry, false);
+      // the collar: a rolled rim of golden skin round the opening the wearer's neck comes out of
+      const cr = Math.max(TD * 0.2, P.NT * 0.62);
+      ctx.fillStyle = col('deep'); ell(ctx, rx * 0.74, -ry * 0.5, cr * 1.1, cr * 0.8, 0.6);
+      ctx.fillStyle = col('dark'); ell(ctx, rx * 0.72, -ry * 0.47, cr * 0.9, cr * 0.6, 0.6);
+      ctx.restore();
+      const q = toWorld(rx * 0.76, -ry * 0.54);
+      suit.head(q[0], q[1]);
+    } else {
+      // where the neck was: an open cavity at the top of the breast, and a wisp of steam
+      ctx.fillStyle = col('deep'); ell(ctx, rx * 0.74, -ry * 0.5, TD * 0.2, TD * 0.15, 0.6);
+      ctx.fillStyle = col('hole'); ell(ctx, rx * 0.76, -ry * 0.52, TD * 0.13, TD * 0.09, 0.6);
+      ctx.restore();
+    }
+    if (real && !suit) {
+      const T = now(), q = toWorld(rx * 0.74, -ry * 0.5), sx = q[0], sy = q[1];
+      ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(0.8, TD * 0.05); ctx.lineCap = 'round';
+      for (let i = 0; i < 2; i++) {
+        const ph = (T * 0.7 + i * 0.5) % 1;
+        ctx.globalAlpha = 0.35 * (1 - ph);
+        ctx.beginPath(); ctx.moveTo(sx, sy - TD * 0.1 - ph * TD * 0.8);
+        ctx.quadraticCurveTo(sx + TD * 0.15 * Math.sin(T * 3 + i), sy - TD * 0.4 - ph * TD * 0.8, sx - TD * 0.05, sy - TD * 0.7 - ph * TD * 0.8); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (const leg of pose.legs) if (leg.side === 0) drumstick(ctx, P, leg, f, false, col);
+    ctx.save(); frame(); roastWing(ctx, P, rx, ry, lift, false, col); ctx.restore();
+  }
+  // ---- the roast chicken suit (items.js: roastsuit, the Project Eternal Crispy feat's prize). A
+  // full-body piece: whoever wears it is drawn as the roast chicken (its body, drumstick legs and bare
+  // wings, no tail), but with its own neck and head out of the collar where the mutant has nothing.
+  // Hat, face and neck pieces still show, and back and tail ones; the feet are bones, so no shoes.
+  function drawRoastSuit(ctx, P, pose, o, c) {
+    const real = c === P.css, acc = real && o.acc ? o.acc : {}, oo = real ? o : Object.assign({}, o, { acc: null });
+    const cl = o.clothes && real ? o.clothes : null, bodyCol = P.sw.bare ? c.skin : c.body;
+    drawRoast(ctx, P, pose, real, (k) => (real ? ROAST[k] : c.body), { back: acc.back, tail: acc.tail, head: (sx, sy) => {
+      if (P.twoHeads) suitNeckHead(ctx, P, pose, c, oo, cl, bodyCol, -pose.f * 0.55, 0.92, sx, sy);
+      suitNeckHead(ctx, P, pose, c, oo, cl, bodyCol, P.twoHeads ? pose.f * 0.12 : 0, 1, sx, sy);
+    } });
+  }
+  // A neck from the suit's collar (sx, sy) to where the pose puts the head (as drawNeckHead: the neck's
+  // end turned by rot and scaled about the chest), bowed the way the pose's own neck bends; then the head.
+  function suitNeckHead(ctx, P, pose, c, o, cl, bodyCol, rot, scale, sx, sy) {
+    const f = pose.f, n = pose.neck.length, bx = pose.cx, by = pose.cy, cr = Math.cos(rot), sr = Math.sin(rot);
+    const at = (i) => { const dx = (pose.neck[i] - bx) * scale, dy = (pose.neck[i + 1] - by) * scale; return [bx + dx * cr - dy * sr, by + dx * sr + dy * cr]; };
+    const h = at(n - 2), mid = at(Math.floor(n / 4) * 2), hx = h[0], hy = h[1];
+    const kx = (mid[0] + (sx - bx) * 0.5 + (sx + hx) / 2) / 2, ky = (mid[1] + (sy - by) * 0.5 + (sy + hy) / 2) / 2; // the bend
+    const q = (t) => [(1 - t) * (1 - t) * sx + 2 * (1 - t) * t * kx + t * t * hx, (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * ky + t * t * hy];
+    const w = P.person ? Math.min(P.NT, P.HR * 0.95) : P.NT * (P.hackle ? 1.25 : 1);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = w;
+    ctx.strokeStyle = P.sw.bare || P.bareHead > 0.5 ? c.skin : P.hackle && c.hackle ? c.hackle : bodyCol;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(kx, ky, hx, hy); ctx.stroke();
+    if (!P.sw.bare && P.bareHead <= 0.5) { // head-coloured top of the neck
+      const a = q(0.72), b = q(0.86);
+      ctx.strokeStyle = c.head; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], hx, hy); ctx.stroke();
+    }
+    if (o.acc && o.acc.neck && scale === 1) { // just above the collar
+      const t = 0.25, p = q(t), dx = 2 * (1 - t) * (kx - sx) + 2 * t * (hx - kx), dy = 2 * (1 - t) * (ky - sy) + 2 * t * (hy - ky);
+      drawNeckAcc(ctx, o.acc.neck, p[0], p[1], dx, dy, Math.max(w, P.HR * 0.45), f);
+    }
+    ctx.save();
+    ctx.translate(hx, hy); ctx.rotate(pose.headAng + rot); if (f < 0) ctx.scale(1, -1);
+    drawHead(ctx, P, c, o, pose, cl);
+    ctx.restore();
+  }
+  // The nugget bucket: a striped bucket standing upright on stubby nugget legs, a heap of nuggets on
+  // top (two of them peeking out with eyes), a little green goo down the side. It leans into a slam.
+  function drawBucket(ctx, P, pose, real, col) {
+    const f = pose.f, hx = pose.hx, hy = pose.hy, cx = pose.cx, cy = pose.cy;
+    const tilt = f * (restTip(P, pose) + clamp(pose.wing || 0, 0, 1) * 0.35); // upright at rest, tipping as the body does; leaning into a slam
+    const mx = (hx + cx) / 2, my = (hy + cy) / 2, TL = P.TL, TD = P.TD;
+    const W = Math.max(TL * 0.95, TD * 1.1), H = TD * 1.35, w0 = W * 0.74, base = TD * 0.42, lw = Math.max(1.6, P.LT * 2.1);
+    // the legs: short and thick, nugget-crumbed, with round nugget feet
+    const leg1 = (leg, far) => {
+      ctx.strokeStyle = col(far ? 'nugDk' : 'nug'); ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(leg.ax, leg.ay); ctx.lineTo(leg.fx, leg.fy - lw * 0.4); ctx.stroke();
+      ctx.fillStyle = col(far ? 'nugDk' : 'nug'); ell(ctx, leg.fx + f * lw * 0.35, leg.fy - lw * 0.35, lw * 0.85, lw * 0.5, 0);
+      if (real && !far) { ctx.fillStyle = col('nugDk'); for (let i = 1; i < 4; i++) circ(ctx, leg.ax + (leg.fx - leg.ax) * i / 4 + (i % 2 ? 1 : -1) * lw * 0.15, leg.ay + (leg.fy - leg.ay) * i / 4, lw * 0.09); }
+    };
+    for (const leg of pose.legs) if (leg.side === 1) leg1(leg, true);
+    for (const leg of pose.legs) if (leg.side === 0) leg1(leg, false);
+    ctx.save(); ctx.translate(mx, my + base); ctx.rotate(tilt);
+    // the heap of nuggets above the rim (drawn first, the rim covers their bottoms)
+    const r = new Rng(37), nug = (x, y, s, rot) => {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.fillStyle = col('nugDk'); ctx.beginPath(); ctx.ellipse(0, s * 0.08, s * 1.05, s * 0.78, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = col('nug'); ctx.beginPath(); ctx.moveTo(-s, 0); ctx.quadraticCurveTo(-s * 0.9, -s * 0.8, -s * 0.1, -s * 0.72); ctx.quadraticCurveTo(s * 0.9, -s * 0.85, s * 0.98, -s * 0.05); ctx.quadraticCurveTo(s * 0.7, s * 0.66, 0, s * 0.6); ctx.quadraticCurveTo(-s * 0.85, s * 0.6, -s, 0); ctx.fill();
+      if (real) { ctx.fillStyle = col('nugLt'); ell(ctx, -s * 0.25, -s * 0.38, s * 0.35, s * 0.14, -0.2); ctx.fillStyle = col('nugDk'); for (let i = 0; i < 4; i++) circ(ctx, r.range(-0.6, 0.6) * s, r.range(-0.3, 0.4) * s, s * 0.07); }
+      ctx.restore();
+    };
+    const ns = W * 0.17, top = -H;
+    const heap = [[-0.3, -0.05, 1, 0.3], [0.28, -0.08, 1.05, -0.4], [0, -0.32, 1.1, 0.1], [-0.08, 0.05, 0.95, 0.9], [0.36, 0.08, 0.9, 0.2], [-0.38, 0.12, 0.9, -0.6], [0.12, -0.12, 0.95, 1.6]];
+    for (const q of heap) nug(q[0] * W, top + q[1] * W - ns * 0.25, ns * q[2], q[3]);
+    // two nuggets peek out with eyes (the mutant part), blinking now and then
+    if (real) {
+      const T = now(), blink = Math.sin(T * 1.7 + P.TL) > 0.96;
+      for (const ex of [-0.06, 0.08]) {
+        const x = ex * W + f * W * 0.06, y = top - W * 0.34;
+        ctx.fillStyle = '#fffaf0'; ell(ctx, x, y, ns * 0.26, blink ? ns * 0.04 : ns * 0.3, 0);
+        if (!blink) { ctx.fillStyle = INK; circ(ctx, x + f * ns * 0.09, y + ns * 0.04, ns * 0.13); }
+      }
+    }
+    // the bucket: tapered, striped red and white, a rim on top and a badge on the front
+    const side = (y) => w0 / 2 + (W / 2 - w0 / 2) * (y / top); // half-width at height y (0 = bottom)
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(-w0 / 2, 0); ctx.lineTo(w0 / 2, 0); ctx.lineTo(W / 2, top); ctx.lineTo(-W / 2, top); ctx.closePath(); ctx.clip();
+    ctx.fillStyle = col('white'); ctx.fillRect(-W / 2 - 2, top - 2, W + 4, -top + 4);
+    const n = 7;
+    for (let i = 0; i < n; i += 2) {
+      const a0 = -1 + (2 * i + 1) / n - 1 / n, a1 = a0 + 2 / n;
+      ctx.fillStyle = col('red'); ctx.beginPath(); ctx.moveTo(a0 * w0 / 2, 0); ctx.lineTo(a1 * w0 / 2, 0); ctx.lineTo(a1 * W / 2, top); ctx.lineTo(a0 * W / 2, top); ctx.closePath(); ctx.fill();
+    }
+    if (real) { ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.beginPath(); ctx.moveTo(w0 * 0.22, 0); ctx.lineTo(w0 / 2, 0); ctx.lineTo(W / 2, top); ctx.lineTo(W * 0.26, top); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    ctx.fillStyle = col('whiteDk'); ctx.fillRect(-side(top) - 1.5, top - TD * 0.07, side(top) * 2 + 3, TD * 0.14); // the rim
+    ctx.fillStyle = col('redDk'); ctx.fillRect(-w0 / 2, -TD * 0.06, w0, TD * 0.06); // the foot band
+    if (real) {
+      const by = top * 0.5, br = Math.min(W * 0.2, -top * 0.22);
+      ctx.fillStyle = col('white'); circ(ctx, f * W * 0.02, by, br);
+      ctx.strokeStyle = col('redDk'); ctx.lineWidth = Math.max(0.6, br * 0.12); ctx.beginPath(); ctx.arc(f * W * 0.02, by, br * 0.86, 0, TAU); ctx.stroke();
+      ctx.fillStyle = col('red'); ctx.font = 'bold ' + Math.max(4, br * 0.72).toFixed(1) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('BFC', f * W * 0.02, by + br * 0.04);
+      // the goo: green, dribbling down from the rim
+      const T = now(), gx = -f * W * 0.3, gl = TD * (0.35 + 0.08 * Math.sin(T * 1.3));
+      ctx.fillStyle = col('goo'); ctx.beginPath(); ctx.moveTo(gx - TD * 0.1, top); ctx.lineTo(gx + TD * 0.1, top);
+      ctx.quadraticCurveTo(gx + TD * 0.06, top + gl * 0.6, gx + TD * 0.04, top + gl); ctx.arc(gx, top + gl, TD * 0.045, 0, Math.PI); ctx.quadraticCurveTo(gx - TD * 0.06, top + gl * 0.5, gx - TD * 0.1, top); ctx.fill();
+    }
+    ctx.restore();
+  }
   function drawPass(ctx, P, pose, o, c) {
+    if (P.mutant) { drawMutant(ctx, P, pose, o, c); return; } // the BFC vault's roast chicken and nugget bucket
+    const suit = o.acc && o.acc.body, o0 = o; // a full-body suit (the roast chicken suit) is drawn in place of the body
     const f = pose.f, hx = pose.hx, hy = pose.hy, cx = pose.cx, cy = pose.cy;
     const ang = Math.atan2(cy - hy, cx - hx), mx = (hx + cx) / 2, my = (hy + cy) / 2;
     const TL = P.TL, TD = P.TD, ry = TD / 2, rx = TL / 2 + TD * 0.22;
@@ -625,6 +864,7 @@
         ctx.stroke(); ctx.restore();
       }
     }
+    if (suit === 'roastsuit') { drawRoastSuit(ctx, P, pose, o0, c); return; }
     drawWing(ctx, P, pose, c, true, mx, my, ang);
     for (const leg of pose.legs) if (leg.side === 1) drawLeg(ctx, P, leg, c, f, true, cl, bodyCol, acc.feet);
     if (pose.arms) drawArm(ctx, P, pose.arms[1], c, f, true, cl);
@@ -713,8 +953,9 @@
   // o: { clothes: { shirt, shirtDark, pants, pantsDark, hat }, hat, sil (colour: draw a silhouette), flash (0..1 white) }
   function drawCreature(ctx, P, pose, o) {
     o = o || {};
-    drawPass(ctx, P, pose, o, o.sil ? silPalette(P, o.sil) : P.css);
-    if (o.flash > 0) { ctx.save(); ctx.globalAlpha *= clamp(o.flash, 0, 1); drawPass(ctx, P, pose, o, silPalette(P, WHITE)); ctx.restore(); }
+    if (o.sil) drawPass(silCtx(ctx, o.sil), P, pose, o, silPalette(P, o.sil)); // nothing but the outline: no eyes, no eyespots
+    else drawPass(ctx, P, pose, o, P.css);
+    if (o.flash > 0) { ctx.save(); ctx.globalAlpha *= clamp(o.flash, 0, 1); drawPass(silCtx(ctx, WHITE), P, pose, o, silPalette(P, WHITE)); ctx.restore(); }
   }
 
   function drawShadow(ctx, x, y, w) {

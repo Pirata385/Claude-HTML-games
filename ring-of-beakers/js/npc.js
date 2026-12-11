@@ -212,11 +212,21 @@
     const r = new Rng((npc.seed ^ S.day) >>> 0), list = GREET[npc.role] || ['Hello.'];
     return chirp(npc, r) + r.pick(list).replace('{w}', wishOf(S, npc).text);
   }
+  // Coronel Galo behind his own counter. Every other day he says more than he means to: nobody sees his
+  // recipe, he keeps it under his hat. So, tucked under the sweatband, is the code to the sealed door in
+  // his basement (state.vaultCode). Only the Coronel himself, in his shop: not a stand-in, and not while
+  // he is away in somebody's truck. '' when he has nothing of the sort to say today.
+  const CORONEL_HINT = 'The recipe? Nobody sees the recipe, friend. I keep that under my hat.';
+  function coronelHint(S, base) {
+    const npc = base && current(S, base);
+    if (!npc || !npc.colonel || npc.sub || vacancy(S, base)) return '';
+    return S.day % 2 === 0 ? CORONEL_HINT : '';
+  }
   // a bird in charge still sounds like one now and then
   const CHIRPS = ['Squawk! ', 'Caw. Ahem. ', 'Cluck cluck. I mean: ', '*ruffles feathers* ', 'Prrrt. ', 'Kraa! Sorry. '];
   function chirp(npc, r) { return npc && npc.bird ? (r || new Rng(npc.seed)).pick(CHIRPS) : ''; }
   const SCREAMS = ['Hey! HEY!', 'Not the net!', 'I have a family!', 'This is a kidnapping!', 'Put me down!', 'My back!'];
 
   const randomName = (r, sex) => r.pick(sex === 'M' ? FIRST_M : FIRST_F);
-  RB.npc = { chirp, populate, make, colonel, colonelGenome, colonelName, exotic, randomName, personGenome, clothes, current, WISHES, info, vacancy, wishOf, offer, fitText, stockOf, challengeOf, greeting, SCREAMS, period, hashStr };
+  RB.npc = { chirp, populate, make, colonel, colonelGenome, colonelName, exotic, randomName, personGenome, clothes, current, WISHES, info, vacancy, wishOf, offer, fitText, stockOf, challengeOf, greeting, CORONEL_HINT, coronelHint, SCREAMS, period, hashStr };
 })();

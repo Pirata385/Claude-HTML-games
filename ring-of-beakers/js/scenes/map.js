@@ -80,6 +80,7 @@
     const wx = x !== undefined ? x : rec.x + r.range(-260, 260), wy = y !== undefined ? y : rec.y + r.range(-200, 200);
     const w = makeWild(RB.genome.deserialize(rec.g), wx, wy, 'graze');
     w.rel = rec; w.name = rec.name; w.any = true; w.hat = rec.bird ? rec.bird.hat : null;
+    if (rec.bird && rec.bird.mutant) RB.pheno.mutant(w.P, rec.bird.mutant); // a freed mutant is still a mutant
     if (!WD.inMain(wx, wy)) w.island = 'sea';
     return w;
   }

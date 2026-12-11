@@ -99,7 +99,7 @@ test('a chick remembers who its parents were, and the card finds them and their 
   const S = ST.create(7);
   const [a, b] = S.birds;
   ST.move(S, a, 'nest0'); ST.move(S, b, 'nest0');
-  for (let i = 0; i < 12 && !S.birds.some((c) => c.origin === 'born'); i++) { S.feeder = 9; ST.sleep(S); }
+  for (let i = 0; i < 12 && !S.birds.some((c) => c.origin === 'born'); i++) { S.feeder = 9; ST.sleep(S); for (const e of S.eggs.slice()) if (ST.eggReady(S, e)) ST.hatchEgg(S, e); } // tapped as soon as each is ready
   const chick = S.birds.find((c) => c.origin === 'born');
   assert.ok(chick, 'a chick hatched');
   const mom = a.g.sex === 'F' ? a : b, dad = mom === a ? b : a;

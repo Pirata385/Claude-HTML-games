@@ -55,6 +55,22 @@
   let sizeH = 1;
 
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rng.int(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  // The tips come in a new random order every time the game opens, the ones not read yet first; once
+  // every tip has been read, it starts over.
+  const tipKey = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+  const SV = () => (RB.save && RB.save.seenTips ? RB.save : null);
+  function orderTips(list) {
+    const seen = new Set(SV() ? SV().seenTips() : []);
+    let fresh = list.filter((s) => !seen.has(tipKey(s)));
+    if (!fresh.length) { fresh = list.slice(); if (SV()) SV().setSeenTips([]); }
+    return shuffle(fresh).concat(shuffle(list.filter((s) => !fresh.includes(s))));
+  }
+  function showTip(i) {
+    tipI = i % tips.length; tipT = 0;
+    if (!SV()) return;
+    const k = tipKey(tips[tipI]), a = SV().seenTips();
+    if (!a.includes(k)) { a.push(k); SV().setSeenTips(a); }
+  }
   const pretty = (n) => (n || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
   function onProgress(st) {
@@ -81,12 +97,12 @@
       sizeH = Math.max(1, -b.y0);
       cock = { P, name: rng.pick(RB.state.BIRD_NAMES), x: 0.62, f: -1, ph: 0, sp: 0, peck: -9, crow: -9, goal: null, rest: 1.5 };
       chicks = []; grains = []; eaten = { cock: 0, chicks: 0 }; lay = null;
-      tips = shuffle(TIPS); tipI = 0; tipT = 0; mood = rng.int(0, MOODS.length - 1);
+      tips = orderTips(TIPS); showTip(0); mood = rng.int(0, MOODS.length - 1);
       if (!done) RB.audio.preloadMusic(onProgress).then((st) => { onProgress(st); done = true; }, () => { done = true; err = true; });
     },
     update(dt) {
       t += dt; tipT += dt;
-      if (tipT > 7) { tipT = 0; tipI = (tipI + 1) % tips.length; }
+      if (tipT > 7) showTip(tipI + 1);
       if (!tuned && (done || RB.audio.musicPreloaded('title'))) { tuned = true; RB.audio.setTune('title'); }
       if (done && !crowedUp && t > 0.6) { crowedUp = true; crow('COCK-A-DOODLE-DOO! The music is ready!'); }
       for (const e of eggs) {
@@ -185,7 +201,7 @@
       ui.para(tips[tipI], tx + 16, ty + 24, cw - 28, { size: 12.5 });
       for (let i = 0; i < 5; i++) ui.rect(tx + cw - 14 - i * 9, ty + 12, 5, 5, i === 4 - (Math.floor(tipT / 7 * 5) % 5) ? pal.coral : pal.soft, 2.5);
       ui.text('tap for another', tx + cw - 12, ty + chh - 9, { size: 9.5, color: pal.grey, align: 'right', bold: false });
-      if (ui.tapIn(tx, ty, cw, chh)) { tipI = (tipI + 1) % tips.length; tipT = 0; RB.audio.play('tick'); }
+      if (ui.tapIn(tx, ty, cw, chh)) { showTip(tipI + 1); RB.audio.play('tick'); }
 
       // the crow, over everything
       if (crowK > 0) {
@@ -227,7 +243,7 @@
         break;
       }
     },
-    debug() { return { done, frac: prog.frac, tracks: prog.done + '/' + prog.total, failed: prog.failed, mb: +(prog.bytes / 1048576).toFixed(1), eaten: eaten.cock + eaten.chicks, chicks: chicks.length }; },
+    debug() { return { done, frac: prog.frac, tracks: prog.done + '/' + prog.total, failed: prog.failed, mb: +(prog.bytes / 1048576).toFixed(1), eaten: eaten.cock + eaten.chicks, chicks: chicks.length, tip: tips[tipI], tips: tips.length }; },
   };
 
   // The rooster's mind: eat the nearest grain, or wander, or stand about.

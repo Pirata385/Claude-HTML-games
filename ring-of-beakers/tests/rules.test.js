@@ -40,10 +40,12 @@ test('a pair in the nest lays, the egg hatches two mornings later, and the chick
   let laidDay = 0;
   for (let i = 0; i < 6 && !S.eggs.length; i++) { S.feeder = 5; laidDay = S.day; ST.sleep(S); }
   assert.ok(S.eggs.length >= 1, 'no egg after six nights');
-  const hatchDay = S.eggs[0].hatch;
-  assert.strictEqual(hatchDay, laidDay + 3);
-  while (S.day < hatchDay) { S.feeder = 9; ST.sleep(S); }
-  const chick = S.birds.find((c) => c.origin === 'born');
+  const egg = S.eggs[0];
+  assert.strictEqual(egg.need, ST.eggHours(egg.g), 'its clock goes by how heavy the chick will be');
+  let nights = 0;
+  while (!ST.eggReady(S, egg)) { S.feeder = 9; ST.sleep(S); assert.ok(++nights <= 5, 'never ready'); }
+  assert.ok(S.eggs.includes(egg) && !S.birds.some((c) => c.origin === 'born'), 'a ready egg waits to be tapped');
+  const chick = ST.hatchEgg(S, egg).chick;
   assert.ok(chick, 'no chick hatched');
   assert.strictEqual(ST.pheno(chick).stage, 'chick');
   assert.ok(ST.move(S, chick, 'nest0') !== '', 'a chick must not nest');
@@ -1367,7 +1369,8 @@ test('the Hall of Fame keeps champions, record holders and odd lives, even after
   assert.ok(ST.fameOf(S, star.id).titles.includes('Record: most wins') && !ST.fameOf(S, cock.id).titles.includes('Record: most wins'));
   // rebuilt from a fossil: its own line in the story
   S.money = 1e5; for (let i = 0; i < RB.lab.FRAGMENTS; i++) RB.lab.addFragment(S, 'dodo');
-  RB.lab.rebuild(S, 'dodo'); S.feeder = 9; ST.sleep(S); ST.sleep(S); ST.sleep(S);
+  RB.lab.rebuild(S, 'dodo'); S.feeder = 9;
+  for (let i = 0; i < 6 && S.eggs.length; i++) { ST.sleep(S); for (const e of S.eggs.slice()) if (ST.eggReady(S, e)) ST.hatchEgg(S, e); }
   const dodo = S.birds.find((c) => c.log && c.log.some((l) => l.t.includes('fossil')));
   assert.ok(dodo && !ST.fameOf(S, dodo.id), 'not until it is put to use');
   dodo.wins = 1; ST.fameCheck(S);

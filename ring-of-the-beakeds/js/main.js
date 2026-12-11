@@ -39,11 +39,6 @@
     return ok;
   };
   game.applySettings = function () { RB.audio.setVolumes(game.settings.sfx, game.settings.music); RB.save.setSettings(game.settings); };
-  game.fullscreen = function () {
-    const d = document, el = d.documentElement;
-    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-    else if (el.requestFullscreen || el.webkitRequestFullscreen) { const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (p && p.catch) p.catch(() => {}); }
-  };
 
   let last = 0;
   function frame(now) {

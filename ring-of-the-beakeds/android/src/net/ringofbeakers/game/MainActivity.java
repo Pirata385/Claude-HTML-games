@@ -195,7 +195,7 @@ public class MainActivity extends Activity {
                 Uri u = Uri.parse(url);
                 String p = u.getPath();
                 if (HOST.equals(u.getHost()) && p != null && p.startsWith("/game/")) return false;
-                // "All games" points at the web collection's menu, which is not in the APK: close the app instead.
+                // Anything outside the bundled game (the collection's menu is not in the APK): close the app instead.
                 finish();
                 return true;
             }

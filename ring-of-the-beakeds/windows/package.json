@@ -1,0 +1,10 @@
+{
+  "name": "ring-of-the-beakeds-windows",
+  "version": "2.6.2",
+  "private": true,
+  "description": "Build tooling for the Windows .exe of Ring of The Beakeds (see README.md)",
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  }
+}

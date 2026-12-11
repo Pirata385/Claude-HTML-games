@@ -49,7 +49,7 @@ The game was called Ring of Beakers. The app's name on the phone and everything 
 - Files stored uncompressed in the APK (the `.mp3`s) are served with byte ranges (`206 Partial Content`), so the music knows its length, can seek and can loop.
 - `window.prompt` and `confirm` show native dialogs (renaming birds, pasting an old text backup).
 - Saves go out and come in as `.rotb` files (old `.rob` ones still open) through a small JavaScript bridge (`RotbAndroid`), since a WebView cannot download or pick files by itself: **Export** opens Android's "save as" dialog (`ACTION_CREATE_DOCUMENT`) and writes the file where you choose, **Import** opens its file picker (`ACTION_OPEN_DOCUMENT`) and hands the file's text to the game.
-- The back button acts as Escape in the game; on the loading screen and the title screen it closes the app. So does the title screen's "All games" button, since the collection's menu is not in the APK.
+- The back button acts as Escape in the game; on the loading screen and the title screen it closes the app.
 
 ## The key is public
 

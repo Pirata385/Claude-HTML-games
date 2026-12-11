@@ -477,7 +477,7 @@
   RB.common = common;
 })();
 
-// Settings window: volumes, full screen, and (in a game) save and quit.
+// Settings window: volumes, toggles, and (in a game) save and quit.
 (function () {
   'use strict';
   const RB = globalThis.RB, ui = RB.ui, pal = RB.pal;
@@ -485,7 +485,7 @@
     const game = RB.game;
     let shown = null; // the title look the picker is on (a locked one is shown, not kept)
     ui.open({ draw() {
-      const box = ui.window('Settings', 340, inGame ? 566 : 506, {});
+      const box = ui.window('Settings', 340, inGame ? 518 : 458, {});
       if (!box) return;
       // ten taps in a row on the title unlock the dev menu (sandbox games only: dev.js)
       if (inGame && RB.dev && RB.game.S && ui.tapIn(box.x, box.y - 46, box.w - 44, 38)) {
@@ -497,7 +497,7 @@
       }
       const st = game.settings;
       let y = box.y + 4;
-      // six rows (seven from the title screen) and the full-screen button; on a short screen the rows draw closer together
+      // six rows (seven from the title screen); on a short screen the rows draw closer together
       const step = Math.max(38, Math.min(46, (box.h - (inGame ? 46 : 0) - 44) / 7));
       const vol = (label, key, icon) => {
         ui.icon(icon, box.x + 12, y + 18, 18, pal.ink); ui.text(label, box.x + 30, y + 23, { size: 14 });
@@ -541,8 +541,6 @@
         if (ui.btn(bx + 136, y, 36, 36, '', { icon: 'right', fill: pal.grey, key: 'BracketRight' })) go(1);
         y += step;
       }
-      if (ui.btn(box.x, y, box.w, 38, 'Full screen', { icon: 'full', fill: pal.plum })) game.fullscreen();
-      y += 48;
       if (y + 44 < box.y + box.h - (inGame ? 46 : 0)) ui.para('Mouse or touch for everything. On the map: WASD or arrows drive, hold the mouse to aim a net, E enters, Q digs, 1-3 pick a tool.', box.x, y, box.w, { size: 11, color: pal.grey }); // when there is room
       if (inGame && ui.btn(box.x, box.y + box.h - 40, box.w, 40, 'Save and quit to title', { fill: pal.coral, icon: 'home' })) { game.save(); ui.close(); game.go('title'); }
     } });

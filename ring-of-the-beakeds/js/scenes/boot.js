@@ -29,7 +29,7 @@
     'Birds over 250 kg fight as Colossals. Please do not ask how they got to 250 kg.',
     'Lose a bout with less than $15 in your pocket and it is off to muck out the stalls.',
     'Win enough bouts at an arena and its boss will agree to see you.',
-    'Six save slots, and each one can be exported as a .rob file: carry your champion to another phone.',
+    'Six save slots, and each one can be exported as a .rotb file: carry your champion to another phone.',
     'Chili fires a bird up for its next bout. It also does things to its breath.',
     'Every win makes your bird like you a bit more, and a bird that likes you listens.',
     'Kicks reach farther than pecks. Long legs, long reach.',
@@ -190,7 +190,7 @@
 
       // the title
       const ts = wide ? 30 * k : 28 * k;
-      big('RING OF BEAKERS', v.w / 2, 18 * k + ts, ts, { fill: pal.white, shadow: [3, 3, 'rgba(35,49,74,0.75)'], maxW: v.w - 30 });
+      big('RING OF THE BEAKEDS', v.w / 2, 18 * k + ts, ts, { fill: pal.white, shadow: [3, 3, 'rgba(35,49,74,0.75)'], maxW: v.w - 30 });
       ui.text(done ? 'The music is in. The rooster is up. Off you go!' : 'Loading the soundtrack, so the music never has to wait mid-fight', v.w / 2, 18 * k + ts + 22 * k, { size: 12 * k, color: frac < 0.5 ? '#f6ead2' : pal.ink, align: 'center', bold: false, maxW: v.w - 24 });
 
       // the tip card

@@ -1,15 +1,15 @@
 #!/bin/bash
-# Builds RingOfBeakers.apk from the game in the folder above (index.html + js/).
+# Builds RingOfTheBeakeds.apk from the game in the folder above (index.html + js/).
 # Needs the open-source Android tools packaged by Debian/Ubuntu:
 #   sudo apt-get install aapt apksigner zipalign android-sdk-platform-23 dalvik-exchange openjdk-17-jdk
-# Output: android/build/RingOfBeakers.apk
+# Output: android/build/RingOfTheBeakeds.apk
 set -eo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 GAME="$(dirname "$HERE")"
 OUT="$HERE/build"
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
-PASS=ringofbeakers
+PASS=ringofbeakers # the key's password from before the game was renamed: the key itself must never change
 
 for tool in javac aapt apksigner zipalign dalvik-exchange; do
   command -v "$tool" >/dev/null || { echo "Missing tool: $tool (see the apt-get line at the top of this script)" >&2; exit 1; }
@@ -35,8 +35,8 @@ zipalign -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 
 # Always sign with the same key, or phones refuse to install over the old version (and saves would be lost).
 apksigner sign --ks "$HERE/release.keystore" --ks-key-alias rob --ks-pass pass:$PASS --key-pass pass:$PASS \
-  --out "$OUT/RingOfBeakers.apk" "$OUT/aligned.apk"
-apksigner verify "$OUT/RingOfBeakers.apk"
-rm -f "$OUT/unsigned.apk" "$OUT/aligned.apk" "$OUT/RingOfBeakers.apk.idsig"
+  --out "$OUT/RingOfTheBeakeds.apk" "$OUT/aligned.apk"
+apksigner verify "$OUT/RingOfTheBeakeds.apk"
+rm -f "$OUT/unsigned.apk" "$OUT/aligned.apk" "$OUT/RingOfTheBeakeds.apk.idsig"
 
-echo "Built $OUT/RingOfBeakers.apk"
+echo "Built $OUT/RingOfTheBeakeds.apk"

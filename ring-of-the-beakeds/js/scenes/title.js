@@ -1,5 +1,5 @@
 // scenes/title.js — the title screen: six save slots, sound, music, full screen and the saves window
-// (.rob files out and in). Five looks, all about the fights, picked in Settings (the gear here:
+// (.rotb files out and in). Five looks, all about the fights, picked in Settings (the gear here:
 // settings.titleLook, The Yard unless changed; ?menu=1..5 in the address shows one without keeping it):
 //   1 Fight Night: a fight poster, two roosters squaring up under the bill, the slots as tickets
 //   2 The Pit: a sand pit at night under one lamp, a bout going on, the crowd's cameras flashing
@@ -274,8 +274,8 @@
       const k = Math.min(pw / 380, ph / 330, 1.6);
       ui.rect(cx - 150 * k, 10 * k, 300 * k, 22 * k, '#221a15', 3);
       big('SATURDAY NIGHT  ·  LIVE FROM THE BACKYARD', cx, 25 * k, 10 * k, { fill: '#f3e1bd', maxW: 290 * k });
-      big('RING OF', cx, 60 * k, 26 * k, { fill: '#221a15', space: 6 * k });
-      big('BEAKERS', cx, 112 * k, 58 * k, { fill: '#c8302c', shadow: [4 * k, 4 * k, '#221a15'], maxW: pw - 20, skew: -0.12 });
+      big('RING OF THE', cx, 60 * k, 26 * k, { fill: '#221a15', space: 6 * k, maxW: pw - 20 });
+      big('BEAKEDS', cx, 112 * k, 58 * k, { fill: '#c8302c', shadow: [4 * k, 4 * k, '#221a15'], maxW: pw - 20, skew: -0.12 });
       // the main event
       const gy = Math.min(ph - 30 * k, cy + 70 * k), hh = Math.min(120 * k, gy - 130 * k);
       ctx.fillStyle = 'rgba(34,26,21,0.14)'; ctx.beginPath(); ctx.ellipse(cx, gy + 2, pw * 0.36, 9 * k, 0, 0, TAU); ctx.fill();
@@ -357,9 +357,9 @@
       // the sign in lights
       const flick = Math.sin(t * 23) + Math.sin(t * 7.3) > 1.75 ? 0.35 : 1, ts = wide ? 40 * k : 34 * k;
       ctx.save(); ctx.globalAlpha = 0.95;
-      big('RING OF', cx, 30 * k, ts * 0.42, { fill: '#c9f2ff', glow: '#3ad7ff', blur: 12, space: 5 });
+      big('RING OF THE', cx, 30 * k, ts * 0.42, { fill: '#c9f2ff', glow: '#3ad7ff', blur: 12, space: 5, maxW: v.w - 20 });
       ctx.globalAlpha = flick;
-      big('BEAKERS', cx, 30 * k + ts * 1.05, ts, { fill: '#ffd8ec', glow: '#ff3d8b', blur: 18, stroke: '#ff3d8b', strokeW: 2, maxW: v.w - 20 });
+      big('BEAKEDS', cx, 30 * k + ts * 1.05, ts, { fill: '#ffd8ec', glow: '#ff3d8b', blur: 18, stroke: '#ff3d8b', strokeW: 2, maxW: v.w - 20 });
       ctx.restore();
       demoBar(cx - pitW * 0.42, 30 * k + ts * 1.5, pitW * 0.84);
       // the slots: the red corner on the left, the blue corner on the right
@@ -553,7 +553,7 @@
         ctx.fillStyle = '#5a0a16'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + s * rw / 2 - s * 4, ry - rh / 2 + 8 * k); ctx.lineTo(cx + s * (rw / 2 + 26 * k), ry - rh / 2 + 8 * k); ctx.lineTo(cx + s * (rw / 2 + 14 * k), ry + 4 * k); ctx.lineTo(cx + s * (rw / 2 + 26 * k), ry + rh / 2 + 8 * k); ctx.lineTo(cx + s * rw / 2 - s * 4, ry + rh / 2 + 8 * k); ctx.closePath(); ctx.fill(); }
         ui.rect(cx - rw / 2, ry - rh / 2, rw, rh, '#a3172b', 3);
         ctx.strokeStyle = '#f8dc7a'; ctx.lineWidth = 1.5; ctx.strokeRect(cx - rw / 2 + 3, ry - rh / 2 + 3, rw - 6, rh - 6);
-        big('RING OF BEAKERS', cx, ry + rh * 0.24, 24 * k, { fill: '#ffd970', shadow: [0, 2, '#3d0610'], maxW: rw - 20, space: 1 });
+        big('RING OF THE BEAKEDS', cx, ry + rh * 0.24, 24 * k, { fill: '#ffd970', shadow: [0, 2, '#3d0610'], maxW: rw - 20, space: 1 });
         big('UNDISPUTED CHAMPIONSHIP OF THE BARNYARD', cx, ry + rh / 2 + 22 * k, 11 * k, { fill: '#f8dc7a', maxW: v.w - 24, space: 1.5 });
       }
       // a rematch on: the button to bring the curtains in early
@@ -632,7 +632,7 @@
       ui.rect(-sw / 2 + 3, sy - 12 + 5, sw, sh, 'rgba(58,36,16,0.35)', 8);
       ui.rect(-sw / 2, sy - 12, sw, sh, '#8a5a2e', 8);
       ui.rect(-sw / 2 + 5, sy - 7, sw - 10, sh - 10, '#a8703f', 5);
-      big('RING OF BEAKERS', 0, sy - 12 + sh * 0.56, 34, { fill: '#fff4de', shadow: [3, 3, '#b5523b'], maxW: sw - 30 });
+      big('RING OF THE BEAKEDS', 0, sy - 12 + sh * 0.56, 34, { fill: '#fff4de', shadow: [3, 3, '#b5523b'], maxW: sw - 30 });
       ui.text('Raise \'em. Train \'em. Send \'em in.', 0, sy - 12 + sh * 0.86, { size: 11, align: 'center', color: '#3a2410', maxW: sw - 30 });
       ctx.restore();
       // the planks
@@ -676,7 +676,7 @@
       for (const b of bits) { const y = b.y * v.h; if (b.side < 0) ctx.fillRect(mx - b.x, y, b.l, 2); else ctx.fillRect(mx + b.x - b.l, y, b.l, 2); }
       // the title
       const k = wide ? Math.min(v.h / 400, v.w / 680) : Math.min(v.w / 400, 1.3);
-      big('RING OF BEAKERS', mx, 38 * k, 34 * k, { italic: true, fill: '#ffd36b', stroke: '#12121c', strokeW: 7 * k, skew: -0.18, maxW: v.w - 30 });
+      big('RING OF THE BEAKEDS', mx, 38 * k, 34 * k, { italic: true, fill: '#ffd36b', stroke: '#12121c', strokeW: 7 * k, skew: -0.18, maxW: v.w - 30 });
       // the challengers slam in from the sides
       const tileTop = wide ? ft - Math.min(132, (ft - 60) * 0.42) : ft - Math.min(2 * 128 + 8, (ft - 60) * 0.52);
       const gy = tileTop - (wide ? 34 : 52) * k, hh = Math.min(gy - 70 * k, wide ? 190 * k : 150 * k), off = (1 - ease(pairT / 0.42)) * v.w * 0.5;
@@ -746,16 +746,16 @@
     } });
   }
 
-  // ---- the saves window: each slot out to a .rob file, or a .rob file into a slot
+  // ---- the saves window: each slot out to a .rotb file, or a .rotb file into a slot
   function savesWindow() {
     const st = { busy: false, until: 0 };
     const busy = () => st.busy || performance.now() < st.until;
     ui.open({ draw() {
       const box = ui.window('Saves', 470, 420, {});
       if (!box) return;
-      const ph = ui.para('Export saves a slot as a .rob file: keep it safe, or carry your game to another phone or computer. Import opens a .rob file into a slot.', box.x, box.y - 4, box.w, { size: 12 });
+      const ph = ui.para('Export saves a slot as a .rotb file: keep it safe, or carry your game to another phone or computer. Import opens a .rotb file (or an old .rob one) into a slot.', box.x, box.y - 4, box.w, { size: 12 });
       const ly = box.y + ph + 2, lh = box.h - ph - 46, narrow = box.w < 380;
-      ui.list('robSaves', box.x, ly, box.w, lh, slots(), 46, (i, x, y, w) => {
+      ui.list('rotbSaves', box.x, ly, box.w, lh, slots(), 46, (i, x, y, w) => {
         const info = RB.save.info(i), bw = narrow ? 66 : 84;
         ui.text('Slot ' + (i + 1), x, y + 19, { size: 13 });
         ui.text(info ? 'Day ' + info.day + ' · $' + info.money + ' · ' + info.birds + ' creatures' : 'empty', x, y + 35, { size: 11, bold: false, color: pal.grey, maxW: w - bw * 2 - 20 });
@@ -769,7 +769,7 @@
   }
   function exportSlot(i, st) {
     st.busy = true;
-    RB.save.exportRob(i)
+    RB.save.exportRotb(i)
       .then((f) => (f ? RB.save.saveFile(f.name, f.text).then((ok) => { if (ok) ui.toast('Exported slot ' + (i + 1) + ': ' + f.name, pal.teal); }) : null))
       .catch((e) => ui.message('Export failed', (e && e.message) || 'The save could not be packed.'))
       .then(() => { st.busy = false; });
@@ -777,22 +777,22 @@
   function importSlot(i, st) {
     st.until = performance.now() + 1500; // the file picker may never say it was closed
     RB.save.openFile()
-      .then((text) => (text === null ? null : RB.save.readRob(text).then((read) => askImport(i, read))))
+      .then((text) => (text === null ? null : RB.save.readRotb(text).then((read) => askImport(i, read))))
       .catch((e) => ui.message('Import failed', (e && e.message) || 'That file could not be read.'));
   }
   function askImport(i, read) {
     const m = read.meta || {}, used = RB.save.used(i);
     const what = 'day ' + (m.day || '?') + ', $' + (m.money || 0) + ', ' + (m.birds || 0) + ' creatures' + (m.champ ? ', champion ' + m.champ.name : '');
     ui.confirm('Import into slot ' + (i + 1), 'This file holds a game on ' + what + '.' + (used ? ' It will replace the game in slot ' + (i + 1) + '.' : ''), 'Import', () => {
-      if (RB.save.storeRob(i, read)) { RB.audio.play('found'); ui.toast('Imported into slot ' + (i + 1) + '.', pal.teal); }
+      if (RB.save.storeRotb(i, read)) { RB.audio.play('found'); ui.toast('Imported into slot ' + (i + 1) + '.', pal.teal); }
       else ui.toast('Could not import: the browser will not store any more.', pal.coral);
     }, { fill: pal.teal });
   }
-  // A backup from before .rob files (text copied out of the old Backup window), pasted in.
+  // A backup from before save files (text copied out of the old Backup window), pasted in.
   function pasteText() {
-    const text = window.prompt('Paste a save backup (text) from Ring of Beakers:');
+    const text = window.prompt('Paste a save backup (text) from Ring of The Beakeds:');
     if (!text) return;
-    RB.save.readRob(text).then((read) => ui.open({ draw() {
+    RB.save.readRotb(text).then((read) => ui.open({ draw() {
       const box = ui.window('Into which slot?', 340, 200, {});
       if (!box) return;
       const bw = (box.w - 20) / 3;

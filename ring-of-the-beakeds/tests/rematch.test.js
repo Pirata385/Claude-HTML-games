@@ -111,7 +111,7 @@ test('an old save that already won the Grand Ring unlocks the Belt and fills the
   beatBoss(S, c, EC.ARENAS.find((a) => a.boss.final));
   const data = ST.serialize(S);
   delete data.rematch;
-  SV.storeRob(3, { raw: JSON.stringify({ meta: { day: S.day, money: S.money, birds: 1, won: true, sandbox: false }, data }) });
+  SV.storeRotb(3, { raw: JSON.stringify({ meta: { day: S.day, money: S.money, birds: 1, won: true, sandbox: false }, data }) });
   SV.info(3);
   assert.ok(SV.unlocked('belt'));
   assert.strictEqual(SV.rematches().length, before + 1);

@@ -347,7 +347,7 @@
         }
         case 'house':
           R(c, s.x, s.y + 8, s.w, s.h - 8, '#f2a3b8'); R(c, s.x - 3, s.y + 2, s.w + 6, 7, '#e0789a'); R(c, s.x - 3, s.y + 2, s.w + 6, 1, '#ffc4d4');
-          R(c, s.x + s.w / 2 - 8, s.y + s.h - 18, 16, 18, '#4a2a35'); R(c, s.x + s.w / 2 - 6, s.y + s.h - 20, 12, 2, '#4a2a35');
+          R(c, s.x + s.w / 2 - 10, s.y + s.h - 22, 20, 22, '#4a2a35'); R(c, s.x + s.w / 2 - 8, s.y + s.h - 24, 16, 2, '#4a2a35');   // a door the hamster fits through
           R(c, s.x + 6, s.y + 14, 8, 7, '#bfe6ff'); R(c, s.x + s.w - 14, s.y + 14, 8, 7, '#bfe6ff');
           if (world.hams.some((h) => h.station && h.station.type === 'house')) HR.Render.text(c, 'ZZZ', s.x + s.w / 2 - 5, s.y - 8 - Math.round(Math.sin(world.t * 2) * 2), '#ffffff', 1, '#4a2a35');
           break;

@@ -331,9 +331,17 @@
           if (h.anim && h.anim.blink < 0) seg(ecx - 1.5, ecy - 0.5, ecx + 0.5, ecy - 0.5, BLACK, undefined, LINE);
           else if (h.stunT > 0) { put(ex, ey, eyeC); put(ex - 1, ey - 1, eyeC); put(ex + 1, ey + 1, eyeC); put(ex + 1, ey - 1, WHITE); }
           else {
-            disk(ecx, ecy, 1.05, eyeC);
-            dot(ecx - 0.75, ecy - 0.75, WHITE);
-            if (K >= 1.5) dot(ecx + 0.45, ecy + 0.45, mix(eyeC, WHITE, 0.35));   // a second glint on the big models
+            // an eye of D×D sprite pixels on the pixel grid (2 at 1×, 3 at 1.25–1.5×, 4 at 1.75–2× with
+            // rounded corners), a white glint at its top left
+            const D = Math.round(2 * K), r2 = (D / 2) * (D / 2) + 0.3;
+            const X0 = Math.round(OX + ecx * K - D / 2), Y0 = Math.round(OY + ecy * K - D / 2);
+            for (let yy = 0; yy < D; yy++) for (let xx = 0; xx < D; xx++) {
+              const dx = xx + 0.5 - D / 2, dy = yy + 0.5 - D / 2;
+              if (D < 4 || dx * dx + dy * dy <= r2) setPx(X0 + xx, Y0 + yy, eyeC);
+            }
+            const g = D >= 4 ? 1 : 0;
+            setPx(X0 + g, Y0 + g, WHITE);
+            if (D >= 3) setPx(X0 + D - 1 - g, Y0 + D - 1 - g, mix(eyeC, WHITE, 0.3));   // a faint second glint
           }
         } else {
           put(ex, ey, DRED); put(ex + 1, ey, DRED); put(ex, ey + 1, RED); put(ex + 1, ey + 1, DRED);
@@ -496,6 +504,7 @@
     out.getContext('2d').drawImage(cv, x0, y0, w, hh, 0, 0, w, hh);
     return { cv: out, w, h: hh };
   };
+  Spr.setScale(HR.Ham.K);
 
   Spr.drawAlmond = function (ctx, x, y, t) {
     x = Math.round(x); y = Math.round(y);

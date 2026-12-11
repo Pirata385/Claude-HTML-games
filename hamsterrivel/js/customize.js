@@ -40,7 +40,7 @@
     };
   };
 
-  Prof.DEFAULT_SETTINGS = { volume: 0.7, music: 0.4, sharp: 'media', gore: 1, blood: 'sangue', shake: true, hamScale: 1 };
+  Prof.DEFAULT_SETTINGS = { volume: 0.7, music: 0.4, sharp: 'media', gore: 1, blood: 'sangue', shake: true };
   Prof.loadSettings = function () {
     Prof.settings = Object.assign({}, Prof.DEFAULT_SETTINGS, store.get(SKEY) || {});
     return Prof.settings;

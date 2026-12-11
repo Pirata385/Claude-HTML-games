@@ -18,22 +18,9 @@
   App.MODE_NAMES = { course: 'Percurso aleatório', party: 'Party Run', almond: 'Corrida das Amêndoas', train: 'Treino livre' };
   App.minPlayers = (mode) => (mode === 'party' ? 2 : 1);
 
-  // Hamster size (models 1–4 being tried out): geometry, sprites and anything cached on the world.
-  // Everyone in an online room should use the same size.
-  App.applyHamScale = function (k) {
-    HR.Ham.setScale(k);
-    HR.Spr.setScale(HR.Ham.K);
-    if (HR.Gore && HR.Gore.guts) HR.Gore.guts.clear();
-    const w = App.world;
-    if (w) { for (const h of w.hams) HR.Ham.updateShape(h); w._nav = null; }
-  };
-
   App.boot = function () {
     HR.Profile.load();
     const s = HR.Profile.loadSettings();
-    const tam = new URLSearchParams(location.search).get('tam');   // ?tam=0..4 tries a model without touching the settings
-    App.hamOverride = tam !== null && HR.Ham.SCALES[+tam] ? HR.Ham.SCALES[+tam] : null;
-    App.applyHamScale(App.hamOverride || s.hamScale || 1);
     HR.Render.init(document.getElementById('game'));
     HR.Render.setViewH(HR.Profile.VIEW_H[s.sharp] || C.VIEW_H);
     HR.Input.init(document.getElementById('game'));

@@ -25,9 +25,10 @@
   };
   Ham.HALF_BASE = -7.5;      // when halved, the front half is re-centred on the body box
   Ham.MAX_CHEEKS = 4;
-  // Hamster size: 1 is the original model; bigger models are drawn with more pixels (not upscaled)
-  // and are bigger in the world too (body box, hit zones, reach).
-  Ham.SCALES = [1, 1.25, 1.5, 1.75, 2];
+  // Hamster size: 1 is the first, smaller model. The game uses SCALE (chosen among 1×–2× models):
+  // the sprite is drawn with more pixels (never upscaled) and the body box, hit zones and reach
+  // grow with it. Every player of a room must use the same size, so it is a constant, not a setting.
+  Ham.SCALE = 1.25;
   Ham.setScale = function (k) {
     k = HR.clamp(+k || 1, 0.5, 3);
     Ham.K = k;
@@ -38,7 +39,7 @@
     Ham.SIZE = { w: Math.round(24 * k), h: Math.round(15 * k), hw: Math.round(15 * k), hh: Math.round(13 * k), worm: Math.round(3 * k), minH: Math.round(10 * k) };
     return k;
   };
-  Ham.setScale(1);
+  Ham.setScale(Ham.SCALE);
 
   Ham.create = function (id, player, x, y) {
     const h = {

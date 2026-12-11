@@ -635,22 +635,27 @@
     ctx.fillStyle = col('shine'); ctx.globalAlpha *= far ? 0.25 : 0.5; ell(ctx, len * 0.3, -fat * 0.28, len * 0.22, fat * 0.12, 0); ctx.globalAlpha /= far ? 0.25 : 0.5;
     ctx.restore();
   }
-  // A bare roasted wing, bent at the elbow, held up: raised more as the pose's wing opens.
+  // A bare roasted wing held up and back: from the shoulder it rises behind the back, bends at the
+  // elbow and the forewing points back towards the tail, the crispy tip hanging down. Angles are
+  // worked out facing forward (ROAST_SLOPE undoes the body's standing slope, so the wings stay
+  // swept back however the body is drawn), and it swings further back as the pose's wing opens.
+  const ROAST_SLOPE = -0.62;
   function roastWing(ctx, P, rx, ry, lift, far, col) {
-    const L = Math.max(P.WL, P.TL * 0.55) * 0.62, w = Math.max(2, P.TD * 0.17);
-    ctx.save(); ctx.translate(rx * 0.3, (far ? -1 : 1) * ry * 0.35);
-    ctx.rotate(-0.75 - lift * 0.8 + (far ? -0.35 : 0.1));
+    const L = Math.max(P.WL, P.TL * 0.55) * 0.6, w = Math.max(2, P.TD * 0.17);
+    ctx.save(); ctx.translate(rx * 0.12, -ry * (far ? 0.42 : 0.3));
+    ctx.rotate(-ROAST_SLOPE); // now +x is forward, -y is up
+    ctx.rotate(-1.62 - lift * 0.5 + (far ? -0.2 : 0)); // the upper wing: up and back
     ctx.fillStyle = col(far ? 'dark' : 'skin');
-    ell(ctx, L * 0.5, 0, L * 0.58, w, 0); // the upper wing
-    ctx.translate(L, 0); ctx.rotate(1.5 + lift * 0.4);
-    ell(ctx, L * 0.42, 0, L * 0.5, w * 0.8, 0); // the forewing, bent back down
-    ctx.translate(L * 0.86, 0); ctx.rotate(0.5);
-    ctx.fillStyle = col(far ? 'deep' : 'dark'); ell(ctx, L * 0.18, 0, L * 0.24, w * 0.55, 0); // the crispy tip
+    ell(ctx, L * 0.5, 0, L * 0.58, w, 0);
+    ctx.translate(L, 0); ctx.rotate(-1.15 - lift * 0.25); // the elbow: the forewing folds back towards the tail
+    ell(ctx, L * 0.42, 0, L * 0.5, w * 0.8, 0);
+    ctx.translate(L * 0.86, 0); ctx.rotate(-0.45); // the crispy tip, hanging back and down
+    ctx.fillStyle = col(far ? 'deep' : 'dark'); ell(ctx, L * 0.18, 0, L * 0.24, w * 0.55, 0);
     ctx.restore();
   }
   function drawRoast(ctx, P, pose, real, col) {
     const f = pose.f, hx = pose.hx, hy = pose.hy, cx = pose.cx, cy = pose.cy;
-    const aF = -0.62 + restTip(P, pose) * 0.85, mx = (hx + cx) / 2, my = (hy + cy) / 2 - P.TD * 0.12; // breast up, like a roast on the platter stood on end
+    const aF = ROAST_SLOPE + restTip(P, pose) * 0.85, mx = (hx + cx) / 2, my = (hy + cy) / 2 - P.TD * 0.12; // breast up, like a roast on the platter stood on end
     const TL = P.TL, TD = P.TD, ry = TD * 0.74, rx = TL * 0.42 + TD * 0.26, lift = clamp(0.45 + (pose.wing || 0), 0, 1.4);
     const frame = () => { ctx.translate(mx, my); ctx.scale(f, 1); ctx.rotate(aF); };
     ctx.save(); frame(); roastWing(ctx, P, rx, ry, lift, true, col); ctx.restore();

@@ -15,6 +15,13 @@
     if (d && d.init) d.init(o);
     return o;
   };
+  // a throwaway instance (for checks), without using up an id
+  OB.temp = function (type, x, y, rot, extra) {
+    const o = Object.assign({ id: -1, type, x, y, rot: rot || 0, owner: 0, t: 0, s: {} }, extra || {});
+    const d = OB.defs[type];
+    if (d && d.init) d.init(o);
+    return o;
+  };
   OB.reset = function (o) { o.t = 0; o.s = { blood: o.s ? o.s.blood || 0 : 0 }; o.dead = false; const d = OB.defs[o.type]; if (d && d.init) d.init(o); };
   OB.dirOf = (o) => (o.rot === 2 ? -1 : 1);
   OB.footprint = function (o) {
@@ -23,6 +30,33 @@
     return { x: o.x, y: o.y, w, h: d.h * T };
   };
   const cyc = (o, period) => (((o.t + (o.phase || 0) * period) % period) + period) % period;
+  // Everything an obstacle can ever reach (footprint, solids, wind, hazard zones over a few seconds,
+  // shots): protected start and goal zones must stay clear of all of it, not just of the footprint.
+  OB.reachBox = function (o, world) {
+    const d = OB.defs[o.type], fp = OB.footprint(o);
+    let x0 = fp.x, y0 = fp.y, x1 = fp.x + fp.w, y1 = fp.y + fp.h;
+    const add = (r) => {
+      if (r.shape === 'circle') { x0 = Math.min(x0, r.x - r.r); y0 = Math.min(y0, r.y - r.r); x1 = Math.max(x1, r.x + r.r); y1 = Math.max(y1, r.y + r.r); }
+      else { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); }
+    };
+    if (!d) return fp;
+    try {
+      if (d.solids) for (const r of d.solids(o, world)) add(r);
+      if (d.forces) for (const r of d.forces(o, world)) add(r);
+      if (d.cat === 'hazard' && d.hazards) {
+        const t0 = o.t;
+        for (let t = 0; t <= 4; t += 0.1) { o.t = t; for (const r of d.hazards(o, world, true) || []) add(r); }
+        o.t = t0;
+      }
+    } catch (e) { /* a def that needs live state: the footprint will do */ }
+    const dir = OB.dirOf(o);
+    if (o.type === 'bomb') add({ shape: 'circle', x: o.x + 8, y: o.y + 6, r: 44 });
+    if (o.type === 'mousetrap') add({ x: o.x + 1, y: o.y - 8, w: 30, h: 22 });
+    if (o.type === 'stapler') add({ x: dir > 0 ? o.x : o.x - 12 * T, y: o.y, w: 14 * T, h: 16 });
+    if (o.type === 'pinroller') add({ x: dir > 0 ? o.x : o.x - 14 * T, y: o.y, w: 16 * T, h: 5 * T });
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  };
+
   const bloodHit = (o) => () => { o.s.blood = Math.min(12, (o.s.blood || 0) + 1); };
 
   // ---- tiny pixel helpers ---------------------------------------------------------------------
@@ -336,7 +370,7 @@
 
   OB.defs.wire = {
     name: 'Fio desencapado', cat: 'hazard', w: 3, h: 1, desc: 'Zzzzt! Choque e atordoamento.',
-    hazards(o) { return [{ shape: 'rect', x: o.x, y: o.y + 10, w: 48, h: 6, type: 'shock', dmg: 8, cd: 0.7, knock: { x: 0, y: -120 } }]; },
+    hazards(o) { return [{ shape: 'rect', x: o.x, y: o.y + 10, w: 48, h: 6, type: 'shock', dmg: 8, cd: 1.6, cdAll: true, knock: { x: 130, y: -170 }, knockAway: true, lock: 0.35 }]; },
     draw(ctx, o) {
       for (let x = 0; x < 48; x++) {
         const y = o.y + 13 + Math.round(Math.sin(x * 0.35) * 1.2);
@@ -481,7 +515,7 @@
       const x0 = d > 0 ? o.x + 16 : o.x;
       let len = 0;
       if (world) {
-        for (len = 0; len < 22 * T; len += 4) {
+        for (len = 0; len < (o.len || 22 * T); len += 4) {
           const x = x0 + d * len;
           if (HR.Phys.tileAt(world.level, Math.floor(x / T), Math.floor(y / T)) === 1) break;
         }

@@ -271,17 +271,19 @@
       h.lastNUp = inp.nUp;
       if (world.onUse && !h.loco.incap && world.onUse(h)) { h.lastNJump = inp.nJump; return; }
     }
-    const ctl = (h.pinT > 0 || h.loco.incap) ? Object.assign({}, inp, { mx: 0, jump: false, nJump: h.lastNJump }) : inp;
+    const worm = h.loco.mode === 'worm' && !(h.stunT > 0) && !h.carriedBy;
+    const ctl = (h.pinT > 0 || (h.loco.incap && !worm)) ? Object.assign({}, inp, { mx: 0, jump: false, nJump: h.lastNJump })
+      : worm ? Object.assign({}, inp, { jump: false, nJump: h.lastNJump }) : inp;
     const mods = { speedMul: 1, jumpMul: 1 };
     if (h.carry) { mods.speedMul *= 0.75; mods.jumpMul *= 0.82; }
     if (h.grab) mods.speedMul *= 0.8;
     if (h.cheeks >= 3) mods.speedMul *= 0.92;
     if (h.fat > 0.5) { mods.speedMul *= 0.92; mods.jumpMul *= 0.92; }
-    if (h.loco.mode === 'worm' && Math.abs(inp.mx) > 0.3 && !h.stunT) { h.vx = HR.approach(h.vx, Math.sign(inp.mx) * C.RUN * 0.1, 300 * dt); h.face = Math.sign(inp.mx); }
+    if (worm && Math.abs(inp.mx) > 0.3) h.face = Math.sign(inp.mx);   // wriggles along at 10% (no jumping)
     // the canguru face-plant: hopping hamsters sometimes eat the floor on landing
     const wasGround = h.onGround;
     const preVy = h.vy;
-    Phys.stepController(h, ctl, level, world.env, dt, h.loco.incap ? { speed: 0, jump: 0 } : h.loco, mods);
+    Phys.stepController(h, ctl, level, world.env, dt, worm ? { speed: 0.1, jump: 0 } : h.loco.incap ? { speed: 0, jump: 0 } : h.loco, mods);
     if (h.pinT > 0) h.vx *= 0.5;
     if (!wasGround && h.onGround) onLand(world, h, preVy);
 

@@ -118,3 +118,33 @@ test('the cage is safe: a heavy hit does not kill or sever', () => {
   assert.ok(!h.dead);
   assert.ok(HR.Damage.ORDER.every((k) => !h.body.parts[k].gone));
 });
+
+test('a hamster with no legs wriggles along at a crawl (worm) but cannot jump', () => {
+  const w = setup(1);
+  const h = w.hamOf(1);
+  for (const k of ['legFN', 'legFF', 'legBN', 'legBF']) h.body.parts[k].gone = true;
+  run(w, 30, { 1: inp({}) });
+  const x0 = h.x;
+  run(w, 120, { 1: (i) => inp({ mx: 1, jump: true, nJump: i }) });
+  assert.strictEqual(h.loco.mode, 'worm');
+  assert.ok(h.x - x0 > 12 && h.x - x0 < 30, 'moved ' + (h.x - x0));
+  assert.ok(h.onGround, 'no jumping for worms');
+});
+
+test('almond race: a hamster left as a worm (not carried) is rescued whole after a while, spilling its almonds', () => {
+  const w = new HR.World(null, { seed: 4 });
+  w.addPlayer({ id: 1, name: 'A', look: {} });
+  w.mode = HR.Modes.almond({ seed: 2, source: 'random', time: 60 });
+  w.mode.start(w);
+  run(w, 200, {});
+  const h = w.hamOf(1);
+  for (const k of ['legFN', 'legFF', 'legBN', 'legBF']) h.body.parts[k].gone = true;
+  h.cheeks = 2;
+  const before = w.items.length;
+  run(w, 60 * 3, {});
+  assert.strictEqual(h.loco.mode, 'worm', 'still wriggling after 3 s');
+  run(w, 60 * 4, {});
+  assert.ok(!h.dead && h.loco.mode === 'run', 'rescued whole: ' + h.loco.mode);
+  assert.strictEqual(h.cheeks, 0);
+  assert.ok(w.items.length >= before + 2, 'almonds spilled');
+});

@@ -145,7 +145,7 @@
         const list = z.all ? hits : [hits[0]];
         let any = false;
         for (const hit of list) {
-          const key = o.id + ':' + (z.key || '') + ':' + hit.part;
+          const key = o.id + ':' + (z.key || '') + ':' + (z.cdAll ? '*' : hit.part);   // cdAll: one cooldown for the whole hamster (no stun-locks)
           if ((h.hitCd[key] || 0) > this.t) continue;
           h.hitCd[key] = this.t + (z.cd || 0.25);
           const amt = z.dmg * (0.8 + this.rng() * 0.4) * (z.all ? Math.max(0.35, 1 - hit.depth * 0 - (list.indexOf(hit) * 0.12)) : 1);

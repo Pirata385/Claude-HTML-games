@@ -5,6 +5,7 @@
   const HR = root.HR;
   const T = HR.C.TILE;
   const Ham = HR.Ham;
+  const DT = HR.C.DT || 1 / 60;
 
   // ---- pure scoring (unit-tested) ------------------------------------------------------------
   const Score = HR.Score = {};
@@ -52,6 +53,20 @@
     }
   }
   Modes.spawnAll = spawnAll;
+  // Maimed down to a wriggling worm and nobody carrying you: after a while you're rescued (respawn whole).
+  // Only in modes where dying respawns anyway; nobody bleeds out.
+  function rescueStuck(world, h, after, place) {
+    if (h.dead || !h.loco.incap || h.carriedBy || h.stunT > 0) { h.rescueT = 0; return false; }
+    h.rescueT = (h.rescueT || 0) + DT;
+    if (h.rescueT < after) return false;
+    h.rescueT = 0;
+    if (h.cheeks > 0) world.spillAlmonds(h, h.cheeks);
+    world.event({ e: 'pop', text: 'RESGATADO!', x: h.x, y: h.y - 30, c: 1 });
+    place();
+    world.event({ e: 'respawn', id: h.id });
+    return true;
+  }
+
   const humans = (world) => world.players.filter((p) => !p.bot && !p.spectator);
   const activePlayers = (world) => world.players.filter((p) => !p.spectator);
   const nameOf = (world, pid) => { const p = world.playerById(pid); return p ? p.name : '?'; };
@@ -103,7 +118,7 @@
           if (h.dead) {
             this.respawn[h.id] = (this.respawn[h.id] || 0) + dt;
             if (this.respawn[h.id] > 2.5) { this.respawn[h.id] = 0; const s = world.level.spawn; Ham.reset(h, s.x + (h.id % 5) * 10, s.y); world.event({ e: 'respawn', id: h.id }); }
-          }
+          } else rescueStuck(world, h, 8, () => { const s = world.level.spawn; Ham.reset(h, s.x + (h.id % 5) * 10, s.y); });
         }
         world.hud = baseHud(this, { title: 'Treino livre' });
       },
@@ -224,7 +239,8 @@
     const fp = HR.OB.footprint({ type, x, y, rot, span: type === 'sawrail' ? 4 * T : 0, len: type === 'conveyor' ? 3 : 0 });
     if (fp.x < 0 || fp.y < -2 * T || fp.x + fp.w > L.w * T || fp.y + fp.h > L.h * T) return false;
     if (type === 'demolish') return true;
-    for (const p of L.protect || []) if (HR.rectsOverlap(fp, p)) return false;
+    const reach = HR.OB.reachBox(HR.OB.temp(type, x, y, rot, { span: type === 'sawrail' ? 4 * T : 0, len: type === 'conveyor' ? 3 : 0 }), world);
+    for (const p of L.protect || []) if (HR.rectsOverlap(fp, p) || HR.rectsOverlap(reach, p)) return false;
     return true;
   };
 
@@ -465,6 +481,7 @@
               if (this.respawn[h.id] > 3) { this.respawn[h.id] = 0; const s = L.spawns[h.id % L.spawns.length]; Ham.reset(h, s.x, s.y); world.event({ e: 'respawn', id: h.id }); }
               continue;
             }
+            if (rescueStuck(world, h, 6, () => { const s = L.spawns[h.id % L.spawns.length]; Ham.reset(h, s.x, s.y); })) continue;
             if (h.cheeks > 0 && HR.rectsOverlap(Ham.box(h), L.cage)) {
               this.totals[h.pid] = (this.totals[h.pid] || 0) + h.cheeks;
               this.totalDeposited += h.cheeks;

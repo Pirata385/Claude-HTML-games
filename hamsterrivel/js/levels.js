@@ -173,11 +173,14 @@
     return { w, gy };
   }
   function chunkFan(L, x, gy, r) {
+    // a fan on a shelf above the landing blows back across the gap at jump height (blades out of reach)
     const gap = 2 + r.int(2);
     Level.ground(L, x, x + 1, gy);
-    Level.ground(L, x + 2 + gap, x + 2 + gap + 4, gy);
-    onGround(L, 'fan', x + 2 + gap + 3, gy, { rot: 2 });   // blowing back towards the runner
-    return { w: gap + 7, gy };
+    const lx = x + 2 + gap;
+    Level.ground(L, lx, lx + 6, gy);
+    Level.fill(L, lx + 2, gy - 4, lx + 3, gy - 4, 1);
+    onGround(L, 'fan', lx + 2, gy - 4, { rot: 2 });
+    return { w: gap + 9, gy };
   }
   function chunkConveyor(L, x, gy, r) {
     const w = 8;
@@ -203,7 +206,7 @@
     const w = 9;
     Level.ground(L, x, x + w - 1, gy);
     Level.ground(L, x + w - 1, x + w - 1, gy - 1);
-    L.obstacles.push({ type: 'laser', x: (x + w - 2) * T, y: (gy - 2) * T, rot: 2, owner: 0, phase: r() });
+    L.obstacles.push({ type: 'laser', x: (x + w - 2) * T, y: (gy - 2) * T, rot: 2, owner: 0, phase: r(), len: (w - 3) * T });
     return { w, gy };
   }
   function chunkStapler(L, x, gy, r) {
@@ -258,7 +261,8 @@
     let x = 10;
     let last = -1;
     for (let i = 0; i < nChunks; i++) {
-      const d = Math.min(1, (i / nChunks) * 0.8 + diff * 0.35);
+      // gets harder along the course, but an easy course stays easy (Fácil ends where Médio starts to bite)
+      const d = Math.min(1, diff * 0.55 + (i / nChunks) * 0.45 * (0.4 + diff));
       let tot = 0;
       const pool = CHUNKS.filter((c, idx) => d >= c.min && idx !== last);
       for (const c of pool) tot += c.w;
@@ -348,7 +352,7 @@
     L.name = Level.PARTY_MAPS[index].name;
     L.spawns = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ x: L.spawn.x - 1.2 * T + i * 0.85 * T, y: L.spawn.y }));
     L.protect = [
-      { x: L.spawn.x - 3 * T, y: L.spawn.y - 4 * T, w: 7 * T, h: 4 * T },
+      { x: L.spawn.x - 3 * T, y: L.spawn.y - 5 * T, w: 9 * T, h: 5 * T },
       { x: L.goal.x - T, y: L.goal.y - T, w: L.goal.w + 2 * T, h: L.goal.h + T },
     ];
     decorate(L, HR.rng(index + 77));

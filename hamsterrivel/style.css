@@ -47,8 +47,8 @@ input { font: inherit; padding: 7px 9px; border: 2px solid #3a2414; border-radiu
 .toast.out { opacity: 0; }
 
 /* ---- title ---- */
-#title { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(27, 18, 16, 0.35), rgba(27, 18, 16, 0.82)); z-index: 10; overflow: auto; padding: 12px; }
-.title-box { width: min(640px, 100%); text-align: center; }
+#title { position: fixed; inset: 0; display: flex; align-items: flex-start; justify-content: center; background: radial-gradient(ellipse at center, rgba(27, 18, 16, 0.35), rgba(27, 18, 16, 0.82)); z-index: 10; overflow: auto; padding: 12px; }
+.title-box { width: min(640px, 100%); text-align: center; margin: auto; }   /* margin:auto centres without clipping when taller than the screen */
 .logo { font-size: clamp(34px, 9vw, 70px); margin: 0; line-height: 1; letter-spacing: 1px; color: #ffe2a8; text-shadow: 0 5px 0 #6b2b12, 4px 0 0 #3a1608, -4px 0 0 #3a1608, 0 -4px 0 #3a1608; }
 .logo span { color: #ff4d5e; }
 .tag { margin: 8px 0 14px; opacity: .9; }
@@ -126,4 +126,15 @@ body.touch #hud-scores { top: 50px; }
   #hud-scores { font-size: 11px; min-width: 110px; }
   #hud-train { top: 86px; max-width: calc(100vw - 20px); max-height: 22vh; }
   .code { font-size: 32px; letter-spacing: 5px; }
+}
+/* phones held sideways: short but wide, so keep the two columns and drop the extras */
+@media (max-height: 460px) and (min-width: 560px) {
+  #title { padding: 6px; }
+  .logo { font-size: 30px; }
+  .tag, .foot { display: none; }
+  .title-grid { flex-direction: row; align-items: stretch; padding: 10px; gap: 10px; margin-top: 6px; }
+  .title-me { width: 150px; flex-direction: column; flex-wrap: nowrap; }
+  #title-preview { width: 112px; height: 84px; }
+  .title-menu { gap: 6px; }
+  button.big { font-size: 15px; padding: 7px 10px; }
 }

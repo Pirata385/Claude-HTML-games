@@ -1,4 +1,4 @@
-# Ring of Beakers for Android
+# Ring of The Beakeds for Android
 
 A small Android app that runs the game full screen and offline. It is a single WebView activity; the game files (`../index.html`, `../js/` and the soundtrack in `../music/`, about 44 MB) are copied into the APK when it is built, so this folder holds no copy of the game.
 
@@ -13,10 +13,10 @@ sudo apt-get install aapt apksigner zipalign android-sdk-platform-23 dalvik-exch
 Then:
 
 ```
-bash ring-of-beakers/android/build.sh
+bash ring-of-the-beakeds/android/build.sh
 ```
 
-The APK is written to `ring-of-beakers/android/build/RingOfBeakers.apk` (the `build/` folder is ignored by git).
+The APK is written to `ring-of-the-beakeds/android/build/RingOfTheBeakeds.apk` (the `build/` folder is ignored by git).
 
 ## Releasing an update
 
@@ -29,13 +29,17 @@ Always sign with `release.keystore` (the script does). Android only installs an 
 ## Files
 
 ```
-AndroidManifest.xml     package net.ringofbeakers.game, version, landscape lock, min Android 6.0
+AndroidManifest.xml     package net.ringofbeakers.game (see below), version, landscape lock, min Android 6.0
 src/.../MainActivity.java   the WebView wrapper
 res/drawable-xxxhdpi/icon.png   the launcher icon: an angry rooster's head
 tools/make-icon.py      redraws the icon (needs Pillow): python3 tools/make-icon.py res/drawable-xxxhdpi/icon.png
-release.keystore        the signing key (alias rob, store and key password ringofbeakers)
+release.keystore        the signing key (alias rob, store and key password ringofbeakers: see below)
 build.sh                builds and signs the APK
 ```
+
+## The old name in the package and the key
+
+The game was called Ring of Beakers. The app's name on the phone and everything in the game say Ring of The Beakeds, but two things keep the old name on purpose: the package (`net.ringofbeakers.game`, and the `src/net/ringofbeakers/` folder that has to match it) and the signing key's alias and password. Android knows an app by its package and its key: change either and a phone treats the new build as a different app, so it will not update the one already installed, and that one's saves stay behind in it. Nobody sees the package in the game.
 
 ## How the wrapper behaves
 
@@ -44,7 +48,7 @@ build.sh                builds and signs the APK
 - Leaving the app (home, app switcher, screen off, a call) pauses the game: it saves, its sound and music stop and every JavaScript timer and animation frame stops (`WebView.pauseTimers`). Coming back carries on from the same moment. To reach the sound, the app adds a small script to the top of `index.html` as it serves it (the game's files are not changed): it keeps track of the game's `AudioContexts` (effects, bird calls and the recorded music) and any `<audio>` elements (the music's fallback when its files cannot be fetched), pauses whatever is playing, holds back any `resume()` or `play()` while the app is away, and plays it again on return.
 - Files stored uncompressed in the APK (the `.mp3`s) are served with byte ranges (`206 Partial Content`), so the music knows its length, can seek and can loop.
 - `window.prompt` and `confirm` show native dialogs (renaming birds, pasting an old text backup).
-- Saves go out and come in as `.rob` files through a small JavaScript bridge (`RobAndroid`), since a WebView cannot download or pick files by itself: **Export** opens Android's "save as" dialog (`ACTION_CREATE_DOCUMENT`) and writes the file where you choose, **Import** opens its file picker (`ACTION_OPEN_DOCUMENT`) and hands the file's text to the game.
+- Saves go out and come in as `.rotb` files (old `.rob` ones still open) through a small JavaScript bridge (`RotbAndroid`), since a WebView cannot download or pick files by itself: **Export** opens Android's "save as" dialog (`ACTION_CREATE_DOCUMENT`) and writes the file where you choose, **Import** opens its file picker (`ACTION_OPEN_DOCUMENT`) and hands the file's text to the game.
 - The back button acts as Escape in the game; on the loading screen and the title screen it closes the app. So does the title screen's "All games" button, since the collection's menu is not in the APK.
 
 ## The key is public

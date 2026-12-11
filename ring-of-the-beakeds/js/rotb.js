@@ -1,9 +1,9 @@
-// rob.js — the .rob save file: Ring of Beakers' own format for taking a save slot out of the game
+// rotb.js — the .rotb save file: Ring of The Beakeds' own format for taking a save slot out of the game
 // and bringing it back. No DOM: it runs in the browser and in Node (the tests).
 //
-// A .rob file is plain text, so it survives e-mail, chat apps and cloud drives untouched:
+// A .rotb file is plain text, so it survives e-mail, chat apps and cloud drives untouched:
 //
-//   RING OF BEAKERS · SAVE FILE
+//   RING OF THE BEAKEDS · SAVE FILE
 //   format: 1
 //   encoding: gzip+base64          (or json+base64 where the browser cannot compress)
 //   exported: 2026-12-10T15:04:05.000Z
@@ -16,11 +16,13 @@
 //   --- end ---
 //
 // The header is only there to be read by people; the game trusts the checksum and the save itself.
-// Saves copied out as text by older versions (bare base64, no header) still import.
+// Saves copied out as text by older versions (bare base64, no header) still import, and so do .rob
+// files, from when the game was called Ring of Beakers: the same format under the old name.
 (function () {
   'use strict';
   const RB = (globalThis.RB = globalThis.RB || {});
-  const MAGIC = 'RING OF BEAKERS · SAVE FILE', FORMAT = 1, EXT = '.rob';
+  const MAGIC = 'RING OF THE BEAKEDS · SAVE FILE', FORMAT = 1, EXT = '.rotb';
+  const OLD_MAGIC = 'RING OF BEAKERS · SAVE FILE'; // a .rob file, before the rename
 
   // CRC-32, the one zip uses
   const TABLE = (() => {
@@ -57,10 +59,10 @@
     if (!meta) return 'a saved game';
     return 'Day ' + meta.day + ' · $' + meta.money + ' · ' + meta.birds + ' creature' + (meta.birds === 1 ? '' : 's') + (meta.sandbox ? ' · sandbox' : '') + (meta.won ? ' · Grand Ring won' : '');
   }
-  // A file name for a slot: ring-of-beakers_slot-2_day-14.rob
-  const fileName = (slot, meta) => 'ring-of-beakers_slot-' + (slot + 1) + (meta ? '_day-' + meta.day : '') + EXT;
+  // A file name for a slot: ring-of-the-beakeds_slot-2_day-14.rotb
+  const fileName = (slot, meta) => 'ring-of-the-beakeds_slot-' + (slot + 1) + (meta ? '_day-' + meta.day : '') + EXT;
 
-  // raw: the slot as stored ({ meta, data } as JSON text). Returns the .rob file's text.
+  // raw: the slot as stored ({ meta, data } as JSON text). Returns the .rotb file's text.
   async function encode(raw, meta, o) {
     o = o || {};
     const bytes = utf8(raw), packed = o.pack !== false && canPack();
@@ -71,16 +73,16 @@
     return head.join('\n') + '\n' + wrap(toB64(body)) + '\n--- end ---\n';
   }
 
-  // Read a .rob file (or an old bare-text backup). Resolves to { raw, header, legacy } or rejects with
+  // Read a .rotb file (or a .rob one, or an old bare-text backup). Resolves to { raw, header, legacy } or rejects with
   // an Error whose message can be shown to the player as it is.
   async function decode(str) {
     str = String(str || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n').trim();
     if (!str) throw new Error('That file is empty.');
-    if (!str.startsWith(MAGIC)) {
+    if (!str.startsWith(MAGIC) && !str.startsWith(OLD_MAGIC)) {
       // an older backup: the slot as base64 text, no header
       let raw = null;
       try { raw = decodeURIComponent(escape(atob(str.replace(/\s+/g, '')))); } catch (e) { raw = null; }
-      if (raw === null || !looksLikeSave(raw)) throw new Error('That is not a Ring of Beakers save (.rob) file.');
+      if (raw === null || !looksLikeSave(raw)) throw new Error('That is not a Ring of The Beakeds save (.rotb) file.');
       return { raw, header: {}, legacy: true };
     }
     const lines = str.split('\n'), header = {};
@@ -90,7 +92,7 @@
       if (m) header[m[1].toLowerCase()] = m[2];
     }
     if (i >= lines.length) throw new Error('That save file is cut short: its contents are missing.');
-    if (+header.format > FORMAT) throw new Error('That save comes from a newer version of Ring of Beakers. Update the game to open it.');
+    if (+header.format > FORMAT) throw new Error('That save comes from a newer version of Ring of The Beakeds. Update the game to open it.');
     const end = lines.findIndex((l, k) => k > i && l.trim() === '--- end ---');
     if (end < 0) throw new Error('That save file is cut short: it does not end where it should.');
     let bytes;
@@ -102,12 +104,12 @@
     } else if (enc !== 'json') throw new Error('That save file is packed in a way this version does not know.');
     if (header.crc32 && crc32(bytes) !== header.crc32.toLowerCase()) throw new Error('That save file is damaged (its checksum does not match).');
     const raw = text(bytes);
-    if (!looksLikeSave(raw)) throw new Error('That file holds no Ring of Beakers save.');
+    if (!looksLikeSave(raw)) throw new Error('That file holds no Ring of The Beakeds save.');
     return { raw, header, legacy: false };
   }
   function looksLikeSave(raw) {
     try { const o = JSON.parse(raw); return !!(o && o.data && Array.isArray(o.data.birds)); } catch (e) { return false; }
   }
 
-  RB.rob = { MAGIC, FORMAT, EXT, encode, decode, crc32, summary, fileName, canPack };
+  RB.rotb = { MAGIC, OLD_MAGIC, FORMAT, EXT, encode, decode, crc32, summary, fileName, canPack };
 })();

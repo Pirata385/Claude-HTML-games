@@ -7,7 +7,7 @@
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
 
     <application
-        android:label="Ring of Beakers"
+        android:label="Ring of The Beakeds"
         android:icon="@drawable/icon"
         android:allowBackup="true"
         android:hardwareAccelerated="true"

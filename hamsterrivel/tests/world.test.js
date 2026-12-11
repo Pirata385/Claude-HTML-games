@@ -148,3 +148,87 @@ test('almond race: a hamster left as a worm (not carried) is rescued whole after
   assert.strictEqual(h.cheeks, 0);
   assert.ok(w.items.length >= before + 2, 'almonds spilled');
 });
+
+test('landing from any height does no damage (only falling off the map kills)', () => {
+  const w = setup(1);
+  const h = w.hamOf(1);
+  h.y = 1 * T; h.vy = 0; h.onGround = false;
+  let hits = 0;
+  for (let i = 0; i < 120; i++) { w.step(); for (const e of w.drainEvents()) if (e.e === 'hit') hits++; }
+  assert.ok(h.onGround && !h.dead, 'landed alive');
+  assert.strictEqual(hits, 0);
+  for (const k of HR.Damage.ORDER) assert.strictEqual(h.body.parts[k].hp, h.body.parts[k].max, k + ' untouched');
+});
+
+test('regeneration (host option): wounds mend after a quiet moment, and not when it is off', () => {
+  for (const regen of [true, false]) {
+    const w = setup(1);
+    w.regen = regen;
+    const h = w.hamOf(1);
+    w.damage(h, { part: 'chest', type: 'slash', amount: 14, dir: { x: 1, y: 0 }, x: h.x, y: h.y - 8 }, { kind: 'obstacle', owner: 0, otype: 'saw' });
+    const hp0 = h.body.parts.chest.hp;
+    run(w, 60 * 2, {});
+    assert.strictEqual(h.body.parts.chest.hp, hp0, 'nothing in the first seconds after the hit');
+    run(w, 60 * 12, {});
+    if (regen) { assert.strictEqual(h.body.parts.chest.hp, h.body.parts.chest.max); assert.strictEqual(h.body.parts.chest.marks.length, 0); }
+    else assert.strictEqual(h.body.parts.chest.hp, hp0);
+  }
+});
+
+test('tacks, a stove: a hamster standing on them is thrown off instead of bouncing forever', () => {
+  for (const type of ['tacks', 'stove']) {
+    const w = setup(1);
+    const h = w.hamOf(1);
+    const o = w.addObstacle(type, Math.round(h.x - 16), 14 * T, 0, 0);
+    w.rebuildEnv();
+    let hits = 0, off = null;
+    for (let i = 0; i < 60 * 6 && !h.dead; i++) {
+      w.step();
+      for (const e of w.drainEvents()) if (e.e === 'hit') hits++;
+      if (off === null && (h.x - h.w / 2 > o.x + 34 || h.x + h.w / 2 < o.x - 2)) off = w.t;
+    }
+    assert.ok(!h.dead, type + ': survived');
+    assert.ok(off !== null && off < 1, type + ': off it within a second (' + off + ')');
+    assert.ok(hits < 40, type + ': a few hits, not a loop (' + hits + ')');
+  }
+});
+
+test('a shove moves a hamster a short way, not across the room', () => {
+  const w = setup(2);
+  const a = w.hamOf(1), b = w.hamOf(2);
+  a.x = b.x - 16; a.face = 1;
+  const x0 = b.x;
+  run(w, 4, { 1: (i) => inp({ grab: i < 2, nGrab: 1 }) });
+  run(w, 2, { 1: inp({ nGrab: 1 }) });
+  assert.ok(b.vx <= HR.Ham.PUSH.vx + 1 && b.vx > 100, 'shove speed ' + b.vx);
+  run(w, 90, { 1: inp({ nGrab: 1 }) });
+  const moved = (b.x - x0) / T;
+  assert.ok(moved > 1 && moved < 4, 'moved ' + moved.toFixed(2) + ' tiles');
+});
+
+test('PvP off (host option): no bites, shoves or pulls between hamsters; the fallen can still be carried and set down', () => {
+  const w = setup(2);
+  w.pvp = false;
+  const a = w.hamOf(1), b = w.hamOf(2);
+  a.x = b.x - 16; a.face = 1;
+  let hits = 0;
+  const count = () => { for (const e of w.drainEvents()) if (e.e === 'hit') hits++; };
+  run(w, 3, { 1: (i) => inp({ nBite: 1 + (i > 1 ? 1 : 0) }) }); count();
+  run(w, 30, { 1: inp({ nBite: 2 }) }); count();
+  assert.strictEqual(hits, 0, 'the bite did not hurt');
+  const x0 = b.x;
+  run(w, 4, { 1: (i) => inp({ nBite: 2, grab: i < 2, nGrab: 1 }) });
+  run(w, 30, { 1: inp({ nBite: 2, nGrab: 1 }) });
+  assert.ok(Math.abs(b.x - x0) < 2, 'the shove did nothing');
+  run(w, 30, { 1: (i) => inp({ nBite: 2, grab: true, nGrab: 2 }) });
+  assert.ok(!a.grab && !b.grabbedBy, 'no pulling the healthy');
+  // an incapacitated hamster can still be carried, and is set down gently
+  run(w, 10, { 1: inp({ nBite: 2, nGrab: 2 }) });
+  for (const leg of ['legFN', 'legFF', 'legBN', 'legBF']) b.body.parts[leg].gone = true;
+  a.x = b.x - 16; a.face = 1;
+  run(w, 30, { 1: inp({ nBite: 2, grab: true, nGrab: 3 }) });
+  assert.strictEqual(a.carry, b.id, 'carrying the fallen');
+  run(w, 2, { 1: inp({ nBite: 2, grab: false, nGrab: 3 }) });
+  assert.ok(!a.carry, 'set down');
+  assert.ok(Math.abs(b.vx) < 80 && b.vy > -100, 'gently: vx ' + b.vx + ' vy ' + b.vy);
+});

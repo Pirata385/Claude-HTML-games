@@ -158,6 +158,9 @@
     const seed = HR.hash(h.name || 'x') & 0xffff;
     const pattern = look.pattern || 'liso';
     const shirt = look.outfit === 'camiseta' ? hex(Spr.CLOTH[look.cloth || 0]) : look.outfit === 'colete' ? hex(Spr.CLOTH[(look.cloth || 0)]) : null;
+    const RED = [178, 16, 40], DRED = [104, 8, 22], PINK = [232, 112, 128], BONE = [244, 240, 226], CHAR = [38, 30, 28], BRUISE = [120, 70, 140];
+    const MEAT = [200, 44, 62], GUTS = [70, 4, 14], FAT = [246, 220, 170], MARROW = [140, 18, 30];
+    const bloody = h.bloody || 0;   // other hamsters' blood soaked into the fur (cosmetic, see Gore)
 
     // pass 1: ownership (which shape is on top at each pixel)
     for (const s of list) {
@@ -214,6 +217,10 @@
         if (LEGS[name] && ly > -1.1) col = look.boots ? hex(Spr.CLOTH[(look.cloth + 3) % Spr.CLOTH.length]) : [236, 150, 160];
         if (name === 'ears' && nx > -0.35 && nx < 0.45 && ny > -0.4 && ny < 0.5) col = [230, 140, 150];
         if (name === 'tail') col = [236, 160, 170];
+        if (bloody > 0.02) {
+          const b1 = hash2(Math.floor((lx + 40) / 2.2), Math.floor((ly + 40) / 2.2), 503);
+          if (b1 < bloody * 0.42 || hash2(px, py, 501) < bloody * 0.1) col = mix(col, b1 < bloody * 0.18 ? DRED : RED, 0.7);
+        }
         if (far) col = mix(col, BLACK, 0.22);
         // outline against empty pixels or against parts behind (for legs, cheeks, ears)
         let edge = false;
@@ -265,32 +272,48 @@
     const LINE = K >= 1.75 ? 2 : 1;   // eyelids, X eyes and scratches thicken a little on the biggest models
     const ownerAt = (x, y) => { const X = Math.floor(OX + x * K), Y = Math.floor(OY + y * K); if (X < 0 || Y < 0 || X >= SW || Y >= SH) return -1; return own[Y * SW + X]; };
 
-    // wounds
-    const RED = [178, 16, 40], DRED = [104, 8, 22], PINK = [232, 112, 128], BONE = [244, 240, 226], CHAR = [38, 30, 28], BRUISE = [120, 70, 140];
+    // wounds: gashes open onto fat, meat and bone; blood runs down the fur below them
+    const run = (x, y, len, salt) => {   // a trickle of fine pixels down the fur, stopping at the outline
+      let X = Math.floor(OX + x * K), Y = Math.floor(OY + y * K);
+      const n = Math.round(len * K);
+      for (let i = 0; i < n; i++) {
+        Y++;
+        if (hash2(X, Y, salt) < 0.16) X += hash2(Y, X, salt) < 0.5 ? -1 : 1;
+        if (X < 0 || X >= SW || Y >= SH || own[Y * SW + X] < 0) break;
+        setPx(X, Y, i >= n - 2 || i % 4 === 3 ? DRED : RED, 0.92);
+      }
+    };
     for (const s of list) {
-      for (const m of s.st.marks) {
+      for (let mi = 0; mi < s.st.marks.length; mi++) {
+        const m = s.st.marks[mi];
         const mx = s.cx + m.x * s.rx * 0.72, my = s.cy + m.y * s.ry * 0.72;
         if (ownerAt(mx, my) !== s.i) continue;
-        const sz = m.s || 1;
+        const sz = m.s || 1, salt = seed + mi * 31 + s.i * 7;
         switch (m.k) {
-          case 0: seg(mx - 0.5, my + 1.5, mx + sz + 0.5, my - sz + 0.5, RED, undefined, LINE); break;
+          case 0: seg(mx - 0.5, my + 1.5, mx + sz + 0.5, my - sz + 0.5, RED, undefined, LINE); run(mx + sz * 0.5, my, 1.5 + sz, salt); break;
           case 1:
-            if (sz === 1) { put(mx, my, DRED); put(mx + 1, my, RED); put(mx, my - 1, PINK); put(mx + 1, my + 1, RED); }
+            if (sz === 1) { put(mx, my, GUTS); put(mx + 1, my, RED); put(mx, my - 1, PINK); put(mx + 1, my + 1, MEAT); run(mx + 0.5, my + 1, 3, salt); }
             else {
-              for (let yy = -sz + 1; yy <= sz - 1; yy++) for (let xx = -sz; xx <= sz; xx++) if (xx * xx / (sz * sz) + yy * yy / ((sz - 0.5) * (sz - 0.5)) <= 1.05 && ownerAt(mx + xx, my + yy) === s.i) put(mx + xx, my + yy, Math.abs(xx) === sz || Math.abs(yy) === sz - 1 ? PINK : RED);
-              put(mx, my, DRED); put(mx - 1, my, DRED);
-              if (sz >= 3) { put(mx + 1, my - 1, BONE); put(mx - 1, my + 1, BONE); put(mx, my + 2, RED); put(mx, my + 3, RED); }
+              const rx = sz, ry = sz - 0.5;
+              for (let yy = -sz + 1; yy <= sz - 1; yy++) for (let xx = -sz; xx <= sz; xx++) {
+                const e = xx * xx / (rx * rx) + yy * yy / (ry * ry);
+                if (e > 1.05 || ownerAt(mx + xx, my + yy) !== s.i) continue;
+                // skin rim with a line of yellow fat on top; inside, striated meat, dark at the core
+                put(mx + xx, my + yy, e > 0.62 ? (yy < 0 ? FAT : PINK) : e > 0.22 ? ((xx + yy) & 1 ? MEAT : RED) : GUTS);
+              }
+              if (sz >= 3) { put(mx, my - 1, BONE); put(mx + 1, my - 1, BONE); put(mx + 2, my, BONE); put(mx + 1, my, MARROW); }
+              for (let k = 0; k < sz; k++) run(mx - sz + 1 + k * 1.4, my + sz - 1, 3 + sz * 2 + hash2(k, mi, seed) * 5, salt + k);
             }
             break;
-          case 2: put(mx, my, DRED); if (sz > 1) { put(mx + 1, my, DRED); put(mx, my + 1, RED); put(mx - 1, my, RED); } put(mx, my + 1 + sz * 0.5, RED); break;
-          case 3: for (let yy = -1; yy <= 1; yy++) for (let xx = -sz; xx <= sz; xx++) if (ownerAt(mx + xx, my + yy) === s.i && hash2(xx, yy, m.x * 100 | 0) < 0.8) put(mx + xx, my + yy, CHAR); if (sz > 1) put(mx, my, [255, 110, 30]); break;
-          case 4: for (let yy = 0; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) if (ownerAt(mx + xx, my + yy) === s.i) put(mx + xx, my + yy, BRUISE, 0.6); break;
-          case 5: put(mx, my, RED); put(mx + 1, my - 1, BONE); put(mx + 2, my - 2, BONE); put(mx + 2, my - 3, WHITE); break;
+          case 2: put(mx, my, GUTS); if (sz > 1) { put(mx + 1, my, DRED); put(mx, my + 1, RED); put(mx - 1, my, MEAT); } run(mx + 0.5, my + 1, 2 + sz * 2.5, salt); break;
+          case 3: for (let yy = -1; yy <= 1; yy++) for (let xx = -sz; xx <= sz; xx++) if (ownerAt(mx + xx, my + yy) === s.i && hash2(xx, yy, m.x * 100 | 0) < 0.8) put(mx + xx, my + yy, CHAR); if (sz > 1) { put(mx, my, [255, 110, 30]); put(mx + 1, my - 1, [255, 190, 60]); } if (sz > 2) put(mx - 1, my, MEAT); break;
+          case 4: for (let yy = 0; yy <= sz; yy++) for (let xx = -sz; xx <= sz; xx++) if (ownerAt(mx + xx, my + yy) === s.i) put(mx + xx, my + yy, (xx + yy) & 1 ? BRUISE : [90, 50, 110], 0.6); break;
+          case 5: put(mx, my, RED); put(mx + 1, my - 1, BONE); put(mx + 2, my - 2, BONE); put(mx + 2, my - 3, WHITE); put(mx + 1, my, MARROW); run(mx + 0.5, my + 1, 4, salt); break;
         }
       }
     }
 
-    // stumps where a part is gone but its parent is still there
+    // stumps where a part is gone but its parent is still there: a cross-section, not a red dot
     if (!only) {
       const P = h.body.parts;
       const ox = h.body.halved ? HR.Ham.HALF_BASE : 0;
@@ -300,19 +323,25 @@
         const [ax, ay, r] = ATTACH[name];
         const cx = ax + ox, cy = ay;
         if (name === 'belly') {
-          // ragged cut across the chest's back: flesh, ribs and spine
+          // the halved hamster: ragged meat, ribs every few rows, the spine on top, guts bulging out below
           for (let yy = -5; yy <= 4; yy++) {
             const xx = cx - 1 + (hash2(yy, 3, seed) < 0.5 ? 0 : -1);
-            put(xx, cy + yy, RED); put(xx + 1, cy + yy, yy % 3 === 0 ? BONE : PINK); put(xx - 1, cy + yy, DRED);
+            put(xx - 1, cy + yy, GUTS); put(xx, cy + yy, yy & 1 ? MEAT : RED); put(xx + 1, cy + yy, yy % 3 === 0 ? BONE : PINK);
           }
-          put(cx, cy - 2, BONE); put(cx, cy - 1, WHITE); put(cx - 1, cy + 3, RED); put(cx - 2, cy + 5, RED);
+          put(cx - 1, cy - 4, BONE); put(cx, cy - 4, BONE); put(cx - 1, cy - 3, MARROW); put(cx, cy - 3, BONE); put(cx, cy - 2, WHITE);
+          disk(cx - 1.6, cy + 3, 1.7, PINK); disk(cx - 2.1, cy + 3.4, 0.9, MEAT); dot(cx - 1.3, cy + 2.3, [255, 176, 190]);
+          for (let k = 0; k < 3; k++) run(cx - 2 + k * 0.7, cy + 4, 4 + k * 2.5, seed + 90 + k);
           continue;
         }
         const sx = Math.round(cx - 0.5) + 0.5, sy = Math.round(cy - 0.5) + 0.5;
-        disk(sx, sy, r * 1.05, PINK); disk(sx, sy, r * 0.74, RED);
-        put(cx, cy, BONE);
-        if (r > 2) { put(cx + 1, cy, WHITE); put(cx, cy + 1, DRED); }
-        put(cx, cy + r + 1, RED);
+        if (r < 1.7) { disk(sx, sy, r * 1.1, PINK); disk(sx, sy, r * 0.75, MEAT); dot(sx, sy, BONE); }   // a paw, the tail, an ear
+        else {
+          // fat ring, raw meat with dark striations, the bone (or spine) with its marrow
+          disk(sx, sy, r * 1.08, FAT); disk(sx, sy, r * 0.92, PINK); disk(sx, sy, r * 0.8, MEAT);
+          for (let a = 0; a < 6; a++) seg(sx, sy, sx + Math.cos(a * 1.05 + seed) * r * 0.76, sy + Math.sin(a * 1.05 + seed) * r * 0.76, DRED);
+          disk(sx, sy, r * 0.38, BONE); disk(sx, sy, r * 0.2, MARROW);
+        }
+        run(sx, sy + r * 0.6, 3 + r * 2, seed + IDX[name]);
       }
     }
 

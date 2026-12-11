@@ -63,6 +63,7 @@
       case 'endmatch': UI.closePanels(); A.endMatch(true); break;
       case 'quit': UI.closePanels(); A.quitToTitle(); break;
       case 'setmode': A.setCfg({ mode: v }); break;
+      case 'cfgtop': { const [k, raw] = v.split(':'); A.setCfg({ [k]: raw === 'true' ? true : raw === 'false' ? false : raw }); break; }
       case 'cfg': { const [k, f, raw] = v.split(':'); let val = raw; if (raw === 'true' || raw === 'false') val = raw === 'true'; else if (!isNaN(+raw)) val = +raw; A.setCfg({ [k]: { [f]: val } }); break; }
       case 'addbot': A.addBot(v); break;
       case 'rmbot': A.removeBot(+v); break;
@@ -269,6 +270,10 @@
           <h3>Obstáculos</h3>${seg('cfg', [['almond:source:random', 'Aleatórios'], ['almond:source:players', 'Colocados pelos jogadores']], 'almond:source:' + cfg.almond.source, client)}
           ${cfg.almond.source === 'players' ? '<h3>Novas armadilhas a cada 60 s</h3>' + seg('cfg', [['almond:waves:true', 'Sim'], ['almond:waves:false', 'Não']], 'almond:waves:' + cfg.almond.waves, client) : ''}`;
       }
+      h += `<h3>PvP (morder, empurrar e puxar)</h3>${seg('cfgtop', [['pvp:true', 'Ligado'], ['pvp:false', 'Desligado']], 'pvp:' + (cfg.pvp !== false), client)}
+        <p class="note">Desligado: ninguém machuca, empurra ou puxa outro hamster. Dá para carregar quem caiu, mas só para pôr no chão, sem arremessar.</p>`;
+      h += `<h3>Regeneração</h3>${seg('cfgtop', [['regen:true', 'Ligada'], ['regen:false', 'Desligada']], 'regen:' + (cfg.regen !== false), client)}
+        <p class="note">Ligada: alguns segundos sem levar dano e as feridas vão fechando, os ossos colam e a vida volta. Partes perdidas não voltam.</p>`;
       h += `<div class="row end">${client ? '' : '<button data-act="train">Treino livre</button>'}<button class="primary" data-act="close">OK</button></div>`;
     } else if (name === 'bots') {
       h = `<h2>Hamsters na sala</h2>${client ? '<p class="note">Só o dono da sala adiciona bots.</p>' : ''}<ul class="plist">`;

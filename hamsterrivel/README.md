@@ -12,8 +12,15 @@ Open `index.html` in a browser (it also works from `file://`). Play against bots
   - Each death of *another* player caused by your obstacle is worth +1. That includes falls within 3 s of being hit by it.
   - Dying to your own obstacle never scores.
   - The host sets a points limit or a runs limit.
+  - The demolition bomb, which clears placed pieces nearby, turns up in about a quarter of the boxes, and more often as the map fills with pieces.
 - **Corrida das Amêndoas** (almond race): steal almonds, carry them home in your cheeks (up to 4) and drop them in the cage. Hits and bites knock almonds loose for anyone to grab. Traps are random, or placed by the players, with optional waves every 60 s. The most almonds when time runs out wins.
 - **Treino livre** (sandbox): spawn any obstacle in front of you and test the gore.
+
+**Regeneração** (in the mode board, on by default; the host can turn it off): about 3 s after the last hit, hp starts coming back (about 8% of each part per second). Wounds close, lightest first, and bones mend and burns fade once a part is healthy again. Lost parts never grow back.
+
+**PvP** (in the mode board, on by default; the host can turn it off): with it off, nobody can bite, shove or pull another hamster, and bots only ever help. You can still carry a fallen hamster, but releasing it sets it down in front of you instead of throwing it.
+
+Every run starts with a 2 s truce: nobody can bite, shove or grab while everyone leaves the start line.
 
 Everyone meets in **the Gaiola** (cage), a playable lobby with:
 - a wheel with a speed record;
@@ -30,7 +37,7 @@ Stand in the **LARGADA** booth to be ready. The match starts when every human is
 
 Each hamster has these parts: head (eyes, teeth), cheeks, chest, belly, butt, tail and 4 legs. Each part has hit points and wound marks.
 
-**Damage types:** cut, crush, pierce, burn, shock, explosion, bite and fall. Depending on the type and the amount, the hit part is:
+**Damage types:** cut, crush, pierce, burn, shock, explosion and bite. Landing from any height is harmless; falling off the map is not. Depending on the type and the amount, the hit part is:
 1. scratched or bruised,
 2. cut open or broken,
 3. severed, burst or charred to crumbs.
@@ -42,7 +49,15 @@ Each hamster has these parts: head (eyes, teeth), cheeks, chest, belly, butt, ta
 
 **What kills:** a ruined head, a ruined chest, or falling off the world. The dead float around as little ghosts until the next round.
 
-**What's cosmetic and seeded per hit:** blood drops and decals, spurting stumps, flying pieces that keep their clothes, organs, onomatopoeia and screen shake. A stuck, wriggling hamster nobody carries is rescued after a while in modes that respawn anyway.
+**What's cosmetic and seeded per hit:**
+- Wounds open onto fat, meat and bone, and blood runs down the fur from them. Stumps show a cross-section (fat, muscle, bone and marrow), and a hamster cut in half shows its spine, ribs and guts.
+- Blood drops splat and streak on floors, run down walls, and soak into the fur of hamsters nearby.
+- A pool spreads under every corpse. Crawling halves and sliding pieces smear trails, and maimed hamsters keep dripping from their stumps.
+- Flying pieces keep their clothes. There are meat and fat chunks, bone splinters and organs: eyes with their nerve, a heart that keeps beating, lungs, liver, kidneys, guts, brain, teeth, ribs and vertebrae.
+- Bloody saws fling blood as they spin, and presses and rolling pins squash hamsters into pancakes.
+- Onomatopoeia and screen shake.
+
+A stuck, wriggling hamster nobody carries is rescued after a while in modes that respawn anyway.
 
 **The cage is safe:** you can scratch and cut there, but nothing gets severed and nobody dies.
 

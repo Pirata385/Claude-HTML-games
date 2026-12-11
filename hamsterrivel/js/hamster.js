@@ -126,7 +126,7 @@
   Ham.onOutcomes = function (world, h, outs) {
     for (const o of outs) {
       if (o.k === 'stun') h.stunT = Math.max(h.stunT, o.dur || 0.6);
-      if (o.k === 'pin') { h.pinT = 0.55; h.vx *= 0.2; }
+      if (o.k === 'pin') { h.pinT = 0.35; h.vx *= 0.2; }
       if (o.k === 'bisect') {
         // the front half keeps going; shift the body box so it stays centred on what is left
         h.x -= h.face * Ham.HALF_OFFSET;
@@ -184,6 +184,7 @@
       }
     }
     world.event({ e: 'sfx', s: 'chomp', x: mx, y: my });
+    if (best && world.pvp === false) best = null;   // PvP off: teeth only for the gnawing block
     if (best) {
       const o = best.o;
       const amount = (h.body.teeth >= 2 ? 2.5 : h.body.teeth === 1 ? 4.5 : 7) * (h.loco.mode === 'run' ? 1 : 0.8);
@@ -198,12 +199,14 @@
     return false;
   }
 
+  Ham.PUSH = { vx: 165, vy: 100, carry: 0.2, lock: 0.2 };   // a shove, not a launch
   function doPush(world, h) {
     h.anim.push = 0.25;
     const t = findTarget(world, h, 24);
     world.event({ e: 'sfx', s: 'whoosh', x: h.x, y: h.y - 8 });
-    if (!t) return;
-    t.vx = h.face * 250 + h.vx * 0.3; t.vy = Math.min(t.vy, -150); t.onGround = false; t.lockT = 0.28;
+    if (!t || world.pvp === false) return;
+    const P = Ham.PUSH;
+    t.vx = h.face * P.vx + h.vx * P.carry; t.vy = Math.min(t.vy, -P.vy); t.onGround = false; t.lockT = P.lock;
     t.lastTouch = { pid: h.pid, t: world.t, how: 'push' };
     if (t.grabbedBy) Ham.releaseAll(t, world);
     world.event({ e: 'pop', text: 'POF!', x: t.x, y: t.y - 20, c: 0 });
@@ -213,6 +216,7 @@
   function startGrab(world, h) {
     const t = findTarget(world, h, 22, (o) => !o.grabbedBy);
     if (!t) return false;
+    if (world.pvp === false && !(t.loco.incap || t.dead)) return false;   // PvP off: you may still carry the fallen, not drag the healthy
     if (t.loco.incap || t.dead) {
       Ham.releaseAll(t, world);
       h.carry = t.id; t.carriedBy = h.id;
@@ -231,6 +235,13 @@
     const wasCarry = !!h.carry;
     Ham.releaseAll(h, world);
     if (!t) return;
+    if (world.pvp === false) {
+      // PvP off: set them down in front of you, no throwing anyone into a saw
+      if (wasCarry) { t.x = h.x + h.face * 6 * Ham.K; t.y = h.y - h.h - 1; }
+      t.vx = h.face * 40 + h.vx * 0.3; t.vy = -60; t.onGround = false; t.lockT = 0.1;
+      world.event({ e: 'sfx', s: 'lift', x: h.x, y: h.y });
+      return;
+    }
     if (wasCarry) {
       t.x = h.x + h.face * 6 * Ham.K; t.y = h.y - h.h - 1;
       t.vx = h.face * 270 + h.vx * 0.5; t.vy = -250;
@@ -258,6 +269,11 @@
     if (h.fat > 0 && !world.safe) h.fat = Math.max(0, h.fat - dt * 0.02);
     else if (h.fat > 0) h.fat = Math.max(0, h.fat - dt * 0.004);
 
+    // passive regeneration (host only): a few seconds after the last hit, the body slowly mends
+    if (world.regen && world.isHost && world.t - (h.lastDmgT === undefined ? -1e9 : h.lastDmgT) > D.REGEN.delay) {
+      h.regenT = (h.regenT || 0) + dt;
+      if (h.regenT >= D.REGEN.step) { h.regenT = 0; D.regen(h.body, D.REGEN.amount); }
+    }
     h.loco = D.locomotion(h.body, { stun: h.stunT });
     Ham.updateShape(h);
 
@@ -306,6 +322,7 @@
     if (h.pinT > 0) h.vx *= 0.5;
     if (!wasGround && h.onGround) onLand(world, h, preVy);
 
+    if (h.grab && world.pvp === false) Ham.releaseAll(h, world);   // the host just turned PvP off
     // pulled body follows the grabber
     if (h.grab) {
       const t = world.hamById(h.grab);
@@ -318,10 +335,13 @@
       }
     }
 
-    // ---- actions (edges from press counters)
+    // ---- actions (edges from press counters); the first moments of a run are a truce: no bites,
+    // shoves or grabs while everyone leaves the start together
+    const truce = world.truceT > world.t;
+    if (truce && h.grabHeld) h.grabHeld = false;
     if (inp.nBite !== h.lastNBite) {
       h.lastNBite = inp.nBite;
-      if (h.biteCd <= 0 && !h.loco.incap && !h.body.parts.head.gone) {
+      if (!truce && h.biteCd <= 0 && !h.loco.incap && !h.body.parts.head.gone) {
         h.biteCd = 0.42;
         if (h.cheeks > 0 && world.safe && world.spitAlmond) world.spitAlmond(h);   // spitting is a cage game; in a race the bite stays a bite
         else doBite(world, h);
@@ -329,7 +349,8 @@
     }
     if (inp.nGrab !== h.lastNGrab) {
       h.lastNGrab = inp.nGrab;
-      if (h.grab || h.carry) { throwHeld(world, h); h.grabHeld = false; h.grabT = -1; }
+      if (truce) h.grabHeld = false;
+      else if (h.grab || h.carry) { throwHeld(world, h); h.grabHeld = false; h.grabT = -1; }
       else { h.grabHeld = true; h.grabT = 0; }
     }
     if (h.grabHeld) {
@@ -354,13 +375,9 @@
     if (h.y - h.h > level.killY) world.kill(h, 'void');
   };
 
+  // Landing never hurts (falls only kill when they go off the map); it just thuds.
   function onLand(world, h, vy) {
     const s = vy;
-    if (s > 470 && !world.safe) {
-      const amt = (s - 470) / 5.5;
-      for (const leg of ['legFN', 'legFF', 'legBN', 'legBF']) world.damage(h, { part: leg, type: 'fall', amount: amt * (0.7 + world.rng() * 0.6), dir: { x: 0, y: 1 }, x: h.x, y: h.y }, { kind: 'fall' });
-      if (h.loco.mode === 'worm' || h.body.halved) world.damage(h, { part: 'chest', type: 'fall', amount: amt * 0.5, dir: { x: 0, y: 1 }, x: h.x, y: h.y - 6 }, { kind: 'fall' });
-    }
     if (s > 200) world.event({ e: 'sfx', s: 'thud', x: h.x, y: h.y, v: Math.min(1, s / 600) });
     if (h.loco.mode === 'hop' && world.rng() < 0.35) { h.stunT = Math.max(h.stunT, 0.35); world.event({ e: 'pop', text: 'PLOFT', x: h.x + h.face * 12, y: h.y - 8, c: 0 }); }
   }

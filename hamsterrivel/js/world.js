@@ -31,6 +31,8 @@
       this.inputs = {};
       this.lastInputs = {};
       this.isHost = opts.isHost !== false;
+      this.regen = !!opts.regen;
+      this.pvp = opts.pvp !== false;   // biting, shoving and pulling other hamsters (a host option)   // passive regeneration (a host option; main.js sets it from the lobby config)
       this.statics = [];      // extra static solids (level pieces placed by mode code)
       this.nextItemId = 1;
     }
@@ -140,6 +142,7 @@
       for (const h of this.hams) {
         if (h.inside || (h.station && h.station.type === 'tube')) continue;
         if (z.alive && h.dead) continue;
+        if ((h.hitCd[o.id + ':free'] || 0) > this.t) continue;   // just shoved off this obstacle
         const hits = Ham.partsInShape(h, z);
         if (!hits.length) continue;
         const list = z.all ? hits : [hits[0]];
@@ -157,9 +160,28 @@
           any = true;
           if (h.dead && !z.all) break;
         }
-        if (any && z.knock && !h.dead) { Ham.impulse(h, z.knock.x * (z.knockAway ? Math.sign(h.x - (z.x + (z.w || 0) / 2)) || 1 : 1), z.knock.y); h.onGround = false; h.lockT = Math.max(h.lockT, z.lock || 0.15); }
+        if (any && z.knock && !h.dead) {
+          const kx = z.knockDir === 'face' ? h.face : z.knockAway ? Math.sign(h.x - (z.x + (z.w || 0) / 2)) || 1 : 1;
+          Ham.impulse(h, z.knock.x * kx, z.knock.y); h.onGround = false; h.lockT = Math.max(h.lockT, z.lock || 0.15);
+          h.pinT = 0;   // being flung off frees you
+        }
+        if (any && !h.dead && !z.trap) this.escapeLoop(h, o, z);
         if (any && z.onHit) z.onHit(h, this);
       }
+    }
+
+    // Hit by the same obstacle again and again (bouncing on tacks, flung back onto a stove): the third hit
+    // in a row shoves you off it and leaves you alone for a moment. Traps (the blender pit) are exempt.
+    escapeLoop(h, o, z) {
+      const s = h.hazStreak;
+      if (s && s.id === o.id && this.t - s.t < 1.6) { s.n++; s.t = this.t; } else h.hazStreak = { id: o.id, n: 1, t: this.t };
+      if (h.hazStreak.n < 3) return;
+      h.hazStreak = null;
+      const cx = z.shape === 'circle' ? z.x : z.x + (z.w || 0) / 2, half = z.shape === 'circle' ? z.r : (z.w || 0) / 2;
+      const dir = Math.abs(h.x - cx) < half * 0.5 ? h.face : Math.sign(h.x - cx) || h.face;
+      h.vx = dir * 190; h.vy = Math.min(h.vy, -180); h.onGround = false;
+      h.lockT = Math.max(h.lockT, 0.2); h.pinT = 0;
+      h.hitCd[o.id + ':free'] = this.t + 1.2;
     }
 
     // Apply a hit through the damage model and broadcast its outcomes.
@@ -168,6 +190,7 @@
       const wasDead = h.dead;
       const outs = D.apply(h.body, hit, { safe: this.safe, rng: this.rng });
       if (!outs.length) return outs;
+      h.lastDmgT = this.t;   // regeneration waits for a quiet moment
       if (src.kind === 'obstacle') h.lastHit = { owner: src.owner, t: this.t, src: src.otype, obs: src.obs };
       Ham.onOutcomes(this, h, outs);
       this.event({ e: 'hit', id: h.id, outs: outs.map(slimOut), body: D.pack(h.body), seed: (this.rng() * 1e9) | 0, src: src.otype || src.kind || '', t: hit.type });

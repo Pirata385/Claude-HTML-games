@@ -138,7 +138,7 @@
     const bodyHit = (bx, by) => blocked(bx - hw, by - 2) || blocked(bx + hw, by - 2) || blocked(bx - hw, by - top) || blocked(bx + hw, by - top) || blocked(bx, by - top - k) || (k > 1.2 && (blocked(bx - hw, by - top / 2) || blocked(bx + hw, by - top / 2)));
     if (bodyHit(x0, y0 - 1)) return null;   // can't even stand there
     for (let i = 0; i < 100; i++) {
-      if (held && t >= hold) { if (vy < 0) vy *= 0.5; held = false; }
+      if (held && t >= Math.max(hold, C.JUMP_MIN_HOLD)) { if (vy < 0) vy *= C.JUMP_CUT; held = false; }
       if (vy >= 0) held = false;
       vy = Math.min(C.MAX_FALL, vy + C.G * DT);
       // the bot steers like follow(): full stick toward the target, nothing inside 3 px; the controller
@@ -849,10 +849,11 @@
   function interact(world, h, p, bs, out, mode) {
     if (bs.t < bs.interT) return;
     bs.interT = bs.t + 0.25 + bs.r() * 0.3;
+    const pvp = world.pvp !== false;
     if (h.carry) {
       // carrying: evil bots drop their cargo into the nearest hazard, nice ones carry it to the goal
       const ahead = danger(world, h, bs, [{ x: h.x + h.face * 40, y: h.y, t: 0 }]);
-      if (bs.evil && ahead) { bs.grabHold = false; return; }
+      if (bs.evil && pvp && ahead) { bs.grabHold = false; return; }
       bs.grabHold = true;
       return;
     }
@@ -865,10 +866,10 @@
       if (Math.abs(dx) > 26 * HR.Ham.K || Math.abs(o.y - h.y) > 14 * HR.Ham.K) continue;
       const front = Math.sign(dx) === h.face;
       if (o.loco.incap && front && race && !h.carry) {
-        if (bs.r() < bs.d.nice + bs.d.aggro * 0.5) { bs.evil = bs.r() < bs.d.aggro; bs.grabHold = true; }
+        if (bs.r() < bs.d.nice + (pvp ? bs.d.aggro * 0.5 : 0)) { bs.evil = pvp && bs.r() < bs.d.aggro; bs.grabHold = true; }
         return;
       }
-      if (!front) continue;
+      if (!front || !pvp) continue;   // PvP off: bots only ever help
       if (mode === 'almond' && o.cheeks > 0 && bs.r() < 0.5 + bs.d.aggro) { bs.nBite++; return; }
       const nearHazard = race && danger(world, o, bs, [{ x: o.x + h.face * 24, y: o.y, t: 0 }, { x: o.x + h.face * 40, y: o.y + 24, t: 0.2 }]);
       if ((nearHazard && bs.r() < 0.4 + bs.d.aggro) || bs.r() < bs.d.aggro * (race ? 0.15 : 0.05)) { bs.nGrab++; bs.grabTap = 4; return; }

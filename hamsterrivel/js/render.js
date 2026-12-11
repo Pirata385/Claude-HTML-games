@@ -272,7 +272,9 @@
     const upside = h.dead || (h.carriedBy && h.loco.incap);
     const k = Ham.K;
     c.save();
-    if (upside) {
+    if (h.dead && h.flat) {
+      c.translate(x, y); c.scale(h.face * 1.4, 0.3);   // squashed by a press or a rolling pin: a hamster pancake
+    } else if (upside) {
       c.translate(x, y - Math.round(19 * k)); c.scale(h.face, -1);
     } else if (h.station && h.station.type === 'tube') {
       c.translate(x, y - 7 * k); c.rotate(h.station.ang || 0); c.translate(0, 7 * k);
@@ -283,7 +285,7 @@
       if (h.station && h.station.type === 'sand') { c.translate(0, -7 * k); c.rotate(h.anim.t * 9); c.translate(0, 7 * k); }
       c.scale(h.face, 1);
     }
-    if (!upside) Spr.drawCape(c, h, 0, 0, 1);
+    if (!upside && !(h.dead && h.flat)) Spr.drawCape(c, h, 0, 0, 1);
     if (opts.alpha) c.globalAlpha = opts.alpha;
     c.drawImage(sprite, -Spr.OX, -Spr.OY);
     if (HR.Gore && HR.Gore.xray.has(h.id) && Math.floor(h.anim.t * 30) % 2 === 0) drawXray(c, h);

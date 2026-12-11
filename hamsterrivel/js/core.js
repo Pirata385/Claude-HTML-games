@@ -11,7 +11,9 @@
     DT: 1 / 60,
     G: 900,            // gravity, art px / s²
     RUN: 110,          // top run speed
-    JUMP: 330,         // jump take-off speed
+    JUMP: 345,         // jump take-off speed (full jump ≈ 66 px)
+    JUMP_CUT: 0.62,    // letting go early keeps this much of the rising speed…
+    JUMP_MIN_HOLD: 0.09, // …but never before this: a quick tap still clears a hamster-sized obstacle
     ACC_GROUND: 1400,
     ACC_AIR: 800,
     FRICTION: 1500,

@@ -138,7 +138,7 @@
     const bodyHit = (bx, by) => blocked(bx - hw, by - 2) || blocked(bx + hw, by - 2) || blocked(bx - hw, by - top) || blocked(bx + hw, by - top) || blocked(bx, by - top - k) || (k > 1.2 && (blocked(bx - hw, by - top / 2) || blocked(bx + hw, by - top / 2)));
     if (bodyHit(x0, y0 - 1)) return null;   // can't even stand there
     for (let i = 0; i < 100; i++) {
-      if (held && t >= hold) { if (vy < 0) vy *= 0.5; held = false; }
+      if (held && t >= Math.max(hold, C.JUMP_MIN_HOLD)) { if (vy < 0) vy *= C.JUMP_CUT; held = false; }
       if (vy >= 0) held = false;
       vy = Math.min(C.MAX_FALL, vy + C.G * DT);
       // the bot steers like follow(): full stick toward the target, nothing inside 3 px; the controller

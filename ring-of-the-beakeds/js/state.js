@@ -683,6 +683,7 @@
         lines.push(id === 'sheriff' ? 'A new sheriff has come to town.' : 'Someone new has moved into an empty house.');
       }
     }
+    if (RB.stable) RB.stable.night(S, lines); // the neighbours' arena birds live their own lives
     fameCheck(S);
     S.rs = r.s;
     return { lines };
@@ -1014,6 +1015,7 @@
     o.roost = S.roost.map(serBird);
     o.isles = (S.isles || []).map((i) => Object.assign({}, i, { birds: i.birds.map(serBird) }));
     o.eggs = S.eggs.map((e) => Object.assign({}, e, { g: GN.serialize(e.g) }));
+    if (S.stables) o.stables = RB.stable.save(S); // the neighbours' birds
     o.lab = Object.assign({}, S.lab);
     return JSON.parse(JSON.stringify(o));
   }
@@ -1033,6 +1035,7 @@
       for (const id of Object.keys(S.npc || {})) { const st = S.npc[id]; if (st && (st.gone || st.soldOff || st.gen)) S.netted[id] = 1; }
     }
     for (const isle of S.isles) for (const c of isle.birds) { c.g = GN.deserialize(c.g); c._P = null; }
+    if (S.stables) S.stables = RB.stable.load(S.stables); // (saves from before the neighbours kept birds set them up when first needed)
     for (const c of S.birds.concat(...S.isles.map((i) => i.birds))) if (c.person) S.netted[c.person] = 1;
     bossPrizes(S); // saves from before the boss prizes
     S.fame = S.fame || []; // the Hall of Fame

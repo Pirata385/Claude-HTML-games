@@ -159,21 +159,35 @@
 
   // ---- neighbours: every one of them buys, sells and trades; some also do a thing of their own
   // (collectors buy relics, trainers fight you, the exotic dealer sells the strangest birds there are)
-  function houseTabs(role) {
+  function houseTabs(role, id) {
     const t = role === 'exotic' ? ['Buy', 'Sell', 'Trade'] : ['Sell', 'Buy', 'Trade'];
     if (role === 'collector') t.push('Relics');
     if (role === 'trainer') t.push('Duel');
+    if (RB.stable.regionOf(id)) t.push('Ring birds');
     return t;
   }
   function house(b) {
-    const role = keeper.role, st = RB.npc.info(S, keeper.id), names = houseTabs(role);
+    const role = keeper.role, st = RB.npc.info(S, keeper.id), names = houseTabs(role, keeper.id);
     st.credit = st.credit || 0; st.sold = st.sold || {};
     const y0 = b.y + tabs(names, b.x, b.y, b.w), h = b.h - (y0 - b.y), now = names[Math.min(tab, names.length - 1)];
     if (now === 'Sell') sellTo(b.x, y0, b.w, h, st);
     else if (now === 'Buy') buyFrom(b.x, y0, b.w, h, st);
     else if (now === 'Trade') tradeWith(b.x, y0, b.w, h, st);
     else if (now === 'Relics') relics(b.x, y0, b.w);
+    else if (now === 'Ring birds') ringBirds(b.x, y0, b.w, h);
     else duel(b.x, y0, b.w);
+  }
+  // the birds they keep for their arena (stable.js): what each is, its record, and whether it can fight today
+  function ringBirds(x0, y0, w0, h0) {
+    const SB = RB.stable, rec = SB.stableOf(S, keeper.id), arena = EC.ARENA[SB.regionOf(keeper.id)];
+    ui.text('They fight at ' + (/^The /.test(arena.name) ? arena.name : 'the ' + arena.name) + (EC.arenaOpen(S, arena) ? '.' : ' (not open to you yet).'), x0 + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: w0 - 8 });
+    const list = rec.birds.slice().sort((a, b) => ST.pheno(a).weightClass - ST.pheno(b).weightClass || b.wins - a.wins);
+    if (!list.length) { ui.para('No birds just now.', x0 + 4, y0 + 26, w0, { size: 13 }); return; }
+    ui.list('ring' + keeper.id, x0, y0 + 20, w0, h0 - 20, list.length, 60, (i, x, y, w) => {
+      const c = list[i], P = ST.pheno(c), how = SB.status(S, c), mine = c.from === 'yours';
+      row(x, y, w, { c, title: c.name + ', ' + ST.kind(c).toLowerCase() + (mine ? ' · once yours' : ''),
+        sub: RB.pheno.WEIGHT_CLASSES[P.weightClass][0] + 'weight · ' + c.wins + '–' + c.losses + ' · ' + SB.FROM[c.from] + ' · ' + how, subCol: how === 'fit to fight' ? pal.teal : mine ? pal.plum : pal.grey });
+    });
   }
   // they buy your birds, paying more for what they wish for
   function sellTo(x0, y0, w0, h0, st) {
@@ -184,7 +198,7 @@
       const c = list[i], m = wish.score(ST.pheno(c), c), price = RB.npc.offer(S, keeper, c);
       if (row(x, yy, w, { c, title: c.name, sub: RB.npc.fitText(m), subCol: m > 0.45 ? pal.teal : pal.grey, price, priceCol: m > 0.45 ? pal.teal : pal.ink, btn: 'Sell', fill: pal.mustard, color: pal.ink })) {
         ui.confirm('Sell ' + c.name + '?', keeper.name + ' pays $' + price + '. (Worth about $' + EC.value(c) + ' on a plain day.)', 'Sell', () => {
-          ST.fameLeave(S, c, 'Sold to ' + keeper.name); ST.removeBird(S, c); earn(price); S.stats.sold++; st.n++; st.rel = Math.min(100, st.rel + (m > 0.45 ? 10 : 3));
+          ST.fameLeave(S, c, 'Sold to ' + keeper.name); RB.stable.join(S, keeper.id, c, 'sold'); ST.removeBird(S, c); earn(price); S.stats.sold++; st.n++; st.rel = Math.min(100, st.rel + (m > 0.45 ? 10 : 3));
           say = m > 0.45 ? 'Oh, look at it! Thank you!' : 'It will do.';
           common.checkAch(S);
         }, { fill: pal.teal });
@@ -218,7 +232,7 @@
     ui.list('trade' + keeper.id, x0, y0 + 20, w0, h0 - 20, list.length, 60, (i, x, y, w) => {
       const c = list[i], credit = Math.round(EC.value(c) * 0.9), old = ST.isRetired(c);
       if (row(x, y, w, { c, title: c.name, sub: old ? 'Retired: too old to breed.' : ST.kind(c), subCol: old ? pal.coral : undefined, price: old ? undefined : credit, btn: 'Trade', fill: pal.mustard, color: pal.ink, off: old })) {
-        st.credit += credit; ST.fameLeave(S, c, 'Traded to ' + keeper.name); ST.removeBird(S, c); RB.audio.play('coin'); say = 'A fair swap. That is credit with me.';
+        st.credit += credit; ST.fameLeave(S, c, 'Traded to ' + keeper.name); RB.stable.join(S, keeper.id, c, 'traded'); ST.removeBird(S, c); RB.audio.play('coin'); say = 'A fair swap. That is credit with me.';
       }
     });
   }
@@ -234,8 +248,8 @@
   }
   function duel(x0, y0, w0) {
     const ch = RB.npc.challengeOf(S, keeper);
-    if (!ch) { ui.para('We have fought today. Come back tomorrow, if you dare.', x0 + 4, y0 + 6, w0, { size: 13 }); return; }
-    common.portrait({ P: ch.opp.P }, x0 + 4, y0 + 4, 110, 110);
+    if (!ch) { ui.para(RB.npc.info(S, keeper.id).fought === S.day ? 'We have fought today. Come back tomorrow, if you dare.' : 'My birds are all resting or still growing. Come back another day.', x0 + 4, y0 + 6, w0, { size: 13 }); return; }
+    common.portrait(ch.opp.nb || { P: ch.opp.P }, x0 + 4, y0 + 4, 110, 110);
     ui.text(ch.opp.name, x0 + 124, y0 + 26, { size: 17 });
     ui.text(ch.opp.P.species.name + ' · ' + common.fmtKg(ch.opp.P.weightKg), x0 + 124, y0 + 46, { size: 12, bold: false });
     ui.text((ch.open ? 'Any weight' : RB.pheno.WEIGHT_CLASSES[ch.wc][0] + 'weight or lighter') + ' · stake $' + ch.fee + ' each', x0 + 124, y0 + 64, { size: 12, bold: false, maxW: w0 - 130 });
@@ -404,42 +418,43 @@
     } });
   }
   function arenaLobby(b) {
-    const arena = EC.ARENA[site.id], lg = EC.leagueOf(S, arena.id), cards = EC.cards(S, arena), exs = [EC.exhibition(S, arena, 0), EC.exhibition(S, arena, 1)];
+    const arena = EC.ARENA[site.id], lg = EC.leagueOf(S, arena.id), cards = EC.cards(S, arena), exs = [EC.exhibition(S, arena, 0), EC.exhibition(S, arena, 1)].filter(Boolean);
     const champ = RB.economy.bossOf(S, arena), held = lg.boss && lg.champ !== undefined ? ST.byId(S, lg.champ) : null;
     ui.text(lg.boss ? 'You are champion here' + (held ? ', with ' + held.name : lg.champName ? ', with ' + lg.champName : '') + '.' : lg.wins >= arena.need ? (champ.legend ? champ.bird + ', the legend in mirror shades, holds the title. Take it back!' : champ.gen ? 'The title went to ' + champ.trainer + ' and ' + champ.bird + '. Take it back!' : 'Face ' + champ.trainer + ' for the title.') : 'Wins ' + lg.wins + ' of ' + arena.need + ' to face ' + champ.trainer, b.x + 4, b.y + 14, { size: 13, maxW: b.w - 8 });
     ui.bar(b.x + 4, b.y + 22, Math.min(300, b.w - 8), 8, lg.boss ? 1 : lg.wins / arena.need, pal.mustard);
     // what this arena does instead of ring-outs
     const tw = RB.fight.TWISTS[arena.modes[0]] || RB.fight.TWISTS.pit;
     ui.text(tw[0] + ': ' + tw[1], b.x + 4, b.y + 44, { size: 11, bold: false, color: pal.plum, maxW: b.w - 8 });
-    // the exhibitions come first: there are always two to watch and bet on
+    // the exhibitions come first (the neighbours' birds against each other), then the bouts you can enter
     const rows = cards.length + exs.length, modes = {};
+    if (!rows) { ui.para('No bouts today: the local birds are all resting. Come back tomorrow.', b.x + 4, b.y + 64, b.w - 8, { size: 13 }); return; }
     for (const k of Object.keys(RB.fight.TWISTS)) modes[k] = RB.fight.TWISTS[k][0];
     modes.push = modes.mud; modes.aerial = modes.wind;
     ui.list('cards' + site.id, b.x, b.y + 54, b.w, b.h - 54, rows, 76, (i, x, y, w) => {
       ui.rect(x, y + 2, w - 6, 70, i < exs.length ? '#f1e6f4' : pal.paper, 10);
       if (i < exs.length) {
         const ex = exs[i];
-        common.portrait({ P: ex.a.P }, x + 4, y + 7, 54, 60, { fill: pal.soft }); common.portrait({ P: ex.b.P }, x + 62, y + 7, 54, 60, { fill: pal.soft, f: -1 });
+        common.portrait(ex.a.nb || { P: ex.a.P }, x + 4, y + 7, 54, 60, { fill: pal.soft }); common.portrait(ex.b.nb || { P: ex.b.P }, x + 62, y + 7, 54, 60, { fill: pal.soft, f: -1 });
         ui.text('Exhibition: ' + ex.a.name + ' v ' + ex.b.name, x + 124, y + 24, { size: 13, maxW: w - 220 });
-        ui.text(ex.a.P.species.name + ' v ' + ex.b.P.species.name, x + 124, y + 41, { size: 11, bold: false, maxW: w - 220 });
-        ui.text(modes[ex.mode] + ' · watch and bet, any time', x + 124, y + 57, { size: 11, bold: false, color: pal.plum, maxW: w - 220 });
+        ui.text(ex.a.P.species.name + ' v ' + ex.b.P.species.name + (ex.a.nb ? ' · ' + ex.a.trainer + ' v ' + ex.b.trainer : ''), x + 124, y + 41, { size: 11, bold: false, maxW: w - 220 });
+        ui.text(modes[ex.mode] + ' · watch and bet' + (ex.a.nb ? '' : ', any time'), x + 124, y + 57, { size: 11, bold: false, color: pal.plum, maxW: w - 220 });
         if (ui.btn(x + w - 92, y + 18, 78, 38, 'Watch', { size: 13, fill: pal.plum })) betWindow({ key: ex.key, mode: ex.mode, fee: 0, exh: { arena: arena.id, slot: ex.slot } }, arena, ex.b, null, ex);
         return;
       }
-      const card = cards[i - exs.length], opp = EC.opponentFor(S, arena, card), done = S.bets[card.key] === S.day && !card.boss;
+      const card = cards[i - exs.length], opp = EC.opponentFor(S, arena, card), done = (S.bets[card.key] === S.day || (opp.nb && opp.nb.fought === S.day)) && !card.boss;
       // which of your caged birds make this weight
       const fit = caged().filter((c) => ST.isAdult(c) && !ST.isRetired(c) && (card.open || ST.pheno(c).weightClass <= card.wc) && (!c.person || card.tier >= 3)).length;
       const cls = card.open ? 'Any weight' : RB.pheno.WEIGHT_CLASSES[card.wc][0] + 'weight';
-      common.portrait({ P: opp.P }, x + 4, y + 7, 60, 60, { fill: card.boss ? pal.mustard : pal.soft, f: -1, draw: opp.acc ? { acc: opp.acc } : {} });
+      common.portrait(opp.nb || { P: opp.P }, x + 4, y + 7, 60, 60, { fill: card.boss ? pal.mustard : pal.soft, f: -1, draw: opp.acc && !opp.nb ? { acc: opp.acc } : {} });
       ui.text((card.boss ? 'BOSS · ' : '') + cls + ': ' + opp.name + ' (' + opp.trainer + ')', x + 72, y + 22, { size: 13, maxW: w - 170 });
-      ui.text(opp.P.species.name + ' · ' + common.fmtKg(opp.P.weightKg) + ' · ' + modes[card.mode], x + 72, y + 38, { size: 11, bold: false, maxW: w - 170 });
+      ui.text(opp.P.species.name + ' · ' + common.fmtKg(opp.P.weightKg) + (opp.nb ? ' · ' + opp.nb.wins + '–' + opp.nb.losses + (opp.nb.from === 'yours' ? ' · once yours' : '') : '') + ' · ' + modes[card.mode], x + 72, y + 38, { size: 11, bold: false, maxW: w - 170, color: opp.nb && opp.nb.from === 'yours' ? pal.plum : undefined });
       ui.text(fit ? fit + ' of yours in the truck can enter' : 'none of yours in the truck make this weight', x + 72, y + 52, { size: 11, bold: !!fit, color: fit ? pal.teal : pal.grey, maxW: w - 170 });
       ui.text('entry $' + card.fee + ' · purse $' + card.purse, x + 72, y + 66, { size: 11, color: pal.ink, maxW: w - 170 });
       if (ui.btn(x + w - 92, y + 18, 78, 38, done ? 'Done' : 'Enter', { size: 13, fill: card.boss ? pal.coral : pal.teal, disabled: done || S.money < card.fee })) enterBout(card, arena, opp);
     });
   }
 
-  // ---- the sideshow: three small contests against three strangers
+  // ---- the sideshow: three small contests against three of the neighbours' birds
   function carnival(b) {
     const day = EC.showOfDay(S);
     ui.list('shows', b.x, b.y, b.w, b.h, EC.SHOWS.length, 60, (i, x, y, w) => {
@@ -450,37 +465,11 @@
       }
     });
   }
+  // the contest itself happens live, in its own scene (scenes/show.js): pay at the gate and go in
   function runShow(sh, c, day) {
     S.money -= sh.fee; S.bets['show:' + sh.id] = S.day;
-    const r = new Rng(day.seed ^ RB.core.hashStr(sh.id));
-    const score = (P) => (sh.id === 'dash' ? 100 / EC.dashTime(P) : sh.id === 'hop' ? EC.hopHeight(P) * 10 : EC.pageantScore(P, day.taste)) * r.range(0.9, 1.1);
-    const pool = ['chicken', 'duck', 'goose', 'turkey', 'pheasant', 'roadrunner', 'peafowl', 'heron', 'gull', 'parrot', 'quail', 'falcon'];
-    const rows = [{ name: c.name, P: ST.pheno(c), me: true, c }];
-    for (let i = 0; i < 3; i++) rows.push({ name: r.pick(ST.BIRD_NAMES), P: RB.pheno.express(RB.species.make(r.pick(pool), r, { sport: 0.1 })) });
-    for (const e of rows) e.s = score(e.P);
-    const top = Math.max(...rows.map((e) => e.s));
-    rows.sort((a, b) => b.s - a.s);
-    const won = rows[0].me;
-    let k = 0, paid = false;
-    ui.open({ draw(u, dt) {
-      k = Math.min(1, k + dt * 0.6);
-      const box = ui.window(sh.name, 360, 330, { close: false });
-      rows.forEach((e, i) => {
-        const y = box.y + i * 58;
-        common.portrait(e.me ? e.c : { P: e.P }, box.x, y, 50, 50, { fill: e.me ? pal.mustard : pal.soft, draw: { phase: (t * 2) % 1, speed: sh.id === 'dash' && k < 1 ? 1 : 0 } });
-        ui.text((k >= 1 ? (i + 1) + '. ' : '') + e.name, box.x + 58, y + 20, { size: 13 });
-        ui.bar(box.x + 58, y + 28, box.w - 62, 12, e.s / top * k, e.me ? pal.coral : pal.teal);
-      });
-      if (k >= 1) {
-        if (!paid) {
-          paid = true; c.shows = (c.shows || 0) + 1; // the Hall of Fame keeps count
-          if (won) { earn(sh.prize); c.bond = Math.min(1, c.bond + 0.04); c.showWins = (c.showWins || 0) + 1; if (c.showWins === 1) ST.note(S, c, 'won its first sideshow contest, the ' + sh.name); } else RB.audio.play('lose');
-          ST.fameCheck(S); RB.game.save();
-        }
-        ui.text(won ? c.name + ' wins $' + sh.prize + '!' : c.name + ' did not place first.', box.x + box.w / 2, box.y + box.h - 54, { size: 14, align: 'center', color: won ? pal.teal : pal.ink });
-        if (ui.btn(box.x + box.w / 2 - 70, box.y + box.h - 42, 140, 40, 'OK', { key: 'Enter' })) ui.close();
-      }
-    } });
+    RB.game.save();
+    RB.game.go('show', { show: sh.id, c, day, back: 'site', backArgs: { site: site.id } });
   }
 
   const LINES = {

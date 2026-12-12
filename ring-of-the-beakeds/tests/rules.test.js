@@ -155,56 +155,83 @@ test('value rewards wins, oddities and rarer kinds', () => {
   assert.ok(EC.value(odd) > v0 * 1.4);
 });
 
-test('arena cards are stable for a day, fit their class, and the boss appears after enough wins', () => {
+test('arena cards are the neighbours\' real birds: stable for a day, fit their class, and the boss appears after enough wins', () => {
   const S = ST.create(21);
   for (const arena of EC.ARENAS) {
     const a = EC.cards(S, arena), b = EC.cards(S, arena), n = RB.pheno.WEIGHT_CLASSES.length;
     assert.deepStrictEqual(a, b);
-    // one bout in every weight class
-    assert.strictEqual(a.length, n);
-    assert.deepStrictEqual(a.map((c) => c.wc), [...Array(n).keys()]);
+    assert.ok(a.length >= 1, arena.id + ' has nothing on the card');
     for (const card of a) {
       const opp = EC.opponentFor(S, arena, card);
       assert.ok(opp.P.hpMax > 0 && opp.name && opp.trainer);
-      assert.ok(opp.P.weightClass <= card.wc, arena.id + ' ' + RB.pheno.WEIGHT_CLASSES[card.wc][0] + ' opponent is ' + RB.pheno.WEIGHT_CLASSES[opp.P.weightClass][0]);
-      if (card.wc >= n - 2) assert.ok(opp.P.weightClass >= n - 2, 'a Titan or Colossal bout needs a really big bird, got ' + opp.P.weightKg.toFixed(0) + ' kg');
-      if (card.wc === n - 1) assert.ok(opp.P.weightKg > 250, 'a Colossal bout needs a bird over 250 kg, got ' + opp.P.weightKg.toFixed(0) + ' kg');
+      // a real bird, kept by one of the households around this arena, and in the class of its card
+      assert.ok(opp.nb && RB.stable.regionOf(opp.nb.owner) === arena.id && card.owner === opp.nb.owner);
+      assert.strictEqual(opp.P.weightClass, card.wc);
+      assert.strictEqual(opp.trainer, RB.stable.ownerName(S, opp.nb.owner));
+      assert.ok(ST.isAdult(opp.nb) && !ST.isRetired(opp.nb));
     }
+    // classes in order; any class may have nobody, or more than one
+    assert.deepStrictEqual(a.map((c) => c.wc), a.map((c) => c.wc).slice().sort((x, y) => x - y));
     EC.leagueOf(S, arena.id).wins = arena.need;
     const withBoss = EC.cards(S, arena);
-    assert.strictEqual(withBoss.length, n + 1);
-    const boss = EC.opponentFor(S, arena, withBoss[n]);
-    assert.ok(boss.boss && boss.P.hpMax > 0);
+    assert.strictEqual(withBoss.length, a.length + 1);
+    const boss = EC.opponentFor(S, arena, withBoss[a.length]);
+    assert.ok(boss.boss && boss.P.hpMax > 0 && withBoss[a.length].boss);
+    void n;
   }
-  // every arena is open from the start except the Grand Ring, which needs every other boss beaten
-  for (const id of ['backyard', 'county', 'city', 'cellar']) assert.ok(EC.arenaOpen(S, EC.ARENA[id]), id);
-  assert.ok(!EC.arenaOpen(S, EC.ARENA.grand));
-  for (const id of ['backyard', 'county', 'city']) EC.leagueOf(S, id).boss = true;
-  assert.ok(!EC.arenaOpen(S, EC.ARENA.grand), 'not with one boss left');
-  EC.leagueOf(S, 'cellar').boss = true;
-  assert.ok(EC.arenaOpen(S, EC.ARENA.grand));
   const chick = ST.addBird(S, RB.species.make('chicken', S._rng, { sport: 0 }), { age: 0 });
-  assert.ok(EC.canEnter(S, chick, EC.cards(S, EC.ARENAS[0])[6]) !== '', 'a chick cannot enter even the Titan bout');
+  assert.ok(EC.canEnter(S, chick, { key: 'k', wc: 7, open: false, tier: 0 }) !== '', 'a chick cannot enter even a Colossal bout');
   // no odds: a winning bet pays back three times the stake whoever you back
   assert.strictEqual(EC.BET_RETURN, 3);
   assert.ok(EC.ARENA.backyard.betCap >= 300);
 });
 
-test('there are always two exhibitions to watch, and watching one brings on the next', () => {
-  const S = ST.create(23), arena = EC.ARENA.backyard;
-  const a = EC.exhibition(S, arena, 0), b = EC.exhibition(S, arena, 1);
-  assert.notStrictEqual(a.key, b.key);
-  assert.deepStrictEqual(EC.exhibition(S, arena, 0).key, a.key);
-  const seen = new Set([a.key, b.key]);
-  for (let i = 0; i < 30; i++) {
-    EC.exhibitionDone(S, arena.id, i % 2);
-    const e = EC.exhibition(S, arena, i % 2);
-    assert.ok(!seen.has(e.key), 'exhibition repeated');
-    seen.add(e.key);
-    assert.ok(e.a.P.hpMax > 0 && e.b.P.hpMax > 0);
-  }
+test('the arenas open one after another in a normal game, all at once in a sandbox', () => {
+  const S = ST.create(22), order = ['backyard', 'county', 'city', 'cellar', 'grand'];
+  assert.deepStrictEqual(EC.ARENAS.map((a) => a.id), order);
+  const open = () => order.filter((id) => EC.arenaOpen(S, EC.ARENA[id]));
+  assert.deepStrictEqual(open(), ['backyard']);
+  EC.leagueOf(S, 'backyard').boss = true; EC.leagueOf(S, 'backyard').ever = true;
+  assert.deepStrictEqual(open(), ['backyard', 'county']);
+  EC.leagueOf(S, 'county').ever = true;
+  assert.deepStrictEqual(open(), ['backyard', 'county', 'city']);
+  EC.leagueOf(S, 'city').ever = true; EC.leagueOf(S, 'cellar').ever = true;
+  assert.deepStrictEqual(open(), order);
+  assert.strictEqual(EC.arenaBefore(EC.ARENA.grand).id, 'cellar');
+  assert.strictEqual(EC.arenaBefore(EC.ARENA.backyard), null);
+  // a title that has passed on to someone new keeps the next arena open
+  EC.leagueOf(S, 'backyard').boss = false;
+  assert.ok(EC.arenaOpen(S, EC.ARENA.county));
+  const X = ST.create(22, { sandbox: true });
+  for (const id of order) assert.ok(EC.arenaOpen(X, EC.ARENA[id]), id);
 });
 
+test('the exhibitions pair the neighbours\' birds left off the cards, and watching one brings on the next', () => {
+  const S = ST.create(23), arena = EC.ARENA.backyard;
+  const a = EC.exhibition(S, arena, 0), b = EC.exhibition(S, arena, 1);
+  assert.ok(a, 'no exhibition today');
+  assert.deepStrictEqual(EC.exhibition(S, arena, 0).key, a.key);
+  if (b) assert.notStrictEqual(a.key, b.key);
+  const onCards = new Set(EC.cards(S, arena).map((c) => c.nb));
+  const seen = new Set(), fought = new Set();
+  for (let i = 0; i < 20; i++) {
+    const e = EC.exhibition(S, arena, 0);
+    if (!e) break;
+    assert.ok(!seen.has(e.key), 'exhibition repeated');
+    seen.add(e.key);
+    for (const f of [e.a, e.b]) {
+      assert.ok(f.nb && f.P.hpMax > 0 && RB.stable.regionOf(f.nb.owner) === 'backyard');
+      assert.ok(!onCards.has(f.nb.id), 'a bird on the cards fights an exhibition too');
+      assert.ok(!fought.has(f.nb.id), 'a bird fights twice in a day');
+      fought.add(f.nb.id);
+    }
+    assert.ok(Math.abs(e.a.P.weightClass - e.b.P.weightClass) <= 1, 'mismatched weights');
+    // watched (as the ring settles it): both count the result, and the next pair takes the slot
+    RB.stable.afterBout(S, [e.a.nb, e.b.nb], 0, arena.name);
+    EC.exhibitionDone(S, arena.id, 0);
+  }
+  assert.ok(seen.size >= 1 && !EC.exhibition(S, arena, 0), 'the exhibitions run out once everyone has fought');
+});
 test('the world has every site on dry land, people for each, and stable buried loot', () => {
   for (const seed of [1, 99, 4242]) {
     const w = RB.world.generate(seed);
@@ -349,7 +376,7 @@ test('the lab: sequence, extract, edit, inject, rebuild, power', () => {
 });
 
 test('only a loss wounds a fighter; every bout tires it; a tonic restores vigour; only the vet heals', () => {
-  const S = ST.create(43), c = S.birds[0], card = EC.cards(S, EC.ARENA.backyard)[6];
+  const S = ST.create(43), c = S.birds[0], card = { key: 'k', wc: 6, open: false, tier: 0 };
   assert.strictEqual(EC.canEnter(S, c, card), '');
   c.tired = true;
   assert.ok(EC.canEnter(S, c, card).includes('Worn out'));
@@ -454,7 +481,7 @@ test('old birds retire instead of dying: no fights, nests, training or shows; Su
   S.feeder = 9; ST.sleep(S);
   assert.strictEqual(cock.age, age);
   // no fights, nests, training or sideshow
-  const card = EC.cards(S, EC.ARENA.backyard)[0];
+  const card = { key: 'k', wc: 7, open: false, tier: 0 };
   assert.match(EC.canEnter(S, cock, card), /Retired/);
   assert.match(ST.move(S, cock, 'nest0'), /retired/);
   assert.match(ST.train(S, cock, 'muscle'), /retired/);

@@ -349,7 +349,10 @@
     const empty = RB.npc.vacancy(S, base);
     // nobody minding the place: put someone in charge, or come back later
     if (empty) { common.vacant(S, site, base, empty, () => { refreshFolk(); enter(site); }); return; }
-    if (st === 'arena' && !RB.economy.arenaOpen(S, RB.economy.ARENA[site.id])) { ui.toast('The Grand Ring only takes champions: beat the boss at every other arena first.', pal.coral); return; }
+    if (st === 'arena' && !RB.economy.arenaOpen(S, RB.economy.ARENA[site.id])) { // the arenas open one after another
+      const before = RB.economy.arenaBefore(RB.economy.ARENA[site.id]);
+      ui.toast((site.id === 'grand' ? 'The Grand Ring only takes champions: ' : (/^The /.test(site.name) ? site.name : 'The ' + site.name) + ' does not know you yet: ') + 'beat the boss at ' + (before.id === 'cellar' ? 'the Cellar' : 'the ' + before.name) + ' first.', pal.coral); return;
+    }
     S.pos = { x: car.x, y: car.y };
     RB.game.save();
     RB.game.go(st === 'lab' ? 'lab' : st === 'roost' ? 'roost' : 'site', { site: site.id });

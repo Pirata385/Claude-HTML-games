@@ -42,6 +42,7 @@
   };
   const LEGACY = { push: 'mud', aerial: 'wind' }; // the old falling modes
 
+  let KICK_ERR = 2; // how far off a kick's leap is judged: tuned so kicks land about three times in four (see kickErr)
   class Fight {
     // o: { a, b: { P, name, auto (AI trainer; default true), bond (0..1), gear: { spurs, helmet, scarf }, hpFrac, fired (chili) },
     //      mode: a twist from TWISTS (default 'pit'), seed, timeLimit }
@@ -305,7 +306,11 @@
       // birds that fight with their feet; the others mostly close in to peck instead (they used to
       // leap in from afar again and again, and seldom landed a blow).
       const standR = me.standR, restrain = me.wKick < me.wPeck || me.leggy; // peckers, and every long-legged wader
-      if (gap < me.kickR * 0.8 && rag.planted > 0) opts.push(['kick', me.wKick * (me.stam > COST.kick * 2 ? 1 : 0.4) * (gap > standR && restrain ? (me.leggy ? 0.3 : 0.45) : 1)]);
+      // how high a leap gets the hip (a wingbeat lifts a bird that has the wings for it), and so the
+      // highest the foot can strike: a foe whose belly is above that is not worth a kick
+      const vUp = P.jumpV + (me.leggy ? 0 : P.flapV), hipTop = rag.ay(rag.legs[(P.legPairs - 1) * 2]) - vUp * vUp / (2 * this.world.g), topY = hipTop - P.LL * 0.6;
+      const reachable = b.y + foe.P.TD * 0.4 >= topY;
+      if (gap < me.kickR * 0.8 && rag.planted > 0) opts.push(['kick', me.wKick * (me.stam > COST.kick * 2 ? 1 : 0.4) * (gap > standR && restrain ? (me.leggy ? 0.3 : 0.45) : 1) * (reachable ? 1 : 0.1)]);
       if (!headOk && !bodyOk && gap > standR && restrain) opts.push(['close', Math.max(me.wPeck, me.wPunch, me.leggy ? me.wKick * 0.7 : 0) * 0.45]);
       if (rag.hands.length && gap < P.armL + 0.2 * P.TL) opts.push(['punch', me.wPunch]);
       if (me.wWing > 0 && gap < P.WL * 0.6) opts.push(['buffet', me.wWing]);
@@ -326,7 +331,13 @@
       }
       if (pick === 'peck') ok = rag.startPeck(headOk && (aimHead || !bodyOk) ? tHead : tBody, me.stam < 0.25 * me.stamMax ? 1.5 : 1);
       else if (pick === 'kick') { // a long-legged wader kicks with a little hop, not a great leap
-        ok = rag.startKick(aimHead && P.jumpV > 220 ? tHead : tBody, me.leggy ? 0.45 : undefined);
+        // every kick is a leap, worked out from where the foe is (creature.js: aimLeap), and judged by
+        // eye: off by a little, more for a bird with less focus, so it lands most times but not always
+        // the head only if a leap can reach it; a body too high to reach whole is kicked as high as the
+        // leap gets, low on the belly
+        const headUp = aimHead && P.jumpV > 220 && fr.head.y > hipTop - P.LL * 0.5;
+        const tLow = () => { const q = tBody(); return q.y < topY ? { x: q.x, y: Math.min(topY, q.y + foe.P.TD * 0.4) } : q; };
+        ok = rag.startKick(headUp ? tHead : tLow, me.leggy ? 0.45 : undefined, { aim: true, err: this.kickErr(me, foe) });
         if (ok && me.leggy) rag.act.low = true;
       }
       else if (pick === 'punch') ok = rag.startPunch(aimHead ? tHead : tBody);
@@ -336,6 +347,14 @@
       me.stam -= cost;
       me.cd = (0.5 + 0.5 * rng.next()) / (P.reflex * (0.55 + 0.9 * P.aggression)) * (me.frenzy > 0 ? 0.5 : 1);
       this.events.push({ type: 'swing', side: me.side, how: pick });
+    }
+
+    // How far off a kicking bird judges its leap: { x, y } added to where it means its hip to be.
+    // Measured against how close the foot has to come (its own size and the foe's body), so a big
+    // bird misjudges a small one by as little as a small bird does a big one.
+    kickErr(me, foe) {
+      const rng = this.rng, P = me.P, R = P.FL * 0.6 + P.LT * 1.5 + foe.P.TD * 0.4, k = KICK_ERR * (1.3 - 0.6 * clamp(P.focus, 0, 1));
+      return { x: (rng.next() * 2 - 1) * R * k, y: (rng.next() * 2 - 1) * R * k * 0.6 };
     }
 
     // The corner: an AI trainer shouting the same three commands the player has.
@@ -541,5 +560,5 @@
     return total ? wins / total : 0.5;
   }
 
-  RB.fight = { Fight, estimate, DT, CMD_CD, TWISTS, TUNE, PACE, LUCK };
+  RB.fight = { Fight, estimate, DT, CMD_CD, TWISTS, TUNE, PACE, LUCK, setKickErr: (k) => { KICK_ERR = k; }, kickErr: () => KICK_ERR };
 })();

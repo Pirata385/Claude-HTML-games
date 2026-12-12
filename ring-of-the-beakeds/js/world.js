@@ -171,8 +171,8 @@
     const lab = world.site.lab, lab0 = { x: lab.x - grow(3950, 3050).x + 3950, y: lab.y - grow(3950, 3050).y + 3050 };
     world.marks = [
       { x: lab.x + 330, y: lab.y + 260, ox: lab0.x + 330, oy: lab0.y + 260, loot: { type: 'item', id: 'fuse' } },
-      { x: 9100, y: 1500, loot: { type: 'fossil', set: 'terror' } }, { x: 1500, y: 4700, loot: { type: 'chest', money: 400 } },
-      { x: 10600, y: 6500, loot: { type: 'fossil', set: 'dodo' } }, { x: 4700, y: 1300, loot: { type: 'item', id: 'oldspur' } }, { x: 7300, y: 6300, loot: { type: 'chest', money: 250 } },
+      { x: 9100, y: 1500, loot: { type: 'item', id: 'bones', n: 2 } }, { x: 1500, y: 4700, loot: { type: 'chest', money: 400 } },
+      { x: 10600, y: 6500, loot: { type: 'item', id: 'bones', n: 2 } }, { x: 4700, y: 1300, loot: { type: 'item', id: 'oldspur' } }, { x: 7300, y: 6300, loot: { type: 'chest', money: 250 } },
     ];
     for (const m of world.marks) {
       if (m.ox === undefined) { m.ox = m.x; m.oy = m.y; const p = grow(m.x, m.y); m.x = p.x; m.y = p.y; }
@@ -267,18 +267,16 @@
   }
   function lootAt(world, cx, cy, day) {
     const m = markAt(world, cx, cy);
-    if (m) return Object.assign({ metal: m.loot.type !== 'fossil', marked: true }, m.loot);
+    if (m) return Object.assign({ metal: m.loot.type !== 'fossil' && m.loot.id !== 'bones', marked: true }, m.loot);
     const ds = (world.seed + Math.imul(day || 0, 7919)) | 0;
     const u = hash2(cx, cy, ds), v = hash2(cx, cy, ds + 91), x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
     if (u > 0.97) return null; // coming up empty is rare
     const b = biomeAt(world, x, y);
     if (b === 'water') return null;
-    // at the Bone Quarry most finds are fossils, a third of them from the elephant bird
-    if (inQuarry(world, x, y) && u < 0.62) {
-      let w = v * 100;
-      for (const e of QUARRY_SETS) { if (w < e[1]) return { type: 'fossil', set: e[0], quarry: true }; w -= e[1]; }
-      return { type: 'fossil', set: 'elephant', quarry: true };
-    }
+    // At the Bone Quarry nobody digs: the brush (scenes/brush.js) uncovers what lies under the dust:
+    // a fossil fragment two times in five (a third of them from the elephant bird), mysterious bones,
+    // a relic, or nothing at all.
+    if (inQuarry(world, x, y)) return quarryFind(u, v);
     const k = u / 0.97;
     if (k < 0.34) return { type: 'money', money: 4 + Math.floor(v * 34), metal: true };
     if (k < 0.52) return { type: 'item', id: 'worm', n: 1 + Math.floor(v * 3) };
@@ -286,9 +284,14 @@
     if (k < 0.69) return { type: 'item', id: 'boot' };
     if (k < 0.76) return { type: 'item', id: 'shard' };
     if (k < 0.84) {
-      // out at sea most fossils are the sea's own: Haast's eagle, the great auk, Pelagornis and Pteranodon
-      if (!inMain(x, y)) { const sv = hash2(cx, cy, ds + 177), F = RB.sea.SEA_FOSSILS; return { type: 'fossil', set: sv < 0.75 ? F[Math.min(F.length - 1, Math.floor(sv / 0.75 * F.length))] : FOSSIL_ALSO[b] && sv > 0.875 ? FOSSIL_ALSO[b] : FOSSIL_BIOME[b] || 'pelagornis' }; }
-      return FOSSIL_BIOME[b] ? { type: 'fossil', set: FOSSIL_BIOME[b] } : { type: 'item', id: 'worm', n: 2 };
+      // Fossils lie only out on the islands (and at the Bone Quarry): most are the sea's own, Haast's
+      // eagle, the great auk, Pelagornis and Pteranodon. On the mainland, now and then, mysterious bones.
+      if (!inMain(x, y)) {
+        if (k >= 0.825) return { type: 'item', id: 'bones' };
+        const sv = hash2(cx, cy, ds + 177), F = RB.sea.SEA_FOSSILS;
+        return { type: 'fossil', set: sv < 0.75 ? F[Math.min(F.length - 1, Math.floor(sv / 0.75 * F.length))] : FOSSIL_ALSO[b] && sv > 0.875 ? FOSSIL_ALSO[b] : FOSSIL_BIOME[b] || 'pelagornis' };
+      }
+      return k < 0.78 ? { type: 'item', id: 'bones' } : { type: 'item', id: 'worm', n: 2 };
     }
     if (k < 0.9) return b === 'jungle' || b === 'wetland' ? { type: 'item', id: 'mushroom' } : { type: 'money', money: 20 + Math.floor(v * 40), metal: true };
     if (k < 0.925) return { type: 'item', id: 'oldspur', metal: true };
@@ -296,6 +299,19 @@
     if (k < 0.965) return { type: 'chest', money: 150 + Math.floor(v * 350), metal: true };
     if (k < 0.99) return { type: 'creature' };
     return { type: 'item', id: 'idol', metal: true };
+  }
+  function quarryFind(u, v) {
+    if (u < 0.42) {
+      let w = v * 100;
+      for (const e of QUARRY_SETS) { if (w < e[1]) return { type: 'fossil', set: e[0], quarry: true }; w -= e[1]; }
+      return { type: 'fossil', set: 'elephant', quarry: true };
+    }
+    if (u < 0.56) return { type: 'item', id: 'bones', quarry: true };
+    if (u < 0.7) return { type: 'item', id: 'shard', quarry: true };
+    if (u < 0.76) return { type: 'item', id: 'oldspur', quarry: true };
+    if (u < 0.785) return { type: 'item', id: 'idol', quarry: true };
+    if (u < 0.86) return { type: 'item', id: 'cap', quarry: true };
+    return null; // just dust
   }
   const cellOf = (x, y) => ({ cx: Math.floor(x / CELL), cy: Math.floor(y / CELL) });
 

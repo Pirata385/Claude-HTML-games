@@ -341,7 +341,7 @@
         if (ui.btn(box.x + box.w / 2 - 80, box.y + box.h - 42, 160, 42, 'Continue', { key: 'Enter' })) {
           const card = A.card || {};
           const prize = (A.prizes || [])[0], PRIZE_TEXT = {
-            silvernet: 'Old Bira takes a net off his belt, silver and worn smooth. "Never lost a bird with this, never lost the net either. It always finds its way back." It holds just like a plain net, and it never runs out.',
+            silverglove: 'Old Tibúrcio is waiting by the gate, a glove of fine silver mail over his crooked arm. "Bira and I flew birds together, long before either of us was bent. He said the one who beat him should have it." Every bird of prey flown from it makes two more catches a day, and none of them ever bates off it.',
             goldshovel: 'Dona Zefa hands over a golden shovel. "My grandfather dug half this county with it." It digs ten holes a day, every day, and never wears out. Your other shovels take over when it is done for the day.',
           };
           if (prize) ui.message(RB.items.ITEMS[prize].name, PRIZE_TEXT[prize], () => RB.game.go(A.back || 'coop', A.backArgs), { head: pal.mustard });

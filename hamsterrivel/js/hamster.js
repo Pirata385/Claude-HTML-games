@@ -55,6 +55,7 @@
       jig: { belly: Phys.newSpring(), butt: Phys.newSpring(), cheeks: Phys.newSpring() },
       anim: { run: 0, bite: 0, push: 0, squeak: 0, blink: 2, t: 0, spin: 0 },
       pvx: 0, pvy: 0, lastHit: null, lastTouch: null, hitCd: {},
+      climb: 0, climbStam: 1,   // clinging to a wall on this side (±1), and the climbing-only stamina
       gut: null,   // verlet rope for the halved hamster's intestine (cosmetic, created by renderer)
     };
     return h;
@@ -65,7 +66,7 @@
     h.dead = false; h.cause = null; h.ghost = null; h.finished = false; h.stunT = 0; h.pinT = 0; h.lockT = 0;
     Ham.releaseAll(h, null);
     h.cheeks = 0; h.station = null; h.inside = false; h.lastHit = null; h.lastTouch = null; h.hitCd = {};
-    h.w = Ham.SIZE.w; h.h = Ham.SIZE.h; h.gut = null; h.anim.spin = 0;
+    h.w = Ham.SIZE.w; h.h = Ham.SIZE.h; h.gut = null; h.anim.spin = 0; h.climb = 0; h.climbStam = 1;
   };
 
   Ham.offset = (h) => (h.body.halved ? Ham.HALF_OFFSET : 0);
@@ -302,6 +303,7 @@
     }
 
     // "up" uses cage stations; a used press does not also jump
+    const upEdge = inp.nUp !== h.lastNUp;   // W/↑ count as both up and jump: on a wall they mean "climb", not "leap"
     if (inp.nUp !== h.lastNUp) {
       h.lastNUp = inp.nUp;
       if (world.onUse && !h.loco.incap && world.onUse(h)) { h.lastNJump = inp.nJump; return; }
@@ -318,9 +320,18 @@
     // the canguru face-plant: hopping hamsters sometimes eat the floor on landing
     const wasGround = h.onGround;
     const preVy = h.vy;
-    Phys.stepController(h, ctl, level, world.env, dt, worm ? { speed: 0.1, jump: 0 } : h.loco.incap ? { speed: 0, jump: 0 } : h.loco, mods);
-    if (h.pinT > 0) h.vx *= 0.5;
-    if (!wasGround && h.onGround) onLand(world, h, preVy);
+    // climbing: grab a wall in the air by holding toward it, then the controller hands over to climbStep
+    if (!h.climb && !h.onGround && canClimb(h) && h.climbStam > 0.05 && Math.abs(inp.mx) > 0.3 && h.vy > -170 && !(h.lockT > 0) && !(h.pinT > 0) && wallSide(world, h, Math.sign(inp.mx))) {
+      h.climb = Math.sign(inp.mx); h.face = h.climb; h.vx = 0; h.vy = Math.min(h.vy, 30);
+      world.event({ e: 'sfx', s: 'grab', x: h.x, y: h.y });
+    }
+    if (!(h.climb && climbStep(world, h, inp, dt, upEdge))) {
+      Phys.stepController(h, ctl, level, world.env, dt, worm ? { speed: 0.1, jump: 0 } : h.loco.incap ? { speed: 0, jump: 0 } : h.loco, mods);
+      if (h.pinT > 0) h.vx *= 0.5;
+      if (!wasGround && h.onGround) onLand(world, h, preVy);
+    }
+    // the climbing stamina refills on the ground only
+    if (h.onGround && !h.climb && h.climbStam < 1) h.climbStam = Math.min(1, h.climbStam + dt * Ham.CLIMB.refill);
 
     if (h.grab && world.pvp === false) Ham.releaseAll(h, world);   // the host just turned PvP off
     // pulled body follows the grabber
@@ -374,6 +385,58 @@
 
     if (h.y - h.h > level.killY) world.kill(h, 'void');
   };
+
+  // ---- wall climbing ------------------------------------------------------------------------------
+  // Hold toward a wall in the air to cling. Holding into it (or up) climbs, nothing holds on, down slides,
+  // jump leaps off. The top of the wall is climbed over. Climbing has its own stamina (1 = full): it
+  // drains while climbing, slower while just hanging on, refills only on the ground, and when it runs
+  // out the hamster lets go and falls.
+  // a full bar climbs for about 1.8 s (≈ 8 tiles), or hangs on for about 4.5 s
+  Ham.CLIMB = { speed: 74, slide: 150, drain: 0.55, hold: 0.22, refill: 0.85, leap: { x: 170, y: 300 }, leapCost: 0.12, ceiling: 2 * C.TILE };
+  function canClimb(h) {
+    const m = h.loco.mode;
+    return (m === 'run' || m === 'limp') && !h.bot && !h.carry && !h.grab && !h.grabbedBy && !h.carriedBy && !h.station && !(h.stunT > 0);
+  }
+  // a wall right against this side of the body (tiles or solid obstacles; one-way shelves don't count)
+  function wallAt(world, h, dir, f) { return Phys.pointSolid(world.level, world.env, h.x + dir * (h.w / 2 + 1.5), h.y - h.h * f); }
+  function wallSide(world, h, dir) { return wallAt(world, h, dir, 0.25) || wallAt(world, h, dir, 0.55) || wallAt(world, h, dir, 0.85); }
+  Ham.canClimb = canClimb;
+  Ham.wallSide = wallSide;
+  // one step on the wall; returns false when the hamster lets go (the normal controller takes over)
+  function climbStep(world, h, inp, dt, upEdge) {
+    const dir = h.climb, C = Ham.CLIMB;
+    const leap = inp.nJump !== h.lastNJump && !upEdge;   // Space / the jump button leaps off; W/↑ climbs
+    h.lastNJump = inp.nJump;
+    const letGo = () => { h.climb = 0; return false; };
+    if (leap) {
+      h.climb = 0; h.vx = -dir * C.leap.x; h.vy = -C.leap.y; h.face = -dir; h.onGround = false;
+      h.climbStam = Math.max(0, h.climbStam - C.leapCost); h.jumpHeld = true; h.jumpT = 0; h.jumpLet = false;
+      world.event({ e: 'sfx', s: 'whoosh', x: h.x, y: h.y });
+      return false;
+    }
+    if (!canClimb(h) || h.climbStam <= 0 || inp.mx * dir < -0.3) {
+      if (h.climbStam <= 0) world.event({ e: 'pop', text: 'CANSOU!', x: h.x, y: h.y - h.h - 10, c: 0 });
+      return letGo();
+    }
+    if (!wallSide(world, h, dir)) return letGo();
+    if (!wallAt(world, h, dir, 0.85) && !wallAt(world, h, dir, 0.55)) {
+      // the head is over the top: scramble up onto the ledge
+      h.climb = 0; h.vy = -210; h.vx = dir * 80; h.onGround = false;
+      return false;
+    }
+    const up = inp.mx * dir > 0.3 || inp.my < -0.3 || inp.up;
+    const down = inp.my > 0.5 || inp.down;
+    h.vx = dir * 30;   // pressed against the wall
+    h.vy = down ? C.slide : up ? -C.speed * Math.max(0.5, h.loco.speed) : 6;
+    if (h.y - h.h <= C.ceiling && h.vy < 0) h.vy = 0;   // no climbing out over the top of the map
+    h.climbStam = Math.max(0, h.climbStam - dt * (up ? C.drain : down ? 0 : C.hold));
+    h.face = dir;
+    Phys.moveBody(h, world.level, world.env, dt);
+    if (h.onGround) { h.climb = 0; return true; }   // slid down to the floor
+    h.anim.moving = Math.abs(h.vy) > 5;
+    if (h.anim.moving) h.anim.run += Math.abs(h.vy) * dt * 0.22;
+    return true;
+  }
 
   // Landing never hurts (falls only kill when they go off the map); it just thuds.
   function onLand(world, h, vy) {

@@ -151,6 +151,7 @@
         }
         break;
       case 'burn':
+        if (level === 1 && P.charred && P.hp < P.max * 0.5) level = 2;   // keep burning a singed part and it chars
         if (level === 1) { P.charred = Math.max(P.charred, 1); addMark(P, MARK.char, hit, rnd); out('singe'); }
         else if (level === 2) { P.charred = 2; addMark(P, MARK.char, hit, rnd, 2); out('char'); }
         else {

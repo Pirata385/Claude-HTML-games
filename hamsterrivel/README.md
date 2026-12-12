@@ -69,10 +69,14 @@ A stuck, wriggling hamster nobody carries is rescued after a while in modes that
 | Jump | Space, W or ↑ | PULAR | A |
 | Use (wheel, tube, water, food…) | W or ↑ next to it | push the stick up | Y or stick up |
 | Drop through a platform | S or ↓ | stick down | stick down |
+| Climb a wall (in the air, hold toward it; down slides) | A/D toward the wall, W or ↑ | stick toward the wall | stick toward the wall |
+| Leap off a wall | Space | PULAR | A |
 | Bite | J or Z | MORDER | X |
 | Push (tap), pull or carry (hold), throw (release) | K or X | AGARRAR | B |
 | Pause | Esc or P | ⏸ | Start |
 | Place an item (Party Run) | mouse and click (or Enter); R, Q, right-click or the wheel rotates | drag a finger, COLOCAR / GIRAR | stick, A / B or X |
+
+**Climbing:** jump at a wall and hold toward it to cling. Holding into the wall (or up) climbs, letting go of the stick hangs on, and down slides. Jump leaps off, and reaching the top pulls you over the edge. Climbing has its own stamina, the bar over the hamster: a full bar climbs for about 1.8 s (≈ 8 tiles) or hangs on for about 4.5 s, and it refills only on the ground. When it runs out the hamster lets go and falls. Bots don't climb.
 
 Settings cover fullscreen (also on the title screen), volume, music, sharpness (view height), gore intensity, blood style and screen shake. Safari on iPhone cannot make a page fullscreen: add the game to the home screen instead. Settings, nickname and look are saved in `localStorage`.
 

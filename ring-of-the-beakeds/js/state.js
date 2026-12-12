@@ -30,7 +30,7 @@
       v: 1, seed: seed >>> 0, rs: (seed ^ 0x51ab) >>> 0, day: 1, time: 6, money: 150, debt: 15000, heat: 0, heatPeople: 0, heatDays: 0, nextId: 1,
       birds: [], eggs: [], roost: [], released: [], markers: {}, visited: {}, isles: [], netted: {}, unlocked: {}, fame: [], bills: 1, rematch: [],
       inv: { net: 3, shovel: 10, grain: 8 }, equip: {}, up: { cage: 0, engine: 0, tires: 0, coop: 0, nest: 0, incubator: 0, eincub: 0, isotray: 0, dummy: 0, boat: 0 },
-      feeder: 0, pos: null, dug: {}, marksDug: {}, wildGone: null, npc: {}, league: {}, bets: {},
+      feeder: 0, pos: null, dug: {}, marksDug: {}, wildGone: null, npc: {}, league: {}, bets: {}, mapV: MAP_V,
       lab: { power: false, fuses: 0, atlas: {}, vials: [], fossils: {}, seq: {}, feesV: 1 },
       codex: { species: {}, ach: {} }, bfc: { stamps: 0, sold: 0 },
       stats: { fights: 0, wins: 0, caught: 0, dug: 0, bred: 0, sold: 0, earned: 0, kidnapped: 0 },
@@ -1019,6 +1019,24 @@
     o.lab = Object.assign({}, S.lab);
     return JSON.parse(JSON.stringify(o));
   }
+  // The mainland grew (world.js): what a save from before remembers of the old map moves with the
+  // land. The truck and the birds you let go move with the ground they were on (the town moved as one,
+  // everything else spread out), your islands out at sea keep their distance from the coast, a treasure
+  // mark you dug up stays dug where it lies now, and today's ordinary holes and catches are let go.
+  const MAP_V = 2;
+  function growMap(S) {
+    if ((S.mapV || 1) >= MAP_V) return;
+    const WD = RB.world, mv = (o) => { if (o && typeof o.x === 'number' && typeof o.y === 'number') { const p = WD.fromOld(o.x, o.y); o.x = Math.round(p.x); o.y = Math.round(p.y); } };
+    mv(S.pos); mv(S.legendForce);
+    for (const rec of S.released) mv(rec);
+    for (const isle of S.isles) { const p = WD.toNew(isle.x, isle.y); isle.x = Math.round(p.x); isle.y = Math.round(p.y); }
+    const world = WD.generate(S.seed), dug = {}, cell = (v) => Math.floor(v / WD.CELL);
+    // treasure marks already dug (the oldest saves kept them in S.dug), found by their old cells
+    const was = S.marksDug || {}, older = S.marksDug ? {} : S.dug || {};
+    for (const m of world.marks) { const k = cell(m.ox) + ',' + cell(m.oy); if (was[k] || older[k]) dug[m.cx + ',' + m.cy] = was[k] || true; }
+    S.marksDug = dug; S.dug = {}; S.wildGone = null;
+    S.mapV = MAP_V;
+  }
   function deserialize(o) {
     const S = JSON.parse(JSON.stringify(o));
     S._rng = new Rng(S.rs);
@@ -1029,6 +1047,7 @@
     S.up.eincub = S.up.eincub || 0; // the electronic incubator came later
     S.markers = S.markers || {}; S.visited = S.visited || {}; // the map's markers, and islands landed on
     S.isles = S.isles || []; // breeding islands
+    growMap(S);
     // everyone ever netted (for the mainland sweep); older saves rebuild it from what they know
     if (!S.netted) {
       S.netted = {};
@@ -1312,7 +1331,7 @@
   const canSkipTime = (S) => !!S.sandbox;
   const timeRate = (S, speed) => (canSkipTime(S) ? speed || 1 : 1) / HOUR_SECONDS; // hours of the clock per second
   RB.state = { HOUR_SECONDS, canSkipTime, timeRate, create, VAULT_KINDS, VAULT_NAMES, vault, vaultCode, isColonel, pickPockets, tryVaultCode, mutantGenome, takeMutant, hatchEgg, INC_CAP, INC_SPEED, incLevel, incCap, incSpeed, inIncubator, hourNow, incubate, HATCH_HOURS, eggHours, eggSync, eggLeft, eggReady, eggProgress, eggWhere, layEgg, readyEggs, ISOTRAY_PRICE, ISO_DOSE, isoTray, fitIsoTray, dropIsotope, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
-    RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, makeBird,
+    MAP_V, growMap, RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, makeBird,
     wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, FURACAO_ODDS, furacaoTonight, furacaoPick, furacaoCandidates, bless, furacaoGenome, LEGEND_NAME, LEGEND_ACC, LEGEND_ODDS, legendGenome, legendCaught, legendHoldsGrand, legendToday, catchLegend, ISLE_EXTRA,
     CLAIM_COST, RAISE_COST, RAISE_R, CLEAN_COST, DOSE, isleOf, isleCap, claimIsle, raiseIsle, toIsle, fromIsle, dose, cleanIsle, colonyNight, byId, at, atHome, cageCap, coopCap, nestCount, count, give, take, move, feed, train, TRAIN,
     layChance, sleep, serialize, deserialize, noteRematch, pastRematches, rematchBirds, crossKey, normKey, keyName, fixKinds, freeName, BIRD_NAMES, eat, soldPerson, kindKey, isCross, label };

@@ -106,7 +106,8 @@ test('the neighbours\' birds grow old and retire, and new ones take their place'
 
 test('bouts count for the neighbours\' birds: a loser rests a day before it fights again', () => {
   const S = ST.create(311), arena = EC.ARENA.backyard;
-  const card = EC.cards(S, arena)[0], c = EC.opponentFor(S, arena, card).nb;
+  const theirs = () => EC.cards(S, arena).find((k) => !SB.isArena(k.owner) && !k.boss); // a household's bird, not the arena's own
+  const card = theirs(), c = EC.opponentFor(S, arena, card).nb;
   SB.afterBout(S, [null, c], 0, arena.name); // your bird won
   assert.strictEqual(c.losses, 1);
   assert.strictEqual(c.fought, S.day);
@@ -117,7 +118,7 @@ test('bouts count for the neighbours\' birds: a loser rests a day before it figh
   night(S);
   assert.ok(SB.entrants(S, 'backyard', S.day).some((e) => e.c === c) || ST.isRetired(c));
   // a winner fights again the next day
-  const d = EC.opponentFor(S, arena, EC.cards(S, arena)[0]).nb, w0 = d.wins;
+  const d = EC.opponentFor(S, arena, theirs()).nb, w0 = d.wins;
   SB.afterBout(S, [null, d], 1, arena.name);
   assert.strictEqual(d.wins, w0 + 1);
   night(S);
@@ -167,4 +168,71 @@ test('the neighbours\' birds are saved and loaded, packed small', () => {
   const old = ST.serialize(ST.create(321)); delete old.stables;
   const O = ST.deserialize(JSON.parse(JSON.stringify(old)));
   assert.ok(EC.cards(O, EC.ARENA.backyard).length > 0 && O.stables.h_0);
+});
+
+test('every arena keeps birds of its own, so every weight class has a bout on every day\'s card', () => {
+  const S = ST.create(41), n = RB.pheno.WEIGHT_CLASSES.length;
+  for (let d = 0; d < 30; d++) {
+    for (const a of EC.ARENAS) {
+      const cards = EC.cards(S, a).filter((c) => !c.boss), classes = new Set(cards.map((c) => c.wc));
+      assert.strictEqual(classes.size, n, a.id + ' on day ' + S.day + ' covers ' + [...classes].join(','));
+      for (const card of cards) {
+        const opp = EC.opponentFor(S, a, card);
+        assert.strictEqual(opp.P.weightClass, card.wc);
+        if (!SB.isArena(card.owner)) continue;
+        // the arena's own bird stands in only for a class none of the households' birds on the card is in
+        assert.ok(!cards.some((o) => o !== card && !SB.isArena(o.owner) && o.wc === card.wc), a.id + ': a stand-in where a neighbour fights');
+        assert.strictEqual(opp.trainer, a.name);
+        assert.strictEqual(SB.regionOf(card.owner), a.id);
+      }
+      // you beat every one of the arena's own birds you meet
+      for (const card of cards) if (SB.isArena(card.owner)) SB.afterBout(S, [null, SB.find(S, card.nb).c], 0, a.name);
+    }
+    night(S);
+  }
+  // they grow old and new ones come in from the circuit: never more than two of a class waiting about
+  for (const a of EC.ARENAS) {
+    const rec = SB.arenaStable(S, a.id);
+    assert.ok(rec.birds.length >= n && rec.birds.length <= n * SB.PER_CLASS, a.id + ' keeps ' + rec.birds.length);
+    assert.ok(rec.birds.some((c) => c.since > 1), a.id + ': nobody new in a month');
+    assert.ok(rec.birds.every((c) => c.owner === SB.arenaKey(a.id) && !ST.isRetired(c)));
+  }
+  // the island arenas have none
+  assert.strictEqual(SB.arenaStable(S, 'a_nowhere'), null);
+});
+
+test('an arena trades its birds only for one of the same weight about as good or better, and never buys or sells', () => {
+  const S = ST.create(42), rec = SB.arenaStable(S, 'county');
+  const theirs = rec.birds.find((c) => ST.pheno(c).weightClass === 4), Pt = ST.pheno(theirs);
+  const make = (sp, train) => { const c = ST.addBird(S, RB.species.make(sp, S._rng, { sport: 0 }), { at: 'cage' }); c.age = ST.pheno(c).growDays + 4; Object.assign(c.train, train || {}); c._P = null; return c; };
+  // a bird of the wrong weight is turned away, whatever it is like
+  const light = make('quail');
+  assert.match(SB.tradeWhy(S, light, theirs), /Not a Middleweight/);
+  // the same weight, but much worse, is turned away; much better is welcome
+  let weak = null, strong = null;
+  for (let i = 0; i < 300 && (!weak || !strong); i++) {
+    const c = make(RB.species.IDS.filter((id) => EC.speciesByClass()[4].includes(id))[i % EC.speciesByClass()[4].length]);
+    const P = ST.pheno(c);
+    if (P.weightClass !== 4 || !ST.isAdult(c) || ST.isRetired(c)) { ST.removeBird(S, c); continue; }
+    const k = EC.fightScore(P) / EC.fightScore(Pt);
+    if (!weak && k < SB.TRADE_MIN * 0.95) weak = c; else if (!strong && k > 1.15) strong = c; else ST.removeBird(S, c);
+  }
+  if (!strong) { strong = make('goose', { muscle: 0.35, reflex: 0.35, lungs: 0.35, courage: 0.35, tough: 0.35 }); }
+  assert.ok(weak && strong, 'birds to offer');
+  assert.match(SB.tradeWhy(S, weak, theirs), /Not as good/);
+  assert.strictEqual(SB.tradeWhy(S, strong, theirs), '', 'a much better bird is taken');
+  const money = S.money, before = rec.birds.length;
+  assert.strictEqual(SB.tradeArena(S, 'county', strong, theirs), '');
+  assert.strictEqual(S.money, money, 'no money changes hands');
+  assert.strictEqual(rec.birds.length, before);
+  assert.ok(rec.birds.includes(strong) && strong.owner === SB.arenaKey('county') && strong.from === 'yours' && !S.birds.includes(strong));
+  assert.ok(S.birds.includes(theirs) && theirs.at === 'cage' && !theirs.owner && !theirs.from);
+  // yours fights for the arena now, under its name
+  assert.strictEqual(SB.fighter(S, strong).trainer, 'County Ring');
+  // people and the old are not traded
+  const old = make('goose'); old.age = 999; old._P = null;
+  assert.match(SB.tradeWhy(S, old, rec.birds[0]), /Retired/);
+  // and it is all kept in the save
+  const back = SB.load(JSON.parse(JSON.stringify(SB.save(S))));
+  assert.deepStrictEqual(back[SB.arenaKey('county')].birds.map((c) => c.id), rec.birds.map((c) => c.id));
 });

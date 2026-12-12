@@ -3,16 +3,22 @@
 // Those birds are real: they grow up, get older and retire, and the neighbour replaces them with a
 // bird caught near the house, one bought, or a chick raised from a pair of their own. A bird you
 // sell or trade to a neighbour joins their stable and may turn up on their arena's cards.
+// Each mainland arena also keeps a few birds of its own, one or two of every weight class, so that a
+// class nobody around the arena has on the day's card still has a bout; the arena trades those for
+// birds of yours, but never buys or sells.
 (function () {
   'use strict';
   const RB = globalThis.RB;
   const { Rng, hashStr } = RB.core;
   const ST = () => RB.state, EC = () => RB.economy;
 
-  // the arena each house's people fight at, by house number (house0 .. house11)
-  const REGION = ['backyard', 'backyard', 'city', 'backyard', 'grand', 'county', 'county', 'cellar', 'cellar', 'cellar', 'city', 'grand'];
-  // how many birds each keeps (one more where only two households share an arena)
-  const SIZE = { trainer: 6, breeder: 5, collector: 4, villager: 4 };
+  // the arena each house's people fight at, by house number: the first twelve (house0 .. house11),
+  // then the eighteen who moved in when the land grew (world.js MORE_HOUSES), six to every arena
+  const REGION = ['backyard', 'backyard', 'city', 'backyard', 'grand', 'county', 'county', 'cellar', 'cellar', 'cellar', 'city', 'grand',
+    'backyard', 'backyard', 'backyard', 'city', 'city', 'city', 'city', 'county', 'county', 'county', 'county', 'grand', 'grand', 'grand', 'grand', 'cellar', 'cellar', 'cellar'];
+  // how many birds each keeps (one more where only two households share an arena; with six to an
+  // arena now, a few less than when there were two or three)
+  const SIZE = { trainer: 5, breeder: 4, collector: 3, villager: 3 };
   // how common each weight class is among an arena's birds, by its tier: heavier the higher you go
   const CLASS_MIX = [
     [2, 3, 4, 4, 2, 1, 0, 0],
@@ -24,10 +30,13 @@
   // how each kind of neighbour comes by a new bird: [caught, bought, raised]
   const HOW = { villager: [6, 2, 2], breeder: [2, 2, 6], trainer: [3, 5, 2], collector: [2, 6, 2] };
   // the share of an arena's fit birds on the day's cards (the rest fight the exhibitions)
-  const CARD_SHARE = 0.55;
+  const CARD_SHARE = 0.45;
 
   const houseNo = (id) => (/^h_\d+$/.test(id) ? +id.slice(2) : -1);
-  const regionOf = (id) => REGION[houseNo(id)] || null;
+  // an arena's own birds are kept under 'ar_' and its id
+  const isArena = (id) => typeof id === 'string' && id.startsWith('ar_');
+  const arenaKey = (arenaId) => 'ar_' + arenaId;
+  const regionOf = (id) => (isArena(id) ? (REGION.includes(id.slice(3)) ? id.slice(3) : null) : REGION[houseNo(id)] || null);
   const housesOf = (arenaId) => REGION.map((a, i) => (a === arenaId ? 'h_' + i : null)).filter(Boolean);
   const hasRegion = (arenaId) => REGION.includes(arenaId);
   const tierOf = (id) => { const a = EC().ARENA[regionOf(id)]; return a ? a.tier : 0; };
@@ -42,7 +51,12 @@
     return w;
   }
   const npcOf = (S, id) => worldOf(S).npcs.find((n) => n.id === id) || null;
-  const ownerName = (S, id) => { const n = npcOf(S, id); return n ? RB.npc.current(S, n).name : 'a neighbour'; };
+  const ownerName = (S, id) => { if (isArena(id)) { const a = EC().ARENA[id.slice(3)]; return a ? a.name : 'the arena'; } const n = npcOf(S, id); return n ? RB.npc.current(S, n).name : 'a neighbour'; };
+  // 'the Backyard Pit' (an arena, with its article) or 'Dona Lu' (a neighbour)
+  const the = (name) => (/^The /.test(name) ? name : 'the ' + name);
+  const ownerRef = (S, id) => (isArena(id) ? the(ownerName(S, id)) : ownerName(S, id));
+  // where a bird is kept: 'at the Backyard Pit' or 'at Dona Lu\'s'
+  const keptAt = (S, id) => 'at ' + (isArena(id) ? ownerRef(S, id) : ownerName(S, id) + '\'s');
 
   // Which weight class each kind normally makes.
   let classOfKind = null;
@@ -118,7 +132,9 @@
     return rec;
   }
   // A household's birds: { gen, birds }, set up the first time anyone asks (and again for a newcomer).
+  // An arena's own ('ar_' + its id): see arenaStable.
   function stableOf(S, id) {
+    if (isArena(id)) return regionOf(id) ? arenaStable(S, id.slice(3)) : null;
     if (houseNo(id) < 0) return null;
     S.stables = S.stables || {};
     const gen = RB.npc.info(S, id).gen || 0;
@@ -132,13 +148,104 @@
     return null;
   }
 
+  // ---- the arena's own birds
+  const NCLASS = () => RB.pheno.WEIGHT_CLASSES.length;
+  const PER_CLASS = 2; // the most it keeps of one class: a second comes in only while the first rests
+  // A bird in from the circuit: the pick of a few of the weight, trained for the arena's level.
+  function circuit(S, arenaId, rec, wc, r, start) {
+    const tier = EC().ARENA[arenaId].tier, sex = r.chance(0.5) ? 'M' : 'F';
+    let P = EC().pickFighter(r, wc, tier, false, sex);
+    for (let i = 0; i < 6 && P.weightClass !== wc; i++) P = EC().pickFighter(r, wc, tier, false, sex); // it has to make the weight
+    const c = ST().makeBird(S, P.g, { name: freeName(rec, r), bond: 0.3, origin: 'bought', age: 0 }), P0 = ST().pheno(c);
+    // grown, and of any age at first (so they do not all retire at once); later ones arrive in their prime
+    c.age = r.int(P0.growDays + 1, Math.max(P0.growDays + 2, Math.round(P0.lifespan * (start ? 0.5 : 0.3))));
+    Object.assign(c.train, EC().trainOf(tier));
+    c.at = 'stable'; c.owner = arenaKey(arenaId); c.from = 'circuit'; c.since = S.day; c._P = null;
+    return c;
+  }
+  // An arena's own birds: { gen, birds }, one of every weight class to begin with.
+  function arenaStable(S, arenaId) {
+    if (!hasRegion(arenaId)) return null;
+    S.stables = S.stables || {};
+    const id = arenaKey(arenaId);
+    let rec = S.stables[id];
+    if (!rec) {
+      const r = new Rng((S.seed ^ hashStr('stable:' + id)) >>> 0);
+      rec = S.stables[id] = { gen: 0, birds: [] };
+      for (let wc = 0; wc < NCLASS(); wc++) rec.birds.push(circuit(S, arenaId, rec, wc, r, true));
+    }
+    return rec;
+  }
+  // The arena's birds that stand in on a day's card: one for each weight class that none of the
+  // households' birds on the card is in, if it has one fit to fight. (The one that fought today stays
+  // on the card for the rest of the day.) [{ c, id }]
+  function cover(S, arenaId, day, onCard) {
+    const rec = arenaStable(S, arenaId);
+    if (!rec) return [];
+    const have = new Set((onCard || split(S, arenaId, day).cards).map((e) => ST().pheno(e.c).weightClass)), pick = new Map();
+    for (const c of rec.birds.slice().sort((a, b) => (b.fought === day) - (a.fought === day) || a.id - b.id)) {
+      if (!fit(S, c, day)) continue;
+      const wc = ST().pheno(c).weightClass;
+      if (!have.has(wc) && !pick.has(wc)) pick.set(wc, c);
+    }
+    return [...pick.values()].map((c) => ({ c, id: arenaKey(arenaId) }));
+  }
+  // Every night: older, rested, the old ones retired, and a new one in from the circuit for any class
+  // that has nobody fit to fight tomorrow.
+  function arenaNight(S, id, r, lines) {
+    const rec = S.stables[id], arenaId = id.slice(3);
+    if (!regionOf(id)) return;
+    for (const c of rec.birds.slice()) {
+      if (c.rest > 0) c.rest--;
+      c.tired = false; c.hp = 1;
+      if (ST().isRetired(c)) { retire(S, rec, c, lines); continue; }
+      c.age++; c._P = null;
+      if (ST().isRetired(c)) retire(S, rec, c, lines);
+    }
+    for (let wc = 0; wc < NCLASS(); wc++) {
+      const of = rec.birds.filter((c) => ST().pheno(c).weightClass === wc && ST().isAdult(c)), ready = of.filter((c) => c.rest <= 0);
+      if (of.length < PER_CLASS && !ready.length) rec.birds.push(circuit(S, arenaId, rec, wc, r, false));
+      // once two of a class are fit again, the one that came in last goes back out on the circuit
+      else if (ready.length >= 2) { const spare = ready.filter((c) => c.from === 'circuit').sort((a, b) => b.since - a.since || b.id - a.id)[0]; if (spare) rec.birds.splice(rec.birds.indexOf(spare), 1); }
+    }
+  }
+  // Would the arena take this bird of yours for that one of theirs? '' or why not. They trade only
+  // within a weight class, and only for a bird about as good as theirs or better (by the numbers that
+  // win bouts: not much less, though it may be a great deal more).
+  const TRADE_MIN = 0.9;
+  function tradeWhy(S, mine, theirs) {
+    if (mine.person) return 'They trade birds, not people.';
+    if (mine.visitor) return 'Not yours to trade.';
+    if (ST().isRetired(mine)) return 'Retired: too old to fight.';
+    if (!ST().isAdult(mine)) return 'Too young.';
+    const Pm = ST().pheno(mine), Pt = ST().pheno(theirs);
+    if (Pm.weightClass !== Pt.weightClass) return 'Not a ' + EC().className(Pt.weightClass) + '.';
+    if (EC().fightScore(Pm) < EC().fightScore(Pt) * TRADE_MIN) return 'Not as good as ' + theirs.name + '.';
+    return '';
+  }
+  // The swap itself: theirs into your truck, yours into the arena's stable. Returns '' or why not.
+  function tradeArena(S, arenaId, mine, theirs) {
+    const rec = arenaStable(S, arenaId), why = rec && rec.birds.includes(theirs) ? tradeWhy(S, mine, theirs) : 'They do not have that bird.';
+    if (why) return why;
+    const where = the(EC().ARENA[arenaId].name);
+    rec.birds.splice(rec.birds.indexOf(theirs), 1);
+    ST().fameLeave(S, mine, 'Traded to ' + where);
+    join(S, arenaKey(arenaId), mine, 'traded');
+    ST().removeBird(S, mine);
+    for (const k of ['owner', 'from', 'since', 'fought']) delete theirs[k];
+    theirs.at = 'cage'; theirs._P = null;
+    S.birds.push(theirs);
+    ST().note(S, theirs, 'traded from ' + where + ' (' + theirs.wins + '–' + theirs.losses + ' there)');
+    return '';
+  }
+
   // ---- a bird of yours goes to a neighbour (sold or traded): it joins their stable, if it can still fight
   function join(S, id, c, how) {
     if (c.person || c.visitor || ST().isRetired(c)) return false;
     const rec = stableOf(S, id);
     if (!rec) return false;
     c.at = 'stable'; c.owner = id; c.from = 'yours'; c.since = S.day; c.tired = false; c.love = false; c.buff = null; c.fed = false; c.hungry = 0;
-    ST().note(S, c, (how === 'traded' ? 'traded to ' : 'sold to ') + ownerName(S, id));
+    ST().note(S, c, (how === 'traded' ? 'traded to ' : 'sold to ') + ownerRef(S, id));
     rec.birds.push(c);
     return true;
   }
@@ -197,7 +304,7 @@
     birds.forEach((c, s) => {
       if (!c || !c.owner) return;
       c.fought = day;
-      if (s === winner) { c.wins++; c.rest = Math.max(c.rest, 1); if (c.from === 'yours') ST().note(S, c, 'won a bout' + (where ? ' at ' + where : '') + ' for ' + ownerName(S, c.owner)); }
+      if (s === winner) { c.wins++; c.rest = Math.max(c.rest, 1); if (c.from === 'yours') ST().note(S, c, 'won a bout' + (where ? ' at ' + the(where) : '') + (isArena(c.owner) ? '' : ' for ' + ownerName(S, c.owner))); }
       else { c.losses++; c.rest = Math.max(c.rest, 2); }
     });
   }
@@ -216,6 +323,7 @@
       }
     }
     for (const id of Object.keys(S.stables)) {
+      if (isArena(id)) { arenaNight(S, id, r, lines); continue; }
       const npc = npcOf(S, id);
       if (!npc) continue;
       const rec = stableOf(S, id);
@@ -233,9 +341,9 @@
   function retire(S, rec, c, lines) {
     rec.birds.splice(rec.birds.indexOf(c), 1);
     if (c.from !== 'yours') return;
-    const who = ownerName(S, c.owner), e = ST().fameOf(S, c.id);
-    lines.push(c.name + ', once yours, has retired from the ring at ' + who + '\'s (' + c.wins + '–' + c.losses + ').');
-    if (e) e.status = 'Retired from the ring at ' + who + '\'s on day ' + S.day;
+    const at = keptAt(S, c.owner), e = ST().fameOf(S, c.id);
+    lines.push(c.name + ', once yours, has retired from the ring ' + at + ' (' + c.wins + '–' + c.losses + ').');
+    if (e) e.status = 'Retired from the ring ' + at + ' on day ' + S.day;
   }
 
   // ---- the save: the birds as plain data, without the fields that are only ever empty, and with the
@@ -287,7 +395,8 @@
     if (c.rest > 0) return 'resting';
     return 'fit to fight';
   }
-  const FROM = { caught: 'caught nearby', bought: 'bought', bred: 'raised here', yours: 'from you' };
+  const FROM = { caught: 'caught nearby', bought: 'bought', bred: 'raised here', yours: 'from you', circuit: 'from the circuit' };
 
-  RB.stable = { REGION, SIZE, CLASS_MIX, CARD_SHARE, FROM, regionOf, housesOf, hasRegion, tierOf, target, worldOf, stableOf, find, join, entrants, split, pairs, fighter, bestOf, afterBout, night, save, load, status, ownerName, showRivals };
+  RB.stable = { REGION, SIZE, CLASS_MIX, CARD_SHARE, FROM, PER_CLASS, TRADE_MIN, regionOf, housesOf, hasRegion, tierOf, target, worldOf, stableOf, find, join, entrants, split, pairs, fighter, bestOf, afterBout, night, save, load, status, ownerName, ownerRef, showRivals,
+    isArena, arenaKey, arenaStable, cover, tradeWhy, tradeArena };
 })();

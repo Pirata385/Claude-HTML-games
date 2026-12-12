@@ -252,7 +252,7 @@
     common.portrait(ch.opp.nb || { P: ch.opp.P }, x0 + 4, y0 + 4, 110, 110);
     ui.text(ch.opp.name, x0 + 124, y0 + 26, { size: 17 });
     ui.text(ch.opp.P.species.name + ' · ' + common.fmtKg(ch.opp.P.weightKg), x0 + 124, y0 + 46, { size: 12, bold: false });
-    ui.text((ch.open ? 'Any weight' : RB.pheno.WEIGHT_CLASSES[ch.wc][0] + 'weight or lighter') + ' · stake $' + ch.fee + ' each', x0 + 124, y0 + 64, { size: 12, bold: false, maxW: w0 - 130 });
+    ui.text(EC.whoFits(ch.opp.P.weightClass) + ' may take it on · stake $' + ch.fee + ' each', x0 + 124, y0 + 64, { size: 12, bold: false, maxW: w0 - 130 });
     if (ui.btn(x0 + 124, y0 + 76, 150, 40, 'Accept', { fill: pal.coral, disabled: S.money < ch.fee })) enterBout(ch, null, ch.opp);
   }
 
@@ -352,10 +352,7 @@
 
   // ---- arenas
   function enterBout(card, arena, opp) {
-    const list = caged().filter((c) => !EC.canEnter(S, c, card));
-    const all = caged();
-    common.pick('Who fights?', all, (c) => betWindow(card, arena, opp, c), (c) => { const why = EC.canEnter(S, c, card); return { text: why || RB.pheno.WEIGHT_CLASSES[ST.pheno(c).weightClass][0] + 'weight · ' + c.wins + '–' + c.losses, ok: !why, label: 'Send in' }; });
-    void list;
+    common.pick('Who fights?', caged(), (c) => betWindow(card, arena, opp, c), (c) => { const why = EC.canEnter(S, c, card, opp); return { text: why || EC.className(ST.pheno(c).weightClass) + ' · ' + c.wins + '–' + c.losses, ok: !why, label: 'Send in' }; });
   }
   // Before the bell: the two fighters' numbers side by side, and a bet. The house pays by its guess at
   // each side's chance (economy.js: betReturn): little on the favourite, a lot on the underdog.
@@ -417,6 +414,35 @@
       }
     } });
   }
+  // A mainland arena has two tabs: its bouts, and its own birds to trade for.
+  function arenaSite(b) {
+    if (!RB.stable.hasRegion(site.id)) { arenaLobby(b); return; }
+    const y0 = b.y + tabs(['Bouts', 'Trade'], b.x, b.y, b.w), inner = { x: b.x, y: y0, w: b.w, h: b.h - (y0 - b.y) };
+    if (tab === 1) arenaTrade(inner); else arenaLobby(inner);
+  }
+  // The arena's own birds (stable.js), there to give every weight class a bout. The arena never buys
+  // or sells: it swaps one of them for a bird of yours of the same weight that is about as good or better.
+  function arenaTrade(b) {
+    const SB = RB.stable, rec = SB.arenaStable(S, site.id);
+    ui.para('The house birds. No money changes hands here: any of them for one of yours of the same weight class that is about as good, or better.', b.x + 4, b.y + 4, b.w - 8, { size: 12, color: pal.plum });
+    const list = rec.birds.slice().sort((a, c) => ST.pheno(a).weightClass - ST.pheno(c).weightClass || a.id - c.id);
+    if (!list.length) { ui.para('No birds of its own just now.', b.x + 4, b.y + 44, b.w - 8, { size: 13 }); return; }
+    ui.list('own' + site.id, b.x, b.y + 38, b.w, b.h - 38, list.length, 60, (i, x, y, w) => {
+      const c = list[i], P = ST.pheno(c), how = SB.status(S, c), n = caged().filter((m) => !SB.tradeWhy(S, m, c)).length;
+      const sub = EC.className(P.weightClass) + ' · ' + c.wins + '–' + c.losses + ' · power ' + P.rate.power + ' · speed ' + P.rate.speed + ' · ' + how + (c.from === 'yours' ? ' · once yours' : '');
+      if (row(x, y, w, { c, title: c.name + ', ' + ST.kind(c).toLowerCase(), sub, subCol: c.from === 'yours' ? pal.plum : how === 'fit to fight' ? pal.teal : pal.grey, btn: 'Trade', fill: pal.mustard, color: pal.ink, off: !n })) tradeFor(c);
+    });
+  }
+  function tradeFor(theirs) {
+    const SB = RB.stable, Pt = ST.pheno(theirs), st = EC.fightScore(Pt);
+    common.pick('Trade for ' + theirs.name, caged(), (m) => {
+      ui.confirm('Trade ' + m.name + ' for ' + theirs.name + '?', m.name + ' joins the arena\'s own birds and fights here; ' + theirs.name + ' (' + ST.kind(theirs).toLowerCase() + ', ' + theirs.wins + '–' + theirs.losses + ') rides home in your truck.', 'Trade', () => {
+        const why = SB.tradeArena(S, site.id, m, theirs);
+        if (why) { ui.toast(why, pal.coral); RB.audio.play('error'); return; }
+        common.discover(S, theirs); RB.audio.play('coin'); say = 'Fair is fair. Look after ' + theirs.name + '.'; RB.game.save(); common.checkAch(S);
+      }, { fill: pal.teal });
+    }, (m) => { const why = SB.tradeWhy(S, m, theirs); return { text: why || Math.round(EC.fightScore(ST.pheno(m)) / st * 100) + '% as good · ' + EC.className(ST.pheno(m).weightClass), ok: !why, label: 'Offer' }; });
+  }
   function arenaLobby(b) {
     const arena = EC.ARENA[site.id], lg = EC.leagueOf(S, arena.id), cards = EC.cards(S, arena), exs = [EC.exhibition(S, arena, 0), EC.exhibition(S, arena, 1)].filter(Boolean);
     const champ = RB.economy.bossOf(S, arena), held = lg.boss && lg.champ !== undefined ? ST.byId(S, lg.champ) : null;
@@ -442,13 +468,13 @@
         return;
       }
       const card = cards[i - exs.length], opp = EC.opponentFor(S, arena, card), done = (S.bets[card.key] === S.day || (opp.nb && opp.nb.fought === S.day)) && !card.boss;
-      // which of your caged birds make this weight
-      const fit = caged().filter((c) => ST.isAdult(c) && !ST.isRetired(c) && (card.open || ST.pheno(c).weightClass <= card.wc) && (!c.person || card.tier >= 3)).length;
-      const cls = card.open ? 'Any weight' : RB.pheno.WEIGHT_CLASSES[card.wc][0] + 'weight';
+      // which of your caged birds may take it on: its own weight, or one class lighter
+      const owc = opp.P.weightClass, fit = caged().filter((c) => ST.isAdult(c) && !ST.isRetired(c) && EC.weightFits(ST.pheno(c).weightClass, owc) && (!c.person || card.tier >= 3)).length;
+      const cls = EC.className(owc);
       common.portrait(opp.nb || { P: opp.P }, x + 4, y + 7, 60, 60, { fill: card.boss ? pal.mustard : pal.soft, f: -1, draw: opp.acc && !opp.nb ? { acc: opp.acc } : {} });
       ui.text((card.boss ? 'BOSS · ' : '') + cls + ': ' + opp.name + ' (' + opp.trainer + ')', x + 72, y + 22, { size: 13, maxW: w - 170 });
       ui.text(opp.P.species.name + ' · ' + common.fmtKg(opp.P.weightKg) + (opp.nb ? ' · ' + opp.nb.wins + '–' + opp.nb.losses + (opp.nb.from === 'yours' ? ' · once yours' : '') : '') + ' · ' + modes[card.mode], x + 72, y + 38, { size: 11, bold: false, maxW: w - 170, color: opp.nb && opp.nb.from === 'yours' ? pal.plum : undefined });
-      ui.text(fit ? fit + ' of yours in the truck can enter' : 'none of yours in the truck make this weight', x + 72, y + 52, { size: 11, bold: !!fit, color: fit ? pal.teal : pal.grey, maxW: w - 170 });
+      ui.text(fit ? fit + ' of yours in the truck can enter' : 'for ' + EC.whoFits(owc) + ': none in the truck', x + 72, y + 52, { size: 11, bold: !!fit, color: fit ? pal.teal : pal.grey, maxW: w - 170 });
       ui.text('entry $' + card.fee + ' · purse $' + card.purse, x + 72, y + 66, { size: 11, color: pal.ink, maxW: w - 170 });
       if (ui.btn(x + w - 92, y + 18, 78, 38, done ? 'Done' : 'Enter', { size: 13, fill: card.boss ? pal.coral : pal.teal, disabled: done || S.money < card.fee })) enterBout(card, arena, opp);
     });
@@ -519,7 +545,7 @@
       else if (k === 'house' || k === 'exotic') house(b);
       else if (k === 'quarry') quarry(b);
       else if (k === 'isle') isle(b);
-      else if (k === 'arena') arenaLobby(b);
+      else if (k === 'arena') arenaSite(b);
       else if (k === 'carnival') carnival(b);
     },
   };

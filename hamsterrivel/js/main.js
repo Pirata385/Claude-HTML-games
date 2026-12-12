@@ -280,7 +280,7 @@
   App.handleEvents = function (evs, w) {
     for (const e of evs) {
       switch (e.e) {
-        case 'hit': case 'death': case 'boom': case 'pop': HR.Gore.onEvent(e, w); break;
+        case 'hit': case 'death': case 'boom': case 'pop': case 'regrow': HR.Gore.onEvent(e, w); break;
         case 'chips': for (let i = 0; i < 3; i++) HR.Gore.parts.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 60, vy: -40 - Math.random() * 40, life: 0.8, c: e.seed ? '#f2ead8' : '#d8a560', k: 'blood', sz: 1 }); break;
         case 'dust': HR.Gore.parts.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 20, life: 0.6, c: 'rgba(240,219,160,0.8)', k: 'smoke', sz: 1 }); break;
         case 'drop': HR.Gore.parts.push({ x: e.x, y: e.y, vx: 0, vy: 30, life: 0.8, c: '#7fc8ff', k: 'mist', sz: 1 }); break;

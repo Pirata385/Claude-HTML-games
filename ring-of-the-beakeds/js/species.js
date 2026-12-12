@@ -240,6 +240,47 @@
     // the rivers. Dug up at the Bone Quarry and on desert islands.
     spino: { name: 'Spinosaurus', short: 'Spino', tier: 5, extinct: true, sw: ['teeth', 'tailBone', 'arms', 'bare', 'sail'],
       t: { billShape: 'snout', size: 2.65, posture: 0.12, bodyLen: 1.5, bodyDepth: 1.15, neckLen: 1.1, neckThick: 1.3, neckCurve: 0.5, headSize: 1.3, eyeSize: 0.7, beakLen: 2.3, beakDepth: 0.8, beakHook: 0, legLen: 1.3, legThick: 1.6, footSize: 1.7, web: 0.7, talon: 1, spur: 0, wingSize: 0, tailLen: 2.6, tailFan: 0.05, tailUp: 0.4, comb: 0, wattle: 0, crest: 0, hue: 0.15, sat: 0.3, lit: 0.35, pattern: 0.27, patContrast: 0.25, belly: 0.6, combHue: 0.0, beakTone: 0.2, legTone: 0.3, eyeTone: 0.85, armLen: 0.9, muscle: 1.4, bone: 1.4, hide: 1.35, lungs: 1.4, reflex: 0.95, aggression: 0.95, courage: 0.95, focus: 0.75, voicePitch: 0.05, voiceRasp: 1, voiceLen: 1 } },
+    // Added with falconry, at the end like the others: four more owls and four more falcons.
+    // The barn owl: a ghostly owl, golden-buff above and white below, with a pale heart of a face, dark
+    // eyes, long feathered legs and no ear tufts. Hunts mice over barns and fields at night, and shrieks.
+    barnowl: { name: 'Barn Owl', short: 'Barnowl', tier: 3, night: true,
+      t: { size: 0.85, posture: 0.85, bodyDepth: 1.15, bodyLen: 0.95, neckLen: 0.3, headSize: 1.45, eyeSize: 1.2, beakLen: 0.5, beakHook: 1, beakDepth: 0.8, legLen: 1.05, legThick: 0.9, footSize: 1.1, talon: 0.95, spur: 0, wingSize: 1.85, wingPoint: 0.2, tailLen: 0.55, tailFan: 0.25, tailUp: 0.05, comb: 0, wattle: 0, crest: 0,
+        hue: 0.1, sat: 0.45, lit: 0.68, litHead: 0.28, pattern: 0.73, patContrast: 0.25, belly: 1, beakTone: 0.25, legTone: 0.25, eyeTone: 0, focus: 1, cunning: 0.7, reflex: 1.3, aggression: 0.5, courage: 0.6 } },
+    // The snowy owl: a big, round, white owl flecked with black, with yellow eyes and feet so feathered
+    // they look like slippers. Hunts by day over the tundra and the bare high ground.
+    snowyowl: { name: 'Snowy Owl', short: 'Snowy', tier: 4,
+      t: { size: 1.15, posture: 0.85, bodyDepth: 1.45, bodyLen: 1.0, neckLen: 0.15, headSize: 1.4, eyeSize: 1.55, beakLen: 0.4, beakDepth: 0.9, beakHook: 1, legLen: 0.55, legThick: 1.6, footSize: 1.45, talon: 1, spur: 0, wingSize: 1.95, wingPoint: 0.15, tailLen: 0.55, tailFan: 0.3, tailUp: 0.05, comb: 0, wattle: 0, crest: 0,
+        hue: 0.6, sat: 0.03, lit: 0.95, pattern: 0.73, patContrast: 0.4, belly: 0.3, beakTone: 0.2, legTone: 0.25, eyeTone: 1, muscle: 1.25, focus: 1, cunning: 0.7, reflex: 1.2, aggression: 0.7, courage: 0.85 } },
+    // The burrowing owl: a little sandy owl on long bare legs, spotted white, with yellow eyes and a
+    // frown. Lives in holes in open dry country, out by day, bobbing at anything that comes near.
+    burrowingowl: { name: 'Burrowing Owl', short: 'Burrower', tier: 2,
+      t: { size: 0.5, posture: 0.9, bodyDepth: 1.1, bodyLen: 0.9, neckLen: 0.3, headSize: 1.4, eyeSize: 1.6, beakLen: 0.4, beakDepth: 0.85, beakHook: 0.9, legLen: 1.5, legThick: 0.7, footSize: 0.9, talon: 0.8, spur: 0, wingSize: 1.5, wingPoint: 0.2, tailLen: 0.4, tailFan: 0.2, tailUp: 0.05, comb: 0, wattle: 0, crest: 0,
+        hue: 0.08, sat: 0.4, lit: 0.45, pattern: 0.73, patContrast: 0.6, belly: 0.8, beakTone: 0.56, legTone: 0.25, eyeTone: 1, focus: 0.9, cunning: 0.75, reflex: 1.35, aggression: 0.55, courage: 0.6 } },
+    // The pygmy owl: a fierce scrap of an owl no bigger than a sparrow, brown and spotted, with a long
+    // tail and yellow eyes. Out by day, and takes on birds its own size and bigger.
+    pygmyowl: { name: 'Pygmy Owl', short: 'Pygmy', tier: 3,
+      t: { size: 0.36, posture: 0.8, bodyDepth: 1.2, bodyLen: 0.95, neckLen: 0.2, headSize: 1.4, eyeSize: 1.4, beakLen: 0.45, beakDepth: 0.9, beakHook: 1, legLen: 0.55, legThick: 1.0, footSize: 1.1, talon: 1, spur: 0, wingSize: 1.4, wingPoint: 0.1, tailLen: 0.95, tailFan: 0.25, tailUp: 0.1, comb: 0, wattle: 0, crest: 0,
+        hue: 0.07, sat: 0.45, lit: 0.35, pattern: 0.73, patContrast: 0.5, belly: 0.75, beakTone: 0.56, legTone: 0.56, eyeTone: 1, aggression: 0.95, courage: 1, focus: 0.95, cunning: 0.8, reflex: 1.45 } },
+    // The kestrel: a small rusty falcon with black spots and a long tail, that hangs in the wind over
+    // the fields, wings flickering, then drops on what it saw.
+    kestrel: { name: 'Kestrel', tier: 2,
+      t: { size: 0.5, posture: 0.7, bodyLen: 1.05, bodyDepth: 0.85, neckLen: 0.35, headSize: 1.15, eyeSize: 1.4, beakLen: 0.6, beakDepth: 1.0, beakHook: 1, legLen: 0.7, legThick: 0.8, footSize: 1.0, talon: 0.85, spur: 0, wingSize: 1.8, wingPoint: 0.9, tailLen: 1.5, tailFan: 0.3, tailUp: 0.1, comb: 0, wattle: 0, crest: 0,
+        hue: 0.05, sat: 0.6, lit: 0.45, pattern: 0.73, patContrast: 0.6, belly: 0.6, beakTone: 0.25, legTone: 0.56, eyeTone: 0.1, reflex: 1.5, lungs: 1.1, focus: 0.95, cunning: 0.6, aggression: 0.6, courage: 0.6 } },
+    // The gyrfalcon: the biggest falcon of all, a heavy white hunter of the far north flecked with
+    // grey, as fast in a long chase as in a dive.
+    gyrfalcon: { name: 'Gyrfalcon', short: 'Gyr', tier: 4,
+      t: { size: 0.95, posture: 0.72, bodyLen: 1.1, bodyDepth: 1.1, neckLen: 0.4, headSize: 1.05, eyeSize: 1.3, beakLen: 0.75, beakDepth: 1.3, beakHook: 1, legLen: 0.8, legThick: 1.35, footSize: 1.5, talon: 1, spur: 0, wingSize: 2.0, wingPoint: 0.85, tailLen: 1.05, tailFan: 0.25, tailUp: 0.1, comb: 0, wattle: 0, crest: 0,
+        hue: 0.6, sat: 0.05, lit: 0.88, pattern: 0.73, patContrast: 0.35, belly: 0.5, beakTone: 0.25, legTone: 0.56, eyeTone: 0.1, muscle: 1.35, reflex: 1.4, lungs: 1.3, aggression: 0.8, courage: 0.9, focus: 0.9 } },
+    // The merlin: a small, dark, stocky falcon, slate-blue and heavily streaked, with a short tail.
+    // Chases small birds down in a low, dashing flight.
+    merlin: { name: 'Merlin', tier: 2,
+      t: { size: 0.45, posture: 0.72, bodyLen: 1.0, bodyDepth: 1.15, neckLen: 0.3, headSize: 1.15, eyeSize: 1.35, beakLen: 0.6, beakDepth: 1.15, beakHook: 1, legLen: 0.6, legThick: 1.0, footSize: 1.1, talon: 1, spur: 0, wingSize: 1.7, wingPoint: 1, tailLen: 0.85, tailFan: 0.25, tailUp: 0.1, comb: 0, wattle: 0, crest: 0,
+        hue: 0.6, sat: 0.25, lit: 0.32, pattern: 0.27, patContrast: 0.55, belly: 0.75, beakTone: 0.25, legTone: 0.56, eyeTone: 0.1, reflex: 1.55, focus: 0.9, cunning: 0.6, aggression: 0.9, courage: 0.85 } },
+    // The crested caracara: a long-legged falcon that would rather walk, with a black cap, a bare
+    // orange face, a white neck and a barred chest. Eats anything, and rattles its head back to call.
+    caracara: { name: 'Crested Caracara', short: 'Caracara', tier: 3,
+      t: { size: 0.85, posture: 0.6, bodyLen: 1.05, bodyDepth: 0.95, neckLen: 0.75, neckThick: 0.8, headSize: 1.15, eyeSize: 1.1, beakLen: 0.9, beakDepth: 1.4, beakHook: 0.9, legLen: 1.35, legThick: 0.9, footSize: 1.1, talon: 0.75, spur: 0, wingSize: 1.8, wingPoint: 0.4, tailLen: 1.0, tailFan: 0.3, tailUp: 0.1, comb: 0, wattle: 0, crest: 0.55, bareHead: 0.6, combHue: 0.02,
+        hue: 0.08, sat: 0.15, lit: 0.12, litHead: 0.75, pattern: 0.27, patContrast: 0.4, belly: 0.4, beakTone: 0.25, legTone: 0.56, eyeTone: 0.3, cunning: 0.9, focus: 0.8, reflex: 1.25, aggression: 0.7, courage: 0.75 } },
   };
   for (const id of Object.keys(SPECIES)) { const s = SPECIES[id]; s.id = id; s.sw = s.sw || []; }
   const IDS = Object.keys(SPECIES);

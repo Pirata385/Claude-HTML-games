@@ -18,7 +18,7 @@
     grain: { name: 'Grain', kind: 'feed', price: 4, desc: 'Plain feed. Fill the feeder or hand it out.' },
     // bought as a sack, it goes into your store as 100 grains
     grainsack: { name: 'Sack of grain', kind: 'feed', price: 350, gives: 'grain', uses: 100, desc: '100 grains in one go: a bit cheaper than loose grain.' },
-    worm: { name: 'Worms', kind: 'feed', price: 6, desc: 'A treat. Feeds a bird and it trusts you more.' },
+    worm: { name: 'Worms', kind: 'feed', price: 6, desc: 'A treat. Feeds a bird, and it trusts you a little more (twice a day at most; trust is built by working together).' },
     chili: { name: 'Chili', kind: 'feed', price: 25, desc: 'Next bout: much more aggressive.' },
     tonic: { name: 'Tonic', kind: 'feed', price: 60, desc: 'Restores vigour: a worn-out bird can fight again today, and can train two more times today (once a day). Does not heal wounds.' },
     gromash: { name: 'Gro-Mash', kind: 'feed', price: 45, desc: 'A growing bird ages one day at once.' },

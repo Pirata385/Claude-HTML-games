@@ -149,7 +149,7 @@
     const w = k.ranked[0].c;
     if (!k.won) { w.showWins = (w.showWins || 0) + 1; return { won: false, prize: 0 }; }
     S.money += k.sh.prize; S.stats.earned += k.sh.prize;
-    c.bond = Math.min(1, c.bond + 0.04); c.showWins = (c.showWins || 0) + 1;
+    RB.state.trust(c, 0.04); c.showWins = (c.showWins || 0) + 1;
     if (c.showWins === 1) ST().note(S, c, 'won its first sideshow contest, the ' + k.sh.name);
     return { won: true, prize: k.sh.prize };
   }

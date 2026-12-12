@@ -554,12 +554,14 @@ test('Sunset Roost is on the map with Dona Nina, and adding it left the rest of 
     assert.ok(RB.world.onRoad(w, w.site.home.x, w.site.home.y + 70));
   }
   // the older sites and people come out exactly as before (Sunset Roost draws its own numbers)
-  // sites opened later come after all the others, in the order they opened, and then the households
-  // that moved in when the land grew
-  const w = RB.world.generate(99), more = RB.world.MORE_HOUSES.length;
-  assert.deepStrictEqual(w.sites.slice(-3 - more, -more).map((x) => x.id), ['roost', 'oddities', 'quarry']);
-  assert.deepStrictEqual(w.npcs.slice(-3 - more, -more).map((n) => n.site), ['roost', 'oddities', 'quarry']);
-  assert.deepStrictEqual(w.npcs.slice(-more).map((n) => n.site), RB.world.MORE_HOUSES.map((h, k) => 'house' + (RB.world.HOUSES.length + k)));
+  // sites opened later come after all the others, in the order they opened, then the households
+  // that moved in when the land grew, then the falconer's and the fishing ranch's places
+  const w = RB.world.generate(99), more = RB.world.MORE_HOUSES.length, field = RB.world.FIELD_SITES.length, keepers = RB.world.FIELD_SITES.filter((f) => f[6]).length;
+  assert.deepStrictEqual(w.sites.slice(-3 - more - field, -more - field).map((x) => x.id), ['roost', 'oddities', 'quarry']);
+  assert.deepStrictEqual(w.npcs.slice(-3 - more - keepers, -more - keepers).map((n) => n.site), ['roost', 'oddities', 'quarry']);
+  assert.deepStrictEqual(w.npcs.slice(-more - keepers, -keepers).map((n) => n.site), RB.world.MORE_HOUSES.map((h, k) => 'house' + (RB.world.HOUSES.length + k)));
+  assert.deepStrictEqual(w.sites.slice(-field).map((x) => x.id), ['mews', 'flyfield', 'ranch']);
+  assert.deepStrictEqual(w.npcs.slice(-keepers).map((n) => n.site), ['mews', 'ranch']);
 });
 
 test('the first boss gives the silver net (never used up), the second the golden shovel (10 digs a day)', () => {
@@ -1130,7 +1132,7 @@ test('netting every person on the mainland is a feat; sea islanders do not count
   const S = ST.create(187), w = RB.world.generate(S.seed);
   RB.sea.chunk(w, -4, 2); RB.sea.chunk(w, 5, -3); // islands with people of their own
   const main = ST.mainlanders(w);
-  assert.strictEqual(main.length, 49, 'fourteen keepers, three later places, thirty neighbours, the sheriff and the Coronel');
+  assert.strictEqual(main.length, 51, 'fourteen keepers, three later places, thirty neighbours, the sheriff, the Coronel, the falconer and the fishing ranch\'s keeper');
   assert.ok(main.every((n) => !w.site[n.site].island));
   assert.ok(w.npcs.length > main.length, 'the sea islands have people too');
   for (const n of main.slice(0, -1)) ST.netKeeper(S, n);
@@ -1751,7 +1753,7 @@ test('Coronel Galo runs BFC: a rooster-man in a white suit who can be netted ind
   assert.ok(P.sw.arms && P.hasBeak && !P.person && P.comb > 0.5, 'a rooster with arms, not a plain person');
   assert.ok(base.clothes.shirt === '#f4f1e8' && base.clothes.hat === 'planter' && base.clothes.cane && base.clothes.tie);
   // everyone else in the world is who they always were (he comes from his own seed)
-  assert.strictEqual(ST.mainlanders(world).length, 49);
+  assert.strictEqual(ST.mainlanders(world).length, 51);
   // netted: he rides in the truck, suit, hat and cane and all; BFC shuts, and the van skips the box
   const c = ST.netKeeper(S, base);
   assert.ok(c.person === 'k_bfc' && ST.kind(c) === 'Rooster-man' && c.clothes.cane && c.clothes.hat === 'planter');

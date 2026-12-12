@@ -48,16 +48,16 @@
   // Who turns up where: [species, weight]. By day the day list; after dark the night list takes
   // over (the day birds roost and the night birds come out in their place).
   const FAUNA = {
-    farm: { day: [['chicken', 30], ['bantam', 10], ['quail', 12], ['pheasant', 8], ['turkey', 6], ['gamecock', 3], ['raven', 8], ['duck', 5], ['goose', 4], ['kookaburra', 4]], night: [['owl', 14], ['nightjar', 10], ['thickknee', 5], ['frogmouth', 5]] },
-    wetland: { day: [['duck', 25], ['goose', 14], ['swan', 6], ['heron', 14], ['flamingo', 8], ['pelican', 4], ['raven', 3], ['shoebill', 4], ['crane', 5], ['marabou', 3], ['spoonbill', 5], ['ibis', 5]], night: [['owl', 8], ['kiwi', 6], ['heron', 5], ['nightjar', 4], ['boatbill', 9]] },
-    savanna: { day: [['ostrich', 10], ['emu', 8], ['roadrunner', 14], ['secretary', 5], ['vulture', 10], ['quail', 10], ['turkey', 4], ['crane', 6], ['marabou', 6], ['kookaburra', 5], ['hornbill', 3]], night: [['owl', 8], ['nightjar', 12], ['thickknee', 10], ['frogmouth', 6]] },
-    highlands: { day: [['falcon', 12], ['eagle', 7], ['vulture', 10], ['raven', 14], ['pheasant', 8], ['condor', 4], ['crossbill', 8], ['swordbill', 5]], night: [['owl', 20], ['nightjar', 5], ['kakapo', 4], ['oilbird', 6]] },
+    farm: { day: [['chicken', 30], ['bantam', 10], ['quail', 12], ['pheasant', 8], ['turkey', 6], ['gamecock', 3], ['raven', 8], ['duck', 5], ['goose', 4], ['kookaburra', 4], ['kestrel', 5]], night: [['owl', 14], ['nightjar', 10], ['thickknee', 5], ['frogmouth', 5], ['barnowl', 8]] },
+    wetland: { day: [['duck', 25], ['goose', 14], ['swan', 6], ['heron', 14], ['flamingo', 8], ['pelican', 4], ['raven', 3], ['shoebill', 4], ['crane', 5], ['marabou', 3], ['spoonbill', 5], ['ibis', 5]], night: [['owl', 8], ['kiwi', 6], ['heron', 5], ['nightjar', 4], ['boatbill', 9], ['barnowl', 4]] },
+    savanna: { day: [['ostrich', 10], ['emu', 8], ['roadrunner', 14], ['secretary', 5], ['vulture', 10], ['quail', 10], ['turkey', 4], ['crane', 6], ['marabou', 6], ['kookaburra', 5], ['hornbill', 3], ['caracara', 6], ['burrowingowl', 6], ['kestrel', 4]], night: [['owl', 8], ['nightjar', 12], ['thickknee', 10], ['frogmouth', 6], ['barnowl', 5]] },
+    highlands: { day: [['falcon', 12], ['eagle', 7], ['vulture', 10], ['raven', 14], ['pheasant', 8], ['condor', 4], ['crossbill', 8], ['swordbill', 5], ['gyrfalcon', 3], ['merlin', 6], ['kestrel', 5], ['pygmyowl', 3], ['snowyowl', 2]], night: [['owl', 20], ['nightjar', 5], ['kakapo', 4], ['oilbird', 6]] },
     coast: { day: [['gull', 30], ['pelican', 12], ['penguin', 8], ['flamingo', 8], ['heron', 6], ['cormorant', 10], ['avocet', 6], ['skimmer', 6], ['ibis', 3]], night: [['owl', 4], ['penguin', 6], ['kiwi', 3], ['gull', 3], ['thickknee', 6], ['boatbill', 3]] },
-    jungle: { day: [['parrot', 14], ['toucan', 12], ['peafowl', 8], ['cassowary', 4], ['hummingbird', 12], ['pheasant', 4], ['harpy', 3], ['kookaburra', 4], ['hornbill', 6], ['paradise', 5], ['kingparadise', 5]], night: [['kiwi', 16], ['owl', 8], ['potoo', 12], ['kakapo', 6], ['oilbird', 8], ['frogmouth', 6]] },
-    town: { day: [['chicken', 10], ['raven', 10], ['gull', 4], ['marabou', 2]], night: [['owl', 6], ['nightjar', 4]] },
-    tundra: { day: [['penguin', 20], ['goose', 10], ['swan', 8], ['raven', 8], ['falcon', 6], ['owl', 6], ['gull', 8], ['cormorant', 5], ['crossbill', 6]], night: [['owl', 20], ['penguin', 6]] },
-    volcanic: { day: [['vulture', 12], ['condor', 8], ['raven', 10], ['eagle', 6], ['cassowary', 4], ['gull', 4]], night: [['owl', 10], ['nightjar', 8], ['oilbird', 5]] },
-    desert: { day: [['ostrich', 10], ['roadrunner', 16], ['vulture', 10], ['quail', 10], ['falcon', 6], ['emu', 6]], night: [['owl', 10], ['nightjar', 14], ['thickknee', 10]] },
+    jungle: { day: [['parrot', 14], ['toucan', 12], ['peafowl', 8], ['cassowary', 4], ['hummingbird', 12], ['pheasant', 4], ['harpy', 3], ['kookaburra', 4], ['hornbill', 6], ['paradise', 5], ['kingparadise', 5], ['pygmyowl', 4]], night: [['kiwi', 16], ['owl', 8], ['potoo', 12], ['kakapo', 6], ['oilbird', 8], ['frogmouth', 6]] },
+    town: { day: [['chicken', 10], ['raven', 10], ['gull', 4], ['marabou', 2]], night: [['owl', 6], ['nightjar', 4], ['barnowl', 6]] },
+    tundra: { day: [['penguin', 20], ['goose', 10], ['swan', 8], ['raven', 8], ['falcon', 6], ['owl', 6], ['gull', 8], ['cormorant', 5], ['crossbill', 6], ['snowyowl', 10], ['gyrfalcon', 6]], night: [['owl', 20], ['penguin', 6], ['snowyowl', 4]] },
+    volcanic: { day: [['vulture', 12], ['condor', 8], ['raven', 10], ['eagle', 6], ['cassowary', 4], ['gull', 4], ['gyrfalcon', 3]], night: [['owl', 10], ['nightjar', 8], ['oilbird', 5]] },
+    desert: { day: [['ostrich', 10], ['roadrunner', 16], ['vulture', 10], ['quail', 10], ['falcon', 6], ['emu', 6], ['burrowingowl', 8], ['caracara', 6], ['kestrel', 3]], night: [['owl', 10], ['nightjar', 14], ['thickknee', 10]] },
   };
   const FOSSIL_BIOME = { farm: 'gastornis', coast: 'dodo', savanna: 'terror', jungle: 'moa', wetland: 'archaeo', highlands: 'raptor', tundra: 'moa', volcanic: 'trex', desert: 'elephant' };
   // A second set that also lies under some lands, half the time: the Spinosaurus, under desert islands
@@ -109,6 +109,14 @@
     [12600, 3200, 'trainer'], [20800, 2400, 'trainer'], [14200, 6200, 'villager'], [16600, 7400, 'breeder'],
     // the Cellar's, in the jungle and the wetland's edge
     [4200, 15000, 'trainer'], [9800, 18600, 'breeder'], [4600, 18900, 'trainer'],
+  ];
+  // Opened with falconry and fishing, on the new map: [id, kind, name, x, y, road, keeper [name, sex, hat] or null].
+  // The Falconer's Tent and its Flying Field up in the highlands west of the Grand Ring; the Fishing
+  // Ranch on the beach south of the city, its pier out into the sea.
+  const FIELD_SITES = [
+    ['mews', 'mews', 'Falconer\'s Tent', 13400, 1750, ['grand', 'mews'], ['Old Tibúrcio', 'M', 'cowl']],
+    ['flyfield', 'flyfield', 'Flying Field', 14900, 1150, ['mews', 'flyfield'], null],
+    ['ranch', 'ranch', 'Fishing Ranch', 17200, 20250, ['city', 'ranch'], ['Seu Tainha', 'M', 'fisher']],
   ];
   // ponds on the new ground: [x, y, radius]
   const MORE_PONDS = [[21000, 7200, 520], [11200, 16600, 460], [25600, 16600, 540], [3600, 9200, 600], [19600, 19200, 420], [30600, 13200, 480], [8800, 11200, 380]];
@@ -191,6 +199,14 @@
       world.sites.push(site); world.site[site.id] = site;
     });
     if (RB.npc) world.npcs.push(...RB.npc.moreNeighbours(world, r3, HOUSES.length, MORE_HOUSES.map((h) => h[2])));
+    // the falconer's and the fishing ranch's, from numbers of their own again
+    const r4 = new Rng((seed ^ 0x6a1c3) >>> 0);
+    for (const s of FIELD_SITES) {
+      const site = { id: s[0], kind: s[1], name: s[2], x: s[3] + r4.range(-40, 40), y: s[4] + r4.range(-40, 40), r: 120 };
+      world.sites.push(site); world.site[site.id] = site;
+      world.roads.push(road(s[5], r4));
+      if (RB.npc && s[6]) world.npcs.push(RB.npc.fieldKeeper(r4, s[0], s[6]));
+    }
     return world;
   }
 
@@ -392,5 +408,5 @@
     return out;
   }
 
-  RB.world = { OLD, K, TOWN, grow, shift, fromOld, toNew, toOld, COAST, TILE, TILES_X, TILES_Y, tileOf, tilesNear, tilePopulation, MORE_HOUSES, HOUSES, FOSSIL_BIOME, FOSSIL_ALSO, QUARRY_SETS, inQuarry, QUARRY_R, QUARRY_DY, faunaAt, blob, shoreW, inMain, W, H, CELL, BIOMES, FAUNA, CROSS_RATE, GENE_FLOW, GENE_REACH, youngOf, generate, biomeAt, seaY, inBlob, blobR, onRoad, nearestSite, spawnSpecies, markAt, lootAt, cellOf, population, decorAt };
+  RB.world = { FIELD_SITES, OLD, K, TOWN, grow, shift, fromOld, toNew, toOld, COAST, TILE, TILES_X, TILES_Y, tileOf, tilesNear, tilePopulation, MORE_HOUSES, HOUSES, FOSSIL_BIOME, FOSSIL_ALSO, QUARRY_SETS, inQuarry, QUARRY_R, QUARRY_DY, faunaAt, blob, shoreW, inMain, W, H, CELL, BIOMES, FAUNA, CROSS_RATE, GENE_FLOW, GENE_REACH, youngOf, generate, biomeAt, seaY, inBlob, blobR, onRoad, nearestSite, spawnSpecies, markAt, lootAt, cellOf, population, decorAt };
 })();

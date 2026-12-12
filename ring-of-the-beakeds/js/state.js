@@ -509,6 +509,14 @@
     return '';
   }
 
+  // Trust (c.bond, 0..1) is built, not bought: training, fighting, hunting, fishing and showing
+  // together raise it; food does not, except worms, a little and only so far each day (WORM_TRUST
+  // each, WORM_TRUST_DAY at most). A night gone hungry loses some.
+  const WORM_TRUST = 0.03, WORM_TRUST_DAY = 0.06, HUNGRY_TRUST = 0.02;
+  function trust(c, n) { c.bond = Math.max(0, Math.min(1, +((c.bond || 0) + n).toFixed(4))); return c.bond; }
+  // how much more trust worms can give a bird today
+  const wormTrustLeft = (S, c) => (c.wormDay === S.day ? Math.max(0, WORM_TRUST_DAY - (c.wormBond || 0)) : WORM_TRUST_DAY);
+
   // Hand-feed an item. Returns a short message, or null if nothing happened.
   // Eating anything is a full day's meal: one grain is enough for any creature.
   function eat(c) { c.fed = true; c.hungry = 0; }
@@ -519,8 +527,13 @@
     if (!take(S, item)) return null;
     const P = pheno(c), r = S._rng;
     eat(c);
-    if (item === 'grain') { c.bond = Math.min(1, c.bond + 0.02); return c.name + ' pecks it up and is full.'; }
-    if (item === 'worm') { c.bond = Math.min(1, c.bond + 0.08); return c.name + ' loves worms.'; }
+    if (item === 'grain') return c.name + ' pecks it up and is full.';
+    if (item === 'worm') {
+      const n = Math.min(WORM_TRUST, wormTrustLeft(S, c));
+      if (c.wormDay !== S.day) { c.wormDay = S.day; c.wormBond = 0; }
+      c.wormBond = +(c.wormBond + n).toFixed(4); trust(c, n);
+      return n > 0 ? c.name + ' loves worms, and trusts you a little more.' : c.name + ' gobbles it up. (Worms will not win it over any further today: trust is built by working together.)';
+    }
     if (item === 'chili') { c.buff = 'chili'; return c.name + ' is fired up for the next bout.'; }
     if (item === 'tonic') {
       const was = c.tired || c.rest > 0, first = c.tonicDay !== S.day; c.tired = false; c.rest = 0;
@@ -559,7 +572,7 @@
     c.trainedN = (c.trainedN || 0) + 1;
     c.trained = !sessionsLeft(S, c);
     c.train[stat] = Math.min(TRAIN_MAX, +((c.train[stat] || 0) + trainStep(c)).toFixed(3));
-    c.bond = Math.min(1, c.bond + 0.03); dirty(c);
+    trust(c, 0.03); dirty(c);
     return '';
   }
 
@@ -616,7 +629,7 @@
       if (!c.fed && S.feeder >= 1) { S.feeder--; eat(c); }
       if (c.fed) { c.hungry = 0; if (c.cond < 1) { c.cond = Math.min(1, c.cond + 0.25); dirty(c); } }
       else {
-        c.hungry++; c.cond = Math.max(0.4, c.cond - 0.2); dirty(c);
+        c.hungry++; c.cond = Math.max(0.4, c.cond - 0.2); dirty(c); trust(c, -HUNGRY_TRUST);
         if (c.hungry >= 3 && !c.person) { removeBird(S, c); lines.push(c.name + ' went hungry three nights and ran off.'); }
         else lines.push(c.name + ' went to sleep hungry.');
       }
@@ -1330,7 +1343,7 @@
   const HOUR_SECONDS = 30;
   const canSkipTime = (S) => !!S.sandbox;
   const timeRate = (S, speed) => (canSkipTime(S) ? speed || 1 : 1) / HOUR_SECONDS; // hours of the clock per second
-  RB.state = { HOUR_SECONDS, canSkipTime, timeRate, create, VAULT_KINDS, VAULT_NAMES, vault, vaultCode, isColonel, pickPockets, tryVaultCode, mutantGenome, takeMutant, hatchEgg, INC_CAP, INC_SPEED, incLevel, incCap, incSpeed, inIncubator, hourNow, incubate, HATCH_HOURS, eggHours, eggSync, eggLeft, eggReady, eggProgress, eggWhere, layEgg, readyEggs, ISOTRAY_PRICE, ISO_DOSE, isoTray, fitIsoTray, dropIsotope, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
+  RB.state = { WORM_TRUST, WORM_TRUST_DAY, HUNGRY_TRUST, trust, wormTrustLeft, HOUR_SECONDS, canSkipTime, timeRate, create, VAULT_KINDS, VAULT_NAMES, vault, vaultCode, isColonel, pickPockets, tryVaultCode, mutantGenome, takeMutant, hatchEgg, INC_CAP, INC_SPEED, incLevel, incCap, incSpeed, inIncubator, hourNow, incubate, HATCH_HOURS, eggHours, eggSync, eggLeft, eggReady, eggProgress, eggWhere, layEgg, readyEggs, ISOTRAY_PRICE, ISO_DOSE, isoTray, fitIsoTray, dropIsotope, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
     MAP_V, growMap, RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, makeBird,
     wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, FURACAO_ODDS, furacaoTonight, furacaoPick, furacaoCandidates, bless, furacaoGenome, LEGEND_NAME, LEGEND_ACC, LEGEND_ODDS, legendGenome, legendCaught, legendHoldsGrand, legendToday, catchLegend, ISLE_EXTRA,
     CLAIM_COST, RAISE_COST, RAISE_R, CLEAN_COST, DOSE, isleOf, isleCap, claimIsle, raiseIsle, toIsle, fromIsle, dose, cleanIsle, colonyNight, byId, at, atHome, cageCap, coopCap, nestCount, count, give, take, move, feed, train, TRAIN,

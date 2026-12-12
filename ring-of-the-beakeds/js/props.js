@@ -243,6 +243,39 @@
       O(ctx, x, y - 176, 16, 12, C.teal); O(ctx, x - 9, y - 188, 5, 5, C.coral); O(ctx, x + 9, y - 188, 5, 5, C.coral); // two heads
       const glow = 0.4 + 0.3 * Math.sin(t * 3);
       O(ctx, x, y - 176, 26, 20, 'rgba(233,180,76,' + glow.toFixed(2) + ')');
+    } else if (site.kind === 'mews') { // the Falconer's Tent: a patched canvas tent, block perches with hooded birds, a falcon on the sign
+      P(ctx, '#6b5a3e', [x - 96, y, x - 60, y - 92, x + 60, y - 92, x + 96, y]);
+      P(ctx, '#58492f', [x, y, x, y - 92, x + 60, y - 92, x + 96, y]);
+      P(ctx, '#7d6a4a', [x - 70, y - 92, x, y - 132, x + 70, y - 92]);
+      R(ctx, x - 40, y - 70, 18, 14, '#8a7a5a'); R(ctx, x + 22, y - 48, 14, 12, '#8a7a5a'); // patches
+      P(ctx, '#2b241b', [x - 18, y, x, y - 52, x + 18, y]);
+      for (const px of [x - 140, x + 130]) { // block perches, each with a hooded bird on it
+        R(ctx, px - 3, y - 34, 6, 34, C.woodD); R(ctx, px - 12, y - 40, 24, 8, C.wood);
+        O(ctx, px, y - 52, 9, 13, '#7a6a58'); O(ctx, px + 3, y - 66, 7, 7, '#8a5a34'); R(ctx, px + 1, y - 76, 2, 6, '#d7372f');
+      }
+      R(ctx, x + 70, y - 120, 4, 50, C.woodD); R(ctx, x + 52, y - 142, 42, 26, C.paper);
+      O(ctx, x + 73, y - 129, 9, 8, '#5b6b7a'); P(ctx, '#e9b44c', [x + 80, y - 131, x + 88, y - 127, x + 80, y - 125]);
+    } else if (site.kind === 'flyfield') { // the Flying Field: two tall posts, a lure swinging on its line, a sign
+      R(ctx, x - 120, y - 120, 6, 120, C.woodD); R(ctx, x + 114, y - 120, 6, 120, C.woodD);
+      R(ctx, x - 124, y - 126, 14, 8, C.wood); R(ctx, x + 110, y - 126, 14, 8, C.wood);
+      const sw = Math.sin(t * 2.2) * 0.9, lx = x + Math.sin(sw) * 70, ly = y - 118 + Math.cos(sw) * 70;
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 118); ctx.lineTo(lx, ly); ctx.stroke();
+      R(ctx, x - 3, y - 124, 6, 124, C.woodD);
+      O(ctx, lx, ly, 9, 6, '#b5523b'); O(ctx, lx - 6, ly - 3, 5, 4, '#e6c66a'); O(ctx, lx + 6, ly - 3, 5, 4, '#e6c66a'); // the lure: a leather pad with wings
+      R(ctx, x - 70, y - 64, 4, 64, C.woodD); R(ctx, x - 100, y - 84, 64, 24, C.paper);
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 90, y - 70); ctx.quadraticCurveTo(x - 68, y - 84, x - 46, y - 70); ctx.stroke();
+    } else if (site.kind === 'ranch') { // the Fishing Ranch: a blue shack with a fish on its roof, a pier out over the water, nets drying
+      const W = RB.game && RB.game.world, sy = W && RB.world ? RB.world.seaY(W, x + 110) : y + 700, end = Math.max(y + 140, sy + 260);
+      R(ctx, x + 96, y - 8, 30, end - y + 8, '#a5784c'); // the pier
+      for (let py = y + 30; py < end; py += 46) { R(ctx, x + 96, py, 30, 4, '#7d5a37'); R(ctx, x + 92, py + 10, 5, 30, '#6b4a2e'); R(ctx, x + 125, py + 10, 5, 30, '#6b4a2e'); }
+      base(ctx, x, y, 150, 82, '#3d6fa5', C.brick, 42);
+      R(ctx, x + 24, y - 64, 34, 26, C.glass); R(ctx, x - 60, y - 64, 34, 26, C.glass);
+      O(ctx, x, y - 150, 30, 13, '#8fa7b8'); P(ctx, '#8fa7b8', [x + 24, y - 150, x + 46, y - 166, x + 46, y - 134]); O(ctx, x - 16, y - 153, 3, 3, C.ink); // the fish on the roof
+      R(ctx, x - 2, y - 137, 4, 14, C.ink);
+      ctx.strokeStyle = 'rgba(35,49,74,0.55)'; ctx.lineWidth = 1.5; // nets hung up to dry
+      R(ctx, x - 150, y - 60, 4, 60, C.woodD); R(ctx, x - 96, y - 60, 4, 60, C.woodD);
+      for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(x - 146 + i * 9, y - 58); ctx.lineTo(x - 140 + i * 9, y - 18); ctx.stroke(); }
+      for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.moveTo(x - 146, y - 50 + j * 10); ctx.lineTo(x - 96, y - 50 + j * 10); ctx.stroke(); }
     } else if (k === 'market') { R(ctx, x - 80, y - 60, 6, 60, C.woodD); R(ctx, x + 74, y - 60, 6, 60, C.woodD); for (let i = 0; i < 6; i++) P(ctx, i % 2 ? C.plum : C.paper, [x - 90 + i * 30, y - 62, x - 60 + i * 30, y - 62, x - 64 + i * 30, y - 92, x - 86 + i * 30, y - 92]); R(ctx, x - 74, y - 30, 148, 30, C.wood); }
     else { // a shop
       const roof = k === 'feed' ? C.leaf : k === 'tools' ? C.teal : k === 'hatter' ? C.plum : C.brick;

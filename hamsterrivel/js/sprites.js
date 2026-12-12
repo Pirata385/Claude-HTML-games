@@ -488,21 +488,36 @@
         for (let f = -1; f <= 1; f++) seg(ex + f * 0.6 * Math.sin(a), ey - f * 0.6 * Math.cos(a), ex + f * 0.6 * Math.sin(a) + Math.cos(a) * 1.2, ey - f * 0.6 * Math.cos(a) + Math.sin(a) * 1.2, clothDark);
         disk(kx, ky, 1.25, clothRGB); disk(kx - 0.3, ky - 0.3, 0.55, mix(clothRGB, WHITE, 0.35));
       }
-      if (outfit === 'tutu' && !(P3.belly.gone && P3.butt.gone)) {
-        // a ballet skirt round the hips: a satin band, then layers of tulle flaring out, scalloped at the hem
-        const bs = list.find((q) => q.name === 'belly') || list.find((q) => q.name === 'butt');
-        const x0 = bs.name === 'belly' ? bs.cx - 2.6 : bs.cx + 2, yTop = bs.cy - 1.6, yBot = bs.cy + 3.5;
-        const pinks = [[255, 154, 208], [255, 192, 228], [244, 118, 182]], band = [208, 64, 136];
-        for (let Y = Math.floor(OY + (yTop - 0.5) * K); Y <= Math.ceil(OY + (yBot + 1.2) * K); Y++) {
-          for (let X = Math.floor(OX + (x0 - 10) * K); X <= Math.ceil(OX + (x0 + 10) * K); X++) {
-            const bx = (X + 0.5 - OX) / K, by = (Y + 0.5 - OY) / K;
-            const tt = (by - yTop) / (yBot - yTop);
-            if (tt < 0) continue;
-            const half = 3.4 + tt * 5.6, bottom = yBot + 0.8 * Math.sin((bx - x0) * 2.1);
-            if (Math.abs(bx - x0) > half || by > bottom) continue;
-            let c2 = tt < 0.2 ? band : pinks[(Math.floor((by - yTop) * 1.3) + (Math.floor((bx - x0) * 0.8) & 1)) % 3];
-            if (by > bottom - 0.55 || Math.abs(bx - x0) > half - 0.5) c2 = pinks[2];
-            if (hash2(X, Y, 61) < 0.07) c2 = [255, 244, 250];
+      if (outfit === 'tutu' && !P3.belly.gone) {
+        // a tutu is a ring of tulle round the waist; on a hamster on all fours the waist stands upright,
+        // so seen from the side the ring is a vertical frill: a satin band across the body, tulle fanning
+        // out above the back and below the belly, ruffled along its edges
+        const bs = list.find((q) => q.name === 'belly');
+        const x0 = bs.cx - 2, yc = bs.cy - 0.8;
+        const yTop = yc - 10.8, yBot = -0.4;   // the lower frill is squashed short by the floor
+        const pinks = [[255, 160, 210], [255, 196, 230], [240, 112, 178]], band = [206, 60, 134], bandLite = [236, 104, 170];
+        let bodyTop = null, bodyBot = null;   // the body's outline in the waist column, for the satin band
+        const BX = Math.round(OX + x0 * K);
+        for (let Y = 0; Y < SH; Y++) if (own[Y * SW + BX] === IDX.belly || own[Y * SW + BX] === IDX.butt) { if (bodyTop === null) bodyTop = Y; bodyBot = Y; }
+        for (let Y = Math.floor(OY + yTop * K); Y <= Math.ceil(OY + yBot * K); Y++) {
+          const by = (Y + 0.5 - OY) / K;
+          const span = by < yc ? yc - yTop : yBot - yc;
+          const u = Math.min(1, Math.abs(by - yc) / span);
+          let half = 1.7 + 3.3 * Math.pow(u, 1.1) + 0.55 * Math.sin(by * 2.4);
+          if (u > 0.85) half *= Math.sqrt(Math.max(0, 1 - ((u - 0.85) / 0.15) ** 2));   // rounded tips
+          for (let X = Math.floor(OX + (x0 - half) * K); X <= Math.ceil(OX + (x0 + half) * K); X++) {
+            const bx = (X + 0.5 - OX) / K, dx = bx - x0;
+            if (Math.abs(dx) > half) continue;
+            const onBody = bodyTop !== null && Y >= bodyTop && Y <= bodyBot;
+            let c2;
+            if (onBody && Math.abs(dx) < 0.75) c2 = dx < -0.2 ? bandLite : band;   // the satin waistband
+            else {
+              // layers of tulle: an inner (shaded) layer near the body, fold lines fanning out to the tips
+              const fold = Math.floor((dx / Math.max(1, half)) * 3.2 + 10) & 1;
+              c2 = u < 0.35 && !onBody ? pinks[fold ? 0 : 2] : pinks[fold ? 1 : 0];
+            }
+            if (Math.abs(dx) > half - 0.55) c2 = pinks[2];                         // ruffled edge
+            if (hash2(X, Y, 61) < 0.07) c2 = [255, 244, 250];                      // sparkles
             setPx(X, Y, c2);
           }
         }

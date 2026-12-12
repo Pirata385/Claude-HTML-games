@@ -15,6 +15,11 @@
   const HEAVY = '"Arial Black", "Arial Bold", Impact, "Helvetica Neue", system-ui, sans-serif';
 
   const TIPS = [
+    'Trust is built, not bought: train together, fight together, hunt together. Worms only go so far.',
+    'A hooded falcon never bates off the glove. Old Tibúrcio sells the hoods, and says a great deal more than that.',
+    'Owls hunt best in the dark. Falcons would rather you went out by day.',
+    'Nobody fights with a pelican. The Fishing Ranch pays for every fish it brings up.',
+    'The fishing race goes to the first bird with five fish. Penguins do not mind the cold water.',
     'A bird that loses comes home wounded, and only the vet can heal that. Wounds do not heal on their own.',
     'Every bout wears a bird out for the day. A tonic perks it right back up.',
     'Toughness can be trained at the dummy. Thicker skin, longer fights.',

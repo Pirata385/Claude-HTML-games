@@ -217,7 +217,10 @@
       ui.text('Trust', tx, ty + 9, { size: 11, bold: false }); ui.bar(tx + 34, ty + 2, tw - 40, 7, c.bond, pal.coral); ty += 18;
       let cx = tx;
       const habit = ST.quirkOf(S, c);
-      for (const s of common.statusOf(c).concat(P.odd.map((o) => [o, pal.plum])).concat(c.gear ? [[RB.items.ITEMS[c.gear].name, pal.grey]] : []).concat(habit ? [['Habit: ' + ST.QUIRKS[habit], pal.teal]] : [])) {
+      // a bird of prey's hunting numbers, and a good fisher's fishing one (field.js)
+      const FD = RB.field, hs = FD && !c.person && FD.isRaptor(c) ? FD.huntStats(c) : null, fr = FD && !c.person ? FD.fishRating(P) : 0;
+      const field = (hs ? [['Hunter: speed ' + hs.speed + ' · stamina ' + hs.stamina + ' · wits ' + hs.wits, '#8a5a34']] : []).concat(fr >= 50 ? [['Fisher ' + fr, '#3d6fa5']] : []);
+      for (const s of common.statusOf(c).concat(P.odd.map((o) => [o, pal.plum])).concat(c.gear ? [[RB.items.ITEMS[c.gear].name, pal.grey]] : []).concat(habit ? [['Habit: ' + ST.QUIRKS[habit], pal.teal]] : []).concat(field)) {
         const w = ui.width(s[0], 10) + 12;
         if (cx + w > tx + tw) { cx = tx; ty += 18; }
         ui.rect(cx, ty, w, 15, s[1], 7); ui.text(s[0], cx + 6, ty + 11, { size: 10, color: pal.white }); cx += w + 4;

@@ -17,7 +17,8 @@
   // kinds added after the sea was charted: kept out of the islands' random picks (strangers, lost
   // kinds) so islands already visited keep the birds they had; they arrive by land type instead
   const LATE = ['frogmouth', 'oilbird', 'boatbill', 'crane', 'kookaburra', 'marabou', 'cormorant', 'booby', 'tropicbird', 'gastornis', 'gallimimus', 'pteranodon',
-    'spoonbill', 'ibis', 'avocet', 'crossbill', 'hornbill', 'skimmer', 'swordbill', 'paradise', 'kingparadise', 'spino'];
+    'spoonbill', 'ibis', 'avocet', 'crossbill', 'hornbill', 'skimmer', 'swordbill', 'paradise', 'kingparadise', 'spino',
+    'barnowl', 'snowyowl', 'burrowingowl', 'pygmyowl', 'kestrel', 'gyrfalcon', 'merlin', 'caracara'];
   const LANDS = ['farm', 'wetland', 'savanna', 'highlands', 'jungle', 'tundra', 'volcanic', 'desert'];
   const TWISTS = ['grain', 'mud', 'wind', 'dark', 'rounds'];
   const SYL = ['ka', 'lo', 'ma', 'ru', 'te', 'vi', 'no', 'sa', 'pe', 'ba', 'qui', 'tor', 'mel', 'ya', 'zu', 'ori', 'an', 'el', 'is', 'ur', 'do', 'fa'];

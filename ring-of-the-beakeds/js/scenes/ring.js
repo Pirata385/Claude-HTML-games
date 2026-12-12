@@ -38,8 +38,9 @@
       }
       out.push([c.name + ' is worn out for today. A tonic would perk it up.', 0]);
       if (c.buff === 'chili') c.buff = null;
+      ST.trust(c, won ? 0.05 : 0.01); // (fighting side by side builds trust, win or lose)
       if (won) {
-        c.wins++; S.stats.wins++; c.bond = Math.min(1, c.bond + 0.05);
+        c.wins++; S.stats.wins++;
         if (c.wins === 1) ST.note(S, c, 'won its first bout' + (A.arena ? ' at ' + A.arena.name : ''));
         if (card.purse) { S.money += card.purse; S.stats.earned += card.purse; out.push(['Purse', card.purse]); }
         if (A.arena) {

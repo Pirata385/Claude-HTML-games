@@ -111,7 +111,8 @@
     // keep surfaces with headroom, merge near duplicates
     for (let x = 0; x < W; x++) {
       const cx = x * T + 8;
-      const list = cols[x].filter((s) => !blocked(cx, s.y - 2) && !blocked(cx, s.y - 13)).sort((a, b) => a.y - b.y);
+      const top = 13 * HR.Ham.K;
+      const list = cols[x].filter((s) => !blocked(cx, s.y - 2) && !blocked(cx, s.y - top) && !blocked(cx, s.y - top / 2)).sort((a, b) => a.y - b.y);
       const out = [];
       for (const s of list) if (!out.length || s.y - out[out.length - 1].y > 4) out.push(s);
       cols[x] = out;
@@ -133,10 +134,11 @@
     let x = x0, y = y0, vx = vx0, vy = vy0, t = 0, held = vy0 < 0;
     const vmax = C.RUN * (spd || 1);
     const pts = [];
-    const bodyHit = (bx, by) => blocked(bx - 10, by - 2) || blocked(bx + 10, by - 2) || blocked(bx - 10, by - 13) || blocked(bx + 10, by - 13) || blocked(bx, by - 14);
+    const k = HR.Ham.K, hw = 10 * k, top = 13 * k;
+    const bodyHit = (bx, by) => blocked(bx - hw, by - 2) || blocked(bx + hw, by - 2) || blocked(bx - hw, by - top) || blocked(bx + hw, by - top) || blocked(bx, by - top - k) || (k > 1.2 && (blocked(bx - hw, by - top / 2) || blocked(bx + hw, by - top / 2)));
     if (bodyHit(x0, y0 - 1)) return null;   // can't even stand there
     for (let i = 0; i < 100; i++) {
-      if (held && t >= hold) { if (vy < 0) vy *= 0.5; held = false; }
+      if (held && t >= Math.max(hold, C.JUMP_MIN_HOLD)) { if (vy < 0) vy *= C.JUMP_CUT; held = false; }
       if (vy >= 0) held = false;
       vy = Math.min(C.MAX_FALL, vy + C.G * DT);
       // the bot steers like follow(): full stick toward the target, nothing inside 3 px; the controller
@@ -156,7 +158,7 @@
       }
       if (vy > 0 && blocked.ow) {
         let sy = Infinity;
-        for (const fx of [nx - 8, nx + 8]) { const c = blocked.ow[Math.floor(fx / T)]; if (c) for (const oy of c) if (y <= oy && ny >= oy && oy < sy) sy = oy; }
+        for (const fx of [nx - 8 * k, nx + 8 * k]) { const c = blocked.ow[Math.floor(fx / T)]; if (c) for (const oy of c) if (y <= oy && ny >= oy && oy < sy) sy = oy; }
         if (sy < Infinity) { pts.push({ x: nx, y: sy, t: t + DT }); return Math.abs(nx - xT) <= 12 && Math.abs(sy - yLand) <= 10 ? { pts, t: t + DT } : null; }
       }
       x = nx; y = ny; t += DT;
@@ -169,10 +171,11 @@
   // The hamster's side profile for hazard checks (feet at q): a narrow bottom (paws, belly, bum) and a
   // wide top (head ~17 px ahead, bum and tail ~16 behind, ears). dir 0 = could face either way.
   function bodyRects(x, y, dir) {
-    const fw = dir < 0 ? 16 : 18, bk = dir > 0 ? 16 : 18;
-    const lf = dir < 0 ? 13 : 11, lb = dir > 0 ? 13 : 11;
-    if (dir === 0) return [{ x: x - 13, y: y - 6, w: 26, h: 6 }, { x: x - 18, y: y - 21, w: 36, h: 15 }];
-    return [{ x: x - (dir > 0 ? lb : lf), y: y - 6, w: lb + lf, h: 6 }, { x: x - (dir > 0 ? bk : fw), y: y - 21, w: fw + bk, h: 15 }];
+    const k = HR.Ham.K;
+    const fw = (dir < 0 ? 16 : 18) * k, bk = (dir > 0 ? 16 : 18) * k;
+    const lf = (dir < 0 ? 13 : 11) * k, lb = (dir > 0 ? 13 : 11) * k;
+    if (dir === 0) return [{ x: x - 13 * k, y: y - 6 * k, w: 26 * k, h: 6 * k }, { x: x - 18 * k, y: y - 21 * k, w: 36 * k, h: 15 * k }];
+    return [{ x: x - (dir > 0 ? lb : lf), y: y - 6 * k, w: lb + lf, h: 6 * k }, { x: x - (dir > 0 ? bk : fw), y: y - 21 * k, w: fw + bk, h: 15 * k }];
   }
   function bodyOver(x, y, z, m, dir) {
     for (const b of bodyRects(x, y, dir)) if (b.x < z.x + z.w + m && b.x + b.w > z.x - m && b.y < z.y + z.h + m && b.y + b.h > z.y - m) return true;
@@ -238,7 +241,7 @@
           if (dx === 0 && rise < 0) continue;
           // walk off the edge
           if (rise < -4 && dx !== 0 && !hasSurfNear(a.x + dir, a.y)) {
-            const r = sim(blocked, a.px + dir * 13, a.y, dir * C.RUN * 0.8, 0, 0, b.px, b.y);
+            const r = sim(blocked, a.px + dir * 13 * HR.Ham.K, a.y, dir * C.RUN * 0.8, 0, 0, b.px, b.y);
             if (r) { a.e.push({ to: b.id, k: 'drop', c: 1 + adx * 0.8 + (-rise) / 80 + b.pen, pts: r.pts }); continue; }
           }
           // jump: take-off spot and how long to hold the button (full, medium, low) so the arc clears
@@ -406,7 +409,7 @@
   }
 
   // ---- threat model: does an obstacle hurt a hamster body standing at q (feet) `a` seconds from now?
-  const BOX = (q) => ({ x: q.x - 18, y: q.y - 21, w: 36, h: 21 });   // bounding box: head either side (it turns in the air), ears included
+  const BOX = (q) => { const k = HR.Ham.K; return { x: q.x - 18 * k, y: q.y - 21 * k, w: 36 * k, h: 21 * k }; };   // bounding box: head either side (it turns in the air), ears included
   const ovB = (q, z, m) => bodyRects(q.x, q.y, 0).some((b) => ovZ(b, z, m));   // the real profile
   const ovR = (b, z, m) => b.x < z.x + z.w + m && b.x + b.w > z.x - m && b.y < z.y + z.h + m && b.y + b.h > z.y - m;
   const ovZ = (b, z, m) => {
@@ -605,8 +608,8 @@
     // a jump about to happen: re-simulate it from where we really are (standing starts are slower)
     let fresh = null; bs.goNow = false;
     const jdir = Math.sign(b.x - a.x);
-    const jWall = e.k === 'jump' && jdir !== 0 && HR.Phys.pointSolid(world.level, world.env, h.x + jdir * 14, h.y - 6);
-    const jEdge = e.k === 'jump' && jdir !== 0 && !supportAt(world, h.x + jdir * 13, h.y);
+    const jWall = e.k === 'jump' && jdir !== 0 && HR.Phys.pointSolid(world.level, world.env, h.x + jdir * 14 * HR.Ham.K, h.y - 6 * HR.Ham.K);
+    const jEdge = e.k === 'jump' && jdir !== 0 && !supportAt(world, h.x + jdir * 13 * HR.Ham.K, h.y);
     if (h.onGround && e.k === 'jump' && (bs.node === a.id || bs.node < 0) && (Math.abs(h.x - e.x0) < 12 || jWall || jEdge)) {
       const dir = jdir;
       const past = dir === 0 || (dir > 0 ? h.x >= e.x0 - 1 : h.x <= e.x0 + 1) || (jWall && Math.abs(h.vx) < 25) || !supportAt(world, h.x + dir * 3, h.y);
@@ -641,14 +644,14 @@
         }
       }
       const r = fresh;
-      if (!r && past && Math.abs(b.x - a.x) >= 2 && supportAt(world, h.x - dir * 30, h.y) && supportAt(world, h.x - dir * 16, h.y) && !backDanger(world, h, bs, dir)) {
+      if (!r && past && Math.abs(b.x - a.x) >= 2 && supportAt(world, h.x - dir * 30 * HR.Ham.K, h.y) && supportAt(world, h.x - dir * 16 * HR.Ham.K, h.y) && !backDanger(world, h, bs, dir)) {
         bs.runup = bs.t + 0.22;   // can't make it standing here: back up for a run-up (if there is floor behind)
         out.mx = -dir; return 'runup';
       }
     }
     if (bs.runup > bs.t && h.onGround && e.k === 'jump') {
       const dir = Math.sign(b.x - a.x);
-      if (supportAt(world, h.x - dir * 16, h.y) && !backDanger(world, h, bs, dir)) { out.mx = -dir; return 'runup'; }
+      if (supportAt(world, h.x - dir * 16 * HR.Ham.K, h.y) && !backDanger(world, h, bs, dir)) { out.mx = -dir; return 'runup'; }
       bs.runup = 0;
     }
     if (h.onGround) {
@@ -689,13 +692,13 @@
             if (soon) {
               const spd = C.RUN * Math.max(0.1, h.loco.speed || 1);
               const walk = (sg) => [0.1, 0.2, 0.35, 0.5].map((k) => ({ x: h.x + sg * spd * k, y: h.y, t: k }));
-              const okF = here && supportAt(world, h.x + dir * 14, h.y) && !danger(world, h, bs, walk(dir));
-              const okB = supportAt(world, h.x - dir * 14, h.y) && !danger(world, h, bs, walk(-dir));
+              const okF = here && supportAt(world, h.x + dir * 14 * HR.Ham.K, h.y) && !danger(world, h, bs, walk(dir));
+              const okB = supportAt(world, h.x - dir * 14 * HR.Ham.K, h.y) && !danger(world, h, bs, walk(-dir));
               out.mx = okF ? dir : okB ? -dir : 0;
               if (here && !okF && !okB) {
                 // nowhere clean: standing still under it is the worst choice, so take the way that stays clear longest
                 const firstHit = (sg) => {
-                  if (sg && !supportAt(world, h.x + sg * 14, h.y)) return -1;
+                  if (sg && !supportAt(world, h.x + sg * 14 * HR.Ham.K, h.y)) return -1;
                   for (let u = 0; u <= 0.6; u += 0.05) if (danger(world, h, bs, [{ x: h.x + sg * spd * u, y: h.y, t: u }])) return u;
                   return 1;
                 };
@@ -750,7 +753,7 @@
     const dir = Math.sign(gx - h.x) || 1;
     if (bs.t < bs.braveT) { out.mx = 0; return; }
     out.mx = dir;
-    if (!supportAt(world, h.x + dir * 12, h.y) || HR.Phys.pointSolid(world.level, world.env, h.x + dir * 14, h.y - 6)) {
+    if (!supportAt(world, h.x + dir * 12 * HR.Ham.K, h.y) || HR.Phys.pointSolid(world.level, world.env, h.x + dir * 14 * HR.Ham.K, h.y - 6 * HR.Ham.K)) {
       bs.nJump++; bs.holdT = 0.5; out.jump = true; bs.braveT = bs.t + 3 + bs.r() * 3; bs.replan = true;
     }
   }
@@ -846,10 +849,11 @@
   function interact(world, h, p, bs, out, mode) {
     if (bs.t < bs.interT) return;
     bs.interT = bs.t + 0.25 + bs.r() * 0.3;
+    const pvp = world.pvp !== false;
     if (h.carry) {
       // carrying: evil bots drop their cargo into the nearest hazard, nice ones carry it to the goal
       const ahead = danger(world, h, bs, [{ x: h.x + h.face * 40, y: h.y, t: 0 }]);
-      if (bs.evil && ahead) { bs.grabHold = false; return; }
+      if (bs.evil && pvp && ahead) { bs.grabHold = false; return; }
       bs.grabHold = true;
       return;
     }
@@ -859,13 +863,13 @@
     for (const o of world.hams) {
       if (o === h || o.dead || o.inside || o.station || o.carriedBy) continue;
       const dx = o.x - h.x;
-      if (Math.abs(dx) > 26 || Math.abs(o.y - h.y) > 14) continue;
+      if (Math.abs(dx) > 26 * HR.Ham.K || Math.abs(o.y - h.y) > 14 * HR.Ham.K) continue;
       const front = Math.sign(dx) === h.face;
       if (o.loco.incap && front && race && !h.carry) {
-        if (bs.r() < bs.d.nice + bs.d.aggro * 0.5) { bs.evil = bs.r() < bs.d.aggro; bs.grabHold = true; }
+        if (bs.r() < bs.d.nice + (pvp ? bs.d.aggro * 0.5 : 0)) { bs.evil = pvp && bs.r() < bs.d.aggro; bs.grabHold = true; }
         return;
       }
-      if (!front) continue;
+      if (!front || !pvp) continue;   // PvP off: bots only ever help
       if (mode === 'almond' && o.cheeks > 0 && bs.r() < 0.5 + bs.d.aggro) { bs.nBite++; return; }
       const nearHazard = race && danger(world, o, bs, [{ x: o.x + h.face * 24, y: o.y, t: 0 }, { x: o.x + h.face * 40, y: o.y + 24, t: 0.2 }]);
       if ((nearHazard && bs.r() < 0.4 + bs.d.aggro) || bs.r() < bs.d.aggro * (race ? 0.15 : 0.05)) { bs.nGrab++; bs.grabTap = 4; return; }

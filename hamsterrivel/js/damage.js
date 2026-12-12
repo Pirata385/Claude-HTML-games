@@ -230,6 +230,33 @@
     }
   };
 
+  // Passive regeneration, one step: hp comes back (in proportion to each part's size), wounds close
+  // lightest first once a part is healthy enough, bones mend and burns fade at full health. Lost parts
+  // stay lost. Deterministic (it runs on the host and the result is sent to everyone). Returns true if
+  // anything changed.
+  const CLOSE_ORDER = [MARK.bruise, MARK.scratch, MARK.hole, MARK.wound, MARK.char, MARK.bone];
+  Damage.regen = function (body, amt) {
+    if (Damage.isDead(body)) return false;
+    let changed = false;
+    for (const k of ORDER) {
+      const s = body.parts[k];
+      if (s.gone) continue;
+      if (s.hp < s.max) { s.hp = Math.min(s.max, s.hp + amt * s.max / 30); changed = true; }
+      const f = s.hp / s.max;
+      if (f >= 0.6 && s.marks.length) {
+        for (const kind of CLOSE_ORDER) {
+          if ((kind === MARK.wound && f < 0.85) || ((kind === MARK.bone || kind === MARK.char) && f < 1)) continue;
+          const i = s.marks.findIndex((m) => m.k === kind);
+          if (i >= 0) { s.marks.splice(i, 1); changed = true; break; }
+        }
+      }
+      if (f >= 1 && s.broken) { s.broken = false; changed = true; }
+      if (f >= 1 && s.charred) { s.charred--; changed = true; }
+    }
+    return changed;
+  };
+  Damage.REGEN = { delay: 3, step: 0.5, amount: 1.2 };   // seconds without damage before it starts; a step every 0.5 s (≈8% of each part per second)
+
   // Human-readable verbs for the kill feed, by damage type.
   Damage.VERB = {
     slash: 'fatiado', bite: 'mordido até a morte', crush: 'esmagado', fall: 'esborrachado', pierce: 'espetado',

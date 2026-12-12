@@ -3,8 +3,11 @@
 (function (root) {
   'use strict';
   const HR = root.HR;
-  const SW = 48, SH = 42, OX = 24, OY = 35;   // sprite canvas size and origin (feet)
-  const Spr = HR.Spr = { SW, SH, OX, OY };
+  // Sprite canvas size and origin (feet). Shapes are in base units; K sprite pixels per unit, so a
+  // bigger hamster gets more pixels (finer detail), never an upscaled copy. See Spr.setScale.
+  const OX0 = 24, OY0 = 35;
+  let K = 1, SW = 48, SH = 42, OX = OX0, OY = OY0;
+  const Spr = HR.Spr = { K, SW, SH, OX, OY };
 
   // ---- palette --------------------------------------------------------------------------------
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -80,9 +83,8 @@
 
   // Build the list of ellipses for this frame (local coords, facing right).
   function shapes(h, only) {
-    const G = HR.Ham.GEO;
     const P = h.body.parts;
-    const ox = h.body.halved ? HR.Ham.HALF_OFFSET : 0;
+    const ox = h.body.halved ? HR.Ham.HALF_BASE : 0;
     const out = [];
     const run = h.anim ? h.anim.run : 0;
     const moving = h.anim && h.anim.moving;
@@ -94,7 +96,7 @@
       if (only && !only[name]) continue;
       const st = P[name];
       if (!st || st.gone) continue;
-      const g = HR.Ham.partGeo(h, name);
+      const g = HR.Ham.partGeo(h, name, true);
       let cx = g.cx + ox, cy = g.cy, rx = g.rx, ry = g.ry;
       const j = h.jig && h.jig[name];
       if (j) {
@@ -133,6 +135,11 @@
     }
     return c;
   }
+  Spr.setScale = function (k) {
+    K = k; SW = Math.ceil(48 * k); SH = Math.ceil(42 * k); OX = Math.round(OX0 * k); OY = Math.round(OY0 * k);
+    Spr.K = K; Spr.SW = SW; Spr.SH = SH; Spr.OX = OX; Spr.OY = OY;
+    cache.clear();
+  };
   Spr.newCanvas = function (w, h) {
     const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : document.createElement('canvas');
     cv.width = w; cv.height = h;
@@ -151,15 +158,18 @@
     const seed = HR.hash(h.name || 'x') & 0xffff;
     const pattern = look.pattern || 'liso';
     const shirt = look.outfit === 'camiseta' ? hex(Spr.CLOTH[look.cloth || 0]) : look.outfit === 'colete' ? hex(Spr.CLOTH[(look.cloth || 0)]) : null;
+    const RED = [178, 16, 40], DRED = [104, 8, 22], PINK = [232, 112, 128], BONE = [244, 240, 226], CHAR = [38, 30, 28], BRUISE = [120, 70, 140];
+    const MEAT = [200, 44, 62], GUTS = [70, 4, 14], FAT = [246, 220, 170], MARROW = [140, 18, 30];
+    const bloody = h.bloody || 0;   // other hamsters' blood soaked into the fur (cosmetic, see Gore)
 
     // pass 1: ownership (which shape is on top at each pixel)
     for (const s of list) {
-      const x0 = Math.max(0, Math.floor(OX + s.cx - s.rx - 1)), x1 = Math.min(SW - 1, Math.ceil(OX + s.cx + s.rx + 1));
-      const y0 = Math.max(0, Math.floor(OY + s.cy - s.ry - 1)), y1 = Math.min(SH - 1, Math.ceil(OY + s.cy + s.ry + 1));
+      const x0 = Math.max(0, Math.floor(OX + (s.cx - s.rx - 1) * K)), x1 = Math.min(SW - 1, Math.ceil(OX + (s.cx + s.rx + 1) * K));
+      const y0 = Math.max(0, Math.floor(OY + (s.cy - s.ry - 1) * K)), y1 = Math.min(SH - 1, Math.ceil(OY + (s.cy + s.ry + 1) * K));
       for (let py = y0; py <= y1; py++) {
-        const ny = (py + 0.5 - OY - s.cy) / s.ry;
+        const ny = ((py + 0.5 - OY) / K - s.cy) / s.ry;
         for (let px = x0; px <= x1; px++) {
-          const nx = (px + 0.5 - OX - s.cx) / s.rx;
+          const nx = ((px + 0.5 - OX) / K - s.cx) / s.rx;
           if (nx * nx + ny * ny <= 1.0) own[py * SW + px] = s.i;
         }
       }
@@ -174,7 +184,7 @@
         const o = own[k];
         if (o < 0) continue;
         const s = byIdx[o];
-        const lx = px + 0.5 - OX, ly = py + 0.5 - OY;
+        const lx = (px + 0.5 - OX) / K, ly = (py + 0.5 - OY) / K;
         const nx = (lx - s.cx) / s.rx, ny = (ly - s.cy) / s.ry;
         const pal = furPal(look.fur || 'dourado', s.st.charred);
         let shade = -(nx * 0.35 + ny * 0.85);
@@ -207,6 +217,10 @@
         if (LEGS[name] && ly > -1.1) col = look.boots ? hex(Spr.CLOTH[(look.cloth + 3) % Spr.CLOTH.length]) : [236, 150, 160];
         if (name === 'ears' && nx > -0.35 && nx < 0.45 && ny > -0.4 && ny < 0.5) col = [230, 140, 150];
         if (name === 'tail') col = [236, 160, 170];
+        if (bloody > 0.02) {
+          const b1 = hash2(Math.floor((lx + 40) / 2.2), Math.floor((ly + 40) / 2.2), 503);
+          if (b1 < bloody * 0.42 || hash2(px, py, 501) < bloody * 0.1) col = mix(col, b1 < bloody * 0.18 ? DRED : RED, 0.7);
+        }
         if (far) col = mix(col, BLACK, 0.22);
         // outline against empty pixels or against parts behind (for legs, cheeks, ears)
         let edge = false;
@@ -222,65 +236,112 @@
       }
     }
 
-    const put = (x, y, rgb, a) => {
-      x = Math.round(x + OX - 0.5); y = Math.round(y + OY - 0.5);
-      if (x < 0 || y < 0 || x >= SW || y >= SH) return;
-      const k = (y * SW + x) * 4;
+    // drawing helpers, all in base units: put = one base pixel (a K×K block), dot = one fine pixel,
+    // disk = a round blob, seg = a thin line (whiskers, scratches stay fine on bigger models)
+    const setPx = (X, Y, rgb, a) => {
+      if (X < 0 || Y < 0 || X >= SW || Y >= SH) return;
+      const k = (Y * SW + X) * 4;
       if (a !== undefined && a < 1 && d[k + 3]) { const m = mix([d[k], d[k + 1], d[k + 2]], rgb, a); d[k] = m[0]; d[k + 1] = m[1]; d[k + 2] = m[2]; return; }
       d[k] = rgb[0]; d[k + 1] = rgb[1]; d[k + 2] = rgb[2]; d[k + 3] = 255;
     };
-    const ownerAt = (x, y) => { x = Math.round(x + OX - 0.5); y = Math.round(y + OY - 0.5); if (x < 0 || y < 0 || x >= SW || y >= SH) return -1; return own[y * SW + x]; };
+    const put = (x, y, rgb, a) => {
+      const cx = Math.round(x - 0.5), cy = Math.round(y - 0.5);
+      const X0 = OX + Math.round(cx * K), X1 = Math.max(X0 + 1, OX + Math.round((cx + 1) * K));
+      const Y0 = OY + Math.round(cy * K), Y1 = Math.max(Y0 + 1, OY + Math.round((cy + 1) * K));
+      for (let Y = Y0; Y < Y1; Y++) for (let X = X0; X < X1; X++) setPx(X, Y, rgb, a);
+    };
+    const dot = (x, y, rgb, a) => setPx(Math.floor(OX + x * K), Math.floor(OY + y * K), rgb, a);
+    const disk = (x, y, r, rgb, a) => {
+      r *= K;
+      const X = OX + x * K, Y = OY + y * K;
+      for (let yy = Math.floor(Y - r); yy <= Math.ceil(Y + r); yy++) for (let xx = Math.floor(X - r); xx <= Math.ceil(X + r); xx++) {
+        const dx = xx + 0.5 - X, dy = yy + 0.5 - Y;
+        if (dx * dx + dy * dy <= r * r) setPx(xx, yy, rgb, a);
+      }
+    };
+    const seg = (x0, y0, x1, y1, rgb, a, th) => {
+      th = th || 1;
+      const X0 = OX + x0 * K, Y0 = OY + y0 * K, X1 = OX + x1 * K, Y1 = OY + y1 * K;
+      const n = Math.max(1, Math.ceil(Math.max(Math.abs(X1 - X0), Math.abs(Y1 - Y0))));
+      const seen = new Set();
+      for (let i = 0; i <= n; i++) {
+        const X = Math.floor(X0 + (X1 - X0) * i / n), Y = Math.floor(Y0 + (Y1 - Y0) * i / n);
+        for (let u = 0; u < th; u++) for (let t = 0; t < th; t++) { const q = (Y + u) * SW + X + t; if (!seen.has(q)) { seen.add(q); setPx(X + t, Y + u, rgb, a); } }
+      }
+    };
+    const LINE = K >= 1.75 ? 2 : 1;   // eyelids, X eyes and scratches thicken a little on the biggest models
+    const ownerAt = (x, y) => { const X = Math.floor(OX + x * K), Y = Math.floor(OY + y * K); if (X < 0 || Y < 0 || X >= SW || Y >= SH) return -1; return own[Y * SW + X]; };
 
-    // wounds
-    const RED = [178, 16, 40], DRED = [104, 8, 22], PINK = [232, 112, 128], BONE = [244, 240, 226], CHAR = [38, 30, 28], BRUISE = [120, 70, 140];
+    // wounds: gashes open onto fat, meat and bone; blood runs down the fur below them
+    const run = (x, y, len, salt) => {   // a trickle of fine pixels down the fur, stopping at the outline
+      let X = Math.floor(OX + x * K), Y = Math.floor(OY + y * K);
+      const n = Math.round(len * K);
+      for (let i = 0; i < n; i++) {
+        Y++;
+        if (hash2(X, Y, salt) < 0.16) X += hash2(Y, X, salt) < 0.5 ? -1 : 1;
+        if (X < 0 || X >= SW || Y >= SH || own[Y * SW + X] < 0) break;
+        setPx(X, Y, i >= n - 2 || i % 4 === 3 ? DRED : RED, 0.92);
+      }
+    };
     for (const s of list) {
-      for (const m of s.st.marks) {
+      for (let mi = 0; mi < s.st.marks.length; mi++) {
+        const m = s.st.marks[mi];
         const mx = s.cx + m.x * s.rx * 0.72, my = s.cy + m.y * s.ry * 0.72;
         if (ownerAt(mx, my) !== s.i) continue;
-        const sz = m.s || 1;
+        const sz = m.s || 1, salt = seed + mi * 31 + s.i * 7;
         switch (m.k) {
-          case 0: for (let i = 0; i < 2 + sz; i++) put(mx + i - 1, my - i + 1, RED); break;
+          case 0: seg(mx - 0.5, my + 1.5, mx + sz + 0.5, my - sz + 0.5, RED, undefined, LINE); run(mx + sz * 0.5, my, 1.5 + sz, salt); break;
           case 1:
-            if (sz === 1) { put(mx, my, DRED); put(mx + 1, my, RED); put(mx, my - 1, PINK); put(mx + 1, my + 1, RED); }
+            if (sz === 1) { put(mx, my, GUTS); put(mx + 1, my, RED); put(mx, my - 1, PINK); put(mx + 1, my + 1, MEAT); run(mx + 0.5, my + 1, 3, salt); }
             else {
-              for (let yy = -sz + 1; yy <= sz - 1; yy++) for (let xx = -sz; xx <= sz; xx++) if (xx * xx / (sz * sz) + yy * yy / ((sz - 0.5) * (sz - 0.5)) <= 1.05 && ownerAt(mx + xx, my + yy) === s.i) put(mx + xx, my + yy, Math.abs(xx) === sz || Math.abs(yy) === sz - 1 ? PINK : RED);
-              put(mx, my, DRED); put(mx - 1, my, DRED);
-              if (sz >= 3) { put(mx + 1, my - 1, BONE); put(mx - 1, my + 1, BONE); put(mx, my + 2, RED); put(mx, my + 3, RED); }
+              const rx = sz, ry = sz - 0.5;
+              for (let yy = -sz + 1; yy <= sz - 1; yy++) for (let xx = -sz; xx <= sz; xx++) {
+                const e = xx * xx / (rx * rx) + yy * yy / (ry * ry);
+                if (e > 1.05 || ownerAt(mx + xx, my + yy) !== s.i) continue;
+                // skin rim with a line of yellow fat on top; inside, striated meat, dark at the core
+                put(mx + xx, my + yy, e > 0.62 ? (yy < 0 ? FAT : PINK) : e > 0.22 ? ((xx + yy) & 1 ? MEAT : RED) : GUTS);
+              }
+              if (sz >= 3) { put(mx, my - 1, BONE); put(mx + 1, my - 1, BONE); put(mx + 2, my, BONE); put(mx + 1, my, MARROW); }
+              for (let k = 0; k < sz; k++) run(mx - sz + 1 + k * 1.4, my + sz - 1, 3 + sz * 2 + hash2(k, mi, seed) * 5, salt + k);
             }
             break;
-          case 2: put(mx, my, DRED); if (sz > 1) { put(mx + 1, my, DRED); put(mx, my + 1, RED); put(mx - 1, my, RED); } put(mx, my + 1 + sz * 0.5, RED); break;
-          case 3: for (let yy = -1; yy <= 1; yy++) for (let xx = -sz; xx <= sz; xx++) if (ownerAt(mx + xx, my + yy) === s.i && hash2(xx, yy, m.x * 100 | 0) < 0.8) put(mx + xx, my + yy, CHAR); if (sz > 1) put(mx, my, [255, 110, 30]); break;
-          case 4: for (let yy = 0; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) if (ownerAt(mx + xx, my + yy) === s.i) put(mx + xx, my + yy, BRUISE, 0.6); break;
-          case 5: put(mx, my, RED); put(mx + 1, my - 1, BONE); put(mx + 2, my - 2, BONE); put(mx + 2, my - 3, WHITE); break;
+          case 2: put(mx, my, GUTS); if (sz > 1) { put(mx + 1, my, DRED); put(mx, my + 1, RED); put(mx - 1, my, MEAT); } run(mx + 0.5, my + 1, 2 + sz * 2.5, salt); break;
+          case 3: for (let yy = -1; yy <= 1; yy++) for (let xx = -sz; xx <= sz; xx++) if (ownerAt(mx + xx, my + yy) === s.i && hash2(xx, yy, m.x * 100 | 0) < 0.8) put(mx + xx, my + yy, CHAR); if (sz > 1) { put(mx, my, [255, 110, 30]); put(mx + 1, my - 1, [255, 190, 60]); } if (sz > 2) put(mx - 1, my, MEAT); break;
+          case 4: for (let yy = 0; yy <= sz; yy++) for (let xx = -sz; xx <= sz; xx++) if (ownerAt(mx + xx, my + yy) === s.i) put(mx + xx, my + yy, (xx + yy) & 1 ? BRUISE : [90, 50, 110], 0.6); break;
+          case 5: put(mx, my, RED); put(mx + 1, my - 1, BONE); put(mx + 2, my - 2, BONE); put(mx + 2, my - 3, WHITE); put(mx + 1, my, MARROW); run(mx + 0.5, my + 1, 4, salt); break;
         }
       }
     }
 
-    // stumps where a part is gone but its parent is still there
+    // stumps where a part is gone but its parent is still there: a cross-section, not a red dot
     if (!only) {
       const P = h.body.parts;
-      const ox = h.body.halved ? HR.Ham.HALF_OFFSET : 0;
+      const ox = h.body.halved ? HR.Ham.HALF_BASE : 0;
       for (const name in ATTACH) {
         if (!P[name].gone || P[PARENT[name]].gone) continue;
         if (name === 'butt' && P.belly.gone) continue;
         const [ax, ay, r] = ATTACH[name];
         const cx = ax + ox, cy = ay;
         if (name === 'belly') {
-          // ragged cut across the chest's back: flesh, ribs and spine
+          // the halved hamster: ragged meat, ribs every few rows, the spine on top, guts bulging out below
           for (let yy = -5; yy <= 4; yy++) {
             const xx = cx - 1 + (hash2(yy, 3, seed) < 0.5 ? 0 : -1);
-            put(xx, cy + yy, RED); put(xx + 1, cy + yy, yy % 3 === 0 ? BONE : PINK); put(xx - 1, cy + yy, DRED);
+            put(xx - 1, cy + yy, GUTS); put(xx, cy + yy, yy & 1 ? MEAT : RED); put(xx + 1, cy + yy, yy % 3 === 0 ? BONE : PINK);
           }
-          put(cx, cy - 2, BONE); put(cx, cy - 1, WHITE); put(cx - 1, cy + 3, RED); put(cx - 2, cy + 5, RED);
+          put(cx - 1, cy - 4, BONE); put(cx, cy - 4, BONE); put(cx - 1, cy - 3, MARROW); put(cx, cy - 3, BONE); put(cx, cy - 2, WHITE);
+          disk(cx - 1.6, cy + 3, 1.7, PINK); disk(cx - 2.1, cy + 3.4, 0.9, MEAT); dot(cx - 1.3, cy + 2.3, [255, 176, 190]);
+          for (let k = 0; k < 3; k++) run(cx - 2 + k * 0.7, cy + 4, 4 + k * 2.5, seed + 90 + k);
           continue;
         }
-        for (let yy = -Math.ceil(r); yy <= Math.ceil(r); yy++) for (let xx = -Math.ceil(r); xx <= Math.ceil(r); xx++) {
-          const dd = (xx * xx + yy * yy) / (r * r);
-          if (dd <= 1.1) put(cx + xx, cy + yy, dd > 0.55 ? PINK : RED);
+        const sx = Math.round(cx - 0.5) + 0.5, sy = Math.round(cy - 0.5) + 0.5;
+        if (r < 1.7) { disk(sx, sy, r * 1.1, PINK); disk(sx, sy, r * 0.75, MEAT); dot(sx, sy, BONE); }   // a paw, the tail, an ear
+        else {
+          // fat ring, raw meat with dark striations, the bone (or spine) with its marrow
+          disk(sx, sy, r * 1.08, FAT); disk(sx, sy, r * 0.92, PINK); disk(sx, sy, r * 0.8, MEAT);
+          for (let a = 0; a < 6; a++) seg(sx, sy, sx + Math.cos(a * 1.05 + seed) * r * 0.76, sy + Math.sin(a * 1.05 + seed) * r * 0.76, DRED);
+          disk(sx, sy, r * 0.38, BONE); disk(sx, sy, r * 0.2, MARROW);
         }
-        put(cx, cy, BONE);
-        if (r > 2) { put(cx + 1, cy, WHITE); put(cx, cy + 1, DRED); }
-        put(cx, cy + r + 1, RED);
+        run(sx, sy + r * 0.6, 3 + r * 2, seed + IDX[name]);
       }
     }
 
@@ -290,13 +351,27 @@
       const hs = list.find((s) => s.name === 'head');
       if (hs) {
         const ex = hs.cx + 1.6, ey = hs.cy - 1.6;
+        const ecx = Math.round(ex - 0.5) + 1, ecy = Math.round(ey - 0.5) + 1;   // eye centre (corner of its 2×2 cells)
         const eyeC = hex((Spr.EYES.find((e) => e.id === look.eye) || Spr.EYES[0]).c);
         if (h.dead) {
-          put(ex - 1, ey - 1, BLACK); put(ex + 1, ey + 1, BLACK); put(ex + 1, ey - 1, BLACK); put(ex - 1, ey + 1, BLACK); put(ex, ey, BLACK);
+          const cx = ecx - 0.5, cy = ecy - 0.5;
+          seg(cx - 1, cy - 1, cx + 1, cy + 1, BLACK, undefined, LINE); seg(cx + 1, cy - 1, cx - 1, cy + 1, BLACK, undefined, LINE);
         } else if (h.body.eye === 0) {
-          if (h.anim && h.anim.blink < 0) { put(ex - 1, ey, BLACK); put(ex, ey, BLACK); put(ex + 1, ey, BLACK); }
+          if (h.anim && h.anim.blink < 0) seg(ecx - 1.5, ecy - 0.5, ecx + 0.5, ecy - 0.5, BLACK, undefined, LINE);
           else if (h.stunT > 0) { put(ex, ey, eyeC); put(ex - 1, ey - 1, eyeC); put(ex + 1, ey + 1, eyeC); put(ex + 1, ey - 1, WHITE); }
-          else { put(ex, ey, eyeC); put(ex + 1, ey, eyeC); put(ex, ey + 1, eyeC); put(ex + 1, ey + 1, eyeC); put(ex, ey, WHITE); }
+          else {
+            // an eye of D×D sprite pixels on the pixel grid (2 at 1×, 3 at 1.25–1.5×, 4 at 1.75–2× with
+            // rounded corners), a white glint at its top left
+            const D = Math.round(2 * K), r2 = (D / 2) * (D / 2) + 0.3;
+            const X0 = Math.round(OX + ecx * K - D / 2), Y0 = Math.round(OY + ecy * K - D / 2);
+            for (let yy = 0; yy < D; yy++) for (let xx = 0; xx < D; xx++) {
+              const dx = xx + 0.5 - D / 2, dy = yy + 0.5 - D / 2;
+              if (D < 4 || dx * dx + dy * dy <= r2) setPx(X0 + xx, Y0 + yy, eyeC);
+            }
+            const g = D >= 4 ? 1 : 0;
+            setPx(X0 + g, Y0 + g, WHITE);
+            if (D >= 3) setPx(X0 + D - 1 - g, Y0 + D - 1 - g, mix(eyeC, WHITE, 0.3));   // a faint second glint
+          }
         } else {
           put(ex, ey, DRED); put(ex + 1, ey, DRED); put(ex, ey + 1, RED); put(ex + 1, ey + 1, DRED);
           if (h.body.eye === 1) {
@@ -315,7 +390,9 @@
         else if (h.body.teeth === 1) put(nxp - 2, ty, RED);
         if (open) { put(nxp - 1, nyp + 1, DRED); put(nxp - 2, nyp + 1, DRED); }
         const wc = [235, 230, 222];
-        for (let i = 1; i <= 4; i++) { put(nxp + i, nyp - 0.3 * i, wc, 0.55); put(nxp + i, nyp + 0.5 + 0.35 * i, wc, 0.55); }
+        seg(nxp + 1, nyp - 0.3, nxp + 4.6, nyp - 1.4, wc, 0.55);
+        seg(nxp + 1, nyp + 0.85, nxp + 4.6, nyp + 2, wc, 0.55);
+        if (K >= 1.5) seg(nxp + 1, nyp + 0.3, nxp + 4.8, nyp + 0.35, wc, 0.45);
       }
     }
 
@@ -327,7 +404,13 @@
     return c.cv;
   };
 
-  function px(ctx, x, y, w, hh, col) { ctx.fillStyle = col; ctx.fillRect(Math.round(x + OX - 0.5), Math.round(y + OY - 0.5), w, hh); }
+  // a rectangle in base units (hats, glasses, clothes), snapped to the sprite's pixel grid
+  function px(ctx, x, y, w, hh, col) {
+    const cx = Math.round(x - 0.5), cy = Math.round(y - 0.5);
+    const X0 = OX + Math.round(cx * K), Y0 = OY + Math.round(cy * K);
+    const X1 = OX + Math.round((cx + w) * K), Y1 = OY + Math.round((cy + hh) * K);
+    ctx.fillStyle = col; ctx.fillRect(X0, Y0, Math.max(1, X1 - X0), Math.max(1, Y1 - Y0));
+  }
 
   function drawHat(ctx, h, list) {
     const look = h.look || {};
@@ -369,7 +452,6 @@
     const look = h.look || {};
     const cl = Spr.CLOTH[look.cloth || 0];
     const P = h.body.parts;
-    const ox = h.body.halved ? HR.Ham.HALF_OFFSET : 0;
     if (look.outfit === 'cachecol' && !P.chest.gone && !P.head.gone) {
       const cs = list.find((s) => s.name === 'chest');
       if (cs) {
@@ -391,16 +473,19 @@
     if (look.outfit !== 'capa' || h.body.parts.chest.gone) return;
     const cl = Spr.CLOTH[look.cloth || 0];
     const flow = HR.clamp(Math.abs(h.vx) / 110, 0, 1);
-    const ox = h.body.halved ? HR.Ham.HALF_OFFSET : 0;
+    const ox = h.body.halved ? HR.Ham.HALF_BASE : 0;
+    const t = (h.anim && h.anim.t) || 0;
     ctx.fillStyle = cl;
-    for (let i = 0; i < 14; i++) {
-      const lx = 5 + ox - i;
-      const yy = -14 + i * (0.55 - flow * 0.4) + Math.sin(((h.anim && h.anim.t) || 0) * 10 + i * 0.6) * flow * 1.2;
-      const hgt = Math.max(2, 3 + i * 0.35);
+    const cols = Math.round(14 * K);
+    for (let i = 0; i < cols; i++) {
+      const b = i / K;   // column in base units
+      const lx = (5 + ox) * K - i;
+      const yy = (-14 + b * (0.55 - flow * 0.4) + Math.sin(t * 10 + b * 0.6) * flow * 1.2) * K;
+      const hgt = Math.max(2, 3 + b * 0.35) * K;
       ctx.fillRect(Math.round(x + face * lx - (face < 0 ? 1 : 0)), Math.round(y + yy), 1, Math.round(hgt));
     }
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.fillRect(Math.round(x + face * (5 + ox) - (face < 0 ? 1 : 0)), Math.round(y - 14), 1, 3);
+    ctx.fillRect(Math.round(x + face * (5 + ox) * K - (face < 0 ? 1 : 0)), Math.round(y - 14 * K), 1, Math.round(3 * K));
   };
 
   // A cropped snapshot of some parts (for gibs). Returns {cv, ox, oy} where (ox,oy) is the
@@ -425,10 +510,10 @@
     // add a raw red edge where it was cut
     const cx = cv.getContext('2d');
     cx.fillStyle = '#b8102c';
-    const n = removed[0].part;
-    if (n.startsWith('leg')) cx.fillRect(0, 0, w, 1);
-    else if (n === 'belly') cx.fillRect(w - 1, 0, 1, hh);
-    else if (n === 'head') cx.fillRect(0, hh - 2, Math.min(4, w), 2);
+    const n = removed[0].part, e = Math.max(1, Math.round(K));
+    if (n.startsWith('leg')) cx.fillRect(0, 0, w, e);
+    else if (n === 'belly') cx.fillRect(w - e, 0, e, hh);
+    else if (n === 'head') cx.fillRect(0, hh - 2 * e, Math.min(4 * e, w), 2 * e);
     void d;
     return { cv, w, h: hh, lx: x0 - OX + w / 2, ly: y0 - OY + hh / 2 };
   };
@@ -438,7 +523,7 @@
     if (!look || !look.hat || look.hat === 'none') return null;
     const cv = Spr.newCanvas(SW, SH);
     const ctx = cv.getContext('2d');
-    drawHat(ctx, { look, body: HR.Damage.newBody(), anim: { t: 0 } }, [{ name: 'head', cx: HR.Ham.GEO.head.cx, cy: HR.Ham.GEO.head.cy, rx: 6.5, ry: 6 }]);
+    drawHat(ctx, { look, body: HR.Damage.newBody(), anim: { t: 0 } }, [{ name: 'head', cx: HR.Ham.BASE.head.cx, cy: HR.Ham.BASE.head.cy, rx: 6.5, ry: 6 }]);
     const id = ctx.getImageData(0, 0, SW, SH).data;
     let x0 = SW, y0 = SH, x1 = -1, y1 = -1;
     for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) if (id[(y * SW + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -448,6 +533,7 @@
     out.getContext('2d').drawImage(cv, x0, y0, w, hh, 0, 0, w, hh);
     return { cv: out, w, h: hh };
   };
+  Spr.setScale(HR.Ham.K);
 
   Spr.drawAlmond = function (ctx, x, y, t) {
     x = Math.round(x); y = Math.round(y);

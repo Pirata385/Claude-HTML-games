@@ -8,8 +8,9 @@
 
   const Ham = HR.Ham = {};
 
-  // Local geometry, facing right, origin at the feet (y up is negative). Units: art px.
-  Ham.GEO = {
+  // Local geometry, facing right, origin at the feet (y up is negative), in base units: at scale 1
+  // one unit is one art px. Ham.setScale() derives the world-size copies (GEO, MOUTH, SIZE…).
+  Ham.BASE = {
     butt:   { cx: -8,   cy: -7.5, rx: 7.5, ry: 6.5 },
     belly:  { cx: -1,   cy: -6.5, rx: 7.5, ry: 6 },
     chest:  { cx: 5.5,  cy: -8.5, rx: 5.6, ry: 5.6 },
@@ -22,14 +23,28 @@
     legBN:  { cx: -6.6, cy: -1.9, rx: 1.8, ry: 2.3 },
     legBF:  { cx: -9.8, cy: -1.9, rx: 1.7, ry: 2.2 },
   };
-  Ham.HALF_OFFSET = -7.5;    // when halved, the front half is re-centred on the body box
-  Ham.MOUTH = { x: 17.2, y: -9.5 };
+  Ham.HALF_BASE = -7.5;      // when halved, the front half is re-centred on the body box
   Ham.MAX_CHEEKS = 4;
+  // Hamster size: 1 is the first, smaller model. The game uses SCALE (chosen among 1×–2× models):
+  // the sprite is drawn with more pixels (never upscaled) and the body box, hit zones and reach
+  // grow with it. Every player of a room must use the same size, so it is a constant, not a setting.
+  Ham.SCALE = 1.25;
+  Ham.setScale = function (k) {
+    k = HR.clamp(+k || 1, 0.5, 3);
+    Ham.K = k;
+    Ham.GEO = {};
+    for (const n in Ham.BASE) { const g = Ham.BASE[n]; Ham.GEO[n] = { cx: g.cx * k, cy: g.cy * k, rx: g.rx * k, ry: g.ry * k }; }
+    Ham.HALF_OFFSET = Ham.HALF_BASE * k;
+    Ham.MOUTH = { x: 17.2 * k, y: -9.5 * k };
+    Ham.SIZE = { w: Math.round(24 * k), h: Math.round(15 * k), hw: Math.round(15 * k), hh: Math.round(13 * k), worm: Math.round(3 * k), minH: Math.round(10 * k) };
+    return k;
+  };
+  Ham.setScale(Ham.SCALE);
 
   Ham.create = function (id, player, x, y) {
     const h = {
       id, pid: player.id, name: player.name, look: player.look, bot: !!player.bot,
-      x, y, w: 24, h: 15, vx: 0, vy: 0, face: 1,
+      x, y, w: Ham.SIZE.w, h: Ham.SIZE.h, vx: 0, vy: 0, face: 1,
       onGround: false, ground: null, coyote: 0, jumpBuf: 0, dropT: 0, lockT: 0,
       lastNJump: 0, lastNBite: 0, lastNGrab: 0, lastNUp: 0, lastNClick: 0, lastNRot: 0,
       body: D.newBody(), loco: { mode: 'run', speed: 1, jump: 1, incap: false },
@@ -50,26 +65,27 @@
     h.dead = false; h.cause = null; h.ghost = null; h.finished = false; h.stunT = 0; h.pinT = 0; h.lockT = 0;
     Ham.releaseAll(h, null);
     h.cheeks = 0; h.station = null; h.inside = false; h.lastHit = null; h.lastTouch = null; h.hitCd = {};
-    h.w = 24; h.h = 15; h.gut = null; h.anim.spin = 0;
+    h.w = Ham.SIZE.w; h.h = Ham.SIZE.h; h.gut = null; h.anim.spin = 0;
   };
 
   Ham.offset = (h) => (h.body.halved ? Ham.HALF_OFFSET : 0);
 
-  // Current size of a part (cheeks swell with almonds, belly with food).
-  Ham.partGeo = function (h, name) {
-    const g = Ham.GEO[name];
-    if (name === 'cheeks') { const n = h.cheeks; return { cx: g.cx + n * 0.35, cy: g.cy + n * 0.25, rx: g.rx + n * 0.95, ry: g.ry + n * 0.7 }; }
-    if (name === 'belly' && h.fat > 0) return { cx: g.cx, cy: g.cy + h.fat * 1.2, rx: g.rx + h.fat * 2.2, ry: g.ry + h.fat * 1.6 };
-    if (name === 'butt' && h.fat > 0) return { cx: g.cx - h.fat * 0.6, cy: g.cy + h.fat * 0.5, rx: g.rx + h.fat * 1.2, ry: g.ry + h.fat * 0.9 };
-    return g;
+  // Current size of a part (cheeks swell with almonds, belly with food). base: in base units.
+  Ham.partGeo = function (h, name, base) {
+    const g = Ham.BASE[name], k = base ? 1 : Ham.K;
+    let o = g;
+    if (name === 'cheeks') { const n = h.cheeks; o = { cx: g.cx + n * 0.35, cy: g.cy + n * 0.25, rx: g.rx + n * 0.95, ry: g.ry + n * 0.7 }; }
+    else if (name === 'belly' && h.fat > 0) o = { cx: g.cx, cy: g.cy + h.fat * 1.2, rx: g.rx + h.fat * 2.2, ry: g.ry + h.fat * 1.6 };
+    else if (name === 'butt' && h.fat > 0) o = { cx: g.cx - h.fat * 0.6, cy: g.cy + h.fat * 0.5, rx: g.rx + h.fat * 1.2, ry: g.ry + h.fat * 0.9 };
+    return k === 1 ? o : { cx: o.cx * k, cy: o.cy * k, rx: o.rx * k, ry: o.ry * k };
   };
 
   // World-space circle for a part (used by hazard hits).
   Ham.partWorld = function (h, name) {
     const g = Ham.partGeo(h, name);
     const ox = Ham.offset(h);
-    const j = h.jig[name];
-    return { x: h.x + h.face * (g.cx + ox + (j ? j.x : 0)), y: h.y + g.cy + (j ? j.y : 0), r: Math.max(g.rx, g.ry) * 0.92, rx: g.rx, ry: g.ry };
+    const j = h.jig[name], k = Ham.K;
+    return { x: h.x + h.face * (g.cx + ox + (j ? j.x * k : 0)), y: h.y + g.cy + (j ? j.y * k : 0), r: Math.max(g.rx, g.ry) * 0.92, rx: g.rx, ry: g.ry };
   };
 
   Ham.alive = (h) => !h.dead;
@@ -100,16 +116,17 @@
 
   Ham.updateShape = function (h) {
     const P = h.body.parts;
-    if (h.body.halved) { h.w = 15; h.h = 13; }
-    else { h.w = 24; h.h = 15; }
-    if (h.loco.mode === 'worm' || (P.legFN.gone && P.legFF.gone && P.legBN.gone && P.legBF.gone)) h.h = Math.max(10, h.h - 3);
+    const S = Ham.SIZE;
+    if (h.body.halved) { h.w = S.hw; h.h = S.hh; }
+    else { h.w = S.w; h.h = S.h; }
+    if (h.loco.mode === 'worm' || (P.legFN.gone && P.legFF.gone && P.legBN.gone && P.legBF.gone)) h.h = Math.max(S.minH, h.h - S.worm);
   };
 
   // Called by World after Damage.apply produced outcomes.
   Ham.onOutcomes = function (world, h, outs) {
     for (const o of outs) {
       if (o.k === 'stun') h.stunT = Math.max(h.stunT, o.dur || 0.6);
-      if (o.k === 'pin') { h.pinT = 0.55; h.vx *= 0.2; }
+      if (o.k === 'pin') { h.pinT = 0.35; h.vx *= 0.2; }
       if (o.k === 'bisect') {
         // the front half keeps going; shift the body box so it stays centred on what is left
         h.x -= h.face * Ham.HALF_OFFSET;
@@ -132,8 +149,10 @@
   };
 
   function frontRect(h, reach) {
-    const x0 = h.face > 0 ? h.x + 2 : h.x - 2 - reach;
-    return { x: x0, y: h.y - h.h - 6, w: reach, h: h.h + 8 };
+    const k = Ham.K;
+    reach *= k;
+    const x0 = h.face > 0 ? h.x + 2 * k : h.x - 2 * k - reach;
+    return { x: x0, y: h.y - h.h - 6 * k, w: reach, h: h.h + 8 * k };
   }
 
   function findTarget(world, h, reach, pred) {
@@ -161,10 +180,11 @@
         if (o.body.parts[name].gone) continue;
         const p = Ham.partWorld(o, name);
         const d = Math.sqrt(HR.dist2(mx, my, p.x, p.y)) - p.r;
-        if (d < 6 && d < bd) { bd = d; best = { o, name, p }; }
+        if (d < 6 * Ham.K && d < bd) { bd = d; best = { o, name, p }; }
       }
     }
     world.event({ e: 'sfx', s: 'chomp', x: mx, y: my });
+    if (best && world.pvp === false) best = null;   // PvP off: teeth only for the gnawing block
     if (best) {
       const o = best.o;
       const amount = (h.body.teeth >= 2 ? 2.5 : h.body.teeth === 1 ? 4.5 : 7) * (h.loco.mode === 'run' ? 1 : 0.8);
@@ -179,12 +199,14 @@
     return false;
   }
 
+  Ham.PUSH = { vx: 165, vy: 100, carry: 0.2, lock: 0.2 };   // a shove, not a launch
   function doPush(world, h) {
     h.anim.push = 0.25;
     const t = findTarget(world, h, 24);
     world.event({ e: 'sfx', s: 'whoosh', x: h.x, y: h.y - 8 });
-    if (!t) return;
-    t.vx = h.face * 250 + h.vx * 0.3; t.vy = Math.min(t.vy, -150); t.onGround = false; t.lockT = 0.28;
+    if (!t || world.pvp === false) return;
+    const P = Ham.PUSH;
+    t.vx = h.face * P.vx + h.vx * P.carry; t.vy = Math.min(t.vy, -P.vy); t.onGround = false; t.lockT = P.lock;
     t.lastTouch = { pid: h.pid, t: world.t, how: 'push' };
     if (t.grabbedBy) Ham.releaseAll(t, world);
     world.event({ e: 'pop', text: 'POF!', x: t.x, y: t.y - 20, c: 0 });
@@ -194,6 +216,7 @@
   function startGrab(world, h) {
     const t = findTarget(world, h, 22, (o) => !o.grabbedBy);
     if (!t) return false;
+    if (world.pvp === false && !(t.loco.incap || t.dead)) return false;   // PvP off: you may still carry the fallen, not drag the healthy
     if (t.loco.incap || t.dead) {
       Ham.releaseAll(t, world);
       h.carry = t.id; t.carriedBy = h.id;
@@ -212,8 +235,15 @@
     const wasCarry = !!h.carry;
     Ham.releaseAll(h, world);
     if (!t) return;
+    if (world.pvp === false) {
+      // PvP off: set them down in front of you, no throwing anyone into a saw
+      if (wasCarry) { t.x = h.x + h.face * 6 * Ham.K; t.y = h.y - h.h - 1; }
+      t.vx = h.face * 40 + h.vx * 0.3; t.vy = -60; t.onGround = false; t.lockT = 0.1;
+      world.event({ e: 'sfx', s: 'lift', x: h.x, y: h.y });
+      return;
+    }
     if (wasCarry) {
-      t.x = h.x + h.face * 6; t.y = h.y - h.h - 1;
+      t.x = h.x + h.face * 6 * Ham.K; t.y = h.y - h.h - 1;
       t.vx = h.face * 270 + h.vx * 0.5; t.vy = -250;
     } else {
       t.vx = h.face * 200 + h.vx * 0.4; t.vy = -170;
@@ -239,6 +269,11 @@
     if (h.fat > 0 && !world.safe) h.fat = Math.max(0, h.fat - dt * 0.02);
     else if (h.fat > 0) h.fat = Math.max(0, h.fat - dt * 0.004);
 
+    // passive regeneration (host only): a few seconds after the last hit, the body slowly mends
+    if (world.regen && world.isHost && world.t - (h.lastDmgT === undefined ? -1e9 : h.lastDmgT) > D.REGEN.delay) {
+      h.regenT = (h.regenT || 0) + dt;
+      if (h.regenT >= D.REGEN.step) { h.regenT = 0; D.regen(h.body, D.REGEN.amount); }
+    }
     h.loco = D.locomotion(h.body, { stun: h.stunT });
     Ham.updateShape(h);
 
@@ -247,7 +282,7 @@
       const c = world.hamById(h.carriedBy);
       if (!c || c.dead) { Ham.releaseAll(h, world); }
       else {
-        h.x = c.x - c.face * 2; h.y = c.y - c.h - 1 + Math.sin(h.anim.t * 9) * 0.6; h.vx = c.vx; h.vy = 0; h.face = c.face;
+        h.x = c.x - c.face * 2 * Ham.K; h.y = c.y - c.h - 1 + Math.sin(h.anim.t * 9) * 0.6 * Ham.K; h.vx = c.vx; h.vy = 0; h.face = c.face;
         if (!h.loco.incap && inp.nJump !== h.lastNJump) { h.lastNJump = inp.nJump; if (++h.struggle >= 3) { Ham.releaseAll(h, world); h.vy = -200; h.struggle = 0; } }
         updateJiggle(h, dt);
         return;
@@ -287,22 +322,26 @@
     if (h.pinT > 0) h.vx *= 0.5;
     if (!wasGround && h.onGround) onLand(world, h, preVy);
 
+    if (h.grab && world.pvp === false) Ham.releaseAll(h, world);   // the host just turned PvP off
     // pulled body follows the grabber
     if (h.grab) {
       const t = world.hamById(h.grab);
       if (!t) { Ham.releaseAll(h, world); }
       else {
-        const want = h.x - h.face * 2 + h.face * 22;
+        const want = h.x + h.face * 20 * Ham.K;
         const dx = want - t.x;
         if (Math.abs(dx) > 4) t.vx = HR.clamp(dx * 9, -200, 200);
-        if (t.y < h.y - 30) t.vy = Math.max(t.vy, 60);
+        if (t.y < h.y - 30 * Ham.K) t.vy = Math.max(t.vy, 60);
       }
     }
 
-    // ---- actions (edges from press counters)
+    // ---- actions (edges from press counters); the first moments of a run are a truce: no bites,
+    // shoves or grabs while everyone leaves the start together
+    const truce = world.truceT > world.t;
+    if (truce && h.grabHeld) h.grabHeld = false;
     if (inp.nBite !== h.lastNBite) {
       h.lastNBite = inp.nBite;
-      if (h.biteCd <= 0 && !h.loco.incap && !h.body.parts.head.gone) {
+      if (!truce && h.biteCd <= 0 && !h.loco.incap && !h.body.parts.head.gone) {
         h.biteCd = 0.42;
         if (h.cheeks > 0 && world.safe && world.spitAlmond) world.spitAlmond(h);   // spitting is a cage game; in a race the bite stays a bite
         else doBite(world, h);
@@ -310,7 +349,8 @@
     }
     if (inp.nGrab !== h.lastNGrab) {
       h.lastNGrab = inp.nGrab;
-      if (h.grab || h.carry) { throwHeld(world, h); h.grabHeld = false; h.grabT = -1; }
+      if (truce) h.grabHeld = false;
+      else if (h.grab || h.carry) { throwHeld(world, h); h.grabHeld = false; h.grabT = -1; }
       else { h.grabHeld = true; h.grabT = 0; }
     }
     if (h.grabHeld) {
@@ -335,13 +375,9 @@
     if (h.y - h.h > level.killY) world.kill(h, 'void');
   };
 
+  // Landing never hurts (falls only kill when they go off the map); it just thuds.
   function onLand(world, h, vy) {
     const s = vy;
-    if (s > 470 && !world.safe) {
-      const amt = (s - 470) / 5.5;
-      for (const leg of ['legFN', 'legFF', 'legBN', 'legBF']) world.damage(h, { part: leg, type: 'fall', amount: amt * (0.7 + world.rng() * 0.6), dir: { x: 0, y: 1 }, x: h.x, y: h.y }, { kind: 'fall' });
-      if (h.loco.mode === 'worm' || h.body.halved) world.damage(h, { part: 'chest', type: 'fall', amount: amt * 0.5, dir: { x: 0, y: 1 }, x: h.x, y: h.y - 6 }, { kind: 'fall' });
-    }
     if (s > 200) world.event({ e: 'sfx', s: 'thud', x: h.x, y: h.y, v: Math.min(1, s / 600) });
     if (h.loco.mode === 'hop' && world.rng() < 0.35) { h.stunT = Math.max(h.stunT, 0.35); world.event({ e: 'pop', text: 'PLOFT', x: h.x + h.face * 12, y: h.y - 8, c: 0 }); }
   }
@@ -355,7 +391,7 @@
     } else {
       const c = world.hamById(h.carriedBy);
       if (!c || c.dead) Ham.releaseAll(h, world);
-      else { h.x = c.x - c.face * 2; h.y = c.y - c.h - 1; h.face = c.face; }
+      else { h.x = c.x - c.face * 2 * Ham.K; h.y = c.y - c.h - 1; h.face = c.face; }
     }
     if (h.ghost) {
       const g = h.ghost;

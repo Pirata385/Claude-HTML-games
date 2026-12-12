@@ -191,17 +191,17 @@
     GN.mutate(g, r, r.int(4, 12));
     return { g, mom: RB.species.generic(a), dad: RB.species.generic(b), momKey: a, dadKey: b };
   }
-  // A rival trainer's challenge for today, or null if already fought.
+  // A rival trainer's challenge for today: their best bird fit to fight (stable.js), at a stake that
+  // grows with their arena. null if you have fought today, or all their birds are resting.
   function challengeOf(S, npc) {
     const st = info(S, npc.id);
     if (st.fought === S.day) return null;
-    // rivals match how far you have come: one tier up for each arena boss beaten
-    const tier = Math.min(RB.economy.ARENAS.length - 1, RB.economy.ARENAS.filter((a) => RB.economy.everWon(S, a.id)).length);
-    const arena = RB.economy.ARENAS[tier], r = new Rng((npc.seed ^ Math.imul(S.day, 6151)) >>> 0);
-    const wc = r.pick(arena.classes), stake = Math.round(30 * (1 + tier) * (1 + tier) * npc.wealth / 5) * 5;
-    const opp = RB.economy.makeOpponent((npc.seed + S.day * 31) >>> 0, wc, tier, arena.id === 'cellar');
+    const c = RB.stable.bestOf(S, npc.id);
+    if (!c) return null;
+    const arena = RB.economy.ARENA[RB.stable.regionOf(npc.id)], tier = arena ? arena.tier : 0, wc = RB.state.pheno(c).weightClass;
+    const stake = Math.round(30 * (1 + tier) * (1 + tier) * npc.wealth / 5) * 5, opp = RB.stable.fighter(S, c, npc.id);
     opp.trainer = npc.name;
-    return { key: 'duel:' + npc.id + ':' + S.day, wc, mode: 'pit', open: arena.id === 'cellar', fee: stake, purse: stake * 2, tier, duel: npc.id, opp };
+    return { key: 'duel:' + npc.id + ':' + S.day, wc, mode: 'pit', open: false, fee: stake, purse: stake * 2, tier, duel: npc.id, opp };
   }
 
   const GREET = { villager: ['Morning! I am looking for {w}.', 'You catch birds, right? I want {w}.', 'If you ever find {w}, think of me.'],

@@ -27,6 +27,8 @@
       UI.act(b.dataset.act, b);
     });
     $('#panel').addEventListener('click', (e) => { if (e.target.id === 'panel' && UI.panel !== 'results') UI.closePanels(); });
+    document.addEventListener('fullscreenchange', UI.syncFullscreen);
+    document.addEventListener('webkitfullscreenchange', UI.syncFullscreen);
     // audio needs a user gesture
     const unlock = () => { if (HR.Audio) HR.Audio.unlock(); };
     addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
@@ -61,6 +63,7 @@
       case 'endmatch': UI.closePanels(); A.endMatch(true); break;
       case 'quit': UI.closePanels(); A.quitToTitle(); break;
       case 'setmode': A.setCfg({ mode: v }); break;
+      case 'cfgtop': { const [k, raw] = v.split(':'); A.setCfg({ [k]: raw === 'true' ? true : raw === 'false' ? false : raw }); break; }
       case 'cfg': { const [k, f, raw] = v.split(':'); let val = raw; if (raw === 'true' || raw === 'false') val = raw === 'true'; else if (!isNaN(+raw)) val = +raw; A.setCfg({ [k]: { [f]: val } }); break; }
       case 'addbot': A.addBot(v); break;
       case 'rmbot': A.removeBot(+v); break;
@@ -82,13 +85,26 @@
     if (HR.Audio) HR.Audio.setVolume(s.volume, s.music);
   };
 
+  // ---- fullscreen (title screen and settings) ----------------------------------------------------
+  // With the webkit prefix for Safari on iPad and older Macs. Safari on iPhone cannot put a page in
+  // fullscreen: there the game runs fullscreen when opened from the home screen.
+  UI.fsSupported = () => { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen); };
+  UI.isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  UI.fsLabel = () => (UI.isFullscreen() ? 'Sair da tela cheia' : 'Tela cheia');
   UI.fullscreen = function () {
-    const d = document.documentElement;
+    if (!UI.fsSupported()) { UI.toast('Este navegador não deixa a página ocupar a tela toda. No iPhone: Compartilhar → Adicionar à Tela de Início, e abra o jogo por lá.', 6000); return; }
+    const fail = () => UI.toast('Não foi possível entrar em tela cheia.');
     try {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (d.requestFullscreen) d.requestFullscreen().then(() => { try { screen.orientation.lock('landscape'); } catch (e) { /* ignore */ } }).catch(() => {});
-    } catch (e) { /* ignore */ }
+      if (UI.isFullscreen()) { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); return; }
+      const d = document.documentElement;
+      const p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen();
+      // phones also turn to landscape; computers refuse the lock, which is fine
+      const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) { /* not supported */ } };
+      if (p && p.then) p.then(lock, fail); else lock();
+    } catch (e) { fail(); }
   };
+  // every fullscreen button says what it will do
+  UI.syncFullscreen = function () { for (const b of document.querySelectorAll('[data-act="fullscreen"]')) b.textContent = UI.fsLabel(); };
 
   // ---- title -----------------------------------------------------------------------------------
   UI.showTitle = function (code) {
@@ -113,7 +129,7 @@
             <button class="big ${code ? '' : 'primary'}" data-act="play">Jogar (gaiola + bots)</button>
             <button class="big" data-act="host">Criar sala online</button>
             <div class="join-row"><input id="join-code" maxlength="6" placeholder="CÓDIGO" value="${esc(code || '')}" autocomplete="off" autocapitalize="characters"><button data-act="join">Entrar</button></div>
-            <div class="row"><button data-act="settings">Configurações</button><button data-act="help">Controles</button><button data-act="fullscreen" class="only-touch">Tela cheia</button></div>
+            <div class="row"><button data-act="settings">Configurações</button><button data-act="help">Controles</button><button data-act="fullscreen">${UI.fsLabel()}</button></div>
           </div>
         </div>
         <p class="foot">Mesmo Wi-Fi ou internet: crie uma sala e mande o link ou o QR code.</p>
@@ -167,11 +183,13 @@
       const ay = running ? Math.abs(Math.sin(h.anim.t * 14)) * 300 : 0;
       for (const k of ['belly', 'butt', 'cheeks']) HR.Phys.spring(h.jig[k], -ax * 0.004, -ay * 0.004, 160, 9, dt, 3);
       const spr = HR.Spr.render(h, { key: 'preview' });
+      const K = HR.Spr.K, PW = Math.round(64 * K), PH = Math.round(48 * K);
       for (const c of previews) {
+        if (c.width !== PW || c.height !== PH) { c.width = PW; c.height = PH; }   // more pixels for bigger models; CSS keeps the size
         const x = c.getContext('2d');
         x.imageSmoothingEnabled = false;
         x.clearRect(0, 0, c.width, c.height);
-        x.save(); x.translate(c.width / 2 - 2, c.height - 6);
+        x.save(); x.translate(Math.round(c.width / 2 - 2 * K), Math.round(c.height - 6 * K));
         HR.Spr.drawCape(x, h, 0, 0, 1);
         x.drawImage(spr, -HR.Spr.OX, -HR.Spr.OY);
         x.restore();
@@ -252,6 +270,10 @@
           <h3>Obstáculos</h3>${seg('cfg', [['almond:source:random', 'Aleatórios'], ['almond:source:players', 'Colocados pelos jogadores']], 'almond:source:' + cfg.almond.source, client)}
           ${cfg.almond.source === 'players' ? '<h3>Novas armadilhas a cada 60 s</h3>' + seg('cfg', [['almond:waves:true', 'Sim'], ['almond:waves:false', 'Não']], 'almond:waves:' + cfg.almond.waves, client) : ''}`;
       }
+      h += `<h3>PvP (morder, empurrar e puxar)</h3>${seg('cfgtop', [['pvp:true', 'Ligado'], ['pvp:false', 'Desligado']], 'pvp:' + (cfg.pvp !== false), client)}
+        <p class="note">Desligado: ninguém machuca, empurra ou puxa outro hamster. Dá para carregar quem caiu, mas só para pôr no chão, sem arremessar.</p>`;
+      h += `<h3>Regeneração</h3>${seg('cfgtop', [['regen:true', 'Ligada'], ['regen:false', 'Desligada']], 'regen:' + (cfg.regen !== false), client)}
+        <p class="note">Ligada: alguns segundos sem levar dano e as feridas vão fechando, os ossos colam e a vida volta. Partes perdidas não voltam.</p>`;
       h += `<div class="row end">${client ? '' : '<button data-act="train">Treino livre</button>'}<button class="primary" data-act="close">OK</button></div>`;
     } else if (name === 'bots') {
       h = `<h2>Hamsters na sala</h2>${client ? '<p class="note">Só o dono da sala adiciona bots.</p>' : ''}<ul class="plist">`;
@@ -290,6 +312,7 @@
     } else if (name === 'settings') {
       const s = HR.Profile.loadSettings();
       h = `<h2>Configurações</h2>
+        <h3>Tela</h3><div class="row"><button data-act="fullscreen">${UI.fsLabel()}</button></div>
         <h3>Nitidez (tamanho dos pixels)</h3>${seg('set', [['sharp:grande', 'Pixels grandes'], ['sharp:media', 'Média'], ['sharp:fina', 'Fina']], 'sharp:' + s.sharp)}
         <h3>Gore</h3>${seg('set', [['gore:0.35', 'Leve'], ['gore:1', 'Normal'], ['gore:1.6', 'Exagerado']], 'gore:' + s.gore)}
         <h3>Cor do sangue</h3>${seg('set', [['blood:sangue', 'Vermelho'], ['blood:verde', 'Gosma verde'], ['blood:confete', 'Confete']], 'blood:' + s.blood)}

@@ -177,6 +177,7 @@ test('arena cards are the neighbours\' real birds: stable for a day, fit their c
     assert.strictEqual(withBoss.length, a.length + 1);
     const boss = EC.opponentFor(S, arena, withBoss[a.length]);
     assert.ok(boss.boss && boss.P.hpMax > 0 && withBoss[a.length].boss);
+    assert.strictEqual(boss.P.weightClass, withBoss[a.length].wc, 'the boss card is in the boss bird\'s own weight');
     void n;
   }
   const chick = ST.addBird(S, RB.species.make('chicken', S._rng, { sport: 0 }), { age: 0 });
@@ -184,6 +185,32 @@ test('arena cards are the neighbours\' real birds: stable for a day, fit their c
   // no odds: a winning bet pays back three times the stake whoever you back
   assert.strictEqual(EC.BET_RETURN, 3);
   assert.ok(EC.ARENA.backyard.betCap >= 300);
+});
+
+test('your birds fight only birds of their own weight class or the next one up', () => {
+  const S = ST.create(21), c = S.birds[0], mine = ST.pheno(c).weightClass;
+  c.rest = 0; c.tired = false;
+  for (let wc = 0; wc < RB.pheno.WEIGHT_CLASSES.length; wc++) {
+    const why = EC.canEnter(S, c, { key: 'k' + wc, wc, open: false, tier: 0 });
+    assert.strictEqual(why === '', wc === mine || wc === mine + 1, 'class ' + wc + ' for a bird of class ' + mine + ': ' + why);
+    if (wc > mine + 1) assert.match(why, /Too light/);
+    if (wc < mine) assert.match(why, /Too heavy/);
+    // an open bout is no longer open to any weight
+    assert.strictEqual(EC.canEnter(S, c, { key: 'o' + wc, wc, open: true, tier: 4 }) === '', wc === mine || wc === mine + 1);
+  }
+  // a Middleweight takes on Middleweights and Heavyweights, nothing else
+  assert.ok(EC.weightFits(4, 4) && EC.weightFits(4, 5) && !EC.weightFits(4, 3) && !EC.weightFits(4, 6));
+  assert.strictEqual(EC.whoFits(5), 'Middleweights and Heavyweights');
+  assert.strictEqual(EC.whoFits(0), 'Gnatweights only');
+  // the opponent's own weight counts, whatever the card says
+  const opp = { P: { weightClass: mine + 2 } };
+  assert.match(EC.canEnter(S, c, { key: 'x', wc: mine, open: false, tier: 0 }, opp), /Too light/);
+  // strangers out on the islands are of their card's own class
+  for (let wc = 0; wc < RB.pheno.WEIGHT_CLASSES.length; wc++) {
+    let hit = 0;
+    for (let i = 0; i < 6; i++) if (EC.makeOpponent(1000 + wc * 31 + i, wc, 2, false).P.weightClass === wc) hit++;
+    assert.ok(hit >= 5, 'class ' + wc + ': ' + hit + ' of 6 in their class');
+  }
 });
 
 test('the arenas open one after another in a normal game, all at once in a sandbox', () => {
@@ -376,7 +403,7 @@ test('the lab: sequence, extract, edit, inject, rebuild, power', () => {
 });
 
 test('only a loss wounds a fighter; every bout tires it; a tonic restores vigour; only the vet heals', () => {
-  const S = ST.create(43), c = S.birds[0], card = { key: 'k', wc: 6, open: false, tier: 0 };
+  const S = ST.create(43), c = S.birds[0], card = { key: 'k', wc: ST.pheno(S.birds[0]).weightClass, open: false, tier: 0 };
   assert.strictEqual(EC.canEnter(S, c, card), '');
   c.tired = true;
   assert.ok(EC.canEnter(S, c, card).includes('Worn out'));
@@ -417,7 +444,8 @@ test('the wild population is set for the day, mostly on land, with night groups 
   }
   assert.ok(a.some((e) => e.night) && a.some((e) => !e.night));
   let total = 0, crosses = 0;
-  for (let d = 1; d <= 30; d++) { const p = RB.world.population(w, d); total += p.length; for (const e of p) if (e.cross) { crosses++; assert.notStrictEqual(e.cross.momKey, e.cross.dadKey); } }
+  const mid = { x: RB.world.W / 2, y: RB.world.H / 2, reach: 5000 }; // (the tiles round the middle: quicker than the whole land)
+  for (let d = 1; d <= 30; d++) { const p = RB.world.population(w, d, undefined, undefined, mid); total += p.length; for (const e of p) if (e.cross) { crosses++; assert.notStrictEqual(e.cross.momKey, e.cross.dadKey); } }
   assert.ok(crosses > 0, 'no natural cross in 30 days');
   assert.ok(crosses / total < 0.015, 'crosses should be very rare: ' + crosses + ' of ' + total);
 });
@@ -526,10 +554,12 @@ test('Sunset Roost is on the map with Dona Nina, and adding it left the rest of 
     assert.ok(RB.world.onRoad(w, w.site.home.x, w.site.home.y + 70));
   }
   // the older sites and people come out exactly as before (Sunset Roost draws its own numbers)
-  const w = RB.world.generate(99);
-  // sites opened later come after all the others, in the order they opened
-  assert.deepStrictEqual(w.sites.slice(-3).map((x) => x.id), ['roost', 'oddities', 'quarry']);
-  assert.deepStrictEqual(w.npcs.slice(-3).map((n) => n.site), ['roost', 'oddities', 'quarry']);
+  // sites opened later come after all the others, in the order they opened, and then the households
+  // that moved in when the land grew
+  const w = RB.world.generate(99), more = RB.world.MORE_HOUSES.length;
+  assert.deepStrictEqual(w.sites.slice(-3 - more, -more).map((x) => x.id), ['roost', 'oddities', 'quarry']);
+  assert.deepStrictEqual(w.npcs.slice(-3 - more, -more).map((n) => n.site), ['roost', 'oddities', 'quarry']);
+  assert.deepStrictEqual(w.npcs.slice(-more).map((n) => n.site), RB.world.MORE_HOUSES.map((h, k) => 'house' + (RB.world.HOUSES.length + k)));
 });
 
 test('the first boss gives the silver net (never used up), the second the golden shovel (10 digs a day)', () => {
@@ -581,7 +611,8 @@ test('birds set free leave their genes in the wild near where they were let go, 
   assert.strictEqual(pool.length, 1);
   let carriers = 0, near = 0;
   for (let d = S.day; d < S.day + 8; d++) {
-    const base = RB.world.population(w, d), pop = RB.world.population(w, d, undefined, pool);
+    const around = { x: home.x, y: home.y, reach: RB.world.GENE_REACH + 2500 }; // (only the tiles that could carry them)
+    const base = RB.world.population(w, d, undefined, undefined, around), pop = RB.world.population(w, d, undefined, pool, around);
     assert.strictEqual(pop.length, base.length);
     pop.forEach((e, i) => {
       assert.strictEqual(e.x, base[i].x, 'everyone else stays put');
@@ -624,7 +655,8 @@ test('the Andean condor lives in the highlands and the harpy eagle in the jungle
   if (!Px.species.pure) assert.ok(Px.voice.kind2);
   // the wild population turns them up
   const w = RB.world.generate(5), seen = {};
-  for (let d = 1; d <= 14; d++) for (const e of RB.world.population(w, d)) if (!e.night) seen[e.sp] = true;
+  const land = (id) => { const b = w.blobs.find((q) => q[0] === id)[1]; return { x: b.x, y: b.y, reach: b.R * 0.6 }; };
+  for (let d = 1; d <= 14; d++) for (const e of RB.world.population(w, d, undefined, undefined, land('highlands')).concat(RB.world.population(w, d, undefined, undefined, land('jungle')))) if (!e.night) seen[e.sp] = true;
   assert.ok(seen.condor && seen.harpy, 'not seen in two weeks: ' + JSON.stringify({ condor: !!seen.condor, harpy: !!seen.harpy }));
 });
 
@@ -1098,11 +1130,11 @@ test('netting every person on the mainland is a feat; sea islanders do not count
   const S = ST.create(187), w = RB.world.generate(S.seed);
   RB.sea.chunk(w, -4, 2); RB.sea.chunk(w, 5, -3); // islands with people of their own
   const main = ST.mainlanders(w);
-  assert.strictEqual(main.length, 31, 'fourteen keepers, three later places, twelve neighbours, the sheriff and the Coronel');
+  assert.strictEqual(main.length, 49, 'fourteen keepers, three later places, thirty neighbours, the sheriff and the Coronel');
   assert.ok(main.every((n) => !w.site[n.site].island));
   assert.ok(w.npcs.length > main.length, 'the sea islands have people too');
   for (const n of main.slice(0, -1)) ST.netKeeper(S, n);
-  assert.strictEqual(ST.nettedCount(S, w), 30); assert.ok(!ST.nettedAll(S, w));
+  assert.strictEqual(ST.nettedCount(S, w), main.length - 1); assert.ok(!ST.nettedAll(S, w));
   ST.netKeeper(S, main[main.length - 1]);
   assert.ok(ST.nettedAll(S, w));
   // a save from before rebuilds the list from who is missing
@@ -1719,7 +1751,7 @@ test('Coronel Galo runs BFC: a rooster-man in a white suit who can be netted ind
   assert.ok(P.sw.arms && P.hasBeak && !P.person && P.comb > 0.5, 'a rooster with arms, not a plain person');
   assert.ok(base.clothes.shirt === '#f4f1e8' && base.clothes.hat === 'planter' && base.clothes.cane && base.clothes.tie);
   // everyone else in the world is who they always were (he comes from his own seed)
-  assert.strictEqual(ST.mainlanders(world).length, 31);
+  assert.strictEqual(ST.mainlanders(world).length, 49);
   // netted: he rides in the truck, suit, hat and cane and all; BFC shuts, and the van skips the box
   const c = ST.netKeeper(S, base);
   assert.ok(c.person === 'k_bfc' && ST.kind(c) === 'Rooster-man' && c.clothes.cane && c.clothes.hat === 'planter');

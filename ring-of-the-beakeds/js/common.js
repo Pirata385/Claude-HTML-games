@@ -485,7 +485,7 @@
     const game = RB.game;
     let shown = null; // the title look the picker is on (a locked one is shown, not kept)
     ui.open({ draw() {
-      const box = ui.window('Settings', 340, inGame ? 566 : 506, {});
+      const box = ui.window('Settings', 340, inGame ? 612 : 552, {});
       if (!box) return;
       // ten taps in a row on the title unlock the dev menu (sandbox games only: dev.js)
       if (inGame && RB.dev && RB.game.S && ui.tapIn(box.x, box.y - 46, box.w - 44, 38)) {
@@ -497,52 +497,53 @@
       }
       const st = game.settings;
       let y = box.y + 4;
-      // six rows (seven from the title screen) and the full-screen button; on a short screen the rows draw closer together
-      const step = Math.max(38, Math.min(46, (box.h - (inGame ? 46 : 0) - 44) / 7));
+      // seven rows (eight from the title screen) and the full-screen button; on a short screen the rows draw closer together
+      const step = Math.max(31, Math.min(46, (box.h - (inGame ? 46 : 0) - 44) / 8)), bh = Math.min(36, step - 3), mid = bh / 2;
       const vol = (label, key, icon) => {
-        ui.icon(icon, box.x + 12, y + 18, 18, pal.ink); ui.text(label, box.x + 30, y + 23, { size: 14 });
-        if (ui.btn(box.x + box.w - 150, y, 40, 36, '', { icon: 'minus', fill: pal.grey })) { st[key] = Math.max(0, +(st[key] - 0.1).toFixed(1)); game.applySettings(); RB.audio.play('click'); }
-        ui.bar(box.x + box.w - 104, y + 13, 58, 10, st[key], pal.teal);
-        if (ui.btn(box.x + box.w - 40, y, 40, 36, '', { icon: 'plus', fill: pal.grey })) { st[key] = Math.min(1, +(st[key] + 0.1).toFixed(1)); game.applySettings(); RB.audio.play('click'); }
+        ui.icon(icon, box.x + 12, y + mid, 18, pal.ink); ui.text(label, box.x + 30, y + mid + 5, { size: 14 });
+        if (ui.btn(box.x + box.w - 150, y, 40, bh, '', { icon: 'minus', fill: pal.grey })) { st[key] = Math.max(0, +(st[key] - 0.1).toFixed(1)); game.applySettings(); RB.audio.play('click'); }
+        ui.bar(box.x + box.w - 104, y + mid - 5, 58, 10, st[key], pal.teal);
+        if (ui.btn(box.x + box.w - 40, y, 40, bh, '', { icon: 'plus', fill: pal.grey })) { st[key] = Math.min(1, +(st[key] + 0.1).toFixed(1)); game.applySettings(); RB.audio.play('click'); }
         y += step;
       };
       vol('Sound', 'sfx', 'sound'); vol('Music', 'music', 'music');
       // the open-air music: one track after another, or now and then with quiet in between
-      ui.icon('music', box.x + 12, y + 18, 18, pal.ink); ui.text('Music plays', box.x + 30, y + 23, { size: 14, maxW: box.w - 160 });
+      ui.icon('music', box.x + 12, y + mid, 18, pal.ink); ui.text('Music plays', box.x + 30, y + mid + 5, { size: 14, maxW: box.w - 160 });
       const some = st.musicMode === 'sometimes';
-      if (ui.btn(box.x + box.w - 120, y, 120, 36, some ? 'Now and then' : 'Always', { fill: some ? pal.plum : pal.teal, size: 13 })) { st.musicMode = some ? 'always' : 'sometimes'; game.applySettings(); RB.audio.play('click'); if (some) RB.audio.musicSkipQuiet(); }
+      if (ui.btn(box.x + box.w - 120, y, 120, bh, some ? 'Now and then' : 'Always', { fill: some ? pal.plum : pal.teal, size: 13 })) { st.musicMode = some ? 'always' : 'sometimes'; game.applySettings(); RB.audio.play('click'); if (some) RB.audio.musicSkipQuiet(); }
       y += step;
       // on/off switches (on unless switched off)
       const toggle = (label, key, icon) => {
-        ui.icon(icon, box.x + 12, y + 18, 18, pal.ink); ui.text(label, box.x + 30, y + 23, { size: 14, maxW: box.w - 130 });
-        if (ui.btn(box.x + box.w - 90, y, 90, 36, st[key] === false ? 'Off' : 'On', { fill: st[key] === false ? pal.grey : pal.teal, size: 13 })) { st[key] = st[key] === false; game.applySettings(); RB.audio.play('click'); }
+        ui.icon(icon, box.x + 12, y + mid, 18, pal.ink); ui.text(label, box.x + 30, y + mid + 5, { size: 14, maxW: box.w - 130 });
+        if (ui.btn(box.x + box.w - 90, y, 90, bh, st[key] === false ? 'Off' : 'On', { fill: st[key] === false ? pal.grey : pal.teal, size: 13 })) { st[key] = st[key] === false; game.applySettings(); RB.audio.play('click'); }
         y += step;
       };
       toggle('Gene-edit mini-game', 'crispr', 'dna'); // off: gene edits apply at once
       toggle('Goal hints', 'goals', 'target');         // off: no goal line at the top of the screen
       toggle('Impact frames', 'impactFrames', 'bolt'); // off: a landed flying kick does not freeze and flash
+      toggle('Outline', 'outline', 'eye');             // on: a thin dark line round birds and people (off unless switched on)
       // from the title screen: which look it wears (it changes behind this window as you pick)
       const T = RB.scenes.title;
       if (!inGame && T && T.looks) {
         const looks = T.looks(), n = looks.length;
         if (shown === null) shown = Math.max(0, looks.findIndex((l) => l.id === T.lookId()));
         const L = looks[shown], bx = box.x + box.w - 172;
-        ui.icon('flag', box.x + 12, y + 18, 18, pal.ink); ui.text('Title screen', box.x + 30, y + 23, { size: 14, maxW: bx - box.x - 34 });
+        ui.icon('flag', box.x + 12, y + mid, 18, pal.ink); ui.text('Title screen', box.x + 30, y + mid + 5, { size: 14, maxW: bx - box.x - 34 });
         const go = (d) => {
           shown = (shown + d + n) % n; RB.audio.play('click');
           const to = looks[shown];
           if (to.locked) ui.toast(to.locked, pal.coral); else T.choose(to.id);
         };
-        if (ui.btn(bx, y, 36, 36, '', { icon: 'left', fill: pal.grey, key: 'BracketLeft' })) go(-1);
-        ui.rect(bx + 40, y, 92, 36, L.locked ? pal.grey : pal.teal, 8);
-        if (L.locked) ui.icon('lock', bx + 54, y + 18, 14, pal.white);
-        ui.text(L.name, bx + 86 + (L.locked ? 7 : 0), y + 18, { size: 13, color: pal.white, align: 'center', base: 'middle', maxW: L.locked ? 66 : 84 });
-        if (L.locked && ui.tapIn(bx + 40, y, 92, 36)) ui.toast(L.locked, pal.coral);
-        if (ui.btn(bx + 136, y, 36, 36, '', { icon: 'right', fill: pal.grey, key: 'BracketRight' })) go(1);
+        if (ui.btn(bx, y, 36, bh, '', { icon: 'left', fill: pal.grey, key: 'BracketLeft' })) go(-1);
+        ui.rect(bx + 40, y, 92, bh, L.locked ? pal.grey : pal.teal, 8);
+        if (L.locked) ui.icon('lock', bx + 54, y + mid, 14, pal.white);
+        ui.text(L.name, bx + 86 + (L.locked ? 7 : 0), y + mid, { size: 13, color: pal.white, align: 'center', base: 'middle', maxW: L.locked ? 66 : 84 });
+        if (L.locked && ui.tapIn(bx + 40, y, 92, bh)) ui.toast(L.locked, pal.coral);
+        if (ui.btn(bx + 136, y, 36, bh, '', { icon: 'right', fill: pal.grey, key: 'BracketRight' })) go(1);
         y += step;
       }
-      if (ui.btn(box.x, y, box.w, 38, 'Full screen', { icon: 'full', fill: pal.plum })) game.fullscreen();
-      y += 48;
+      if (ui.btn(box.x, y, box.w, Math.min(38, bh + 2), 'Full screen', { icon: 'full', fill: pal.plum })) game.fullscreen();
+      y += Math.min(48, bh + 12);
       if (y + 44 < box.y + box.h - (inGame ? 46 : 0)) ui.para('Mouse or touch for everything. On the map: WASD or arrows drive, hold the mouse to aim a net, E enters, Q digs, 1-3 pick a tool.', box.x, y, box.w, { size: 11, color: pal.grey }); // when there is room
       if (inGame && ui.btn(box.x, box.y + box.h - 40, box.w, 40, 'Save and quit to title', { fill: pal.coral, icon: 'home' })) { game.save(); ui.close(); game.go('title'); }
     } });

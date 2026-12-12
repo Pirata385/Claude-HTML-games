@@ -950,9 +950,50 @@
     ctx.fillStyle = '#e9b44c'; ctx.fillRect(tx - w * 0.75, ty + w * 1.4, w * 1.5, w * 1.1);
   }
 
-  // o: { clothes: { shirt, shirtDark, pants, pantsDark, hat }, hat, sil (colour: draw a silhouette), flash (0..1 white) }
+  // ---- the outline (Settings: Outline, off unless switched on): a thin dark line round the outside of
+  // the whole creature, hat and clothes and all, and nowhere inside it, so no line crosses a wing or a
+  // leg. The creature's silhouette is drawn once into a spare canvas, at the screen's own pixels; that
+  // is stamped one pixel (on a sharp screen, two) out in eight directions into a second spare canvas,
+  // which goes down under the creature. (A faded creature's outline fades with it.)
+  const OL_COL = '#1b2130', OL_ALPHA = 0.85;
+  const OL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  let olA = null, olB = null;
+  const outlineOn = () => !!(RB.game && RB.game.settings && RB.game.settings.outline === true);
+  function spare(c, w, h) {
+    if (!c) { c = document.createElement('canvas'); c.width = 128; c.height = 128; }
+    if (c.width < w || c.height < h) { c.width = Math.max(c.width, Math.ceil(w / 128) * 128); c.height = Math.max(c.height, Math.ceil(h / 128) * 128); }
+    return c;
+  }
+  function drawOutline(ctx, P, pose, o) {
+    if (typeof document === 'undefined' || !ctx.getTransform || !ctx.canvas) return;
+    const b = RB.pose.bounds(P, pose), pad = Math.max(b.x1 - b.x0, b.y1 - b.y0) * 0.4 + 4, m = ctx.getTransform();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const lx of [b.x0 - pad, b.x1 + pad]) for (const ly of [b.y0 - pad, b.y1 + pad]) {
+      const X = m.a * lx + m.c * ly + m.e, Y = m.b * lx + m.d * ly + m.f;
+      if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
+    }
+    // one CSS pixel thick: the canvas's own pixels per CSS pixel
+    const css = ctx.canvas.clientWidth ? ctx.canvas.width / ctx.canvas.clientWidth : 1, k = Math.max(1, Math.round(css));
+    x0 = Math.max(-k, Math.floor(x0)); y0 = Math.max(-k, Math.floor(y0)); x1 = Math.min(ctx.canvas.width + k, Math.ceil(x1)); y1 = Math.min(ctx.canvas.height + k, Math.ceil(y1));
+    const w = x1 - x0 + 2 * k, h = y1 - y0 + 2 * k;
+    if (x1 - x0 < 2 || y1 - y0 < 2 || w * h > 6e6) return; // off screen, or too big to be worth it
+    olA = spare(olA, w, h); olB = spare(olB, w, h);
+    const a = olA.getContext('2d'), d = olB.getContext('2d');
+    a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.clearRect(0, 0, w, h);
+    a.setTransform(m.a, m.b, m.c, m.d, m.e - x0 + k, m.f - y0 + k);
+    drawPass(silCtx(a, OL_COL), P, pose, o, silPalette(P, OL_COL));
+    d.setTransform(1, 0, 0, 1, 0, 0); d.globalAlpha = 1; d.clearRect(0, 0, w, h);
+    for (const q of OL_DIRS) d.drawImage(olA, 0, 0, w, h, q[0] * k, q[1] * k, w, h);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= OL_ALPHA;
+    ctx.drawImage(olB, 0, 0, w, h, x0 - k, y0 - k, w, h);
+    ctx.restore();
+  }
+
+  // o: { clothes: { shirt, shirtDark, pants, pantsDark, hat }, hat, sil (colour: draw a silhouette), flash (0..1 white),
+  //   outline (false: never outlined, whatever Settings say) }
   function drawCreature(ctx, P, pose, o) {
     o = o || {};
+    if (!o.sil && o.outline !== false && outlineOn()) drawOutline(ctx, P, pose, o);
     if (o.sil) drawPass(silCtx(ctx, o.sil), P, pose, o, silPalette(P, o.sil)); // nothing but the outline: no eyes, no eyespots
     else drawPass(ctx, P, pose, o, P.css);
     if (o.flash > 0) { ctx.save(); ctx.globalAlpha *= clamp(o.flash, 0, 1); drawPass(silCtx(ctx, WHITE), P, pose, o, silPalette(P, WHITE)); ctx.restore(); }
@@ -987,5 +1028,5 @@
     return sc;
   }
 
-  RB.art = { drawCreature, drawShadow, drawEgg, drawFitted, drawHat, drawHat2, accIcon, INK, BONE };
+  RB.art = { outlineOn, drawCreature, drawShadow, drawEgg, drawFitted, drawHat, drawHat2, accIcon, INK, BONE };
 })();

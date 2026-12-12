@@ -130,3 +130,16 @@ test('regeneration brings hp back, closes wounds lightest first, mends bones, ne
   D.apply(d, { part: 'head', type: 'crush', amount: 999 }, { rng: () => 0.5 });
   assert.strictEqual(D.regen(d, 5), false);
 });
+
+test('burns build up: a singed part that keeps burning past half its health chars', () => {
+  const b = D.newBody();
+  const r = rng();
+  const outs1 = D.apply(b, hit('chest', 'burn', 3.2), { rng: r });
+  assert.deepStrictEqual(kinds(outs1), ['singe']);
+  let last = [];
+  for (let i = 0; i < 4; i++) last = D.apply(b, hit('chest', 'burn', 3.2), { rng: r });
+  assert.ok(b.parts.chest.hp < b.parts.chest.max * 0.6);
+  for (let i = 0; i < 2; i++) last = D.apply(b, hit('chest', 'burn', 3.2), { rng: r });
+  assert.ok(kinds(last).includes('char'), 'charred: ' + kinds(last));
+  assert.strictEqual(b.parts.chest.charred, 2);
+});

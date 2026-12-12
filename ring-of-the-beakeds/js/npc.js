@@ -64,6 +64,21 @@
     return list;
   }
 
+  // The households that moved in when the land grew (world.js MORE_HOUSES): one person each, from
+  // the world's later numbers, named so that nobody shares a name with a neighbour. from: the first
+  // house number; roles: one per house.
+  const MORE_M = ['Tico', 'Neco', 'Lino', 'Beto', 'Caco', 'Zuza', 'Romeu', 'Tavinho', 'Biro', 'Dedé'];
+  const MORE_F = ['Cotinha', 'Lia', 'Zuleide', 'Tereza', 'Fia', 'Mocinha', 'Dora', 'Iracema', 'Celeste', 'Glorinha'];
+  function moreNeighbours(world, r, from, roles) {
+    const used = new Set(world.npcs.map((n) => n.name)), m = r.shuffle(MORE_M.concat(FIRST_M).filter((n) => !used.has(n))), f = r.shuffle(MORE_F.concat(FIRST_F).filter((n) => !used.has(n)));
+    return roles.map((role, k) => {
+      const sex = r.chance(0.5) ? 'M' : 'F', name = (sex === 'M' ? m : f).pop() || (sex === 'M' ? m : f)[0] || 'Neighbour';
+      const npc = make(r, 'h_' + (from + k), name, role, 'house' + (from + k), sex, r.chance(0.3) ? r.pick(['cowboy', 'bandana']) : null);
+      if (role === 'collector') npc.wealth = +(npc.wealth * 1.6).toFixed(2);
+      return npc;
+    });
+  }
+
   // Who lives in a house now: the original neighbour, or a newcomer after the last one was sold.
   const SURNAMES = ['Moura', 'Queiroz', 'Bastos', 'Freitas', 'Lacerda', 'Pimentel', 'Saraiva', 'Teles'];
   const newcomers = new Map(), subs = new Map();
@@ -191,17 +206,17 @@
     GN.mutate(g, r, r.int(4, 12));
     return { g, mom: RB.species.generic(a), dad: RB.species.generic(b), momKey: a, dadKey: b };
   }
-  // A rival trainer's challenge for today, or null if already fought.
+  // A rival trainer's challenge for today: their best bird fit to fight (stable.js), at a stake that
+  // grows with their arena. null if you have fought today, or all their birds are resting.
   function challengeOf(S, npc) {
     const st = info(S, npc.id);
     if (st.fought === S.day) return null;
-    // rivals match how far you have come: one tier up for each arena boss beaten
-    const tier = Math.min(RB.economy.ARENAS.length - 1, RB.economy.ARENAS.filter((a) => RB.economy.everWon(S, a.id)).length);
-    const arena = RB.economy.ARENAS[tier], r = new Rng((npc.seed ^ Math.imul(S.day, 6151)) >>> 0);
-    const wc = r.pick(arena.classes), stake = Math.round(30 * (1 + tier) * (1 + tier) * npc.wealth / 5) * 5;
-    const opp = RB.economy.makeOpponent((npc.seed + S.day * 31) >>> 0, wc, tier, arena.id === 'cellar');
+    const c = RB.stable.bestOf(S, npc.id);
+    if (!c) return null;
+    const arena = RB.economy.ARENA[RB.stable.regionOf(npc.id)], tier = arena ? arena.tier : 0, wc = RB.state.pheno(c).weightClass;
+    const stake = Math.round(30 * (1 + tier) * (1 + tier) * npc.wealth / 5) * 5, opp = RB.stable.fighter(S, c, npc.id);
     opp.trainer = npc.name;
-    return { key: 'duel:' + npc.id + ':' + S.day, wc, mode: 'pit', open: arena.id === 'cellar', fee: stake, purse: stake * 2, tier, duel: npc.id, opp };
+    return { key: 'duel:' + npc.id + ':' + S.day, wc, mode: 'pit', open: false, fee: stake, purse: stake * 2, tier, duel: npc.id, opp };
   }
 
   const GREET = { villager: ['Morning! I am looking for {w}.', 'You catch birds, right? I want {w}.', 'If you ever find {w}, think of me.'],
@@ -228,5 +243,5 @@
   const SCREAMS = ['Hey! HEY!', 'Not the net!', 'I have a family!', 'This is a kidnapping!', 'Put me down!', 'My back!'];
 
   const randomName = (r, sex) => r.pick(sex === 'M' ? FIRST_M : FIRST_F);
-  RB.npc = { chirp, populate, make, colonel, colonelGenome, colonelName, exotic, randomName, personGenome, clothes, current, WISHES, info, vacancy, wishOf, offer, fitText, stockOf, challengeOf, greeting, CORONEL_HINT, coronelHint, SCREAMS, period, hashStr };
+  RB.npc = { chirp, populate, moreNeighbours, make, colonel, colonelGenome, colonelName, exotic, randomName, personGenome, clothes, current, WISHES, info, vacancy, wishOf, offer, fitText, stockOf, challengeOf, greeting, CORONEL_HINT, coronelHint, SCREAMS, period, hashStr };
 })();

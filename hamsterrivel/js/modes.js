@@ -97,7 +97,12 @@
     world.proj = [];
     world.event({ e: 'obsReset' });
   }
-  function freezeAll(world, on) { for (const h of world.hams) h.frozen = on; }
+  // Freezing for a countdown; unfreezing starts a run with a short truce (see Ham.step).
+  Modes.TRUCE = 2;
+  function freezeAll(world, on) {
+    for (const h of world.hams) h.frozen = on;
+    if (!on) world.truceT = world.t + Modes.TRUCE;
+  }
 
   // World: replace the level (new round) and instantiate its obstacles.
   HR.World.prototype.setLevel = function (L, keepObs) {
@@ -231,16 +236,19 @@
   // =========================================================================================
   // PARTY RUN — players build the course; points for finishing and for kills by your traps
   // =========================================================================================
-  const BOX_POOL = () => HR.OB.HAZARDS.map((t) => ({ t, w: 3 })).concat(HR.OB.PIECES.map((t) => ({ t, w: 2.2 }))).concat([{ t: 'demolish', w: 0.8 }]);
-  function rollBox(r, n) {
-    const pool = BOX_POOL();
+  // The demolition bomb is common (about one box in three) and gets likelier as the map fills up with
+  // placed pieces; a big box may hold two.
+  const BOX_POOL = (placed) => HR.OB.HAZARDS.map((t) => ({ t, w: 3 })).concat(HR.OB.PIECES.map((t) => ({ t, w: 2.2 }))).concat([{ t: 'demolish', w: 4 + Math.min(8, (placed || 0) * 0.6) }]);
+  function rollBox(r, n, placed) {
+    const pool = BOX_POOL(placed);
     const out = [];
     let demo = 0;
+    const maxDemo = n >= 6 ? 2 : 1;
     while (out.length < n) {
       let tot = 0; for (const p of pool) tot += p.w;
       let k = r() * tot, pick = pool[0];
       for (const p of pool) { k -= p.w; if (k <= 0) { pick = p; break; } }
-      if (pick.t === 'demolish') { if (demo) continue; demo++; }
+      if (pick.t === 'demolish') { if (demo >= maxDemo) continue; demo++; }
       if (out.filter((x) => x === pick.t).length >= 2) continue;
       out.push(pick.t);
     }
@@ -248,6 +256,7 @@
     if (!out.some((t) => HR.OB.PIECES.includes(t))) out[out.length - 1] = r.pick(HR.OB.PIECES);
     return out;
   }
+  Modes.rollBox = rollBox;
 
   // Validate a placement: inside the map and outside the protected start/goal zones.
   Modes.placementOk = function (world, type, x, y, rot) {
@@ -279,7 +288,7 @@
         this.phase = 'pick'; this.t = 15;
         for (const p of admitLate(world)) if (this.totals[p.id] === undefined) this.totals[p.id] = 0;
         const n = activePlayers(world).length + 2;
-        const types = rollBox(this.rng, n);
+        const types = rollBox(this.rng, n, world.obs.filter((o) => o.placed).length);
         const L = world.level;
         const cw = 44, gap = 6;
         const total = n * cw + (n - 1) * gap;

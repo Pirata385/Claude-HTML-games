@@ -164,9 +164,14 @@
     else b.jumpBuf = Math.max(0, (b.jumpBuf || 0) - dt);
     if (b.jumpBuf > 0 && b.coyote > 0 && loco.jump > 0 && !(b.lockT > 0)) {
       b.vy = -C.JUMP * loco.jump * (mods.jumpMul || 1);
-      b.onGround = false; b.coyote = 0; b.jumpBuf = 0; b.jumpHeld = true; b.jumped = true;
+      b.onGround = false; b.coyote = 0; b.jumpBuf = 0; b.jumpHeld = true; b.jumped = true; b.jumpT = 0; b.jumpLet = false;
     }
-    if (b.jumpHeld && !inp.jump) { if (b.vy < 0) b.vy *= 0.5; b.jumpHeld = false; }
+    // variable height: releasing early cuts the rise, but only after a minimum hold (taps on a phone are short)
+    if (b.jumpHeld) {
+      b.jumpT = (b.jumpT || 0) + dt;
+      if (!inp.jump) b.jumpLet = true;
+      if (b.jumpLet && b.jumpT >= C.JUMP_MIN_HOLD) { if (b.vy < 0) b.vy *= C.JUMP_CUT; b.jumpHeld = false; }
+    }
     if (b.vy >= 0) b.jumpHeld = false;
 
     // drop through one-way platforms

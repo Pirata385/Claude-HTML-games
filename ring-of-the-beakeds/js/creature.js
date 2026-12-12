@@ -331,11 +331,13 @@
       this.neckBend = 0.55; this.neckK = this.neckK0 * 2; this.beakOpen = 0.2;
       return true;
     }
-    startKick(tgt, power) {
+    // o.aim: work the leap out from where the target is (see aimLeap); o.err: how far off the bird
+    // judges it, { x, y } in world units, added to where it means its hip to be.
+    startKick(tgt, power, o) {
       if (this.act || this.state !== 'stand' || this.planted === 0) return false;
       const P = this.P;
       this.act = { type: 'kick', t: 0, phase: 0, tgt, hit: false, power: power || 0.85, crouch: 0.09 / P.reflex, leg: this.legs[(P.legPairs - 1) * 2],
-        v: 520 * Math.pow(P.muscle, 0.7) * (0.6 + 0.4 * Math.min(2, P.t.legLen)) };
+        v: 520 * Math.pow(P.muscle, 0.7) * (0.6 + 0.4 * Math.min(2, P.t.legLen)), aim: !!(o && o.aim), err: (o && o.err) || null };
       this.crouchT = 0.7;
       return true;
     }
@@ -363,6 +365,24 @@
       this.crouchT = 0.55; this.neckBend = 0.35; this.guard = 1;
       return true;
     }
+    // An aimed leap: how high and how far to jump so the foot meets the target. The bird picks where
+    // its hip should be when the foot strikes (above the target and a little short of it, within a
+    // leg's reach), then the time to get there at a speed its legs can manage, and the take-off that
+    // puts it there by then. A low target (a penguin, a gull, a duck, a quail) gets a low, short hop
+    // instead of a great leap that sails over it; a tall one gets as high a leap as the legs allow.
+    // Returns { vx, vy, ts }: the take-off and when the foot should land.
+    aimLeap(tg, leg, err, wings, top) {
+      const P = this.P, f = this.f, g = this.world.g, x0 = this.ax(leg), y0 = this.ay(leg);
+      const reach = P.LL * 0.9, vyMax = P.jumpV * (top || 1) + (wings ? P.flapV : 0), vxMax = P.jumpV * 1.2 + 0.4 * P.speedMax;
+      const ex = err ? err.x : 0, ey = err ? err.y : 0;
+      // the hip a little above and behind the target, never lower than it stands (it can only hop)
+      const hipY = Math.min(y0 - P.jumpV * 0.012, tg.y - reach * 0.55) + ey;
+      const dy = Math.max(0, tg.y - hipY), back = Math.sqrt(Math.max(0, (reach * 0.85) * (reach * 0.85) - dy * dy)) * 0.75;
+      const hipX = tg.x - f * back + ex, dx = hipX - x0;
+      const ts = clamp(Math.abs(dx) / (vxMax * 0.85), 0.12, 0.75);
+      const vy = clamp((y0 - hipY + 0.5 * g * ts * ts) / ts, P.jumpV * 0.2, vyMax);
+      return { vx: clamp(dx / ts, -vxMax, vxMax), vy, ts };
+    }
     endAct() {
       for (const leg of this.legs) if (leg.kick) { leg.kick = false; leg.planted = false; leg.sw = null; } // a kick cut short: the leg comes back under the body
       this.act = null; this.weapon = null; this.guard = 0; this.crouchT = 1; this.leanT = 0; this.neckBend = 0; this.neckK = this.neckK0; this.headAngT = null; this.beakOpen = 0;
@@ -388,7 +408,13 @@
           }
         } else if (a.phase === 2 && a.t >= a.t2 + a.rec) this.endAct();
       } else if (a.type === 'kick') {
-        if (a.phase === 0 && a.t >= a.crouch) {
+        if (a.phase === 0 && a.t >= a.crouch && a.aim) {
+          a.phase = 1; a.t1 = a.t;
+          const L = this.aimLeap(a.tgt(), a.leg, a.err, !a.fly && !a.low, a.low ? a.power : 1); // a wingbeat lifts it higher for a tall foe; a wader's hop stays little
+          a.air = 2 * L.vy / this.world.g; a.ts = L.ts;
+          this.hop(L.vx, -L.vy); this.crouchT = 1;
+          if (!a.fly && !a.low) this.wingV = 16; // the wingbeat (its lift is in the leap already)
+        } else if (a.phase === 0 && a.t >= a.crouch) {
           a.phase = 1; a.t1 = a.t;
           const tg = a.tgt(), dx = tg.x - this.midX();
           const vy = P.jumpV * a.power, air = 2 * vy / this.world.g;
@@ -396,10 +422,12 @@
           // an ordinary kick reaches the target near the top of the leap; a flying kick comes down on it
           const vx = clamp((dx - f * P.LL * (a.fly ? 0.3 : 0.5)) / Math.max(0.12, air * (a.fly ? 0.85 : 0.55)), -P.jumpV * 1.2, P.jumpV * 1.2);
           this.hop(vx, -vy); if (!a.fly && !a.low) this.flap(1); this.crouchT = 1; // no wingbeat on a flying kick (low and long) or a wader's little hop-kick
-        } else if (a.phase === 1 && a.t >= a.t1 + 0.05) {
+        } else if (a.phase === 1 && a.t >= a.t1 + (a.ts ? Math.max(0.05, a.ts - 0.14) : 0.05)) { // an aimed kick swings as the hip arrives
           a.phase = 2; a.t2 = a.t; a.leg.kick = true; a.leg.planted = false; a.leg.sw = null;
         } else if (a.phase === 2) {
-          const leg = a.leg, F = leg.foot, tg = a.tgt(), ax = this.ax(leg), ay = this.ay(leg);
+          const leg = a.leg, F = leg.foot, ax = this.ax(leg), ay = this.ay(leg);
+          let tg = a.tgt();
+          if (a.err) tg = { x: tg.x + a.err.x, y: tg.y + a.err.y }; // the foot goes where the bird judged the target to be
           const dx = tg.x - F.x, dy = tg.y - F.y, d = Math.hypot(dx, dy) || 1;
           let nx = F.x + (dx / d * a.v + this.vx()) * dt, ny = F.y + (dy / d * a.v + this.vy()) * dt;
           const lx = nx - ax, ly = ny - ay, ld = Math.hypot(lx, ly), max = P.LL * 0.98;

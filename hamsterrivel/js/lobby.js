@@ -347,7 +347,7 @@
         }
         case 'house':
           R(c, s.x, s.y + 8, s.w, s.h - 8, '#f2a3b8'); R(c, s.x - 3, s.y + 2, s.w + 6, 7, '#e0789a'); R(c, s.x - 3, s.y + 2, s.w + 6, 1, '#ffc4d4');
-          R(c, s.x + s.w / 2 - 8, s.y + s.h - 18, 16, 18, '#4a2a35'); R(c, s.x + s.w / 2 - 6, s.y + s.h - 20, 12, 2, '#4a2a35');
+          R(c, s.x + s.w / 2 - 10, s.y + s.h - 22, 20, 22, '#4a2a35'); R(c, s.x + s.w / 2 - 8, s.y + s.h - 24, 16, 2, '#4a2a35');   // a door the hamster fits through
           R(c, s.x + 6, s.y + 14, 8, 7, '#bfe6ff'); R(c, s.x + s.w - 14, s.y + 14, 8, 7, '#bfe6ff');
           if (world.hams.some((h) => h.station && h.station.type === 'house')) HR.Render.text(c, 'ZZZ', s.x + s.w / 2 - 5, s.y - 8 - Math.round(Math.sin(world.t * 2) * 2), '#ffffff', 1, '#4a2a35');
           break;
@@ -427,9 +427,10 @@
       for (let i = 0; i <= steps; i += 1) {
         const p = Lobby.pointAt(s, i);
         const nx = -p.ty, ny = p.tx;
-        for (let k = -9; k <= 9; k++) {
-          const edge = Math.abs(k) >= 8;
-          c.fillStyle = edge ? 'rgba(190,230,255,0.7)' : k === -5 ? 'rgba(255,255,255,0.35)' : 'rgba(170,215,245,0.14)';
+        const half = Math.round(9 * HR.Ham.K), glint = -Math.round(5 * HR.Ham.K);   // tubes as wide as the hamster model
+        for (let k = -half; k <= half; k++) {
+          const edge = Math.abs(k) >= half - 1;
+          c.fillStyle = edge ? 'rgba(190,230,255,0.7)' : k === glint ? 'rgba(255,255,255,0.35)' : 'rgba(170,215,245,0.14)';
           if (!edge && k !== -5 && i % 2) continue;
           c.fillRect(Math.round(p.x + nx * k), Math.round(p.y + ny * k), 1, 1);
         }
@@ -437,7 +438,8 @@
       for (const end of [0, s.len]) {
         const p = Lobby.pointAt(s, end);
         const nx = -p.ty, ny = p.tx;
-        for (let k = -10; k <= 10; k++) c.fillRect(Math.round(p.x + nx * k), Math.round(p.y + ny * k), 1, 1);
+        const rim = Math.round(10 * HR.Ham.K);
+        for (let k = -rim; k <= rim; k++) c.fillRect(Math.round(p.x + nx * k), Math.round(p.y + ny * k), 1, 1);
         c.fillStyle = '#5ab0e8';
         for (let k = -10; k <= 10; k++) c.fillRect(Math.round(p.x + nx * k + p.tx), Math.round(p.y + ny * k + p.ty), 1, 1);
       }

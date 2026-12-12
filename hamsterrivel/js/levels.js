@@ -144,7 +144,7 @@
     const w = 9 + r.int(3);
     Level.ground(L, x, x + w - 1, gy);
     const ceil = gy - 5;
-    Level.fill(L, x + 1, Math.max(0, ceil - 3), x + w - 2, ceil, 1);
+    Level.fill(L, x + 1, 0, x + w - 2, ceil, 1);   // the ceiling joins the top: an overhang, not a floating slab
     if (r.chance(0.5)) L.obstacles.push({ type: 'press', x: (x + 3 + r.int(w - 6)) * T, y: (ceil + 1) * T, rot: 0, owner: 0 });
     else L.obstacles.push({ type: 'sawrail', x: (x + 2) * T, y: (gy - 2) * T, rot: 0, owner: 0, span: (w - 4) * T });
     if (d > 0.6 && r.chance(0.4)) onGround(L, 'tacks', x + w - 3, gy);
@@ -162,6 +162,7 @@
   function chunkPresses(L, x, gy, r) {
     const w = 10;
     Level.ground(L, x, x + w - 1, gy);
+    Level.fill(L, x + 1, 0, x + w - 2, gy - 7, 1);   // the press hall's ceiling: presses hang from it
     const n = 1 + r.int(2);
     for (let i = 0; i < n; i++) L.obstacles.push({ type: 'press', x: (x + 2 + i * 4) * T, y: (gy - 6) * T, rot: 0, owner: 0, phase: i * 0.7 + r() });
     return { w, gy };
@@ -178,15 +179,17 @@
     Level.ground(L, x, x + 1, gy);
     const lx = x + 2 + gap;
     Level.ground(L, lx, lx + 6, gy);
-    Level.fill(L, lx + 2, gy - 4, lx + 3, gy - 4, 1);
+    Level.fill(L, lx + 1, gy - 4, lx + 4, gy - 4, 2);   // a wall shelf (with brackets), not a floating brick
     onGround(L, 'fan', lx + 2, gy - 4, { rot: 2 });
     return { w: gap + 9, gy };
   }
   function chunkConveyor(L, x, gy, r) {
     const w = 8;
     Level.ground(L, x, x + w - 1, gy + 1);
-    L.obstacles.push({ type: 'conveyor', x: (x + 1) * T, y: gy * T, rot: 0, owner: 0, dir: -1, len: 6 });
-    if (r.chance(0.5)) onGround(L, 'stove', x + 5, gy, {});
+    // the belt pushes back toward its start, where a stove may be waiting (flush with the floor)
+    const stove = r.chance(0.5);
+    L.obstacles.push({ type: 'conveyor', x: (x + (stove ? 2 : 1)) * T, y: gy * T, rot: 0, owner: 0, dir: -1, len: stove ? 6 : 6 });
+    if (stove) onGround(L, 'stove', x, gy + 1, {});
     return { w, gy };
   }
   function chunkCat(L, x, gy, r) {
@@ -205,7 +208,7 @@
   function chunkLaser(L, x, gy, r) {
     const w = 9;
     Level.ground(L, x, x + w - 1, gy);
-    Level.ground(L, x + w - 1, x + w - 1, gy - 1);
+    Level.ground(L, x + w - 2, x + w - 1, gy - 1);   // the emitter stands on this step
     L.obstacles.push({ type: 'laser', x: (x + w - 2) * T, y: (gy - 2) * T, rot: 2, owner: 0, phase: r(), len: (w - 3) * T });
     return { w, gy };
   }
@@ -255,10 +258,13 @@
     const L = Level.make(W, H, Level.THEMES[r.int(Level.THEMES.length)]);
     L.seed = seed; L.name = 'Percurso #' + seed;
     let gy = 16;
-    Level.ground(L, 0, 9, gy);
+    // a start line wide enough for 8 hamsters side by side (no one starts inside another), and nothing
+    // that can reach it: the first hazard waits a few tiles past the line
+    const START = 17, RUNWAY = 3;
+    Level.ground(L, 0, START + RUNWAY - 1, gy);
     L.spawn = { x: 3 * T, y: gy * T };
-    L.spawns = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ x: (1.5 + i * 0.95) * T, y: gy * T }));
-    let x = 10;
+    L.spawns = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ x: (1.6 + i * 1.95) * T, y: gy * T }));
+    let x = START + RUNWAY;
     let last = -1;
     for (let i = 0; i < nChunks; i++) {
       // gets harder along the course, but an easy course stays easy (Fácil ends where Médio starts to bite)
@@ -279,9 +285,48 @@
     L.w = Math.min(W, x + 13);
     L.tiles = trim(L.tiles, W, H, L.w);
     L.killY = H * T + 48;
+    L.protect = [{ x: 0, y: 0, w: (START + 2) * T, h: H * T }];
+    tidyObstacles(L);
     decorate(L, r);
     return L;
   };
+
+  // Last pass over a generated course: drop obstacles that would look (or play) broken — reaching a
+  // protected zone (the start line), overlapping another obstacle, buried in solid tiles, or a floor
+  // hazard with nothing under it. Hanging hazards (saw, scissors, press) get their mounts when drawn.
+  const FLOOR_TYPES = { tacks: 1, mousetrap: 1, stove: 1, wire: 1, grater: 1, bomb: 1, catpaw: 1, toaster: 1, fan: 1, stapler: 1, pinroller: 1, laser: 1 };
+  function tidyObstacles(L) {
+    if (!HR.OB) return;
+    const fake = { level: L, obs: [], hams: [], items: [], proj: [], t: 0, env: { solids: [], lines: [] } };
+    const kept = [];
+    Object.defineProperty(L, 'dropped', { value: [], enumerable: false, configurable: true });   // for checks; not sent over the network
+    for (const o of L.obstacles) {
+      let why = null;
+      const tmp = HR.OB.temp(o.type, o.x, o.y, o.rot, { span: o.span, len: o.len, phase: o.phase, dir: o.dir });
+      const fp = HR.OB.footprint(tmp);
+      const reach = HR.OB.reachBox(tmp, fake);
+      const box = fp;
+      for (const p of L.protect || []) if (HR.rectsOverlap(reach, p)) why = 'protect';
+      if (!why) for (const k of kept) {
+        if (o.type === 'sawrail' || k.o.type === 'sawrail') continue;   // a floor hazard under the rail is a fair double trap
+        if (HR.rectsOverlap({ x: box.x + 1, y: box.y + 1, w: box.w - 2, h: box.h - 2 }, k.box)) { why = 'overlap ' + k.o.type; break; }
+      }
+      if (!why && o.type !== 'blender' && o.type !== 'conveyor') {
+        for (let ty = Math.floor((fp.y + 2) / T); ty <= Math.floor((fp.y + fp.h - 3) / T) && !why; ty++)
+          for (let tx = Math.floor((fp.x + 2) / T); tx <= Math.floor((fp.x + fp.w - 3) / T); tx++) if (Level.get(L, tx, ty) === 1) { why = 'buried'; break; }
+      }
+      if (!why && FLOOR_TYPES[o.type]) {
+        const by = Math.floor((fp.y + fp.h + 1) / T);
+        let under = 0;
+        for (let tx = Math.floor(fp.x / T); tx <= Math.floor((fp.x + fp.w - 1) / T); tx++) { const t = Level.get(L, tx, by); if (t === 1 || t === 2) under++; }
+        if (!under) why = 'floating';
+      }
+      if (why) L.dropped.push(o.type + ' @' + Math.round(o.x / T) + ',' + Math.round(o.y / T) + ': ' + why);
+      else kept.push({ o, box });
+    }
+    L.obstacles = kept.map((k) => k.o);
+  }
+  Level.tidyObstacles = tidyObstacles;
 
   function trim(tiles, W, H, w2) {
     const out = new Uint8Array(w2 * H);

@@ -61,8 +61,6 @@ input { font: inherit; padding: 7px 9px; border: 2px solid #3a2414; border-radiu
 .join-row input { text-transform: uppercase; letter-spacing: 3px; text-align: center; font-weight: 800; }
 .invite-note { background: #ffd23f; color: #3a2414; padding: 6px 10px; border-radius: 8px; }
 .foot { opacity: .75; font-size: 12px; margin-top: 10px; }
-.only-touch { display: none; }
-body.touch .only-touch { display: inline-block; }
 
 /* ---- panels ---- */
 #panel { position: fixed; inset: 0; background: rgba(15, 9, 6, 0.6); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 10px; }

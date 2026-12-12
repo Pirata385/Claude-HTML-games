@@ -71,6 +71,8 @@
       const pay = EC.settleBet(S, A.bet, r.winner); // a lost bet that leaves too little for any entry: off to muck out
       out.push(pay ? ['Bet won', pay] : ['Bet lost', -A.bet.amount]);
     }
+    // the neighbours' birds in it (stable.js) count the result and rest
+    RB.stable.afterBout(S, [mine ? null : A.a && A.a.nb, A.b && A.b.nb], r.winner, A.arena && A.arena.name);
     if (card.exh) EC.exhibitionDone(S, card.exh.arena, card.exh.slot);
     else if (card.key) S.bets[card.key] = S.day;
     common.checkAch(S);

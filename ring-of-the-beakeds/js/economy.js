@@ -77,9 +77,16 @@
   const leagueOf = (S, id) => (S.league[id] = S.league[id] || { wins: 0, boss: false });
   // Ever champion here (the title may since have passed to someone new).
   const everWon = (S, id) => { const lg = leagueOf(S, id); return !!(lg.boss || lg.ever); };
-  // Every arena is open from the start, except the last: the Grand Ring only takes a bird whose
-  // trainer has been champion of every other arena.
-  function arenaOpen(S, arena) { return !arena.boss.final || !!S.sandbox || ARENAS.every((a) => a === arena || everWon(S, a.id)); }
+  // The mainland arenas open one after another: the Backyard Pit first, then the County Ring out on
+  // the savanna, the City Arena, the Cellar and last the Grand Ring, each once you have been champion
+  // of the one before (and an arena you have ever won stays open). In a sandbox game all are open.
+  // The islands' arenas are open to anyone who gets there.
+  function arenaOpen(S, arena) {
+    const i = ARENAS.indexOf(arena);
+    return i <= 0 || !!S.sandbox || everWon(S, arena.id) || everWon(S, ARENAS[i - 1].id);
+  }
+  // The arena to win before this one opens (null if none).
+  const arenaBefore = (arena) => ARENAS[ARENAS.indexOf(arena) - 1] || null;
   // Who holds the title you would fight for: the arena's own boss, or, once your champion has
   // retired or left you, whoever claimed it after (one new champion each time: gen 1, 2, ...).
   const EPITHETS = ['the Younger', 'Sharp-Spur', 'the Comet', 'Iron-Beak', 'from Down the River', 'the Challenger', 'Two-Bets', 'the Quiet', 'Long-Shadow', 'the Upstart'];
@@ -107,8 +114,15 @@
   // the same runners with the gigantism switch on as well, and only the ones that really are colossal.
   const TITANS = ['ostrich', 'emu', 'cassowary'];
   const COLOSSAL = () => RB.pheno.WEIGHT_CLASSES.length - 1, TITAN = () => COLOSSAL() - 1;
+  // about the middle of each weight class, in kg (for the nearest miss when nothing makes the weight)
+  const WEIGHT_MID = [0.08, 0.3, 1, 2.6, 7.5, 28, 140, 400];
   function makeOpponent(seed, wc, tier, open) {
-    const r = new Rng(seed);
+    const r = new Rng(seed), P = pickFighter(r, wc, tier, open);
+    return { P, name: r.pick(ST().BIRD_NAMES), trainer: r.pick(TRAINERS) };
+  }
+  // The pick itself, drawn from r: its fighting numbers, with the tier's training (P.g is its genome).
+  // The neighbours buy their birds this way too (stable.js).
+  function pickFighter(r, wc, tier, open, sexWanted) {
     const byClass = speciesByClass(), colossal = !open && wc === COLOSSAL(), titan = !open && (wc === TITAN() || colossal);
     let pool = open ? byClass[4].concat(byClass[5], byClass[6]) : titan ? TITANS.slice() : byClass[wc].slice();
     if (!pool.length) pool = byClass[Math.max(0, wc - 1)].concat(byClass[Math.min(COLOSSAL(), wc + 1)]);
@@ -117,7 +131,7 @@
     const id = r.pick(usable.length ? usable : pool), sp = RB.species.SPECIES[id];
     const train = trainOf(tier);
     const make = () => {
-      const sex = r.chance(0.8) ? 'M' : 'F';
+      const coin = r.chance(0.8), sex = sexWanted || (coin ? 'M' : 'F');
       const g = titan ? RB.genome.fromTargets(Object.assign({}, sp.t, { size: 2.7, bone: 1.3 }), sp.sw, r, { sex, colorVar: sp.cv === undefined ? 0.045 : sp.cv })
         : RB.species.make(id, r, { sex, sport: 0.02 * tier });
       if (colossal) RB.genome.setGeneBases(g, RB.genome.TRAITS.gigas.genes[0], [3, 3, 3, 3], 'both');
@@ -125,15 +139,16 @@
     };
     let best = null, bs = -1, fallback = null;
     const want = 1 + tier * 2;
-    for (let got = 0, tries = 0; got < want && tries < want + 12; tries++) {
+    // only birds that really are of the weight count; failing that, the one that comes nearest
+    const off = (P) => Math.abs(P.weightClass - wc) + Math.abs(Math.log((P.weightKg + 0.01) / (WEIGHT_MID[wc] + 0.01))) * 0.01;
+    for (let got = 0, tries = 0; got < want && tries < want + (colossal ? 40 : 12); tries++) { // few runners grow past 250 kg
       const P = make();
-      if (!open && P.weightClass > wc) { if (!fallback || P.weightKg < fallback.weightKg) fallback = P; continue; }
-      if (colossal && P.weightClass < wc) { if (!fallback || P.weightKg > fallback.weightKg) fallback = P; continue; } // not big enough
+      if (!open && P.weightClass !== wc) { if (!fallback || off(P) < off(fallback)) fallback = P; continue; }
       got++;
       const sc = fightScore(P);
       if (sc > bs) { bs = sc; best = P; }
     }
-    return { P: best || fallback, name: r.pick(ST().BIRD_NAMES), trainer: r.pick(TRAINERS) };
+    return best || fallback;
   }
   function makeBoss(S, arena) {
     const b = bossOf(S, arena), r = new Rng((S.seed ^ hashStr(arena.id) ^ Math.imul(b.gen || 0, 2654435761)) >>> 0);
@@ -162,19 +177,37 @@
     return Object.assign({ train, name: b.bird, trainer: b.trainer, gear: b.gear || null }, bossPick(b, r, train));
   }
 
-  // Today's bouts at an arena: one in every weight class, from Gnat to Colossal, so any bird you own
-  // has a fight to pick (plus the boss once you have enough wins). Heavier classes pay a little more.
+  // Today's bouts at an arena. On the mainland each is against a real bird: one of those the
+  // households around the arena keep (stable.js) that is fit and entered today, so some weight classes
+  // have two or three and the higher the arena, the heavier its birds; a class none of them is in has
+  // a bout against one of the arena's own birds, so every class has at least one. Out on the
+  // islands there is a bout in every weight class against a stranger. The boss joins the card once you
+  // have enough wins. Heavier classes pay a little more, and a bird with a record a little more again.
   function cards(S, arena) {
     const base = (S.seed ^ Math.imul(S.day, 40503) ^ hashStr(arena.id)) >>> 0;
     const r = new Rng(base), list = [];
-    for (let wc = 0; wc < RB.pheno.WEIGHT_CLASSES.length; wc++) {
-      const mode = r.pick(arena.modes), k = 0.85 + 0.05 * wc + r.range(0, 0.2);
-      list.push({ key: arena.id + ':' + S.day + ':w' + wc, i: wc, wc, mode, open: false, fee: Math.round(arena.fee * k / 5) * 5, purse: Math.round(arena.purse * k / 5) * 5, seed: (base + wc * 7919) >>> 0, tier: arena.tier });
+    const pay = (wc, rr, extra) => { const k = (0.85 + 0.05 * wc + rr.range(0, 0.2)) * (extra || 1); return { fee: Math.round(arena.fee * k / 5) * 5, purse: Math.round(arena.purse * k / 5) * 5 }; };
+    if (RB.stable && RB.stable.hasRegion(arena.id)) {
+      // the households' birds on today's card, and the arena's own for every class none of them is in
+      const theirs = RB.stable.split(S, arena.id, S.day).cards;
+      const on = theirs.concat(RB.stable.cover(S, arena.id, S.day, theirs)).map((e) => ({ e, wc: ST().pheno(e.c).weightClass }));
+      on.sort((a, b) => a.wc - b.wc || a.e.c.id - b.e.c.id);
+      for (const { e, wc } of on) {
+        const rr = new Rng((base ^ Math.imul(e.c.id + 1, 7919)) >>> 0), m = pay(wc, rr, 1 + 0.04 * Math.min(6, e.c.wins));
+        list.push({ key: arena.id + ':' + S.day + ':n' + e.c.id, i: list.length, wc, mode: rr.pick(arena.modes), open: false, fee: m.fee, purse: m.purse, seed: (base + e.c.id * 7919) >>> 0, tier: arena.tier, nb: e.c.id, owner: e.id });
+      }
+    } else {
+      for (let wc = 0; wc < RB.pheno.WEIGHT_CLASSES.length; wc++) {
+        const mode = r.pick(arena.modes), m = pay(wc, r);
+        list.push({ key: arena.id + ':' + S.day + ':w' + wc, i: wc, wc, mode, open: false, fee: m.fee, purse: m.purse, seed: (base + wc * 7919) >>> 0, tier: arena.tier });
+      }
     }
     const lg = leagueOf(S, arena.id);
     if (lg.wins >= arena.need && !lg.boss) {
-      const b = bossOf(S, arena);
-      list.push({ key: arena.id + ':boss' + (b.gen ? ':' + b.gen : ''), i: list.length, wc: b.wc, mode: b.mode || arena.modes[0], open: b.wc >= TITAN(), fee: arena.fee * 2, purse: b.purse, boss: true, tier: arena.tier });
+      // the boss's card is in the weight of the boss bird itself, like every other
+      const b = bossOf(S, arena), card = { key: arena.id + ':boss' + (b.gen ? ':' + b.gen : ''), i: list.length, wc: b.wc, mode: b.mode || arena.modes[0], open: false, fee: arena.fee * 2, purse: b.purse, boss: true, tier: arena.tier };
+      card.wc = opponentFor(S, arena, card).P.weightClass;
+      list.push(card);
     }
     return list;
   }
@@ -186,31 +219,52 @@
     return v;
   }
   function opponentFor(S, arena, card) {
+    if (card.nb) { const f = RB.stable.find(S, card.nb); if (f) return RB.stable.fighter(S, f.c, f.id); }
     return cached(S.seed + ':' + card.key + (card.boss ? '' : ':' + card.seed), () => (card.boss ? makeBoss(S, arena) : makeOpponent(card.seed, card.wc, card.tier, card.open)));
   }
-  // Two strangers to watch and bet on. There are always two on the card at every arena: as soon as
-  // one is fought, the next pair takes its slot. n counts the bouts already fought in that slot.
+  // Two bouts to watch and bet on. On the mainland they are between the households' birds left off the
+  // cards, two of a weight (or near it), until every one of them has fought: some days there are a
+  // few, some days none. Out on the islands there are always two between strangers: as soon as one is
+  // fought, the next pair takes its slot (n counts the bouts already fought in that slot). null: none.
   function exhibition(S, arena, slot) {
-    const done = ((S.exh || {})[arena.id] || [0, 0])[slot || 0], n = done * 2 + (slot || 0);
+    slot = slot || 0;
+    if (RB.stable && RB.stable.hasRegion(arena.id)) {
+      const p = RB.stable.pairs(S, arena.id, S.day)[slot];
+      if (!p) return null;
+      const [x, y] = p, wc = Math.max(ST().pheno(x.c).weightClass, ST().pheno(y.c).weightClass), seed = (S.seed ^ Math.imul(S.day, 9973) ^ Math.imul(x.c.id + 1, 40503) ^ y.c.id) >>> 0;
+      return { key: arena.id + ':' + S.day + ':x' + x.c.id + '-' + y.c.id, slot, wc, mode: new Rng(seed).pick(arena.modes), a: RB.stable.fighter(S, x.c, x.id), b: RB.stable.fighter(S, y.c, y.id), seed };
+    }
+    const done = ((S.exh || {})[arena.id] || [0, 0])[slot], n = done * 2 + slot;
     const base = (S.seed ^ Math.imul(S.day, 9973) ^ hashStr(arena.id + 'x') ^ Math.imul(n + 1, 40503)) >>> 0, r = new Rng(base);
     const wc = r.pick(arena.classes), mode = r.pick(arena.modes), open = arena.id === 'cellar';
     const key = arena.id + ':' + S.day + ':x' + n;
-    return cached(S.seed + ':' + key + ':' + base, () => ({ key, slot: slot || 0, wc, mode, a: makeOpponent(base + 1, wc, arena.tier, open), b: makeOpponent(base + 2, wc, arena.tier, open), seed: base }));
+    return cached(S.seed + ':' + key + ':' + base, () => ({ key, slot, wc, mode, a: makeOpponent(base + 1, wc, arena.tier, open), b: makeOpponent(base + 2, wc, arena.tier, open), seed: base }));
   }
   function exhibitionDone(S, arenaId, slot) {
     S.exh = S.exh || {};
     const e = (S.exh[arenaId] = S.exh[arenaId] || [0, 0]);
     e[slot]++;
   }
-  // May this creature enter this bout? Returns '' or the reason.
-  function canEnter(S, c, card) {
+  // The weight rule: a bird of yours fights only birds of its own weight class or of the next one up,
+  // nothing else (a Middleweight takes on Middleweights and Heavyweights; a Gnat only Gnats and Flies).
+  // mine, theirs: weight class numbers. (It used to be any bout of its own weight or heavier, and some
+  // bouts were open to any weight.)
+  const weightFits = (mine, theirs) => theirs === mine || theirs === mine + 1;
+  const className = (wc) => RB.pheno.WEIGHT_CLASSES[wc][0] + 'weight';
+  // Who may take on a bird of class wc: 'Lightweights and Middleweights', or 'Gnatweights only'.
+  const whoFits = (wc) => (wc > 0 ? className(wc - 1) + 's and ' + className(wc) + 's' : className(wc) + 's only');
+  // May this creature enter this bout? Returns '' or the reason. opp: the opponent, when known (its own
+  // weight is what counts; otherwise the card's).
+  function canEnter(S, c, card, opp) {
     const P = ST().pheno(c);
     if (ST().isRetired(c)) return 'Retired: too old to fight.';
     if (!ST().isAdult(c)) return 'Too young.';
     if (c.rest > 0) return 'Still dazed.';
     if (c.tired) return 'Worn out: a tonic, or tomorrow.';
     if (c.person && card.tier < 3) return 'Only the Cellar takes people.';
-    if (!card.open && P.weightClass > card.wc) return 'Too heavy for ' + RB.pheno.WEIGHT_CLASSES[card.wc][0] + 'weight.';
+    const wc = opp && opp.P ? opp.P.weightClass : card.wc;
+    if (P.weightClass > wc) return 'Too heavy to fight a ' + className(wc) + '.';
+    if (!weightFits(P.weightClass, wc)) return 'Too light: one weight class up at most.';
     return '';
   }
   // Betting. The house reads the two fighters' numbers (fightScore, and how hurt they are) and pays
@@ -263,6 +317,6 @@
     return { taste: r.pick(['big', 'tiny', 'bright', 'odd']), seed: r.int(1, 1e9) };
   }
 
-  RB.economy = { MUCK_BELOW, afterLoss, originalBoss, bossTrain, everWon, bossOf, addArena, value, bfcSpecial, bfcIsSpecial, bfcPrice, ARENAS, ARENA, TRAINERS, speciesByClass, leagueOf, arenaOpen, makeOpponent, makeBoss, cards, opponentFor, exhibition, exhibitionDone,
-    canEnter, BET_RETURN, winChance, betReturn, minEntry, settleBet, fightScore, SHOWS, dashTime, hopHeight, pageantScore, showOfDay };
+  RB.economy = { MUCK_BELOW, afterLoss, originalBoss, bossTrain, everWon, bossOf, addArena, value, bfcSpecial, bfcIsSpecial, bfcPrice, ARENAS, ARENA, TRAINERS, speciesByClass, leagueOf, arenaOpen, arenaBefore, makeOpponent, pickFighter, trainOf, makeBoss, cards, opponentFor, exhibition, exhibitionDone,
+    canEnter, weightFits, whoFits, className, BET_RETURN, winChance, betReturn, minEntry, settleBet, fightScore, SHOWS, dashTime, hopHeight, pageantScore, showOfDay };
 })();

@@ -53,7 +53,7 @@
       const set = cat.slice(7);
       // the mainland's lands, the coast, and the Bone Quarry
       for (const b of world.blobs) if (WD.FOSSIL_BIOME[b[0]] === set) add(b[1].x, b[1].y, WD.BIOMES[b[0]].name);
-      if (WD.FOSSIL_BIOME.coast === set) for (const f of [0.2, 0.5, 0.8]) add(WD.W * f, WD.seaY(world, WD.W * f) - 320, 'The coast');
+      if (WD.FOSSIL_BIOME.coast === set) for (const f of [0.2, 0.5, 0.8]) add(WD.W * f, WD.seaY(world, WD.W * f) - WD.COAST / 2, 'The coast');
       if (WD.QUARRY_SETS.some((e) => e[0] === set) && world.site.quarry) add(world.site.quarry.x, world.site.quarry.y + WD.QUARRY_DY, 'Bone Quarry');
       // islands: the sea's own fossils lie under every island, the others under islands of their land
       for (const is of islands) if (RB.sea.SEA_FOSSILS.includes(set) || WD.FOSSIL_BIOME[is.main] === set || (WD.FOSSIL_ALSO && WD.FOSSIL_ALSO[is.main] === set)) add(is.x, is.y, is.name);

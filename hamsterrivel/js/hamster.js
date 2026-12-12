@@ -8,8 +8,9 @@
 
   const Ham = HR.Ham = {};
 
-  // Local geometry, facing right, origin at the feet (y up is negative). Units: art px.
-  Ham.GEO = {
+  // Local geometry, facing right, origin at the feet (y up is negative), in base units: at scale 1
+  // one unit is one art px. Ham.setScale() derives the world-size copies (GEO, MOUTH, SIZE…).
+  Ham.BASE = {
     butt:   { cx: -8,   cy: -7.5, rx: 7.5, ry: 6.5 },
     belly:  { cx: -1,   cy: -6.5, rx: 7.5, ry: 6 },
     chest:  { cx: 5.5,  cy: -8.5, rx: 5.6, ry: 5.6 },
@@ -22,14 +23,28 @@
     legBN:  { cx: -6.6, cy: -1.9, rx: 1.8, ry: 2.3 },
     legBF:  { cx: -9.8, cy: -1.9, rx: 1.7, ry: 2.2 },
   };
-  Ham.HALF_OFFSET = -7.5;    // when halved, the front half is re-centred on the body box
-  Ham.MOUTH = { x: 17.2, y: -9.5 };
+  Ham.HALF_BASE = -7.5;      // when halved, the front half is re-centred on the body box
   Ham.MAX_CHEEKS = 4;
+  // Hamster size: 1 is the first, smaller model. The game uses SCALE (chosen among 1×–2× models):
+  // the sprite is drawn with more pixels (never upscaled) and the body box, hit zones and reach
+  // grow with it. Every player of a room must use the same size, so it is a constant, not a setting.
+  Ham.SCALE = 1.25;
+  Ham.setScale = function (k) {
+    k = HR.clamp(+k || 1, 0.5, 3);
+    Ham.K = k;
+    Ham.GEO = {};
+    for (const n in Ham.BASE) { const g = Ham.BASE[n]; Ham.GEO[n] = { cx: g.cx * k, cy: g.cy * k, rx: g.rx * k, ry: g.ry * k }; }
+    Ham.HALF_OFFSET = Ham.HALF_BASE * k;
+    Ham.MOUTH = { x: 17.2 * k, y: -9.5 * k };
+    Ham.SIZE = { w: Math.round(24 * k), h: Math.round(15 * k), hw: Math.round(15 * k), hh: Math.round(13 * k), worm: Math.round(3 * k), minH: Math.round(10 * k) };
+    return k;
+  };
+  Ham.setScale(Ham.SCALE);
 
   Ham.create = function (id, player, x, y) {
     const h = {
       id, pid: player.id, name: player.name, look: player.look, bot: !!player.bot,
-      x, y, w: 24, h: 15, vx: 0, vy: 0, face: 1,
+      x, y, w: Ham.SIZE.w, h: Ham.SIZE.h, vx: 0, vy: 0, face: 1,
       onGround: false, ground: null, coyote: 0, jumpBuf: 0, dropT: 0, lockT: 0,
       lastNJump: 0, lastNBite: 0, lastNGrab: 0, lastNUp: 0, lastNClick: 0, lastNRot: 0,
       body: D.newBody(), loco: { mode: 'run', speed: 1, jump: 1, incap: false },
@@ -40,6 +55,7 @@
       jig: { belly: Phys.newSpring(), butt: Phys.newSpring(), cheeks: Phys.newSpring() },
       anim: { run: 0, bite: 0, push: 0, squeak: 0, blink: 2, t: 0, spin: 0 },
       pvx: 0, pvy: 0, lastHit: null, lastTouch: null, hitCd: {},
+      climb: 0, climbStam: 1,   // clinging to a wall on this side (±1), and the climbing-only stamina
       gut: null,   // verlet rope for the halved hamster's intestine (cosmetic, created by renderer)
     };
     return h;
@@ -50,26 +66,27 @@
     h.dead = false; h.cause = null; h.ghost = null; h.finished = false; h.stunT = 0; h.pinT = 0; h.lockT = 0;
     Ham.releaseAll(h, null);
     h.cheeks = 0; h.station = null; h.inside = false; h.lastHit = null; h.lastTouch = null; h.hitCd = {};
-    h.w = 24; h.h = 15; h.gut = null; h.anim.spin = 0;
+    h.w = Ham.SIZE.w; h.h = Ham.SIZE.h; h.gut = null; h.anim.spin = 0; h.climb = 0; h.climbStam = 1;
   };
 
   Ham.offset = (h) => (h.body.halved ? Ham.HALF_OFFSET : 0);
 
-  // Current size of a part (cheeks swell with almonds, belly with food).
-  Ham.partGeo = function (h, name) {
-    const g = Ham.GEO[name];
-    if (name === 'cheeks') { const n = h.cheeks; return { cx: g.cx + n * 0.35, cy: g.cy + n * 0.25, rx: g.rx + n * 0.95, ry: g.ry + n * 0.7 }; }
-    if (name === 'belly' && h.fat > 0) return { cx: g.cx, cy: g.cy + h.fat * 1.2, rx: g.rx + h.fat * 2.2, ry: g.ry + h.fat * 1.6 };
-    if (name === 'butt' && h.fat > 0) return { cx: g.cx - h.fat * 0.6, cy: g.cy + h.fat * 0.5, rx: g.rx + h.fat * 1.2, ry: g.ry + h.fat * 0.9 };
-    return g;
+  // Current size of a part (cheeks swell with almonds, belly with food). base: in base units.
+  Ham.partGeo = function (h, name, base) {
+    const g = Ham.BASE[name], k = base ? 1 : Ham.K;
+    let o = g;
+    if (name === 'cheeks') { const n = h.cheeks; o = { cx: g.cx + n * 0.35, cy: g.cy + n * 0.25, rx: g.rx + n * 0.95, ry: g.ry + n * 0.7 }; }
+    else if (name === 'belly' && h.fat > 0) o = { cx: g.cx, cy: g.cy + h.fat * 1.2, rx: g.rx + h.fat * 2.2, ry: g.ry + h.fat * 1.6 };
+    else if (name === 'butt' && h.fat > 0) o = { cx: g.cx - h.fat * 0.6, cy: g.cy + h.fat * 0.5, rx: g.rx + h.fat * 1.2, ry: g.ry + h.fat * 0.9 };
+    return k === 1 ? o : { cx: o.cx * k, cy: o.cy * k, rx: o.rx * k, ry: o.ry * k };
   };
 
   // World-space circle for a part (used by hazard hits).
   Ham.partWorld = function (h, name) {
     const g = Ham.partGeo(h, name);
     const ox = Ham.offset(h);
-    const j = h.jig[name];
-    return { x: h.x + h.face * (g.cx + ox + (j ? j.x : 0)), y: h.y + g.cy + (j ? j.y : 0), r: Math.max(g.rx, g.ry) * 0.92, rx: g.rx, ry: g.ry };
+    const j = h.jig[name], k = Ham.K;
+    return { x: h.x + h.face * (g.cx + ox + (j ? j.x * k : 0)), y: h.y + g.cy + (j ? j.y * k : 0), r: Math.max(g.rx, g.ry) * 0.92, rx: g.rx, ry: g.ry };
   };
 
   Ham.alive = (h) => !h.dead;
@@ -100,16 +117,17 @@
 
   Ham.updateShape = function (h) {
     const P = h.body.parts;
-    if (h.body.halved) { h.w = 15; h.h = 13; }
-    else { h.w = 24; h.h = 15; }
-    if (h.loco.mode === 'worm' || (P.legFN.gone && P.legFF.gone && P.legBN.gone && P.legBF.gone)) h.h = Math.max(10, h.h - 3);
+    const S = Ham.SIZE;
+    if (h.body.halved) { h.w = S.hw; h.h = S.hh; }
+    else { h.w = S.w; h.h = S.h; }
+    if (h.loco.mode === 'worm' || (P.legFN.gone && P.legFF.gone && P.legBN.gone && P.legBF.gone)) h.h = Math.max(S.minH, h.h - S.worm);
   };
 
   // Called by World after Damage.apply produced outcomes.
   Ham.onOutcomes = function (world, h, outs) {
     for (const o of outs) {
       if (o.k === 'stun') h.stunT = Math.max(h.stunT, o.dur || 0.6);
-      if (o.k === 'pin') { h.pinT = 0.55; h.vx *= 0.2; }
+      if (o.k === 'pin') { h.pinT = 0.35; h.vx *= 0.2; }
       if (o.k === 'bisect') {
         // the front half keeps going; shift the body box so it stays centred on what is left
         h.x -= h.face * Ham.HALF_OFFSET;
@@ -132,8 +150,10 @@
   };
 
   function frontRect(h, reach) {
-    const x0 = h.face > 0 ? h.x + 2 : h.x - 2 - reach;
-    return { x: x0, y: h.y - h.h - 6, w: reach, h: h.h + 8 };
+    const k = Ham.K;
+    reach *= k;
+    const x0 = h.face > 0 ? h.x + 2 * k : h.x - 2 * k - reach;
+    return { x: x0, y: h.y - h.h - 6 * k, w: reach, h: h.h + 8 * k };
   }
 
   function findTarget(world, h, reach, pred) {
@@ -161,10 +181,11 @@
         if (o.body.parts[name].gone) continue;
         const p = Ham.partWorld(o, name);
         const d = Math.sqrt(HR.dist2(mx, my, p.x, p.y)) - p.r;
-        if (d < 6 && d < bd) { bd = d; best = { o, name, p }; }
+        if (d < 6 * Ham.K && d < bd) { bd = d; best = { o, name, p }; }
       }
     }
     world.event({ e: 'sfx', s: 'chomp', x: mx, y: my });
+    if (best && world.pvp === false) best = null;   // PvP off: teeth only for the gnawing block
     if (best) {
       const o = best.o;
       const amount = (h.body.teeth >= 2 ? 2.5 : h.body.teeth === 1 ? 4.5 : 7) * (h.loco.mode === 'run' ? 1 : 0.8);
@@ -179,31 +200,65 @@
     return false;
   }
 
+  Ham.PUSH = { vx: 165, vy: 100, carry: 0.2, lock: 0.2 };   // a shove, not a launch
   function doPush(world, h) {
     h.anim.push = 0.25;
     const t = findTarget(world, h, 24);
     world.event({ e: 'sfx', s: 'whoosh', x: h.x, y: h.y - 8 });
-    if (!t) return;
-    t.vx = h.face * 250 + h.vx * 0.3; t.vy = Math.min(t.vy, -150); t.onGround = false; t.lockT = 0.28;
+    if (!t || world.pvp === false) return;
+    const P = Ham.PUSH;
+    t.vx = h.face * P.vx + h.vx * P.carry; t.vy = Math.min(t.vy, -P.vy); t.onGround = false; t.lockT = P.lock;
     t.lastTouch = { pid: h.pid, t: world.t, how: 'push' };
     if (t.grabbedBy) Ham.releaseAll(t, world);
     world.event({ e: 'pop', text: 'POF!', x: t.x, y: t.y - 20, c: 0 });
     world.event({ e: 'sfx', s: 'bonk', x: t.x, y: t.y - 8 });
   }
 
+  // Room for the back half to grow back behind a halved hamster (it waits while backed into a wall).
+  function roomBehind(world, h) {
+    const nx = h.x + h.face * Ham.HALF_OFFSET, hw = Ham.SIZE.w / 2 - 1;
+    for (const fy of [2, Ham.SIZE.h / 2, Ham.SIZE.h - 2]) for (const fx of [-hw, 0, hw]) if (Phys.pointSolid(world.level, world.env, nx + fx, h.y - fy)) return false;
+    return true;
+  }
+
+  // Carrying: the fallen ride lying on the carrier's back, over the shoulders, swaying with its steps.
+  Ham.onBack = function (t, c) {
+    const k = Ham.K, bob = Math.sin((c.anim.run || 0) * 2) * (c.anim.moving ? 0.8 : 0.3) * k;
+    t.x = c.x - c.face * 3 * k; t.y = c.y - (c.body.halved ? 9.5 : 11) * k + bob; t.face = c.face; t.onGround = false;
+  };
+  // a tap on grab next to a fallen hamster (incapacitated or dead) puts it on your back
+  function pickUp(world, h) {
+    const t = findTarget(world, h, 22, (o) => !o.grabbedBy && (o.loco.incap || o.dead));
+    if (!t) return false;
+    Ham.releaseAll(t, world);
+    h.carry = t.id; t.carriedBy = h.id;
+    t.lastTouch = { pid: h.pid, t: world.t, how: 'grab' };
+    world.event({ e: 'sfx', s: 'lift', x: h.x, y: h.y });
+    return true;
+  }
+  // put the one on your back down on the floor in front of you
+  function setDown(world, h) {
+    const t = world.hamById(h.carry);
+    Ham.releaseAll(h, world);
+    if (!t) return;
+    t.x = h.x + h.face * 10 * Ham.K; t.y = h.y - 2; t.vx = h.face * 30 + h.vx * 0.3; t.vy = -40; t.onGround = false; t.lockT = 0.1;
+    world.event({ e: 'sfx', s: 'lift', x: h.x, y: h.y });
+  }
+
   function startGrab(world, h) {
     const t = findTarget(world, h, 22, (o) => !o.grabbedBy);
     if (!t) return false;
+    if (world.pvp === false && !(t.loco.incap || t.dead)) return false;   // PvP off: you may still carry the fallen, not drag the healthy
+    t.lastTouch = { pid: h.pid, t: world.t, how: 'grab' };
     if (t.loco.incap || t.dead) {
       Ham.releaseAll(t, world);
       h.carry = t.id; t.carriedBy = h.id;
       world.event({ e: 'sfx', s: 'lift', x: h.x, y: h.y });
-    } else {
-      h.grab = t.id; t.grabbedBy = h.id; t.struggle = 0;
-      world.event({ e: 'sfx', s: 'grab', x: h.x, y: h.y });
+      return 'carry';   // on your back until you press again
     }
-    t.lastTouch = { pid: h.pid, t: world.t, how: 'grab' };
-    return true;
+    h.grab = t.id; t.grabbedBy = h.id; t.struggle = 0;
+    world.event({ e: 'sfx', s: 'grab', x: h.x, y: h.y });
+    return 'pull';
   }
 
   function throwHeld(world, h) {
@@ -212,8 +267,15 @@
     const wasCarry = !!h.carry;
     Ham.releaseAll(h, world);
     if (!t) return;
+    if (world.pvp === false) {
+      // PvP off: set them down in front of you, no throwing anyone into a saw
+      if (wasCarry) { t.x = h.x + h.face * 6 * Ham.K; t.y = h.y - h.h - 1; }
+      t.vx = h.face * 40 + h.vx * 0.3; t.vy = -60; t.onGround = false; t.lockT = 0.1;
+      world.event({ e: 'sfx', s: 'lift', x: h.x, y: h.y });
+      return;
+    }
     if (wasCarry) {
-      t.x = h.x + h.face * 6; t.y = h.y - h.h - 1;
+      t.x = h.x + h.face * 6 * Ham.K; t.y = h.y - h.h - 1;
       t.vx = h.face * 270 + h.vx * 0.5; t.vy = -250;
     } else {
       t.vx = h.face * 200 + h.vx * 0.4; t.vy = -170;
@@ -239,6 +301,16 @@
     if (h.fat > 0 && !world.safe) h.fat = Math.max(0, h.fat - dt * 0.02);
     else if (h.fat > 0) h.fat = Math.max(0, h.fat - dt * 0.004);
 
+    // passive regeneration (host only): soon after the last hit the body mends and lost parts grow back
+    if (world.regen && world.isHost && world.t - (h.lastDmgT === undefined ? -1e9 : h.lastDmgT) > D.REGEN.delay) {
+      h.regenT = (h.regenT || 0) + dt;
+      if (h.regenT >= D.REGEN.step) {
+        h.regenT = 0;
+        const r = D.regen(h.body, D.REGEN.amount, { canRegrowBelly: () => roomBehind(world, h) });
+        if (r.unhalved) h.x += h.face * Ham.HALF_OFFSET;   // the back half grows out behind
+        if (r.regrown) world.event({ e: 'regrow', id: h.id, part: r.regrown });
+      }
+    }
     h.loco = D.locomotion(h.body, { stun: h.stunT });
     Ham.updateShape(h);
 
@@ -247,7 +319,7 @@
       const c = world.hamById(h.carriedBy);
       if (!c || c.dead) { Ham.releaseAll(h, world); }
       else {
-        h.x = c.x - c.face * 2; h.y = c.y - c.h - 1 + Math.sin(h.anim.t * 9) * 0.6; h.vx = c.vx; h.vy = 0; h.face = c.face;
+        Ham.onBack(h, c); h.vx = c.vx; h.vy = 0;
         if (!h.loco.incap && inp.nJump !== h.lastNJump) { h.lastNJump = inp.nJump; if (++h.struggle >= 3) { Ham.releaseAll(h, world); h.vy = -200; h.struggle = 0; } }
         updateJiggle(h, dt);
         return;
@@ -267,6 +339,7 @@
     }
 
     // "up" uses cage stations; a used press does not also jump
+    const upEdge = inp.nUp !== h.lastNUp;   // W/↑ count as both up and jump: on a wall they mean "climb", not "leap"
     if (inp.nUp !== h.lastNUp) {
       h.lastNUp = inp.nUp;
       if (world.onUse && !h.loco.incap && world.onUse(h)) { h.lastNJump = inp.nJump; return; }
@@ -283,26 +356,39 @@
     // the canguru face-plant: hopping hamsters sometimes eat the floor on landing
     const wasGround = h.onGround;
     const preVy = h.vy;
-    Phys.stepController(h, ctl, level, world.env, dt, worm ? { speed: 0.1, jump: 0 } : h.loco.incap ? { speed: 0, jump: 0 } : h.loco, mods);
-    if (h.pinT > 0) h.vx *= 0.5;
-    if (!wasGround && h.onGround) onLand(world, h, preVy);
+    // climbing: grab a wall in the air by holding toward it, then the controller hands over to climbStep
+    if (!h.climb && !h.onGround && canClimb(h) && h.climbStam > 0.05 && Math.abs(inp.mx) > 0.3 && h.vy > -170 && !(h.lockT > 0) && !(h.pinT > 0) && wallSide(world, h, Math.sign(inp.mx))) {
+      h.climb = Math.sign(inp.mx); h.face = h.climb; h.vx = 0; h.vy = Math.min(h.vy, 30);
+      world.event({ e: 'sfx', s: 'grab', x: h.x, y: h.y });
+    }
+    if (!(h.climb && climbStep(world, h, inp, dt, upEdge))) {
+      Phys.stepController(h, ctl, level, world.env, dt, worm ? { speed: 0.1, jump: 0 } : h.loco.incap ? { speed: 0, jump: 0 } : h.loco, mods);
+      if (h.pinT > 0) h.vx *= 0.5;
+      if (!wasGround && h.onGround) onLand(world, h, preVy);
+    }
+    // the climbing stamina refills on the ground only
+    if (h.onGround && !h.climb && h.climbStam < 1) h.climbStam = Math.min(1, h.climbStam + dt * Ham.CLIMB.refill);
 
+    if (h.grab && world.pvp === false) Ham.releaseAll(h, world);   // the host just turned PvP off
     // pulled body follows the grabber
     if (h.grab) {
       const t = world.hamById(h.grab);
       if (!t) { Ham.releaseAll(h, world); }
       else {
-        const want = h.x - h.face * 2 + h.face * 22;
+        const want = h.x + h.face * 20 * Ham.K;
         const dx = want - t.x;
         if (Math.abs(dx) > 4) t.vx = HR.clamp(dx * 9, -200, 200);
-        if (t.y < h.y - 30) t.vy = Math.max(t.vy, 60);
+        if (t.y < h.y - 30 * Ham.K) t.vy = Math.max(t.vy, 60);
       }
     }
 
-    // ---- actions (edges from press counters)
+    // ---- actions (edges from press counters); the first moments of a run are a truce: no bites,
+    // shoves or grabs while everyone leaves the start together
+    const truce = world.truceT > world.t;
+    if (truce && h.grabHeld) h.grabHeld = false;
     if (inp.nBite !== h.lastNBite) {
       h.lastNBite = inp.nBite;
-      if (h.biteCd <= 0 && !h.loco.incap && !h.body.parts.head.gone) {
+      if (!truce && h.biteCd <= 0 && !h.loco.incap && !h.body.parts.head.gone) {
         h.biteCd = 0.42;
         if (h.cheeks > 0 && world.safe && world.spitAlmond) world.spitAlmond(h);   // spitting is a cage game; in a race the bite stays a bite
         else doBite(world, h);
@@ -310,13 +396,24 @@
     }
     if (inp.nGrab !== h.lastNGrab) {
       h.lastNGrab = inp.nGrab;
-      if (h.grab || h.carry) { throwHeld(world, h); h.grabHeld = false; h.grabT = -1; }
+      if (truce) h.grabHeld = false;
+      else if (h.carry) { h.grabHeld = 'drop'; h.grabT = 0; }                       // second press: let go
+      else if (h.grab) { throwHeld(world, h); h.grabHeld = false; h.grabT = -1; }
+      else if (!h.loco.incap && pickUp(world, h)) h.grabHeld = 'carry';             // a tap lifts the fallen
       else { h.grabHeld = true; h.grabT = 0; }
     }
-    if (h.grabHeld) {
+    if (h.grabHeld === 'carry') { if (!inp.grab) h.grabHeld = false; }            // no need to keep holding the button
+    else if (h.grabHeld === 'drop') {
+      h.grabT += dt;
+      if (!inp.grab) {
+        // a short press sets them down; a long one throws them (PvP on)
+        if (h.carry) { if (h.grabT >= 0.3 && world.pvp !== false) throwHeld(world, h); else setDown(world, h); }
+        h.grabHeld = false;
+      }
+    } else if (h.grabHeld) {
       if (inp.grab) {
         h.grabT += dt;
-        if (h.grabT > 0.18 && !h.grab && !h.carry && !h.loco.incap) { if (startGrab(world, h)) h.grabHeld = 'holding'; }
+        if (h.grabT > 0.18 && !h.grab && !h.carry && !h.loco.incap) { const g = startGrab(world, h); if (g) h.grabHeld = g === 'carry' ? 'carry' : 'holding'; }
       } else {
         if (h.grabHeld === 'holding' && (h.grab || h.carry)) throwHeld(world, h);
         else if (h.grabT >= 0 && h.grabT <= 0.18 && !h.loco.incap) doPush(world, h);
@@ -335,13 +432,61 @@
     if (h.y - h.h > level.killY) world.kill(h, 'void');
   };
 
+  // ---- wall climbing ------------------------------------------------------------------------------
+  // Hold toward a wall in the air to cling. Holding into it (or up) climbs, nothing holds on, down slides,
+  // jump leaps off. The top of the wall is climbed over. Climbing has its own stamina (1 = full): it
+  // drains while climbing, slower while just hanging on, refills only on the ground, and when it runs
+  // out the hamster lets go and falls.
+  // a full bar climbs for about 1.8 s (≈ 8 tiles), or hangs on for about 4.5 s
+  Ham.CLIMB = { speed: 74, slide: 150, drain: 0.55, hold: 0.22, refill: 0.85, leap: { x: 170, y: 300 }, leapCost: 0.12, ceiling: 2 * C.TILE };
+  function canClimb(h) {
+    const m = h.loco.mode;
+    return (m === 'run' || m === 'limp') && !h.bot && !h.carry && !h.grab && !h.grabbedBy && !h.carriedBy && !h.station && !(h.stunT > 0);
+  }
+  // a wall right against this side of the body (tiles or solid obstacles; one-way shelves don't count)
+  function wallAt(world, h, dir, f) { return Phys.pointSolid(world.level, world.env, h.x + dir * (h.w / 2 + 1.5), h.y - h.h * f); }
+  function wallSide(world, h, dir) { return wallAt(world, h, dir, 0.25) || wallAt(world, h, dir, 0.55) || wallAt(world, h, dir, 0.85); }
+  Ham.canClimb = canClimb;
+  Ham.wallSide = wallSide;
+  // one step on the wall; returns false when the hamster lets go (the normal controller takes over)
+  function climbStep(world, h, inp, dt, upEdge) {
+    const dir = h.climb, C = Ham.CLIMB;
+    const leap = inp.nJump !== h.lastNJump && !upEdge;   // Space / the jump button leaps off; W/↑ climbs
+    h.lastNJump = inp.nJump;
+    const letGo = () => { h.climb = 0; return false; };
+    if (leap) {
+      h.climb = 0; h.vx = -dir * C.leap.x; h.vy = -C.leap.y; h.face = -dir; h.onGround = false;
+      h.climbStam = Math.max(0, h.climbStam - C.leapCost); h.jumpHeld = true; h.jumpT = 0; h.jumpLet = false;
+      world.event({ e: 'sfx', s: 'whoosh', x: h.x, y: h.y });
+      return false;
+    }
+    if (!canClimb(h) || h.climbStam <= 0 || inp.mx * dir < -0.3) {
+      if (h.climbStam <= 0) world.event({ e: 'pop', text: 'CANSOU!', x: h.x, y: h.y - h.h - 10, c: 0 });
+      return letGo();
+    }
+    if (!wallSide(world, h, dir)) return letGo();
+    if (!wallAt(world, h, dir, 0.85) && !wallAt(world, h, dir, 0.55)) {
+      // the head is over the top: scramble up onto the ledge
+      h.climb = 0; h.vy = -210; h.vx = dir * 80; h.onGround = false;
+      return false;
+    }
+    const up = inp.mx * dir > 0.3 || inp.my < -0.3 || inp.up;
+    const down = inp.my > 0.5 || inp.down;
+    h.vx = dir * 30;   // pressed against the wall
+    h.vy = down ? C.slide : up ? -C.speed * Math.max(0.5, h.loco.speed) : 6;
+    if (h.y - h.h <= C.ceiling && h.vy < 0) h.vy = 0;   // no climbing out over the top of the map
+    h.climbStam = Math.max(0, h.climbStam - dt * (up ? C.drain : down ? 0 : C.hold));
+    h.face = dir;
+    Phys.moveBody(h, world.level, world.env, dt);
+    if (h.onGround) { h.climb = 0; return true; }   // slid down to the floor
+    h.anim.moving = Math.abs(h.vy) > 5;
+    if (h.anim.moving) h.anim.run += Math.abs(h.vy) * dt * 0.22;
+    return true;
+  }
+
+  // Landing never hurts (falls only kill when they go off the map); it just thuds.
   function onLand(world, h, vy) {
     const s = vy;
-    if (s > 470 && !world.safe) {
-      const amt = (s - 470) / 5.5;
-      for (const leg of ['legFN', 'legFF', 'legBN', 'legBF']) world.damage(h, { part: leg, type: 'fall', amount: amt * (0.7 + world.rng() * 0.6), dir: { x: 0, y: 1 }, x: h.x, y: h.y }, { kind: 'fall' });
-      if (h.loco.mode === 'worm' || h.body.halved) world.damage(h, { part: 'chest', type: 'fall', amount: amt * 0.5, dir: { x: 0, y: 1 }, x: h.x, y: h.y - 6 }, { kind: 'fall' });
-    }
     if (s > 200) world.event({ e: 'sfx', s: 'thud', x: h.x, y: h.y, v: Math.min(1, s / 600) });
     if (h.loco.mode === 'hop' && world.rng() < 0.35) { h.stunT = Math.max(h.stunT, 0.35); world.event({ e: 'pop', text: 'PLOFT', x: h.x + h.face * 12, y: h.y - 8, c: 0 }); }
   }
@@ -355,7 +500,7 @@
     } else {
       const c = world.hamById(h.carriedBy);
       if (!c || c.dead) Ham.releaseAll(h, world);
-      else { h.x = c.x - c.face * 2; h.y = c.y - c.h - 1; h.face = c.face; }
+      else Ham.onBack(h, c);
     }
     if (h.ghost) {
       const g = h.ghost;

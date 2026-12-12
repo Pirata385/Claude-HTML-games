@@ -168,7 +168,8 @@
   // viewZoom: how far the road map sees, from 1 (the usual view) to 2 (twice as far)
   // impactFrames: a flying kick that lands freezes the bout for a moment with two stark black-and-white frames
   // titleLook: which title screen ('yard' unless changed; title.js has the five)
-  const DEFAULTS = { sfx: 0.8, music: 0.5, fast: false, crispr: true, goals: true, musicMode: 'always', viewZoom: 1, impactFrames: true, titleLook: 'yard' };
+  // outline: a thin dark line round every bird and person, to make out their shapes (off unless switched on)
+  const DEFAULTS = { sfx: 0.8, music: 0.5, fast: false, crispr: true, goals: true, musicMode: 'always', viewZoom: 1, impactFrames: true, titleLook: 'yard', outline: false };
   function settings() { try { return Object.assign({}, DEFAULTS, JSON.parse(get('settings') || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); } }
   const setSettings = (o) => set('settings', JSON.stringify(o));
 

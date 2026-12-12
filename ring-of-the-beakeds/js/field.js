@@ -133,12 +133,14 @@
     boot: { kg: 0.5, w: () => 0.4 }, // and now and then, an old boot
   };
   const FISH_TRIPS = 2, TRIP_HOURS = 1;
-  // How good a fisher a bird is, 0..100: webbed feet, a long bill or a pouch, a keen eye, quickness.
+  // How good a fisher a bird is, 0..100: webbed feet (or long legs and a long bill to wade and spear
+  // with), a long bill or a pouch, a keen eye, quickness.
   function fishRating(P) {
     if (P.person || P.mutant) return 0;
-    const bill = clamp01((P.t.beakLen - 0.5) / 1.5);
-    let r = 0.08 + 0.42 * clamp01(P.web) + 0.2 * bill + 0.15 * clamp01(P.pouch) + 0.15 * clamp01(P.focus) + 0.1 * clamp01((P.reflex - 0.8) / 0.7);
-    if (P.web < 0.3) r *= 0.6; // a bird that cannot swim only fishes from the edge
+    const bill = clamp01((P.t.beakLen - 0.5) / 1.5), wade = clamp01((P.t.legLen - 1.2) / 0.8) * clamp01((P.t.beakLen - 0.9) / 0.8);
+    const water = Math.max(clamp01(P.web), 0.8 * wade);
+    let r = 0.08 + 0.42 * water + 0.2 * bill + 0.15 * clamp01(P.pouch) + 0.15 * clamp01(P.focus) + 0.1 * clamp01((P.reflex - 0.8) / 0.7);
+    if (water < 0.3) r *= 0.6; // a bird that can neither swim nor wade only snatches at the edge
     return Math.round(100 * clamp01(r));
   }
   const divesUnder = (P) => P.web > 0.8; // a diver goes right under (and finds oysters)

@@ -225,6 +225,26 @@
     } else if (hat === 'star') { // sheriff
       ctx.fillStyle = '#6a5136'; ell(ctx, 0, -R * 0.82, R * 1.55, R * 0.24, 0); ctx.fillRect(-R * 0.7, -R * 1.7, R * 1.4, R * 0.9);
       ctx.fillStyle = '#f2c14e'; circ(ctx, R * 0.1, -R * 1.25, R * 0.24);
+    } else if (hat === 'falconhood') { // a falconer's hood: a leather dome over the eyes, the beak left free, a plume on top
+      ctx.fillStyle = '#8a5a34';
+      ctx.beginPath(); ctx.moveTo(-R * 1.02, R * 0.55); ctx.quadraticCurveTo(-R * 1.25, -R * 1.25, -R * 0.1, -R * 1.22);
+      ctx.quadraticCurveTo(R * 0.85, -R * 1.15, R * 0.98, -R * 0.28); ctx.lineTo(R * 0.52, -R * 0.12); ctx.quadraticCurveTo(R * 0.5, R * 0.3, R * 0.42, R * 0.6);
+      ctx.quadraticCurveTo(-R * 0.3, R * 0.95, -R * 1.02, R * 0.55); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#6e4526'; ell(ctx, -R * 0.35, -R * 0.25, R * 0.42, R * 0.6, -0.3); // the side panel
+      ctx.fillStyle = '#2a9d8f'; ell(ctx, R * 0.55, -R * 0.2, R * 0.12, R * 0.12, 0); // a brass-and-green boss over the eye
+      seg(ctx, -R * 0.1, -R * 1.2, -R * 0.15, -R * 1.55, R * 0.1, '#6e4526');
+      ctx.fillStyle = '#d7372f'; ell(ctx, -R * 0.28, -R * 1.72, R * 0.12, R * 0.26, -0.5); ctx.fillStyle = '#e9b44c'; ell(ctx, -R * 0.06, -R * 1.75, R * 0.1, R * 0.24, 0.3);
+      seg(ctx, -R * 0.98, R * 0.1, -R * 1.25, R * 0.55, R * 0.08, '#6e4526'); seg(ctx, -R * 0.9, R * 0.3, -R * 1.1, R * 0.8, R * 0.08, '#6e4526'); // the braces
+    } else if (hat === 'cowl') { // Old Tibúrcio's: a deep hood that leaves only his face in the open
+      ctx.fillStyle = '#5a4636';
+      ctx.beginPath(); ctx.ellipse(-R * 0.2, -R * 0.05, R * 1.3, R * 1.32, 0, 0, TAU);
+      if (!ctx.olPass) { ctx.moveTo(R * 1.1, R * 0.08); ctx.ellipse(R * 0.5, R * 0.08, R * 0.6, R * 0.86, 0, TAU, 0, true); }
+      ctx.fill();
+      if (!ctx.olPass) { ctx.strokeStyle = '#3e3026'; ctx.lineWidth = R * 0.12; ctx.beginPath(); ctx.ellipse(R * 0.5, R * 0.08, R * 0.66, R * 0.92, 0, -2.2, 2.2, true); ctx.stroke(); }
+    } else if (hat === 'fisher') { // Seu Tainha's sou'wester: yellow oilskin, the brim long at the back
+      ctx.fillStyle = '#e9b44c'; ell(ctx, -R * 0.2, -R * 0.8, R * 1.55, R * 0.3, 0.08);
+      ctx.beginPath(); ctx.moveTo(-R * 0.82, -R * 0.82); ctx.quadraticCurveTo(-R * 0.8, -R * 1.75, 0, -R * 1.72); ctx.quadraticCurveTo(R * 0.8, -R * 1.75, R * 0.82, -R * 0.82); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#c9963a'; ctx.fillRect(-R * 0.8, -R * 1.02, R * 1.6, R * 0.16);
     } else if (hat === 'planter') { // the Coronel's: a white planter's hat with a black band, worn over the comb
       ctx.fillStyle = '#f7f4ea'; ell(ctx, 0, -R * 1.02, R * 1.85, R * 0.3, 0);
       ctx.beginPath(); ctx.moveTo(-R * 0.82, -R * 1.05); ctx.quadraticCurveTo(-R * 0.86, -R * 2.1, 0, -R * 2.12); ctx.quadraticCurveTo(R * 0.86, -R * 2.1, R * 0.82, -R * 1.05); ctx.closePath(); ctx.fill();

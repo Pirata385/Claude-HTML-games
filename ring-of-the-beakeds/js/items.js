@@ -13,6 +13,7 @@
     launcher: { name: 'Net launcher', kind: 'equip', price: 700, desc: 'Nets fly much further.' },
     lantern: { name: 'Lantern', kind: 'equip', price: 150, desc: 'See further at night.' },
     silvernet: { name: 'Silver net', kind: 'equip', price: 0, prize: true, desc: 'Old Bira\'s prize. Holds just like a plain net, and it never runs out.' },
+    glove: { name: 'Falconer\'s glove', kind: 'equip', price: 350, desc: 'A thick leather gauntlet. With it you can fly a bird of prey from the truck at a wild bird, and it brings it back to you.' },
     goldshovel: { name: 'Golden shovel', kind: 'equip', price: 0, prize: true, desc: 'Dona Zefa\'s prize. Digs ten holes a day, every day, and never wears out.' },
 
     grain: { name: 'Grain', kind: 'feed', price: 4, desc: 'Plain feed. Fill the feeder or hand it out.' },
@@ -56,6 +57,8 @@
     chef: { name: 'Chef hat', kind: 'hat', price: 0, ach: 'recipe', desc: 'For sending eleven birds to BFC. Questionable taste.' },
     halo: { name: 'Halo', kind: 'hat', price: 0, ach: 'roost', desc: 'For retiring a bird to Sunset Roost.' },
     laurel: { name: 'Laurel wreath', kind: 'hat', price: 0, ach: 'win10', desc: 'For ten wins in the ring.' },
+    // the falconer's hood: a bird of prey wearing it stays calm (field.js)
+    falconhood: { name: 'Falconer\'s hood', kind: 'hat', price: 80, desc: 'A leather hood with a plume. A hooded bird of prey stays calm: it never bates off the glove, hunts a little better and takes to its drills sooner.' },
     bonnet: { name: 'Baby bonnet', kind: 'hat', price: 0, ach: 'hatch', desc: 'For your first chick.' },
 
     shades: { name: 'Sunglasses', kind: 'face', price: 60, desc: 'Too cool for the coop.' },
@@ -106,6 +109,13 @@
     enzyme: { name: 'Cas enzyme', kind: 'lab', price: 90, desc: 'One CRISPR edit.' },
     fuse: { name: 'Fuse', kind: 'lab', price: 250, desc: 'The lab generator needs three.' },
 
+    // the catch from the Fishing Ranch's pier (field.js FISH), sold at its market
+    sardine: { name: 'Sardine', kind: 'fish', price: 6, desc: 'Small and silver. The ranch buys every one.' },
+    mackerel: { name: 'Mackerel', kind: 'fish', price: 14, desc: 'Striped and quick.' },
+    squid: { name: 'Squid', kind: 'fish', price: 24, desc: 'Inky. A good diver brings them up.' },
+    snapper: { name: 'Red snapper', kind: 'fish', price: 34, desc: 'A big red fish. Only a big bird lands one.' },
+    tuna: { name: 'Tuna', kind: 'fish', price: 95, desc: 'A great heavy fish. Only the biggest and best fishers manage one.' },
+    oyster: { name: 'Pearl oyster', kind: 'fish', price: 160, desc: 'Brought up from the bottom by a diver. There is a pearl inside.' },
     cap: { name: 'Bottle cap', kind: 'loot', price: 2, desc: 'Someone collects these.' },
     boot: { name: 'Old boot', kind: 'loot', price: 1, desc: 'Just the one.' },
     shard: { name: 'Pottery shard', kind: 'loot', price: 30, desc: 'Old. Somebody will pay for it.' },
@@ -117,6 +127,7 @@
   // What each shop sells. Coop and vehicle upgrades are handled by their own shops.
   const STOCK = {
     tools: ['net', 'bignet', 'shovel', 'seed', 'lantern', 'detector', 'launcher', 'fuse'],
+    mews: ['glove', 'falconhood', 'worm'],
     feed: ['grain', 'grainsack', 'worm', 'chili', 'tonic', 'gromash', 'loveseed'],
     hatter: ['party', 'bandana', 'cowboy', 'tophat', 'crown', 'sombrero', 'viking', 'propeller', 'flowers', 'wizard', 'pirate', 'fez', 'cone',
       'shades', 'monocle', 'specs', 'hearts', 'patch', 'tache', 'nose', 'bowtie', 'necktie', 'pearls', 'cowbell', 'ruff',

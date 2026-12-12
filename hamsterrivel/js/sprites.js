@@ -157,7 +157,12 @@
     const list = shapes(h, only);
     const seed = HR.hash(h.name || 'x') & 0xffff;
     const pattern = look.pattern || 'liso';
-    const shirt = look.outfit === 'camiseta' ? hex(Spr.CLOTH[look.cloth || 0]) : look.outfit === 'colete' ? hex(Spr.CLOTH[(look.cloth || 0)]) : null;
+    // clothes: the cloth colour in three tones, a second colour for stripes, the boots' own colour
+    const outfit = look.outfit || 'none', ci = look.cloth || 0;
+    const clothRGB = hex(Spr.CLOTH[ci]), clothLite = mix(clothRGB, WHITE, 0.3), clothDark = mix(clothRGB, BLACK, 0.35);
+    const stripeRGB = hex(Spr.CLOTH[(ci + 2) % Spr.CLOTH.length]);
+    const bootRGB = hex(Spr.CLOTH[(ci + 3) % Spr.CLOTH.length]);
+    const tone = (c, sh) => (sh > 0.42 ? mix(c, WHITE, 0.3) : sh < -0.3 ? mix(c, BLACK, 0.3) : c);
     const RED = [178, 16, 40], DRED = [104, 8, 22], PINK = [232, 112, 128], BONE = [244, 240, 226], CHAR = [38, 30, 28], BRUISE = [120, 70, 140];
     const MEAT = [200, 44, 62], GUTS = [70, 4, 14], FAT = [246, 220, 170], MARROW = [140, 18, 30];
     const bloody = h.bloody || 0;   // other hamsters' blood soaked into the fur (cosmetic, see Gore)
@@ -176,6 +181,8 @@
     }
     const byIdx = {};
     for (const s of list) byIdx[s.i] = s;
+    const chestS = list.find((q) => q.name === 'chest');
+    const neckX = chestS ? chestS.cx + 2.6 : null;   // where the head meets the chest
 
     // pass 2: colour
     for (let py = 0; py < SH; py++) {
@@ -209,12 +216,37 @@
         if (pattern === 'agouti' && hash2(px, py, seed + 3) < 0.28 && !under) col = mix(col, BLACK, 0.3);
         if (s.st.charred === 1 && hash2(px, py, 7) < 0.3) col = [40, 32, 28];
         if (s.st.charred === 2 && hash2(px, py, 9) < 0.08) col = [255, 120, 30];
-        // clothes painted over fur
-        if (shirt && (name === 'chest' || (name === 'belly' && look.outfit === 'camiseta')) && ny < 0.55) {
-          col = shade > 0.42 ? mix(shirt, WHITE, 0.3) : shade < -0.3 ? mix(shirt, BLACK, 0.3) : shirt;
-          if (look.outfit === 'colete' && name === 'chest' && Math.abs(lx - (s.cx + 2)) < 0.6 && Math.round(ly) % 2 === 0) col = [240, 220, 120];
+        // clothes are painted on the part under them, so they move, jiggle and fly off with it;
+        // positions are measured from the part's own (jiggling) centre
+        const rx = lx - s.cx;
+        const nearOwner = (idx) => own[k - 1] === idx || own[k + 1] === idx || own[k - SW] === idx || own[k + SW] === idx;
+        let worn = false;
+        if (outfit === 'camiseta') {
+          // a T-shirt: the chest and the front of the belly, short sleeves, a hem, a collar and a stripe
+          const torso = name === 'chest' || (name === 'belly' && rx > -4.4);
+          const sleeve = (name === 'legFN' || name === 'legFF') && ly < -2.5;
+          if (torso || sleeve) {
+            worn = true;
+            col = tone(clothRGB, shade);
+            if (name === 'belly' && rx < -3.7) col = clothDark;
+            else if (sleeve && ly > -3.0) col = clothDark;
+            else if (torso && Math.abs(ly - (s.cy - HR.Ham.BASE[name].cy) + 9.3) < 0.5) col = mix(col, WHITE, 0.6);
+            if (name === 'chest' && nearOwner(IDX.head)) col = mix(clothRGB, WHITE, 0.65);
+          }
+        } else if (outfit === 'colete') {
+          // a vest over the back, with a darker trim along its edge
+          if ((name === 'chest' || (name === 'belly' && rx > -5.6)) && ny < 0.3) {
+            worn = true;
+            col = tone(clothRGB, shade);
+            if (ny > 0.1 || (name === 'belly' && rx < -4.9) || (name === 'chest' && nearOwner(IDX.head))) col = clothDark;
+          }
         }
-        if (LEGS[name] && ly > -1.1) col = look.boots ? hex(Spr.CLOTH[(look.cloth + 3) % Spr.CLOTH.length]) : [236, 150, 160];
+        if (LEGS[name]) {
+          // boots cover the lower half of the leg: a light cuff, the boot, a dark sole
+          if (look.boots && ly > -2.9) { worn = true; col = ly > -0.25 ? mix(bootRGB, BLACK, 0.5) : ly < -2.4 ? mix(bootRGB, WHITE, 0.35) : tone(bootRGB, shade); }
+          else if (ly > -1.1) col = [236, 150, 160];
+        }
+        if (worn && s.st.charred) col = mix(col, [40, 32, 28], 0.35 * s.st.charred);
         if (name === 'ears' && nx > -0.35 && nx < 0.45 && ny > -0.4 && ny < 0.5) col = [230, 140, 150];
         if (name === 'tail') col = [236, 160, 170];
         if (bloody > 0.02) {
@@ -396,11 +428,111 @@
       }
     }
 
+    // ---- clothes worn over the body: the cape, the scarf's knot and loose end, the tutu, vest buttons
+    if (!only) {
+      const flow = HR.clamp(Math.abs(h.vx || 0) / 110, 0, 1), t = (h.anim && h.anim.t) || 0;
+      const P3 = h.body.parts;
+      if (outfit === 'capa' && chestS) {
+        // over the back from the neck to the bum, then hanging down behind (standing) or streaming out (running)
+        const lining = mix(clothRGB, BLACK, 0.55);
+        const backS = list.find((q) => q.name === 'butt') || list.find((q) => q.name === 'belly') || chestS;
+        const xFront = chestS.cx + 2.2, xBack = backS.cx - backS.rx * 0.8;
+        const X0 = Math.floor(OX + xBack * K), X1 = Math.ceil(OX + xFront * K);
+        let backTop = null, neckTop = null;
+        for (let X = X0; X <= X1; X++) {
+          let yt = -1;
+          for (let Y = 0; Y < SH; Y++) { const ow = own[Y * SW + X]; if (ow === IDX.chest || ow === IDX.belly || ow === IDX.butt) { yt = Y; break; } }
+          if (yt < 0) continue;
+          const u = HR.clamp((xFront - (X + 0.5 - OX) / K) / (xFront - xBack), 0, 1);   // 0 at the neck, 1 at the back
+          const lift = Math.round(flow * u * 1.6 * K + Math.sin(t * 11 + u * 5) * flow * 0.5 * K);
+          const th = Math.max(3, Math.round((2.6 + u * 2.6) * K)), top = yt - 1 - lift - (u < 0.12 ? Math.round(1.2 * K) : 0);   // thicker towards the back, a little collar at the neck
+          for (let Y = top; Y < top + th; Y++) setPx(X, Y, Y === top ? clothLite : Y === top + th - 1 ? lining : clothRGB);
+          if (backTop === null) backTop = top;
+          neckTop = top;
+        }
+        if (backTop !== null) {
+          const cols = Math.round((2.4 + flow * 8) * K);
+          for (let i = 1; i <= cols; i++) {
+            const d = i / K;
+            const top = backTop + Math.round(((1 - flow) * d * 1.2 - flow * d * 0.25 + Math.sin(t * 13 - d * 1.3) * flow * 1.0) * K);
+            const len = Math.max(3, Math.round(((1 - flow) * (9 - d * 0.6) + flow * (4.6 - d * 0.18)) * K));
+            for (let Y = top; Y < top + len; Y++) setPx(X0 - i, Y, Y === top ? clothLite : Y === top + len - 1 ? lining : clothRGB);
+          }
+        }
+        if (neckTop !== null) { setPx(X1, neckTop + 1, [244, 206, 80]); setPx(X1 - 1, neckTop + 1, [190, 150, 40]); }   // the clasp
+      }
+      if (outfit === 'cachecol' && neckX !== null && !P3.head.gone) {
+        // a thick striped band wrapped round the neck, a bit fatter than the neck itself
+        const NX0 = Math.floor(OX + (neckX - 1.5) * K), NX1 = Math.ceil(OX + (neckX + 1.5) * K);
+        for (let X = NX0; X <= NX1; X++) {
+          let yt = -1, yb = -1;
+          for (let Y = 0; Y < SH; Y++) { const ow = own[Y * SW + X]; if (ow === IDX.chest || ow === IDX.head) { if (yt < 0) yt = Y; yb = Y; } }
+          if (yt < 0) continue;
+          yt = Math.max(yt, Math.floor(OY + -13.2 * K)) - 1; yb = Math.min(yb, Math.ceil(OY + -4.2 * K)) + 1;
+          for (let Y = yt; Y <= yb; Y++) {
+            const bx = (X + 0.5 - OX) / K, by = (Y + 0.5 - OY) / K;
+            let c2 = (Math.floor((by + bx * 0.7 + 40) / 1.5) & 1) ? clothRGB : stripeRGB;
+            if (X === NX0 || X === NX1 || Y === yt || Y === yb) c2 = mix(c2, BLACK, 0.35);
+            else if (X === NX0 + 1) c2 = mix(c2, WHITE, 0.2);
+            setPx(X, Y, c2);
+          }
+        }
+        // the knot under the chin and the loose end: resting on the chest when still, streaming back when running
+        const kx = neckX + 0.6, ky = chestS.cy + 1.6;
+        const a = (112 + flow * 58 + Math.sin(t * 14) * flow * 10) * Math.PI / 180;
+        const len = 4.6;
+        for (let d = 0; d <= len; d += 0.5 / K) {
+          disk(kx + Math.cos(a) * d, ky + Math.sin(a) * d, 1.0, (Math.floor(d / 1.5) & 1) ? stripeRGB : clothRGB);
+        }
+        const ex = kx + Math.cos(a) * len, ey = ky + Math.sin(a) * len;
+        for (let f = -1; f <= 1; f++) seg(ex + f * 0.6 * Math.sin(a), ey - f * 0.6 * Math.cos(a), ex + f * 0.6 * Math.sin(a) + Math.cos(a) * 1.2, ey - f * 0.6 * Math.cos(a) + Math.sin(a) * 1.2, clothDark);
+        disk(kx, ky, 1.25, clothRGB); disk(kx - 0.3, ky - 0.3, 0.55, mix(clothRGB, WHITE, 0.35));
+      }
+      if (outfit === 'tutu' && !P3.belly.gone) {
+        // a tutu is a ring of tulle round the waist; on a hamster on all fours the waist stands upright,
+        // so seen from the side the ring is a vertical frill: a satin band across the body, tulle fanning
+        // out above the back and below the belly, ruffled along its edges
+        const bs = list.find((q) => q.name === 'belly');
+        const x0 = bs.cx - 2, yc = bs.cy - 0.8;
+        const yTop = yc - 10.8, yBot = -0.4;   // the lower frill is squashed short by the floor
+        const pinks = [[255, 160, 210], [255, 196, 230], [240, 112, 178]], band = [206, 60, 134], bandLite = [236, 104, 170];
+        let bodyTop = null, bodyBot = null;   // the body's outline in the waist column, for the satin band
+        const BX = Math.round(OX + x0 * K);
+        for (let Y = 0; Y < SH; Y++) if (own[Y * SW + BX] === IDX.belly || own[Y * SW + BX] === IDX.butt) { if (bodyTop === null) bodyTop = Y; bodyBot = Y; }
+        for (let Y = Math.floor(OY + yTop * K); Y <= Math.ceil(OY + yBot * K); Y++) {
+          const by = (Y + 0.5 - OY) / K;
+          const span = by < yc ? yc - yTop : yBot - yc;
+          const u = Math.min(1, Math.abs(by - yc) / span);
+          let half = 1.7 + 3.3 * Math.pow(u, 1.1) + 0.55 * Math.sin(by * 2.4);
+          if (u > 0.85) half *= Math.sqrt(Math.max(0, 1 - ((u - 0.85) / 0.15) ** 2));   // rounded tips
+          for (let X = Math.floor(OX + (x0 - half) * K); X <= Math.ceil(OX + (x0 + half) * K); X++) {
+            const bx = (X + 0.5 - OX) / K, dx = bx - x0;
+            if (Math.abs(dx) > half) continue;
+            const onBody = bodyTop !== null && Y >= bodyTop && Y <= bodyBot;
+            let c2;
+            if (onBody && Math.abs(dx) < 0.75) c2 = dx < -0.2 ? bandLite : band;   // the satin waistband
+            else {
+              // layers of tulle: an inner (shaded) layer near the body, fold lines fanning out to the tips
+              const fold = Math.floor((dx / Math.max(1, half)) * 3.2 + 10) & 1;
+              c2 = u < 0.35 && !onBody ? pinks[fold ? 0 : 2] : pinks[fold ? 1 : 0];
+            }
+            if (Math.abs(dx) > half - 0.55) c2 = pinks[2];                         // ruffled edge
+            if (hash2(X, Y, 61) < 0.07) c2 = [255, 244, 250];                      // sparkles
+            setPx(X, Y, c2);
+          }
+        }
+      }
+      if (outfit === 'colete' && chestS) {
+        // two buttons down the front edge
+        const by = chestS.cy + chestS.ry * 0.14;
+        for (const bx of [chestS.cx + 2.1, chestS.cx - 0.6]) { put(bx, by, [240, 200, 70]); dot(bx - 0.25, by - 0.25, [255, 236, 150]); }
+      }
+    }
+
     c.ctx.putImageData(img, 0, 0);
-    // clothes drawn with canvas primitives on top
+    // hats and glasses drawn with canvas primitives on top
     if (!only || only.head) drawHat(c.ctx, h, list);
     if (!only || only.head) drawGlasses(c.ctx, h, list);
-    if (!only) drawOutfitExtras(c.ctx, h, list);
     return c.cv;
   };
 
@@ -447,46 +579,6 @@
     else if (look.glasses === 'monoculo') { ctx.fillStyle = '#e2b53a'; for (const [dx, dy] of [[-2, -1], [-2, 0], [-2, 1], [2, -1], [2, 0], [2, 1], [-1, -2], [0, -2], [1, -2], [-1, 2], [0, 2], [1, 2]]) px(ctx, ex + 0.5 + dx, ey + 0.5 + dy, 1, 1, '#e2b53a'); px(ctx, ex - 1, ey + 3, 1, 3, '#e2b53a'); }
     else if (look.glasses === 'redondos') { for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) px(ctx, ex + 0.5 + dx, ey + 0.5 + dy, 1, 1, '#2b2b2b'); px(ctx, ex - 5, ey, 3, 1, '#2b2b2b'); }
   }
-
-  function drawOutfitExtras(ctx, h, list) {
-    const look = h.look || {};
-    const cl = Spr.CLOTH[look.cloth || 0];
-    const P = h.body.parts;
-    if (look.outfit === 'cachecol' && !P.chest.gone && !P.head.gone) {
-      const cs = list.find((s) => s.name === 'chest');
-      if (cs) {
-        const x = cs.cx + 1.5, y = cs.cy - 3.5;
-        for (let i = 0; i < 4; i++) px(ctx, x - 1 + i * 0.4, y + i * 1.3, 4, 2, i % 2 ? Spr.CLOTH[(look.cloth + 1) % 8] : cl);
-        const sw = h.jig ? h.jig.belly.x * 1.2 : 0;
-        px(ctx, x - 3 + sw, y + 3, 2, 4, cl); px(ctx, x - 3 + sw, y + 6, 2, 1, '#ffffff');
-      }
-    }
-    if (look.outfit === 'tutu' && (!P.butt.gone || !P.belly.gone)) {
-      const bs = list.find((s) => s.name === 'belly') || list.find((s) => s.name === 'butt');
-      if (bs) for (let i = -9; i <= 7; i++) px(ctx, bs.cx + i, bs.cy + 2 + (i % 2 ? 1 : 0), 1, 2, i % 3 ? '#ff9ad0' : '#ffd1ea');
-    }
-  }
-
-  // Cape is drawn by the renderer behind the sprite (it flows with velocity).
-  Spr.drawCape = function (ctx, h, x, y, face) {
-    const look = h.look || {};
-    if (look.outfit !== 'capa' || h.body.parts.chest.gone) return;
-    const cl = Spr.CLOTH[look.cloth || 0];
-    const flow = HR.clamp(Math.abs(h.vx) / 110, 0, 1);
-    const ox = h.body.halved ? HR.Ham.HALF_BASE : 0;
-    const t = (h.anim && h.anim.t) || 0;
-    ctx.fillStyle = cl;
-    const cols = Math.round(14 * K);
-    for (let i = 0; i < cols; i++) {
-      const b = i / K;   // column in base units
-      const lx = (5 + ox) * K - i;
-      const yy = (-14 + b * (0.55 - flow * 0.4) + Math.sin(t * 10 + b * 0.6) * flow * 1.2) * K;
-      const hgt = Math.max(2, 3 + b * 0.35) * K;
-      ctx.fillRect(Math.round(x + face * lx - (face < 0 ? 1 : 0)), Math.round(y + yy), 1, Math.round(hgt));
-    }
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.fillRect(Math.round(x + face * (5 + ox) * K - (face < 0 ? 1 : 0)), Math.round(y - 14 * K), 1, Math.round(3 * K));
-  };
 
   // A cropped snapshot of some parts (for gibs). Returns {cv, ox, oy} where (ox,oy) is the
   // offset from the parts' centroid to the canvas top-left.

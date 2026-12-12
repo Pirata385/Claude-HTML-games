@@ -109,24 +109,41 @@ test('pack/unpack round-trips the body', () => {
   assert.strictEqual(u.parts.belly.marks.length, b.parts.belly.marks.length);
 });
 
-test('regeneration brings hp back, closes wounds lightest first, mends bones, never regrows', () => {
+test('regeneration brings hp back, closes wounds, mends bones and grows lost parts back (the belly first)', () => {
   const D = HR.Damage;
   const b = D.newBody();
   D.apply(b, { part: 'chest', type: 'slash', amount: 14 }, { rng: () => 0.5 });   // an open wound
-  D.apply(b, { part: 'legBN', type: 'crush', amount: 6 }, { rng: () => 0.5 });    // a broken leg
-  D.apply(b, { part: 'tail', type: 'slash', amount: 99 }, { rng: () => 0.5 });    // gone for good
-  assert.ok(b.parts.legBN.broken && b.parts.tail.gone && b.parts.chest.marks.length);
+  D.apply(b, { part: 'legFN', type: 'crush', amount: 6 }, { rng: () => 0.5 });    // a broken leg
+  D.apply(b, { part: 'tail', type: 'slash', amount: 99 }, { rng: () => 0.5 });    // severed
+  D.apply(b, { part: 'belly', type: 'slash', amount: 99 }, { rng: () => 0.5 });   // cut in half: the bum and back legs go too
+  assert.ok(b.halved && b.parts.butt.gone && b.parts.legBN.gone && b.parts.legFN.broken);
   const hp0 = b.parts.chest.hp;
-  D.regen(b, D.REGEN.amount);
+  const first = D.regen(b, D.REGEN.amount);
+  assert.strictEqual(first.regrown, 'belly', 'the belly grows back first');
+  assert.ok(first.unhalved && !b.halved);
   assert.ok(b.parts.chest.hp > hp0, 'hp comes back');
-  for (let i = 0; i < 60; i++) D.regen(b, D.REGEN.amount);
-  assert.strictEqual(b.parts.chest.hp, b.parts.chest.max);
+  const grown = [];
+  for (let i = 0; i < 40; i++) { const r = D.regen(b, D.REGEN.amount); if (r.regrown) grown.push(r.regrown); }
+  assert.ok(grown.indexOf('butt') < grown.indexOf('legBN') && grown.indexOf('butt') < grown.indexOf('tail'), 'a part before what hangs from it: ' + grown);
+  for (const k of D.ORDER) { assert.ok(!b.parts[k].gone, k + ' is back'); assert.strictEqual(b.parts[k].hp, b.parts[k].max, k + ' full'); }
   assert.strictEqual(b.parts.chest.marks.length, 0, 'the wound closed');
-  assert.ok(!b.parts.legBN.broken, 'the bone mended');
-  assert.ok(b.parts.tail.gone, 'the tail did not grow back');
+  assert.ok(!b.parts.legFN.broken, 'the bone mended');
   assert.strictEqual(D.locomotion(b).mode, 'run');
   // a dead body stays dead
   const d = D.newBody();
   D.apply(d, { part: 'head', type: 'crush', amount: 999 }, { rng: () => 0.5 });
-  assert.strictEqual(D.regen(d, 5), false);
+  assert.strictEqual(D.regen(d, 5).changed, false);
+});
+
+test('burns build up: a singed part that keeps burning past half its health chars', () => {
+  const b = D.newBody();
+  const r = rng();
+  const outs1 = D.apply(b, hit('chest', 'burn', 3.2), { rng: r });
+  assert.deepStrictEqual(kinds(outs1), ['singe']);
+  let last = [];
+  for (let i = 0; i < 4; i++) last = D.apply(b, hit('chest', 'burn', 3.2), { rng: r });
+  assert.ok(b.parts.chest.hp < b.parts.chest.max * 0.6);
+  for (let i = 0; i < 2; i++) last = D.apply(b, hit('chest', 'burn', 3.2), { rng: r });
+  assert.ok(kinds(last).includes('char'), 'charred: ' + kinds(last));
+  assert.strictEqual(b.parts.chest.charred, 2);
 });

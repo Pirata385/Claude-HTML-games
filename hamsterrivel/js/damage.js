@@ -151,6 +151,7 @@
         }
         break;
       case 'burn':
+        if (level === 1 && P.charred && P.hp < P.max * 0.5) level = 2;   // keep burning a singed part and it chars
         if (level === 1) { P.charred = Math.max(P.charred, 1); addMark(P, MARK.char, hit, rnd); out('singe'); }
         else if (level === 2) { P.charred = 2; addMark(P, MARK.char, hit, rnd, 2); out('char'); }
         else {
@@ -230,32 +231,48 @@
     }
   };
 
-  // Passive regeneration, one step: hp comes back (in proportion to each part's size), wounds close
-  // lightest first once a part is healthy enough, bones mend and burns fade at full health. Lost parts
-  // stay lost. Deterministic (it runs on the host and the result is sent to everyone). Returns true if
-  // anything changed.
+  // Passive regeneration, one step. Lost parts grow back one at a time, a part before the ones hanging
+  // from it (the belly, then the bum, the back legs, the front legs, the tail, the cheeks and ears),
+  // each starting at half health; hp comes back fast; wounds close lightest first; eyes, teeth and
+  // bones mend; burns fade. With Damage.REGEN a hamster is as good as new about 10 s after its last
+  // hit. Deterministic (it runs on the host and the body is sent to everyone).
+  // opts.canRegrowBelly(): false while there is no room behind for the back half to grow (it waits).
+  // Returns { changed, regrown: part name or null, unhalved }.
   const CLOSE_ORDER = [MARK.bruise, MARK.scratch, MARK.hole, MARK.wound, MARK.char, MARK.bone];
-  Damage.regen = function (body, amt) {
-    if (Damage.isDead(body)) return false;
-    let changed = false;
+  const REGROW_ORDER = ['belly', 'butt', 'legBN', 'legBF', 'legFN', 'legFF', 'tail', 'cheeks', 'ears'];
+  const GROWS_ON = { butt: 'belly', tail: 'butt', legBN: 'butt', legBF: 'butt', cheeks: 'head', ears: 'head', legFN: 'chest', legFF: 'chest', belly: 'chest' };
+  Damage.regen = function (body, amt, opts) {
+    const res = { changed: false, regrown: null, unhalved: false };
+    if (Damage.isDead(body)) return res;
+    for (const k of REGROW_ORDER) {
+      const s = body.parts[k];
+      if (!s.gone || body.parts[GROWS_ON[k]].gone) continue;
+      if (k === 'belly' && opts && opts.canRegrowBelly && !opts.canRegrowBelly()) continue;
+      s.gone = false; s.burst = false; s.broken = false; s.charred = 0; s.marks = []; s.hp = s.max * 0.5;
+      if (k === 'belly') { body.halved = false; res.unhalved = true; }
+      res.regrown = k; res.changed = true;
+      break;
+    }
     for (const k of ORDER) {
       const s = body.parts[k];
       if (s.gone) continue;
-      if (s.hp < s.max) { s.hp = Math.min(s.max, s.hp + amt * s.max / 30); changed = true; }
+      if (s.hp < s.max) { s.hp = Math.min(s.max, s.hp + amt * s.max / 30); res.changed = true; }
       const f = s.hp / s.max;
       if (f >= 0.6 && s.marks.length) {
         for (const kind of CLOSE_ORDER) {
           if ((kind === MARK.wound && f < 0.85) || ((kind === MARK.bone || kind === MARK.char) && f < 1)) continue;
           const i = s.marks.findIndex((m) => m.k === kind);
-          if (i >= 0) { s.marks.splice(i, 1); changed = true; break; }
+          if (i >= 0) { s.marks.splice(i, 1); res.changed = true; break; }
         }
       }
-      if (f >= 1 && s.broken) { s.broken = false; changed = true; }
-      if (f >= 1 && s.charred) { s.charred--; changed = true; }
+      if (f >= 1 && s.broken) { s.broken = false; res.changed = true; }
+      if (f >= 1 && s.charred) { s.charred--; res.changed = true; }
     }
-    return changed;
+    const head = body.parts.head;
+    if (head.hp >= head.max * 0.7 && (body.eye || body.teeth)) { if (body.eye) body.eye--; else body.teeth--; res.changed = true; }
+    return res;
   };
-  Damage.REGEN = { delay: 3, step: 0.5, amount: 1.2 };   // seconds without damage before it starts; a step every 0.5 s (≈8% of each part per second)
+  Damage.REGEN = { delay: 1.5, step: 0.5, amount: 1.75 };   // starts 1.5 s after the last hit; a step every 0.5 s (≈12% of each part per second)
 
   // Human-readable verbs for the kill feed, by damage type.
   Damage.VERB = {

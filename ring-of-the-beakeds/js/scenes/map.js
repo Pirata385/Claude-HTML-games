@@ -5,7 +5,7 @@
   'use strict';
   const RB = globalThis.RB;
   const { Rng, clamp, lerp, TAU, hash2, hashStr } = RB.core;
-  const ui = RB.ui, pal = RB.pal, input = RB.input, ST = RB.state, common = RB.common, props = RB.props, WD = RB.world;
+  const ui = RB.ui, pal = RB.pal, input = RB.input, ST = RB.state, common = RB.common, props = RB.props, WD = RB.world, EC = RB.economy;
 
   let seaWarned = false, guide = null, guideAt = 0, isleHint = null, hintAt = 0, raiseAt = null, seaT = 6;
   let S, world, car, cam, wild, folk, sheriff, nets, flying, seeds, parts, t, rng, tool, aim, stick, digT, near, paths, decorCache, det, stun, warned, sirenT, pen;
@@ -60,18 +60,36 @@
   // The wild animals: the day's population (see world.population), kept for the whole day so they
   // stay where they were while you go in and out of places. Animals caught today are remembered in
   // the save; everything is renewed the next morning. By day the day birds are out; after dark they roost and the night birds take their place.
+  // The land is big, so each tile of it gets its animals only once the truck comes near (loadTiles).
   function loadWild() {
     const key = S.seed + ':' + S.day, cache = RB.game.wild;
     if (cache && cache.key === key) return cache.list;
     if (!S.wildGone || S.wildGone.day !== S.day) S.wildGone = { day: S.day, ids: [] };
-    const gone = new Set(S.wildGone.ids), list = [];
-    // birds you set free on earlier days have left a little of themselves in the wild
-    for (const e of WD.population(world, S.day, undefined, ST.genePool(S))) if (!gone.has(e.id)) list.push(makeWild(e.g, e.x, e.y, 'graze', e));
+    const list = [];
     // now and then the legend is out on the mainland (state.js: Shades), day and night
     const at = ST.legendToday(S, world);
     if (at) { const w = makeWild(ST.legendGenome(S), at.x, at.y, 'graze'); w.legend = true; w.name = ST.LEGEND_NAME; w.acc = Object.assign({}, ST.LEGEND_ACC); w.any = true; w.mean = false; list.push(w); }
-    RB.game.wild = { key, list };
+    // birds you set free on earlier days have left a little of themselves in the wild
+    RB.game.wild = { key, list, tiles: new Set(), pool: ST.genePool(S) };
     return list;
+  }
+  const TILE_REACH = 3000; // how far out from the truck the land's animals are made
+  // The day's animals of the land's tiles near the truck: one new tile a frame as you drive (all at
+  // once with all set, when the map opens).
+  function loadTiles(all) {
+    const cache = RB.game.wild;
+    if (!cache || !car) return;
+    const cx = clamp(car.x, 0, WD.W), cy = clamp(car.y, 0, WD.H);
+    if (Math.hypot(car.x - cx, car.y - cy) > TILE_REACH) return; // far out at sea
+    let gone = null;
+    for (const [tx, ty] of WD.tilesNear(cx, cy, TILE_REACH)) {
+      const k = tx + ',' + ty;
+      if (cache.tiles.has(k)) continue;
+      cache.tiles.add(k);
+      gone = gone || new Set(S.wildGone ? S.wildGone.ids : []);
+      for (const e of WD.tilePopulation(world, S.day, tx, ty, cache.pool)) if (!gone.has(e.id)) cache.list.push(makeWild(e.g, e.x, e.y, 'graze', e));
+      if (!all) return;
+    }
   }
   // Birds you set free live on near where you let them go, under their own names (each day a little
   // way off, wandering). Kept in step with S.released: freed ones join in, netted ones leave.
@@ -362,7 +380,7 @@
   function dawn() {
     const rep = ST.sleep(S);
     RB.game.timeSpeed = 1;
-    wild = loadWild(); syncReleased(); syncColonies(); // the new day's wild, your freed birds (those still alive) and your colonies
+    wild = loadWild(); loadTiles(true); syncReleased(); syncColonies(); // the new day's wild, your freed birds (those still alive) and your colonies
     S.pos = { x: car.x, y: car.y };
     common.checkAch(S);
     RB.game.save();
@@ -392,6 +410,7 @@
       if (!S.marksDug) { S.marksDug = {}; for (const m of world.marks) { const k = m.cx + ',' + m.cy; if (S.dug[k]) S.marksDug[k] = true; } }
       RB.sea.restoreIsles(world, S); // your islands, and their field stations
       wild = loadWild();
+      loadTiles(true);
       syncReleased();
       syncColonies();
       decorCache = new Map();
@@ -454,6 +473,7 @@
           if (raiseAt && raiseAt.why !== RB.sea.NEAR_MAIN) isleHint = { raise: raiseAt };
         }
       }
+      loadTiles(false);
       if (open) {
         loadIslands();
         // landing on an island puts it on the list you can sail back to from the map
@@ -613,7 +633,7 @@
       // the coast and the sea follow the same wavy line (across the mainland only)
       const sx0 = Math.max(0, x0 - 50), sx1 = Math.min(WD.W, x1 + 60);
       const strip = (off, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(sx0, y1 + 400); for (let x = sx0; x <= sx1; x += 50) ctx.lineTo(x, WD.seaY(world, x) + off); ctx.lineTo(sx1, WD.seaY(world, sx1) + off); ctx.lineTo(sx1, y1 + 400); ctx.closePath(); ctx.fill(); };
-      if (y1 > world.sea.y - 800 && sx1 > sx0) { strip(-620, WD.BIOMES.coast.ground); strip(0, WD.BIOMES.water.ground); strip(90 + Math.sin(t) * 10, WD.BIOMES.water.dark); }
+      if (y1 > world.sea.y - WD.COAST - 200 && sx1 > sx0) { strip(-WD.COAST, WD.BIOMES.coast.ground); strip(0, WD.BIOMES.water.ground); strip(90 + Math.sin(t) * 10, WD.BIOMES.water.dark); }
       ctx.fillStyle = WD.BIOMES.water.ground; for (const p of paths.ponds) ctx.fill(p);
       // islands out at sea
       const viewR = Math.hypot(x1 - x0, y1 - y0) / 2 + 400;
@@ -720,7 +740,7 @@
       // the guide: an arrow to the nearest place of any kind switched on in the map's markers
       const gcats = RB.guide.on(S).filter((id) => { const c = RB.guide.categories().find((q) => q.id === id); return c && (!c.sea || ST.openSea(S)); });
       if (gcats.length) {
-        if (!guideAt || t - guideAt > 1) { guide = RB.guide.nearest(world, S, gcats, car.x, car.y, ST.openSea(S) ? 60000 : 16000, ST.openSea(S)); guideAt = t; }
+        if (!guideAt || t - guideAt > 1) { guide = RB.guide.nearest(world, S, gcats, car.x, car.y, ST.openSea(S) ? 70000 : 40000, ST.openSea(S)); guideAt = t; }
         if (guide && guide.d > 260) {
           const a = Math.atan2(guide.y - car.y, guide.x - car.x), R = Math.min(v.w, v.h) * 0.34, ax = v.w / 2 + Math.cos(a) * R, ay = v.h / 2 + Math.sin(a) * R * 0.8;
           ctx.save(); ctx.translate(ax, ay); ctx.rotate(a);
@@ -871,7 +891,7 @@
     ctx.fillStyle = WD.BIOMES.farm.ground; ctx.fillRect(0, 0, WD.W, WD.H);
     for (let i = paths.blobs.length - 1; i >= 0; i--) { ctx.fillStyle = WD.BIOMES[paths.blobs[i][0]].ground; ctx.fill(paths.blobs[i][1]); }
     const strip = (off, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, WD.H); for (let x = 0; x <= WD.W; x += 200) ctx.lineTo(x, WD.seaY(world, x) + off); ctx.lineTo(WD.W, WD.H); ctx.closePath(); ctx.fill(); };
-    strip(-620, WD.BIOMES.coast.ground); strip(0, WD.BIOMES.water.ground);
+    strip(-WD.COAST, WD.BIOMES.coast.ground); strip(0, WD.BIOMES.water.ground);
     ctx.fillStyle = WD.BIOMES.water.ground; for (const p of paths.ponds) ctx.fill(p);
     ctx.strokeStyle = '#dcccaa'; ctx.lineWidth = Math.max(60, 3 / k); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const road of world.roads) { ctx.beginPath(); ctx.moveTo(road[0].x, road[0].y); for (let i = 1; i < road.length; i++) ctx.lineTo(road[i].x, road[i].y); ctx.stroke(); }
@@ -890,6 +910,21 @@
     RB.audio.play('whoosh');
     RB.game.save();
   }
+  // ...and on the mainland, now that it is so much bigger: drive straight to any place on it, which
+  // takes about as long as the drive itself would (an hour of the day for every 12000 or so).
+  function driveHours(x, y) { return Math.max(0.5, Math.min(6, Math.ceil(Math.hypot(x - car.x, y - car.y) / 12000 * 2) / 2)); }
+  function driveTo(dest) {
+    const h = driveHours(dest.x, dest.y);
+    car.x = dest.x; car.y = dest.y; car.vx = 0; car.vy = 0; cam.x = car.x; cam.y = car.y - 30;
+    S.time += h; S.pos = { x: car.x, y: car.y };
+    ui.closeAll();
+    ui.toast('You drive to ' + dest.name + '. ' + h + ' hour' + (h === 1 ? '' : 's') + ' on the road.', pal.teal);
+    RB.audio.play('whoosh');
+    RB.game.save();
+  }
+  const placeName = (s) => (s.kind === 'house' ? ((world.npcs.find((n) => n.site === s.id) || {}).name || 'a neighbour') + '\'s house' : s.name);
+  // the truck is on the mainland (or its beach), not out at sea or on an island
+  const onMainland = () => WD.inMain(car.x, car.y) ? WD.biomeAt(world, car.x, car.y) !== 'water' || car.y < WD.seaY(world, car.x) : WD.biomeAt(world, car.x, car.y) === 'coast' && !RB.sea.islandAt(world, car.x, car.y);
   function destOf(sel) {
     if (sel.main) { const h = world.site.home; return { x: h.x, y: h.y + 160, name: 'home' }; }
     const is = sel.is, s = is.sites[0];
@@ -905,8 +940,8 @@
       const wide = box.w >= 560, side = wide && panel ? 220 : 0;
       const A = { x: box.x, y: box.y + 36, w: box.w - side - (side ? 8 : 0), h: box.h - 36 - 40 };
       // how far it zooms: from the whole of the waters round you to a close look at a village
-      const fit = Math.min(A.w / WD.W, A.h / WD.H) * 0.95, kMin = sea ? Math.min(A.w, A.h) / 65000 : fit, kMax = Math.min(A.w, A.h) / 1200;
-      if (!MV.k) { if (sea && !WD.inMain(car.x, car.y)) MV.k = Math.min(A.w, A.h) / 40000; else { MV.k = fit; MV.x = WD.W / 2; MV.y = WD.H / 2; } }
+      const fit = Math.min(A.w / WD.W, A.h / WD.H) * 0.95, kMin = sea ? Math.min(A.w, A.h) / 100000 : fit, kMax = Math.min(A.w, A.h) / 1200;
+      if (!MV.k) { if (sea && !WD.inMain(car.x, car.y)) MV.k = Math.min(A.w, A.h) / 60000; else { MV.k = fit; MV.x = WD.W / 2; MV.y = WD.H / 2; } }
       const zoomAt = (f, px, py) => {
         const k2 = clamp(MV.k * f, kMin, kMax), wx = MV.x + (px - (A.x + A.w / 2)) / MV.k, wy = MV.y + (py - (A.y + A.h / 2)) / MV.k;
         MV.x = wx - (px - (A.x + A.w / 2)) / k2; MV.y = wy - (py - (A.y + A.h / 2)) / k2; MV.k = k2;
@@ -934,7 +969,10 @@
         tp.used = true;
         const wx = MV.x + (tp.x - cx) / k, wy = MV.y + (tp.y - cy) / k;
         const is = sea ? RB.sea.islandsNear(world, wx, wy, 6 / k + 500).filter((q) => Math.hypot(q.x - wx, q.y - wy) < q.R + 8 / k).sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy))[0] : null;
-        sel = is ? { is } : WD.inMain(wx, wy) || WD.biomeAt(world, wx, wy) === 'coast' && Math.abs(wx - WD.W / 2) < WD.W ? { main: true } : null;
+        // a place on the mainland, tapped on or near its square
+        let place = null, pd = Math.max(16 / k, 160);
+        if (!is) for (const st of world.sites) { if (st.island) continue; const d = Math.hypot(st.x - wx, st.y - wy); if (d < pd) { pd = d; place = st; } }
+        sel = is ? { is } : place ? { site: place } : WD.inMain(wx, wy) || WD.biomeAt(world, wx, wy) === 'coast' && Math.abs(wx - WD.W / 2) < WD.W ? { main: true } : null;
       }
       // ---- the picture
       ctx.save(); ctx.beginPath(); ctx.rect(A.x, A.y, A.w, A.h); ctx.clip();
@@ -961,6 +999,7 @@
         if (ST.canSail(S, is)) { ctx.strokeStyle = pal.teal; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(is.x), sy(is.y), Math.max(4, is.R * k) + 3, 0, TAU); ctx.stroke(); }
       }
       if (sel && sel.is) { ctx.strokeStyle = pal.mustard; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx(sel.is.x), sy(sel.is.y), Math.max(6, sel.is.R * k) + 7, 0, TAU); ctx.stroke(); }
+      if (sel && sel.site) { ctx.strokeStyle = pal.mustard; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx(sel.site.x), sy(sel.site.y), 11, 0, TAU); ctx.stroke(); }
       // places, and their names once there is room to read them
       const taken = [];
       const label = (txt, x, y, o) => { const w = ui.width(txt, o.size || 10), lx = x - w / 2, ly = y - 12; if (taken.some((q) => lx < q.x + q.w && q.x < lx + w && ly < q.y + 13 && q.y < ly + 13)) return; taken.push({ x: lx, y: ly, w }); ui.text(txt, x, y, Object.assign({ align: 'center' }, o)); };
@@ -1005,14 +1044,21 @@
       if (ctl(104, 'Markers' + (GD.on(S).length ? ' (' + GD.on(S).length + ')' : ''), { icon: 'eye', fill: panel ? pal.mustard : pal.plum, color: panel ? pal.ink : pal.white })) panel = !panel;
       // ---- the bottom line: what is picked, and fast travel
       const fy = box.y + box.h - 34;
-      if (sel) {
+      // one line where it fits, two smaller ones on a narrow screen (rather than squeezing it unreadable)
+      const foot = (str, w) => { if (ui.width(str, 11, false) <= w || ui.wrap(str, w, 10, false).length > 2) ui.text(str, box.x, fy + 21, { size: 11, bold: false, maxW: w }); else ui.para(str, box.x, fy + 3, w, { size: 10 }); };
+      if (sel && sel.site) {
+        const st = sel.site, d = { x: st.x, y: st.y + 170, name: placeName(st) }, can = onMainland() && Math.hypot(d.x - car.x, d.y - car.y) > 1500;
+        const what = st.kind === 'arena' ? 'an arena' : st.kind === 'house' ? 'a neighbour' + (RB.stable.regionOf('h_' + st.id.slice(5)) ? ' who fights at the ' + EC.ARENA[RB.stable.regionOf('h_' + st.id.slice(5))].name.replace(/^The /, '') : '') : st.id === 'home' ? 'your coop' : '';
+        foot(d.name + (what ? ': ' + what : '') + (can ? '' : onMainland() ? ' · you are here' : ' · drive there from the mainland'), box.w - (can ? 190 : 4));
+        if (can && ui.btn(box.x + box.w - 180, fy, 180, 32, 'Drive there · ' + driveHours(d.x, d.y) + ' h', { icon: 'right', fill: pal.teal, size: 12 })) driveTo(d);
+      } else if (sel) {
         const here = sel.is ? RB.sea.islandAt(world, car.x, car.y) === sel.is : WD.inMain(car.x, car.y);
         const txt = sel.is ? sel.is.name + ': ' + RB.sea.describe(sel.is) + (ST.canSail(S, sel.is) ? '' : ' · not landed on yet') : 'The mainland: home, the town and the five arenas.';
         const can = boat && !here && (sel.main || ST.canSail(S, sel.is));
         const d = can ? destOf(sel) : null;
-        ui.text(txt, box.x, fy + 21, { size: 11, bold: false, maxW: box.w - (can ? 190 : 4) });
+        foot(txt, box.w - (can ? 190 : 4));
         if (can && ui.btn(box.x + box.w - 180, fy, 180, 32, 'Sail there · ' + travelHours(d.x, d.y) + ' h', { icon: 'right', fill: pal.teal, size: 12 })) travelTo(d);
-      } else ui.text(sea ? (S.sandbox ? 'Drag to look around, pinch or scroll to zoom. Tap any island to sail there.' : 'Drag to look around, pinch or scroll to zoom. Tap an island you have landed on (ringed) to sail there.') : 'Drag to look around, pinch or scroll to zoom. Red crosses mark something buried.', box.x, fy + 21, { size: 11, bold: false, maxW: box.w });
+      } else foot(sea ? (S.sandbox ? 'Drag to look around, pinch or scroll to zoom. Tap any island to sail there.' : 'Drag to look around, pinch or scroll to zoom. Tap an island you have landed on (ringed) to sail there.') : 'Drag to look around, pinch or scroll to zoom. Tap a place to drive there. Red crosses mark something buried.', box.w);
       // ---- the markers panel
       if (panel) {
         const P = wide ? { x: box.x + box.w - 220, y: A.y, w: 220, h: A.h } : { x: A.x, y: A.y, w: A.w, h: A.h }; // (fixed width: it may have opened this very frame)

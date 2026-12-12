@@ -567,7 +567,7 @@
   };
 
   OB.defs.laser = {
-    name: 'Laser', cat: 'hazard', w: 1, h: 1, dir: true, desc: 'Corta e cauteriza. Liga e desliga.',
+    name: 'Laser', cat: 'hazard', w: 1, h: 1, dir: true, desc: 'Queima. Quem fica no feixe vira carvão. Liga e desliga.',
     st(o) { const c = cyc(o, 3.2); return c < 1.5 ? 'on' : c > 2.7 ? 'warn' : 'off'; },
     beam(o, world) {
       const d = OB.dirOf(o);
@@ -585,7 +585,8 @@
     hazards(o, world) {
       if (this.st(o) !== 'on') return [];
       const b = this.beam(o, world);
-      return [{ shape: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, type: 'slash', cauterize: true, dmg: 26, cd: 0.25 }];
+      // burns everything in the beam a little at a time: a quick dash leaves singes, standing in it chars you
+      return [{ shape: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, type: 'burn', dmg: 3.2, cd: 0.2, all: true, trap: true }];
     },
     solids(o) { return [{ x: o.x, y: o.y + 2, w: 16, h: 14 }]; },
     draw(ctx, o, world) {

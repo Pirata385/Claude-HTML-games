@@ -53,12 +53,14 @@
     return o;
   }
   // [0 id, 1 pid, 2 x, 3 y, 4 vx, 5 vy, 6 face, 7 flags, 8 stunT, 9 lockT, 10 pinT, 11 cheeks, 12 fat,
-  //  13 carry, 14 carriedBy, 15 grab, 16 grabbedBy, 17 station, 18 ghost, 19 bite, 20 push, 21 squeak, 22 spin, 23 run]
+  //  13 carry, 14 carriedBy, 15 grab, 16 grabbedBy, 17 station, 18 ghost, 19 bite, 20 push, 21 squeak, 22 spin, 23 run,
+  //  24 climb (wall side, 0 = not climbing), 25 climbing stamina]
   Net.packHam = function (h) {
     const f = (h.onGround ? 1 : 0) | (h.dead ? 2 : 0) | (h.finished ? 4 : 0) | (h.inside ? 8 : 0) | (h.frozen ? 16 : 0) | (h.ready ? 32 : 0) | (h.anim.moving ? 64 : 0);
     const g = h.ghost ? [r1(h.ghost.x), r1(h.ghost.y), h.ghost.face || 1] : 0;
     return [h.id, h.pid, r1(h.x), r1(h.y), r0(h.vx), r0(h.vy), h.face, f, r2(h.stunT), r2(h.lockT), r2(h.pinT), h.cheeks, r2(h.fat),
-      h.carry, h.carriedBy, h.grab, h.grabbedBy, packStation(h.station), g, r2(h.anim.bite), r2(h.anim.push), r2(h.anim.squeak), r1(h.anim.spin), r2(h.anim.run)];
+      h.carry, h.carriedBy, h.grab, h.grabbedBy, packStation(h.station), g, r2(h.anim.bite), r2(h.anim.push), r2(h.anim.squeak), r1(h.anim.spin), r2(h.anim.run),
+      h.climb || 0, r2(h.climbStam === undefined ? 1 : h.climbStam)];
   };
   // Discrete state (and, with pos, the position) from a packed record.
   Net.applyHam = function (h, r, pos) {
@@ -77,6 +79,7 @@
     if (r[20] > h.anim.push + 0.05) h.anim.push = r[20];
     if (r[21] > h.anim.squeak + 0.05) h.anim.squeak = r[21];
     h.anim.spin = r[22];
+    h.climb = r[24] || 0; h.climbStam = r[25] === undefined ? 1 : r[25];
   };
 
   // =============================================================================================
@@ -834,6 +837,7 @@
       const anim = Object.assign({}, me.anim), jig = JSON.stringify(me.jig), pvx = me.pvx, pvy = me.pvy;
       me.x = r[2]; me.y = r[3]; me.vx = r[4]; me.vy = r[5]; me.onGround = !!(r[7] & 1); me.face = r[6] || 1;
       me.stunT = r[8]; me.lockT = r[9]; me.pinT = r[10];
+      me.climb = r[24] || 0; me.climbStam = r[25] === undefined ? 1 : r[25];
       me.coyote = base.coyote; me.jumpBuf = base.jumpBuf; me.dropT = base.dropT; me.lastNJump = base.lastNJump; me.ground = null;
       const rest = hist.slice(i + 1);
       hist = [base];

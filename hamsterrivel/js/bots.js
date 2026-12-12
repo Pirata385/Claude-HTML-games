@@ -853,9 +853,8 @@
     if (h.carry) {
       // carrying: evil bots drop their cargo into the nearest hazard, nice ones carry it to the goal
       const ahead = danger(world, h, bs, [{ x: h.x + h.face * 40, y: h.y, t: 0 }]);
-      if (bs.evil && pvp && ahead) { bs.grabHold = false; return; }
-      bs.grabHold = true;
-      return;
+      if (bs.evil && pvp && ahead) { bs.nGrab++; bs.grabTap = 24; }   // a long press throws the cargo in
+      return;   // otherwise keep carrying (no button needed)
     }
     if (bs.grabHold && !h.grab) bs.grabHold = false;
     if (h.grab) { if (bs.r() < 0.35) bs.grabHold = false; return; }
@@ -866,7 +865,7 @@
       if (Math.abs(dx) > 26 * HR.Ham.K || Math.abs(o.y - h.y) > 14 * HR.Ham.K) continue;
       const front = Math.sign(dx) === h.face;
       if (o.loco.incap && front && race && !h.carry) {
-        if (bs.r() < bs.d.nice + (pvp ? bs.d.aggro * 0.5 : 0)) { bs.evil = pvp && bs.r() < bs.d.aggro; bs.grabHold = true; }
+        if (bs.r() < bs.d.nice + (pvp ? bs.d.aggro * 0.5 : 0)) { bs.evil = pvp && bs.r() < bs.d.aggro; bs.nGrab++; bs.grabTap = 2; }   // a tap lifts them
         return;
       }
       if (!front || !pvp) continue;   // PvP off: bots only ever help

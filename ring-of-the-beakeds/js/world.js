@@ -6,7 +6,31 @@
   const RB = globalThis.RB;
   const { Rng, hash2, TAU } = RB.core;
 
-  const W = 12000, H = 8000, CELL = 96;
+  // The mainland grew (it was 12000 by 8000, about an eighth of the land): every land on it spread
+  // out with it, K times as far each way, but the town (home, the shops, the City Arena and the
+  // Backyard Pit) moved as one and kept its own size, so the errands are no further apart than before.
+  const W = 33000, H = 22000, CELL = 96;
+  const OLD = { W: 12000, H: 8000 }, K = W / OLD.W;
+  const TOWN = ['home', 'feed', 'tools', 'bfc', 'garage', 'hatter', 'vet', 'bank', 'city', 'backyard', 'roost', 'oddities'];
+  const HOME0 = { x: 5600, y: 4400 }, TOWN_D = { x: HOME0.x * (K - 1), y: HOME0.y * (K - 1) };
+  // where something of the old map is now: the town moved as one, everything else spread out
+  const grow = (x, y) => ({ x: x * K, y: y * K });
+  const shift = (x, y) => ({ x: x + TOWN_D.x, y: y + TOWN_D.y });
+  // the old town's ground, for moving what an older save remembers there (a bird you let go by home)
+  const inOldTown = (x, y) => x > 4300 && x < 8700 && y > 3500 && y < 5900;
+  // A spot an older save remembers: on the old mainland it moves with its land (or with the town);
+  // out at sea it moves out with the coast, keeping its distance from the shore (see toNew).
+  function fromOld(x, y) {
+    if (x >= 0 && x <= OLD.W && y >= 0 && y <= OLD.H) return inOldTown(x, y) ? shift(x, y) : grow(x, y);
+    return toNew(x, y);
+  }
+  // The sea was charted round the old mainland. Every island keeps its distance from the coast: one
+  // off a side moves out by as much as the land grew that way (and, along the side, spreads out with
+  // it), one off a corner moves out with the corner. toNew and toOld go between the two charts.
+  const axisNew = (v, old, now) => (v < 0 ? v : v > old ? v + (now - old) : v * (now / old));
+  const axisOld = (v, old, now) => (v < 0 ? v : v > now ? v - (now - old) : v * (old / now));
+  const toNew = (x, y) => ({ x: axisNew(x, OLD.W, W), y: axisNew(y, OLD.H, H) });
+  const toOld = (x, y) => ({ x: axisOld(x, OLD.W, W), y: axisOld(y, OLD.H, H) });
   const BIOMES = {
     farm: { name: 'Farmland', ground: '#b9cf7a', dark: '#a6c067', slow: 1 },
     wetland: { name: 'Wetland', ground: '#8fbf8a', dark: '#79ad79', slow: 0.62 },
@@ -62,6 +86,7 @@
   ];
   // Opened after the first release: id, kind, name, x, y, road, keeper [name, sex, hat]
   // keeper: [name, sex, hat, role (default 'keeper')]
+  // (they are placed on the old map too, and move with it)
   const LATER = [['roost', 'roost', 'Sunset Roost', 4880, 4120, ['home', 'roost'], ['Dona Nina', 'F', null]],
     ['oddities', 'exotic', 'Curio Aviary', 7120, 5300, ['bank', 'oddities'], ['Madame Zuleica', 'F', 'tophat', 'exotic']],
     ['quarry', 'quarry', 'Bone Quarry', 10450, 5500, ['carnival', 'quarry'], ['Dr. Ossa', 'F', 'cowboy']]];
@@ -69,29 +94,55 @@
   const QUARRY_R = 560, QUARRY_DY = 430;
   function inQuarry(world, x, y) { const q = world.site && world.site.quarry; return !!q && Math.hypot(x - q.x, y - (q.y + QUARRY_DY)) < QUARRY_R; }
   const QUARRY_SETS = [['elephant', 28], ['trex', 9], ['gallimimus', 9], ['spino', 9], ['dodo', 9], ['terror', 9], ['moa', 9], ['archaeo', 9], ['raptor', 9]];
+  // the first twelve households, where they stood on the old map (they spread out with the land)
   const HOUSES = [[5050, 3700], [4500, 4500], [6400, 5250], [5800, 5600], [6700, 3500], [9700, 2500], [10300, 3500], [2700, 2700], [2900, 5300], [5600, 6700], [8300, 6750], [6900, 1500]];
+  // the households that moved in when the land grew, on the new map: [x, y, role] (house12 on;
+  // which arena each fights for: stable.js REGION). Every arena has six households now.
+  const MORE_HOUSES = [
+    // around the Backyard Pit: the farmland west and south of home
+    [11800, 14600, 'trainer'], [13600, 16900, 'collector'], [10600, 10600, 'breeder'],
+    // the City Arena's: the town's east side and the farms south of it
+    [19800, 11000, 'villager'], [20400, 14800, 'breeder'], [19300, 16900, 'collector'], [21800, 12600, 'villager'],
+    // the County Ring's, out on the savanna
+    [23000, 5600, 'villager'], [25200, 12000, 'collector'], [29800, 5400, 'trainer'], [27200, 3900, 'villager'],
+    // the Grand Ring's, up in the highlands and below them
+    [12600, 3200, 'trainer'], [20800, 2400, 'trainer'], [14200, 6200, 'villager'], [16600, 7400, 'breeder'],
+    // the Cellar's, in the jungle and the wetland's edge
+    [4200, 15000, 'trainer'], [9800, 18600, 'breeder'], [4600, 18900, 'trainer'],
+  ];
+  // ponds on the new ground: [x, y, radius]
+  const MORE_PONDS = [[21000, 7200, 520], [11200, 16600, 460], [25600, 16600, 540], [3600, 9200, 600], [19600, 19200, 420], [30600, 13200, 480], [8800, 11200, 380]];
   const ROADS = [
     ['home', 'feed', 'tools', 'bfc', 'garage', 'hatter', 'vet', 'city'], ['garage', 'bank', 'city'], ['home', 'backyard'], ['bfc', 'county', 'carnival'],
     ['home', 'lab'], ['backyard', 'market'], ['backyard', 'cellar'], ['feed', 'grand'],
   ];
 
+  // (Every number below is drawn in the same order as on the old map, so the people, the places'
+  // little offsets and the treasure are what they were; what came with the bigger land draws its own.)
   function generate(seed) {
     const r = new Rng((seed ^ 0x77a1d) >>> 0);
     const world = { seed, w: W, h: H, cell: CELL };
+    const big = (x, y, R) => { const p = grow(x, y); return blob(r, p.x, p.y, R * K); };
+    const town = shift(7650, 4760);
     world.blobs = [
-      ['highlands', blob(r, 6000, 950, 1750)], ['wetland', blob(r, 2600, 2400, 2000)], ['savanna', blob(r, 9500, 2700, 2300)], ['jungle', blob(r, 2500, 5800, 1850)],
-      ['town', blob(r, 7650, 4760, 720)],
+      ['highlands', big(6000, 950, 1750)], ['wetland', big(2600, 2400, 2000)], ['savanna', big(9500, 2700, 2300)], ['jungle', big(2500, 5800, 1850)],
+      ['town', blob(r, town.x, town.y, 950)],
     ];
-    world.ponds = [blob(r, 2200, 2000, 420), blob(r, 3100, 2900, 300), blob(r, 2000, 3200, 260), blob(r, 4900, 5300, 230), blob(r, 9300, 1900, 240), blob(r, 2100, 5500, 250)];
+    // the old ponds, wider (not K times: they would be lakes), and more of them on the new ground below
+    const pond = (x, y, R) => { const p = grow(x, y); return blob(r, p.x, p.y, R * 2); };
+    world.ponds = [pond(2200, 2000, 420), pond(3100, 2900, 300), pond(2000, 3200, 260), pond(4900, 5300, 230), pond(9300, 1900, 240), pond(2100, 5500, 250)];
     world.sea = { y: H - 950, a1: r.range(60, 110), k1: r.range(0.0012, 0.0019), p1: r.range(0, TAU), a2: r.range(25, 50), k2: r.range(0.004, 0.006), p2: r.range(0, TAU) };
     world.sites = [];
     world.site = {};
+    const place = (id, x, y) => (TOWN.includes(id) ? shift(x, y) : grow(x, y));
     for (const s of SITES) {
-      const site = { id: s[0], kind: s[1], name: s[2], x: s[3] + r.range(-40, 40), y: s[4] + r.range(-40, 40), r: 120 };
+      const p = place(s[0], s[3], s[4]);
+      const site = { id: s[0], kind: s[1], name: s[2], x: p.x + r.range(-40, 40), y: p.y + r.range(-40, 40), r: 120 };
       world.sites.push(site); world.site[site.id] = site;
     }
     HOUSES.forEach((h, i) => {
-      const site = { id: 'house' + i, kind: 'house', name: 'House', x: h[0] + r.range(-90, 90), y: h[1] + r.range(-90, 90), r: 100 };
+      const p = grow(h[0], h[1]);
+      const site = { id: 'house' + i, kind: 'house', name: 'House', x: p.x + r.range(-90, 90), y: p.y + r.range(-90, 90), r: 100 };
       world.sites.push(site); world.site[site.id] = site;
     });
     const road = (ids, rr) => {
@@ -108,24 +159,43 @@
     };
     world.roads = ROADS.map((ids) => road(ids, r));
     // treasure marks: a guaranteed find under each
+    // (each remembers where it lay on the old map, ox and oy, so an older save knows which it dug up)
+    const lab = world.site.lab, lab0 = { x: lab.x - grow(3950, 3050).x + 3950, y: lab.y - grow(3950, 3050).y + 3050 };
     world.marks = [
-      { x: world.site.lab.x + 330, y: world.site.lab.y + 260, loot: { type: 'item', id: 'fuse' } },
+      { x: lab.x + 330, y: lab.y + 260, ox: lab0.x + 330, oy: lab0.y + 260, loot: { type: 'item', id: 'fuse' } },
       { x: 9100, y: 1500, loot: { type: 'fossil', set: 'terror' } }, { x: 1500, y: 4700, loot: { type: 'chest', money: 400 } },
       { x: 10600, y: 6500, loot: { type: 'fossil', set: 'dodo' } }, { x: 4700, y: 1300, loot: { type: 'item', id: 'oldspur' } }, { x: 7300, y: 6300, loot: { type: 'chest', money: 250 } },
     ];
-    for (const m of world.marks) { m.x += r.range(-60, 60); m.y += r.range(-60, 60); m.cx = Math.floor(m.x / CELL); m.cy = Math.floor(m.y / CELL); }
+    for (const m of world.marks) {
+      if (m.ox === undefined) { m.ox = m.x; m.oy = m.y; const p = grow(m.x, m.y); m.x = p.x; m.y = p.y; }
+      const jx = r.range(-60, 60), jy = r.range(-60, 60);
+      m.x += jx; m.y += jy; m.ox += jx; m.oy += jy;
+      m.cx = Math.floor(m.x / CELL); m.cy = Math.floor(m.y / CELL);
+    }
     world.npcs = RB.npc ? RB.npc.populate(world, r) : [];
     // Sites opened later draw from their own numbers, so the rest of an older save's map stays put.
     const r2 = new Rng((seed ^ 0x5007e) >>> 0);
     for (const s of LATER) {
-      const site = { id: s[0], kind: s[1], name: s[2], x: s[3] + r2.range(-40, 40), y: s[4] + r2.range(-40, 40), r: 120 };
+      const p = place(s[0], s[3], s[4]);
+      const site = { id: s[0], kind: s[1], name: s[2], x: p.x + r2.range(-40, 40), y: p.y + r2.range(-40, 40), r: 120 };
       world.sites.push(site); world.site[site.id] = site;
       world.roads.push(road(s[5], r2));
       if (RB.npc) world.npcs.push(RB.npc.make(r2, 'k_' + s[0], s[6][0], s[6][3] || 'keeper', s[0], s[6][1], s[6][2]));
     }
+    // What came with the bigger land, from numbers of its own: more ponds, and new households in the
+    // parts of the county that had few (their people and arenas: npc.js, stable.js).
+    const r3 = new Rng((seed ^ 0x1a2d5) >>> 0);
+    for (const q of MORE_PONDS) world.ponds.push(blob(r3, q[0], q[1], q[2]));
+    MORE_HOUSES.forEach((h, k) => {
+      const i = HOUSES.length + k, site = { id: 'house' + i, kind: 'house', name: 'House', x: h[0] + r3.range(-90, 90), y: h[1] + r3.range(-90, 90), r: 100 };
+      world.sites.push(site); world.site[site.id] = site;
+    });
+    if (RB.npc) world.npcs.push(...RB.npc.moreNeighbours(world, r3, HOUSES.length, MORE_HOUSES.map((h) => h[2])));
     return world;
   }
 
+  // how deep the coast's strip of beach runs inland from the sea line (620 on the old map)
+  const COAST = 1300;
   const seaY = (world, x) => { const s = world.sea; return s.y + s.a1 * Math.sin(x * s.k1 + s.p1) + s.a2 * Math.sin(x * s.k2 + s.p2); };
   // Past the old map's edges: a ragged beach around the mainland (above the sea line), then the
   // open sea, which has islands in it (see sea.js).
@@ -141,7 +211,7 @@
     const sy = seaY(world, x);
     if (y > sy) return 'water';
     for (const p of world.ponds) if (inBlob(p, x, y)) return 'water';
-    if (y > sy - 620) return 'coast';
+    if (y > sy - COAST) return 'coast';
     for (const b of world.blobs) if (inBlob(b[1], x, y)) return b[0];
     return 'farm';
   }
@@ -233,13 +303,37 @@
     }
     return { g: RB.genome.breed(mom, dad, r), momFirst: mom === g1 || mom.a === g1.a };
   }
+  // The land is cut into square tiles, each with its own day's animals (as many to the tile as the
+  // old map had over the same ground), so the map only makes the ones near the truck; population()
+  // makes them all, or those of the tiles near a point. Entry ids name the tile: 'm3_2:17'.
+  const TILE = 4000, TILES_X = Math.ceil(W / TILE), TILES_Y = Math.ceil(H / TILE);
+  const GROUPS_PER_TILE = 50;
+  const tileOf = (x, y) => ({ tx: clampI(Math.floor(x / TILE), 0, TILES_X - 1), ty: clampI(Math.floor(y / TILE), 0, TILES_Y - 1) });
+  const clampI = (v, a, b) => Math.max(a, Math.min(b, v));
+  // The tiles within reach of a point: [[tx, ty], ...], nearest first.
+  function tilesNear(x, y, reach) {
+    const out = [], a = tileOf(x - reach, y - reach), b = tileOf(x + reach, y + reach);
+    for (let tx = a.tx; tx <= b.tx; tx++) for (let ty = a.ty; ty <= b.ty; ty++) out.push([tx, ty]);
+    const d = (t) => Math.hypot((t[0] + 0.5) * TILE - x, (t[1] + 0.5) * TILE - y);
+    return out.sort((p, q) => d(p) - d(q));
+  }
   // pool: released birds' genes ({ g, x, y, name, key, label }), from RB.state.genePool.
-  function population(world, day, groups, pool) {
-    const r = new Rng((world.seed ^ Math.imul((day || 0) + 1, 2654435761) ^ 0x51d) >>> 0);
+  // near: { x, y, reach } for only the tiles round a point (the map, and quick checks).
+  function population(world, day, groups, pool, near) {
+    const list = near ? tilesNear(near.x, near.y, near.reach) : [];
+    if (!near) for (let tx = 0; tx < TILES_X; tx++) for (let ty = 0; ty < TILES_Y; ty++) list.push([tx, ty]);
+    const out = [];
+    for (const t of list) out.push(...tilePopulation(world, day, t[0], t[1], pool, groups));
+    return out;
+  }
+  function tilePopulation(world, day, tx, ty, pool, groups) {
+    const r = new Rng((world.seed ^ Math.imul((day || 0) + 1, 2654435761) ^ Math.imul(tx + 1, 73856093) ^ Math.imul(ty + 1, 19349663) ^ 0x51d) >>> 0);
     const out = [], ids = RB.species.IDS.filter((id) => !RB.species.SPECIES[id].extinct && !RB.species.SPECIES[id].person && !RB.species.SPECIES[id].legend);
+    const x0 = Math.max(150, tx * TILE), x1 = Math.min(W - 150, (tx + 1) * TILE), y0 = Math.max(150, ty * TILE), y1 = Math.min(H - 150, (ty + 1) * TILE);
+    const want = Math.round((groups || GROUPS_PER_TILE) * (x1 - x0) * (y1 - y0) / (TILE * TILE)), pre = 'm' + tx + '_' + ty + ':';
     let made = 0;
-    for (let tries = 0; made < (groups || 280) && tries < 8000; tries++) {
-      const x = r.range(150, W - 150), y = r.range(150, H - 150);
+    for (let tries = 0; made < want && tries < want * 30; tries++) {
+      const x = r.range(x0, x1), y = r.range(y0, y1);
       if (biomeAt(world, x, y) === 'water' || nearestSite(world, x, y, 260)) continue;
       // a day group here, and the night group that comes out in its place after dark
       const night = r.chance(0.5), sp = spawnSpecies(world, x, y, night, r);
@@ -258,12 +352,12 @@
           g = RB.genome.breed(RB.species.make(momId, r, { sex: 'F', sport: 0 }), RB.species.make(dadId, r, { sex: 'M', sport: 0 }), r);
           cross = { momKey: momId, dadKey: dadId, mom: RB.species.generic(momId), dad: RB.species.generic(dadId) };
         } else g = RB.species.make(sp, r, { sport: 0.07 });
-        out.push({ id: out.length, sp, g, x: ax, y: ay, night, cross });
+        out.push({ id: pre + out.length, sp, g, x: ax, y: ay, night, cross });
       }
     }
     // genes from birds set free, drawn from numbers of their own so the rest of the day stays put
     if (pool && pool.length) {
-      const rg = new Rng((world.seed ^ Math.imul((day || 0) + 1, 40503) ^ 0x9e3) >>> 0);
+      const rg = new Rng((world.seed ^ Math.imul((day || 0) + 1, 40503) ^ Math.imul(tx + 1, 83492791) ^ Math.imul(ty + 1, 2971215073) ^ 0x9e3) >>> 0);
       for (const e of out) {
         if (e.cross) continue;
         const near = pool.filter((p) => Math.hypot(p.x - e.x, p.y - e.y) < GENE_REACH);
@@ -298,5 +392,5 @@
     return out;
   }
 
-  RB.world = { FOSSIL_BIOME, FOSSIL_ALSO, QUARRY_SETS, inQuarry, QUARRY_R, QUARRY_DY, faunaAt, blob, shoreW, inMain, W, H, CELL, BIOMES, FAUNA, CROSS_RATE, GENE_FLOW, GENE_REACH, youngOf, generate, biomeAt, seaY, inBlob, blobR, onRoad, nearestSite, spawnSpecies, markAt, lootAt, cellOf, population, decorAt };
+  RB.world = { OLD, K, TOWN, grow, shift, fromOld, toNew, toOld, COAST, TILE, TILES_X, TILES_Y, tileOf, tilesNear, tilePopulation, MORE_HOUSES, HOUSES, FOSSIL_BIOME, FOSSIL_ALSO, QUARRY_SETS, inQuarry, QUARRY_R, QUARRY_DY, faunaAt, blob, shoreW, inMain, W, H, CELL, BIOMES, FAUNA, CROSS_RATE, GENE_FLOW, GENE_REACH, youngOf, generate, biomeAt, seaY, inBlob, blobR, onRoad, nearestSite, spawnSpecies, markAt, lootAt, cellOf, population, decorAt };
 })();

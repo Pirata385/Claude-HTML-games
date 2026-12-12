@@ -167,8 +167,8 @@ test('regeneration (host option): wounds mend after a quiet moment, and not when
     const h = w.hamOf(1);
     w.damage(h, { part: 'chest', type: 'slash', amount: 14, dir: { x: 1, y: 0 }, x: h.x, y: h.y - 8 }, { kind: 'obstacle', owner: 0, otype: 'saw' });
     const hp0 = h.body.parts.chest.hp;
-    run(w, 60 * 2, {});
-    assert.strictEqual(h.body.parts.chest.hp, hp0, 'nothing in the first seconds after the hit');
+    run(w, 60, {});
+    assert.strictEqual(h.body.parts.chest.hp, hp0, 'nothing in the first second after the hit');
     run(w, 60 * 12, {});
     if (regen) { assert.strictEqual(h.body.parts.chest.hp, h.body.parts.chest.max); assert.strictEqual(h.body.parts.chest.marks.length, 0); }
     else assert.strictEqual(h.body.parts.chest.hp, hp0);
@@ -229,6 +229,138 @@ test('PvP off (host option): no bites, shoves or pulls between hamsters; the fal
   run(w, 30, { 1: inp({ nBite: 2, grab: true, nGrab: 3 }) });
   assert.strictEqual(a.carry, b.id, 'carrying the fallen');
   run(w, 2, { 1: inp({ nBite: 2, grab: false, nGrab: 3 }) });
+  assert.strictEqual(a.carry, b.id, 'still carrying with the button let go');
+  run(w, 30, { 1: inp({ nBite: 2, grab: true, nGrab: 4 }) });   // a long press: with PvP off it still only sets them down
+  run(w, 2, { 1: inp({ nBite: 2, grab: false, nGrab: 4 }) });
   assert.ok(!a.carry, 'set down');
   assert.ok(Math.abs(b.vx) < 80 && b.vy > -100, 'gently: vx ' + b.vx + ' vy ' + b.vy);
+});
+
+function wallWorld(top) {
+  const L = HR.Level.make(40, 24, 'lab');
+  HR.Level.ground(L, 0, 39, 20);
+  HR.Level.fill(L, 20, top, 22, 19, 1);
+  const w = new HR.World(L, { seed: 1 });
+  w.mode = { id: 'train' };
+  const p = { id: 1, name: 'A', look: {} }; w.addPlayer(p); w.spawnHam(p, 16 * T, 20 * T);
+  for (let i = 0; i < 10; i++) w.step();
+  return w;
+}
+function climbRun(w, frames, extra) {
+  const h = w.hamOf(1), log = { clung: false, tired: false, maxUp: 0 };
+  for (let i = 0; i < frames; i++) {
+    w.inputs[1] = inp(Object.assign({ mx: 1, jump: i >= 20 && i < 40, nJump: i >= 20 ? 1 : 0 }, extra ? extra(i) : {}));
+    w.step();
+    for (const e of w.drainEvents()) if (e.e === 'pop' && e.text === 'CANSOU!') log.tired = true;
+    if (h.climb) log.clung = true;
+    log.maxUp = Math.max(log.maxUp, (20 * T - h.y) / T);
+  }
+  return log;
+}
+
+test('climbing: hold toward a wall in the air to cling and climb a short wall right over', () => {
+  const w = wallWorld(15), h = w.hamOf(1);
+  const log = climbRun(w, 60 * 4);
+  assert.ok(log.clung, 'clung to the wall');
+  assert.ok(h.x > 23 * T, 'over the top and past it: x ' + (h.x / T).toFixed(1));
+  assert.ok(!h.dead);
+});
+
+test('climbing stamina: it drains on a wall too tall, the hamster lets go and falls, and it refills on the ground', () => {
+  const w = wallWorld(0), h = w.hamOf(1);
+  let tired = false, maxUp = 0, i = 0;
+  for (; i < 60 * 6 && !(tired && h.onGround); i++) {
+    w.inputs[1] = inp({ mx: 1, jump: i >= 20 && i < 40, nJump: i >= 20 ? 1 : 0 });
+    w.step();
+    for (const e of w.drainEvents()) if (e.e === 'pop' && e.text === 'CANSOU!') tired = true;
+    maxUp = Math.max(maxUp, (20 * T - h.y) / T);
+  }
+  assert.ok(tired, 'climbed until tired');
+  assert.ok(maxUp > 6 && maxUp < 14, 'climbed a fair way, not to the top: ' + maxUp.toFixed(1) + ' tiles');
+  assert.ok(h.onGround && !h.climb, 'fell back down');
+  const st0 = h.climbStam;
+  assert.ok(st0 < 0.2, 'landed with the bar nearly empty: ' + st0.toFixed(2));
+  for (let i = 0; i < 90; i++) { w.inputs[1] = inp({}); w.step(); }
+  assert.ok(h.climbStam > st0 + 0.5, 'refilled on the ground: ' + st0.toFixed(2) + ' → ' + h.climbStam.toFixed(2));
+});
+
+test('climbing: jump leaps off the wall; bots and the maimed do not climb', () => {
+  const w = wallWorld(0), h = w.hamOf(1);
+  climbRun(w, 60, (i) => ({}));
+  assert.ok(h.climb, 'on the wall');
+  w.inputs[1] = inp({ mx: 1, nJump: 2, jump: true }); w.step();
+  assert.ok(!h.climb && h.vx < -100 && h.vy < -200, 'leapt away: vx ' + h.vx + ' vy ' + h.vy);
+  // a bot never grabs walls (its pathfinding does not use them)
+  const w2 = wallWorld(0), b = w2.hamOf(1);
+  b.bot = true;
+  assert.ok(!climbRun(w2, 90).clung);
+  // without front paws you cannot cling
+  const w3 = wallWorld(0), m = w3.hamOf(1);
+  m.body.parts.legFN.gone = m.body.parts.legFF.gone = true;
+  assert.ok(!climbRun(w3, 90).clung);
+});
+
+test('the laser burns instead of slicing: a second in the beam singes, standing in it chars you to death', () => {
+  const expose = (frames) => {
+    const L = HR.Level.make(40, 20, 'lab'); HR.Level.ground(L, 0, 39, 15);
+    const w = new HR.World(L, { seed: 2 }); w.mode = { id: 'train' };
+    const o = w.addObstacle('laser', 30 * T, 14 * T - 4, 2, 0, { len: 20 * T });
+    w.rebuildEnv();
+    const p = { id: 1, name: 'A', look: {} }; w.addPlayer(p);
+    const h = w.spawnHam(p, 22 * T, 15 * T);
+    const kinds = new Set();
+    for (let i = 0; i < frames && !h.dead; i++) { o.t = 0.5; w.step(); for (const e of w.drainEvents()) if (e.e === 'hit') { assert.strictEqual(e.t, 'burn'); for (const x of e.outs) kinds.add(x.k); } }
+    return { h, kinds };
+  };
+  const short = expose(60);
+  assert.ok(!short.h.dead, 'a second in the beam is survivable');
+  assert.ok(short.kinds.has('singe'));
+  assert.ok(!['sever', 'bisect', 'burst'].some((k) => short.kinds.has(k)), 'nothing sliced off: ' + [...short.kinds]);
+  const long = expose(60 * 4);
+  assert.ok(long.h.dead && long.h.cause === 'burn', 'standing in it is fatal (torrado)');
+  assert.strictEqual(long.h.body.parts.chest.charred, 2, 'charred');
+});
+
+test('regeneration makes a maimed hamster as good as new in about 10 s, growing the back half behind it', () => {
+  const L = HR.Level.make(40, 20, 'lab'); HR.Level.ground(L, 0, 39, 15);
+  const w = new HR.World(L, { seed: 4, regen: true }); w.mode = { id: 'train' };
+  const p = { id: 1, name: 'A', look: {} }; w.addPlayer(p);
+  const h = w.spawnHam(p, 20 * T, 15 * T);
+  run(w, 10, {});
+  const x0 = h.x;
+  w.damage(h, { part: 'belly', type: 'slash', amount: 90, dir: { x: -1, y: 0 }, x: h.x, y: h.y }, {});
+  for (const k of ['legFF', 'ears', 'cheeks']) w.damage(h, { part: k, type: 'slash', amount: 90 }, {});
+  assert.ok(h.body.halved && !h.dead);
+  const D = HR.Damage;
+  const fresh = () => D.ORDER.every((k) => { const s = h.body.parts[k]; return !s.gone && s.hp >= s.max && !s.marks.length && !s.broken && !s.charred; }) && !h.body.halved;
+  let t = null;
+  for (let i = 0; i < 60 * 14 && t === null; i++) { w.step(); w.drainEvents(); if (fresh()) t = i / 60; }
+  assert.ok(t !== null && t > 6 && t < 12, 'good as new after ' + t + ' s');
+  assert.ok(Math.abs(h.x - x0) < 2, 'the back half grew out behind, the hamster did not jump');
+  assert.strictEqual(h.loco.mode, 'run');
+});
+
+test('carrying: a tap lifts the fallen onto your back, you keep them with the button let go, a tap puts them down, a long press throws', () => {
+  const w = setup(2);
+  const a = w.hamOf(1), b = w.hamOf(2);
+  for (const leg of ['legFN', 'legFF', 'legBN', 'legBF']) b.body.parts[leg].gone = true;
+  run(w, 2, {});
+  a.x = b.x - 16; a.face = 1;
+  run(w, 2, { 1: (i) => inp({ grab: i < 1, nGrab: 1 }) });
+  assert.strictEqual(a.carry, b.id, 'a tap lifts them');
+  run(w, 60, { 1: inp({ mx: 1, nGrab: 1 }) });
+  assert.strictEqual(a.carry, b.id, 'kept while walking with the button let go');
+  assert.ok(b.y < a.y - a.h * 0.4 && b.y > a.y - a.h - 2, 'lying on the back: ' + (a.y - b.y).toFixed(1) + ' px up');
+  assert.ok(Math.abs(b.x - (a.x - a.face * 3 * HR.Ham.K)) < 1, 'over the shoulders');
+  run(w, 2, { 1: (i) => inp({ grab: i < 1, nGrab: 2 }) });
+  assert.ok(!a.carry && !b.carriedBy, 'a second tap puts them down');
+  run(w, 30, {});
+  assert.ok(b.onGround && Math.abs(b.x - a.x) < 2 * T, 'on the floor in front');
+  // pick up again and throw with a long press (PvP on)
+  a.x = b.x - 16; a.face = 1;
+  run(w, 2, { 1: (i) => inp({ grab: i < 1, nGrab: 3 }) });
+  assert.strictEqual(a.carry, b.id);
+  run(w, 30, { 1: inp({ grab: true, nGrab: 4 }) });
+  run(w, 1, { 1: inp({ grab: false, nGrab: 4 }) });
+  assert.ok(!a.carry && b.vx > 150, 'thrown: vx ' + b.vx);
 });

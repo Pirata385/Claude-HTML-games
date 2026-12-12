@@ -269,13 +269,21 @@
     if (h.inside) return;
     const sprite = Spr.render(h);
     const x = Math.round(h.x), y = Math.round(h.y);
-    const upside = h.dead || (h.carriedBy && h.loco.incap);
+    const carried = h.carriedBy && world.hamById(h.carriedBy);
+    const upside = h.dead && !carried;
     const k = Ham.K;
     c.save();
-    if (h.dead && h.flat) {
+    if (carried) {
+      // lying limp on the carrier's back, the head drooping a little forward
+      c.translate(x, y); c.scale(h.face, 1); c.rotate(0.14); c.translate(0, -Math.round(1.5 * k));
+    } else if (h.dead && h.flat) {
       c.translate(x, y); c.scale(h.face * 1.4, 0.3);   // squashed by a press or a rolling pin: a hamster pancake
     } else if (upside) {
       c.translate(x, y - Math.round(19 * k)); c.scale(h.face, -1);
+    } else if (h.climb && !h.dead) {
+      // on a wall: turned head-up with the paws on the wall
+      c.translate(x + h.climb * Math.round(h.w / 2 - h.h / 2), y - Math.round(h.h / 2)); c.rotate(-h.climb * Math.PI / 2); c.translate(0, Math.round(h.h / 2));
+      c.scale(h.face, 1);
     } else if (h.station && h.station.type === 'tube') {
       c.translate(x, y - 7 * k); c.rotate(h.station.ang || 0); c.translate(0, 7 * k);
       c.scale(h.face, 1);
@@ -285,7 +293,6 @@
       if (h.station && h.station.type === 'sand') { c.translate(0, -7 * k); c.rotate(h.anim.t * 9); c.translate(0, 7 * k); }
       c.scale(h.face, 1);
     }
-    if (!upside && !(h.dead && h.flat)) Spr.drawCape(c, h, 0, 0, 1);
     if (opts.alpha) c.globalAlpha = opts.alpha;
     c.drawImage(sprite, -Spr.OX, -Spr.OY);
     if (HR.Gore && HR.Gore.xray.has(h.id) && Math.floor(h.anim.t * 30) % 2 === 0) drawXray(c, h);
@@ -395,6 +402,14 @@
       if (h.pid !== view.localPid || view.showOwnName) Render.text(c, name, nx - Render.textWidth(name) / 2, ny, h.dead ? '#cfd6ff' : col, 1, 'rgba(20,14,10,0.85)');
       else { c.fillStyle = col; c.fillRect(Math.round(nx) - 1, Math.round(ny) + 2, 3, 1); c.fillRect(Math.round(nx), Math.round(ny) + 3, 1, 1); }
       if (h.cheeks > 0 && !h.dead) for (let i = 0; i < h.cheeks; i++) Spr.drawAlmond(c, nx - (h.cheeks - 1) * 4 + i * 8, ny - 3);
+      // the climbing stamina, while climbing or until it has refilled
+      if (!h.dead && (h.climb || h.climbStam < 0.999)) {
+        const st = Math.max(0, h.climbStam), bw = 14, bx = Math.round(nx - bw / 2), by = Math.round(ny - (h.cheeks > 0 ? 12 : 6));
+        const low = st < 0.25 && Math.floor(world.t * 8) % 2 === 0;
+        c.fillStyle = 'rgba(20,14,10,0.8)'; c.fillRect(bx - 1, by - 1, bw + 2, 4);
+        c.fillStyle = low ? '#ffffff' : st > 0.5 ? '#6fdc5a' : st > 0.25 ? '#ffd23f' : '#ff4a4a';
+        c.fillRect(bx, by, Math.max(1, Math.round(bw * st)), 2);
+      }
     }
     if (HR.Gore) for (const p of HR.Gore.pops) {
       const k = p.t / 1.1;

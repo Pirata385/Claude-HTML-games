@@ -26,7 +26,13 @@
   // the mainland arenas' fees and purses by tier, for the island arenas to follow
   const TIER = [{ fee: 15, purse: 70, bet: 300 }, { fee: 50, purse: 220, bet: 1000 }, { fee: 150, purse: 650, bet: 3000 }, { fee: 400, purse: 1700, bet: 8000 }, { fee: 1000, purse: 4500, bet: 20000 }];
 
-  const chunkOf = (x, y) => ({ cx: Math.floor(x / CHUNK), cy: Math.floor(y / CHUNK) });
+  // The sea is charted round the mainland as it was before it grew (WD.OLD): chunks, and where their
+  // islands lie, are worked out on that old chart, and each island is then moved out with the coast
+  // (WD.toNew), so it is as far from the shore as it always was. A point is looked up on the old chart.
+  const OLD = WD.OLD;
+  const chunkOf = (x, y) => { const o = WD.toOld(x, y); return { cx: Math.floor(o.x / CHUNK), cy: Math.floor(o.y / CHUNK) }; };
+  // how wild an island is: by how far out it lay on the old chart
+  const farOf = (ox, oy) => clamp((Math.hypot(ox - OLD.W / 2, oy - OLD.H / 2) - 9000) / 45000, 0, 1);
   // Islands of your own (see state.js) hold their ground: world.reserved lists them, and nothing the
   // sea makes may land on top of one. (restoreIsles fills it in before the sea is charted.)
   const clashes = (world, x, y, R, id, gap) => (world.reserved || []).some((q) => q.id !== id && Math.hypot(q.x - x, q.y - y) < q.R + R + (gap || 500));
@@ -36,15 +42,17 @@
   function homeIsles(world) {
     if (world.homeIsles) return world.homeIsles;
     const r = new Rng((world.seed ^ 0x40e15) >>> 0), lands = r.shuffle(LANDS.slice()), a0 = r.range(0, TAU), out = [];
-    const mx = WD.W / 2, my = WD.H / 2;
+    const mx = OLD.W / 2, my = OLD.H / 2;
     lands.forEach((land, k) => {
       const a = a0 + k * TAU / lands.length + r.range(-0.15, 0.15), R = r.range(2300, 2700), extra = r.range(600, 2000), seed = r.int(1, 2e9);
       const c = Math.cos(a), s = Math.sin(a), pad = CLEAR + R + 300, id = 'big_' + land;
-      // where the line out from the middle leaves the mainland's waters, and a little further
+      // where the line out from the middle leaves the mainland's waters, and a little further (on the old chart)
       let t = Math.min(Math.abs(c) > 1e-6 ? (mx + pad) / Math.abs(c) : Infinity, Math.abs(s) > 1e-6 ? (my + pad) / Math.abs(s) : Infinity) + extra;
-      const blocked = () => clashes(world, mx + c * t, my + s * t, R, id, 900) || out.some((o) => Math.hypot(o.x - (mx + c * t), o.y - (my + s * t)) < o.R + R + 1200);
+      const at = () => WD.toNew(mx + c * t, my + s * t);
+      const blocked = () => { const p = at(); return clashes(world, p.x, p.y, R, id, 900) || out.some((o) => Math.hypot(o.ox - (mx + c * t), o.oy - (my + s * t)) < o.R + R + 1200); };
       for (let i = 0; i < 16 && blocked(); i++) t += 1200;
-      out.push({ id, land, x: mx + c * t, y: my + s * t, R, seed });
+      const p = at();
+      out.push({ id, land, x: p.x, y: p.y, R, seed, ox: mx + c * t, oy: my + s * t });
     });
     return (world.homeIsles = out);
   }
@@ -59,8 +67,8 @@
     const x0 = cx * CHUNK, y0 = cy * CHUNK;
     // the big islands round the mainland whose middle falls in this chunk
     const homes = homeIsles(world);
-    for (const h of homes) if (Math.floor(h.x / CHUNK) === cx && Math.floor(h.y / CHUNK) === cy) ch.islands.push(island(world, new Rng(h.seed), h.id, h.x, h.y, h.R, h.land));
-    if (x0 + CHUNK > -CLEAR && x0 < WD.W + CLEAR && y0 + CHUNK > -CLEAR && y0 < WD.H + CLEAR) return ch; // the mainland's own waters
+    for (const h of homes) if (Math.floor(h.ox / CHUNK) === cx && Math.floor(h.oy / CHUNK) === cy) ch.islands.push(island(world, new Rng(h.seed), h.id, h.x, h.y, h.R, h.land, farOf(h.ox, h.oy)));
+    if (x0 + CHUNK > -CLEAR && x0 < OLD.W + CLEAR && y0 + CHUNK > -CLEAR && y0 < OLD.H + CLEAR) return ch; // the mainland's own waters
     // Out here the sea is mostly open: about one chunk in three has an island, and now and then a
     // second, smaller one. Where they go comes from the chunk's numbers, what they are from each
     // island's own, so one left out (it would land on yours) changes nothing else.
@@ -74,21 +82,22 @@
         ok = placed.every((o) => Math.hypot(o.x - x, o.y - y) > o.R + R + 900);
       }
       if (!ok) continue;
-      const id = 'j' + cx + '_' + cy + '_' + k;
+      const id = 'j' + cx + '_' + cy + '_' + k, p = WD.toNew(x, y);
       placed.push({ x, y, R });
-      if (homes.some((h) => Math.hypot(h.x - x, h.y - y) < h.R + R + 1200) || clashes(world, x, y, R, id)) continue;
-      ch.islands.push(island(world, new Rng((world.seed ^ hashStr(id) ^ 0x1517) >>> 0), id, x, y, R));
+      if (homes.some((h) => Math.hypot(h.ox - x, h.oy - y) < h.R + R + 1200) || clashes(world, p.x, p.y, R, id)) continue;
+      ch.islands.push(island(world, new Rng((world.seed ^ hashStr(id) ^ 0x1517) >>> 0), id, p.x, p.y, R, undefined, farOf(x, y)));
     }
     return ch;
   }
 
-  function island(world, r, id, x, y, R, land) {
+  // x, y: where it lies (on the chart of today's mainland); far: how wild it is (farOf)
+  function island(world, r, id, x, y, R, land, far) {
     const shape = WD.blob(r, x, y, R), inner = { x, y, R: R * 0.84, harm: shape.harm };
     let main = r.pick(LANDS); const patches = [];
     if (land) main = land; // the big islands round the mainland are one of each
     for (let i = r.int(0, 2); i > 0; i--) { const a = r.range(0, TAU), d = r.range(0, R * 0.45); patches.push([r.pick(LANDS), WD.blob(r, x + Math.cos(a) * d, y + Math.sin(a) * d, r.range(R * 0.25, R * 0.45))]); }
     // further out is wilder
-    const far = clamp((Math.hypot(x - WD.W / 2, y - WD.H / 2) - 9000) / 45000, 0, 1);
+    if (far === undefined) { const o = WD.toOld(x, y); far = farOf(o.x, o.y); }
     // the birds: the land's own, a couple of strangers, and now and then a kind thought long gone
     const ids = RB.species.IDS.filter((s) => !SP()[s].person && !SP()[s].legend && !LATE.includes(s));
     const day = WD.FAUNA[main].day.map((e) => e.slice()), night = WD.FAUNA[main].night.map((e) => e.slice());
@@ -162,8 +171,9 @@
   // shore), so near a chunk's edge the neighbours are looked at too. (They were not: parts of the
   // biggest islands were taken for open sea, and trucks and birds behaved as if in water there.)
   const REACH = 3500;
+  // (Near a chunk's edge is judged on the old chart, where every distance is the same or shorter.)
   function islandAt(world, x, y) {
-    const c = chunkOf(x, y), lx = x - c.cx * CHUNK, ly = y - c.cy * CHUNK;
+    const c = chunkOf(x, y), o = WD.toOld(x, y), lx = o.x - c.cx * CHUNK, ly = o.y - c.cy * CHUNK;
     const xs = [0], ys = [0];
     if (lx < REACH) xs.push(-1); if (lx > CHUNK - REACH) xs.push(1);
     if (ly < REACH) ys.push(-1); if (ly > CHUNK - REACH) ys.push(1);
@@ -270,8 +280,9 @@
   }
   // Take away any island already charted that overlaps one of yours, with its places and people.
   function clearAround(world, mine) {
+    const o = WD.toOld(mine.x, mine.y); // (chunks are on the old chart, where islands lie closer together)
     for (const [, ch] of world.chunks) {
-      if (Math.abs((ch.cx + 0.5) * CHUNK - mine.x) > CHUNK + mine.R + 3000 || Math.abs((ch.cy + 0.5) * CHUNK - mine.y) > CHUNK + mine.R + 3000) continue;
+      if (Math.abs((ch.cx + 0.5) * CHUNK - o.x) > CHUNK + mine.R + 3000 || Math.abs((ch.cy + 0.5) * CHUNK - o.y) > CHUNK + mine.R + 3000) continue;
       for (const q of ch.islands.slice()) {
         if (q === mine || q.owned || Math.hypot(q.x - mine.x, q.y - mine.y) >= q.R + mine.R + 300) continue;
         ch.islands.splice(ch.islands.indexOf(q), 1);
@@ -283,5 +294,5 @@
     }
   }
 
-  RB.sea = { homeIsles, LATE, word, raiseSpot, NEAR_MAIN, restoreIsles, SEA_BIRDS, SEA_FOSSILS, CHUNK, CLEAR, LANDS, chunk, chunkOf, islandAt, biomeAt, onRoad, islandsNear, raceTargets, population, describe };
+  RB.sea = { farOf, homeIsles, LATE, word, raiseSpot, NEAR_MAIN, restoreIsles, SEA_BIRDS, SEA_FOSSILS, CHUNK, CLEAR, LANDS, chunk, chunkOf, islandAt, biomeAt, onRoad, islandsNear, raceTargets, population, describe };
 })();

@@ -16,9 +16,9 @@ Open `index.html` in a browser (it also works from `file://`). Play against bots
 - **Corrida das Amêndoas** (almond race): steal almonds, carry them home in your cheeks (up to 4) and drop them in the cage. Hits and bites knock almonds loose for anyone to grab. Traps are random, or placed by the players, with optional waves every 60 s. The most almonds when time runs out wins.
 - **Treino livre** (sandbox): spawn any obstacle in front of you and test the gore.
 
-**Regeneração** (in the mode board, on by default; the host can turn it off): about 3 s after the last hit, hp starts coming back (about 8% of each part per second). Wounds close, lightest first, and bones mend and burns fade once a part is healthy again. Lost parts never grow back.
+**Regeneração** (in the mode board, on by default; the host can turn it off): 1.5 s after the last hit, the body starts mending. Hp comes back at about 12% per second, wounds close, and eyes, teeth and bones mend. Lost parts grow back one at a time: the belly first (a hamster cut in half grows its back half behind it), then the bum, the legs, the tail, the cheeks and the ears. In about 10 s even the worst survivable state is as good as new. Death is still death.
 
-**PvP** (in the mode board, on by default; the host can turn it off): with it off, nobody can bite, shove or pull another hamster, and bots only ever help. You can still carry a fallen hamster, but releasing it sets it down in front of you instead of throwing it.
+**PvP** (in the mode board, on by default; the host can turn it off): with it off, nobody can bite, shove or pull another hamster, and bots only ever help. You can still carry a fallen hamster, but a long press sets it down instead of throwing it.
 
 Every run starts with a 2 s truce: nobody can bite, shove or grab while everyone leaves the start line.
 
@@ -69,10 +69,15 @@ A stuck, wriggling hamster nobody carries is rescued after a while in modes that
 | Jump | Space, W or ↑ | PULAR | A |
 | Use (wheel, tube, water, food…) | W or ↑ next to it | push the stick up | Y or stick up |
 | Drop through a platform | S or ↓ | stick down | stick down |
+| Climb a wall (in the air, hold toward it; down slides) | A/D toward the wall, W or ↑ | stick toward the wall | stick toward the wall |
+| Leap off a wall | Space | PULAR | A |
 | Bite | J or Z | MORDER | X |
-| Push (tap), pull or carry (hold), throw (release) | K or X | AGARRAR | B |
+| Push (tap); pull (hold, release throws) | K or X | AGARRAR | B |
+| Carry a fallen hamster on your back (tap); put it down (tap again) or throw it (hold, PvP on) | K or X | AGARRAR | B |
 | Pause | Esc or P | ⏸ | Start |
 | Place an item (Party Run) | mouse and click (or Enter); R, Q, right-click or the wheel rotates | drag a finger, COLOCAR / GIRAR | stick, A / B or X |
+
+**Climbing:** jump at a wall and hold toward it to cling. Holding into the wall (or up) climbs, letting go of the stick hangs on, and down slides. Jump leaps off, and reaching the top pulls you over the edge. Climbing has its own stamina, the bar over the hamster: a full bar climbs for about 1.8 s (≈ 8 tiles) or hangs on for about 4.5 s, and it refills only on the ground. When it runs out the hamster lets go and falls. Bots don't climb.
 
 Settings cover fullscreen (also on the title screen), volume, music, sharpness (view height), gore intensity, blood style and screen shake. Safari on iPhone cannot make a page fullscreen: add the game to the home screen instead. Settings, nickname and look are saved in `localStorage`.
 

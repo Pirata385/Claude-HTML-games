@@ -64,6 +64,21 @@
     return list;
   }
 
+  // The households that moved in when the land grew (world.js MORE_HOUSES): one person each, from
+  // the world's later numbers, named so that nobody shares a name with a neighbour. from: the first
+  // house number; roles: one per house.
+  const MORE_M = ['Tico', 'Neco', 'Lino', 'Beto', 'Caco', 'Zuza', 'Romeu', 'Tavinho', 'Biro', 'Dedé'];
+  const MORE_F = ['Cotinha', 'Lia', 'Zuleide', 'Tereza', 'Fia', 'Mocinha', 'Dora', 'Iracema', 'Celeste', 'Glorinha'];
+  function moreNeighbours(world, r, from, roles) {
+    const used = new Set(world.npcs.map((n) => n.name)), m = r.shuffle(MORE_M.concat(FIRST_M).filter((n) => !used.has(n))), f = r.shuffle(MORE_F.concat(FIRST_F).filter((n) => !used.has(n)));
+    return roles.map((role, k) => {
+      const sex = r.chance(0.5) ? 'M' : 'F', name = (sex === 'M' ? m : f).pop() || (sex === 'M' ? m : f)[0] || 'Neighbour';
+      const npc = make(r, 'h_' + (from + k), name, role, 'house' + (from + k), sex, r.chance(0.3) ? r.pick(['cowboy', 'bandana']) : null);
+      if (role === 'collector') npc.wealth = +(npc.wealth * 1.6).toFixed(2);
+      return npc;
+    });
+  }
+
   // Who lives in a house now: the original neighbour, or a newcomer after the last one was sold.
   const SURNAMES = ['Moura', 'Queiroz', 'Bastos', 'Freitas', 'Lacerda', 'Pimentel', 'Saraiva', 'Teles'];
   const newcomers = new Map(), subs = new Map();
@@ -228,5 +243,5 @@
   const SCREAMS = ['Hey! HEY!', 'Not the net!', 'I have a family!', 'This is a kidnapping!', 'Put me down!', 'My back!'];
 
   const randomName = (r, sex) => r.pick(sex === 'M' ? FIRST_M : FIRST_F);
-  RB.npc = { chirp, populate, make, colonel, colonelGenome, colonelName, exotic, randomName, personGenome, clothes, current, WISHES, info, vacancy, wishOf, offer, fitText, stockOf, challengeOf, greeting, CORONEL_HINT, coronelHint, SCREAMS, period, hashStr };
+  RB.npc = { chirp, populate, moreNeighbours, make, colonel, colonelGenome, colonelName, exotic, randomName, personGenome, clothes, current, WISHES, info, vacancy, wishOf, offer, fitText, stockOf, challengeOf, greeting, CORONEL_HINT, coronelHint, SCREAMS, period, hashStr };
 })();

@@ -47,7 +47,9 @@
     return (P._pat = { dots, blobs });
   }
 
-  function drawWing(ctx, P, pose, c, far, mx, my, ang) {
+  // line: with the Outline setting, how thick (in the canvas's own pixels) a line to draw round the
+  // near wing, just outside it, so it stands out from the body it lies on
+  function drawWing(ctx, P, pose, c, far, mx, my, ang, line) {
     if (P.WL < 2.5) return;
     const f = pose.f, ry = P.TD / 2, w = Math.max(0, pose.wing + (far ? -0.14 : 0));
     const spread = clamp(w, 0, 1);
@@ -57,11 +59,23 @@
     ctx.translate(P.TL * 0.2, -ry * 0.3); ctx.rotate(Math.PI - 0.22 + w);
     // wing frame: +x along the wing, +y is the leading (upper) edge
     ctx.fillStyle = P.sw.bare ? c.skinDark : far ? c.wingDark : c.wing;
-    ctx.beginPath();
-    ctx.moveTo(-0.06 * L, wd * 0.25);
-    ctx.quadraticCurveTo(0.35 * L, wd * 1.2, L, 0);
-    ctx.quadraticCurveTo(0.45 * L * (1 - 0.3 * pt), -wd * (1.7 - 0.9 * pt), -0.06 * L, -wd * 0.6);
-    ctx.closePath(); ctx.fill();
+    const edge = () => { // round the wing from the root's lower corner, out to the tip and back to the root
+      ctx.moveTo(-0.06 * L, wd * 0.25);
+      ctx.quadraticCurveTo(0.35 * L, wd * 1.2, L, 0);
+      ctx.quadraticCurveTo(0.45 * L * (1 - 0.3 * pt), -wd * (1.7 - 0.9 * pt), -0.06 * L, -wd * 0.6);
+    };
+    ctx.beginPath(); edge(); ctx.closePath(); ctx.fill();
+    if (line > 0) {
+      // the wing's own ground is clipped away, so the line lies only on what the wing covers (and on the
+      // creature's outline where the wing reaches past the body); the root, where the wing grows from
+      // the body, gets no line
+      const m = ctx.getTransform(), sc = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1, R = L + wd * 2;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(-R, -R, 2 * R + L, 2 * R); edge(); ctx.closePath(); ctx.clip('evenodd');
+      ctx.beginPath(); edge();
+      ctx.strokeStyle = OL_COL; ctx.globalAlpha *= wingAlpha; ctx.lineWidth = 2 * line / sc; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+      ctx.stroke(); ctx.restore();
+    }
     if (!P.sw.bare) {
       ctx.fillStyle = c.wingTip;
       ctx.beginPath();
@@ -920,7 +934,7 @@
     for (const leg of pose.legs) if (leg.side === 0) drawLeg(ctx, P, leg, c, f, false, cl, bodyCol, acc.feet);
     if (P.twoHeads) drawNeckHead(ctx, P, pose, c, o, cl, bodyCol, -f * 0.55, 0.92);
     drawNeckHead(ctx, P, pose, c, o, cl, bodyCol, P.twoHeads ? f * 0.12 : 0, 1);
-    drawWing(ctx, P, pose, c, false, mx, my, ang);
+    drawWing(ctx, P, pose, c, false, mx, my, ang, c === P.css ? wingLine : 0);
     if (pose.arms) drawArm(ctx, P, pose.arms[0], c, f, false, cl);
     if (cl && cl.cane && pose.arms) drawCane(ctx, P, pose, f);
   }
@@ -951,20 +965,29 @@
   }
 
   // ---- the outline (Settings: Outline, off unless switched on): a thin dark line round the outside of
-  // the whole creature, hat and clothes and all, and nowhere inside it, so no line crosses a wing or a
-  // leg. The creature's silhouette is drawn once into a spare canvas, at the screen's own pixels; that
-  // is stamped one pixel (on a sharp screen, two) out in eight directions into a second spare canvas,
-  // which goes down under the creature. (A faded creature's outline fades with it.)
-  const OL_COL = '#1b2130', OL_ALPHA = 0.85;
-  const OL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-  let olA = null, olB = null;
+  // the whole creature, hat and clothes and all, and nowhere inside it, so no line crosses a leg or the
+  // body. The creature's silhouette is drawn once into a spare canvas, at the screen's own pixels; that
+  // is stamped out in eight directions into a second spare canvas, which goes down under the creature.
+  // The near wing gets a line of the same weight round it where it lies over the body (drawWing).
+  // How thick: OL_W CSS pixels, to the nearest whole pixel of the screen's own (stamps a fraction of a
+  // pixel apart cost three times as much to draw), so one pixel on a sharp screen; where a whole
+  // pixel is more than OL_W, as on a plain screen, the line is drawn a little lighter instead.
+  // (A faded creature's outline fades with it.)
+  const OL_COL = '#1b2130', OL_ALPHA = 0.85, OL_W = 0.65, D = Math.SQRT1_2;
+  const OL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [D, D], [D, -D], [-D, D], [-D, -D]];
+  let olA = null, olB = null, wingLine = 0, wingAlpha = 0;
   const outlineOn = () => !!(RB.game && RB.game.settings && RB.game.settings.outline === true);
   function spare(c, w, h) {
     if (!c) { c = document.createElement('canvas'); c.width = 128; c.height = 128; }
     if (c.width < w || c.height < h) { c.width = Math.max(c.width, Math.ceil(w / 128) * 128); c.height = Math.max(c.height, Math.ceil(h / 128) * 128); }
     return c;
   }
-  function drawOutline(ctx, P, pose, o) {
+  // { t: whole pixels of the canvas's own, a: how strong }
+  function olStyle(ctx) {
+    const want = OL_W * (ctx.canvas && ctx.canvas.clientWidth ? ctx.canvas.width / ctx.canvas.clientWidth : 1), t = Math.max(1, Math.round(want));
+    return { t, a: OL_ALPHA * (0.5 + 0.5 * Math.min(1, want / t)) };
+  }
+  function drawOutline(ctx, P, pose, o, st) {
     if (typeof document === 'undefined' || !ctx.getTransform || !ctx.canvas) return;
     const b = RB.pose.bounds(P, pose), pad = Math.max(b.x1 - b.x0, b.y1 - b.y0) * 0.4 + 4, m = ctx.getTransform();
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -972,8 +995,7 @@
       const X = m.a * lx + m.c * ly + m.e, Y = m.b * lx + m.d * ly + m.f;
       if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
     }
-    // one CSS pixel thick: the canvas's own pixels per CSS pixel
-    const css = ctx.canvas.clientWidth ? ctx.canvas.width / ctx.canvas.clientWidth : 1, k = Math.max(1, Math.round(css));
+    const t = st.t, k = t + 1; // (k pixels of room round the edges)
     x0 = Math.max(-k, Math.floor(x0)); y0 = Math.max(-k, Math.floor(y0)); x1 = Math.min(ctx.canvas.width + k, Math.ceil(x1)); y1 = Math.min(ctx.canvas.height + k, Math.ceil(y1));
     const w = x1 - x0 + 2 * k, h = y1 - y0 + 2 * k;
     if (x1 - x0 < 2 || y1 - y0 < 2 || w * h > 6e6) return; // off screen, or too big to be worth it
@@ -983,8 +1005,8 @@
     a.setTransform(m.a, m.b, m.c, m.d, m.e - x0 + k, m.f - y0 + k);
     drawPass(silCtx(a, OL_COL), P, pose, o, silPalette(P, OL_COL));
     d.setTransform(1, 0, 0, 1, 0, 0); d.globalAlpha = 1; d.clearRect(0, 0, w, h);
-    for (const q of OL_DIRS) d.drawImage(olA, 0, 0, w, h, q[0] * k, q[1] * k, w, h);
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= OL_ALPHA;
+    for (const q of OL_DIRS) d.drawImage(olA, 0, 0, w, h, Math.round(q[0] * t), Math.round(q[1] * t), w, h);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= st.a;
     ctx.drawImage(olB, 0, 0, w, h, x0 - k, y0 - k, w, h);
     ctx.restore();
   }
@@ -993,9 +1015,10 @@
   //   outline (false: never outlined, whatever Settings say) }
   function drawCreature(ctx, P, pose, o) {
     o = o || {};
-    if (!o.sil && o.outline !== false && outlineOn()) drawOutline(ctx, P, pose, o);
+    const st = !o.sil && o.outline !== false && outlineOn() && typeof document !== 'undefined' && ctx.canvas ? olStyle(ctx) : null;
+    if (st) drawOutline(ctx, P, pose, o, st);
     if (o.sil) drawPass(silCtx(ctx, o.sil), P, pose, o, silPalette(P, o.sil)); // nothing but the outline: no eyes, no eyespots
-    else drawPass(ctx, P, pose, o, P.css);
+    else { wingLine = st ? st.t : 0; wingAlpha = st ? st.a : 0; drawPass(ctx, P, pose, o, P.css); wingLine = 0; }
     if (o.flash > 0) { ctx.save(); ctx.globalAlpha *= clamp(o.flash, 0, 1); drawPass(silCtx(ctx, WHITE), P, pose, o, silPalette(P, WHITE)); ctx.restore(); }
   }
 

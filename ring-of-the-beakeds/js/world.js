@@ -116,7 +116,7 @@
   const FIELD_SITES = [
     ['mews', 'mews', 'Falconer\'s Tent', 13400, 1750, ['grand', 'mews'], ['Old Tibúrcio', 'M', 'cowl']],
     ['flyfield', 'flyfield', 'Flying Field', 14900, 1150, ['mews', 'flyfield'], null],
-    ['ranch', 'ranch', 'Fishing Ranch', 17200, 20250, ['city', 'ranch'], ['Seu Tainha', 'M', 'fisher']],
+    ['ranch', 'ranch', 'Fishing Ranch', 17200, 20650, ['city', 'ranch'], ['Seu Tainha', 'M', 'fisher']],
   ];
   // ponds on the new ground: [x, y, radius]
   const MORE_PONDS = [[21000, 7200, 520], [11200, 16600, 460], [25600, 16600, 540], [3600, 9200, 600], [19600, 19200, 420], [30600, 13200, 480], [8800, 11200, 380]];

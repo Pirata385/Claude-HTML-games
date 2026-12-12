@@ -58,7 +58,7 @@
   function drawBirds(ctx, L, G) {
     const n = k.ents.length, slotW = L.stage.w / n, slotH = Math.min((G.deck - L.stage.y) * 0.62, 120);
     k.ents.forEach((e, i) => {
-      const bb = bbox(e), sc = Math.min(slotH / Math.max(1, bb.h), slotW * 0.5 / Math.max(1, bb.w));
+      const bb = bbox(e), sc = Math.min(slotH / Math.max(1, bb.h), slotW * 0.75 / Math.max(1, bb.w));
       const x0 = slotW * (i + 0.5), wx = x0 + slotW * 0.12, v = e.vis || { s: 'deck' }, dt = k.t - (v.at || 0);
       let x = x0, y = G.deck - 10, alt = 0, fly = 0, hide = false;
       if (v.s === 'down') { const u = clamp(dt / DOWN, 0, 1); x = x0 + (wx - x0) * u; y = G.deck - 10 + (G.water - G.deck + 10) * u - Math.sin(u * Math.PI) * 40; fly = 1; if (u >= 1) hide = true; }

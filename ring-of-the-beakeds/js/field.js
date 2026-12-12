@@ -26,8 +26,9 @@
   const isRaptor = (c) => !!c && !c.person && isRaptorP(ST().pheno(c));
   const falOf = (c) => Object.assign({ speed: 0, stamina: 0, wits: 0 }, c.fal || {});
   const hooded = (c) => !!c && c.hat === HOOD;
-  // night hunters (big eyes, most owls) are at home in the dark and a little dazzled by day
-  const nightHunter = (P) => P.eye >= 1.5;
+  // night hunters (a kind that comes out at night, or big eyes: most owls) are at home in the dark
+  // and a little dazzled by day
+  const nightHunter = (P) => !!(P.species && RB.species.SPECIES[P.species.id] && RB.species.SPECIES[P.species.id].night) || P.eye >= 1.5;
   // Its hunting numbers, 0..100.
   function huntStats(c) {
     const P = ST().pheno(c), f = falOf(c);

@@ -224,14 +224,16 @@
     else ui.confirm('Save will not load', 'The game in slot ' + (i + 1) + ' is damaged and will not load. Start a new game over it?', 'New game', () => newGameWindow(i));
   }
 
-  // ---- the row along the bottom: sound, music, settings (the look is picked there), saves (full screen is the F11 key)
+  // ---- the row along the bottom: sound, music, full screen, settings (the look is picked there), saves; all games
   const footTop = () => ui.view.h - 52;
   function footer(o) {
     o = o || {};
     const v = ui.view, game = RB.game, st = game.settings, by = v.h - 46, fill = o.fill || pal.plum;
     const icons = [[st.sfx > 0 ? 'sound' : 'mute', () => { st.sfx = st.sfx > 0 ? 0 : 0.8; game.applySettings(); }, st.sfx > 0], ['music', () => { st.music = st.music > 0 ? 0 : 0.5; game.applySettings(); }, st.music > 0],
-      ['gear', () => RB.common.settings(false), true], ['disk', savesWindow, true]];
+      ...(window.RotbDesktop ? [] : [['full', () => game.fullscreen(), true]]), ['gear', () => RB.common.settings(false), true], ['disk', savesWindow, true]];
     icons.forEach((ic, i) => { if (ui.btn(8 + i * 44, by, 38, 36, '', { icon: ic[0], fill: ic[2] ? fill : pal.grey, color: o.ink })) { RB.audio.play('click'); ic[1](); } });
+    // the Windows app has no full-screen or All games button: F11 is full screen, and closing the window quits
+    if (!window.RotbDesktop && ui.btn(v.w - 116, by, 108, 36, 'All games', { icon: 'left', fill: o.dark || pal.ink, size: 13 })) location.href = '../index.html';
   }
 
   // =====================================================================================

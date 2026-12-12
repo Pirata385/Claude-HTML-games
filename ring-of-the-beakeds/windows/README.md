@@ -6,7 +6,7 @@ A portable Windows program (`RingOfTheBeakeds-Portable-2.6.2.exe`, about 120 MB,
 
 Double-click the `.exe`: no installer, nothing to set up. (A portable Electron program unpacks itself into a temporary folder each time it starts, so the first seconds take a moment.)
 
-- **F11** switches full screen on and off. The game has no full-screen button, and no "All games" button: closing the window quits.
+- **F11** switches full screen on and off. The app hides the game's full-screen buttons and its "All games" button (the game leaves them out when `window.RotbDesktop` is set, by `app/preload.js`; the web game still has them): closing the window quits.
 - Saves live in the program's own storage (`%APPDATA%\Ring of The Beakeds`), in the same six slots as the web game, and stay put between runs and between versions. They are not shared with a browser or with the phone: carry one over with **Export** and **Import** (the disk button on the title screen), which use the usual Windows "save as" and "open" dialogs and the same `.rotb` files as the Android app.
 - Renaming a bird and **Paste text…** open a small dialog (Electron has no `window.prompt`, so `app/main.js` adds one).
 - Windows may show a blue "Windows protected your PC" (SmartScreen) page the first time, because the `.exe` is not code-signed: choose **More info**, then **Run anyway**.
@@ -32,7 +32,7 @@ build.sh              stages app/ + the game and runs electron-builder
 builder.json          electron-builder settings (portable target, x64)
 package.json          the build tooling (electron, electron-builder)
 app/main.js           the window: serves the game from rotb://game, F11, window.prompt dialog
-app/preload.js        gives the page a window.prompt
+app/preload.js        sets window.RotbDesktop and gives the page a window.prompt
 app/prompt.html       the dialog's page (and prompt-preload.js)
 app/package.json      the app's name and version
 res/icon.png, icon.ico   the rooster icon (made from android/res/drawable-xxxhdpi/icon.png)

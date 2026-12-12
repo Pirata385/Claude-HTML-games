@@ -167,8 +167,8 @@ test('regeneration (host option): wounds mend after a quiet moment, and not when
     const h = w.hamOf(1);
     w.damage(h, { part: 'chest', type: 'slash', amount: 14, dir: { x: 1, y: 0 }, x: h.x, y: h.y - 8 }, { kind: 'obstacle', owner: 0, otype: 'saw' });
     const hp0 = h.body.parts.chest.hp;
-    run(w, 60 * 2, {});
-    assert.strictEqual(h.body.parts.chest.hp, hp0, 'nothing in the first seconds after the hit');
+    run(w, 60, {});
+    assert.strictEqual(h.body.parts.chest.hp, hp0, 'nothing in the first second after the hit');
     run(w, 60 * 12, {});
     if (regen) { assert.strictEqual(h.body.parts.chest.hp, h.body.parts.chest.max); assert.strictEqual(h.body.parts.chest.marks.length, 0); }
     else assert.strictEqual(h.body.parts.chest.hp, hp0);
@@ -229,6 +229,9 @@ test('PvP off (host option): no bites, shoves or pulls between hamsters; the fal
   run(w, 30, { 1: inp({ nBite: 2, grab: true, nGrab: 3 }) });
   assert.strictEqual(a.carry, b.id, 'carrying the fallen');
   run(w, 2, { 1: inp({ nBite: 2, grab: false, nGrab: 3 }) });
+  assert.strictEqual(a.carry, b.id, 'still carrying with the button let go');
+  run(w, 30, { 1: inp({ nBite: 2, grab: true, nGrab: 4 }) });   // a long press: with PvP off it still only sets them down
+  run(w, 2, { 1: inp({ nBite: 2, grab: false, nGrab: 4 }) });
   assert.ok(!a.carry, 'set down');
   assert.ok(Math.abs(b.vx) < 80 && b.vy > -100, 'gently: vx ' + b.vx + ' vy ' + b.vy);
 });
@@ -316,4 +319,48 @@ test('the laser burns instead of slicing: a second in the beam singes, standing 
   const long = expose(60 * 4);
   assert.ok(long.h.dead && long.h.cause === 'burn', 'standing in it is fatal (torrado)');
   assert.strictEqual(long.h.body.parts.chest.charred, 2, 'charred');
+});
+
+test('regeneration makes a maimed hamster as good as new in about 10 s, growing the back half behind it', () => {
+  const L = HR.Level.make(40, 20, 'lab'); HR.Level.ground(L, 0, 39, 15);
+  const w = new HR.World(L, { seed: 4, regen: true }); w.mode = { id: 'train' };
+  const p = { id: 1, name: 'A', look: {} }; w.addPlayer(p);
+  const h = w.spawnHam(p, 20 * T, 15 * T);
+  run(w, 10, {});
+  const x0 = h.x;
+  w.damage(h, { part: 'belly', type: 'slash', amount: 90, dir: { x: -1, y: 0 }, x: h.x, y: h.y }, {});
+  for (const k of ['legFF', 'ears', 'cheeks']) w.damage(h, { part: k, type: 'slash', amount: 90 }, {});
+  assert.ok(h.body.halved && !h.dead);
+  const D = HR.Damage;
+  const fresh = () => D.ORDER.every((k) => { const s = h.body.parts[k]; return !s.gone && s.hp >= s.max && !s.marks.length && !s.broken && !s.charred; }) && !h.body.halved;
+  let t = null;
+  for (let i = 0; i < 60 * 14 && t === null; i++) { w.step(); w.drainEvents(); if (fresh()) t = i / 60; }
+  assert.ok(t !== null && t > 6 && t < 12, 'good as new after ' + t + ' s');
+  assert.ok(Math.abs(h.x - x0) < 2, 'the back half grew out behind, the hamster did not jump');
+  assert.strictEqual(h.loco.mode, 'run');
+});
+
+test('carrying: a tap lifts the fallen onto your back, you keep them with the button let go, a tap puts them down, a long press throws', () => {
+  const w = setup(2);
+  const a = w.hamOf(1), b = w.hamOf(2);
+  for (const leg of ['legFN', 'legFF', 'legBN', 'legBF']) b.body.parts[leg].gone = true;
+  run(w, 2, {});
+  a.x = b.x - 16; a.face = 1;
+  run(w, 2, { 1: (i) => inp({ grab: i < 1, nGrab: 1 }) });
+  assert.strictEqual(a.carry, b.id, 'a tap lifts them');
+  run(w, 60, { 1: inp({ mx: 1, nGrab: 1 }) });
+  assert.strictEqual(a.carry, b.id, 'kept while walking with the button let go');
+  assert.ok(b.y < a.y - a.h * 0.4 && b.y > a.y - a.h - 2, 'lying on the back: ' + (a.y - b.y).toFixed(1) + ' px up');
+  assert.ok(Math.abs(b.x - (a.x - a.face * 3 * HR.Ham.K)) < 1, 'over the shoulders');
+  run(w, 2, { 1: (i) => inp({ grab: i < 1, nGrab: 2 }) });
+  assert.ok(!a.carry && !b.carriedBy, 'a second tap puts them down');
+  run(w, 30, {});
+  assert.ok(b.onGround && Math.abs(b.x - a.x) < 2 * T, 'on the floor in front');
+  // pick up again and throw with a long press (PvP on)
+  a.x = b.x - 16; a.face = 1;
+  run(w, 2, { 1: (i) => inp({ grab: i < 1, nGrab: 3 }) });
+  assert.strictEqual(a.carry, b.id);
+  run(w, 30, { 1: inp({ grab: true, nGrab: 4 }) });
+  run(w, 1, { 1: inp({ grab: false, nGrab: 4 }) });
+  assert.ok(!a.carry && b.vx > 150, 'thrown: vx ' + b.vx);
 });

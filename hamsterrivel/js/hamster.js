@@ -214,20 +214,51 @@
     world.event({ e: 'sfx', s: 'bonk', x: t.x, y: t.y - 8 });
   }
 
+  // Room for the back half to grow back behind a halved hamster (it waits while backed into a wall).
+  function roomBehind(world, h) {
+    const nx = h.x + h.face * Ham.HALF_OFFSET, hw = Ham.SIZE.w / 2 - 1;
+    for (const fy of [2, Ham.SIZE.h / 2, Ham.SIZE.h - 2]) for (const fx of [-hw, 0, hw]) if (Phys.pointSolid(world.level, world.env, nx + fx, h.y - fy)) return false;
+    return true;
+  }
+
+  // Carrying: the fallen ride lying on the carrier's back, over the shoulders, swaying with its steps.
+  Ham.onBack = function (t, c) {
+    const k = Ham.K, bob = Math.sin((c.anim.run || 0) * 2) * (c.anim.moving ? 0.8 : 0.3) * k;
+    t.x = c.x - c.face * 3 * k; t.y = c.y - (c.body.halved ? 9.5 : 11) * k + bob; t.face = c.face; t.onGround = false;
+  };
+  // a tap on grab next to a fallen hamster (incapacitated or dead) puts it on your back
+  function pickUp(world, h) {
+    const t = findTarget(world, h, 22, (o) => !o.grabbedBy && (o.loco.incap || o.dead));
+    if (!t) return false;
+    Ham.releaseAll(t, world);
+    h.carry = t.id; t.carriedBy = h.id;
+    t.lastTouch = { pid: h.pid, t: world.t, how: 'grab' };
+    world.event({ e: 'sfx', s: 'lift', x: h.x, y: h.y });
+    return true;
+  }
+  // put the one on your back down on the floor in front of you
+  function setDown(world, h) {
+    const t = world.hamById(h.carry);
+    Ham.releaseAll(h, world);
+    if (!t) return;
+    t.x = h.x + h.face * 10 * Ham.K; t.y = h.y - 2; t.vx = h.face * 30 + h.vx * 0.3; t.vy = -40; t.onGround = false; t.lockT = 0.1;
+    world.event({ e: 'sfx', s: 'lift', x: h.x, y: h.y });
+  }
+
   function startGrab(world, h) {
     const t = findTarget(world, h, 22, (o) => !o.grabbedBy);
     if (!t) return false;
     if (world.pvp === false && !(t.loco.incap || t.dead)) return false;   // PvP off: you may still carry the fallen, not drag the healthy
+    t.lastTouch = { pid: h.pid, t: world.t, how: 'grab' };
     if (t.loco.incap || t.dead) {
       Ham.releaseAll(t, world);
       h.carry = t.id; t.carriedBy = h.id;
       world.event({ e: 'sfx', s: 'lift', x: h.x, y: h.y });
-    } else {
-      h.grab = t.id; t.grabbedBy = h.id; t.struggle = 0;
-      world.event({ e: 'sfx', s: 'grab', x: h.x, y: h.y });
+      return 'carry';   // on your back until you press again
     }
-    t.lastTouch = { pid: h.pid, t: world.t, how: 'grab' };
-    return true;
+    h.grab = t.id; t.grabbedBy = h.id; t.struggle = 0;
+    world.event({ e: 'sfx', s: 'grab', x: h.x, y: h.y });
+    return 'pull';
   }
 
   function throwHeld(world, h) {
@@ -270,10 +301,15 @@
     if (h.fat > 0 && !world.safe) h.fat = Math.max(0, h.fat - dt * 0.02);
     else if (h.fat > 0) h.fat = Math.max(0, h.fat - dt * 0.004);
 
-    // passive regeneration (host only): a few seconds after the last hit, the body slowly mends
+    // passive regeneration (host only): soon after the last hit the body mends and lost parts grow back
     if (world.regen && world.isHost && world.t - (h.lastDmgT === undefined ? -1e9 : h.lastDmgT) > D.REGEN.delay) {
       h.regenT = (h.regenT || 0) + dt;
-      if (h.regenT >= D.REGEN.step) { h.regenT = 0; D.regen(h.body, D.REGEN.amount); }
+      if (h.regenT >= D.REGEN.step) {
+        h.regenT = 0;
+        const r = D.regen(h.body, D.REGEN.amount, { canRegrowBelly: () => roomBehind(world, h) });
+        if (r.unhalved) h.x += h.face * Ham.HALF_OFFSET;   // the back half grows out behind
+        if (r.regrown) world.event({ e: 'regrow', id: h.id, part: r.regrown });
+      }
     }
     h.loco = D.locomotion(h.body, { stun: h.stunT });
     Ham.updateShape(h);
@@ -283,7 +319,7 @@
       const c = world.hamById(h.carriedBy);
       if (!c || c.dead) { Ham.releaseAll(h, world); }
       else {
-        h.x = c.x - c.face * 2 * Ham.K; h.y = c.y - c.h - 1 + Math.sin(h.anim.t * 9) * 0.6 * Ham.K; h.vx = c.vx; h.vy = 0; h.face = c.face;
+        Ham.onBack(h, c); h.vx = c.vx; h.vy = 0;
         if (!h.loco.incap && inp.nJump !== h.lastNJump) { h.lastNJump = inp.nJump; if (++h.struggle >= 3) { Ham.releaseAll(h, world); h.vy = -200; h.struggle = 0; } }
         updateJiggle(h, dt);
         return;
@@ -361,13 +397,23 @@
     if (inp.nGrab !== h.lastNGrab) {
       h.lastNGrab = inp.nGrab;
       if (truce) h.grabHeld = false;
-      else if (h.grab || h.carry) { throwHeld(world, h); h.grabHeld = false; h.grabT = -1; }
+      else if (h.carry) { h.grabHeld = 'drop'; h.grabT = 0; }                       // second press: let go
+      else if (h.grab) { throwHeld(world, h); h.grabHeld = false; h.grabT = -1; }
+      else if (!h.loco.incap && pickUp(world, h)) h.grabHeld = 'carry';             // a tap lifts the fallen
       else { h.grabHeld = true; h.grabT = 0; }
     }
-    if (h.grabHeld) {
+    if (h.grabHeld === 'carry') { if (!inp.grab) h.grabHeld = false; }            // no need to keep holding the button
+    else if (h.grabHeld === 'drop') {
+      h.grabT += dt;
+      if (!inp.grab) {
+        // a short press sets them down; a long one throws them (PvP on)
+        if (h.carry) { if (h.grabT >= 0.3 && world.pvp !== false) throwHeld(world, h); else setDown(world, h); }
+        h.grabHeld = false;
+      }
+    } else if (h.grabHeld) {
       if (inp.grab) {
         h.grabT += dt;
-        if (h.grabT > 0.18 && !h.grab && !h.carry && !h.loco.incap) { if (startGrab(world, h)) h.grabHeld = 'holding'; }
+        if (h.grabT > 0.18 && !h.grab && !h.carry && !h.loco.incap) { const g = startGrab(world, h); if (g) h.grabHeld = g === 'carry' ? 'carry' : 'holding'; }
       } else {
         if (h.grabHeld === 'holding' && (h.grab || h.carry)) throwHeld(world, h);
         else if (h.grabT >= 0 && h.grabT <= 0.18 && !h.loco.incap) doPush(world, h);
@@ -454,7 +500,7 @@
     } else {
       const c = world.hamById(h.carriedBy);
       if (!c || c.dead) Ham.releaseAll(h, world);
-      else { h.x = c.x - c.face * 2 * Ham.K; h.y = c.y - c.h - 1; h.face = c.face; }
+      else Ham.onBack(h, c);
     }
     if (h.ghost) {
       const g = h.ghost;

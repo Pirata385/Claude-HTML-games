@@ -198,6 +198,15 @@
       return;
     }
     if (e.e === 'pop') { Gore.pop(e.text, e.x, e.y, e.c); return; }
+    if (e.e === 'regrow') {
+      // a part grows back: a puff of sparkles where the stump was (and a cheer for the big ones)
+      const h = world.hamById(e.id);
+      if (!h) return;
+      const sp = stumpWorld(h, e.part);
+      for (let i = 0; i < 10; i++) Gore.parts.push({ x: sp.x + (Math.random() - 0.5) * 6, y: sp.y + (Math.random() - 0.5) * 6, vx: (Math.random() - 0.5) * 50, vy: -20 - Math.random() * 50, life: 0.5 + Math.random() * 0.4, c: Math.random() < 0.5 ? '#bfffc0' : '#ffffff', k: 'spark', sz: 1 });
+      if (e.part === 'belly' || e.part === 'butt') Gore.pop('PLOP!', sp.x, sp.y - 14, 1);
+      return;
+    }
   };
 
   function onHit(e, world) {
@@ -379,7 +388,7 @@
     for (const s of Gore.spurts) {
       s.t += dt;
       const h = world.hamById(s.id);
-      if (!h) { s.t = s.dur; continue; }
+      if (!h || (h.body.parts[s.part] && !h.body.parts[s.part].gone && !s.wound)) { s.t = s.dur; continue; }   // it grew back
       const sp = stumpWorld(h, s.part);
       const beat = Math.max(0, Math.sin(s.t * 9)) * (1 - s.t / s.dur);
       const cnt = Math.round(beat * 5 * s.pow * Gore.intensity);

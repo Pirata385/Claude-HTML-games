@@ -269,10 +269,14 @@
     if (h.inside) return;
     const sprite = Spr.render(h);
     const x = Math.round(h.x), y = Math.round(h.y);
-    const upside = h.dead || (h.carriedBy && h.loco.incap);
+    const carried = h.carriedBy && world.hamById(h.carriedBy);
+    const upside = h.dead && !carried;
     const k = Ham.K;
     c.save();
-    if (h.dead && h.flat) {
+    if (carried) {
+      // lying limp on the carrier's back, the head drooping a little forward
+      c.translate(x, y); c.scale(h.face, 1); c.rotate(0.14); c.translate(0, -Math.round(1.5 * k));
+    } else if (h.dead && h.flat) {
       c.translate(x, y); c.scale(h.face * 1.4, 0.3);   // squashed by a press or a rolling pin: a hamster pancake
     } else if (upside) {
       c.translate(x, y - Math.round(19 * k)); c.scale(h.face, -1);

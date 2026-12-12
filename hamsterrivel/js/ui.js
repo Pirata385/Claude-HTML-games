@@ -272,7 +272,7 @@
       h += `<h3>PvP (morder, empurrar e puxar)</h3>${seg('cfgtop', [['pvp:true', 'Ligado'], ['pvp:false', 'Desligado']], 'pvp:' + (cfg.pvp !== false), client)}
         <p class="note">Desligado: ninguém machuca, empurra ou puxa outro hamster. Dá para carregar quem caiu, mas só para pôr no chão, sem arremessar.</p>`;
       h += `<h3>Regeneração</h3>${seg('cfgtop', [['regen:true', 'Ligada'], ['regen:false', 'Desligada']], 'regen:' + (cfg.regen !== false), client)}
-        <p class="note">Ligada: alguns segundos sem levar dano e as feridas vão fechando, os ossos colam e a vida volta. Partes perdidas não voltam.</p>`;
+        <p class="note">Ligada: logo depois de parar de apanhar, tudo se recupera, até patas decepadas e a metade de trás de quem foi cortado ao meio. Em uns 10 s o hamster está novo em folha.</p>`;
       h += `<div class="row end">${client ? '' : '<button data-act="train">Treino livre</button>'}<button class="primary" data-act="close">OK</button></div>`;
     } else if (name === 'bots') {
       h = `<h2>Hamsters na sala</h2>${client ? '<p class="note">Só o dono da sala adiciona bots.</p>' : ''}<ul class="plist">`;
@@ -329,7 +329,8 @@
           <tr><td>Escalar parede (no ar, segure na direção dela; ↓ escorrega)</td><td>A/D na direção da parede, W ou ↑</td><td>Analógico para a parede</td><td>Joystick para a parede</td></tr>
           <tr><td>Saltar da parede</td><td>Espaço</td><td>A</td><td>PULAR</td></tr>
           <tr><td>Morder</td><td>J ou Z</td><td>X</td><td>MORDER</td></tr>
-          <tr><td>Empurrar (toque) / puxar ou carregar (segurar) / arremessar (soltar)</td><td>K ou X</td><td>B</td><td>AGARRAR</td></tr>
+          <tr><td>Empurrar (toque) / puxar (segurar; soltar arremessa)</td><td>K ou X</td><td>B</td><td>AGARRAR</td></tr>
+          <tr><td>Carregar quem caiu nas costas (toque) / pôr no chão (toque de novo) / arremessar (segurar)</td><td>K ou X</td><td>B</td><td>AGARRAR</td></tr>
           <tr><td>Usar objeto da gaiola (roda, tubo, água, comida, casinha...)</td><td>W ou ↑</td><td>Y</td><td>Joystick para cima</td></tr>
           <tr><td>Colocar item / girar</td><td>Clique ou Enter / botão direito, R ou roda</td><td>A / B</td><td>Arraste, COLOCAR / GIRAR</td></tr>
           <tr><td>Pausa</td><td>Esc ou P</td><td>Start</td><td>II</td></tr>
@@ -502,6 +503,7 @@
     } else if (myHam && myHam.dead && mode !== 'cage') hint = mode === 'almond' || mode === 'train' ? 'Reaparecendo...' : 'Fantasminha: voe e guinche (MORDER) até a próxima rodada.';
     else if (myHam && myHam.finished) hint = 'Você chegou! Torça (ou guinche) pelos outros.';
     else if (myHam && (myHam.carriedBy || myHam.grabbedBy)) hint = 'Aperte PULAR várias vezes para se soltar!';
+    else if (myHam && myHam.carry) hint = 'Carregando nas costas: AGARRAR de novo põe no chão' + (A.lobbyCfg && A.lobbyCfg.pvp === false ? '.' : ' (segure para arremessar).');
     else if (myHam && myHam.climb) hint = myHam.climbStam < 0.25 ? 'A stamina está acabando!' : 'Segure na direção da parede para subir · PULAR salta · ↓ escorrega';
     else if (myHam && myHam.loco && myHam.loco.incap) hint = 'Incapacitado! Alguém pode te carregar (AGARRAR).';
     else if (mode === 'almond' && myHam && myHam.cheeks >= HR.Ham.MAX_CHEEKS) hint = 'Bochechas cheias! Leve até a gaiola.';

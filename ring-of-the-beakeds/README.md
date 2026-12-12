@@ -78,6 +78,7 @@ music/              the soundtrack (mp3)
 js/scenes/          boot (the loading screen), title, coop, ring, map, sites, lab, codex, chores, roost, vault, show (the sideshow)
 tests/              logic tests
 android/            the Android app (APK) wrapper: see android/README.md
+windows/            the Windows app (.exe) wrapper: see windows/README.md
 ```
 
 Everything up to `state.js` runs without a browser, which is how the tests and the betting odds work.
@@ -96,4 +97,5 @@ They cover the genome (layout, meiosis, sex ratio, mutation, saving), the six sa
 - Add `?scene=coop&seed=7` to the address to jump into a throwaway game that is never saved (also `map`, `lab`, `codex`). `?boot=0` goes straight to the title without the loading screen, and `?menu=1` to `?menu=5` shows one of the title screen's looks (in the order Fight Night, The Pit, The Belt, The Yard, Versus) without keeping it; a locked Belt still shows The Yard.
 - Saves live in the browser's local storage, in six slots. The disk button on the title screen opens **Saves**: **Export** writes a slot to a `.rotb` file (a download in a browser, a "save as" dialog in the Android app) and **Import** reads one into a slot, showing what it holds (day, money, creatures, champion) and asking first if it would replace a game. A `.rotb` file is plain text: a header saying what it is (format, date, day, money, creatures, champion, size and a CRC-32 checksum), then the save itself, gzipped and in base64 at 76 characters a line. An empty, foreign, newer, cut-short or damaged file is refused with the reason, and nothing is stored. **Paste text…** still takes a backup copied out of an older build, and **Import** still opens `.rob` files, exported while the game was called Ring of Beakers. Saves the browser kept under that old name (`ringOfBeakers.` in its local storage) move to the new one (`ringOfTheBeakeds.`) the first time the game starts. If the browser ever refuses to store a save (its storage full), the game says so instead of carrying on as if it had saved. (Older builds could grow a save past that limit after many generations of crosses on your islands, and then silently stopped saving; loading such a save now shrinks it back.)
 - `android/build.sh` builds an Android APK of the game, locked to landscape (see `android/README.md`).
+- `windows/build.sh` builds a portable Windows `.exe` of the game (see `windows/README.md`). In the `.exe` full screen is the **F11** key: the app hides the game's full-screen buttons and its "All games" button (the game does this when `window.RotbDesktop` is set, which the app's preload does); the web game keeps them.
 - The game is a spiritual successor to the breed-and-race genre, with its own theme, world, art and text.

@@ -1,0 +1,9 @@
+{
+  "name": "ring-of-the-beakeds",
+  "productName": "Ring of The Beakeds",
+  "version": "2.6.2",
+  "description": "Ring of The Beakeds, a bird-fighting and genetics game",
+  "main": "main.js",
+  "author": "Pirata385",
+  "license": "UNLICENSED"
+}

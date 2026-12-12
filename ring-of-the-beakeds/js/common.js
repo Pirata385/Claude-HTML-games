@@ -485,7 +485,7 @@
     const game = RB.game;
     let shown = null; // the title look the picker is on (a locked one is shown, not kept)
     ui.open({ draw() {
-      const box = ui.window('Settings', 340, inGame ? 566 : 506, {});
+      const box = ui.window('Settings', 340, (inGame ? 566 : 506) - (window.RotbDesktop ? 48 : 0), {});
       if (!box) return;
       // ten taps in a row on the title unlock the dev menu (sandbox games only: dev.js)
       if (inGame && RB.dev && RB.game.S && ui.tapIn(box.x, box.y - 46, box.w - 44, 38)) {
@@ -541,8 +541,10 @@
         if (ui.btn(bx + 136, y, 36, 36, '', { icon: 'right', fill: pal.grey, key: 'BracketRight' })) go(1);
         y += step;
       }
-      if (ui.btn(box.x, y, box.w, 38, 'Full screen', { icon: 'full', fill: pal.plum })) game.fullscreen();
-      y += 48;
+      if (!window.RotbDesktop) { // the Windows app has none: F11 is full screen
+        if (ui.btn(box.x, y, box.w, 38, 'Full screen', { icon: 'full', fill: pal.plum })) game.fullscreen();
+        y += 48;
+      }
       if (y + 44 < box.y + box.h - (inGame ? 46 : 0)) ui.para('Mouse or touch for everything. On the map: WASD or arrows drive, hold the mouse to aim a net, E enters, Q digs, 1-3 pick a tool.', box.x, y, box.w, { size: 11, color: pal.grey }); // when there is room
       if (inGame && ui.btn(box.x, box.y + box.h - 40, box.w, 40, 'Save and quit to title', { fill: pal.coral, icon: 'home' })) { game.save(); ui.close(); game.go('title'); }
     } });

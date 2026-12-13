@@ -5,20 +5,21 @@
   const RB = globalThis.RB;
 
   const ITEMS = {
-    net: { name: 'Net', kind: 'tool', price: 30, desc: 'Throw it to catch a creature. A catch uses it up.' },
-    bignet: { name: 'Heavy net', kind: 'tool', price: 90, desc: 'Holds big, strong creatures that tear a plain net.' },
+    // (plain nets are gone: birds of prey catch birds now. The heavy net is for what they cannot take.)
+    bignet: { name: 'Heavy net', kind: 'tool', price: 90, desc: 'For people and for Titan- and Colossalweight birds, which no bird of prey can take. Anything lighter slips through the gaps. A catch uses it up.' },
     shovel: { name: 'Shovel', kind: 'tool', price: 50, uses: 10, desc: 'Good for 10 holes.' },
     seed: { name: 'Seed bag', kind: 'tool', price: 12, desc: 'Scatter to lure birds in close.' },
     detector: { name: 'Metal detector', kind: 'equip', price: 450, desc: 'A silent meter that fills up near buried metal.' },
     launcher: { name: 'Net launcher', kind: 'equip', price: 700, desc: 'Nets fly much further.' },
     lantern: { name: 'Lantern', kind: 'equip', price: 150, desc: 'See further at night.' },
-    silvernet: { name: 'Silver net', kind: 'equip', price: 0, prize: true, desc: 'Old Bira\'s prize. Holds just like a plain net, and it never runs out.' },
+    silverglove: { name: 'Silver glove', kind: 'equip', price: 0, prize: true, desc: 'Old Bira\'s prize, from Old Tibúrcio\'s hands. Every bird of prey flown from it can make as many catches a day as it likes, and none bates off it.' },
+    glove: { name: 'Falconer\'s glove', kind: 'equip', price: 350, desc: 'A thick leather gauntlet. With it you can fly a bird of prey from the truck at a wild bird, and it brings it back to you.' },
     goldshovel: { name: 'Golden shovel', kind: 'equip', price: 0, prize: true, desc: 'Dona Zefa\'s prize. Digs ten holes a day, every day, and never wears out.' },
 
     grain: { name: 'Grain', kind: 'feed', price: 4, desc: 'Plain feed. Fill the feeder or hand it out.' },
     // bought as a sack, it goes into your store as 100 grains
     grainsack: { name: 'Sack of grain', kind: 'feed', price: 350, gives: 'grain', uses: 100, desc: '100 grains in one go: a bit cheaper than loose grain.' },
-    worm: { name: 'Worms', kind: 'feed', price: 6, desc: 'A treat. Feeds a bird and it trusts you more.' },
+    worm: { name: 'Worms', kind: 'feed', price: 6, desc: 'A treat. Feeds a bird, and it trusts you a little more (twice a day at most; trust is built by working together).' },
     chili: { name: 'Chili', kind: 'feed', price: 25, desc: 'Next bout: much more aggressive.' },
     tonic: { name: 'Tonic', kind: 'feed', price: 60, desc: 'Restores vigour: a worn-out bird can fight again today, and can train two more times today (once a day). Does not heal wounds.' },
     gromash: { name: 'Gro-Mash', kind: 'feed', price: 45, desc: 'A growing bird ages one day at once.' },
@@ -56,6 +57,9 @@
     chef: { name: 'Chef hat', kind: 'hat', price: 0, ach: 'recipe', desc: 'For sending eleven birds to BFC. Questionable taste.' },
     halo: { name: 'Halo', kind: 'hat', price: 0, ach: 'roost', desc: 'For retiring a bird to Sunset Roost.' },
     laurel: { name: 'Laurel wreath', kind: 'hat', price: 0, ach: 'win10', desc: 'For ten wins in the ring.' },
+    // the falconer's hood: a bird of prey wearing it stays calm (field.js)
+    falconhood: { name: 'Falconer\'s hood', kind: 'hat', price: 80, desc: 'A leather hood with a plume. A hooded bird of prey stays calm: it never bates off the glove, hunts a little better and takes to its drills sooner.' },
+    pith: { name: 'Pith helmet', kind: 'hat', price: 0, ach: 'bones', desc: 'For bringing a bird back from a mysterious bone.' },
     bonnet: { name: 'Baby bonnet', kind: 'hat', price: 0, ach: 'hatch', desc: 'For your first chick.' },
 
     shades: { name: 'Sunglasses', kind: 'face', price: 60, desc: 'Too cool for the coop.' },
@@ -105,7 +109,15 @@
     beaker: { name: 'Empty beaker', kind: 'lab', price: 40, desc: 'Holds one extracted gene.' },
     enzyme: { name: 'Cas enzyme', kind: 'lab', price: 90, desc: 'One CRISPR edit.' },
     fuse: { name: 'Fuse', kind: 'lab', price: 250, desc: 'The lab generator needs three.' },
+    bones: { name: 'Mysterious bones', kind: 'lab', price: 40, desc: 'Not old enough to be fossils. Whose were they? The lab can read the DNA left in them, and bring the bird back.' },
 
+    // the catch from the Fishing Ranch's pier (field.js FISH), sold at its market
+    sardine: { name: 'Sardine', kind: 'fish', price: 6, desc: 'Small and silver. The ranch buys every one.' },
+    mackerel: { name: 'Mackerel', kind: 'fish', price: 14, desc: 'Striped and quick.' },
+    squid: { name: 'Squid', kind: 'fish', price: 24, desc: 'Inky. A good diver brings them up.' },
+    snapper: { name: 'Red snapper', kind: 'fish', price: 34, desc: 'A big red fish. Only a big bird lands one.' },
+    tuna: { name: 'Tuna', kind: 'fish', price: 95, desc: 'A great heavy fish. Only the biggest and best fishers manage one.' },
+    oyster: { name: 'Pearl oyster', kind: 'fish', price: 160, desc: 'Brought up from the bottom by a diver. There is a pearl inside.' },
     cap: { name: 'Bottle cap', kind: 'loot', price: 2, desc: 'Someone collects these.' },
     boot: { name: 'Old boot', kind: 'loot', price: 1, desc: 'Just the one.' },
     shard: { name: 'Pottery shard', kind: 'loot', price: 30, desc: 'Old. Somebody will pay for it.' },
@@ -116,7 +128,8 @@
 
   // What each shop sells. Coop and vehicle upgrades are handled by their own shops.
   const STOCK = {
-    tools: ['net', 'bignet', 'shovel', 'seed', 'lantern', 'detector', 'launcher', 'fuse'],
+    tools: ['bignet', 'shovel', 'seed', 'lantern', 'detector', 'launcher', 'fuse'],
+    mews: ['falconhood', 'worm'],
     feed: ['grain', 'grainsack', 'worm', 'chili', 'tonic', 'gromash', 'loveseed'],
     hatter: ['party', 'bandana', 'cowboy', 'tophat', 'crown', 'sombrero', 'viking', 'propeller', 'flowers', 'wizard', 'pirate', 'fez', 'cone',
       'shades', 'monocle', 'specs', 'hearts', 'patch', 'tache', 'nose', 'bowtie', 'necktie', 'pearls', 'cowbell', 'ruff',
@@ -134,6 +147,9 @@
     // the electronic incubator: bought, then three upgrades (state.js: INC_CAP, INC_SPEED)
     eincub: { name: 'Electronic incubator', prices: [650, 900, 1400, 3200], at: 'feed', desc: 'Holds 10 eggs and hatches them 8 times as fast as a nest.',
       descs: ['Hatches any egg 1.5 times as fast as a nest: from your nests, ones your birds find, the lab\'s. Holds 2.', 'Upgrade: holds 4 eggs, 2 times as fast.', 'Upgrade: holds 6 eggs, 4 times as fast.', 'Upgrade: a bigger tray for 10 eggs, 8 times as fast.'] },
+    // the falconer's glove: level 1 from the start, four upgrades at the Falconer's Tent (field.js)
+    glove: { name: 'Glove upgrade', count: true, prices: [350, 900, 2000, 4500], at: 'mews', desc: 'The best glove there is: every bird of prey makes four more catches a day than from a plain one.',
+      descs: ['Level 2: a thicker cuff. Every bird of prey makes one more catch a day.', 'Level 3: two more catches a day.', 'Level 4: three more catches a day.', 'Level 5, the best: four more catches a day.'] },
     dummy: { name: 'Training dummy', prices: [280], at: 'feed', desc: 'Train a bird once a day.' },
     // only for sale once the open sea is unlocked (the Grand Ring won and the debt paid)
     boat: { name: 'Speedboat kit', prices: [6000], at: 'garage', open: true, desc: 'The truck turns into a speedboat as soon as it drives into water. The open sea is yours.' },

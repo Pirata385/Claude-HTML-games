@@ -83,7 +83,7 @@
 
   // ---- goals: one line telling a new player what to try next
   const GOALS = [
-    ['Drive out (Map) and net a wild bird.', (S) => S.stats.caught >= 1],
+    ['Drive out (Map), pick up the glove and fly your falcon at a wild bird.', (S) => S.stats.caught >= 1],
     ['Win a bout at the Backyard Pit.', (S) => S.stats.wins >= 1],
     ['Put a male and a female in the nest and sleep.', (S) => S.stats.bred >= 1 || S.eggs.length > 0],
     ['Dig a hole with the shovel out on the map.', (S) => S.stats.dug >= 1],
@@ -109,8 +109,8 @@
 
   // ---- achievements
   const ACH = {
-    catch1: ['Butterfingers no more', 'Net your first creature.', (S) => S.stats.caught >= 1],
-    catch10: ['A bird in the hand', 'Net ten creatures.', (S) => S.stats.caught >= 10],
+    catch1: ['Butterfingers no more', 'Catch your first creature.', (S) => S.stats.caught >= 1],
+    catch10: ['A bird in the hand', 'Catch ten creatures.', (S) => S.stats.caught >= 10],
     win1: ['Beginner\'s pluck', 'Win a bout.', (S) => S.stats.wins >= 1],
     win10: ['Feathers will fly', 'Win ten bouts.', (S) => S.stats.wins >= 10],
     hatch: ['Nest egg', 'Hatch a chick.', (S) => S.stats.bred >= 1],
@@ -121,6 +121,7 @@
     inject: ['Mad science', 'Inject a gene.', null],
     crispr: ['Molecular scissors', 'Land a CRISPR edit.', null],
     fossil: ['Old bones, new tricks', 'Rebuild an extinct bird.', null],
+    bones: ['Bare bones', 'Bring a bird back to life from a mysterious bone: the lab reads its DNA.', null],
     recipe: ['Secret Recipe', 'Send eleven birds to BFC.', (S) => S.bfc.sold >= 11],
     chores: ['Honest work', 'Muck out a henhouse for $50.', null],
     hybrid2: ['Love is blind', 'Hatch a chick from two very different parents.', (S) => S.birds.some((c) => c.origin === 'born' && RB.state.isCross(c))],
@@ -189,7 +190,7 @@
       const rows = Math.ceil(acts.length / (wide ? 4 : 2));
       const box0 = ui.window(c.name, wide ? 540 : 340, (wide ? 340 : 470) + rows * 46, {});
       if (!box0) return;
-      if (ui.tapIn(box0.x, box0.y - 46, box0.w - 44, 38)) { const n = window.prompt('Name', c.name); if (n && n.trim()) c.name = n.trim().slice(0, 16); }
+      if (ui.tapIn(box0.x, box0.y - 46, box0.w - 44, 38)) ui.prompt('Rename ' + c.name, c.name, { max: 16, ok: 'Rename' }, (n) => { c.name = n; RB.game.save(); });
       const names = c.person ? ['Card'] : ['Card', 'Family'].concat(S.sandbox ? ['Edit'] : []);
       const th = names.length > 1 ? common.tabs(st, names, box0.x, box0.y, box0.w) : 0;
       const box = { x: box0.x, y: box0.y + th, w: box0.w, h: box0.h - th };
@@ -217,7 +218,10 @@
       ui.text('Trust', tx, ty + 9, { size: 11, bold: false }); ui.bar(tx + 34, ty + 2, tw - 40, 7, c.bond, pal.coral); ty += 18;
       let cx = tx;
       const habit = ST.quirkOf(S, c);
-      for (const s of common.statusOf(c).concat(P.odd.map((o) => [o, pal.plum])).concat(c.gear ? [[RB.items.ITEMS[c.gear].name, pal.grey]] : []).concat(habit ? [['Habit: ' + ST.QUIRKS[habit], pal.teal]] : [])) {
+      // a bird of prey's hunting numbers, and a good fisher's fishing one (field.js)
+      const FD = RB.field, hs = FD && !c.person && FD.isRaptor(c) ? FD.huntStats(c) : null, fr = FD && !c.person ? FD.fishRating(P) : 0;
+      const field = (hs ? [['Hunter: speed ' + hs.speed + ' · stamina ' + hs.stamina + ' · wits ' + hs.wits, '#8a5a34']] : []).concat(fr >= 50 ? [['Fisher ' + fr, '#3d6fa5']] : []);
+      for (const s of common.statusOf(c).concat(P.odd.map((o) => [o, pal.plum])).concat(c.gear ? [[RB.items.ITEMS[c.gear].name, pal.grey]] : []).concat(habit ? [['Habit: ' + ST.QUIRKS[habit], pal.teal]] : []).concat(field)) {
         const w = ui.width(s[0], 10) + 12;
         if (cx + w > tx + tw) { cx = tx; ty += 18; }
         ui.rect(cx, ty, w, 15, s[1], 7); ui.text(s[0], cx + 6, ty + 11, { size: 10, color: pal.white }); cx += w + 4;
@@ -241,7 +245,7 @@
   const famePheno = (e) => { const k = e.id + ':' + e.age; let P = famePs.get(k); if (!P) { P = RB.pheno.express(RB.genome.deserialize(e.g), { age: e.age }); if (e.mutant) RB.pheno.mutant(P, e.mutant); famePs.set(k, P); } return P; };
   common.familyTab = function (c, box, wide, actions) {
     const S = RB.game.S, fam = ST.family(S, c), pw = wide ? 96 : 76;
-    const unknown = c.origin === 'start' ? 'One of the two chickens Aunt Dalva left you: nobody knows its parents.'
+    const unknown = c.origin === 'start' ? (c.name === RB.field.STARTER && RB.field.isRaptor(c) ? 'The falcon Aunt Dalva left you: nobody knows its parents.' : 'One of the two chickens Aunt Dalva left you: nobody knows its parents.')
       : c.origin === 'wild' ? 'Caught in the wild: its parents are out there somewhere.'
         : c.origin === 'vault' ? 'Found in a secret lab behind the sealed door of the BFC basement. What it was before it was cooked, nobody can say.'
         : c.origin === 'born' ? ((c.log || []).some((n) => /fossil/.test(n.t)) ? 'Hatched from an egg rebuilt from fossil fragments: its parents lived long ago.' : 'Its parents were not written down.')
@@ -388,15 +392,15 @@
     const cur = RB.npc.current(S, base), bird = !!cur.bird;
     const what = bird
       ? cur.name + ' minds the place for you. Net it and it goes back in your truck as it was, and the place needs someone new.'
-      : 'Throw a net over ' + cur.name + ' right here. The place stays shut while ' + (cur.sex === 'F' ? 'she is' : 'he is') + ' away, unless you put someone else in charge. The sheriff will hear about it.';
+      : 'Throw a heavy net over ' + cur.name + ' right here. The place stays shut while ' + (cur.sex === 'F' ? 'she is' : 'he is') + ' away, unless you put someone else in charge. The sheriff will hear about it.';
     ui.open({ draw() {
       const box = ui.window(cur.name, 360, 250, {});
       if (!box) return;
       common.portrait({ P: RB.pheno.express(cur.g) }, box.x, box.y + 2, 76, 76, { draw: { clothes: cur.clothes } });
       ui.para(what, box.x + 86, box.y + 2, box.w - 86, { size: 12 });
-      const silver = !!S.equip.silvernet, n = ST.count(S, 'net') + ST.count(S, 'bignet');
-      if (ui.btn(box.x, box.y + box.h - 46, box.w, 42, 'Throw a net' + (silver ? ' (silver)' : ' (' + ST.fmtCount(n) + ' left)'), { icon: 'net', fill: pal.plum, disabled: !silver && !n })) {
-        if (!ST.useNet(S, 'net')) ST.useNet(S, 'bignet');
+      const n = ST.count(S, 'bignet'); // (a bird you put in charge comes back without one)
+      if (ui.btn(box.x, box.y + box.h - 46, box.w, 42, bird ? 'Take it back' : 'Throw a heavy net (' + ST.fmtCount(n) + ' left)', { icon: 'net', fill: pal.plum, disabled: !bird && !n })) {
+        if (!bird) ST.useNet(S, 'bignet');
         const c = ST.netKeeper(S, base);
         if (c.person && !bird) ST.caughtPerson(S, base.role === 'sheriff' ? 70 : 40);
         ui.close();

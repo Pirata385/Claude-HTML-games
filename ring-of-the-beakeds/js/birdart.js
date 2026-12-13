@@ -6,8 +6,19 @@
   const { TAU, clamp, Rng } = RB.core;
   const INK = '#23314a', BONE = '#f4ead2', WHITE = '#ffffff';
 
-  function ell(ctx, x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot || 0, 0, TAU); ctx.fill(); }
-  function circ(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.01, r), 0, TAU); ctx.fill(); }
+  // (in the outline pass, see olCtx, a round shape is filled a little bigger: cheaper than a line round it)
+  function ell(ctx, x, y, rx, ry, rot) {
+    const g = ctx.olPass ? ctx.olGrow() : 0;
+    if (g < 0) return;
+    ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx) + g, Math.max(0.01, ry) + g, rot || 0, 0, TAU);
+    if (g) ctx.olFill(); else ctx.fill();
+  }
+  function circ(ctx, x, y, r) {
+    const g = ctx.olPass ? ctx.olGrow() : 0;
+    if (g < 0) return;
+    ctx.beginPath(); ctx.arc(x, y, Math.max(0.01, r) + g, 0, TAU);
+    if (g) ctx.olFill(); else ctx.fill();
+  }
   function tri(ctx, x0, y0, x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.closePath(); ctx.fill(); }
   function seg(ctx, x0, y0, x1, y1, w, col) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
 
@@ -73,10 +84,10 @@
       ctx.save();
       ctx.beginPath(); ctx.rect(-R, -R, 2 * R + L, 2 * R); edge(); ctx.closePath(); ctx.clip('evenodd');
       ctx.beginPath(); edge();
-      ctx.strokeStyle = OL_COL; ctx.globalAlpha *= wingAlpha; ctx.lineWidth = 2 * line / sc; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+      ctx.strokeStyle = OL_COL; ctx.lineWidth = 2 * line / sc; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
       ctx.stroke(); ctx.restore();
     }
-    if (!P.sw.bare) {
+    if (!P.sw.bare && !ctx.olPass) { // (inside the wing)
       ctx.fillStyle = c.wingTip;
       ctx.beginPath();
       ctx.moveTo(0.36 * L, -wd * 0.3);
@@ -107,7 +118,7 @@
       const len = len0 * (1 - 0.3 * Math.abs(u) * 2 * (1 - P.tailFan));
       ctx.fillStyle = i % 2 ? c.tailDark : c.tail;
       ell(ctx, ox + Math.cos(a) * len / 2, oy + Math.sin(a) * len / 2, len / 2, wF, a);
-      if (eyes) {
+      if (eyes && !ctx.olPass) {
         const ex = ox + Math.cos(a) * len * 0.86, ey = oy + Math.sin(a) * len * 0.86;
         ctx.fillStyle = c.accent; circ(ctx, ex, ey, wF * 0.95);
         ctx.fillStyle = INK; circ(ctx, ex, ey, wF * 0.45);
@@ -214,6 +225,30 @@
     } else if (hat === 'star') { // sheriff
       ctx.fillStyle = '#6a5136'; ell(ctx, 0, -R * 0.82, R * 1.55, R * 0.24, 0); ctx.fillRect(-R * 0.7, -R * 1.7, R * 1.4, R * 0.9);
       ctx.fillStyle = '#f2c14e'; circ(ctx, R * 0.1, -R * 1.25, R * 0.24);
+    } else if (hat === 'falconhood') { // a falconer's hood: a leather dome over the eyes, the beak left free, a plume on top
+      ctx.fillStyle = '#8a5a34';
+      ctx.beginPath(); ctx.moveTo(-R * 1.02, R * 0.55); ctx.quadraticCurveTo(-R * 1.25, -R * 1.25, -R * 0.1, -R * 1.22);
+      ctx.quadraticCurveTo(R * 0.85, -R * 1.15, R * 0.98, -R * 0.28); ctx.lineTo(R * 0.52, -R * 0.12); ctx.quadraticCurveTo(R * 0.5, R * 0.3, R * 0.42, R * 0.6);
+      ctx.quadraticCurveTo(-R * 0.3, R * 0.95, -R * 1.02, R * 0.55); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#6e4526'; ell(ctx, -R * 0.35, -R * 0.25, R * 0.42, R * 0.6, -0.3); // the side panel
+      ctx.fillStyle = '#2a9d8f'; ell(ctx, R * 0.55, -R * 0.2, R * 0.12, R * 0.12, 0); // a brass-and-green boss over the eye
+      seg(ctx, -R * 0.1, -R * 1.2, -R * 0.15, -R * 1.55, R * 0.1, '#6e4526');
+      ctx.fillStyle = '#d7372f'; ell(ctx, -R * 0.28, -R * 1.72, R * 0.12, R * 0.26, -0.5); ctx.fillStyle = '#e9b44c'; ell(ctx, -R * 0.06, -R * 1.75, R * 0.1, R * 0.24, 0.3);
+      seg(ctx, -R * 0.98, R * 0.1, -R * 1.25, R * 0.55, R * 0.08, '#6e4526'); seg(ctx, -R * 0.9, R * 0.3, -R * 1.1, R * 0.8, R * 0.08, '#6e4526'); // the braces
+    } else if (hat === 'cowl') { // Old Tibúrcio's: a deep hood that leaves only his face in the open
+      ctx.fillStyle = '#5a4636';
+      ctx.beginPath(); ctx.ellipse(-R * 0.2, -R * 0.05, R * 1.3, R * 1.32, 0, 0, TAU);
+      if (!ctx.olPass) { ctx.moveTo(R * 1.1, R * 0.08); ctx.ellipse(R * 0.5, R * 0.08, R * 0.6, R * 0.86, 0, TAU, 0, true); }
+      ctx.fill();
+      if (!ctx.olPass) { ctx.strokeStyle = '#3e3026'; ctx.lineWidth = R * 0.12; ctx.beginPath(); ctx.ellipse(R * 0.5, R * 0.08, R * 0.66, R * 0.92, 0, -2.2, 2.2, true); ctx.stroke(); }
+    } else if (hat === 'fisher') { // Seu Tainha's sou'wester: yellow oilskin, the brim long at the back
+      ctx.fillStyle = '#e9b44c'; ell(ctx, -R * 0.2, -R * 0.8, R * 1.55, R * 0.3, 0.08);
+      ctx.beginPath(); ctx.moveTo(-R * 0.82, -R * 0.82); ctx.quadraticCurveTo(-R * 0.8, -R * 1.75, 0, -R * 1.72); ctx.quadraticCurveTo(R * 0.8, -R * 1.75, R * 0.82, -R * 0.82); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#c9963a'; ctx.fillRect(-R * 0.8, -R * 1.02, R * 1.6, R * 0.16);
+    } else if (hat === 'pith') { // a pith helmet, for an explorer of old bones
+      ctx.fillStyle = '#d8c79a'; ell(ctx, 0, -R * 0.82, R * 1.55, R * 0.3, 0);
+      ctx.beginPath(); ctx.arc(0, -R * 0.86, R * 0.95, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#b9a675'; ctx.fillRect(-R * 0.92, -R * 1.04, R * 1.84, R * 0.16); circ(ctx, 0, -R * 1.82, R * 0.12);
     } else if (hat === 'planter') { // the Coronel's: a white planter's hat with a black band, worn over the comb
       ctx.fillStyle = '#f7f4ea'; ell(ctx, 0, -R * 1.02, R * 1.85, R * 0.3, 0);
       ctx.beginPath(); ctx.moveTo(-R * 0.82, -R * 1.05); ctx.quadraticCurveTo(-R * 0.86, -R * 2.1, 0, -R * 2.12); ctx.quadraticCurveTo(R * 0.86, -R * 2.1, R * 0.82, -R * 1.05); ctx.closePath(); ctx.fill();
@@ -597,7 +632,7 @@
       seg(ctx, ex - er * 0.8, ey + er * 0.8, ex + er * 0.8, ey - er * 0.8, er * 0.36, INK);
     } else if (eyeState === 'blink' || eyeState === 'sleep') {
       seg(ctx, ex - er * 0.9, ey + er * 0.1, ex + er * 0.9, ey + er * 0.1, er * 0.34, INK);
-    } else {
+    } else if (!ctx.olPass || Math.hypot(ex, ey) + er > R) { // (an eye inside the head needs no outline)
       ctx.fillStyle = P.t.eyeTone > 0.75 ? c.iris : WHITE; circ(ctx, ex, ey, er);
       ctx.fillStyle = INK; circ(ctx, ex + er * 0.18, ey, er * (eyeState === 'scared' ? 0.3 : 0.55));
       ctx.fillStyle = WHITE; circ(ctx, ex + er * 0.32, ey - er * 0.26, er * 0.16);
@@ -905,7 +940,7 @@
       const chestR = ry * (0.9 + 0.16 * P.chest);
       ctx.fillStyle = bodyCol;
       ell(ctx, 0, 0, rx, ry, 0); circ(ctx, TL / 2 - TD * 0.1, ry * 0.08, chestR);
-      if (!P.sw.bare && (P.belly > 0.25 || P.pattern !== 'solid')) {
+      if (!P.sw.bare && (P.belly > 0.25 || P.pattern !== 'solid') && !ctx.olPass) { // (all inside the body: no outline)
         ctx.save();
         ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.arc(TL / 2 - TD * 0.1, ry * 0.08, chestR, 0, TAU); ctx.clip();
         if (P.belly > 0.25) { ctx.fillStyle = c.belly; ell(ctx, TL * 0.1, ry * (1.15 - 0.55 * P.belly), rx * 0.95, ry * 0.9, 0); }
@@ -965,49 +1000,67 @@
   }
 
   // ---- the outline (Settings: Outline, off unless switched on): a thin dark line round the outside of
-  // the whole creature, hat and clothes and all, and nowhere inside it, so no line crosses a leg or the
-  // body. The creature's silhouette is drawn once into a spare canvas, at the screen's own pixels; that
-  // is stamped out in eight directions into a second spare canvas, which goes down under the creature.
+  // the whole creature, hat and clothes and all. It is drawn first, under the creature, by drawing the
+  // creature once more through olCtx below, where every shape is traced with a line instead of filled
+  // (every line drawn a little wider): the line's inner half and every edge inside the creature end up
+  // under the creature itself, so only a thin band outside it shows and nothing crosses a leg or the
+  // body. No spare canvases and no copying pixels about: one more pass of the same shapes, in place.
   // The near wing gets a line of the same weight round it where it lies over the body (drawWing).
-  // How thick: OL_W CSS pixels, to the nearest whole pixel of the screen's own (stamps a fraction of a
-  // pixel apart cost three times as much to draw), so one pixel on a sharp screen; where a whole
-  // pixel is more than OL_W, as on a plain screen, the line is drawn a little lighter instead.
-  // (A faded creature's outline fades with it.)
-  const OL_COL = '#1b2130', OL_ALPHA = 0.85, OL_W = 0.65, D = Math.SQRT1_2;
-  const OL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [D, D], [D, -D], [-D, D], [-D, -D]];
-  let olA = null, olB = null, wingLine = 0, wingAlpha = 0;
+  // How thick: OL_W CSS pixels, to the nearest whole pixel of the screen's own on a sharp screen (one
+  // pixel there), or as it is on a plain one, where a pixel is more than that. Faint parts (a glow, a
+  // halo, a sheen) get none. (A faded creature's outline fades with it.)
+  const OL_COL = '#20283a', OL_W = 0.65, OL_MIN = 9; // (OL_MIN: no outline on a creature whose body is shorter than this, in screen pixels)
+  let wingLine = 0;
   const outlineOn = () => !!(RB.game && RB.game.settings && RB.game.settings.outline === true);
-  function spare(c, w, h) {
-    if (!c) { c = document.createElement('canvas'); c.width = 128; c.height = 128; }
-    if (c.width < w || c.height < h) { c.width = Math.max(c.width, Math.ceil(w / 128) * 128); c.height = Math.max(c.height, Math.ceil(h / 128) * 128); }
-    return c;
+  // how far outside the creature the line reaches, in the canvas's own pixels
+  function olWidth(ctx) {
+    const want = OL_W * (ctx.canvas && ctx.canvas.clientWidth ? ctx.canvas.width / ctx.canvas.clientWidth : 1);
+    return want < 1 ? want : Math.round(want);
   }
-  // { t: whole pixels of the canvas's own, a: how strong }
-  function olStyle(ctx) {
-    const want = OL_W * (ctx.canvas && ctx.canvas.clientWidth ? ctx.canvas.width / ctx.canvas.clientWidth : 1), t = Math.max(1, Math.round(want));
-    return { t, a: OL_ALPHA * (0.5 + 0.5 * Math.min(1, want / t)) };
+  // The stand-in context for the outline pass: fills become lines round the shape, lines grow by the
+  // outline on each side, colours, shadows, text and pictures are left out. It keeps track of the
+  // drawing's scale as it goes (save, restore, scale), so a line's width can be set in screen pixels.
+  const olCtxs = new WeakMap();
+  function olCtx(ctx) {
+    let p = olCtxs.get(ctx);
+    if (p) return p;
+    const st = { w: 1, base: 1, sc: 1, stack: [] }, fns = new Map();
+    const scaleNow = () => { const m = ctx.getTransform(); st.sc = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1; };
+    const shows = () => ctx.globalAlpha >= st.base * 0.5;
+    const line = (extra) => { const lw = ctx.lineWidth; ctx.lineWidth = extra + 2 * st.w / st.sc; ctx.stroke(); ctx.lineWidth = lw; };
+    const over = {
+      save: () => { st.stack.push(st.sc); ctx.save(); },
+      restore: () => { ctx.restore(); if (st.stack.length) st.sc = st.stack.pop(); },
+      scale: (x, y) => { ctx.scale(x, y); st.sc *= Math.sqrt(Math.abs(x * y)) || 1; },
+      setTransform: (...a) => { ctx.setTransform(...a); scaleNow(); },
+      transform: (...a) => { ctx.transform(...a); scaleNow(); },
+      resetTransform: () => { ctx.resetTransform(); scaleNow(); },
+      fill: () => { if (shows()) line(0); },
+      stroke: () => { if (shows()) line(ctx.lineWidth); },
+      fillRect: (x, y, w, h) => { if (shows()) { ctx.beginPath(); ctx.rect(x, y, w, h); line(0); } },
+      strokeRect: (x, y, w, h) => { if (shows()) { ctx.beginPath(); ctx.rect(x, y, w, h); line(ctx.lineWidth); } },
+      fillText: () => {}, strokeText: () => {}, drawImage: () => {},
+      olPass: true, // (drawPass leaves out what lies inside the creature: patterns, eyes, wing tips)
+      olGrow: () => (shows() ? st.w / st.sc : -1), // how much bigger to fill a round shape (-1: leave it out)
+      olFill: () => ctx.fill(),
+    };
+    p = new Proxy(ctx, {
+      get: (t, k) => { if (Object.prototype.hasOwnProperty.call(over, k)) return over[k]; const v = t[k]; if (typeof v !== 'function') return v; let b = fns.get(k); if (!b) fns.set(k, (b = v.bind(t))); return b; },
+      set: (t, k, v) => {
+        if (k === 'fillStyle' || k === 'strokeStyle' || k === 'lineJoin' || k === 'lineCap' || (typeof k === 'string' && k.startsWith('shadow'))) return true;
+        t[k] = v; return true;
+      },
+    });
+    p.st = st; p.scaleNow = scaleNow;
+    olCtxs.set(ctx, p);
+    return p;
   }
-  function drawOutline(ctx, P, pose, o, st) {
-    if (typeof document === 'undefined' || !ctx.getTransform || !ctx.canvas) return;
-    const b = RB.pose.bounds(P, pose), pad = Math.max(b.x1 - b.x0, b.y1 - b.y0) * 0.4 + 4, m = ctx.getTransform();
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const lx of [b.x0 - pad, b.x1 + pad]) for (const ly of [b.y0 - pad, b.y1 + pad]) {
-      const X = m.a * lx + m.c * ly + m.e, Y = m.b * lx + m.d * ly + m.f;
-      if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
-    }
-    const t = st.t, k = t + 1; // (k pixels of room round the edges)
-    x0 = Math.max(-k, Math.floor(x0)); y0 = Math.max(-k, Math.floor(y0)); x1 = Math.min(ctx.canvas.width + k, Math.ceil(x1)); y1 = Math.min(ctx.canvas.height + k, Math.ceil(y1));
-    const w = x1 - x0 + 2 * k, h = y1 - y0 + 2 * k;
-    if (x1 - x0 < 2 || y1 - y0 < 2 || w * h > 6e6) return; // off screen, or too big to be worth it
-    olA = spare(olA, w, h); olB = spare(olB, w, h);
-    const a = olA.getContext('2d'), d = olB.getContext('2d');
-    a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.clearRect(0, 0, w, h);
-    a.setTransform(m.a, m.b, m.c, m.d, m.e - x0 + k, m.f - y0 + k);
-    drawPass(silCtx(a, OL_COL), P, pose, o, silPalette(P, OL_COL));
-    d.setTransform(1, 0, 0, 1, 0, 0); d.globalAlpha = 1; d.clearRect(0, 0, w, h);
-    for (const q of OL_DIRS) d.drawImage(olA, 0, 0, w, h, Math.round(q[0] * t), Math.round(q[1] * t), w, h);
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= st.a;
-    ctx.drawImage(olB, 0, 0, w, h, x0 - k, y0 - k, w, h);
+  function drawOutline(ctx, P, pose, o, w) {
+    const p = olCtx(ctx), st = p.st;
+    ctx.save();
+    ctx.strokeStyle = ctx.fillStyle = OL_COL; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.shadowBlur = 0;
+    st.w = w; st.base = ctx.globalAlpha; st.stack.length = 0; p.scaleNow();
+    drawPass(p, P, pose, o, P.css);
     ctx.restore();
   }
 
@@ -1015,10 +1068,11 @@
   //   outline (false: never outlined, whatever Settings say) }
   function drawCreature(ctx, P, pose, o) {
     o = o || {};
-    const st = !o.sil && o.outline !== false && outlineOn() && typeof document !== 'undefined' && ctx.canvas ? olStyle(ctx) : null;
-    if (st) drawOutline(ctx, P, pose, o, st);
+    let w = !o.sil && o.outline !== false && outlineOn() && ctx.getTransform && ctx.canvas ? olWidth(ctx) : 0;
+    if (w) { const m = ctx.getTransform(); if (P.TL * Math.hypot(m.a, m.b) < OL_MIN) w = 0; } // (too small to need one)
+    if (w) drawOutline(ctx, P, pose, o, w);
     if (o.sil) drawPass(silCtx(ctx, o.sil), P, pose, o, silPalette(P, o.sil)); // nothing but the outline: no eyes, no eyespots
-    else { wingLine = st ? st.t : 0; wingAlpha = st ? st.a : 0; drawPass(ctx, P, pose, o, P.css); wingLine = 0; }
+    else { wingLine = w; drawPass(ctx, P, pose, o, P.css); wingLine = 0; }
     if (o.flash > 0) { ctx.save(); ctx.globalAlpha *= clamp(o.flash, 0, 1); drawPass(silCtx(ctx, WHITE), P, pose, o, silPalette(P, WHITE)); ctx.restore(); }
   }
 

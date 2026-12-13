@@ -38,8 +38,9 @@
       }
       out.push([c.name + ' is worn out for today. A tonic would perk it up.', 0]);
       if (c.buff === 'chili') c.buff = null;
+      ST.trust(c, won ? 0.05 : 0.01); // (fighting side by side builds trust, win or lose)
       if (won) {
-        c.wins++; S.stats.wins++; c.bond = Math.min(1, c.bond + 0.05);
+        c.wins++; S.stats.wins++;
         if (c.wins === 1) ST.note(S, c, 'won its first bout' + (A.arena ? ' at ' + A.arena.name : ''));
         if (card.purse) { S.money += card.purse; S.stats.earned += card.purse; out.push(['Purse', card.purse]); }
         if (A.arena) {
@@ -340,7 +341,7 @@
         if (ui.btn(box.x + box.w / 2 - 80, box.y + box.h - 42, 160, 42, 'Continue', { key: 'Enter' })) {
           const card = A.card || {};
           const prize = (A.prizes || [])[0], PRIZE_TEXT = {
-            silvernet: 'Old Bira takes a net off his belt, silver and worn smooth. "Never lost a bird with this, never lost the net either. It always finds its way back." It holds just like a plain net, and it never runs out.',
+            silverglove: 'Old Tibúrcio is waiting by the gate, a glove of fine silver mail over his crooked arm. "Bira and I flew birds together, long before either of us was bent. He said the one who beat him should have it." Every bird of prey flown from it can make as many catches a day as it likes, and none of them ever bates off it.',
             goldshovel: 'Dona Zefa hands over a golden shovel. "My grandfather dug half this county with it." It digs ten holes a day, every day, and never wears out. Your other shovels take over when it is done for the day.',
           };
           if (prize) ui.message(RB.items.ITEMS[prize].name, PRIZE_TEXT[prize], () => RB.game.go(A.back || 'coop', A.backArgs), { head: pal.mustard });

@@ -44,6 +44,22 @@
     return { id: 'k_bfc', name: colonelName(0), role: 'keeper', site: 'bfc', sex: 'M', g: colonelGenome(r), clothes: colonelClothes(), wealth: 2.2, seed: r.int(1, 2e9), colonel: true, kindName: 'Rooster-man' };
   }
 
+  // The keepers of the falconer's tent and the fishing ranch (world.js FIELD_SITES). Old Tibúrcio is
+  // small, bent and white-haired under a deep hood, in a long brown cloak; Seu Tainha is weathered
+  // and broad, in a fisherman's hat and oilskins.
+  function fieldKeeper(r, site, k) {
+    const npc = make(r, 'k_' + site, k[0], 'keeper', site, k[1], k[2]);
+    if (site === 'mews') {
+      const t = Object.assign({}, RB.species.SPECIES.human.t, { size: 1.95, posture: 0.62, bodyDepth: 1.0, bodyLen: 0.92, neckLen: 0.3, neckCurve: 0.7, headSize: 1.12, eyeSize: 0.7,
+        hue: 0.06, sat: 0.3, lit: 0.62, litHead: -0.15, crest: 0.45, muscle: 0.8, courage: 0.7, aggression: 0.25, focus: 0.95, cunning: 0.95, lifespan: 22 });
+      npc.g = RB.genome.fromTargets(t, ['arms', 'bare', 'knee'], r, { sex: 'M', variation: 0.05, colorVar: 0.02, carrier: 0, carriers: { melanic: 0, leucistic: 0 } });
+      npc.clothes = { shirt: '#5a4636', shirtDark: '#463628', pants: '#3b3028', pantsDark: '#2e2520', hat: 'cowl' };
+      npc.hunch = true;
+    } else {
+      npc.clothes = { shirt: '#e9b44c', shirtDark: '#c9963a', pants: '#3d6fa5', pantsDark: '#315a86', hat: 'fisher' };
+    }
+    return npc;
+  }
   // One person, drawn from r.
   const make = (r, id, name, role, site, sex, hat) => ({ id, name, role, site, sex, g: personGenome(r, sex), clothes: clothes(r, hat), wealth: +r.range(0.7, 1.6).toFixed(2), seed: r.int(1, 2e9) });
   // All the people of a world. Called by world.generate with the world's own rng.
@@ -243,5 +259,5 @@
   const SCREAMS = ['Hey! HEY!', 'Not the net!', 'I have a family!', 'This is a kidnapping!', 'Put me down!', 'My back!'];
 
   const randomName = (r, sex) => r.pick(sex === 'M' ? FIRST_M : FIRST_F);
-  RB.npc = { chirp, populate, moreNeighbours, make, colonel, colonelGenome, colonelName, exotic, randomName, personGenome, clothes, current, WISHES, info, vacancy, wishOf, offer, fitText, stockOf, challengeOf, greeting, CORONEL_HINT, coronelHint, SCREAMS, period, hashStr };
+  RB.npc = { fieldKeeper, chirp, populate, moreNeighbours, make, colonel, colonelGenome, colonelName, exotic, randomName, personGenome, clothes, current, WISHES, info, vacancy, wishOf, offer, fitText, stockOf, challengeOf, greeting, CORONEL_HINT, coronelHint, SCREAMS, period, hashStr };
 })();

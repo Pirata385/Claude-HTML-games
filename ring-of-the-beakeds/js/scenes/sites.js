@@ -63,10 +63,10 @@
         row(x, y, w, { icon: 'truck', iconCol: pal.grey, title: u.name, sub: 'Win the Grand Ring and pay off the bank, and Biu will fit it.', subCol: pal.grey, btn: 'Locked', off: true });
         return;
       }
-      if (row(x, y, w, { icon: ids[i] === 'cage' || ids[i] === 'engine' || ids[i] === 'tires' ? 'truck' : ids[i] === 'nest' || ids[i] === 'incubator' || ids[i] === 'eincub' ? 'egg' : ids[i] === 'dummy' ? 'weight' : 'home', iconCol: pal.teal,
-        title: u.name + (u.descs ? (lvl ? ' (upgrades ' + (lvl - 1) + '/' + (u.prices.length - 1) + ')' : '') : u.prices.length > 1 ? ' (' + lvl + '/' + u.prices.length + ')' : ''), // bought first, then upgraded
+      if (row(x, y, w, { icon: ids[i] === 'cage' || ids[i] === 'engine' || ids[i] === 'tires' ? 'truck' : ids[i] === 'nest' || ids[i] === 'incubator' || ids[i] === 'eincub' ? 'egg' : ids[i] === 'dummy' ? 'weight' : ids[i] === 'glove' ? 'glove' : 'home', iconCol: pal.teal,
+        title: u.name + (u.count ? ' (' + lvl + '/' + u.prices.length + ')' : u.descs ? (lvl ? ' (upgrades ' + (lvl - 1) + '/' + (u.prices.length - 1) + ')' : '') : u.prices.length > 1 ? ' (' + lvl + '/' + u.prices.length + ')' : ''), // bought first, then upgraded
         sub: u.descs && !max ? u.descs[lvl] : u.desc, price: max ? undefined : u.prices[lvl], btn: max ? 'Done' : 'Buy', off: max })) {
-        if (pay(u.prices[lvl])) { S.up[ids[i]]++; for (const e of S.eggs) RB.state.eggSync(S, e); } // a faster incubator keeps the work its eggs have done
+        if (pay(u.prices[lvl])) { S.up[ids[i]] = lvl + 1; for (const e of S.eggs) RB.state.eggSync(S, e); } // a faster incubator keeps the work its eggs have done
       }
     });
   }
@@ -342,10 +342,10 @@
   // ---- the Bone Quarry: what you have dug up so far, and how to make a bird of it
   function quarry(b) {
     const sets = Object.keys(IT.FOSSILS);
-    ui.para('Dig anywhere in the roped-off pit south of my tent: most finds there are fossil fragments: nearly a third of them elephant bird, and now and then a dinosaur (a tyrannosaur, the ostrich-like Gallimimus, or a sail-backed Spinosaurus). Four fragments of one kind rebuild it at the Lab.', b.x + 4, b.y + 4, b.w - 8, { size: 13 });
+    ui.para('Fossils lie only here and on the islands out at sea. In the roped-off pit south of my tent nobody digs: brush the dust away, one spot at a time (each spot once a day), and gently. Two finds in five are fossil fragments, nearly a third of them elephant bird, now and then a dinosaur; the rest are mysterious bones (the Lab can read them), old relics, or nothing. Four fragments of one kind rebuild it at the Lab.', b.x + 4, b.y + 4, b.w - 8, { size: 13 });
     ui.list('quarry', b.x, b.y + 76, b.w, b.h - 76, sets.length, 60, (i, x, y, w) => {
       const id = sets[i], n = RB.lab.fragments(S, id), seen = S.codex.species[id];
-      const where = id === 'pteranodon' ? ' · a flying reptile: only on islands out at sea' : RB.sea.SEA_FOSSILS.includes(id) ? ' · only on islands out at sea' : id === 'trex' ? ' · a dinosaur: here, or on volcanic islands' : id === 'gallimimus' ? ' · a dinosaur: only here' : id === 'spino' ? ' · a dinosaur: here, or on desert islands' : id === 'gastornis' ? ' · under farmland, here and out at sea' : '';
+      const where = id === 'pteranodon' ? ' · a flying reptile: only on islands out at sea' : RB.sea.SEA_FOSSILS.includes(id) ? ' · only on islands out at sea' : id === 'trex' ? ' · a dinosaur: here, or on volcanic islands' : id === 'gallimimus' ? ' · a dinosaur: only here' : id === 'spino' ? ' · a dinosaur: here, or on desert islands' : id === 'gastornis' ? ' · only on farmland islands out at sea' : ' · here, or on islands out at sea';
       row(x, y, w, { P: RB.pheno.express(RB.species.make(id, new Rng(RB.core.hashStr(id)), { sex: 'M', sport: 0 })), title: IT.FOSSILS[id] + (id === 'elephant' ? ' · the giant' : ''), sub: n + ' of ' + RB.lab.FRAGMENTS + ' fragments' + where + (n >= RB.lab.FRAGMENTS ? ' · ready to rebuild at the Lab' : '') + (seen ? ' · rebuilt before' : ''), subCol: n >= RB.lab.FRAGMENTS ? pal.teal : undefined });
     });
   }
@@ -498,10 +498,117 @@
     RB.game.go('show', { show: sh.id, c, day, back: 'site', backArgs: { site: site.id } });
   }
 
+  // ---- falconry: the Falconer's Tent sells birds of prey and their gear; the Flying Field drills them
+  const FD = RB.field;
+  const huntLine = (c) => { const h = FD.huntStats(c); return 'speed ' + h.speed + ' · stamina ' + h.stamina + ' · wits ' + h.wits; };
+  function mews(b) {
+    const y0 = b.y + tabs(['Birds of prey', 'Gear', 'Glove'], b.x, b.y, b.w), h = b.h - (y0 - b.y);
+    if (tab === 1) { shopList(b.x, y0, b.w, h, IT.STOCK.mews); return; }
+    if (tab === 2) {
+      ui.text('Your glove: level ' + FD.gloveLevel(S) + ' of ' + FD.GLOVE_MAX + (S.equip[FD.SILVER] ? ', and the silver glove (no daily limit on catches)' : '') + '.', b.x + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: b.w - 8 });
+      upgrades(b.x, y0 + 20, b.w, h - 20, ['glove']);
+      return;
+    }
+    const stock = FD.mewsStock(S);
+    ui.text('Falcons, owls and eagles. New birds every three days.', b.x + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: b.w - 8 });
+    if (!stock.length) { ui.para('All flown. Come back in a few days.', b.x + 4, y0 + 26, b.w, { size: 13 }); return; }
+    ui.list('mews', b.x, y0 + 20, b.w, h - 20, stock.length, 60, (i, x, y, w) => {
+      const e = stock[i], c = { g: e.g, age: 4, train: {}, cond: 1, wins: 0, hp: 1, _P: null, name: e.name };
+      if (row(x, y, w, { P: e.P, title: e.name + ', ' + e.P.species.name.toLowerCase(), sub: common.fmtKg(e.P.weightKg) + ' · ' + huntLine(c) + (FD.nightHunter(e.P) ? ' · hunts by night' : ''), price: e.price, btn: 'Buy' })) {
+        if (pay(e.price)) {
+          S.mews.sold[e.key] = true;
+          const nc = ST.addBird(S, e.g, { at: 'cage', name: e.name, age: 4, bond: 0.12, origin: 'bought' });
+          common.discover(S, nc); common.checkAch(S);
+          say = 'It does not know you. Not yet. Work with it, and it will.';
+        }
+      }
+    });
+  }
+  // a plain shop list of items (the tent's gear)
+  function shopList(x0, y0, w0, h0, stock) {
+    ui.list('gear' + site.id, x0, y0, w0, h0, stock.length, 60, (i, x, yy, w) => {
+      const it = IT.ITEMS[stock[i]], endless = ST.endless(S, it.id), owned = (it.kind === 'equip' && S.equip[it.id]) || endless;
+      const have = it.kind === 'equip' ? '' : endless ? ' · endless in a sandbox game' : ' · you have ' + ST.count(S, it.id);
+      if (row(x, yy, w, { item: it.id, title: it.name, sub: it.desc + have, price: it.price, btn: endless ? '∞' : owned ? 'Owned' : 'Buy', off: owned })) {
+        if (pay(it.price)) { if (it.kind === 'equip') S.equip[it.id] = true; else ST.give(S, it.id, 1); }
+      }
+    });
+  }
+  function flyfield(b) {
+    const list = caged().filter((c) => FD.isRaptor(c));
+    ui.para('One drill a day for each bird of prey, $' + (S.sandbox ? 0 : FD.DRILL_FEE) + ' each: Lure chase (speed), Long flights (stamina), Hidden lure (wits). Each adds ' + Math.round(FD.FAL_STEP * 100) + '%, up to ' + Math.round(FD.FAL_MAX * 100) + '%.', b.x + 4, b.y, b.w - 8, { size: 12, color: pal.plum });
+    if (!list.length) { ui.para('Bring a bird of prey in your truck: a falcon, an owl, an eagle... The Falconer\'s Tent, just down the hill, sells them.', b.x + 4, b.y + 44, b.w - 8, { size: 13 }); return; }
+    ui.list('drill', b.x, b.y + 40, b.w, b.h - 40, list.length, 92, (i, x, y, w) => {
+      const c = list[i], f = FD.falOf(c), block = !ST.isAdult(c) ? 'too young for drills' : ST.isRetired(c) ? 'retired: no more drills' : '', done = c.falDay === S.day;
+      ui.rect(x, y + 2, w - 6, 86, pal.paper, 10);
+      common.portrait(c, x + 4, y + 6, 48, 48, { fill: pal.soft });
+      ui.text(c.name + (FD.hooded(c) ? ' · hooded' : ''), x + 60, y + 22, { size: 14, maxW: w - 70 });
+      ui.text(huntLine(c) + ' · trust ' + Math.round(c.bond * 100) + '%' + (block ? ' · ' + block : done ? ' · drilled today' : ''), x + 60, y + 40, { size: 11, bold: false, maxW: w - 70, color: block ? pal.coral : done ? pal.grey : pal.ink });
+      const bw = Math.min(150, (w - 72) / 3 - 6);
+      FD.DRILLS.forEach((d, k) => {
+        const full = f[d[0]] >= FD.FAL_MAX - 1e-9, why = block || (done ? 'done' : full ? 'max' : '');
+        if (ui.btn(x + 60 + k * (bw + 6), y + 50, bw, 32, d[1] + ' +' + Math.round(f[d[0]] * 100) + '%', { size: 11, fill: why ? pal.grey : pal.teal, disabled: !!why })) {
+          const err = FD.drill(S, c, d[0]);
+          if (err) { ui.toast(err, pal.coral); RB.audio.play('error'); }
+          else { RB.game.save(); RB.game.go('drill', { c, kind: d[0], back: 'site', backArgs: { site: site.id } }); }
+        }
+      });
+    });
+  }
+  // ---- the Fishing Ranch: send a bird fishing off the pier, race the regulars, sell the catch
+  function ranch(b) {
+    const y0 = b.y + tabs(['Fish', 'Race', 'Market'], b.x, b.y, b.w), h = b.h - (y0 - b.y);
+    if (tab === 0) {
+      const list = caged().filter((c) => !c.person);
+      ui.text('Twice a day for each bird, an hour on the pier each time. Sea birds do best.', b.x + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: b.w - 8 });
+      if (!list.length) { ui.para('Bring a bird in your truck. A pelican, a gull, a penguin: anything that likes the water.', b.x + 4, y0 + 26, b.w, { size: 13 }); return; }
+      const sorted = list.slice().sort((a, c) => FD.fishRating(ST.pheno(c)) - FD.fishRating(ST.pheno(a)));
+      ui.list('fish', b.x, y0 + 20, b.w, h - 20, sorted.length, 60, (i, x, y, w) => {
+        const c = sorted[i], r = FD.fishRating(ST.pheno(c)), why = FD.canFish(S, c), left = FD.FISH_TRIPS - FD.tripsToday(S, c);
+        if (row(x, y, w, { c, title: c.name + ' · fishing ' + r, sub: why || (left + ' trip' + (left === 1 ? '' : 's') + ' left today' + (FD.divesUnder(ST.pheno(c)) ? ' · dives right under' : '')), subCol: why ? pal.coral : r >= 60 ? pal.teal : undefined, btn: 'Fish', off: !!why })) {
+          RB.game.go('fishing', { mode: 'trip', c, back: 'site', backArgs: { site: site.id } });
+        }
+      });
+    } else if (tab === 1) {
+      const riv = FD.raceRivals(S), done = FD.racedToday(S);
+      ui.para('The first to land ' + FD.RACE_FISH + ' fish wins (or the most, if nobody does in ' + FD.RACE_TIME + ' seconds). Entry $' + FD.RACE_FEE + ', first place $' + FD.RACE_PRIZE[0] + ', second $' + FD.RACE_PRIZE[1] + '. One race a day.', b.x + 4, y0 + 2, b.w - 8, { size: 12, color: pal.plum });
+      riv.forEach((e, i) => {
+        const P = ST.pheno(e.c), y = y0 + 40 + i * 58;
+        row(b.x, y, b.w, { P, title: e.c.name + ', ' + P.species.name.toLowerCase(), sub: e.owner + '\'s · fishing ' + FD.fishRating(P) });
+      });
+      const by = y0 + 40 + riv.length * 58 + 6;
+      if (ui.btn(b.x, by, Math.min(260, b.w), 42, done ? 'Raced today' : 'Enter a bird · $' + FD.RACE_FEE, { fill: pal.coral, disabled: done || S.money < FD.RACE_FEE, size: 14 })) {
+        common.pick('Who races?', caged().filter((c) => !c.person), (c) => {
+          S.money -= FD.RACE_FEE; S.ranch = S.ranch || {}; S.ranch.raced = S.day; RB.game.save();
+          RB.game.go('fishing', { mode: 'race', c, seed: (S._rng.int(1, 2e9)) >>> 0, back: 'site', backArgs: { site: site.id } });
+        }, (c) => { const why = c.mutant ? 'Not near water.' : ST.isAdult(c) ? '' : 'Too young.'; return { text: why || 'fishing ' + FD.fishRating(ST.pheno(c)), ok: !why, label: 'Race' }; });
+      }
+    } else {
+      const fish = Object.keys(S.inv).filter((id) => IT.ITEMS[id] && IT.ITEMS[id].kind === 'fish' && S.inv[id] > 0);
+      const price = (id) => Math.round(IT.ITEMS[id].price * (keeper ? keeper.wealth * 0.4 + 0.6 : 1));
+      if (!fish.length) { ui.para('Nothing to sell. Bring me fish and I pay well for them: better than any shop in town.', b.x + 4, y0 + 6, b.w, { size: 13 }); return; }
+      const all = fish.reduce((sum, id) => sum + price(id) * S.inv[id], 0);
+      if (ui.btn(b.x, y0, Math.min(260, b.w), 38, 'Sell all fish · $' + all, { fill: pal.mustard, color: pal.ink, size: 13 })) {
+        for (const id of fish) delete S.inv[id];
+        earn(all); say = 'Fresh as the morning. Pleasure doing business.';
+      }
+      ui.list('fishsell', b.x, y0 + 46, b.w, h - 46, fish.length, 60, (i, x, y, w) => {
+        const id = fish[i];
+        if (row(x, y, w, { item: id, title: IT.ITEMS[id].name + ' x' + S.inv[id], sub: IT.ITEMS[id].desc, price: price(id), btn: 'Sell', fill: pal.mustard, color: pal.ink })) { ST.take(S, id); earn(price(id)); }
+      });
+    }
+  }
+
+  // Old Tibúrcio says something different every day (and some days it is hard to say what he means)
+  const TIBURCIO = ['The hood is a kindness. A bird that cannot see cannot be afraid.', 'They trust the hand that works with them, not the hand that feeds them. Remember that.',
+    'I have flown birds longer than this hill has had a name.', 'Something up there watched you coming. It told me.', 'Owls by night, falcons by day. And some that care for neither.',
+    'My back? Forty years bent over a glove. Do not ask about the other forty.', 'Every bird you fly flies a little of you, too.', 'Feed a hawk and it likes you. Hunt with it, and it is yours.'];
   const LINES = {
+    flyfield: 'Old Tibúrcio shuffles over from his tent, lure in hand. "Well? Which one flies today?"',
+    ranch: 'Fish don\'t bite at the hook here: the birds go in after them. Pelicans, gulls, penguins, whoever likes a swim.',
     feed: 'Grain, tonics and timber. What will it be?', tools: 'Nets catch birds. Shovels find what the birds cannot.', hatter: 'A bird without a hat is just poultry.', market: 'You did not buy it here.',
     garage: 'She will do sixty with a tail wind.', vet: 'Dazed? Pecked? I have seen worse.', bank: 'Every day you do not pay, I think of you.', bfc: 'It\'s finger-peckin\' good! What have you brought the Coronel?',
-    quarry: 'Dig inside the ropes. Most of what comes up here is bone, and some of it is very, very big. Some of it has teeth.',
+    quarry: 'No shovels inside the ropes! Take a brush and go gently. Most of what lies under the dust is bone, and some of it is very, very big. Some of it has teeth.',
     carnival: 'Step right up! Fastest, highest, fairest!', backyard: 'Sand, a fence and a crowd. Same as it ever was.', county: 'We keep it clean here. Mostly.', city: 'Weigh in, pay up, and may the better bird win.',
     cellar: 'No names, no questions. People welcome, in their weight.', grand: 'Only champions stand on this sand.',
   };
@@ -511,7 +618,7 @@
       S = RB.game.S; world = RB.game.world; site = world.site[args.site]; tab = 0; t = 0;
       base = world.npcs.find((n) => n.site === site.id) || null;
       keeper = base ? RB.npc.current(S, base) : null;
-      say = site.kind === 'house' || site.kind === 'exotic' ? RB.npc.greeting(S, keeper) : RB.npc.chirp(keeper) + (LINES[site.id] || site.line || 'Hello.');
+      say = site.kind === 'house' || site.kind === 'exotic' ? RB.npc.greeting(S, keeper) : RB.npc.chirp(keeper) + (site.id === 'mews' && !(keeper && keeper.sub) ? TIBURCIO[S.day % TIBURCIO.length] : LINES[site.id] || site.line || 'Hello.');
       if (site.id === 'bfc') say = RB.npc.coronelHint(S, base) || say; // every other day, the Coronel lets slip where he keeps things
       if (keeper) RB.npc.info(S, keeper.id).met = true;
       // the arenas' lobby and the night shops have music of their own; elsewhere the day or night music plays on
@@ -547,6 +654,9 @@
       else if (k === 'isle') isle(b);
       else if (k === 'arena') arenaSite(b);
       else if (k === 'carnival') carnival(b);
+      else if (k === 'mews') mews(b);
+      else if (k === 'flyfield') flyfield(b);
+      else if (k === 'ranch') ranch(b);
     },
   };
 })();

@@ -215,6 +215,11 @@
       case 'male': ctx.lineWidth = s * 0.13; ctx.beginPath(); ctx.arc(-0.2 * u, 0.2 * u, 0.52 * u, 0, TAU); ctx.stroke(); L(0.2, -0.2, 0.85, -0.85); L(0.4, -0.85, 0.85, -0.85, 0.85, -0.4); break;
       case 'female': ctx.lineWidth = s * 0.13; ctx.beginPath(); ctx.arc(0, -0.3 * u, 0.52 * u, 0, TAU); ctx.stroke(); L(0, 0.22, 0, 0.95); L(-0.35, 0.6, 0.35, 0.6); break;
       case 'hat': R(-0.95, 0.35, 1.9, 0.3, 0.08); R(-0.55, -0.75, 1.1, 1.15, 0.1); break;
+      case 'fish': ctx.beginPath(); ctx.ellipse(-0.1 * u, 0, 0.62 * u, 0.36 * u, 0, 0, TAU); ctx.fill(); Pg(0.45, 0, 0.95, -0.42, 0.95, 0.42); ctx.fillStyle = 'rgba(255,255,255,0.85)'; C(-0.45, -0.08, 0.09); break;
+      case 'squid': ctx.beginPath(); ctx.ellipse(0, -0.35 * u, 0.36 * u, 0.55 * u, 0, 0, TAU); ctx.fill(); ctx.lineWidth = s * 0.08; for (let i = -2; i <= 2; i++) L(i * 0.14, 0.1, i * 0.22, 0.9); break;
+      case 'oyster': ctx.beginPath(); ctx.ellipse(0, 0.15 * u, 0.85 * u, 0.55 * u, 0, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.95)'; C(0.05, 0.1, 0.26); break;
+      case 'brush': ctx.save(); ctx.rotate(-0.6); R(-0.12, -0.95, 0.24, 1.0, 0.08); ctx.fillStyle = 'rgba(255,255,255,0.8)'; R(-0.3, 0.02, 0.6, 0.18, 0.04); ctx.fillStyle = col || pal.ink; R(-0.34, 0.18, 0.68, 0.72, 0.12); ctx.restore(); break;
+      case 'glove': R(-0.55, -0.15, 1.1, 1.05, 0.2); R(-0.55, -0.85, 0.24, 0.8, 0.12); R(-0.24, -0.95, 0.24, 0.9, 0.12); R(0.07, -0.9, 0.24, 0.85, 0.12); R(0.38, -0.7, 0.22, 0.65, 0.11); R(-0.95, -0.15, 0.48, 0.3, 0.15); ctx.fillStyle = 'rgba(255,255,255,0.35)'; R(-0.55, 0.55, 1.1, 0.18, 0.05); break;
       case 'disk': ctx.lineWidth = s * 0.11; rr(ctx, -0.8 * u, -0.8 * u, 1.6 * u, 1.6 * u, 0.2 * u); ctx.stroke(); R(-0.42, -0.8, 0.84, 0.5, 0.04); R(-0.5, 0.15, 1.0, 0.65, 0.08); break;
       default: C(0, 0, 0.8);
     }
@@ -225,6 +230,7 @@
     elixir: ['bottle', pal.plum], vigor: ['bottle', '#d9a21b'], spurs: ['spur', pal.grey], helmet: ['shield', pal.grey], scarf: ['feather', pal.coral], anklets: ['weight', pal.ink], tophat: ['hat', pal.ink], cowboy: ['hat', pal.brick], party: ['hat', pal.mustard],
     bandana: ['hat', pal.coral], crown: ['trophy', pal.mustard], bucket: ['bucket', pal.white], beaker: ['beaker', pal.teal], enzyme: ['dna', pal.plum], fuse: ['fuse', pal.mustard], cap: ['coin', pal.grey], boot: ['boot', pal.brick],
     shard: ['shard', pal.brick], oldspur: ['spur', pal.mustard], idol: ['trophy', pal.mustard],
+    glove: ['glove', '#a0703f'], silverglove: ['glove', '#aeb8c4'], bones: ['skull', '#d9cfb8'], sardine: ['fish', '#8fa7b8'], mackerel: ['fish', '#3d6fa5'], squid: ['squid', pal.plum], snapper: ['fish', '#d7372f'], tuna: ['fish', '#23314a'], oyster: ['oyster', '#9a8f7f'],
     beakcap: ['spur', '#8b97a8'], mail: ['shield', '#8b97a8'], wingwax: ['feather', pal.mustard], horseshoe: ['star', pal.mustard], springs: ['up', pal.teal], flask: ['bottle', pal.coral] };
   const DRAWN = ['hat', 'face', 'neck', 'back', 'feet', 'tail', 'body'];
   ui.itemIcon = function (id, x, y, s) {
@@ -300,6 +306,55 @@
       const bodyH = box.h - 48;
       ui.list('msg' + title, box.x, box.y, box.w, bodyH, lines.length, 17, (i, x, y) => ui.text(lines[i], x, y + 13, { size: 13, bold: false }));
       if (ui.btn(box.x + box.w / 2 - 70, box.y + box.h - 40, 140, 40, o.ok || 'OK', { key: 'Enter' })) { ui.close(); if (onOk) onOk(); }
+    } });
+  };
+
+  // A text window: type on a keyboard, or tap the on-screen keys (touch has no other way to type).
+  // The current text starts selected: the first key replaces it. o: { max (16), ok ('OK'), hint }.
+  // onOk(text) gets the trimmed text; Cancel and Escape close it without calling anything.
+  const KEY_ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', '*zxcvbnm<', 'áéíóúãõçâê'];
+  ui.prompt = function (title, value, o, onOk) {
+    o = o || {};
+    const max = o.max || 16, st = { text: String(value || '').slice(0, max), fresh: true, shift: false };
+    ui.open({ text: true, draw() {
+      const v = ui.view, ctx = ui.ctx, input = RB.input;
+      const box = ui.window(title, Math.min(460, v.w - 16), 420, { close: false });
+      if (!box) return;
+      const add = (ch) => { if (st.fresh) { st.text = ''; st.fresh = false; } if (st.text.length < max) st.text += ch; st.shift = false; };
+      const back = () => { if (st.fresh) { st.text = ''; st.fresh = false; } else st.text = st.text.slice(0, -1); };
+      if (ui.active()) {
+        for (const ch of input.typed) if (ch >= ' ') add(ch);
+        if (input.hits.Backspace) { input.hits.Backspace = false; back(); }
+      }
+      const capital = st.shift || st.fresh || !st.text || /\s$/.test(st.text);
+      // the field
+      ui.rect(box.x, box.y, box.w, 40, pal.white, 8);
+      if (st.fresh && st.text) ui.rect(box.x + 6, box.y + 6, Math.min(box.w - 12, ui.width(st.text, 18) + 12), 28, 'rgba(242,193,78,0.55)', 6);
+      ui.text(st.text, box.x + 12, box.y + 21, { size: 18, color: pal.ink, base: 'middle', maxW: box.w - 80 });
+      if (Math.floor(ui.time * 2) % 2 === 0 && !st.fresh) { const cx = box.x + 13 + ui.width(st.text, 18); ctx.fillStyle = pal.ink; ctx.fillRect(cx, box.y + 9, 2, 22); }
+      ui.text(st.text.length + '/' + max, box.x + box.w - 10, box.y + 21, { size: 11, color: pal.grey, align: 'right', base: 'middle', bold: false });
+      // the keys
+      const gap = 4, u = (box.w - 9 * gap) / 10, avail = box.h - 48 - 48, kh = Math.max(24, Math.min(38, Math.floor(avail / 6) - gap));
+      let y = box.y + 48;
+      for (const row of KEY_ROWS) {
+        const cells = row.split('').map((k) => ({ k, w: k === '*' || k === '<' ? u * 1.5 : u }));
+        let x = box.x + (box.w - (cells.reduce((a, c) => a + c.w, 0) + (cells.length - 1) * gap)) / 2;
+        for (const c of cells) {
+          if (c.k === '*') { if (ui.btn(x, y, c.w, kh, '', { icon: 'up', fill: st.shift ? pal.mustard : pal.grey, iconCol: pal.white, size: 14 })) st.shift = !st.shift; }
+          else if (c.k === '<') { if (ui.btn(x, y, c.w, kh, '', { icon: 'close', fill: pal.grey, iconCol: pal.white, size: 14 })) back(); }
+          else if (ui.btn(x, y, c.w, kh, capital ? c.k.toUpperCase() : c.k, { fill: pal.soft, color: pal.ink, size: 16 })) add(capital ? c.k.toUpperCase() : c.k);
+          x += c.w + gap;
+        }
+        y += kh + gap;
+      }
+      // space and a few marks
+      const marks = ['-', '\'', '.'], sw = box.w - marks.length * (u + gap);
+      if (ui.btn(box.x, y, sw, kh, 'space', { fill: pal.soft, color: pal.ink, size: 13 })) add(' ');
+      marks.forEach((m, i) => { if (ui.btn(box.x + sw + gap + i * (u + gap), y, u, kh, m, { fill: pal.soft, color: pal.ink, size: 16 })) add(m); });
+      // done
+      const by = box.y + box.h - 40, bw = (box.w - 10) / 2, ok = st.text.trim().length > 0;
+      if (ui.btn(box.x, by, bw, 40, 'Cancel', { fill: pal.grey, key: 'Escape' })) { ui.close(); return; }
+      if (ui.btn(box.x + bw + 10, by, bw, 40, o.ok || 'OK', { fill: pal.teal, key: 'Enter', disabled: !ok })) { const n = st.text.trim().slice(0, max); ui.close(); onOk(n); }
     } });
   };
 

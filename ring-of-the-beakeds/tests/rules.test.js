@@ -5,20 +5,27 @@ const RB = require('./load.js');
 const { Rng } = RB.core;
 const ST = RB.state, EC = RB.economy;
 
-test('a new game starts with a pair, and a save round-trips', () => {
+// the trained falcon every game starts with, taken out where a test counts birds or grain
+const noFalcon = (S) => { const f = S.birds.find((c) => c.name === RB.field.STARTER && c.origin === 'start'); if (f) ST.removeBird(S, f); return S; };
+
+test('a new game starts with a pair, a trained falcon in the truck and the glove (no nets), and a save round-trips', () => {
   const S = ST.create(123);
-  assert.strictEqual(S.birds.length, 2);
-  assert.deepStrictEqual(S.birds.map((b) => b.g.sex).sort(), ['F', 'M']);
+  assert.strictEqual(S.birds.length, 3);
+  const pair = S.birds.filter((b) => b.at === 'home');
+  assert.deepStrictEqual(pair.map((b) => b.g.sex).sort(), ['F', 'M']);
   assert.ok(S.birds.every((b) => ST.isAdult(b)));
+  const f = S.birds.find((b) => b.at === 'cage');
+  assert.strictEqual(f.name, RB.field.STARTER); assert.ok(RB.field.isRaptor(f)); assert.ok(f.fal.speed > 0 && f.bond >= 0.5);
+  assert.ok(S.equip.glove && !S.inv.net && !S.inv.bignet);
   const back = ST.deserialize(JSON.parse(JSON.stringify(ST.serialize(S))));
-  assert.strictEqual(back.birds.length, 2);
+  assert.strictEqual(back.birds.length, 3);
   assert.strictEqual(RB.genome.hash(back.birds[0].g), RB.genome.hash(S.birds[0].g));
   assert.strictEqual(back._rng.s, S._rng.s);
   assert.deepStrictEqual(ST.serialize(back), ST.serialize(S));
 });
 
 test('the feeder feeds at night, hungry birds lose condition and leave on the third night', () => {
-  const S = ST.create(5);
+  const S = noFalcon(ST.create(5));
   S.feeder = 2;
   ST.sleep(S);
   assert.strictEqual(S.feeder, 0);
@@ -272,11 +279,13 @@ test('the world has every site on dry land, people for each, and stable buried l
       const l = RB.world.lootAt(w, cx, cy, 1);
       assert.deepStrictEqual(l, RB.world.lootAt(w, cx, cy, 1));
       if (RB.world.biomeAt(w, (cx + 0.5) * RB.world.CELL, (cy + 0.5) * RB.world.CELL) !== 'water') dry++;
-      if (l) { found++; kinds[l.type] = 1; }
+      if (l) { found++; kinds[l.type] = 1; if (l.id === 'bones') kinds.bones = 1; }
     }
-    // digging on dry land almost always turns something up
+    // digging on dry land almost always turns something up, and fossils never on the mainland (only on
+    // islands and at the Bone Quarry), though mysterious bones do
     assert.ok(found / dry > 0.95, 'only ' + found + ' of ' + dry + ' dry cells hold anything');
-    for (const k of ['money', 'item', 'fossil', 'chest', 'creature']) assert.ok(kinds[k], 'no ' + k + ' anywhere');
+    for (const k of ['money', 'item', 'chest', 'creature']) assert.ok(kinds[k], 'no ' + k + ' anywhere');
+    assert.ok(!kinds.fossil, 'a fossil on the mainland');
     const b = {};
     for (let x = 300; x < RB.world.W; x += 300) for (let y = 300; y < RB.world.H; y += 300) b[RB.world.biomeAt(w, x, y)] = 1;
     for (const k of ['farm', 'wetland', 'savanna', 'highlands', 'coast', 'jungle', 'water', 'town']) assert.ok(b[k], 'biome ' + k + ' missing');
@@ -554,25 +563,28 @@ test('Sunset Roost is on the map with Dona Nina, and adding it left the rest of 
     assert.ok(RB.world.onRoad(w, w.site.home.x, w.site.home.y + 70));
   }
   // the older sites and people come out exactly as before (Sunset Roost draws its own numbers)
-  // sites opened later come after all the others, in the order they opened, and then the households
-  // that moved in when the land grew
-  const w = RB.world.generate(99), more = RB.world.MORE_HOUSES.length;
-  assert.deepStrictEqual(w.sites.slice(-3 - more, -more).map((x) => x.id), ['roost', 'oddities', 'quarry']);
-  assert.deepStrictEqual(w.npcs.slice(-3 - more, -more).map((n) => n.site), ['roost', 'oddities', 'quarry']);
-  assert.deepStrictEqual(w.npcs.slice(-more).map((n) => n.site), RB.world.MORE_HOUSES.map((h, k) => 'house' + (RB.world.HOUSES.length + k)));
+  // sites opened later come after all the others, in the order they opened, then the households
+  // that moved in when the land grew, then the falconer's and the fishing ranch's places
+  const w = RB.world.generate(99), more = RB.world.MORE_HOUSES.length, field = RB.world.FIELD_SITES.length, keepers = RB.world.FIELD_SITES.filter((f) => f[6]).length;
+  assert.deepStrictEqual(w.sites.slice(-3 - more - field, -more - field).map((x) => x.id), ['roost', 'oddities', 'quarry']);
+  assert.deepStrictEqual(w.npcs.slice(-3 - more - keepers, -more - keepers).map((n) => n.site), ['roost', 'oddities', 'quarry']);
+  assert.deepStrictEqual(w.npcs.slice(-more - keepers, -keepers).map((n) => n.site), RB.world.MORE_HOUSES.map((h, k) => 'house' + (RB.world.HOUSES.length + k)));
+  assert.deepStrictEqual(w.sites.slice(-field).map((x) => x.id), ['mews', 'flyfield', 'ranch']);
+  assert.deepStrictEqual(w.npcs.slice(-keepers).map((n) => n.site), ['mews', 'ranch']);
 });
 
-test('the first boss gives the silver net (never used up), the second the golden shovel (10 digs a day)', () => {
-  const S = ST.create(81);
+test('the first boss gives the silver glove (no daily limit, no bating), the second the golden shovel (10 digs a day)', () => {
+  const S = ST.create(81), f = S.birds.find((c) => c.name === RB.field.STARTER);
   assert.deepStrictEqual(ST.bossPrizes(S), []);
-  assert.strictEqual(ST.useNet(S, 'net'), 'net');
+  const before = RB.field.huntsMax(S, f);
+  f.bond = 0.05;
+  assert.ok(RB.field.refuseChance(f, S) > 0);
   S.league.backyard = { wins: 3, boss: true };
-  assert.deepStrictEqual(ST.bossPrizes(S), ['silvernet']);
+  assert.deepStrictEqual(ST.bossPrizes(S), ['silverglove']);
   assert.deepStrictEqual(ST.bossPrizes(S), [], 'only once');
-  S.inv.net = 0;
-  for (let i = 0; i < 50; i++) assert.strictEqual(ST.useNet(S, 'net'), 'silvernet');
-  assert.strictEqual(S.inv.net, 0);
-  assert.strictEqual(ST.useNet(S, 'bignet'), '', 'heavy nets are still bought and used up');
+  assert.ok(before < Infinity); assert.strictEqual(RB.field.huntsMax(S, f), Infinity);
+  assert.strictEqual(RB.field.refuseChance(f, S), 0, 'nothing bates off the silver glove');
+  assert.strictEqual(ST.useNet(S, 'bignet'), '', 'heavy nets are bought and used up');
   // the golden shovel
   S.league.county = { wins: 4, boss: true };
   assert.deepStrictEqual(ST.bossPrizes(S), ['goldshovel']);
@@ -589,7 +601,7 @@ test('the first boss gives the silver net (never used up), the second the golden
   const o = ST.serialize(S);
   o.equip = {};
   const back = ST.deserialize(JSON.parse(JSON.stringify(o)));
-  assert.ok(back.equip.silvernet && back.equip.goldshovel);
+  assert.ok(back.equip.silverglove && back.equip.goldshovel);
 });
 
 test('birds set free leave their genes in the wild near where they were let go, now and then', () => {
@@ -739,7 +751,8 @@ test('a sandbox game starts with everything; a normal one earns the open sea', (
   const S = ST.create(117, { sandbox: true });
   assert.ok(S.sandbox && S.debt === 0 && S.lab.power);
   for (const id of Object.keys(RB.items.UPGRADES)) assert.strictEqual(S.up[id], RB.items.UPGRADES[id].prices.length, id);
-  for (const id of ['detector', 'launcher', 'lantern', 'silvernet', 'goldshovel']) assert.ok(S.equip[id], id);
+  for (const id of ['detector', 'launcher', 'lantern', 'silverglove', 'goldshovel', 'glove']) assert.ok(S.equip[id], id);
+  assert.strictEqual(RB.field.gloveLevel(S), RB.field.GLOVE_MAX);
   assert.ok(ST.openSea(S) && ST.hasBoat(S));
   assert.ok(EC.arenaOpen(S, EC.ARENA.grand));
   const back = ST.deserialize(JSON.parse(JSON.stringify(ST.serialize(S))));
@@ -811,7 +824,8 @@ test('two more night birds, the shoebill by day, and the elephant bird from the 
   S.money = 1000;
   assert.strictEqual(RB.lab.rebuild(S, 'elephant'), '');
   assert.strictEqual(RB.species.classify(S.eggs[S.eggs.length - 1].g).id, 'elephant');
-  // the Bone Quarry: on dry land, with a pit where fossils are the most common find
+  // the Bone Quarry: on dry land, with a pit where fossils are the most common find (and, now that
+  // nobody digs on the mainland for them, the only place on it with fossils at all)
   for (const seed of [1, 99, 4242]) {
     const w = RB.world.generate(seed), q = w.site.quarry;
     assert.ok(q && q.kind === 'quarry' && w.npcs.find((n) => n.site === 'quarry'));
@@ -820,20 +834,20 @@ test('two more night birds, the shoebill by day, and the elephant bird from the 
       const out = { all: 0, fossil: 0, elephant: 0, other: {} };
       for (let day = 1; day <= 4; day++) for (let cx = -12; cx <= 12; cx++) for (let cy = -12; cy <= 12; cy++) {
         const x = q.x + cx * RB.world.CELL * (inside ? 0.35 : 6), y = q.y + RB.world.QUARRY_DY + cy * RB.world.CELL * (inside ? 0.22 : 4);
-        if (RB.world.inQuarry(w, x, y) !== inside || RB.world.biomeAt(w, x, y) === 'water') continue;
+        if (RB.world.inQuarry(w, x, y) !== inside || RB.world.biomeAt(w, x, y) === 'water' || !RB.world.inMain(x, y)) continue; // (the mainland's; islands have fossils of their own)
         const c = RB.world.cellOf(x, y), l = RB.world.lootAt(w, c.cx, c.cy, day);
-        if (!l || l.marked) continue;
+        if (!l || l.marked || (!inside && l.quarry)) continue; // (a cell whose middle is in the pit belongs to the pit)
         out.all++;
-        if (l.type === 'fossil') { out.fossil++; if (l.set === 'elephant') out.elephant++; } else out.other[l.type] = (out.other[l.type] || 0) + 1;
+        if (l.type === 'fossil') { out.fossil++; if (l.set === 'elephant') out.elephant++; } else { const k = l.type === 'item' ? l.id : l.type; out.other[k] = (out.other[k] || 0) + 1; }
       }
       return out;
     };
     const pit = count(true), away = count(false);
     assert.ok(pit.all > 30, 'too few cells in the pit');
-    assert.ok(pit.fossil / pit.all > 0.5, 'fossils are ' + pit.fossil + ' of ' + pit.all + ' finds in the pit');
+    assert.ok(pit.fossil / pit.all > 0.4 && pit.fossil / pit.all < 0.6, 'fossils are ' + pit.fossil + ' of ' + pit.all + ' finds in the pit');
     for (const k of Object.keys(pit.other)) assert.ok(pit.fossil > pit.other[k], k + ' beats fossils in the pit');
     assert.ok(pit.elephant > 0, 'no elephant bird in the pit');
-    assert.ok(away.fossil / away.all < 0.15, 'fossils are common everywhere: ' + away.fossil + ' of ' + away.all);
+    assert.strictEqual(away.fossil, 0, 'fossils outside the pit: ' + away.fossil + ' of ' + away.all);
   }
 });
 
@@ -929,7 +943,7 @@ test('food shops and trading posts sell a sack of 100 grains for $350', () => {
 });
 
 test('an empty island can be claimed, an island can be raised from the sea, and birds can be left there', () => {
-  const S = ST.create(163, { sandbox: true }), w = RB.world.generate(S.seed), SEA = RB.sea;
+  const S = noFalcon(ST.create(163, { sandbox: true })), w = RB.world.generate(S.seed), SEA = RB.sea;
   S.money = 10000;
   let islands = [];
   for (let cx = -6; cx <= 7; cx++) for (let cy = -6; cy <= 6; cy++) islands = islands.concat(SEA.chunk(w, cx, cy).islands);
@@ -1041,7 +1055,7 @@ test('mushrooms and isotopes make an island radioactive; it fades, can be cleane
 });
 
 test('a stay at your island runs many nights at once; the birds at home eat from your bag', () => {
-  const S = ST.create(181), I = { id: 'st', name: 'Stay Isle', R: 2400, birds: [], rad: 0, gen: 0, born: 0, died: 0, odd: 0 };
+  const S = noFalcon(ST.create(181)), I = { id: 'st', name: 'Stay Isle', R: 2400, birds: [], rad: 0, gen: 0, born: 0, died: 0, odd: 0 };
   S.isles.push(I);
   for (let i = 0; i < 5; i++) for (const sex of ['M', 'F']) ST.toIsle(S, I, ST.addBird(S, RB.species.make('quail', new Rng(1810 + i), { sex, sport: 0 }), { age: 10, at: 'cage' }));
   // two at home, a person living on the island alongside the birds
@@ -1130,7 +1144,7 @@ test('netting every person on the mainland is a feat; sea islanders do not count
   const S = ST.create(187), w = RB.world.generate(S.seed);
   RB.sea.chunk(w, -4, 2); RB.sea.chunk(w, 5, -3); // islands with people of their own
   const main = ST.mainlanders(w);
-  assert.strictEqual(main.length, 49, 'fourteen keepers, three later places, thirty neighbours, the sheriff and the Coronel');
+  assert.strictEqual(main.length, 51, 'fourteen keepers, three later places, thirty neighbours, the sheriff, the Coronel, the falconer and the fishing ranch\'s keeper');
   assert.ok(main.every((n) => !w.site[n.site].island));
   assert.ok(w.npcs.length > main.length, 'the sea islands have people too');
   for (const n of main.slice(0, -1)) ST.netKeeper(S, n);
@@ -1184,7 +1198,7 @@ test('twelve new kinds: three night birds, three day birds, three sea birds and 
 
 test('sandbox: endless items (not relics), endless free fossils, and every island a sail away', () => {
   const S = ST.create(195, { sandbox: true }), N = ST.create(195);
-  for (const id of ['net', 'bignet', 'shovel', 'seed', 'grain', 'worm', 'tonic', 'isotope', 'elixir', 'spurs', 'scarf', 'tophat', 'crown', 'bucket', 'enzyme', 'beaker']) {
+  for (const id of ['bignet', 'shovel', 'seed', 'grain', 'worm', 'tonic', 'isotope', 'elixir', 'spurs', 'scarf', 'tophat', 'crown', 'bucket', 'enzyme', 'beaker', 'bones']) {
     assert.strictEqual(ST.count(S, id), Infinity, id); assert.ok(ST.take(S, id, 5)); assert.strictEqual(ST.count(S, id), Infinity, id);
     assert.notStrictEqual(ST.count(N, id), Infinity, id);
   }
@@ -1751,7 +1765,7 @@ test('Coronel Galo runs BFC: a rooster-man in a white suit who can be netted ind
   assert.ok(P.sw.arms && P.hasBeak && !P.person && P.comb > 0.5, 'a rooster with arms, not a plain person');
   assert.ok(base.clothes.shirt === '#f4f1e8' && base.clothes.hat === 'planter' && base.clothes.cane && base.clothes.tie);
   // everyone else in the world is who they always were (he comes from his own seed)
-  assert.strictEqual(ST.mainlanders(world).length, 49);
+  assert.strictEqual(ST.mainlanders(world).length, 51);
   // netted: he rides in the truck, suit, hat and cane and all; BFC shuts, and the van skips the box
   const c = ST.netKeeper(S, base);
   assert.ok(c.person === 'k_bfc' && ST.kind(c) === 'Rooster-man' && c.clothes.cane && c.clothes.hat === 'planter');

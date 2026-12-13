@@ -48,16 +48,16 @@
   // Who turns up where: [species, weight]. By day the day list; after dark the night list takes
   // over (the day birds roost and the night birds come out in their place).
   const FAUNA = {
-    farm: { day: [['chicken', 30], ['bantam', 10], ['quail', 12], ['pheasant', 8], ['turkey', 6], ['gamecock', 3], ['raven', 8], ['duck', 5], ['goose', 4], ['kookaburra', 4]], night: [['owl', 14], ['nightjar', 10], ['thickknee', 5], ['frogmouth', 5]] },
-    wetland: { day: [['duck', 25], ['goose', 14], ['swan', 6], ['heron', 14], ['flamingo', 8], ['pelican', 4], ['raven', 3], ['shoebill', 4], ['crane', 5], ['marabou', 3], ['spoonbill', 5], ['ibis', 5]], night: [['owl', 8], ['kiwi', 6], ['heron', 5], ['nightjar', 4], ['boatbill', 9]] },
-    savanna: { day: [['ostrich', 10], ['emu', 8], ['roadrunner', 14], ['secretary', 5], ['vulture', 10], ['quail', 10], ['turkey', 4], ['crane', 6], ['marabou', 6], ['kookaburra', 5], ['hornbill', 3]], night: [['owl', 8], ['nightjar', 12], ['thickknee', 10], ['frogmouth', 6]] },
-    highlands: { day: [['falcon', 12], ['eagle', 7], ['vulture', 10], ['raven', 14], ['pheasant', 8], ['condor', 4], ['crossbill', 8], ['swordbill', 5]], night: [['owl', 20], ['nightjar', 5], ['kakapo', 4], ['oilbird', 6]] },
+    farm: { day: [['chicken', 30], ['bantam', 10], ['quail', 12], ['pheasant', 8], ['turkey', 6], ['gamecock', 3], ['raven', 8], ['duck', 5], ['goose', 4], ['kookaburra', 4], ['kestrel', 5]], night: [['owl', 14], ['nightjar', 10], ['thickknee', 5], ['frogmouth', 5], ['barnowl', 8]] },
+    wetland: { day: [['duck', 25], ['goose', 14], ['swan', 6], ['heron', 14], ['flamingo', 8], ['pelican', 4], ['raven', 3], ['shoebill', 4], ['crane', 5], ['marabou', 3], ['spoonbill', 5], ['ibis', 5]], night: [['owl', 8], ['kiwi', 6], ['heron', 5], ['nightjar', 4], ['boatbill', 9], ['barnowl', 4]] },
+    savanna: { day: [['ostrich', 10], ['emu', 8], ['roadrunner', 14], ['secretary', 5], ['vulture', 10], ['quail', 10], ['turkey', 4], ['crane', 6], ['marabou', 6], ['kookaburra', 5], ['hornbill', 3], ['caracara', 6], ['burrowingowl', 6], ['kestrel', 4]], night: [['owl', 8], ['nightjar', 12], ['thickknee', 10], ['frogmouth', 6], ['barnowl', 5]] },
+    highlands: { day: [['falcon', 12], ['eagle', 7], ['vulture', 10], ['raven', 14], ['pheasant', 8], ['condor', 4], ['crossbill', 8], ['swordbill', 5], ['gyrfalcon', 3], ['merlin', 6], ['kestrel', 5], ['pygmyowl', 3], ['snowyowl', 2]], night: [['owl', 20], ['nightjar', 5], ['kakapo', 4], ['oilbird', 6]] },
     coast: { day: [['gull', 30], ['pelican', 12], ['penguin', 8], ['flamingo', 8], ['heron', 6], ['cormorant', 10], ['avocet', 6], ['skimmer', 6], ['ibis', 3]], night: [['owl', 4], ['penguin', 6], ['kiwi', 3], ['gull', 3], ['thickknee', 6], ['boatbill', 3]] },
-    jungle: { day: [['parrot', 14], ['toucan', 12], ['peafowl', 8], ['cassowary', 4], ['hummingbird', 12], ['pheasant', 4], ['harpy', 3], ['kookaburra', 4], ['hornbill', 6], ['paradise', 5], ['kingparadise', 5]], night: [['kiwi', 16], ['owl', 8], ['potoo', 12], ['kakapo', 6], ['oilbird', 8], ['frogmouth', 6]] },
-    town: { day: [['chicken', 10], ['raven', 10], ['gull', 4], ['marabou', 2]], night: [['owl', 6], ['nightjar', 4]] },
-    tundra: { day: [['penguin', 20], ['goose', 10], ['swan', 8], ['raven', 8], ['falcon', 6], ['owl', 6], ['gull', 8], ['cormorant', 5], ['crossbill', 6]], night: [['owl', 20], ['penguin', 6]] },
-    volcanic: { day: [['vulture', 12], ['condor', 8], ['raven', 10], ['eagle', 6], ['cassowary', 4], ['gull', 4]], night: [['owl', 10], ['nightjar', 8], ['oilbird', 5]] },
-    desert: { day: [['ostrich', 10], ['roadrunner', 16], ['vulture', 10], ['quail', 10], ['falcon', 6], ['emu', 6]], night: [['owl', 10], ['nightjar', 14], ['thickknee', 10]] },
+    jungle: { day: [['parrot', 14], ['toucan', 12], ['peafowl', 8], ['cassowary', 4], ['hummingbird', 12], ['pheasant', 4], ['harpy', 3], ['kookaburra', 4], ['hornbill', 6], ['paradise', 5], ['kingparadise', 5], ['pygmyowl', 4]], night: [['kiwi', 16], ['owl', 8], ['potoo', 12], ['kakapo', 6], ['oilbird', 8], ['frogmouth', 6]] },
+    town: { day: [['chicken', 10], ['raven', 10], ['gull', 4], ['marabou', 2]], night: [['owl', 6], ['nightjar', 4], ['barnowl', 6]] },
+    tundra: { day: [['penguin', 20], ['goose', 10], ['swan', 8], ['raven', 8], ['falcon', 6], ['owl', 6], ['gull', 8], ['cormorant', 5], ['crossbill', 6], ['snowyowl', 10], ['gyrfalcon', 6]], night: [['owl', 20], ['penguin', 6], ['snowyowl', 4]] },
+    volcanic: { day: [['vulture', 12], ['condor', 8], ['raven', 10], ['eagle', 6], ['cassowary', 4], ['gull', 4], ['gyrfalcon', 3]], night: [['owl', 10], ['nightjar', 8], ['oilbird', 5]] },
+    desert: { day: [['ostrich', 10], ['roadrunner', 16], ['vulture', 10], ['quail', 10], ['falcon', 6], ['emu', 6], ['burrowingowl', 8], ['caracara', 6], ['kestrel', 3]], night: [['owl', 10], ['nightjar', 14], ['thickknee', 10]] },
   };
   const FOSSIL_BIOME = { farm: 'gastornis', coast: 'dodo', savanna: 'terror', jungle: 'moa', wetland: 'archaeo', highlands: 'raptor', tundra: 'moa', volcanic: 'trex', desert: 'elephant' };
   // A second set that also lies under some lands, half the time: the Spinosaurus, under desert islands
@@ -109,6 +109,14 @@
     [12600, 3200, 'trainer'], [20800, 2400, 'trainer'], [14200, 6200, 'villager'], [16600, 7400, 'breeder'],
     // the Cellar's, in the jungle and the wetland's edge
     [4200, 15000, 'trainer'], [9800, 18600, 'breeder'], [4600, 18900, 'trainer'],
+  ];
+  // Opened with falconry and fishing, on the new map: [id, kind, name, x, y, road, keeper [name, sex, hat] or null].
+  // The Falconer's Tent and its Flying Field up in the highlands west of the Grand Ring; the Fishing
+  // Ranch on the beach south of the city, its pier out into the sea.
+  const FIELD_SITES = [
+    ['mews', 'mews', 'Falconer\'s Tent', 13400, 1750, ['grand', 'mews'], ['Old Tibúrcio', 'M', 'cowl']],
+    ['flyfield', 'flyfield', 'Flying Field', 14900, 1150, ['mews', 'flyfield'], null],
+    ['ranch', 'ranch', 'Fishing Ranch', 17200, 20650, ['city', 'ranch'], ['Seu Tainha', 'M', 'fisher']],
   ];
   // ponds on the new ground: [x, y, radius]
   const MORE_PONDS = [[21000, 7200, 520], [11200, 16600, 460], [25600, 16600, 540], [3600, 9200, 600], [19600, 19200, 420], [30600, 13200, 480], [8800, 11200, 380]];
@@ -163,8 +171,8 @@
     const lab = world.site.lab, lab0 = { x: lab.x - grow(3950, 3050).x + 3950, y: lab.y - grow(3950, 3050).y + 3050 };
     world.marks = [
       { x: lab.x + 330, y: lab.y + 260, ox: lab0.x + 330, oy: lab0.y + 260, loot: { type: 'item', id: 'fuse' } },
-      { x: 9100, y: 1500, loot: { type: 'fossil', set: 'terror' } }, { x: 1500, y: 4700, loot: { type: 'chest', money: 400 } },
-      { x: 10600, y: 6500, loot: { type: 'fossil', set: 'dodo' } }, { x: 4700, y: 1300, loot: { type: 'item', id: 'oldspur' } }, { x: 7300, y: 6300, loot: { type: 'chest', money: 250 } },
+      { x: 9100, y: 1500, loot: { type: 'item', id: 'bones', n: 2 } }, { x: 1500, y: 4700, loot: { type: 'chest', money: 400 } },
+      { x: 10600, y: 6500, loot: { type: 'item', id: 'bones', n: 2 } }, { x: 4700, y: 1300, loot: { type: 'item', id: 'oldspur' } }, { x: 7300, y: 6300, loot: { type: 'chest', money: 250 } },
     ];
     for (const m of world.marks) {
       if (m.ox === undefined) { m.ox = m.x; m.oy = m.y; const p = grow(m.x, m.y); m.x = p.x; m.y = p.y; }
@@ -191,6 +199,14 @@
       world.sites.push(site); world.site[site.id] = site;
     });
     if (RB.npc) world.npcs.push(...RB.npc.moreNeighbours(world, r3, HOUSES.length, MORE_HOUSES.map((h) => h[2])));
+    // the falconer's and the fishing ranch's, from numbers of their own again
+    const r4 = new Rng((seed ^ 0x6a1c3) >>> 0);
+    for (const s of FIELD_SITES) {
+      const site = { id: s[0], kind: s[1], name: s[2], x: s[3] + r4.range(-40, 40), y: s[4] + r4.range(-40, 40), r: 120 };
+      world.sites.push(site); world.site[site.id] = site;
+      world.roads.push(road(s[5], r4));
+      if (RB.npc && s[6]) world.npcs.push(RB.npc.fieldKeeper(r4, s[0], s[6]));
+    }
     return world;
   }
 
@@ -251,18 +267,16 @@
   }
   function lootAt(world, cx, cy, day) {
     const m = markAt(world, cx, cy);
-    if (m) return Object.assign({ metal: m.loot.type !== 'fossil', marked: true }, m.loot);
+    if (m) return Object.assign({ metal: m.loot.type !== 'fossil' && m.loot.id !== 'bones', marked: true }, m.loot);
     const ds = (world.seed + Math.imul(day || 0, 7919)) | 0;
     const u = hash2(cx, cy, ds), v = hash2(cx, cy, ds + 91), x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
     if (u > 0.97) return null; // coming up empty is rare
     const b = biomeAt(world, x, y);
     if (b === 'water') return null;
-    // at the Bone Quarry most finds are fossils, a third of them from the elephant bird
-    if (inQuarry(world, x, y) && u < 0.62) {
-      let w = v * 100;
-      for (const e of QUARRY_SETS) { if (w < e[1]) return { type: 'fossil', set: e[0], quarry: true }; w -= e[1]; }
-      return { type: 'fossil', set: 'elephant', quarry: true };
-    }
+    // At the Bone Quarry nobody digs: the brush (scenes/brush.js) uncovers what lies under the dust:
+    // a fossil fragment two times in five (a third of them from the elephant bird), mysterious bones,
+    // a relic, or nothing at all.
+    if (inQuarry(world, x, y)) return quarryFind(u, v);
     const k = u / 0.97;
     if (k < 0.34) return { type: 'money', money: 4 + Math.floor(v * 34), metal: true };
     if (k < 0.52) return { type: 'item', id: 'worm', n: 1 + Math.floor(v * 3) };
@@ -270,9 +284,14 @@
     if (k < 0.69) return { type: 'item', id: 'boot' };
     if (k < 0.76) return { type: 'item', id: 'shard' };
     if (k < 0.84) {
-      // out at sea most fossils are the sea's own: Haast's eagle, the great auk, Pelagornis and Pteranodon
-      if (!inMain(x, y)) { const sv = hash2(cx, cy, ds + 177), F = RB.sea.SEA_FOSSILS; return { type: 'fossil', set: sv < 0.75 ? F[Math.min(F.length - 1, Math.floor(sv / 0.75 * F.length))] : FOSSIL_ALSO[b] && sv > 0.875 ? FOSSIL_ALSO[b] : FOSSIL_BIOME[b] || 'pelagornis' }; }
-      return FOSSIL_BIOME[b] ? { type: 'fossil', set: FOSSIL_BIOME[b] } : { type: 'item', id: 'worm', n: 2 };
+      // Fossils lie only out on the islands (and at the Bone Quarry): most are the sea's own, Haast's
+      // eagle, the great auk, Pelagornis and Pteranodon. On the mainland, now and then, mysterious bones.
+      if (!inMain(x, y)) {
+        if (k >= 0.825) return { type: 'item', id: 'bones' };
+        const sv = hash2(cx, cy, ds + 177), F = RB.sea.SEA_FOSSILS;
+        return { type: 'fossil', set: sv < 0.75 ? F[Math.min(F.length - 1, Math.floor(sv / 0.75 * F.length))] : FOSSIL_ALSO[b] && sv > 0.875 ? FOSSIL_ALSO[b] : FOSSIL_BIOME[b] || 'pelagornis' };
+      }
+      return k < 0.78 ? { type: 'item', id: 'bones' } : { type: 'item', id: 'worm', n: 2 };
     }
     if (k < 0.9) return b === 'jungle' || b === 'wetland' ? { type: 'item', id: 'mushroom' } : { type: 'money', money: 20 + Math.floor(v * 40), metal: true };
     if (k < 0.925) return { type: 'item', id: 'oldspur', metal: true };
@@ -280,6 +299,19 @@
     if (k < 0.965) return { type: 'chest', money: 150 + Math.floor(v * 350), metal: true };
     if (k < 0.99) return { type: 'creature' };
     return { type: 'item', id: 'idol', metal: true };
+  }
+  function quarryFind(u, v) {
+    if (u < 0.42) {
+      let w = v * 100;
+      for (const e of QUARRY_SETS) { if (w < e[1]) return { type: 'fossil', set: e[0], quarry: true }; w -= e[1]; }
+      return { type: 'fossil', set: 'elephant', quarry: true };
+    }
+    if (u < 0.56) return { type: 'item', id: 'bones', quarry: true };
+    if (u < 0.7) return { type: 'item', id: 'shard', quarry: true };
+    if (u < 0.76) return { type: 'item', id: 'oldspur', quarry: true };
+    if (u < 0.785) return { type: 'item', id: 'idol', quarry: true };
+    if (u < 0.86) return { type: 'item', id: 'cap', quarry: true };
+    return null; // just dust
   }
   const cellOf = (x, y) => ({ cx: Math.floor(x / CELL), cy: Math.floor(y / CELL) });
 
@@ -392,5 +424,5 @@
     return out;
   }
 
-  RB.world = { OLD, K, TOWN, grow, shift, fromOld, toNew, toOld, COAST, TILE, TILES_X, TILES_Y, tileOf, tilesNear, tilePopulation, MORE_HOUSES, HOUSES, FOSSIL_BIOME, FOSSIL_ALSO, QUARRY_SETS, inQuarry, QUARRY_R, QUARRY_DY, faunaAt, blob, shoreW, inMain, W, H, CELL, BIOMES, FAUNA, CROSS_RATE, GENE_FLOW, GENE_REACH, youngOf, generate, biomeAt, seaY, inBlob, blobR, onRoad, nearestSite, spawnSpecies, markAt, lootAt, cellOf, population, decorAt };
+  RB.world = { FIELD_SITES, OLD, K, TOWN, grow, shift, fromOld, toNew, toOld, COAST, TILE, TILES_X, TILES_Y, tileOf, tilesNear, tilePopulation, MORE_HOUSES, HOUSES, FOSSIL_BIOME, FOSSIL_ALSO, QUARRY_SETS, inQuarry, QUARRY_R, QUARRY_DY, faunaAt, blob, shoreW, inMain, W, H, CELL, BIOMES, FAUNA, CROSS_RATE, GENE_FLOW, GENE_REACH, youngOf, generate, biomeAt, seaY, inBlob, blobR, onRoad, nearestSite, spawnSpecies, markAt, lootAt, cellOf, population, decorAt };
 })();

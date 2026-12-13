@@ -341,16 +341,16 @@
   }
 
   function fossils(b0) {
-    // mysterious bones first: the DNA of some bird of today, read into a beaker
+    // mysterious bones first: the DNA of some bird of today, read and brought back as an egg
     const nb = ST.count(S, 'bones'), byh = 64;
     ui.rect(b0.x, b0.y, b0.w - 6, byh - 6, pal.paper, 10);
     ui.icon('skull', b0.x + 28, b0.y + 29, 26, nb ? '#b9a98a' : pal.grey);
     ui.text('Mysterious bones' + (S.sandbox ? ' · endless' : ' x' + nb), b0.x + 60, b0.y + 22, { size: 14, maxW: b0.w - 190 });
-    ui.text('Not fossils: read the DNA into a beaker (see Beakers)' + (S.sandbox ? '.' : ' ($' + L.BONES_FEE + ').'), b0.x + 60, b0.y + 40, { size: 11, bold: false, maxW: b0.w - 190 });
+    ui.text('Not fossils: read the DNA and bring back whatever bird they were' + (S.sandbox ? '.' : ' ($' + L.BONES_FEE + ').'), b0.x + 60, b0.y + 40, { size: 11, bold: false, maxW: b0.w - 190 });
     if (ui.btn(b0.x + b0.w - 120, b0.y + 9, 108, 38, 'Read DNA', { size: 13, fill: pal.teal, disabled: !nb || (!S.sandbox && S.money < L.BONES_FEE) })) {
       const res = L.readBones(S);
       if (res.err) ui.toast(res.err, pal.coral);
-      else { common.award(S, 'bones'); RB.audio.play('zap'); ui.message('Back from the bones', 'The DNA belongs to ' + (/^[aeiou]/i.test(res.name) ? 'an ' : 'a ') + res.name.toLowerCase() + '. It is in a beaker now, in the Beakers tab: inject it into an egg or a creature to bring the bird those bones once were back to life.', null, { head: pal.teal }); RB.game.save(); }
+      else { common.award(S, 'bones'); RB.audio.play('zap'); ui.message('Back from the bones', 'The DNA belongs to ' + (/^[aeiou]/i.test(res.name) ? 'an ' : 'a ') + res.name.toLowerCase() + '. An egg is on its way to your coop: the bird those bones once were, alive again.', null, { head: pal.teal }); RB.game.save(); }
     }
     const b = { x: b0.x, y: b0.y + byh, w: b0.w, h: b0.h - byh };
     const sets = Object.keys(IT.FOSSILS);

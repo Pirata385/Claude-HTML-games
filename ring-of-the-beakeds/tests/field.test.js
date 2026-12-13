@@ -290,14 +290,12 @@ test('mysterious bones: dug up on the mainland, brushed up at the Bone Quarry, a
   ST.give(S, 'bones', 2); S.money = RB.lab.BONES_FEE - 1;
   assert.match(RB.lab.readBones(S).err, /costs/);
   S.money = 1000;
-  const eggs = S.eggs.length, vials = S.lab.vials.length, res = RB.lab.readBones(S);
+  const eggs = S.eggs.length, res = RB.lab.readBones(S);
   assert.ok(res.id && !res.err);
   assert.strictEqual(S.money, 1000 - RB.lab.BONES_FEE); assert.strictEqual(ST.count(S, 'bones'), 1);
-  assert.strictEqual(S.eggs.length, eggs, 'no egg: the DNA goes to the Beakers tab');
-  assert.strictEqual(S.lab.vials.length, vials + 1);
-  const vial = S.lab.vials[S.lab.vials.length - 1];
-  assert.strictEqual(vial, res.vial);
-  assert.ok(vial.full && vial.key === res.id && vial.genome, 'a whole-genome beaker of that bird');
+  assert.strictEqual(S.eggs.length, eggs + 1);
+  const egg = S.eggs[S.eggs.length - 1];
+  assert.ok(egg.bones && egg.momKey === res.id);
   const sp = SP.SPECIES[res.id];
   assert.ok(!sp.extinct && !sp.person && !sp.legend, 'never prehistoric');
   // many readings: all kinds of today

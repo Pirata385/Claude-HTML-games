@@ -10,6 +10,8 @@
 
   let seaWarned = false, guide = null, guideAt = 0, isleHint = null, hintAt = 0, raiseAt = null, seaT = 6;
   let S, world, car, cam, wild, folk, sheriff, nets, flying, seeds, parts, t, rng, tool, aim, stick, digT, near, paths, decorCache, det, stun, warned, sirenT, pen;
+  // the touch stick: a fixed pad in the bottom-left corner; only a touch that starts in that quarter of the screen drives
+  const STICK_R = 46, stickBase = (v) => ({ x: 88, y: v.h - 128 }), inStickZone = (v, p) => p.sx < v.w * 0.5 && p.sy > v.h * 0.5;
   let hawks = [], hawkI = 0; // falconry: the bird of prey in the air, and which one in the truck flies next
   const FD = RB.field;
 
@@ -464,8 +466,8 @@
       stick = null;
       for (const p of input.ptrs) {
         if (p.ui || p.mouse) continue;
-        if (p.sx < v.w * 0.5 && !p.owner) p.owner = 'stick';
-        if (p.owner === 'stick') { const dx = p.x - p.sx, dy = p.y - p.sy, d = Math.hypot(dx, dy); stick = { sx: p.sx, sy: p.sy, x: p.x, y: p.y }; if (d > 8) { const k = Math.min(1, d / 46) / d; ix = dx * k; iy = dy * k; } }
+        if (!p.owner && inStickZone(v, p)) p.owner = 'stick';
+        if (p.owner === 'stick') { const sb = stickBase(v), dx = p.x - sb.x, dy = p.y - sb.y, d = Math.hypot(dx, dy); stick = { x: p.x, y: p.y }; if (d > 8) { const k = Math.min(1, d / STICK_R) / d; ix = dx * k; iy = dy * k; } }
       }
       const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
       const biome = WD.biomeAt(world, car.x, car.y), road = WD.onRoad(world, car.x, car.y);
@@ -847,8 +849,8 @@
           else raiseHere(isleHint.raise);
         }
       } else if (!input.touch && t < 12) ui.text('WASD or arrows to drive · 1 the glove, then click a bird · Q digs · E enters · T speeds time', v.w / 2, v.h - 20, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink });
-      else if (input.touch && t < 12) ui.text('Left thumb drives. Tap the glove, then a wild bird, to fly your falcon at it.', v.w / 2, v.h - 76, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink, maxW: v.w - 16 });
-      if (stick) { ctx.fillStyle = 'rgba(35,49,74,0.25)'; ctx.beginPath(); ctx.arc(stick.sx, stick.sy, 46, 0, TAU); ctx.fill(); const dx = stick.x - stick.sx, dy = stick.y - stick.sy, d = Math.hypot(dx, dy) || 1, k = Math.min(46, d) / d; ctx.fillStyle = 'rgba(255,250,240,0.85)'; ctx.beginPath(); ctx.arc(stick.sx + dx * k, stick.sy + dy * k, 20, 0, TAU); ctx.fill(); }
+      else if (input.touch && t < 12) ui.text('Left thumb drives with the pad at the bottom left. Tap the glove, then a wild bird, to fly your falcon at it.', v.w / 2, v.h - 76, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink, maxW: v.w - 16 });
+      if (input.touch || stick) { const sb = stickBase(v); ctx.fillStyle = 'rgba(35,49,74,0.25)'; ctx.beginPath(); ctx.arc(sb.x, sb.y, STICK_R, 0, TAU); ctx.fill(); const dx = stick ? stick.x - sb.x : 0, dy = stick ? stick.y - sb.y : 0, d = Math.hypot(dx, dy) || 1, k = Math.min(STICK_R, d) / d; ctx.fillStyle = 'rgba(255,250,240,0.85)'; ctx.beginPath(); ctx.arc(sb.x + dx * k, sb.y + dy * k, 20, 0, TAU); ctx.fill(); }
     },
     debug() { return { car, wild, folk, nets, near, world, throwNet, dig, bigMap, flyHawk, nextHawk, hawks: () => hawks, riderCard: (c) => common.card(c, riderActions), seaFlock: (mode, R) => seaFlock(R || 900, mode), tool: () => tool, guide: () => guide }; },
   };

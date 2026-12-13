@@ -119,7 +119,11 @@ test('catches a day: misses do not count; the glove\'s five levels and the silve
   S.up.glove = 9; assert.strictEqual(FD.gloveLevel(S), FD.GLOVE_MAX);
   assert.strictEqual(RB.items.UPGRADES.glove.prices.length, FD.GLOVE_MAX - 1);
   assert.strictEqual(RB.items.UPGRADES.glove.at, 'mews');
-  S.equip[FD.SILVER] = true; assert.strictEqual(FD.huntsMax(S, f), n + FD.GLOVE_MAX - 1 + FD.SILVER_CATCHES);
+  S.equip[FD.SILVER] = true; assert.strictEqual(FD.huntsMax(S, f), Infinity, 'the silver glove has no daily limit');
+  assert.strictEqual(FD.canHunt(S, f), '', 'still flying after the day\'s plain catches are spent');
+  for (let i = 0; i < 30; i++) FD.flown(S, f, true);
+  assert.strictEqual(FD.canHunt(S, f), '', 'thirty more catches and it still flies');
+  delete S.equip[FD.SILVER];
   S.day++;
   assert.strictEqual(FD.huntsToday(S, f), 0, 'a new day');
   // retired, it hunts no more, unless it drank the tonic of eternal vigor

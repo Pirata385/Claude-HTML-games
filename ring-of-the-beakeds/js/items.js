@@ -12,7 +12,7 @@
     detector: { name: 'Metal detector', kind: 'equip', price: 450, desc: 'A silent meter that fills up near buried metal.' },
     launcher: { name: 'Net launcher', kind: 'equip', price: 700, desc: 'Nets fly much further.' },
     lantern: { name: 'Lantern', kind: 'equip', price: 150, desc: 'See further at night.' },
-    silverglove: { name: 'Silver glove', kind: 'equip', price: 0, prize: true, desc: 'Old Bira\'s prize, from Old Tibúrcio\'s hands. Every bird of prey flown from it makes two more catches a day, and none bates off it.' },
+    silverglove: { name: 'Silver glove', kind: 'equip', price: 0, prize: true, desc: 'Old Bira\'s prize, from Old Tibúrcio\'s hands. Every bird of prey flown from it can make as many catches a day as it likes, and none bates off it.' },
     glove: { name: 'Falconer\'s glove', kind: 'equip', price: 350, desc: 'A thick leather gauntlet. With it you can fly a bird of prey from the truck at a wild bird, and it brings it back to you.' },
     goldshovel: { name: 'Golden shovel', kind: 'equip', price: 0, prize: true, desc: 'Dona Zefa\'s prize. Digs ten holes a day, every day, and never wears out.' },
 

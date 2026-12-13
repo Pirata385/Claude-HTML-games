@@ -15,8 +15,8 @@
   const FAL_MAX = 0.4, FAL_STEP = 0.04, DRILL_FEE = 25, GLOVE = 'glove', HOOD = 'falconhood', SILVER = 'silverglove';
   // The glove: everyone has one from the start (level 1); Old Tibúrcio sells four upgrades, to level
   // GLOVE_MAX, each a catch more a day for every bird flown from it. The silver glove (Old Bira's
-  // prize, handed over by Tibúrcio) adds two more and stands in for a hood: nothing bates off it.
-  const GLOVE_MAX = 5, SILVER_CATCHES = 2;
+  // prize, handed over by Tibúrcio) has no daily limit at all and stands in for a hood: nothing bates off it.
+  const GLOVE_MAX = 5;
   const gloveLevel = (S) => (S.equip[GLOVE] ? 1 + Math.min(GLOVE_MAX - 1, (S.up && S.up.glove) || 0) : 0);
   // Weight classes (phenotype.js): a hunter takes its own class or lighter and brings it back; one
   // class up it knocks the bird down and pins it for you to collect; two up only a well-trained one
@@ -49,8 +49,8 @@
   const huntSkill = (h) => (0.4 * h.speed + 0.25 * h.stamina + 0.35 * h.wits) / 100;
   const wellTrained = (c) => { const f = falOf(c); return f.speed + f.stamina + f.wits >= WELL - 1e-9; };
   // catches a day (misses do not count): 2 to 4 by stamina, a catch more for each glove level, and
-  // two more from the silver glove
-  const huntsMax = (S, c) => 2 + Math.floor(huntStats(c).stamina / 40) + Math.max(0, gloveLevel(S) - 1) + (S.equip[SILVER] ? SILVER_CATCHES : 0);
+  // and no limit at all (Infinity) with the silver glove
+  const huntsMax = (S, c) => S.equip[SILVER] ? Infinity : 2 + Math.floor(huntStats(c).stamina / 40) + Math.max(0, gloveLevel(S) - 1);
   const huntsToday = (S, c) => (c.huntDay === S.day ? c.huntN || 0 : 0);
   const huntsLeft = (S, c) => Math.max(0, huntsMax(S, c) - huntsToday(S, c));
   // a hunter that ages no more (the tonic of eternal vigor) goes on hunting once it has retired
@@ -287,7 +287,7 @@
     return { place: me.place, prize };
   }
 
-  RB.field = { FAL_MAX, FAL_STEP, DRILL_FEE, DRILLS, GLOVE, HOOD, SILVER, SILVER_CATCHES, GLOVE_MAX, gloveLevel, TITAN, WELL, PIN_TIME, PIN_REACH, pinTime, wellTrained, takeOf, huntRetired,
+  RB.field = { FAL_MAX, FAL_STEP, DRILL_FEE, DRILLS, GLOVE, HOOD, SILVER, GLOVE_MAX, gloveLevel, TITAN, WELL, PIN_TIME, PIN_REACH, pinTime, wellTrained, takeOf, huntRetired,
     RAPTOR_KINDS, HUNT_RANGE, isRaptor, isRaptorP, falOf, hooded, nightHunter, huntStats, huntSkill, huntsMax, huntsToday, huntsLeft,
     canHunt, preyWhy, huntChance, refuseChance, flown, STARTER, starterFalcon, drill, mewsStock, FISH, FISH_TRIPS, TRIP_HOURS, fishRating, divesUnder, tripsToday, canFish, pickFish, fishTrip, landTrip, fishValue,
     RACE_FISH, RACE_TIME, RACE_FEE, RACE_PRIZE, RACE_KINDS, raceRivals, racedToday, makeRace, stepRace, runRace, settleRace };

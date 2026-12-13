@@ -799,7 +799,7 @@
       // tools, bottom right
       // the glove (the bird of prey on it, and its catches left today), heavy nets, seed
       const tools = [], hb = S.equip[FD.GLOVE] ? hawkBird() : null;
-      if (hb) tools.push(['hawk', String(FD.huntsLeft(S, hb)), 'Digit1', S.equip[FD.SILVER] ? 'silverglove' : 'glove']);
+      if (hb) tools.push(['hawk', FD.huntsLeft(S, hb) === Infinity ? '∞' : String(FD.huntsLeft(S, hb)), 'Digit1', S.equip[FD.SILVER] ? 'silverglove' : 'glove']);
       if (ST.count(S, 'bignet')) tools.push(['bignet', ST.fmtCount(ST.count(S, 'bignet')), 'Digit2']);
       if (ST.count(S, 'seed')) tools.push(['seed', ST.fmtCount(ST.count(S, 'seed')), 'Digit3']);
       const bs = 54, by = v.h - bs - 10;
@@ -871,7 +871,7 @@
     if (tool === 'hawk') hawkI = (hawkI + 1) % l.length;
     tool = 'hawk';
     const c = hawkBird(), why = FD.canHunt(S, c);
-    ui.toast(why || (c.name + ' is on the glove' + (FD.hooded(c) ? ', hooded' : '') + ': tap a wild bird. (' + FD.huntsLeft(S, c) + ' flight' + (FD.huntsLeft(S, c) === 1 ? '' : 's') + ' left today; tap the glove again for another bird.)'), why ? pal.coral : pal.teal);
+    ui.toast(why || (c.name + ' is on the glove' + (FD.hooded(c) ? ', hooded' : '') + ': tap a wild bird. (' + (FD.huntsLeft(S, c) === Infinity ? 'as many flights as you like' : FD.huntsLeft(S, c) + ' flight' + (FD.huntsLeft(S, c) === 1 ? '' : 's') + ' left today') + '; tap the glove again for another bird.)'), why ? pal.coral : pal.teal);
   }
   const preyOK = (w) => awake(w) && !w.own && !w.legend && Math.hypot(w.x - car.x, w.y - car.y) <= FD.HUNT_RANGE;
   function flyHawk(tx, ty) {

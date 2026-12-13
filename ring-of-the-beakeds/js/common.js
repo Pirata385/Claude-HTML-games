@@ -83,7 +83,7 @@
 
   // ---- goals: one line telling a new player what to try next
   const GOALS = [
-    ['Drive out (Map) and net a wild bird.', (S) => S.stats.caught >= 1],
+    ['Drive out (Map), pick up the glove and fly your falcon at a wild bird.', (S) => S.stats.caught >= 1],
     ['Win a bout at the Backyard Pit.', (S) => S.stats.wins >= 1],
     ['Put a male and a female in the nest and sleep.', (S) => S.stats.bred >= 1 || S.eggs.length > 0],
     ['Dig a hole with the shovel out on the map.', (S) => S.stats.dug >= 1],
@@ -109,8 +109,8 @@
 
   // ---- achievements
   const ACH = {
-    catch1: ['Butterfingers no more', 'Net your first creature.', (S) => S.stats.caught >= 1],
-    catch10: ['A bird in the hand', 'Net ten creatures.', (S) => S.stats.caught >= 10],
+    catch1: ['Butterfingers no more', 'Catch your first creature.', (S) => S.stats.caught >= 1],
+    catch10: ['A bird in the hand', 'Catch ten creatures.', (S) => S.stats.caught >= 10],
     win1: ['Beginner\'s pluck', 'Win a bout.', (S) => S.stats.wins >= 1],
     win10: ['Feathers will fly', 'Win ten bouts.', (S) => S.stats.wins >= 10],
     hatch: ['Nest egg', 'Hatch a chick.', (S) => S.stats.bred >= 1],
@@ -121,6 +121,7 @@
     inject: ['Mad science', 'Inject a gene.', null],
     crispr: ['Molecular scissors', 'Land a CRISPR edit.', null],
     fossil: ['Old bones, new tricks', 'Rebuild an extinct bird.', null],
+    bones: ['Bare bones', 'Bring a bird back to life from a mysterious bone: the lab reads its DNA.', null],
     recipe: ['Secret Recipe', 'Send eleven birds to BFC.', (S) => S.bfc.sold >= 11],
     chores: ['Honest work', 'Muck out a henhouse for $50.', null],
     hybrid2: ['Love is blind', 'Hatch a chick from two very different parents.', (S) => S.birds.some((c) => c.origin === 'born' && RB.state.isCross(c))],
@@ -391,15 +392,15 @@
     const cur = RB.npc.current(S, base), bird = !!cur.bird;
     const what = bird
       ? cur.name + ' minds the place for you. Net it and it goes back in your truck as it was, and the place needs someone new.'
-      : 'Throw a net over ' + cur.name + ' right here. The place stays shut while ' + (cur.sex === 'F' ? 'she is' : 'he is') + ' away, unless you put someone else in charge. The sheriff will hear about it.';
+      : 'Throw a heavy net over ' + cur.name + ' right here. The place stays shut while ' + (cur.sex === 'F' ? 'she is' : 'he is') + ' away, unless you put someone else in charge. The sheriff will hear about it.';
     ui.open({ draw() {
       const box = ui.window(cur.name, 360, 250, {});
       if (!box) return;
       common.portrait({ P: RB.pheno.express(cur.g) }, box.x, box.y + 2, 76, 76, { draw: { clothes: cur.clothes } });
       ui.para(what, box.x + 86, box.y + 2, box.w - 86, { size: 12 });
-      const silver = !!S.equip.silvernet, n = ST.count(S, 'net') + ST.count(S, 'bignet');
-      if (ui.btn(box.x, box.y + box.h - 46, box.w, 42, 'Throw a net' + (silver ? ' (silver)' : ' (' + ST.fmtCount(n) + ' left)'), { icon: 'net', fill: pal.plum, disabled: !silver && !n })) {
-        if (!ST.useNet(S, 'net')) ST.useNet(S, 'bignet');
+      const n = ST.count(S, 'bignet'); // (a bird you put in charge comes back without one)
+      if (ui.btn(box.x, box.y + box.h - 46, box.w, 42, bird ? 'Take it back' : 'Throw a heavy net (' + ST.fmtCount(n) + ' left)', { icon: 'net', fill: pal.plum, disabled: !bird && !n })) {
+        if (!bird) ST.useNet(S, 'bignet');
         const c = ST.netKeeper(S, base);
         if (c.person && !bird) ST.caughtPerson(S, base.role === 'sheriff' ? 70 : 40);
         ui.close();

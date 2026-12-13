@@ -218,6 +218,7 @@
       case 'fish': ctx.beginPath(); ctx.ellipse(-0.1 * u, 0, 0.62 * u, 0.36 * u, 0, 0, TAU); ctx.fill(); Pg(0.45, 0, 0.95, -0.42, 0.95, 0.42); ctx.fillStyle = 'rgba(255,255,255,0.85)'; C(-0.45, -0.08, 0.09); break;
       case 'squid': ctx.beginPath(); ctx.ellipse(0, -0.35 * u, 0.36 * u, 0.55 * u, 0, 0, TAU); ctx.fill(); ctx.lineWidth = s * 0.08; for (let i = -2; i <= 2; i++) L(i * 0.14, 0.1, i * 0.22, 0.9); break;
       case 'oyster': ctx.beginPath(); ctx.ellipse(0, 0.15 * u, 0.85 * u, 0.55 * u, 0, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.95)'; C(0.05, 0.1, 0.26); break;
+      case 'brush': ctx.save(); ctx.rotate(-0.6); R(-0.12, -0.95, 0.24, 1.0, 0.08); ctx.fillStyle = 'rgba(255,255,255,0.8)'; R(-0.3, 0.02, 0.6, 0.18, 0.04); ctx.fillStyle = col || pal.ink; R(-0.34, 0.18, 0.68, 0.72, 0.12); ctx.restore(); break;
       case 'glove': R(-0.55, -0.15, 1.1, 1.05, 0.2); R(-0.55, -0.85, 0.24, 0.8, 0.12); R(-0.24, -0.95, 0.24, 0.9, 0.12); R(0.07, -0.9, 0.24, 0.85, 0.12); R(0.38, -0.7, 0.22, 0.65, 0.11); R(-0.95, -0.15, 0.48, 0.3, 0.15); ctx.fillStyle = 'rgba(255,255,255,0.35)'; R(-0.55, 0.55, 1.1, 0.18, 0.05); break;
       case 'disk': ctx.lineWidth = s * 0.11; rr(ctx, -0.8 * u, -0.8 * u, 1.6 * u, 1.6 * u, 0.2 * u); ctx.stroke(); R(-0.42, -0.8, 0.84, 0.5, 0.04); R(-0.5, 0.15, 1.0, 0.65, 0.08); break;
       default: C(0, 0, 0.8);
@@ -229,7 +230,7 @@
     elixir: ['bottle', pal.plum], vigor: ['bottle', '#d9a21b'], spurs: ['spur', pal.grey], helmet: ['shield', pal.grey], scarf: ['feather', pal.coral], anklets: ['weight', pal.ink], tophat: ['hat', pal.ink], cowboy: ['hat', pal.brick], party: ['hat', pal.mustard],
     bandana: ['hat', pal.coral], crown: ['trophy', pal.mustard], bucket: ['bucket', pal.white], beaker: ['beaker', pal.teal], enzyme: ['dna', pal.plum], fuse: ['fuse', pal.mustard], cap: ['coin', pal.grey], boot: ['boot', pal.brick],
     shard: ['shard', pal.brick], oldspur: ['spur', pal.mustard], idol: ['trophy', pal.mustard],
-    glove: ['glove', '#a0703f'], sardine: ['fish', '#8fa7b8'], mackerel: ['fish', '#3d6fa5'], squid: ['squid', pal.plum], snapper: ['fish', '#d7372f'], tuna: ['fish', '#23314a'], oyster: ['oyster', '#9a8f7f'],
+    glove: ['glove', '#a0703f'], silverglove: ['glove', '#aeb8c4'], bones: ['skull', '#d9cfb8'], sardine: ['fish', '#8fa7b8'], mackerel: ['fish', '#3d6fa5'], squid: ['squid', pal.plum], snapper: ['fish', '#d7372f'], tuna: ['fish', '#23314a'], oyster: ['oyster', '#9a8f7f'],
     beakcap: ['spur', '#8b97a8'], mail: ['shield', '#8b97a8'], wingwax: ['feather', pal.mustard], horseshoe: ['star', pal.mustard], springs: ['up', pal.teal], flask: ['bottle', pal.coral] };
   const DRAWN = ['hat', 'face', 'neck', 'back', 'feet', 'tail', 'body'];
   ui.itemIcon = function (id, x, y, s) {

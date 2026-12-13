@@ -29,23 +29,24 @@
     const S = {
       v: 1, seed: seed >>> 0, rs: (seed ^ 0x51ab) >>> 0, day: 1, time: 6, money: 150, debt: 15000, heat: 0, heatPeople: 0, heatDays: 0, nextId: 1,
       birds: [], eggs: [], roost: [], released: [], markers: {}, visited: {}, isles: [], netted: {}, unlocked: {}, fame: [], bills: 1, rematch: [],
-      inv: { net: 3, shovel: 10, grain: 8 }, equip: {}, up: { cage: 0, engine: 0, tires: 0, coop: 0, nest: 0, incubator: 0, eincub: 0, isotray: 0, dummy: 0, boat: 0 },
+      inv: { shovel: 10, grain: 8 }, equip: {}, up: { cage: 0, engine: 0, tires: 0, coop: 0, nest: 0, incubator: 0, eincub: 0, isotray: 0, dummy: 0, boat: 0 },
       feeder: 0, pos: null, dug: {}, marksDug: {}, wildGone: null, npc: {}, league: {}, bets: {}, mapV: MAP_V,
       lab: { power: false, fuses: 0, atlas: {}, vials: [], fossils: {}, seq: {}, feesV: 1 },
       codex: { species: {}, ach: {} }, bfc: { stamps: 0, sold: 0 },
       stats: { fights: 0, wins: 0, caught: 0, dug: 0, bred: 0, sold: 0, earned: 0, kidnapped: 0 },
-      goal: 0, won: false,
+      goal: 0, won: false, fieldV: 1,
     };
     S._rng = new Rng(S.rs);
     const r = S._rng;
     addBird(S, RB.species.make('chicken', r, { sex: 'M', sport: 0 }), { name: 'Capitao', bond: 0.5, origin: 'start' });
     addBird(S, RB.species.make('chicken', r, { sex: 'F', sport: 0 }), { name: 'Farofa', bond: 0.5, origin: 'start' });
     S.codex.species.chicken = true;
+    RB.field.starterFalcon(S); // a trained falcon in the truck, and the glove to fly it from
     if (opts && opts.sandbox) {
       S.sandbox = true; S.debt = 0; S.money = 5000;
       for (const id of Object.keys(RB.items.UPGRADES)) S.up[id] = RB.items.UPGRADES[id].prices.length;
-      for (const id of ['detector', 'launcher', 'lantern', 'silvernet', 'goldshovel']) S.equip[id] = true;
-      S.lab.power = true; S.inv.net = 10; S.inv.bignet = 5; S.inv.seed = 5;
+      for (const id of ['detector', 'launcher', 'lantern', 'silverglove', 'goldshovel']) S.equip[id] = true;
+      S.lab.power = true; S.inv.bignet = 5; S.inv.seed = 5;
     }
     return S;
   }
@@ -737,8 +738,9 @@
     return { gain: +(to - from).toFixed(3), from, to, rates, affects };
   }
 
-  // ---- boss prizes: beating the first boss earns the silver net, the second the golden shovel
-  const BOSS_PRIZES = { backyard: 'silvernet', county: 'goldshovel' };
+  // ---- boss prizes: beating the first boss earns the silver glove (Old Tibúrcio hands it over), the
+  // second the golden shovel
+  const BOSS_PRIZES = { backyard: 'silverglove', county: 'goldshovel' };
   // Hand over any prize earned and not yet given (also catches up saves from before the prizes).
   // Returns the item ids given.
   function bossPrizes(S) {
@@ -749,8 +751,7 @@
     }
     return got;
   }
-  // Nets: the silver net is never used up. Shovels: the golden shovel digs GOLD_DIGS holes a day,
-  // then ordinary shovels take over.
+  // Shovels: the golden shovel digs GOLD_DIGS holes a day, then ordinary shovels take over.
   const GOLD_DIGS = 10;
   const goldLeft = (S) => (S.equip.goldshovel ? GOLD_DIGS - (S.goldDug && S.goldDug.day === S.day ? S.goldDug.n : 0) : 0);
   const digsLeft = (S) => goldLeft(S) + count(S, 'shovel');
@@ -759,10 +760,21 @@
     if (goldLeft(S) > 0) { if (!S.goldDug || S.goldDug.day !== S.day) S.goldDug = { day: S.day, n: 0 }; S.goldDug.n++; return 'gold'; }
     return take(S, 'shovel') ? 'shovel' : '';
   }
-  // Throw a net: the silver net stands in for plain ones and is never used up. Returns '' if none.
-  function useNet(S, id) {
-    if (id === 'net' && S.equip.silvernet) return 'silvernet';
-    return take(S, id) ? id : '';
+  // Throw a net (only heavy nets are left). Returns '' if none.
+  function useNet(S, id) { return take(S, id || 'bignet') ? id || 'bignet' : ''; }
+  // What a heavy net holds: people, the legend, and Titan- and Colossalweight birds (field.js TITAN);
+  // anything lighter slips through the gaps.
+  const netHolds = (P, o) => !!(P.person || (o && o.legend) || P.weightClass >= RB.field.TITAN);
+  // Saves from before the nets went out: plain nets are bought back at what they cost, the silver net
+  // becomes the silver glove (bossPrizes), and the glove and a trained falcon arrive.
+  function fieldUpdate(S) {
+    if (S.fieldV) return;
+    if (S.inv.net) { S.money += S.inv.net * 30; delete S.inv.net; }
+    delete S.equip.silvernet;
+    if (!S.birds.some((c) => c.origin === 'start' && c.name === RB.field.STARTER)) RB.field.starterFalcon(S, 'cage');
+    S.equip[RB.field.GLOVE] = true;
+    if (S.sandbox) S.up.glove = RB.items.UPGRADES.glove.prices.length;
+    S.fieldV = 1;
   }
 
   // ---- birds set free: their genes go back into the wild
@@ -1069,6 +1081,7 @@
     for (const isle of S.isles) for (const c of isle.birds) { c.g = GN.deserialize(c.g); c._P = null; }
     if (S.stables) S.stables = RB.stable.load(S.stables); // (saves from before the neighbours kept birds set them up when first needed)
     for (const c of S.birds.concat(...S.isles.map((i) => i.birds))) if (c.person) S.netted[c.person] = 1;
+    fieldUpdate(S); // saves from before the nets went out
     bossPrizes(S); // saves from before the boss prizes
     S.fame = S.fame || []; // the Hall of Fame
     // island-born birds you already took home, before the save marked them; and the Hall's older entries
@@ -1247,7 +1260,7 @@
   // ---- odd things your birds turn up in the yard (the coop shows them). Tap one and it turns out to be
   // something: an item, a piece of clothing, a little money, or now and then an egg nobody can place.
   // [item, weight, least, most]
-  const CURIO_ITEMS = [['grain', 6, 4, 12], ['worm', 4, 2, 5], ['seed', 3, 1, 3], ['net', 3, 1, 2], ['chili', 2, 1, 1], ['tonic', 2, 1, 1], ['loveseed', 1.5, 1, 1], ['gromash', 1.5, 1, 1],
+  const CURIO_ITEMS = [['grain', 6, 4, 12], ['worm', 4, 2, 5], ['seed', 3, 1, 3], ['chili', 2, 1, 1], ['tonic', 2, 1, 1], ['loveseed', 1.5, 1, 1], ['gromash', 1.5, 1, 1],
     ['mushroom', 1.5, 1, 1], ['bignet', 1, 1, 1], ['beaker', 1, 1, 1], ['enzyme', 1, 1, 1], ['cap', 2, 1, 3], ['shard', 1.5, 1, 1], ['oldspur', 0.6, 1, 1], ['isotope', 0.3, 1, 1], ['idol', 0.25, 1, 1], ['elixir', 0.08, 1, 1]];
   const WEARABLE = ['hat', 'face', 'neck', 'back', 'feet', 'tail'];
   const MYSTERY_TIER = { 1: 6, 2: 4, 3: 2.5, 4: 1.2, 5: 0.6 };
@@ -1343,7 +1356,7 @@
   const HOUR_SECONDS = 30;
   const canSkipTime = (S) => !!S.sandbox;
   const timeRate = (S, speed) => (canSkipTime(S) ? speed || 1 : 1) / HOUR_SECONDS; // hours of the clock per second
-  RB.state = { WORM_TRUST, WORM_TRUST_DAY, HUNGRY_TRUST, trust, wormTrustLeft, HOUR_SECONDS, canSkipTime, timeRate, create, VAULT_KINDS, VAULT_NAMES, vault, vaultCode, isColonel, pickPockets, tryVaultCode, mutantGenome, takeMutant, hatchEgg, INC_CAP, INC_SPEED, incLevel, incCap, incSpeed, inIncubator, hourNow, incubate, HATCH_HOURS, eggHours, eggSync, eggLeft, eggReady, eggProgress, eggWhere, layEgg, readyEggs, ISOTRAY_PRICE, ISO_DOSE, isoTray, fitIsoTray, dropIsotope, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
+  RB.state = { netHolds, fieldUpdate, WORM_TRUST, WORM_TRUST_DAY, HUNGRY_TRUST, trust, wormTrustLeft, HOUR_SECONDS, canSkipTime, timeRate, create, VAULT_KINDS, VAULT_NAMES, vault, vaultCode, isColonel, pickPockets, tryVaultCode, mutantGenome, takeMutant, hatchEgg, INC_CAP, INC_SPEED, incLevel, incCap, incSpeed, inIncubator, hourNow, incubate, HATCH_HOURS, eggHours, eggSync, eggLeft, eggReady, eggProgress, eggWhere, layEgg, readyEggs, ISOTRAY_PRICE, ISO_DOSE, isoTray, fitIsoTray, dropIsotope, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
     MAP_V, growMap, RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, makeBird,
     wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, FURACAO_ODDS, furacaoTonight, furacaoPick, furacaoCandidates, bless, furacaoGenome, LEGEND_NAME, LEGEND_ACC, LEGEND_ODDS, legendGenome, legendCaught, legendHoldsGrand, legendToday, catchLegend, ISLE_EXTRA,
     CLAIM_COST, RAISE_COST, RAISE_R, CLEAN_COST, DOSE, isleOf, isleCap, claimIsle, raiseIsle, toIsle, fromIsle, dose, cleanIsle, colonyNight, byId, at, atHome, cageCap, coopCap, nestCount, count, give, take, move, feed, train, TRAIN,

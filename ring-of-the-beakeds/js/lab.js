@@ -455,6 +455,20 @@
     RB.state.layEgg(S, { id: S.nextId++, g, nest: -1, mom: RB.species.generic(set), dad: RB.species.generic(set), momKey: set, dadKey: set, col: '#e8dcc0', spot: '#8a7a5a', fossil: true });
     return '';
   }
+  // ---- mysterious bones: not old enough to be fossils. Reading their DNA (BONES_FEE) brings back
+  // whatever bird they came from, as an egg: any living kind, nothing prehistoric, nobody's legend.
+  const BONES_FEE = 250;
+  const boneKinds = () => RB.species.IDS.filter((id) => { const s = RB.species.SPECIES[id]; return !s.extinct && !s.person && !s.legend; });
+  // Returns { id, name } of the kind brought back, or { err }.
+  function readBones(S) {
+    if (!RB.state.count(S, 'bones')) return { err: 'No mysterious bones. They turn up when you dig, and under the dust at the Bone Quarry.' };
+    if (!S.sandbox && S.money < BONES_FEE) return { err: 'Reading the DNA in bones costs $' + BONES_FEE + '.' };
+    if (!S.sandbox) S.money -= BONES_FEE;
+    RB.state.take(S, 'bones');
+    const id = S._rng.pick(boneKinds()), g = RB.species.make(id, S._rng, { sport: 0.05 }), gen = RB.species.generic(id);
+    RB.state.layEgg(S, { id: S.nextId++, g, nest: -1, mom: gen, dad: gen, momKey: id, dadKey: id, col: '#efe6d2', spot: '#b9a98a', bones: true });
+    return { id, name: RB.species.nameOf(RB.species.SPECIES[id], g.sex) };
+  }
   function powerOn(S) {
     if (S.lab.power) return true;
     if (!RB.state.take(S, 'fuse', 3)) return false;
@@ -462,5 +476,5 @@
     return true;
   }
 
-  RB.lab = { COOKED, CHAMBER_MIN, poolWord, AMALGAM_FEE, mixGenomes, chamberCheck, amalgamate, PICKS, SHAPES, studioKind, studioGet, studioSet, studioSex, studioApply, EDIT_FEE, INJECT_FEE, CLONE_FEE, FEES, feeOf, pay, sequenced, SHAPE_WORDS, shapeSpell, changeSex, related, intoCopy, GUIDE_INTRO, GENE_GUIDE, GROUP_NAMES, GROUP_ORDER, guideEntries, guideOf, FRAGMENTS, REBUILD_COST, SEQ_FEE, known, knownCount, codingCount, geneLabel, reveal, sequence, extract, vialSum, copyGenome, vialGenome, genomeGene, removeVial, inject, preview, edit, offTarget, guide, describe, fragments, addFragment, rebuild, powerOn };
+  RB.lab = { BONES_FEE, boneKinds, readBones, COOKED, CHAMBER_MIN, poolWord, AMALGAM_FEE, mixGenomes, chamberCheck, amalgamate, PICKS, SHAPES, studioKind, studioGet, studioSet, studioSex, studioApply, EDIT_FEE, INJECT_FEE, CLONE_FEE, FEES, feeOf, pay, sequenced, SHAPE_WORDS, shapeSpell, changeSex, related, intoCopy, GUIDE_INTRO, GENE_GUIDE, GROUP_NAMES, GROUP_ORDER, guideEntries, guideOf, FRAGMENTS, REBUILD_COST, SEQ_FEE, known, knownCount, codingCount, geneLabel, reveal, sequence, extract, vialSum, copyGenome, vialGenome, genomeGene, removeVial, inject, preview, edit, offTarget, guide, describe, fragments, addFragment, rebuild, powerOn };
 })();

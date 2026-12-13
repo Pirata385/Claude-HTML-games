@@ -340,9 +340,21 @@
     } });
   }
 
-  function fossils(b) {
+  function fossils(b0) {
+    // mysterious bones first: the DNA of some bird of today, read and brought back as an egg
+    const nb = ST.count(S, 'bones'), byh = 64;
+    ui.rect(b0.x, b0.y, b0.w - 6, byh - 6, pal.paper, 10);
+    ui.icon('skull', b0.x + 28, b0.y + 29, 26, nb ? '#b9a98a' : pal.grey);
+    ui.text('Mysterious bones' + (S.sandbox ? ' · endless' : ' x' + nb), b0.x + 60, b0.y + 22, { size: 14, maxW: b0.w - 190 });
+    ui.text('Not fossils: read the DNA and bring back whatever bird they were' + (S.sandbox ? '.' : ' ($' + L.BONES_FEE + ').'), b0.x + 60, b0.y + 40, { size: 11, bold: false, maxW: b0.w - 190 });
+    if (ui.btn(b0.x + b0.w - 120, b0.y + 9, 108, 38, 'Read DNA', { size: 13, fill: pal.teal, disabled: !nb || (!S.sandbox && S.money < L.BONES_FEE) })) {
+      const res = L.readBones(S);
+      if (res.err) ui.toast(res.err, pal.coral);
+      else { common.award(S, 'bones'); RB.audio.play('zap'); ui.message('Back from the bones', 'The DNA belongs to ' + (/^[aeiou]/i.test(res.name) ? 'an ' : 'a ') + res.name.toLowerCase() + '. An egg is on its way to your coop: the bird those bones once were, alive again.', null, { head: pal.teal }); RB.game.save(); }
+    }
+    const b = { x: b0.x, y: b0.y + byh, w: b0.w, h: b0.h - byh };
     const sets = Object.keys(IT.FOSSILS);
-    ui.para(S.sandbox ? 'Sandbox: every fossil is complete. Rebuild any of them as often as you like, free: each one is an egg sent to your coop.' : 'Fossil fragments turn up when you dig. Four of a kind and $' + L.REBUILD_COST + ' rebuild the animal as an egg, sent to your coop.', b.x + 4, b.y, b.w - 8, { size: 12 });
+    ui.para(S.sandbox ? 'Sandbox: every fossil is complete. Rebuild any of them as often as you like, free: each one is an egg sent to your coop.' : 'Fossil fragments turn up on the islands out at sea and under the dust at the Bone Quarry. Four of a kind and $' + L.REBUILD_COST + ' rebuild the animal as an egg, sent to your coop.', b.x + 4, b.y, b.w - 8, { size: 12 });
     ui.list('fossils', b.x, b.y + 40, b.w, b.h - 40, sets.length, 60, (i, x, y, w) => {
       const id = sets[i], n = L.fragments(S, id);
       ui.rect(x, y + 2, w - 6, 54, pal.paper, 10);

@@ -10,8 +10,11 @@
 
   let seaWarned = false, guide = null, guideAt = 0, isleHint = null, hintAt = 0, raiseAt = null, seaT = 6;
   let S, world, car, cam, wild, folk, sheriff, nets, flying, seeds, parts, t, rng, tool, aim, stick, digT, near, paths, decorCache, det, stun, warned, sirenT, pen;
-  // the touch stick: a fixed pad in the bottom-left corner; only a touch that starts in that quarter of the screen drives
-  const STICK_R = 46, stickBase = (v) => ({ x: 88, y: v.h - 128 }), inStickZone = (v, p) => p.sx < v.w * 0.5 && p.sy > v.h * 0.5;
+  // the touch stick: a fixed pad in the bottom-left corner. Only a touch that starts on the pad, or in a ring around it
+  // about half as wide as the pad's radius, drives; everywhere else on the screen a tap goes to the world (a bird to fly the falcon at)
+  const STICK_R = 46, STICK_ACT = Math.round(STICK_R * 1.55), stickBase = (v) => ({ x: 132, y: v.h - 128 });
+  const onStick = (v, x, y) => { const sb = stickBase(v); return Math.hypot(x - sb.x, y - sb.y) <= STICK_ACT; };
+  const inStickZone = (v, p) => onStick(v, p.sx, p.sy);
   let hawks = [], hawkI = 0; // falconry: the bird of prey in the air, and which one in the truck flies next
   const FD = RB.field;
 
@@ -531,7 +534,7 @@
         if (d > 10) { const k = Math.min(1, d / 70); throwNet(car.x + dx / d * range() * k, car.y + dy / d * range() * k); }
       }
       const tap = input.worldTap();
-      if (tap && (!input.touch || tap.sx > v.w * 0.5)) {
+      if (tap && !(input.touch && onStick(v, tap.sx, tap.sy))) {
         const w = toWorld(tap.x, tap.y);
         if (tool === 'hawk') flyHawk(w.x, w.y); else if (tool === 'seed') dropSeed(); else if (!input.touch) throwNet(w.x, w.y);
       }

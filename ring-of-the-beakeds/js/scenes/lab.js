@@ -350,7 +350,7 @@
     if (ui.btn(b0.x + b0.w - 120, b0.y + 9, 108, 38, 'Read DNA', { size: 13, fill: pal.teal, disabled: !nb || (!S.sandbox && S.money < L.BONES_FEE) })) {
       const res = L.readBones(S);
       if (res.err) ui.toast(res.err, pal.coral);
-      else { common.award(S, 'bones'); RB.audio.play('zap'); ui.message('Back from the bones', 'The DNA belongs to ' + (/^[aeiou]/i.test(res.name) ? 'an ' : 'a ') + res.name.toLowerCase() + '. An egg is on its way to your coop: the bird those bones once were, alive again.', null, { head: pal.teal }); RB.game.save(); }
+      else { common.award(S, 'bones'); RB.audio.play('zap'); ui.message('Back from the bones', 'The DNA belongs to ' + (/^[aeiou]/i.test(res.name) ? 'an ' : 'a ') + res.name.toLowerCase() + '.\n\nAn egg with the extracted DNA has gone to your yard: the bird those bones once were, alive again.', null, { head: pal.teal }); ui.toast('An egg with the extracted DNA is now in your yard.', pal.teal); RB.game.save(); }
     }
     const b = { x: b0.x, y: b0.y + byh, w: b0.w, h: b0.h - byh };
     const sets = Object.keys(IT.FOSSILS);

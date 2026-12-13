@@ -12,7 +12,16 @@
   // A hunter is any flying bird with a raptor's talons and hooked bill (its genes say so, so a cross
   // can be one too). Its hunting numbers: speed (quick, pointed wings), stamina (wind), wits (eye and
   // head). Drills at the Flying Field add FAL_STEP to one of them a day, up to FAL_MAX.
-  const FAL_MAX = 0.4, FAL_STEP = 0.04, DRILL_FEE = 25, GLOVE = 'glove', HOOD = 'falconhood';
+  const FAL_MAX = 0.4, FAL_STEP = 0.04, DRILL_FEE = 25, GLOVE = 'glove', HOOD = 'falconhood', SILVER = 'silverglove';
+  // The glove: everyone has one from the start (level 1); Old Tibúrcio sells four upgrades, to level
+  // GLOVE_MAX, each a catch more a day for every bird flown from it. The silver glove (Old Bira's
+  // prize, handed over by Tibúrcio) adds two more and stands in for a hood: nothing bates off it.
+  const GLOVE_MAX = 5, SILVER_CATCHES = 2;
+  const gloveLevel = (S) => (S.equip[GLOVE] ? 1 + Math.min(GLOVE_MAX - 1, (S.up && S.up.glove) || 0) : 0);
+  // Weight classes (phenotype.js): a hunter takes its own class or lighter and brings it back; one
+  // class up it knocks the bird down and pins it for you to collect; two up only a well-trained one
+  // (WELL in drills, all told) manages that. Titan- and Colossalweights are for the heavy net alone.
+  const TITAN = 6, WELL = 0.6, PIN_TIME = 10, PIN_REACH = 190;
   const DRILLS = [
     ['speed', 'Lure chase', 'Tibúrcio swings a lure on a line, faster every pass: speed.'],
     ['stamina', 'Long flights', 'Out to the far post and back, again and again: stamina.'],
@@ -20,7 +29,7 @@
   ];
   // what the Falconer's Tent sells: falcons, owls and eagles
   const RAPTOR_KINDS = ['falcon', 'kestrel', 'merlin', 'gyrfalcon', 'caracara', 'owl', 'barnowl', 'snowyowl', 'burrowingowl', 'pygmyowl', 'eagle', 'harpy'];
-  const HUNT_RANGE = 1700, PREY_MAX = 3; // how far a raptor flies out; prey up to three times its weight
+  const HUNT_RANGE = 1700; // how far a raptor flies out
 
   const isRaptorP = (P) => !!P && !P.person && !P.mutant && P.canFly && P.talon >= 0.7 && P.hook >= 0.7;
   const isRaptor = (c) => !!c && !c.person && isRaptorP(ST().pheno(c));
@@ -38,27 +47,42 @@
     return { speed: Math.round(Math.min(100, speed * (1 + f.speed))), stamina: Math.round(Math.min(100, stamina * (1 + f.stamina))), wits: Math.round(Math.min(100, wits * (1 + f.wits))) };
   }
   const huntSkill = (h) => (0.4 * h.speed + 0.25 * h.stamina + 0.35 * h.wits) / 100;
-  // flights a day: 2, more with stamina
-  const huntsMax = (c) => 2 + Math.round(huntStats(c).stamina / 45);
+  const wellTrained = (c) => { const f = falOf(c); return f.speed + f.stamina + f.wits >= WELL - 1e-9; };
+  // catches a day (misses do not count): 2 to 4 by stamina, a catch more for each glove level, and
+  // two more from the silver glove
+  const huntsMax = (S, c) => 2 + Math.floor(huntStats(c).stamina / 40) + Math.max(0, gloveLevel(S) - 1) + (S.equip[SILVER] ? SILVER_CATCHES : 0);
   const huntsToday = (S, c) => (c.huntDay === S.day ? c.huntN || 0 : 0);
-  const huntsLeft = (S, c) => Math.max(0, huntsMax(c) - huntsToday(S, c));
+  const huntsLeft = (S, c) => Math.max(0, huntsMax(S, c) - huntsToday(S, c));
+  // a hunter that ages no more (the tonic of eternal vigor) goes on hunting once it has retired
+  const huntRetired = (c) => ST().isRetired(c) && !c.eternal;
   // '' if it can be flown now, or why not
   function canHunt(S, c) {
     if (!isRaptor(c)) return c.name + ' has not got the talons and the hooked bill of a hunter.';
     if (!S.equip[GLOVE]) return 'You need a falconer\'s glove to fly a bird of prey. The Falconer\'s Tent sells them.';
     if (!ST().isAdult(c)) return c.name + ' is too young to hunt.';
-    if (ST().isRetired(c)) return c.name + ' is retired: its hunting days are over.';
+    if (huntRetired(c)) return c.name + ' is retired: its hunting days are over. (The tonic of eternal vigor would keep it hunting.)';
     if (c.hp < 0.5) return c.name + ' is too badly hurt to hunt. The vet can see to it.';
-    if (!huntsLeft(S, c)) return c.name + ' has flown enough for today.';
+    if (!huntsLeft(S, c)) return c.name + ' has made all its catches for today.' + (gloveLevel(S) < GLOVE_MAX ? ' (A better glove from the Falconer\'s Tent lets it make more.)' : '');
+    return '';
+  }
+  // How c takes a bird of wP's weight: 'carry' (brought back to the glove), 'pin' (knocked down and
+  // held until you come for it), or '' (it cannot).
+  function takeOf(c, wP) {
+    const rc = ST().pheno(c).weightClass, pc = wP.weightClass;
+    if (wP.person || pc >= TITAN) return '';
+    if (pc <= rc) return 'carry';
+    if (pc === rc + 1 || (pc === rc + 2 && wellTrained(c))) return 'pin';
     return '';
   }
   // '' if c could take wP (the wild bird's phenotype), or why not
   function preyWhy(c, wP, o) {
     o = o || {};
-    if (o.legend) return 'Not even a bird of prey would take on Shades.';
-    if (wP.person) return 'It will not hunt people.';
-    const m = wP.weightKg / Math.max(0.01, ST().pheno(c).weightKg);
-    if (m > PREY_MAX) return 'Far too big for ' + c.name + ' to take.';
+    if (o.legend) return 'Shades is too clever for any bird of prey: only a heavy net holds him.';
+    if (wP.person) return 'It will not hunt people: only a heavy net takes a person.';
+    if (wP.weightClass >= TITAN) return 'Far too heavy: only a heavy net holds a Titan- or Colossalweight.';
+    const rc = ST().pheno(c).weightClass;
+    if (wP.weightClass === rc + 2 && !wellTrained(c)) return 'Two weight classes up: only a well-trained bird takes that on (drills at the Flying Field).';
+    if (wP.weightClass > rc + 2) return 'Far too big for ' + c.name + ' to take.';
     return '';
   }
   // The chance a flight ends with the prey: the hunter's numbers against the prey's wariness, its
@@ -67,9 +91,8 @@
   function huntChance(S, c, wP, o) {
     o = o || {};
     const P = ST().pheno(c), h = huntStats(c);
-    const m = wP.weightKg / Math.max(0.01, P.weightKg);
-    if (m > PREY_MAX) return 0;
-    const size = m <= 1 ? 1 : clamp(1 - (m - 1) * 0.35, 0.1, 1);
+    if (!takeOf(c, wP)) return 0;
+    const up = wP.weightClass - P.weightClass, size = up <= 0 ? 1 : up === 1 ? 0.75 : 0.55;
     const evade = 0.2 + 0.35 * clamp01(wP.focus) + 0.25 * clamp01((wP.reflex - 0.7) / 0.8) + (wP.canFly ? 0.1 : 0);
     const nightOwl = nightHunter(P), hour = o.night ? (nightOwl ? 1.1 : 0.6) : nightOwl ? 0.8 : 1;
     const calm = o.hood === undefined ? hooded(c) : o.hood;
@@ -77,11 +100,13 @@
     return clamp(p, 0.03, 0.95);
   }
   // A raptor that does not trust you yet may bate off the glove instead of flying. A hood keeps it calm.
-  const refuseChance = (c) => (hooded(c) ? 0 : clamp((0.35 - clamp01(c.bond)) * 1.5, 0, 0.5));
-  // A flight flown: counts towards the day's flights, and builds trust (more for a catch).
+  const refuseChance = (c, S) => (hooded(c) || (S && S.equip[SILVER]) ? 0 : clamp((0.35 - clamp01(c.bond)) * 1.5, 0, 0.5));
+  // A pinned bird waits this long (seconds) for the truck; a sharper bird holds it a little longer.
+  const pinTime = (c) => PIN_TIME + huntStats(c).wits / 20;
+  // A flight flown: a catch counts towards the day's catches; every flight builds trust (a catch more).
   function flown(S, c, caught) {
     if (c.huntDay !== S.day) { c.huntDay = S.day; c.huntN = 0; }
-    c.huntN++;
+    if (caught) c.huntN++;
     ST().trust(c, caught ? 0.03 : 0.01);
     if (caught) {
       c.kills = (c.kills || 0) + 1;
@@ -93,7 +118,7 @@
   function drill(S, c, kind) {
     if (!isRaptor(c)) return c.name + ' is no bird of prey.';
     if (!ST().isAdult(c)) return c.name + ' is too young.';
-    if (ST().isRetired(c)) return c.name + ' is retired.';
+    if (huntRetired(c)) return c.name + ' is retired.';
     if (c.falDay === S.day) return c.name + ' has had its drill for today.';
     const f = falOf(c);
     if (f[kind] >= FAL_MAX - 1e-9) return c.name + ' cannot get any better at that.';
@@ -104,6 +129,17 @@
     c.fal = f; c.falDay = S.day;
     ST().trust(c, hooded(c) ? 0.05 : 0.03); // a hooded bird is calm, and takes to the work sooner
     return '';
+  }
+  // Every game starts with a trained falcon in the truck, and the glove to fly it from (saves from before
+  // nets went out get one too: state.js). Its numbers come from its own seed, so nothing else shifts.
+  const STARTER = 'Flecha';
+  function starterFalcon(S, at) {
+    const r = new Rng((S.seed ^ hashStr('first falcon')) >>> 0);
+    const c = ST().addBird(S, RB.species.make('falcon', r, { sex: 'F', sport: 0 }), { name: STARTER, bond: 0.6, origin: 'start', at: at || 'cage' });
+    c.fal = { speed: 0.12, stamina: 0.12, wits: 0.12 };
+    S.equip[GLOVE] = true;
+    S.codex.species.falcon = true;
+    return c;
   }
   // The tent's birds of prey: five, new ones every three days.
   const period = (S) => Math.floor((S.day - 1) / 3);
@@ -246,7 +282,8 @@
     return { place: me.place, prize };
   }
 
-  RB.field = { FAL_MAX, FAL_STEP, DRILL_FEE, DRILLS, GLOVE, HOOD, RAPTOR_KINDS, HUNT_RANGE, PREY_MAX, isRaptor, isRaptorP, falOf, hooded, nightHunter, huntStats, huntSkill, huntsMax, huntsToday, huntsLeft,
-    canHunt, preyWhy, huntChance, refuseChance, flown, drill, mewsStock, FISH, FISH_TRIPS, TRIP_HOURS, fishRating, divesUnder, tripsToday, canFish, pickFish, fishTrip, landTrip, fishValue,
+  RB.field = { FAL_MAX, FAL_STEP, DRILL_FEE, DRILLS, GLOVE, HOOD, SILVER, SILVER_CATCHES, GLOVE_MAX, gloveLevel, TITAN, WELL, PIN_TIME, PIN_REACH, pinTime, wellTrained, takeOf, huntRetired,
+    RAPTOR_KINDS, HUNT_RANGE, isRaptor, isRaptorP, falOf, hooded, nightHunter, huntStats, huntSkill, huntsMax, huntsToday, huntsLeft,
+    canHunt, preyWhy, huntChance, refuseChance, flown, STARTER, starterFalcon, drill, mewsStock, FISH, FISH_TRIPS, TRIP_HOURS, fishRating, divesUnder, tripsToday, canFish, pickFish, fishTrip, landTrip, fishValue,
     RACE_FISH, RACE_TIME, RACE_FEE, RACE_PRIZE, RACE_KINDS, raceRivals, racedToday, makeRace, stepRace, runRace, settleRace };
 })();

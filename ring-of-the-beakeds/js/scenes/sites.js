@@ -63,8 +63,8 @@
         row(x, y, w, { icon: 'truck', iconCol: pal.grey, title: u.name, sub: 'Win the Grand Ring and pay off the bank, and Biu will fit it.', subCol: pal.grey, btn: 'Locked', off: true });
         return;
       }
-      if (row(x, y, w, { icon: ids[i] === 'cage' || ids[i] === 'engine' || ids[i] === 'tires' ? 'truck' : ids[i] === 'nest' || ids[i] === 'incubator' || ids[i] === 'eincub' ? 'egg' : ids[i] === 'dummy' ? 'weight' : 'home', iconCol: pal.teal,
-        title: u.name + (u.descs ? (lvl ? ' (upgrades ' + (lvl - 1) + '/' + (u.prices.length - 1) + ')' : '') : u.prices.length > 1 ? ' (' + lvl + '/' + u.prices.length + ')' : ''), // bought first, then upgraded
+      if (row(x, y, w, { icon: ids[i] === 'cage' || ids[i] === 'engine' || ids[i] === 'tires' ? 'truck' : ids[i] === 'nest' || ids[i] === 'incubator' || ids[i] === 'eincub' ? 'egg' : ids[i] === 'dummy' ? 'weight' : ids[i] === 'glove' ? 'glove' : 'home', iconCol: pal.teal,
+        title: u.name + (u.count ? ' (' + lvl + '/' + u.prices.length + ')' : u.descs ? (lvl ? ' (upgrades ' + (lvl - 1) + '/' + (u.prices.length - 1) + ')' : '') : u.prices.length > 1 ? ' (' + lvl + '/' + u.prices.length + ')' : ''), // bought first, then upgraded
         sub: u.descs && !max ? u.descs[lvl] : u.desc, price: max ? undefined : u.prices[lvl], btn: max ? 'Done' : 'Buy', off: max })) {
         if (pay(u.prices[lvl])) { S.up[ids[i]]++; for (const e of S.eggs) RB.state.eggSync(S, e); } // a faster incubator keeps the work its eggs have done
       }
@@ -342,10 +342,10 @@
   // ---- the Bone Quarry: what you have dug up so far, and how to make a bird of it
   function quarry(b) {
     const sets = Object.keys(IT.FOSSILS);
-    ui.para('Dig anywhere in the roped-off pit south of my tent: most finds there are fossil fragments: nearly a third of them elephant bird, and now and then a dinosaur (a tyrannosaur, the ostrich-like Gallimimus, or a sail-backed Spinosaurus). Four fragments of one kind rebuild it at the Lab.', b.x + 4, b.y + 4, b.w - 8, { size: 13 });
+    ui.para('Fossils lie only here and on the islands out at sea. In the roped-off pit south of my tent nobody digs: brush the dust away, one spot at a time (each spot once a day), and gently. Two finds in five are fossil fragments, nearly a third of them elephant bird, now and then a dinosaur; the rest are mysterious bones (the Lab can read them), old relics, or nothing. Four fragments of one kind rebuild it at the Lab.', b.x + 4, b.y + 4, b.w - 8, { size: 13 });
     ui.list('quarry', b.x, b.y + 76, b.w, b.h - 76, sets.length, 60, (i, x, y, w) => {
       const id = sets[i], n = RB.lab.fragments(S, id), seen = S.codex.species[id];
-      const where = id === 'pteranodon' ? ' · a flying reptile: only on islands out at sea' : RB.sea.SEA_FOSSILS.includes(id) ? ' · only on islands out at sea' : id === 'trex' ? ' · a dinosaur: here, or on volcanic islands' : id === 'gallimimus' ? ' · a dinosaur: only here' : id === 'spino' ? ' · a dinosaur: here, or on desert islands' : id === 'gastornis' ? ' · under farmland, here and out at sea' : '';
+      const where = id === 'pteranodon' ? ' · a flying reptile: only on islands out at sea' : RB.sea.SEA_FOSSILS.includes(id) ? ' · only on islands out at sea' : id === 'trex' ? ' · a dinosaur: here, or on volcanic islands' : id === 'gallimimus' ? ' · a dinosaur: only here' : id === 'spino' ? ' · a dinosaur: here, or on desert islands' : id === 'gastornis' ? ' · only on farmland islands out at sea' : ' · here, or on islands out at sea';
       row(x, y, w, { P: RB.pheno.express(RB.species.make(id, new Rng(RB.core.hashStr(id)), { sex: 'M', sport: 0 })), title: IT.FOSSILS[id] + (id === 'elephant' ? ' · the giant' : ''), sub: n + ' of ' + RB.lab.FRAGMENTS + ' fragments' + where + (n >= RB.lab.FRAGMENTS ? ' · ready to rebuild at the Lab' : '') + (seen ? ' · rebuilt before' : ''), subCol: n >= RB.lab.FRAGMENTS ? pal.teal : undefined });
     });
   }
@@ -502,8 +502,13 @@
   const FD = RB.field;
   const huntLine = (c) => { const h = FD.huntStats(c); return 'speed ' + h.speed + ' · stamina ' + h.stamina + ' · wits ' + h.wits; };
   function mews(b) {
-    const y0 = b.y + tabs(['Birds of prey', 'Gear'], b.x, b.y, b.w), h = b.h - (y0 - b.y);
+    const y0 = b.y + tabs(['Birds of prey', 'Gear', 'Glove'], b.x, b.y, b.w), h = b.h - (y0 - b.y);
     if (tab === 1) { shopList(b.x, y0, b.w, h, IT.STOCK.mews); return; }
+    if (tab === 2) {
+      ui.text('Your glove: level ' + FD.gloveLevel(S) + ' of ' + FD.GLOVE_MAX + (S.equip[FD.SILVER] ? ', and the silver glove (two more catches a day)' : '') + '.', b.x + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: b.w - 8 });
+      upgrades(b.x, y0 + 20, b.w, h - 20, ['glove']);
+      return;
+    }
     const stock = FD.mewsStock(S);
     ui.text('Falcons, owls and eagles. New birds every three days.', b.x + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: b.w - 8 });
     if (!stock.length) { ui.para('All flown. Come back in a few days.', b.x + 4, y0 + 26, b.w, { size: 13 }); return; }
@@ -603,7 +608,7 @@
     ranch: 'Fish don\'t bite at the hook here: the birds go in after them. Pelicans, gulls, penguins, whoever likes a swim.',
     feed: 'Grain, tonics and timber. What will it be?', tools: 'Nets catch birds. Shovels find what the birds cannot.', hatter: 'A bird without a hat is just poultry.', market: 'You did not buy it here.',
     garage: 'She will do sixty with a tail wind.', vet: 'Dazed? Pecked? I have seen worse.', bank: 'Every day you do not pay, I think of you.', bfc: 'It\'s finger-peckin\' good! What have you brought the Coronel?',
-    quarry: 'Dig inside the ropes. Most of what comes up here is bone, and some of it is very, very big. Some of it has teeth.',
+    quarry: 'No shovels inside the ropes! Take a brush and go gently. Most of what lies under the dust is bone, and some of it is very, very big. Some of it has teeth.',
     carnival: 'Step right up! Fastest, highest, fairest!', backyard: 'Sand, a fence and a crowd. Same as it ever was.', county: 'We keep it clean here. Mostly.', city: 'Weigh in, pay up, and may the better bird win.',
     cellar: 'No names, no questions. People welcome, in their weight.', grand: 'Only champions stand on this sand.',
   };

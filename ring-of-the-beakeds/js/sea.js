@@ -144,7 +144,7 @@
       for (let i = r.int(2, 4); i > 0; i--) add({ id: 'h_' + is.id + '_' + i, kind: 'house', name: 'House' }, person(r.weighted([['villager', 4], ['breeder', 3], ['trainer', 2], ['collector', 1], ['exotic', 1]], (e) => e[1])[0]));
     }
     if (is.R >= 1700 && r.chance(0.6)) {
-      const pool = ['grain', 'worm', 'tonic', 'chili', 'net', 'bignet', 'shovel', 'seed', 'loveseed', 'mushroom', 'gromash', 'fuse', 'bandana', 'party', 'spurs', 'helmet', 'scarf'];
+      const pool = ['grain', 'worm', 'tonic', 'chili', 'bignet', 'shovel', 'seed', 'loveseed', 'mushroom', 'gromash', 'fuse', 'bandana', 'party', 'spurs', 'helmet', 'scarf'];
       add({ id: 's_' + is.id, kind: 'shop', name: is.name.split(' ')[0] + ' Trading Post', stock: r.shuffle(pool.slice()).slice(0, 7).concat(['grainsack']), line: 'Not much comes out this far. Have a look.' }, Object.assign(person('keeper'), { id: 'k_s_' + is.id }));
       add({ id: 'v_' + is.id, kind: 'vet', look: 'vet', name: is.name.split(' ')[0] + ' Bird Doctor', line: 'Bring me the wounded. I have seen it all out here.' }, Object.assign(person('keeper'), { id: 'k_v_' + is.id }));
     }

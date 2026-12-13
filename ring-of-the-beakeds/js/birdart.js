@@ -245,6 +245,10 @@
       ctx.fillStyle = '#e9b44c'; ell(ctx, -R * 0.2, -R * 0.8, R * 1.55, R * 0.3, 0.08);
       ctx.beginPath(); ctx.moveTo(-R * 0.82, -R * 0.82); ctx.quadraticCurveTo(-R * 0.8, -R * 1.75, 0, -R * 1.72); ctx.quadraticCurveTo(R * 0.8, -R * 1.75, R * 0.82, -R * 0.82); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#c9963a'; ctx.fillRect(-R * 0.8, -R * 1.02, R * 1.6, R * 0.16);
+    } else if (hat === 'pith') { // a pith helmet, for an explorer of old bones
+      ctx.fillStyle = '#d8c79a'; ell(ctx, 0, -R * 0.82, R * 1.55, R * 0.3, 0);
+      ctx.beginPath(); ctx.arc(0, -R * 0.86, R * 0.95, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#b9a675'; ctx.fillRect(-R * 0.92, -R * 1.04, R * 1.84, R * 0.16); circ(ctx, 0, -R * 1.82, R * 0.12);
     } else if (hat === 'planter') { // the Coronel's: a white planter's hat with a black band, worn over the comb
       ctx.fillStyle = '#f7f4ea'; ell(ctx, 0, -R * 1.02, R * 1.85, R * 0.3, 0);
       ctx.beginPath(); ctx.moveTo(-R * 0.82, -R * 1.05); ctx.quadraticCurveTo(-R * 0.86, -R * 2.1, 0, -R * 2.12); ctx.quadraticCurveTo(R * 0.86, -R * 2.1, R * 0.82, -R * 1.05); ctx.closePath(); ctx.fill();

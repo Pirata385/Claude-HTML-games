@@ -1,5 +1,6 @@
-// scenes/map.js — the overworld. Drive the truck (WASD/arrows or the touch stick), throw nets at
-// wild creatures (click, or drag from the net button), dig with the shovel, scatter seed, and
+// scenes/map.js — the overworld. Drive the truck (WASD/arrows or the touch stick), fly a bird of prey
+// from the glove at wild birds, throw heavy nets at people and the biggest birds, dig with the shovel
+// (or brush at the Bone Quarry), scatter seed, and
 // roll up to a door to go in. Animals graze, bolt, fly off or charge depending on their genes.
 (function () {
   'use strict';
@@ -316,8 +317,8 @@
     return 'caught';
   }
   function throwNet(tx, ty) {
-    const id = ST.useNet(S, tool === 'bignet' && ST.count(S, 'bignet') ? 'bignet' : 'net');
-    if (!id) { ui.toast('No nets left. Net & Spade sells them.', pal.coral); RB.audio.play('error'); return; }
+    const id = ST.useNet(S, 'bignet');
+    if (!id) { ui.toast('No heavy nets left. Net & Spade sells them: for people and Titan- and Colossalweight birds.', pal.coral); RB.audio.play('error'); return; }
     let dx = tx - car.x, dy = ty - car.y; const d = Math.hypot(dx, dy) || 1, max = range();
     if (d > max) { dx *= max / d; dy *= max / d; }
     const dist = Math.min(d, max);
@@ -326,18 +327,32 @@
     RB.audio.play('net');
   }
   function landNet(n) {
-    const R = n.id === 'bignet' ? 100 : 78;
+    const R = 100;
     let best = null, bd = R;
     for (const w of wild) { if (w.alt > 40 || !awake(w) || w.own) continue; const d = Math.hypot(w.x - n.x1, w.y - n.y1); if (d < bd) { bd = d; best = w; } }
     let who = null;
     for (const f of folk) { if (f.gone) continue; const d = Math.hypot(f.x - n.x1, f.y - n.y1); if (d < bd) { bd = d; who = f; best = null; } }
     let res = 'miss';
-    if (who) res = catchPerson(who); else if (best) res = catchWild(best, n.id === 'bignet');
-    if ((res === 'miss' || res === 'full') && n.id !== 'silvernet') nets.push({ x: n.x1, y: n.y1, id: n.id }); // the silver net comes back by itself
+    if (who) res = catchPerson(who);
+    else if (best && !ST.netHolds(best.P, { legend: best.legend })) { // too light for it: it slips through the gaps
+      ui.toast('The ' + best.P.species.name.toLowerCase() + ' slips through the gaps of the heavy net. Birds that size are for a bird of prey.', pal.coral);
+      best.state = 'flee'; best.t = 2;
+    } else if (best) res = catchWild(best, true);
+    if (res === 'miss' || res === 'full') nets.push({ x: n.x1, y: n.y1, id: n.id }); // it lies where it fell: drive over it to pick it up
     if (res === 'miss') puff(n.x1, n.y1, 3, '#d9c7a0');
+  }
+  // At the Bone Quarry's pit nobody digs: the brush comes out instead (scenes/brush.js), once a spot a day.
+  const atDig = () => WD.inQuarry(world, car.x, car.y);
+  function brushHere() {
+    const c = WD.cellOf(car.x, car.y), key = c.cx + ',' + c.cy;
+    if (S.dug[key] === S.day) { ui.toast('You have brushed this spot today. Try another part of the pit.'); return; }
+    S.pos = { x: car.x, y: car.y }; RB.game.save();
+    RB.audio.play('click');
+    RB.game.go('brush', { cx: c.cx, cy: c.cy, back: 'map' });
   }
   function dig() {
     if (digT > 0) return;
+    if (atDig()) { brushHere(); return; }
     if (!ST.digsLeft(S)) { ui.toast(S.equip.goldshovel ? 'The golden shovel has dug its ' + ST.GOLD_DIGS + ' holes today. Net & Spade sells shovels.' : 'The shovel is worn out. Net & Spade sells them.', pal.coral); RB.audio.play('error'); return; }
     const c = WD.cellOf(car.x, car.y), key = c.cx + ',' + c.cy;
     if (WD.markAt(world, c.cx, c.cy) ? S.marksDug[key] : S.dug[key] === S.day) { ui.toast('Already dug here today. Holes fill back in overnight.'); return; }
@@ -411,7 +426,7 @@
       const home = world.site.home, p = S.pos || { x: home.x, y: home.y + 150 };
       car = { x: p.x, y: p.y, vx: 0, vy: 0, f: 1, bob: 0 };
       cam = { x: car.x, y: car.y };
-      nets = []; flying = []; seeds = []; parts = []; t = 0; tool = 'net'; hawks = []; for (const c of S.birds) c._flying = false; aim = null; stick = null; digT = 0; near = null; det = null; stun = 0; warned = false; sirenT = 0;
+      nets = []; flying = []; seeds = []; parts = []; t = 0; hawks = []; tool = defaultTool(); for (const c of S.birds) c._flying = false; aim = null; stick = null; digT = 0; near = null; det = null; stun = 0; warned = false; sirenT = 0;
       // treasure marks dug in older saves were kept in S.dug
       if (!S.marksDug) { S.marksDug = {}; for (const m of world.marks) { const k = m.cx + ',' + m.cy; if (S.dug[k]) S.marksDug[k] = true; } }
       RB.sea.restoreIsles(world, S); // your islands, and their field stations
@@ -431,7 +446,7 @@
       // the truck's cage, live: grab the riders, tap one for its card, drag one out to let it go
       pen = new RB.Pen({ drawOpts: common.drawOpts, onTap: (c) => common.card(c, riderActions), onDropOut: (c, sx, sy) => { const w = toWorld(sx, sy); releaseAt(c, w.x, w.y); } });
     },
-    exit() { for (const h of hawks) { h.c._flying = false; if (h.carry) bagWild(h.carry); } hawks = []; if (car) S.pos = { x: car.x, y: car.y }; if (pen) { pen.dispose(); pen = null; } },
+    exit() { for (const h of hawks) { h.c._flying = false; if (h.carry) bagWild(h.carry); else if (h.phase === 'pin') { h.prey.state = 'flee'; h.prey.t = 2; } } hawks = []; if (car) S.pos = { x: car.x, y: car.y }; if (pen) { pen.dispose(); pen = null; } },
 
     update(dt) {
       const v = ui.view, z = zoom();
@@ -491,9 +506,8 @@
       car.bob = sp > 30 ? Math.abs(Math.sin(t * 22)) * 2.5 : 0;
       cam.x += (car.x - cam.x) * Math.min(1, dt * 6); cam.y += (car.y - 30 - cam.y) * Math.min(1, dt * 6);
       // ---- tools
-      if (input.hit('Digit1')) tool = 'net'; if (input.hit('Digit2') && ST.count(S, 'bignet')) tool = 'bignet'; if (input.hit('Digit3')) tool = 'seed';
-      if (input.hit('Digit4') && S.equip[FD.GLOVE] && raptorsAboard().length) nextHawk();
-      if (tool === 'hawk' && !raptorsAboard().length) tool = 'net';
+      if (input.hit('Digit1') && S.equip[FD.GLOVE] && raptorsAboard().length) nextHawk(); if (input.hit('Digit2') && ST.count(S, 'bignet')) tool = 'bignet'; if (input.hit('Digit3') && ST.count(S, 'seed')) tool = 'seed';
+      if ((tool === 'hawk' && !raptorsAboard().length) || (tool === 'bignet' && !ST.count(S, 'bignet'))) tool = defaultTool();
       if (input.hit('KeyQ')) dig();
       if (input.hit('KeyH')) honk();
       // zoom: the wheel, or - and = (the buttons are drawn with the other controls)
@@ -709,8 +723,8 @@
           const w = e.it, afloat = w.seaBird && w.alt <= 0, pit = w.state === 'trapped' ? 18 : afloat ? w.P.LLv * 0.9 + Math.sin(t * 2.4 + w.ph * 9) * 1.5 : 0;
           if (afloat) { ctx.save(); ctx.beginPath(); ctx.rect(w.x - 400, w.y - 600, 800, 600 + 1); ctx.clip(); }
           else if (w.alt > 0) RB.art.drawShadow(ctx, w.x, w.y, w.P.TL * 0.4); else RB.art.drawShadow(ctx, w.x, w.y + 1, w.P.TL * 0.55);
-          const pose = RB.pose.animPose(w.P, { x: w.x, y: w.y + pit, f: w.f, phase: w.ph, speed: w.sp, time: t, fly: w.alt > 8 ? 1 : 0, alt: w.alt * 1.6 });
-          if (w.state === 'trapped') pose.eye = 'scared'; else if (w.state === 'charge') pose.eye = 'angry';
+          const pose = RB.pose.animPose(w.P, { x: w.x, y: w.y + pit, f: w.f, phase: w.ph, speed: w.sp, time: t, fly: w.alt > 8 ? 1 : 0, alt: w.alt * 1.6, sit: w.state === 'pinned' ? 0.9 : 0 });
+          if (w.state === 'trapped' || w.state === 'pinned') pose.eye = 'scared'; else if (w.state === 'charge') pose.eye = 'angry';
           if (w.state === 'eat' || (w.state === 'graze' && Math.sin(t * 2 + w.ph * 20) > 0.6)) { const k = pose.neck.length; pose.neck[k - 1] += w.P.NL * 0.5; pose.neck[k - 2] += w.f * w.P.NL * 0.3; pose.headAng += w.f > 0 ? 0.9 : -0.9; }
           RB.art.drawCreature(ctx, w.P, pose, w.clothes ? { clothes: w.clothes } : w.acc ? { acc: w.acc } : w.hat ? { hat: w.hat } : {});
           if (w.legend && Math.hypot(w.x - car.x, w.y - car.y) < 900) props.label(ctx, w.name + ' ★', w.x, w.y - w.P.rest - w.P.TD - 22, 20, '#d9a21b'); // the legend, unmistakable
@@ -783,11 +797,11 @@
       ui.text(WD.BIOMES[WD.biomeAt(world, car.x, car.y)].name, 12, 84, { size: 11, color: n > 0.5 ? pal.white : pal.ink, bold: false });
       if (det !== null) { ui.rect(12, 90, 92, 16, 'rgba(35,49,74,0.7)', 8); ui.icon('detector', 22, 98, 11, pal.white); ui.bar(34, 94, 64, 8, det, pal.mustard, 'rgba(255,255,255,0.25)'); }
       // tools, bottom right
-      const tools = [S.equip.silvernet ? ['net', '∞', 'Digit1', 'silvernet'] : ['net', ST.fmtCount(ST.count(S, 'net')), 'Digit1']];
-      if (ST.count(S, 'bignet')) tools.push(['bignet', ST.fmtCount(ST.count(S, 'bignet'))]);
-      if (ST.count(S, 'seed')) tools.push(['seed', ST.fmtCount(ST.count(S, 'seed'))]);
-      const hb = S.equip[FD.GLOVE] ? hawkBird() : null;
-      if (hb) tools.push(['hawk', String(FD.huntsLeft(S, hb)), 'Digit4', 'glove']);
+      // the glove (the bird of prey on it, and its catches left today), heavy nets, seed
+      const tools = [], hb = S.equip[FD.GLOVE] ? hawkBird() : null;
+      if (hb) tools.push(['hawk', String(FD.huntsLeft(S, hb)), 'Digit1', S.equip[FD.SILVER] ? 'silverglove' : 'glove']);
+      if (ST.count(S, 'bignet')) tools.push(['bignet', ST.fmtCount(ST.count(S, 'bignet')), 'Digit2']);
+      if (ST.count(S, 'seed')) tools.push(['seed', ST.fmtCount(ST.count(S, 'seed')), 'Digit3']);
       const bs = 54, by = v.h - bs - 10;
       // zoom out to see further (up to twice as far), or back in, above the shovel (and the time speed-up, in a sandbox game)
       const vz = viewZoom(), zw = (bs - 4) / 2, zy = ST.canSkipTime(S) ? by - 46 - 42 : by - 42;
@@ -801,10 +815,11 @@
       }
       let bx = v.w - 10 - bs;
       const gold = ST.goldLeft(S) > 0;
-      if (ui.btn(bx, by, bs, bs, '', { icon: 'shovel', fill: gold ? '#d9a21b' : pal.brick })) dig();
+      const brush = atDig();
+      if (ui.btn(bx, by, bs, bs, '', { icon: brush ? 'brush' : 'shovel', fill: brush ? pal.teal : gold ? '#d9a21b' : pal.brick })) dig();
       // the golden shovel's digs left today, then ordinary ones
       const digs = ST.endless(S, 'shovel') ? '∞' : S.equip.goldshovel && ST.count(S, 'shovel') ? ST.goldLeft(S) + '+' + ST.count(S, 'shovel') : String(ST.digsLeft(S));
-      ui.text(digs, bx + bs - 6, by + bs - 5, { size: 12, color: pal.white, align: 'right' });
+      if (!brush) ui.text(digs, bx + bs - 6, by + bs - 5, { size: 12, color: pal.white, align: 'right' });
       for (const tl of tools.reverse()) {
         bx -= bs + 8;
         const on = tool === tl[0], isNet = tl[0] !== 'seed' && tl[0] !== 'hawk';
@@ -831,8 +846,8 @@
           else if (why) { ui.toast(why + ' An island needs open water, away from land.', pal.coral); RB.audio.play('error'); }
           else raiseHere(isleHint.raise);
         }
-      } else if (!input.touch && t < 12) ui.text('WASD or arrows to drive · click to throw a net · Q digs · E enters · T speeds time', v.w / 2, v.h - 20, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink });
-      else if (input.touch && t < 12) ui.text('Left thumb drives. Drag from the net to aim, tap it to throw.', v.w / 2, v.h - 76, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink, maxW: v.w - 16 });
+      } else if (!input.touch && t < 12) ui.text('WASD or arrows to drive · 1 the glove, then click a bird · Q digs · E enters · T speeds time', v.w / 2, v.h - 20, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink });
+      else if (input.touch && t < 12) ui.text('Left thumb drives. Tap the glove, then a wild bird, to fly your falcon at it.', v.w / 2, v.h - 76, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink, maxW: v.w - 16 });
       if (stick) { ctx.fillStyle = 'rgba(35,49,74,0.25)'; ctx.beginPath(); ctx.arc(stick.sx, stick.sy, 46, 0, TAU); ctx.fill(); const dx = stick.x - stick.sx, dy = stick.y - stick.sy, d = Math.hypot(dx, dy) || 1, k = Math.min(46, d) / d; ctx.fillStyle = 'rgba(255,250,240,0.85)'; ctx.beginPath(); ctx.arc(stick.sx + dx * k, stick.sy + dy * k, 20, 0, TAU); ctx.fill(); }
     },
     debug() { return { car, wild, folk, nets, near, world, throwNet, dig, bigMap, flyHawk, nextHawk, hawks: () => hawks, riderCard: (c) => common.card(c, riderActions), seaFlock: (mode, R) => seaFlock(R || 900, mode), tool: () => tool, guide: () => guide }; },
@@ -896,7 +911,12 @@
           }
         }
         if (d < 40) {
-          if (rng.chance(h.p)) { // got it
+          const got = rng.chance(h.p), how = FD.takeOf(h.c, w.P);
+          if (got && how === 'pin') { // heavier than itself: down it goes, pinned until you come for it
+            h.phase = 'pin'; h.pinT = FD.pinTime(h.c); w.state = 'pinned'; w.alt = 0; w.t = 99;
+            RB.audio.play('thud'); RB.audio.voice(w.P.voice, 'squawk'); puff(w.x, w.y - 30, 8, w.P.css.body);
+            ui.toast(h.c.name + ' knocks the ' + w.P.species.name.toLowerCase() + ' down and pins it! Drive over before it breaks free.', pal.mustard);
+          } else if (got) { // its own weight or lighter: it brings it back
             removeWild(w); h.carry = w; h.phase = 'carry';
             RB.audio.play('catch'); RB.audio.voice(w.P.voice, 'squawk'); puff(w.x, w.y - 30, 8, w.P.css.body);
           } else {
@@ -909,6 +929,18 @@
         if (h.t > h.wind) { h.phase = 'back'; FD.flown(S, h.c, false); ui.toast(h.c.name + ' runs out of wind and gives up the chase.'); continue; }
         h.x += dx / d * h.v * dt; h.y += dy / d * h.v * dt; h.f = dx >= 0 ? 1 : -1;
         h.alt = clamp(d * 0.12, 8, 140) + (w.alt || 0);
+      } else if (h.phase === 'pin') { // holding it down where it fell: drive up to it before it wriggles free
+        const w = h.prey;
+        h.x = w.x; h.y = w.y; h.pinT -= dt;
+        if (Math.hypot(car.x - w.x, car.y - w.y) < FD.PIN_REACH) {
+          removeWild(w); FD.flown(S, h.c, true); h.phase = 'back';
+          ui.toast('You reach ' + h.c.name + ' and take the ' + w.P.species.name.toLowerCase() + ' off it.', pal.teal);
+          bagWild(w);
+        } else if (h.pinT <= 0) {
+          if (w.P.canFly) { w.state = 'fly'; w.t = rng.range(2, 3.5); w.dir = rng.range(0, Math.PI * 2); } else { w.state = 'flee'; w.t = 2.5; }
+          h.phase = 'back'; FD.flown(S, h.c, false);
+          ui.toast('The ' + w.P.species.name.toLowerCase() + ' throws ' + h.c.name + ' off and gets away. Too slow!', pal.coral); RB.audio.voice(w.P.voice, 'squawk');
+        }
       } else { // home to the glove, with or without the catch
         const dx = car.x - h.x, dy = car.y - h.y, d = Math.hypot(dx, dy) || 1, v = h.v * (h.carry ? 0.65 : 0.85);
         if (d < 50) {
@@ -933,6 +965,12 @@
         pose.eye = 'scared';
         RB.art.drawCreature(ctx, h.carry.P, pose, {});
       }
+      if (h.phase === 'pin') { // on its back, wings mantled over it, and how long it can hold on
+        const w = h.prey, top = w.P.rest + w.P.TD * 0.4;
+        RB.art.drawCreature(ctx, h.P, RB.pose.animPose(h.P, { x: h.x - h.f * 4, y: h.y, f: h.f, time: t, alt: top, wing: 0.9 + Math.sin(t * 9) * 0.2 }), common.drawOpts(h.c));
+        props.label(ctx, Math.max(0, Math.ceil(h.pinT)) + 's', h.x, h.y - top - h.P.rest - h.P.TD - 26, 22, h.pinT < 4 ? pal.coral : pal.ink);
+        continue;
+      }
       RB.art.drawCreature(ctx, h.P, RB.pose.animPose(h.P, { x: h.x, y: h.y, f: h.f, time: t, fly: 1, alt: h.alt * 1.6 }), common.drawOpts(h.c));
     }
   }
@@ -945,7 +983,8 @@
       if (!preyOK(w)) continue;
       if (!w._hc || w._hc.id !== c.id || t - w._hc.at > 0.5) { const why = FD.preyWhy(c, w.P, { legend: w.legend }); w._hc = { id: c.id, at: t, p: why ? -1 : FD.huntChance(S, c, w.P, { night }) }; }
       const p = w._hc.p, y = w.y - w.P.rest - w.P.TD - 20 - (w.alt || 0) * 1.6;
-      props.label(ctx, p < 0 ? 'too big' : Math.round(p * 100) + '%', w.x, y, 17, p < 0 ? pal.grey : p >= 0.5 ? pal.teal : p >= 0.25 ? '#b8860b' : pal.coral);
+      if (w._hc.pin === undefined) w._hc.pin = p >= 0 && FD.takeOf(c, w.P) === 'pin';
+      props.label(ctx, p < 0 ? (ST.netHolds(w.P, { legend: w.legend }) ? 'net only' : 'too big') : Math.round(p * 100) + '%' + (w._hc.pin ? ' · pin' : ''), w.x, y, 17, p < 0 ? pal.grey : p >= 0.5 ? pal.teal : p >= 0.25 ? '#b8860b' : pal.coral);
     }
   }
   function biomeBlocked(x, y, P) { return P.web < 0.5 && WD.biomeAt(world, x, y) === 'water'; }
@@ -953,14 +992,18 @@
   function dropSeed() {
     if (!ST.take(S, 'seed')) { ui.toast('No seed.', pal.coral); return; }
     seeds.push({ x: car.x + car.f * 60, y: car.y + 20, t: 40 }); RB.audio.play('click');
-    if (!ST.count(S, 'seed')) tool = 'net';
+    if (!ST.count(S, 'seed')) tool = defaultTool();
   }
   // A tap on the net button throws at the nearest thing in reach.
+  // a plain tap on the heavy net throws it at the nearest thing it could hold: a person, or a Titan- or Colossalweight
   function autoThrow() {
     let best = null, bd = range();
-    for (const w of wild) { if (w.alt > 40 || !awake(w)) continue; const d = Math.hypot(w.x - car.x, w.y - car.y); if (d < bd) { bd = d; best = w; } }
+    for (const w of wild) { if (w.alt > 40 || !awake(w) || !ST.netHolds(w.P, { legend: w.legend })) continue; const d = Math.hypot(w.x - car.x, w.y - car.y); if (d < bd) { bd = d; best = w; } }
+    for (const f of folk) { if (f.gone) continue; const d = Math.hypot(f.x - car.x, f.y - car.y); if (d < bd) { bd = d; best = f; } }
     if (best) throwNet(best.x, best.y); else throwNet(car.x + car.f * 300, car.y);
   }
+  // the tool in hand when you set out: the glove if there is a bird of prey aboard, else a heavy net, else seed
+  const defaultTool = () => (S.equip[FD.GLOVE] && raptorsAboard().length ? 'hawk' : ST.count(S, 'bignet') ? 'bignet' : ST.count(S, 'seed') ? 'seed' : 'hawk');
   function drawNet(ctx, x, y, r, id, spin) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(spin || 0);
     ctx.strokeStyle = id === 'bignet' ? pal.plum : id === 'silvernet' ? '#cfd8e3' : pal.paper; ctx.lineWidth = 3.5;

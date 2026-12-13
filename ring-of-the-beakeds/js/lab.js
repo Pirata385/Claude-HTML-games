@@ -456,18 +456,21 @@
     return '';
   }
   // ---- mysterious bones: not old enough to be fossils. Reading their DNA (BONES_FEE) brings back
-  // whatever bird they came from, as an egg: any living kind, nothing prehistoric, nobody's legend.
+  // whatever bird they came from, as a whole-genome beaker for the Beakers tab (inject it into an egg or a
+  // creature to bring the bird back): any living kind, nothing prehistoric, nobody's legend.
   const BONES_FEE = 250;
   const boneKinds = () => RB.species.IDS.filter((id) => { const s = RB.species.SPECIES[id]; return !s.extinct && !s.person && !s.legend; });
-  // Returns { id, name } of the kind brought back, or { err }.
+  // Returns { id, name, vial } of the kind read, or { err }.
   function readBones(S) {
     if (!RB.state.count(S, 'bones')) return { err: 'No mysterious bones. They turn up when you dig, and under the dust at the Bone Quarry.' };
     if (!S.sandbox && S.money < BONES_FEE) return { err: 'Reading the DNA in bones costs $' + BONES_FEE + '.' };
     if (!S.sandbox) S.money -= BONES_FEE;
     RB.state.take(S, 'bones');
     const id = S._rng.pick(boneKinds()), g = RB.species.make(id, S._rng, { sport: 0.05 }), gen = RB.species.generic(id);
-    RB.state.layEgg(S, { id: S.nextId++, g, nest: -1, mom: gen, dad: gen, momKey: id, dadKey: id, col: '#efe6d2', spot: '#b9a98a', bones: true });
-    return { id, name: RB.species.nameOf(RB.species.SPECIES[id], g.sex) };
+    const name = RB.species.nameOf(RB.species.SPECIES[id], g.sex);
+    const vial = { id: S.nextId++, full: true, genome: GN.serialize(g), name, from: 'mysterious bones', label: gen, key: id };
+    S.lab.vials.push(vial);
+    return { id, name, vial };
   }
   function powerOn(S) {
     if (S.lab.power) return true;

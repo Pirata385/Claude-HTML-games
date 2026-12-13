@@ -109,7 +109,7 @@
     beaker: { name: 'Empty beaker', kind: 'lab', price: 40, desc: 'Holds one extracted gene.' },
     enzyme: { name: 'Cas enzyme', kind: 'lab', price: 90, desc: 'One CRISPR edit.' },
     fuse: { name: 'Fuse', kind: 'lab', price: 250, desc: 'The lab generator needs three.' },
-    bones: { name: 'Mysterious bones', kind: 'lab', price: 40, desc: 'Not old enough to be fossils. Whose were they? The lab can read the DNA left in them, and bring the bird back.' },
+    bones: { name: 'Mysterious bones', kind: 'lab', price: 40, desc: 'Not old enough to be fossils. Whose were they? The lab can read the DNA left in them into a beaker, to bring the bird back.' },
 
     // the catch from the Fishing Ranch's pier (field.js FISH), sold at its market
     sardine: { name: 'Sardine', kind: 'fish', price: 6, desc: 'Small and silver. The ranch buys every one.' },

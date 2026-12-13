@@ -1,6 +1,6 @@
 {
   "name": "ring-of-the-beakeds-windows",
-  "version": "2.6.2",
+  "version": "2.7.3",
   "private": true,
   "description": "Build tooling for the Windows .exe of Ring of The Beakeds (see README.md)",
   "devDependencies": {

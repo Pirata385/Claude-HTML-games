@@ -473,7 +473,7 @@
   function fameBio(e) {
     const it = e.sex === 'F' ? 'She' : 'He', bits = [];
     const parents = e.mom && e.dad ? ' to a ' + e.dad.toLowerCase() + ' and a ' + e.mom.toLowerCase() : '';
-    bits.push(e.origin === 'start' ? 'One of the two chickens Aunt Dalva left you.' : e.origin === 'born' ? (e.gen ? 'Born on one of your islands, generation ' + e.gen + parents + (e.taken > 0 ? ', and brought home on day ' + e.taken : '') + '.' : 'Hatched in your coop' + parents + '.') :
+    bits.push(e.origin === 'start' ? (e.name === RB.field.STARTER ? 'The falcon Aunt Dalva left you.' : 'One of the two chickens Aunt Dalva left you.') : e.origin === 'born' ? (e.gen ? 'Born on one of your islands, generation ' + e.gen + parents + (e.taken > 0 ? ', and brought home on day ' + e.taken : '') + '.' : 'Hatched in your coop' + parents + '.') :
       e.origin === 'wild' ? 'Caught out in the wild.' : e.origin === 'bought' ? 'Bought from a neighbour.' : 'Came to you by a road of its own.');
     if (e.wins || e.losses) bits.push(it + ' fought ' + (e.wins + e.losses) + ' bout' + (e.wins + e.losses === 1 ? '' : 's') + ': ' + e.wins + ' won, ' + e.losses + ' lost.');
     else bits.push(it + ' never fought in the ring.');

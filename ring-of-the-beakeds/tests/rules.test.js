@@ -573,7 +573,7 @@ test('Sunset Roost is on the map with Dona Nina, and adding it left the rest of 
   assert.deepStrictEqual(w.npcs.slice(-keepers).map((n) => n.site), ['mews', 'ranch']);
 });
 
-test('the first boss gives the silver glove (two more catches a day, no bating), the second the golden shovel (10 digs a day)', () => {
+test('the first boss gives the silver glove (no daily limit, no bating), the second the golden shovel (10 digs a day)', () => {
   const S = ST.create(81), f = S.birds.find((c) => c.name === RB.field.STARTER);
   assert.deepStrictEqual(ST.bossPrizes(S), []);
   const before = RB.field.huntsMax(S, f);
@@ -582,7 +582,7 @@ test('the first boss gives the silver glove (two more catches a day, no bating),
   S.league.backyard = { wins: 3, boss: true };
   assert.deepStrictEqual(ST.bossPrizes(S), ['silverglove']);
   assert.deepStrictEqual(ST.bossPrizes(S), [], 'only once');
-  assert.strictEqual(RB.field.huntsMax(S, f), before + RB.field.SILVER_CATCHES);
+  assert.ok(before < Infinity); assert.strictEqual(RB.field.huntsMax(S, f), Infinity);
   assert.strictEqual(RB.field.refuseChance(f, S), 0, 'nothing bates off the silver glove');
   assert.strictEqual(ST.useNet(S, 'bignet'), '', 'heavy nets are bought and used up');
   // the golden shovel

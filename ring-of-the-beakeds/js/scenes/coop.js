@@ -1101,7 +1101,7 @@
       if (isNight() && ST.furacaoTonight(S) && !args.intro) fur = { wait: rng.range(3, 6) }; // a rare night: he is coming
       if (S.furacaoNow) { delete S.furacaoNow; fur = { wait: 1 }; } // called by the dev menu
       if (args.intro) {
-        ui.message('A coop of your own', 'Aunt Dalva left you her coop, two chickens, and a debt of $15,000 to Big Wattle.\n\nThe only trade that pays around here is the ring. Catch birds out on the map, breed the good ones, splice the strange ones at the lab, and fight your way from the Backyard Pit to the Grand Ring.\n\nNobody gets hurt for good. Mostly.', null, { ok: 'Let\'s go' });
+        ui.message('A coop of your own', 'Aunt Dalva left you her coop, a rooster and a hen, and a debt of $15,000 to Big Wattle.\n\nShe also left you Flecha, a falcon that is fully trained and drank the tonic of eternal vigor: it will never die. It rides in the truck, with a falconer\'s glove to fly it from.\n\nThe only trade that pays around here is the ring. Catch birds out on the map, breed the good ones, splice the strange ones at the lab, and fight your way from the Backyard Pit to the Grand Ring.\n\nNobody gets hurt for good. Mostly.', null, { ok: 'Let\'s go' });
       }
     },
     exit() { for (const e of birds.slice()) e.rag.remove(); birds = []; bedBox = null; },

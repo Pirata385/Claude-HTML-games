@@ -309,5 +309,54 @@
     } });
   };
 
+  // A text window: type on a keyboard, or tap the on-screen keys (touch has no other way to type).
+  // The current text starts selected: the first key replaces it. o: { max (16), ok ('OK'), hint }.
+  // onOk(text) gets the trimmed text; Cancel and Escape close it without calling anything.
+  const KEY_ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', '*zxcvbnm<', 'áéíóúãõçâê'];
+  ui.prompt = function (title, value, o, onOk) {
+    o = o || {};
+    const max = o.max || 16, st = { text: String(value || '').slice(0, max), fresh: true, shift: false };
+    ui.open({ text: true, draw() {
+      const v = ui.view, ctx = ui.ctx, input = RB.input;
+      const box = ui.window(title, Math.min(460, v.w - 16), 420, { close: false });
+      if (!box) return;
+      const add = (ch) => { if (st.fresh) { st.text = ''; st.fresh = false; } if (st.text.length < max) st.text += ch; st.shift = false; };
+      const back = () => { if (st.fresh) { st.text = ''; st.fresh = false; } else st.text = st.text.slice(0, -1); };
+      if (ui.active()) {
+        for (const ch of input.typed) if (ch >= ' ') add(ch);
+        if (input.hits.Backspace) { input.hits.Backspace = false; back(); }
+      }
+      const capital = st.shift || st.fresh || !st.text || /\s$/.test(st.text);
+      // the field
+      ui.rect(box.x, box.y, box.w, 40, pal.white, 8);
+      if (st.fresh && st.text) ui.rect(box.x + 6, box.y + 6, Math.min(box.w - 12, ui.width(st.text, 18) + 12), 28, 'rgba(242,193,78,0.55)', 6);
+      ui.text(st.text, box.x + 12, box.y + 21, { size: 18, color: pal.ink, base: 'middle', maxW: box.w - 80 });
+      if (Math.floor(ui.time * 2) % 2 === 0 && !st.fresh) { const cx = box.x + 13 + ui.width(st.text, 18); ctx.fillStyle = pal.ink; ctx.fillRect(cx, box.y + 9, 2, 22); }
+      ui.text(st.text.length + '/' + max, box.x + box.w - 10, box.y + 21, { size: 11, color: pal.grey, align: 'right', base: 'middle', bold: false });
+      // the keys
+      const gap = 4, u = (box.w - 9 * gap) / 10, avail = box.h - 48 - 48, kh = Math.max(24, Math.min(38, Math.floor(avail / 6) - gap));
+      let y = box.y + 48;
+      for (const row of KEY_ROWS) {
+        const cells = row.split('').map((k) => ({ k, w: k === '*' || k === '<' ? u * 1.5 : u }));
+        let x = box.x + (box.w - (cells.reduce((a, c) => a + c.w, 0) + (cells.length - 1) * gap)) / 2;
+        for (const c of cells) {
+          if (c.k === '*') { if (ui.btn(x, y, c.w, kh, '', { icon: 'up', fill: st.shift ? pal.mustard : pal.grey, iconCol: pal.white, size: 14 })) st.shift = !st.shift; }
+          else if (c.k === '<') { if (ui.btn(x, y, c.w, kh, '', { icon: 'close', fill: pal.grey, iconCol: pal.white, size: 14 })) back(); }
+          else if (ui.btn(x, y, c.w, kh, capital ? c.k.toUpperCase() : c.k, { fill: pal.soft, color: pal.ink, size: 16 })) add(capital ? c.k.toUpperCase() : c.k);
+          x += c.w + gap;
+        }
+        y += kh + gap;
+      }
+      // space and a few marks
+      const marks = ['-', '\'', '.'], sw = box.w - marks.length * (u + gap);
+      if (ui.btn(box.x, y, sw, kh, 'space', { fill: pal.soft, color: pal.ink, size: 13 })) add(' ');
+      marks.forEach((m, i) => { if (ui.btn(box.x + sw + gap + i * (u + gap), y, u, kh, m, { fill: pal.soft, color: pal.ink, size: 16 })) add(m); });
+      // done
+      const by = box.y + box.h - 40, bw = (box.w - 10) / 2, ok = st.text.trim().length > 0;
+      if (ui.btn(box.x, by, bw, 40, 'Cancel', { fill: pal.grey, key: 'Escape' })) { ui.close(); return; }
+      if (ui.btn(box.x + bw + 10, by, bw, 40, o.ok || 'OK', { fill: pal.teal, key: 'Enter', disabled: !ok })) { const n = st.text.trim().slice(0, max); ui.close(); onOk(n); }
+    } });
+  };
+
   RB.ui = ui; RB.pal = pal;
 })();

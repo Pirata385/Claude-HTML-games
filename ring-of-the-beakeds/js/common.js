@@ -190,7 +190,7 @@
       const rows = Math.ceil(acts.length / (wide ? 4 : 2));
       const box0 = ui.window(c.name, wide ? 540 : 340, (wide ? 340 : 470) + rows * 46, {});
       if (!box0) return;
-      if (ui.tapIn(box0.x, box0.y - 46, box0.w - 44, 38)) { const n = window.prompt('Name', c.name); if (n && n.trim()) c.name = n.trim().slice(0, 16); }
+      if (ui.tapIn(box0.x, box0.y - 46, box0.w - 44, 38)) ui.prompt('Rename ' + c.name, c.name, { max: 16, ok: 'Rename' }, (n) => { c.name = n; RB.game.save(); });
       const names = c.person ? ['Card'] : ['Card', 'Family'].concat(S.sandbox ? ['Edit'] : []);
       const th = names.length > 1 ? common.tabs(st, names, box0.x, box0.y, box0.w) : 0;
       const box = { x: box0.x, y: box0.y + th, w: box0.w, h: box0.h - th };

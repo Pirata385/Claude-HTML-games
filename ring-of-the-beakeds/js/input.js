@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const RB = globalThis.RB;
-  const input = { ptrs: [], taps: [], ups: [], keys: {}, hits: {}, wheel: 0, mx: 0, my: 0, hasMouse: false, touch: false, onFirst: null };
+  const input = { ptrs: [], taps: [], ups: [], keys: {}, hits: {}, typed: [], wheel: 0, mx: 0, my: 0, hasMouse: false, touch: false, onFirst: null };
   let view = null, canvas = null, first = false;
 
   function pos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / view.s, y: (e.clientY - r.top) / view.s }; }
@@ -45,13 +45,15 @@
       if (e.repeat) { if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); return; }
       if (!first) { first = true; if (input.onFirst) input.onFirst(); }
       input.keys[e.code] = true; input.hits[e.code] = true;
+      const typing = RB.ui && RB.ui.modals.some((m) => m.text); // a text window is open (ui.prompt)
+      if (typing && !e.ctrlKey && !e.metaKey && !e.altKey) { if (e.key.length === 1) input.typed.push(e.key); if (e.key.length === 1 || e.code === 'Backspace') e.preventDefault(); }
       if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'Tab') e.preventDefault();
     });
     window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
     window.addEventListener('blur', () => { input.keys = {}; input.ptrs.length = 0; });
   }
   function endFrame() {
-    input.taps.length = 0; input.ups.length = 0; input.hits = {}; input.wheel = 0;
+    input.taps.length = 0; input.ups.length = 0; input.typed.length = 0; input.hits = {}; input.wheel = 0;
     for (const p of input.ptrs) p.fresh = false;
   }
   // First unused tap that is not over the UI, for the world under it.

@@ -136,7 +136,12 @@
   function starterFalcon(S, at) {
     const r = new Rng((S.seed ^ hashStr('first falcon')) >>> 0);
     const c = ST().addBird(S, RB.species.make('falcon', r, { sex: 'F', sport: 0 }), { name: STARTER, bond: 0.6, origin: 'start', at: at || 'cage' });
-    c.fal = { speed: 0.12, stamina: 0.12, wits: 0.12 };
+    c.fal = { speed: FAL_MAX, stamina: FAL_MAX, wits: FAL_MAX }; // fully drilled
+    c.bond = 1;
+    c.eternal = S.sandbox ? 2 : 1; // the tonic of eternal vigor, built in (state.js: 'vigor')
+    c._P = null;
+    c.log = (c.log || []).concat([{ d: S.day, t: 'drank the tonic of eternal vigor' }]);
+    c.titles = (c.titles || []).concat('Eternal vigor');
     S.equip[GLOVE] = true;
     S.codex.species.falcon = true;
     return c;

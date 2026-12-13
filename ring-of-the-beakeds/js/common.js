@@ -245,7 +245,7 @@
   const famePheno = (e) => { const k = e.id + ':' + e.age; let P = famePs.get(k); if (!P) { P = RB.pheno.express(RB.genome.deserialize(e.g), { age: e.age }); if (e.mutant) RB.pheno.mutant(P, e.mutant); famePs.set(k, P); } return P; };
   common.familyTab = function (c, box, wide, actions) {
     const S = RB.game.S, fam = ST.family(S, c), pw = wide ? 96 : 76;
-    const unknown = c.origin === 'start' ? 'One of the two chickens Aunt Dalva left you: nobody knows its parents.'
+    const unknown = c.origin === 'start' ? (c.name === RB.field.STARTER && RB.field.isRaptor(c) ? 'The falcon Aunt Dalva left you: nobody knows its parents.' : 'One of the two chickens Aunt Dalva left you: nobody knows its parents.')
       : c.origin === 'wild' ? 'Caught in the wild: its parents are out there somewhere.'
         : c.origin === 'vault' ? 'Found in a secret lab behind the sealed door of the BFC basement. What it was before it was cooked, nobody can say.'
         : c.origin === 'born' ? ((c.log || []).some((n) => /fossil/.test(n.t)) ? 'Hatched from an egg rebuilt from fossil fragments: its parents lived long ago.' : 'Its parents were not written down.')

@@ -505,7 +505,7 @@
     const y0 = b.y + tabs(['Birds of prey', 'Gear', 'Glove'], b.x, b.y, b.w), h = b.h - (y0 - b.y);
     if (tab === 1) { shopList(b.x, y0, b.w, h, IT.STOCK.mews); return; }
     if (tab === 2) {
-      ui.text('Your glove: level ' + FD.gloveLevel(S) + ' of ' + FD.GLOVE_MAX + (S.equip[FD.SILVER] ? ', and the silver glove (two more catches a day)' : '') + '.', b.x + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: b.w - 8 });
+      ui.text('Your glove: level ' + FD.gloveLevel(S) + ' of ' + FD.GLOVE_MAX + (S.equip[FD.SILVER] ? ', and the silver glove (no daily limit on catches)' : '') + '.', b.x + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: b.w - 8 });
       upgrades(b.x, y0 + 20, b.w, h - 20, ['glove']);
       return;
     }

@@ -72,6 +72,8 @@
       this.fighters = [this.mkFighter(0, o.a, -startX, 1), this.mkFighter(1, o.b, startX, -1)];
       // each bird's day: good, bad or middling (o.form fixes it, for checks)
       this.luck = new Rng(((o.seed || 1) ^ 0x10c4) >>> 0);
+      // the moves (specials.js) draw from a stream of their own, so a bird without one fights as before
+      this.mr = new Rng(((o.seed || 1) ^ 0x6d76) >>> 0);
       for (const f of this.fighters) f.form = o.form ? o.form[f.side] : Math.exp(gauss(this.luck) * LUCK.form - LUCK.form * LUCK.form / 2);
       this.fighters[0].tg = this.targets(this.fighters[1].rag); this.fighters[1].tg = this.targets(this.fighters[0].rag);
       w.solvers.push(this);
@@ -96,7 +98,11 @@
         morale: o.gear && o.gear.scarf ? 100 : 55 + 45 * P.courage, cd: 0.4 + rng.next() * 0.5, think: rng.next() * 0.2, turnT: 0, want: 0, resting: false, flee: false, fleeT: 0,
         frenzy: o.fired ? 6 : 0, backoff: 0, focusNext: false, cmdCd: { sic: 0, back: 0, whistle: 0 }, auto: o.auto !== false, bond: o.bond || 0, gear: o.gear || {},
         dmg: 0, downs: 0, hits: 0, stag: 0, lastHurt: -9, trainerT: 1 + rng.next(), peckR, kickR, wPeck, wKick, wPunch, wWing, prefer, tg: null,
-        standR, leggy, fly: null, flyCd: 1.5 + 2 * rng.next(), flyKicks: 0 };
+        standR, leggy, fly: null, flyCd: 1.5 + 2 * rng.next(), flyKicks: 0,
+        // the moves (moves.js, specials.js): what it has, cooldowns and once-a-bout ones used, the move under
+        // way, an order from its corner, and what the foe's moves have done to it
+        dummy: !!o.dummy, specials: RB.moves ? RB.moves.movesOf(P).filter((m) => RB.specials && RB.specials.SPECIAL[m]) : [], mv: { cd: {}, used: {} }, sp: null, order: null,
+        bleed: [], blind: 0, deaf: 0, fear: 0, held: null, stuckT: 0 };
     }
     targets(fr) {
       const head = { x: 0, y: 0 }, body = { x: 0, y: 0 };
@@ -150,6 +156,8 @@
 
     brain(me, foe) {
       const rag = me.rag, fr = foe.rag, P = me.P, rng = this.rng, st = rag.state;
+      if (me.dummy || me.held !== null) { rag.vxDes = 0; return; } // a codex dummy stands there; a bird held by the foe's move is not its own
+      if (me.sp) { this.runSpecial(me, foe); return; } // a move under way (specials.js) runs the body
       if (st === 'ko' || st === 'down' || st === 'rise') { rag.vxDes = 0; return; }
       const dx = fr.midX() - rag.midX(), dir = dx >= 0 ? 1 : -1;
       // face the foe (or away from it when running)
@@ -183,12 +191,15 @@
           me.fly = { t: 0.28 + 0.14 * rng.next() };
           this.events.push({ type: 'flyready', side: me.side });
         }
+        // a move of its own, when it sees fit (or when its corner calls one): specials.js
+        if (!sporting && !me.fly && me.fear <= 0 && (me.specials.length || me.order) && this.thinkSpecial(me, foe, gap, dir)) return;
         // attack
-        if (!sporting && !me.fly && me.cd <= 0 && !rag.act && rag.state === 'stand' && !me.resting && me.backoff <= 0 && !me.flee && rag.f === dir) this.attack(me, foe, gap, dir);
+        if (!sporting && !me.fly && me.cd <= 0 && !rag.act && rag.state === 'stand' && !me.resting && me.backoff <= 0 && me.fear <= 0 && !me.flee && rag.f === dir) this.attack(me, foe, gap, dir);
 
         // movement
         let want;
         if (me.flee) want = -1;
+        else if (me.fear > 0) want = this.roomBehind(me, dir) > P.TL ? -0.7 : 0; // afraid: it backs away, hesitating
         else if (me.backoff > 0 || me.resting) want = gap < me.prefer * 1.8 + this.L * 0.4 ? -0.8 : 0;
         else if (gap > me.prefer) want = (0.55 + 0.45 * P.aggression) * (me.frenzy > 0 ? 1.3 : 1);
         else if (gap < me.prefer * 0.4 && rng.chance(0.3 + 0.5 * P.cunning)) want = -0.5;
@@ -284,6 +295,7 @@
       this.breakUntil = this.t + BREAK; this.roundT0 = this.t + BREAK;
       for (const me of this.fighters) {
         me.backoff = BREAK; me.frenzy = 0; me.flee = false; me.fleeT = 0; me.fly = null;
+        this.clearMoves(me);
         me.stam = Math.min(me.stamMax, me.stam + 0.5 * me.stamMax); me.morale = Math.max(me.morale, 50) + (me.side === w ? 25 : 10); me.morale = Math.min(100, me.morale);
         me.hp = Math.max(me.hp + 0.15 * me.hpMax, 0.35 * me.hpMax); me.hp = Math.min(me.hp, me.hpMax);
         const r = me.rag;
@@ -295,7 +307,8 @@
     roomBehind(me, dir) { const x = me.rag.midX(); return dir > 0 ? x + this.edge : this.edge - x; }
     roomAhead(me, dir) { const x = me.rag.midX(); return dir > 0 ? this.edge - x : x + this.edge; }
 
-    attack(me, foe, gap, dir) {
+    // only: the one blow its corner called ('peck' or 'buffet'); returns true if it started a blow
+    attack(me, foe, gap, dir, only) {
       const rag = me.rag, fr = foe.rag, P = me.P, rng = this.rng;
       const opts = [];
       const dHead = Math.hypot(fr.head.x - rag.C.x, fr.head.y - rag.C.y), b = me.tg.body(), dBody = Math.hypot(b.x - rag.C.x, b.y - rag.C.y) - foe.P.TD * 0.4;
@@ -315,17 +328,23 @@
       if (rag.hands.length && gap < P.armL + 0.2 * P.TL) opts.push(['punch', me.wPunch]);
       if (me.wWing > 0 && gap < P.WL * 0.6) opts.push(['buffet', me.wWing]);
       if (gap < P.TD * 0.6 + 4) opts.push(['shove', 0.6 + 2 * clamp(P.massRel / foe.P.massRel - 1, 0, 1.5) + (this.inMud(fr) ? 1.5 : 0)]);
-      if (!opts.length) return;
+      if (only) { const o = opts.find((x) => x[0] === only); opts.length = 0; if (o) opts.push(o); }
+      if (!opts.length) return false;
       const pick = rng.weighted(opts, (o) => o[1] * o[1])[0];
-      if (pick === 'close') { me.cd = 0.2 + 0.2 * rng.next(); return; } // step in, and think again in a moment
+      if (pick === 'close') { me.cd = 0.2 + 0.2 * rng.next(); return false; } // step in, and think again in a moment
       const cost = COST[pick] / Math.pow(P.muscle, 0.3) * (me.frenzy > 0 ? 1.3 : 1);
-      if (me.stam < cost) { me.resting = true; return; }
+      if (me.stam < cost) { me.resting = true; return false; }
       let ok = false;
       const aimHead = me.focusNext || rng.chance(0.2 + 0.55 * P.focus);
       // with the lights out a blow goes where the bird thinks the other one is
       let tHead = me.tg.head, tBody = me.tg.body;
       if (this.dark > 0.5) {
         const miss = 1 - this.sight(me), jx = this.tr.range(-1, 1) * this.L * 0.45 * miss, jy = this.tr.range(-1, 1) * this.L * 0.25 * miss;
+        const off = (fn) => () => { const p = fn(); return { x: p.x + jx, y: p.y + jy }; };
+        tHead = off(tHead); tBody = off(tBody);
+      }
+      if (me.blind > 0) { // sand in its eyes (specials.js: sand scratch): about a blow in three goes wide
+        const k = 1 - this.accuracy(me), jx = this.mr.range(-1, 1) * this.L * 1.1 * k, jy = this.mr.range(-1, 1) * this.L * 0.7 * k;
         const off = (fn) => () => { const p = fn(); return { x: p.x + jx, y: p.y + jy }; };
         tHead = off(tHead); tBody = off(tBody);
       }
@@ -337,23 +356,24 @@
         // leap gets, low on the belly
         const headUp = aimHead && P.jumpV > 220 && fr.head.y > hipTop - P.LL * 0.5;
         const tLow = () => { const q = tBody(); return q.y < topY ? { x: q.x, y: Math.min(topY, q.y + foe.P.TD * 0.4) } : q; };
-        ok = rag.startKick(headUp ? tHead : tLow, me.leggy ? 0.45 : undefined, { aim: true, err: this.kickErr(me, foe) });
+        ok = rag.startKick(headUp ? tHead : tLow, me.leggy ? 0.45 : undefined, { aim: true, err: this.kickErr(me, foe, me.blind > 0 ? 1 / this.accuracy(me) : 1) });
         if (ok && me.leggy) rag.act.low = true;
       }
       else if (pick === 'punch') ok = rag.startPunch(aimHead ? tHead : tBody);
       else if (pick === 'buffet') ok = rag.startBuffet();
       else ok = rag.startShove();
-      if (!ok) return;
+      if (!ok) return false;
       me.stam -= cost;
       me.cd = (0.5 + 0.5 * rng.next()) / (P.reflex * (0.55 + 0.9 * P.aggression)) * (me.frenzy > 0 ? 0.5 : 1);
       this.events.push({ type: 'swing', side: me.side, how: pick });
+      return true;
     }
 
     // How far off a kicking bird judges its leap: { x, y } added to where it means its hip to be.
     // Measured against how close the foot has to come (its own size and the foe's body), so a big
     // bird misjudges a small one by as little as a small bird does a big one.
-    kickErr(me, foe) {
-      const rng = this.rng, P = me.P, R = P.FL * 0.6 + P.LT * 1.5 + foe.P.TD * 0.4, k = KICK_ERR * (1.3 - 0.6 * clamp(P.focus, 0, 1));
+    kickErr(me, foe, worse) {
+      const rng = this.rng, P = me.P, R = P.FL * 0.6 + P.LT * 1.5 + foe.P.TD * 0.4, k = KICK_ERR * (1.3 - 0.6 * clamp(P.focus, 0, 1)) * (worse || 1);
       return { x: (rng.next() * 2 - 1) * R * k, y: (rng.next() * 2 - 1) * R * k * 0.6 };
     }
 
@@ -376,6 +396,7 @@
       if (cmd === 'towel') { this.finish(1 - side, 'towel'); return true; }
       if (me.cmdCd[cmd] > 0) return false;
       me.cmdCd[cmd] = CMD_CD[cmd];
+      if (me.deaf > 0) { this.events.push({ type: 'cmd', side, cmd, obey: false, deaf: true }); return true; } // sand in its eyes: it is not listening
       const obey = this.rng.chance(Math.min(0.97, 0.45 + 0.4 * me.P.focus + 0.25 * me.bond));
       this.events.push({ type: 'cmd', side, cmd, obey });
       if (!obey) return true;
@@ -406,7 +427,7 @@
 
     weapons(att, def) {
       const rag = att.rag, w = rag.weapon, P = att.P;
-      if (!w || !rag.act) return;
+      if (!w || !rag.act || rag.act.harmless) return; // (a sand scratch's foot throws sand, not a kick)
       let x, y, r, vx, vy;
       if (w === 'body') {
         if (!this.touching) return;
@@ -432,6 +453,9 @@
       // a flying kick lands with the whole bird behind it, however gently the foot itself comes down
       const fly = w === 'foot' && !!(att.rag.act && att.rag.act.fly);
       if (fly) rel = Math.max(rel, REF.foot * 1.5);
+      const move = att.rag.act && att.rag.act.move; // a move riding on an ordinary blow (specials.js: bite, scythe bill, back kick)
+      const rear = move === 'backkick';
+      if (rear) rel = Math.max(rel, REF.foot * 1.2);
       let dmg = BASE[w] * sharp * Math.pow(clamp(rel / REF[w], 0.25, 2.2), 1.1) * Math.pow(A.massRel, 0.38) * LOC[hit.part] * rng.range(0.85, 1.15) / Math.pow(D.hide, 0.6);
       const crit = hit.part === 'head';
       if (att.frenzy > 0) dmg *= 1.15;
@@ -446,6 +470,7 @@
       if (att.gear.horseshoe && crit) dmg *= 1.15;
       if (def.gear.mail && !crit) dmg *= 0.85;
       if (fly) dmg *= 1.4;
+      if (move) dmg *= RB.specials.HIT_MUL[move] || 1;
       dmg *= this.pace * att.form;
       // a lucky shot: cleaner than it had any right to be
       const lucky = LUCK.lucky > 0 && this.luck.chance(LUCK.lucky);
@@ -456,8 +481,13 @@
       def.hp -= dmg; att.dmg += dmg; att.hits++; def.lastHurt = this.t;
       if (this.roundDmg) this.roundDmg[att.side] += dmg / def.hpMax * 100;
       att.rag.act.hit = true;
-      const dv = Math.min(fly ? 420 : 340, Math.pow(A.massRel, 0.9) * rel * KNOCK[w] / D.massRel * (fly ? 1.4 : 1));
-      def.rag.push(ux * dv, clamp(uy * dv * 0.5 - (w === 'foot' ? dv * 0.12 : 0), -170, 140), crit ? 'head' : 'body');
+      const dv = Math.min(fly || rear ? 420 : 340, Math.pow(A.massRel, 0.9) * rel * KNOCK[w] / D.massRel * (fly ? 1.4 : rear ? 2.2 : 1));
+      def.rag.push(rear ? Math.sign(def.rag.midX() - att.rag.midX()) * dv : ux * dv, clamp(uy * dv * 0.5 - (w === 'foot' ? dv * 0.12 : 0), -170, 140), crit ? 'head' : 'body');
+      if (w === 'wing') { // the wing buffet: the foe takes a step back, and the bird gets back 18% of the wind it has lost
+        const away = Math.sign(def.rag.midX() - att.rag.midX()) || att.rag.f;
+        if (def.rag.state === 'stand') def.rag.push(away * Math.min(160, 70 + 0.25 * D.speedMax), 0, 'body');
+        att.stam = Math.min(att.stamMax, att.stam + 0.18 * (att.stamMax - att.stam));
+      }
       if (w === 'beak') { att.rag.head.vx *= -0.2; att.rag.head.vy *= -0.2; }
       def.stag += dv / (420 * D.balance) * (this.inMud(def.rag) ? 1.6 : 1) * (def.gear.springs ? 0.8 : 1); // the mud takes your feet; spring boots keep them
       // A flying kick sends the foe limp through the air and into the wall behind it (same damage).
@@ -478,7 +508,8 @@
       }
       const frac = dmg / def.hpMax * 100;
       def.morale -= frac * (1.5 - 1.1 * D.courage); att.morale = Math.min(100, att.morale + frac * 0.35);
-      this.events.push({ type: 'hit', x, y, dmg, weapon: w, part: hit.part, crit, side: att.side, fly, thunder, lucky });
+      this.events.push({ type: 'hit', x, y, dmg, weapon: w, part: hit.part, crit, side: att.side, fly, thunder, lucky, move: move || (fly ? 'flykick' : undefined), dv });
+      if (move) this.moveLanded(att, def, move, dmg, x, y);
       this.hitStop = clamp(dmg / def.hpMax * 0.6, 0.02, 0.12);
       if (def.hp <= 0) { def.hp = 0; def.rag.ko(); if (this.roundsWon) this.endRound(att.side, 'ko'); else this.finish(att.side, 'ko'); }
     }
@@ -491,12 +522,13 @@
         if (hitWall) { this.events.push({ type: 'wall', side: me.side, x: d * this.edge, y: rag.midY(), dir: d }); me.launch = null; }
         else if (me.launch.t > 2.2) me.launch = null;
       }
+      this.statuses(me);
       me.cd -= DT; me.flyCd -= DT; me.frenzy = Math.max(0, me.frenzy - DT); me.backoff = Math.max(0, me.backoff - DT);
       me.cmdCd.sic = Math.max(0, me.cmdCd.sic - DT); me.cmdCd.back = Math.max(0, me.cmdCd.back - DT); me.cmdCd.whistle = Math.max(0, me.cmdCd.whistle - DT);
       me.stag = Math.max(0, me.stag - DT * 0.45);
       const sp = Math.abs(rag.vx()) / Math.max(1, P.speedMax);
       const regen = 5.5 * P.lungs * (me.backoff > 0 || me.resting ? 2.2 : 1) * (me.frenzy > 0 ? 0.5 : 1) - 2.5 * sp * sp - (this.inMud(rag) ? 1.5 : 0);
-      me.stam = clamp(me.stam + regen * DT * (regen > 0 && me.gear.flask ? 1.2 : 1) * (regen > 0 && me.P.blessed ? 1.3 : 1), 0, me.stamMax); // a blessed bird gets its wind back quicker
+      me.stam = clamp(me.stam + regen * DT * (regen > 0 && me.gear.flask ? 1.2 : 1) * (regen > 0 && me.P.blessed ? 1.3 : 1) * (regen > 0 ? this.regenMul(me) : 1), 0, me.stamMax); // a blessed bird gets its wind back quicker
       if (this.t - me.lastHurt > 2) me.morale = Math.min(100, me.morale + 2 * DT);
       if (!this.over && !me.flee && me.morale <= 0 && P.courage < 0.85) { me.flee = true; this.events.push({ type: 'flee', side: me.side }); }
       if (me.flee) me.fleeT += DT;
@@ -525,7 +557,7 @@
       if (this.over) return;
       this.over = true;
       const a = this.fighters[0], b = this.fighters[1];
-      for (const f of this.fighters) { if (f.rag.act) f.rag.endAct(); f.rag.vxDes = 0; }
+      for (const f of this.fighters) { this.clearMoves(f); if (f.rag.act) f.rag.endAct(); f.rag.vxDes = 0; }
       this.result = { winner, how, t: this.t, hp: [a.hp / a.hpMax, b.hp / b.hpMax], dmg: [a.dmg, b.dmg], downs: [a.downs, b.downs], hits: [a.hits, b.hits] };
       this.events.push({ type: 'end', winner, how });
     }
@@ -560,5 +592,5 @@
     return total ? wins / total : 0.5;
   }
 
-  RB.fight = { Fight, estimate, DT, CMD_CD, TWISTS, TUNE, PACE, LUCK, setKickErr: (k) => { KICK_ERR = k; }, kickErr: () => KICK_ERR };
+  RB.fight = { Fight, estimate, DT, CMD_CD, TWISTS, TUNE, PACE, LUCK, BASE, setKickErr: (k) => { KICK_ERR = k; }, kickErr: () => KICK_ERR };
 })();

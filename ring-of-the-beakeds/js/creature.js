@@ -3,7 +3,8 @@
 // by IK), the neck is a particle chain, and a balance spring keeps the torso pitched. No DOM.
 //
 // States: stand (feet step to keep under the body), air (hop, fall), down (knocked over, limp),
-// rise (getting up), ko. Actions: peck, kick, shove, punch, duck.
+// rise (getting up), ko. Actions: peck, kick, shove, punch, duck, and the back kick (a kick out behind,
+// without a leap). fan (0..1) raises and spreads the tail for a fan display (specials.js).
 (function () {
   'use strict';
   const RB = globalThis.RB;
@@ -70,7 +71,7 @@
       this.accel = 1500 * P.traction * Math.sqrt(P.muscle);
       this.vxDes = 0; this.crouch = 1; this.crouchT = 1; this.lean = 0; this.leanT = 0; this.restMul = 1;
       this.state = 'stand'; this.stateT = 0; this.kBal = 1; this.downDur = 0; this.dead = false;
-      this.wing = 0; this.wingV = 0;
+      this.wing = 0; this.wingV = 0; this.fan = 0;
       this.headAng = f > 0 ? 0.1 : Math.PI - 0.1; this.headAngT = null;
       this.act = null; this.weapon = null; this.weaponLeg = null; this.eye = ''; this.beakOpen = 0; this.guard = 0;
       this.planted = this.legs.length; this.swinging = 0; this.groundT = 0; this.landed = false; this.fists = false;
@@ -290,7 +291,7 @@
         }
       }
       if (this.T) {
-        const al = Math.atan2(C.y - H.y, f * (C.x - H.x)), ta = al + Math.PI + P.tailAng;
+        const al = Math.atan2(C.y - H.y, f * (C.x - H.x)), ta = al + Math.PI + P.tailAng + this.fan * (Math.PI * 0.5 - P.tailAng);
         const T = this.T, kT = this.state === 'down' || this.state === 'ko' ? 0.01 : 0.07;
         T.x += (H.x + f * Math.cos(ta) * this.tailLen - T.x) * kT; T.y += (H.y + Math.sin(ta) * this.tailLen - T.y) * kT;
       }
@@ -339,6 +340,15 @@
       this.act = { type: 'kick', t: 0, phase: 0, tgt, hit: false, power: power || 0.85, crouch: 0.09 / P.reflex, leg: this.legs[(P.legPairs - 1) * 2],
         v: 520 * Math.pow(P.muscle, 0.7) * (0.6 + 0.4 * Math.min(2, P.t.legLen)), aim: !!(o && o.aim), err: (o && o.err) || null };
       this.crouchT = 0.7;
+      return true;
+    }
+    // A kick out behind, standing (the back kick of the big runners; it has turned its back on tgt first).
+    startRearKick(tgt) {
+      if (this.act || this.state !== 'stand' || this.planted === 0) return false;
+      const P = this.P;
+      this.act = { type: 'rearkick', t: 0, phase: 0, tgt, hit: false, crouch: 0.12 / P.reflex, leg: this.legs[(P.legPairs - 1) * 2],
+        v: 560 * Math.pow(P.muscle, 0.7) * (0.6 + 0.4 * Math.min(2, P.t.legLen)) };
+      this.crouchT = 0.8; this.leanT = 0.3;
       return true;
     }
     startShove() {
@@ -436,6 +446,18 @@
           this.weapon = a.hit ? null : 'foot'; this.weaponLeg = leg;
           if (a.hit || a.t >= a.t2 + (a.fly ? Math.max(0.28, (a.air || 0) * 0.95) : 0.28)) { a.phase = 3; this.weapon = null; leg.kick = false; }
         } else if (a.phase === 3 && (this.state === 'stand' || a.t > 1.6)) this.endAct();
+      } else if (a.type === 'rearkick') {
+        const leg = a.leg, F = leg.foot;
+        if (a.phase === 0 && a.t >= a.crouch) { a.phase = 1; a.t1 = a.t; leg.kick = true; leg.planted = false; leg.sw = null; }
+        else if (a.phase === 1) {
+          const ax = this.ax(leg), ay = this.ay(leg), tg = a.tgt(), dx = tg.x - F.x, dy = tg.y - F.y, d = Math.hypot(dx, dy) || 1;
+          let nx = F.x + dx / d * a.v * dt, ny = F.y + dy / d * a.v * dt;
+          const lx = nx - ax, ly = ny - ay, ld = Math.hypot(lx, ly), max = P.LL * 0.98;
+          if (ld > max) { nx = ax + lx / ld * max; ny = ay + ly / ld * max; }
+          F.vx = (nx - F.x) / dt; F.vy = (ny - F.y) / dt; F.x = nx; F.y = ny; leg.lift = 0.6;
+          this.weapon = a.hit ? null : 'foot'; this.weaponLeg = leg;
+          if (a.hit || a.t >= a.t1 + 0.26) { a.phase = 2; a.t2 = a.t; this.weapon = null; leg.kick = false; }
+        } else if (a.phase === 2 && a.t >= a.t2 + 0.22) this.endAct();
       } else if (a.type === 'shove') {
         if (a.phase === 0 && a.t >= 0.07) { a.phase = 1; const dv = f * a.v; this.H.vx += dv; this.C.vx += dv; this.weapon = 'body'; }
         else if (a.phase === 1) { if (a.hit) this.weapon = null; if (a.t >= 0.32) this.endAct(); }
@@ -511,7 +533,7 @@
 
     getPose() {
       const pose = { f: this.f, hx: this.H.x, hy: this.H.y, cx: this.C.x, cy: this.C.y, neck: [], headAng: this.headAng, legs: [],
-        tx: this.T ? this.T.x : NaN, ty: this.T ? this.T.y : NaN, wing: this.wing, beakOpen: this.beakOpen, eye: this.eye };
+        tx: this.T ? this.T.x : NaN, ty: this.T ? this.T.y : NaN, wing: this.wing, beakOpen: this.beakOpen, eye: this.eye, fan: this.fan };
       for (const p of this.neck) pose.neck.push(p.x, p.y);
       for (const leg of this.legs) {
         // drawn no longer than the leg is (a planted strut may give a hair before it lets go)

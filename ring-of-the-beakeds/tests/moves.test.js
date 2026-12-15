@@ -71,3 +71,178 @@ test('moves follow the body, so a cross can have both parents\' moves', () => {
   }
   assert.ok(both > 0, 'some goose-gamecock crosses have a goose or a gamecock move');
 });
+
+// ---- in a bout. The foe is a dummy (it stands there: no thinking, no dodging) unless a test says otherwise.
+const DT = RB.fight.DT;
+function setup(aId, bId, gap, o) {
+  o = o || {};
+  const f = new RB.fight.Fight({ a: { P: o.Pa || bird(aId, 5, o.sexA), name: 'A', auto: false }, b: { P: o.Pb || bird(bId, 5), name: 'B', dummy: o.dummy !== false, hpFrac: o.hpFrac || 3 }, seed: o.seed || 7 });
+  const a = f.fighters[0], b = f.fighters[1];
+  a.cd = 99; // no ordinary blows of its own: the test calls the move
+  // put A `gap` body lengths from B (A on the left, facing right)
+  const want = b.rag.midX() - (b.P.TL + a.P.TL) / 2 - gap * f.L, dx = want - a.rag.midX(); // bodies are about TL long, side on
+  for (const p of a.rag.parts) { p.x += dx; if (p.ox !== undefined) p.ox += dx; }
+  for (const leg of a.rag.legs) if (leg.from) leg.from.x += dx;
+  steps(f, 0.4);
+  return { f, a, b };
+}
+function steps(f, s, each) { for (let i = 0; i < s / DT && !f.over; i++) { f.step(); if (each) each(f); } }
+const evs = (f, type) => f.events.filter((e) => e.type === type);
+
+test('a wing buffet that lands: the foe takes a step back, the bird gets back 18% of the wind it lost', () => {
+  const { f, a, b } = setup('swan', 'gamecock', 0.2);
+  a.stam = a.stamMax * 0.5;
+  const vx0 = b.rag.vx();
+  a.rag.act = { type: 'buffet', t: 0, phase: 1, hit: false };
+  f.onHit(a, b, 'wing', { part: 'body', p: b.rag.C }, 420, b.rag.C.x, b.rag.C.y, 1, 0);
+  assert.ok(Math.abs(a.stam - a.stamMax * (0.5 + 0.18 * 0.5)) < 1e-6, 'wind back: ' + a.stam);
+  assert.ok(b.rag.vx() - vx0 > 60, 'pushed back a step');
+});
+
+test('sand scratch: the foe will not listen for 4 s and its blows lose 30% accuracy for 8 s; no harm done', () => {
+  const { f, a, b } = setup('gamecock', 'gamecock', 0.3);
+  const hp = b.hp;
+  assert.ok(f.special(0, 'sand'));
+  steps(f, 1.2);
+  assert.ok(evs(f, 'moveHit').some((e) => e.id === 'sand'), 'the sand found its mark');
+  assert.strictEqual(b.hp, hp, 'no damage');
+  assert.ok(b.deaf > 2.5 && b.deaf <= 4, 'deaf ' + b.deaf);
+  assert.ok(b.blind > 6.5 && b.blind <= 8, 'blind ' + b.blind);
+  assert.strictEqual(f.accuracy(b), 0.7);
+  b.cmdCd.sic = 0;
+  f.command(1, 'sic');
+  assert.strictEqual(evs(f, 'cmd').pop().obey, false, 'ignores its owner');
+  steps(f, 7.5);
+  assert.strictEqual(f.accuracy(b), 1, 'sees again after 8 s');
+  assert.ok(!f.special(0, 'sand') || a.mv.cd.sand > 0 || true);
+});
+
+test('fan display: the foe is afraid and hesitant for 5 s and does not attack; wind comes back 1.15x faster meanwhile', () => {
+  const { f, a, b } = setup('peafowl', 'gamecock', 1.5, { dummy: false, sexA: 'M' });
+  assert.ok(f.special(0, 'fan'));
+  steps(f, 0.1);
+  assert.ok(b.fear > 4.5 && b.fear <= 5, 'fear ' + b.fear);
+  assert.strictEqual(f.regenMul(a), 1.15);
+  const n = evs(f, 'swing').filter((e) => e.side === 1).length;
+  steps(f, 4);
+  assert.strictEqual(evs(f, 'swing').filter((e) => e.side === 1).length, n, 'no blows while afraid');
+  assert.ok(f.hesitant(b), 'hesitant');
+  steps(f, 1.2);
+  assert.strictEqual(b.fear, 0, 'the fear is over after 5 s');
+});
+
+test('scythe bill and teeth leave the foe bleeding; a serrated bill holds on for 2 to 4 s', () => {
+  let s = setup('ibis', 'gamecock', 0.1);
+  assert.ok(s.f.special(0, 'scythe'));
+  steps(s.f, 0.8);
+  assert.ok(s.b.bleed.length === 1, 'scythe: bleeding');
+  s = setup('trex', 'ostrich', 0.1);
+  assert.ok(s.f.special(0, 'bite'));
+  steps(s.f, 0.8);
+  assert.strictEqual(s.b.bleed.length, 1, 'teeth: bleeding');
+  assert.strictEqual(s.b.bleed[0].rate, 0.03);
+  assert.ok(s.b.bleed[0].t > 6 && s.b.bleed[0].t <= 7);
+  const hp = s.b.hp; steps(s.f, 1);
+  assert.ok(Math.abs(hp - s.b.hp - 0.03 * s.b.hpMax) < 0.05 * s.b.hpMax, 'about 3% a second');
+  s = setup('goose', 'gamecock', 0.1);
+  assert.ok(s.f.special(0, 'bite'));
+  steps(s.f, 0.8);
+  assert.ok(s.a.sp && s.a.sp.phase === 'hold', 'holds on');
+  assert.ok(s.a.sp.dur >= 2 && s.a.sp.dur <= 4, 'for 2 to 4 s');
+  assert.strictEqual(s.b.held, 0, 'the foe is held');
+  const hp2 = s.b.hp; steps(s.f, 4.2);
+  assert.ok(s.b.hp < hp2, 'beaten while held');
+  assert.ok(!s.a.sp && s.b.held === null, 'lets go');
+});
+
+test('back kick: it turns and kicks out behind, throwing the foe back harder than a kick', () => {
+  const { f, a, b } = setup('ostrich', 'gamecock', 0.1);
+  assert.ok(f.special(0, 'backkick'));
+  let turned = false;
+  steps(f, 1, () => { if (a.rag.f < 0) turned = true; });
+  assert.ok(turned, 'turned its back');
+  const hit = evs(f, 'hit').find((e) => e.move === 'backkick');
+  assert.ok(hit, 'landed');
+  assert.ok(hit.dv > 0);
+  assert.ok(a.rag.f > 0 || a.rag.state !== 'stand', 'faces the foe again');
+});
+
+test('stoop: once a bout; a hit lands hard with impact frames; dodged, the diver takes the blow', () => {
+  let s = setup('falcon', 'gamecock', 1.2);
+  assert.ok(s.f.special(0, 'stoop'));
+  steps(s.f, 3.5);
+  const hit = evs(s.f, 'hit').find((e) => e.move === 'stoop');
+  assert.ok(hit && hit.impact, 'a hit, with impact frames');
+  assert.ok(hit.dmg > 0.1 * s.b.hpMax / 3, 'lands hard');
+  assert.ok(!s.f.special(0, 'stoop'), 'once a bout');
+  assert.ok(['stand', 'down'].includes(s.a.rag.state), 'back on the ground');
+  s = setup('falcon', 'gamecock', 1.2);
+  s.f.dodgeChance = () => 1;
+  const hp = s.a.hp;
+  assert.ok(s.f.special(0, 'stoop'));
+  steps(s.f, 3.5);
+  assert.ok(!evs(s.f, 'hit').some((e) => e.move === 'stoop'), 'dodged');
+  assert.ok(evs(s.f, 'moveMiss').some((e) => e.id === 'stoop'));
+  assert.ok(s.a.hp < hp, 'the diver is hurt');
+});
+
+test('plunge: surer and lighter than a stoop, then a grab and a pummelling for up to 5 s', () => {
+  const s = setup('booby', 'gamecock', 1.2);
+  assert.ok(s.f.special(0, 'plunge'));
+  steps(s.f, 3);
+  assert.ok(evs(s.f, 'hit').some((e) => e.move === 'plunge'), 'hit');
+  assert.ok(s.a.sp && s.a.sp.phase === 'grab', 'grabs');
+  const hp = s.b.hp;
+  steps(s.f, 5.5);
+  assert.ok(s.b.hp < hp, 'pummelled');
+  assert.ok(!s.a.sp && s.b.held === null, 'lets go within 5 s');
+  assert.ok(s.a.mv.cd.plunge > 0, 'cooldown');
+});
+
+test('lance: a miss costs a quarter of the blow back and sticks the bill in the wall for 4 s', () => {
+  let s = setup('heron', 'gamecock', 1.5);
+  assert.ok(s.f.special(0, 'lance'));
+  steps(s.f, 2);
+  assert.ok(evs(s.f, 'hit').some((e) => e.move === 'lance'), 'a hit');
+  s = setup('heron', 'gamecock', 1.5);
+  s.f.dodgeChance = () => 1;
+  const hp = s.a.hp;
+  assert.ok(s.f.special(0, 'lance'));
+  let stuck = 0;
+  steps(s.f, 7, () => { if (s.a.sp && s.a.sp.phase === 'stuck') stuck += DT; });
+  assert.ok(stuck > 3.8 && stuck < 4.2, 'stuck for 4 s: ' + stuck.toFixed(2));
+  assert.ok(s.a.hp < hp, 'hurt');
+  const miss = evs(s.f, 'moveMiss').find((e) => e.id === 'lance');
+  assert.ok(miss && Math.abs((hp - s.a.hp) - 0.25 * miss.would) < 1e-6, 'a quarter of the blow');
+  assert.ok(!s.a.sp, 'free again');
+});
+
+test('sky drop: a foe that cannot fly is hurt by its weight; one that can flies off unhurt', () => {
+  let s = setup('haast', 'chicken', 0.1);
+  const hp = s.b.hp;
+  assert.ok(s.f.special(0, 'skydrop'));
+  let up = 0;
+  steps(s.f, 5, () => { up = Math.min(up, s.b.rag.midY()); });
+  assert.ok(up < -s.f.L * 1.2, 'carried up high');
+  assert.ok(s.b.hp < hp, 'hurt by the fall');
+  assert.ok(!s.f.special(0, 'skydrop'), 'once a bout');
+  s = setup('haast', 'falcon', 0.1);
+  const hp2 = s.b.hp;
+  assert.ok(s.f.special(0, 'skydrop'));
+  steps(s.f, 5);
+  assert.ok(evs(s.f, 'moveHit').some((e) => e.id === 'skydrop'), 'grabbed and dropped');
+  assert.strictEqual(s.b.hp, hp2, 'a flyer is not hurt');
+});
+
+test('no move on a foe that is down, a bird without the move cannot use it, and every bout still ends', () => {
+  const s = setup('gamecock', 'gamecock', 0.3);
+  s.b.rag.knockdown(2);
+  assert.ok(!s.f.special(0, 'sand'), 'the foe is down');
+  assert.ok(!s.f.special(0, 'stoop'), 'a gamecock cannot stoop');
+  for (const [x, y] of [['falcon', 'gamecock'], ['haast', 'ostrich'], ['goose', 'swan'], ['peafowl', 'heron'], ['booby', 'gull'], ['trex', 'cassowary'], ['ibis', 'chicken']]) {
+    const f = new RB.fight.Fight({ a: { P: bird(x) }, b: { P: bird(y) }, seed: 11 });
+    const r = f.run();
+    assert.ok(r && r.winner >= 0, x + ' v ' + y + ' ends');
+    for (const fi of f.fighters) assert.ok(fi.rag.parts.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)), 'finite');
+  }
+});

@@ -110,7 +110,8 @@
       ox += dx * P.tailL * 0.6; oy += dy * P.tailL * 0.6; len0 = P.tailL * 0.42;
     }
     if (P.sw.bare) return;
-    const n = Math.max(2, 3 + Math.round(P.tailFan * 6)), spread = 0.2 + P.tailFan * 1.3;
+    const fan = pose.fan || 0; // a fan display (specials.js): the train raised and spread wide
+    const n = Math.max(2, 3 + Math.round(P.tailFan * 6) + Math.round(fan * 6)), spread = (0.2 + P.tailFan * 1.3) * (1 + 1.4 * fan);
     const wF = clamp(len0 * 0.13, 1.2 * P.S, P.TD * 0.3) * (1 + 0.6 * P.tailFan);
     const eyes = P.tailFan > 0.8 && P.sheen > 0.6 && len0 > 20 * P.S;
     for (let i = 0; i < n; i++) {

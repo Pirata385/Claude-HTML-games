@@ -9,7 +9,7 @@
   const ui = RB.ui, pal = RB.pal, input = RB.input, ST = RB.state, common = RB.common, props = RB.props, WD = RB.world, EC = RB.economy;
 
   let seaWarned = false, guide = null, guideAt = 0, isleHint = null, hintAt = 0, raiseAt = null, seaT = 6;
-  let S, world, car, cam, wild, folk, sheriff, nets, flying, seeds, parts, t, rng, tool, aim, stick, digT, near, paths, decorCache, det, stun, warned, sirenT, pen, hpen;
+  let S, world, car, cam, wild, folk, sheriff, nets, flying, seeds, parts, t, rng, tool, aim, stick, digT, near, paths, decorCache, det, stun, warned, sirenT, pen, hpen, fpen;
   // the touch stick: a fixed pad in the bottom-left corner. Only a touch that starts on the pad, or in a ring around it
   // about half as wide as the pad's radius, drives; everywhere else on the screen a tap goes to the world (a bird to fly the falcon at)
   const STICK_R = 46, STICK_ACT = Math.round(STICK_R * 1.55), stickBase = (v) => ({ x: 132, y: v.h - 128 });
@@ -447,20 +447,22 @@
       refreshFolk();
       sheriff = folk.find((f) => f.base.role === 'sheriff');
       RB.audio.setTune(mapMood());
-      // the truck's cage, live: grab the riders, tap one for its card, drag one out to let it go
-      // (drop a bird of prey on the hawk box below it and it moves in there)
-      pen = new RB.Pen({ drawOpts: common.drawOpts, onTap: (c) => common.card(c, riderActions), onDropOut: (c, sx, sy) => {
-        if (dropOnHawk(sx, sy)) { const m = ST.move(S, c, 'hawk'); if (m) { ui.toast(m, pal.coral); RB.audio.play('error'); } else RB.audio.play('click'); return; }
+      // the truck's three live panels: the cage, the hawk box under it and the boat's fishing cabin under that.
+      // Tap a bird for its card, drag it onto another panel to move it there, or out onto the map to let it go
+      // (never the one yours for good)
+      const moveTo = (c, to) => { const m = ST.move(S, c, to); if (m) { ui.toast(m, pal.coral); RB.audio.play('error'); } else RB.audio.play('click'); };
+      const dropOut = (from) => (c, sx, sy) => {
+        const to = dropPanel(sx, sy);
+        if (to) { if (to !== from) moveTo(c, to); return; } // dropped on a panel: it never gets away by a near miss
         const w = toWorld(sx, sy); releaseAt(c, w.x, w.y);
-      } });
-      // the truck's hawk box, live, right under the cage: its birds of prey (not the one out hunting);
-      // tap one for its card, drag it up into the cage, or out to let it go (never the one yours for good)
-      hpen = new RB.Pen({ drawOpts: common.drawOpts, onTap: (c) => common.card(c, hawkActions), bg: hawkBoxBg, onDropOut: (c, sx, sy) => {
-        if (dropOnCage(sx, sy)) { const m = ST.move(S, c, 'cage'); if (m) { ui.toast(m, pal.coral); RB.audio.play('error'); } else RB.audio.play('click'); return; }
-        const w = toWorld(sx, sy); releaseAt(c, w.x, w.y);
-      } });
+      };
+      pen = new RB.Pen({ drawOpts: common.drawOpts, onTap: (c) => common.card(c, riderActions), onDropOut: dropOut('cage') });
+      // the hawk box: its birds of prey (not the one out hunting)
+      hpen = new RB.Pen({ drawOpts: common.drawOpts, onTap: (c) => common.card(c, hawkActions), bg: hawkBoxBg, onDropOut: dropOut('hawk') });
+      // the fishing cabin: the birds that fish from the boat
+      fpen = new RB.Pen({ drawOpts: common.drawOpts, onTap: (c) => common.card(c, cabinActions), bg: cabinBg, onDropOut: dropOut('fish') });
     },
-    exit() { for (const h of hawks) { h.c._flying = false; FD.setStamina(S, h.c, h.wind); if (h.carry) bagWild(h.carry); else if (h.phase === 'pin') { h.prey.state = 'flee'; h.prey.t = 2; } } hawks = []; if (car) S.pos = { x: car.x, y: car.y }; if (pen) { pen.dispose(); pen = null; } if (hpen) { hpen.dispose(); hpen = null; } },
+    exit() { for (const h of hawks) { h.c._flying = false; FD.setStamina(S, h.c, h.wind); if (h.carry) bagWild(h.carry); else if (h.phase === 'pin') { h.prey.state = 'flee'; h.prey.t = 2; } } hawks = []; if (car) S.pos = { x: car.x, y: car.y }; if (pen) { pen.dispose(); pen = null; } if (hpen) { hpen.dispose(); hpen = null; } if (fpen) { fpen.dispose(); fpen = null; } },
 
     update(dt) {
       const v = ui.view, z = zoom();
@@ -645,6 +647,7 @@
       // ---- the truck's cage panel
       if (RB.game.penOpen && pen) { const list = ST.at(S, 'cage'), b = penBoxes().cage; pen.layout(b, list); pen.sync(list); pen.update(dt, b); }
       if (RB.game.penOpen && hpen) { const list = hawkBoxBirds(), b = penBoxes().hawk; hpen.layout(b, list); hpen.sync(list); hpen.update(dt, b); }
+      if (RB.game.penOpen && fpen) { const list = ST.at(S, 'fish'), b = penBoxes().fish; fpen.layout(b, list); fpen.sync(list); fpen.update(dt, b); }
       // ---- doors
       near = WD.nearestSite(world, car.x, car.y, 135);
       if (near && (input.hit('KeyE') || input.hit('Enter') || input.hit('Space'))) enter(near);
@@ -794,16 +797,12 @@
         }
       } else guide = null;
       // ---- interface
-      const hudR = common.hud(S); // where the money and the clock end
+      common.hud(S);
       common.drawGoal(S, 44);
       if (ui.btn(v.w - 48, 6, 42, 34, '', { icon: 'gear', fill: pal.grey })) common.settings(true);
       RB.dev.button(S, v.w - 48, 46); // the dev menu, under the gear (sandbox, once unlocked)
       if (ui.btn(v.w - 96, 6, 42, 34, '', { icon: 'map', fill: pal.ink })) bigMap();
       const caged = ST.at(S, 'cage');
-      // the boat's fishing cabin: who is aboard, out of how many
-      // (on a narrow screen there is no room beside the clock: then it goes under the truck button, below the goal line)
-      const fx = v.w - 96 - 80 - 66, low = fx < hudR + 2;
-      if (ui.btn(low ? v.w - 96 - 80 : fx, low ? 74 : 6, low ? 74 : 60, low ? 30 : 34, ST.at(S, 'fish').length + '/' + ST.cabinCap(S), { icon: 'fish', fill: pal.paper, color: pal.ink, iconCol: '#2f6f8f', size: 12, key: 'KeyB' })) { RB.audio.play('click'); cabinWindow(); }
       if (ui.btn(v.w - 96 - 80, 6, 74, 34, String(caged.length), { icon: 'truck', fill: RB.game.penOpen ? pal.mustard : pal.paper, color: pal.ink, iconCol: pal.coral, size: 13, key: 'KeyC' })) { RB.game.penOpen = !RB.game.penOpen; RB.audio.play('click'); }
       if (RB.game.penOpen && pen) {
         const b = penBoxes().cage;
@@ -815,12 +814,20 @@
         if (!caged.length) ui.text('Empty. Net something!', b.x + b.w / 2, b.y + b.h / 2, { size: 13, align: 'center', color: pal.grey });
       }
       if (RB.game.penOpen && hpen) { // the hawk box, right under the cage
-        const b = penBoxes().hawk, box = ST.at(S, 'hawk'), out = box.filter((c) => c._flying);
+        const B = penBoxes(), b = B.hawk, box = ST.at(S, 'hawk'), out = box.filter((c) => c._flying);
         ui.panel(b.x - 4, b.y - 26, b.w + 8, b.h + 30, { r: 12 });
         ui.icon('glove', b.x + 10, b.y - 14, 14, '#8a5a34');
-        ui.text('Hawk box: ' + box.length + '/' + ST.HAWK_BOX + (out.length ? ' · ' + out[0].name + ' is out hunting' : box.length ? ' · drag one up to the cage' : ''), b.x + 22, b.y - 9, { size: 11, maxW: b.w - 26 });
+        ui.text('Hawk box: ' + box.length + '/' + ST.HAWK_BOX + (out.length ? ' · ' + out[0].name + ' is out hunting' : box.length && !B.row ? ' · drag one up to the cage' : ''), b.x + 22, b.y - 9, { size: 11, maxW: b.w - 26 });
         hpen.draw(ctx);
-        if (!box.length) ui.text('Empty. Birds of prey ride here to hunt.', b.x + b.w / 2, b.y + b.h / 2 + 4, { size: 12, align: 'center', color: '#f4ead8' });
+        if (!box.length) ui.text(B.row ? 'Birds of prey ride here.' : 'Empty. Birds of prey ride here to hunt.', b.x + b.w / 2, b.y + b.h / 2 + 4, { size: 12, align: 'center', color: '#f4ead8', maxW: b.w - 12 });
+      }
+      if (RB.game.penOpen && fpen) { // the boat's fishing cabin, right under the hawk box (beside it on a short screen)
+        const B = penBoxes(), b = B.fish, aboard = ST.at(S, 'fish'), cap = ST.cabinCap(S);
+        ui.panel(b.x - 4, b.y - 26, b.w + 8, b.h + 30, { r: 12 });
+        ui.icon('fish', b.x + 10, b.y - 14, 14, '#2f6f8f');
+        ui.text('Fishing cabin: ' + aboard.length + '/' + cap + (aboard.length && !B.row ? ' · they fish from the boat' : ''), b.x + 22, b.y - 9, { size: 11, maxW: b.w - 26 });
+        fpen.draw(ctx);
+        if (!aboard.length) ui.text(B.row ? 'Drag a fisher in here.' : 'Empty. Drag a gull, a heron or a cormorant in here.', b.x + b.w / 2, b.y + b.h / 2 + 4, { size: 12, align: 'center', color: '#eaf4f8', maxW: b.w - 12 });
       }
       ui.text(WD.BIOMES[WD.biomeAt(world, car.x, car.y)].name, 12, 84, { size: 11, color: n > 0.5 ? pal.white : pal.ink, bold: false });
       if (det !== null) { ui.rect(12, 90, 92, 16, 'rgba(35,49,74,0.7)', 8); ui.icon('detector', 22, 98, 11, pal.white); ui.bar(34, 94, 64, 8, det, pal.mustard, 'rgba(255,255,255,0.25)'); }
@@ -896,7 +903,7 @@
       else if (input.touch && t < 12) ui.text('Left thumb drives with the pad at the bottom left. Tap the glove, then a wild bird, to fly your falcon at it.', v.w / 2, v.h - 76, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink, maxW: v.w - 16 });
       if (input.touch || stick) { const sb = stickBase(v); ctx.fillStyle = 'rgba(35,49,74,0.25)'; ctx.beginPath(); ctx.arc(sb.x, sb.y, STICK_R, 0, TAU); ctx.fill(); const dx = stick ? stick.x - sb.x : 0, dy = stick ? stick.y - sb.y : 0, d = Math.hypot(dx, dy) || 1, k = Math.min(STICK_R, d) / d; ctx.fillStyle = 'rgba(255,250,240,0.85)'; ctx.beginPath(); ctx.arc(sb.x + dx * k, sb.y + dy * k, 20, 0, TAU); ctx.fill(); }
     },
-    debug() { return { pens: () => ({ pen, hpen, boxes: penBoxes() }), car, wild, folk, nets, near, world, throwNet, dig, bigMap, flyHawk, nextHawk, hawks: () => hawks, riderCard: (c) => common.card(c, riderActions), seaFlock: (mode, R) => seaFlock(R || 900, mode), tool: () => tool, guide: () => guide }; },
+    debug() { return { pens: () => ({ pen, hpen, fpen, boxes: penBoxes() }), car, wild, folk, nets, near, world, throwNet, dig, bigMap, flyHawk, nextHawk, hawks: () => hawks, riderCard: (c) => common.card(c, riderActions), seaFlock: (mode, R) => seaFlock(R || 900, mode), tool: () => tool, guide: () => guide }; },
   };
 
   // Who walks out of each house now: its own person, a newcomer, or whoever you put in charge.
@@ -1074,6 +1081,21 @@
     ctx.fillStyle = '#a5784c'; ctx.fillRect(b.x, b.y + b.h - 11, b.w, 4);
     ctx.fillStyle = '#3b2819'; ctx.fillRect(b.x, b.y, b.w, 3);
   }
+  // the fishing cabin's backdrop: painted boat planks, portholes on the water, a wet deck underfoot
+  function cabinBg(ctx, b) {
+    ctx.fillStyle = '#2f5d73'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+    for (let y = b.y + 14; y < b.y + b.h - 10; y += 14) ctx.fillRect(b.x, y, b.w, 2);
+    const r = Math.max(5, Math.min(11, b.h * 0.16)), py = b.y + Math.max(r + 5, b.h * 0.34);
+    for (let x = b.x + 46; x < b.x + b.w - r; x += 96) {
+      ctx.fillStyle = '#c9a34a'; ctx.beginPath(); ctx.arc(x, py, r + 3, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#9fd3e3'; ctx.beginPath(); ctx.arc(x, py, r, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#4f93ad'; ctx.beginPath(); ctx.arc(x, py, r, 0.15 * Math.PI, 0.85 * Math.PI); ctx.fill();
+    }
+    ctx.fillStyle = '#5c4430'; ctx.fillRect(b.x, b.y + b.h - 8, b.w, 8);
+    ctx.fillStyle = '#8a6a48'; ctx.fillRect(b.x, b.y + b.h - 11, b.w, 4);
+    ctx.fillStyle = '#1f4152'; ctx.fillRect(b.x, b.y, b.w, 3);
+  }
   // with the glove on, each wild bird in reach shows the chance the bird on the glove has against it
   function huntLabels(ctx) {
     const c = hawkBird();
@@ -1112,19 +1134,30 @@
     for (let i = -2; i <= 2; i++) { const k = i * r * 0.36, h = Math.sqrt(Math.max(0, r * r - k * k)); ctx.beginPath(); ctx.moveTo(k, -h); ctx.lineTo(k, h); ctx.moveTo(-h, k); ctx.lineTo(h, k); ctx.stroke(); }
     ctx.restore();
   }
-  // Where the cage panel sits: under the top bar, on the left.
-  // The truck's two live panels, the cage and right under it the hawk box. On a short screen both
-  // shrink so the bottom row (the action button, the hints) stays clear.
+  // The truck's three live panels, under the top bar on the left: the cage, the hawk box under it and the
+  // boat's fishing cabin under that. On a short screen (a window on a laptop, a phone on its side) three in
+  // a column would come out tiny, so there the hawk box and the fishing cabin sit side by side under the
+  // cage. Either way the bottom row (the action button, the hints) stays clear.
   function penBoxes() {
     const v = ui.view, w = Math.min(380, v.w - 24), y0 = 136, gap = 36, floor = v.h - 70;
     let ch = v.portrait ? 150 : Math.min(140, v.h * 0.3), hh = Math.round(ch * 0.75);
-    if (y0 + ch + gap + hh > floor) { const k = Math.max(0.5, (floor - y0 - gap) / (ch + hh)); ch = Math.round(ch * k); hh = Math.round(hh * k); }
-    return { cage: { x: 12, y: y0, w, h: ch }, hawk: { x: 12, y: y0 + ch + gap, w, h: hh } };
+    const k = Math.min(1, (floor - y0 - 2 * gap) / (ch + 2 * hh));
+    if (k >= 0.65) { // room for all three in a column
+      ch = Math.round(ch * k); hh = Math.round(hh * k);
+      const hy = y0 + ch + gap;
+      return { cage: { x: 12, y: y0, w, h: ch }, hawk: { x: 12, y: hy, w, h: hh }, fish: { x: 12, y: hy + hh + gap, w, h: hh } };
+    }
+    if (y0 + ch + gap + hh > floor) { const q = Math.max(0.5, (floor - y0 - gap) / (ch + hh)); ch = Math.round(ch * q); hh = Math.round(hh * q); }
+    const hw = Math.floor((w - 12) / 2), hy = y0 + ch + gap;
+    return { cage: { x: 12, y: y0, w, h: ch }, hawk: { x: 12, y: hy, w: hw, h: hh }, fish: { x: 12 + w - hw, y: hy, w: hw, h: hh }, row: true };
   }
-  // where a bird dragged out of one panel lands in the other: the whole panel, title strip and the gap
-  // between them included, so a near miss never lets a bird go
-  const dropOnHawk = (x, y) => { const B = penBoxes(); return x >= B.hawk.x - 4 && x <= B.hawk.x + B.hawk.w + 4 && y >= B.cage.y + B.cage.h && y <= B.hawk.y + B.hawk.h + 4; };
-  const dropOnCage = (x, y) => { const B = penBoxes(); return x >= B.cage.x - 4 && x <= B.cage.x + B.cage.w + 4 && y >= B.cage.y - 26 && y < B.hawk.y - 26; };
+  // Which panel a bird dragged out of another one lands on: the whole panel, its title strip and half the
+  // space around it, so a near miss never lets a bird go. Null: out on the map.
+  function dropPanel(x, y) {
+    const B = penBoxes(), pad = 8;
+    for (const k of ['cage', 'hawk', 'fish']) { const b = B[k]; if (x >= b.x - 4 - pad && x <= b.x + b.w + 4 + pad && y >= b.y - 26 - pad && y <= b.y + b.h + 4 + pad) return k; }
+    return null;
+  }
   // Let a rider go at a spot on the map: a bird goes back to the wild there, a person walks home.
   function releaseAt(c, wx, wy) {
     if (ST.bound(c)) { ui.toast(ST.boundWhy(c), pal.coral); RB.audio.play('error'); return; } // yours for good: never let go
@@ -1150,26 +1183,22 @@
     ST.bound(cc) ? [] : [{ label: cc.person ? 'Let go' : 'Set free', icon: 'feather', fill: pal.grey, fn: () => { releaseAt(cc, car.x - car.f * 90, car.y + 30); ui.closeAll(); } }]);
   // Fish from the boat: the lake (or the sea) under it, with the fishing cabin's birds.
   function goFish(kind) {
-    if (!ST.at(S, 'fish').length) { cabinWindow(); return; }
+    if (!ST.at(S, 'fish').length) {
+      const fishers = ST.at(S, 'cage').filter((c) => !c.person && RB.angling.isFisher(ST.pheno(c)));
+      RB.game.penOpen = true; RB.audio.play('error');
+      ui.toast(fishers.length ? 'The fishing cabin is empty. Drag ' + fishers[0].name + ' down from the truck\'s cage into it.' : 'The fishing cabin is empty. Bring a fishing bird along in the truck (a gull, a heron, a cormorant...) and drag it into the cabin.', pal.coral);
+      return;
+    }
     S.pos = { x: car.x, y: car.y };
     RB.game.save();
     RB.game.go('lake', { kind });
   }
-  // The boat's fishing cabin: who is aboard, and the truck's fishers that could join them.
+  // what you can do with a bird in the fishing cabin
   const cabinActions = (cc) => [
-    { label: 'To truck cage', icon: 'truck', fill: pal.teal, fn: () => { ST.move(S, cc, 'cage'); ui.closeAll(); ui.toast(cc.name + ' is back in the truck\'s cage.', pal.teal); } },
+    { label: 'To truck cage', icon: 'truck', fill: pal.teal, fn: () => { const m = ST.move(S, cc, 'cage'); if (m) { ui.toast(m, pal.coral); return; } ui.closeAll(); ui.toast(cc.name + ' is back in the truck\'s cage.', pal.teal); } },
     { label: 'Give', icon: 'seed', fill: pal.teal, fn: () => common.feedPick(cc) },
     { label: 'Wear', icon: 'hat', fill: pal.plum, fn: () => common.wardrobe(cc) },
   ];
-  function cabinWindow() {
-    const aboard = ST.at(S, 'fish'), cap = ST.cabinCap(S), room = aboard.length < cap;
-    const fishers = ST.at(S, 'cage').filter((c) => !c.person && RB.angling.isFisher(ST.pheno(c)));
-    if (!aboard.length && !fishers.length) { ui.toast('The fishing cabin is empty. Bring a fishing bird along in the truck (a gull, a heron, a cormorant...) and put it aboard.', pal.coral); return; }
-    common.pick('Fishing cabin ' + aboard.length + '/' + cap, aboard.concat(fishers), (c) => {
-      if (c.at === 'fish') { common.card(c, cabinActions); return; }
-      const m = ST.move(S, c, 'fish'); if (m) ui.toast(m, pal.coral); else ui.toast(c.name + ' goes aboard.', pal.teal);
-    }, (c) => (c.at === 'fish' ? { text: 'Aboard', ok: true, label: 'Look' } : { text: room ? 'In the truck\'s cage' : 'The cabin is full', ok: room, label: 'Aboard' }));
-  }
   function cageWindow() {
     const list = ST.at(S, 'cage');
     common.pick('In the truck', list, (c) => common.card(c, riderActions), () => ({ text: '', ok: true, label: 'Look' }));

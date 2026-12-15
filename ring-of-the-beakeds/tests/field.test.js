@@ -383,3 +383,13 @@ test('mysterious bones: dug up on the mainland, brushed up at the Bone Quarry, a
   for (const id of kinds) assert.ok(RB.lab.boneKinds().includes(id));
   assert.ok(RB.items.ITEMS.pith && RB.items.ITEMS.pith.ach === 'bones', 'a feat, with a pith helmet for it');
 });
+
+test('who hunts by night: the owl and the barn owl (and very big eyes); falcons, Flecha among them, by day, and the day owls mostly', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    for (const id of ['owl', 'barnowl']) assert.ok(FD.nightHunter(wildP(id, seed)), id + ' ' + seed);
+    for (const id of ['falcon', 'kestrel', 'gyrfalcon', 'merlin', 'eagle']) assert.ok(!FD.nightHunter(wildP(id, seed)), id + ' ' + seed);
+  }
+  // the snowy, burrowing and pygmy owls hunt by day, unless one is born with very big eyes
+  for (const id of ['snowyowl', 'burrowingowl', 'pygmyowl']) { let day = 0; for (let seed = 1; seed <= 12; seed++) if (!FD.nightHunter(wildP(id, seed))) day++; assert.ok(day >= 10, id + ' by day ' + day); }
+  for (let seed = 1; seed <= 12; seed++) { const S = ST.create(seed); assert.ok(!FD.nightHunter(ST.pheno(S.birds.find((c) => c.name === FD.STARTER))), 'Flecha ' + seed); }
+});

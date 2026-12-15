@@ -536,18 +536,19 @@
   }
   function flyfield(b) {
     const list = S.birds.filter((c) => (c.at === 'hawk' || c.at === 'cage') && FD.isRaptor(c)); // the hawk box's, and any in the cage
-    ui.para('One drill a day for each bird of prey, $' + (S.sandbox ? 0 : FD.DRILL_FEE) + ' each: Lure chase (fly speed), Long flights (stamina), Hidden lure (agility), Quick starts (burst). Each adds ' + Math.round(FD.FAL_STEP * 100) + '%, up to ' + Math.round(FD.FAL_MAX * 100) + '%.', b.x + 4, b.y, b.w - 8, { size: 12, color: pal.plum });
-    if (!list.length) { ui.para('Bring a bird of prey in your truck: a falcon, an owl, an eagle... The Falconer\'s Tent, just down the hill, sells them.', b.x + 4, b.y + 44, b.w - 8, { size: 13 }); return; }
-    ui.list('drill', b.x, b.y + 40, b.w, b.h - 40, list.length, 92, (i, x, y, w) => {
+    const ph = ui.para('One drill a day for each bird of prey, $' + (S.sandbox ? 0 : FD.DRILL_FEE) + ' each: Lure chase (fly speed), Long flights (stamina), Hidden lure (agility), Quick starts (burst). Each adds ' + Math.round(FD.FAL_STEP * 100) + '%, up to ' + Math.round(FD.FAL_MAX * 100) + '%.', b.x + 4, b.y, b.w - 8, { size: 12, color: pal.plum });
+    if (!list.length) { ui.para('Bring a bird of prey in your truck: a falcon, an owl, an eagle... The Falconer\'s Tent, just down the hill, sells them.', b.x + 4, b.y + ph + 8, b.w - 8, { size: 13 }); return; }
+    const per = b.w < 520 ? 2 : 4, rowH = per === 2 ? 130 : 92; // two rows of two drills on a narrow screen
+    ui.list('drill', b.x, b.y + ph + 6, b.w, b.h - ph - 6, list.length, rowH, (i, x, y, w) => {
       const c = list[i], f = FD.falOf(c), block = !ST.isAdult(c) ? 'too young for drills' : FD.drillRetired(c) ? 'retired: hunts on, no more drills' : '', done = c.falDay === S.day;
-      ui.rect(x, y + 2, w - 6, 86, pal.paper, 10);
+      ui.rect(x, y + 2, w - 6, rowH - 6, pal.paper, 10);
       common.portrait(c, x + 4, y + 6, 48, 48, { fill: pal.soft });
       ui.text(c.name + (FD.hooded(c) ? ' · hooded' : ''), x + 60, y + 22, { size: 14, maxW: w - 70 });
       ui.text(huntLine(c) + ' · trust ' + Math.round(c.bond * 100) + '%' + (block ? ' · ' + block : done ? ' · drilled today' : ''), x + 60, y + 40, { size: 11, bold: false, maxW: w - 70, color: block ? pal.coral : done ? pal.grey : pal.ink });
-      const bw = Math.min(130, (w - 72) / 4 - 6);
+      const bw = Math.min(130, (w - 72) / per - 6);
       FD.DRILLS.forEach((d, k) => {
         const full = f[d[0]] >= FD.FAL_MAX - 1e-9, why = block || (done ? 'done' : full ? 'max' : '');
-        if (ui.btn(x + 60 + k * (bw + 6), y + 50, bw, 32, d[1] + ' +' + Math.round(f[d[0]] * 100) + '%', { size: 10, fill: why ? pal.grey : pal.teal, disabled: !!why })) {
+        if (ui.btn(x + 60 + (k % per) * (bw + 6), y + 50 + Math.floor(k / per) * 38, bw, 32, d[1] + ' +' + Math.round(f[d[0]] * 100) + '%', { size: per === 2 ? 11 : 10, fill: why ? pal.grey : pal.teal, disabled: !!why })) {
           const err = FD.drill(S, c, d[0]);
           if (err) { ui.toast(err, pal.coral); RB.audio.play('error'); }
           else { RB.game.save(); RB.game.go('drill', { c, kind: d[0], back: 'site', backArgs: { site: site.id } }); }

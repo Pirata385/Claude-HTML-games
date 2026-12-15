@@ -88,7 +88,7 @@
 
   // ---- goals: one line telling a new player what to try next
   const GOALS = [
-    ['Drive out (Map), pick up the glove and fly your falcon at a wild bird.', (S) => S.stats.caught >= 1],
+    ['Drive out (Map), pick up the glove, take off the hood (the button above it) and fly your falcon at a wild bird.', (S) => S.stats.caught >= 1],
     ['Win a bout at the Backyard Pit.', (S) => S.stats.wins >= 1],
     ['Put a male and a female in the nest and sleep.', (S) => S.stats.bred >= 1 || S.eggs.length > 0],
     ['Dig a hole with the shovel out on the map.', (S) => S.stats.dug >= 1],
@@ -295,11 +295,6 @@
   common.hunterTab = function (c, box, wide, rows) {
     const S = RB.game.S, FD = RB.field, P = ST.pheno(c), h = FD.huntStats(c), hood = FD.hoodOf(c), pw = wide ? 150 : 118;
     common.portrait(c, box.x, box.y, pw, pw);
-    // the hood: on or off, and its colours
-    const hy = box.y + pw + 8, bw = (pw - 6) / 2;
-    if (ui.btn(box.x, hy, pw, 30, hood.on ? 'Hood on (resting)' : 'Hood off', { size: 11, fill: hood.on ? '#8a5a34' : pal.grey })) { FD.setHood(S, c, !hood.on); RB.audio.play('click'); }
-    if (ui.btn(box.x, hy + 34, bw, 28, 'Leather', { size: 11, fill: FD.HOOD_LEATHER[hood.leather % FD.HOOD_LEATHER.length] })) { c.hood = Object.assign(FD.hoodOf(c), { leather: (hood.leather + 1) % FD.HOOD_LEATHER.length }); RB.audio.play('click'); }
-    if (ui.btn(box.x + bw + 6, hy + 34, bw, 28, 'Plume', { size: 11, fill: FD.HOOD_PLUME[hood.plume % FD.HOOD_PLUME.length], color: hood.plume === 3 ? pal.ink : pal.white })) { c.hood = Object.assign(FD.hoodOf(c), { plume: (hood.plume + 1) % FD.HOOD_PLUME.length }); RB.audio.play('click'); }
     const tx = box.x + pw + 12, tw = box.w - pw - 12;
     let ty = box.y + 14;
     ui.text('Hunter' + (c.keep ? ' · yours for good' : ''), tx, ty, { size: 15, maxW: tw }); ty += 18;
@@ -307,7 +302,7 @@
     ui.text('Catches today: ' + (max === Infinity ? FD.huntsToday(S, c) + ' (no limit: the silver glove)' : FD.huntsToday(S, c) + ' of ' + max + (left ? '' : ', done for today')), tx, ty, { size: 12, bold: false, maxW: tw }); ty += 16;
     const rc = P.weightClass, name = (k) => (wc[k] ? wc[k][0] + 'weight' : '');
     const up2 = rc + 2 < FD.TITAN || (rc + 2 === FD.TITAN && FD.isHaast(P));
-    ui.text('Brings back up to ' + name(rc) + (rc + 1 < FD.COLOSSAL && (rc + 1 < FD.TITAN || FD.isHaast(P)) ? '; pins ' + name(rc + 1) + (up2 ? (FD.wellTrained(c) ? ' and ' + name(rc + 2) : ' (' + name(rc + 2) + ' once well trained)') : '') : ''), tx, ty, { size: 11, bold: false, maxW: tw, color: pal.plum }); ty += 16;
+    ty += ui.para('Brings back up to ' + name(rc) + (rc + 1 < FD.COLOSSAL && (rc + 1 < FD.TITAN || FD.isHaast(P)) ? '; pins ' + name(rc + 1) + (up2 ? (FD.wellTrained(c) ? ' and ' + name(rc + 2) : ' (' + name(rc + 2) + ' once well trained)') : '') : ''), tx, ty - 11, tw, { size: 11, color: pal.plum }) + 3;
     ui.text('Now ' + (WHERE[c.at] || 'away') + (FD.nightHunter(P) ? ' · hunts best by night' : ' · hunts best by day'), tx, ty, { size: 11, bold: false, maxW: tw }); ty += 14;
     const wind = FD.staminaNow(S, c);
     ui.text('Wind', tx, ty + 9, { size: 11, bold: false }); ui.bar(tx + 34, ty + 2, tw - 40, 7, wind, wind < FD.STAM_MIN ? pal.coral : pal.teal); ty += 18;
@@ -315,14 +310,20 @@
     if (ST.isRetired(c)) notes.push(c.eternal ? 'Retired, but eternal vigor keeps it drilling' : 'Retired: hunts on, no more drills');
     if (c.eternal) notes.push('Eternal vigor: limits +10%');
     if (notes.length) { ui.text(notes.join(' · '), tx, ty + 8, { size: 10, bold: false, maxW: tw, color: pal.teal }); ty += 16; }
+    // the hood: on or off (on, it rests and gets its wind back fast, but will not fly), and its colours
+    const hb = (tw - 8) / 3;
+    if (ui.btn(tx, ty, hb, 28, hood.on ? 'Hood on' : 'Hood off', { size: 11, fill: hood.on ? '#8a5a34' : pal.grey })) { FD.setHood(S, c, !hood.on); RB.audio.play('click'); }
+    if (ui.btn(tx + hb + 4, ty, hb, 28, 'Leather', { size: 11, fill: FD.HOOD_LEATHER[hood.leather % FD.HOOD_LEATHER.length], color: hood.leather === 6 || hood.leather === 5 ? pal.ink : pal.white })) { c.hood = Object.assign(FD.hoodOf(c), { leather: (hood.leather + 1) % FD.HOOD_LEATHER.length }); RB.audio.play('click'); }
+    if (ui.btn(tx + 2 * (hb + 4), ty, hb, 28, 'Plume', { size: 11, fill: FD.HOOD_PLUME[hood.plume % FD.HOOD_PLUME.length], color: hood.plume === 3 ? pal.ink : pal.white })) { c.hood = Object.assign(FD.hoodOf(c), { plume: (hood.plume + 1) % FD.HOOD_PLUME.length }); RB.audio.play('click'); }
+    ty += 34;
     // the four numbers, each to its own limit
-    const by = Math.max(box.y + pw + 76, ty + 10), cols = wide ? 2 : 1, cw = (box.w - (cols - 1) * 16) / cols, f = FD.falOf(c);
+    const by = Math.max(box.y + pw + 10, ty + 6), cols = wide ? 2 : 1, cw = (box.w - (cols - 1) * 16) / cols, f = FD.falOf(c);
     const COLS = { fly: '#3d6fa5', stamina: pal.leaf, agility: pal.plum, burst: pal.coral };
     FD.HSTATS.forEach(([k, label], i) => {
       const col = i % cols, row = Math.floor(i / cols), x = box.x + col * (cw + 16), y = by + row * 22;
       ui.text(label, x, y + 10, { size: 11, bold: false });
-      ui.bar(x + 72, y + 2, cw - 150, 9, h[k] / h.cap[k], COLS[k]);
-      ui.text(h[k] + '/' + h.cap[k], x + cw - 40, y + 10, { size: 11, align: 'right' });
+      ui.bar(x + 70, y + 2, cw - 172, 9, h[k] / h.cap[k], COLS[k]);
+      ui.text(h[k] + '/' + h.cap[k], x + cw - 42, y + 10, { size: 11, align: 'right' });
       ui.text('+' + Math.round(f[k] * 100) + '%', x + cw, y + 10, { size: 10, align: 'right', bold: false, color: pal.grey });
     });
   };

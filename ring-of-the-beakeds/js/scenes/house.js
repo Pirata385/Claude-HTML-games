@@ -77,14 +77,15 @@
       ui.text('Tap a bird to move it. Only the hawk box\'s birds hunt out on the map.', 12, 42, { size: 11, color: pal.sand, bold: false, maxW: v.w - 120 });
       if (ui.btn(v.w - 96, 8, 86, 38, 'Leave', { icon: 'left', fill: pal.coral, size: 13, key: 'Escape' })) { RB.audio.play('click'); RB.game.go('coop'); }
       // the four cages, then the hawk box
-      const n = ST.HOUSE_CAGES, gap = 14, cw = Math.min(140, (v.w - 24 - (n - 1) * gap) / n), ch = cw * 1.2, x0 = (v.w - (n * cw + (n - 1) * gap)) / 2;
+      // sized to fit the screen both ways: the cages' row, then the hawk box's, with their labels
+      const n = ST.HOUSE_CAGES, gap = 14, cw = Math.max(56, Math.min(140, (v.w - 24 - (n - 1) * gap) / n, (v.h - 196) / 2.15)), ch = cw * 1.2, x0 = (v.w - (n * cw + (n - 1) * gap)) / 2;
       let y = 70;
       ui.text('Cages in the house', x0, y + 10, { size: 13 }); y += 22;
       const house = ST.at(S, 'house'), kept = (k) => house.find((c) => (c.house || 0) === k);
       const first = S.birds.find((c) => c.keep);
       for (let k = 0; k < n; k++) slot(ctx, x0 + k * (cw + gap), y, cw, ch, kept(k) || null, k === 0 ? (first ? first.name + '\'s' : 'Kept') : 'Empty: tap', false);
-      y += ch + 44;
-      const m = ST.HAWK_BOX, bw = Math.min(140, (v.w - 24 - (m - 1) * gap) / m), bh = bw * 0.95, bx0 = (v.w - (m * bw + (m - 1) * gap)) / 2;
+      y += ch + 36;
+      const m = ST.HAWK_BOX, bw = Math.min(cw, (v.w - 24 - (m - 1) * gap) / m), bh = bw * 0.95, bx0 = (v.w - (m * bw + (m - 1) * gap)) / 2;
       ui.text('The truck\'s hawk box', bx0, y + 10, { size: 13 }); y += 22;
       const box = ST.at(S, 'hawk');
       for (let k = 0; k < m; k++) slot(ctx, bx0 + k * (bw + gap), y, bw, bh, box[k] || null, 'Empty: tap', true);

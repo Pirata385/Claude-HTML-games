@@ -43,9 +43,9 @@
   const isHaast = (P) => !!(P.species && P.species.id === 'haast');
   // its drills so far (saves from before the four hunter numbers kept speed and wits)
   const falOf = (c) => { const f = c.fal || {}; return { fly: f.fly !== undefined ? f.fly : f.speed || 0, stamina: f.stamina || 0, agility: f.agility !== undefined ? f.agility : f.wits || 0, burst: f.burst || 0 }; };
-  // night hunters (a kind that comes out at night, or big eyes: most owls) are at home in the dark
-  // and a little dazzled by day
-  const nightHunter = (P) => !!(P.species && RB.species.SPECIES[P.species.id] && RB.species.SPECIES[P.species.id].night) || P.eye >= 1.5;
+  // night hunters (a kind that comes out at night, or very big eyes) are at home in the dark and a
+  // little dazzled by day; the snowy, burrowing and pygmy owls hunt by day like the falcons
+  const nightHunter = (P) => !!(P.species && RB.species.SPECIES[P.species.id] && RB.species.SPECIES[P.species.id].night) || P.eye >= 1.75;
   // how big a bird of prey it is: 0 (a pygmy owl) to 1 (an eagle of 15 kg and more)
   const sizeOf = (P) => clamp01(Math.log(Math.max(0.05, P.weightKg) / 0.1) / Math.log(150));
   function hunterCaps(P, eternal) {

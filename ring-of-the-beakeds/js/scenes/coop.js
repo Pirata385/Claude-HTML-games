@@ -613,7 +613,11 @@
     else a.push({ label: 'To yard', icon: 'home', fn: () => place(c, 'home') });
     a.push({ label: 'Wear', icon: 'hat', fill: pal.plum, fn: () => wear(c) });
     if (S.up.dummy) a.push({ label: 'Train', icon: 'weight', fill: pal.mustard, disabled: !ST.sessionsLeft(S, c) || ST.isRetired(c), fn: () => trainPick(c) });
-    a.push({ label: c.person ? 'Let go' : 'Set free', icon: 'feather', fill: pal.grey, fn: () => release(c) });
+    if (!c.person && RB.field.isRaptor(c)) { // a bird of prey has places of its own: a cage in the house, the truck's hawk box
+      if (c.at !== 'house') a.push({ label: 'House cage', icon: 'home', fill: '#8a5a34', fn: () => place(c, 'house') });
+      if (c.at !== 'hawk') a.push({ label: 'Hawk box', icon: 'glove', fill: '#8a5a34', fn: () => place(c, 'hawk') });
+    }
+    if (!ST.bound(c)) a.push({ label: c.person ? 'Let go' : 'Set free', icon: 'feather', fill: pal.grey, fn: () => release(c) });
     return a;
   }
   // Move a creature between the yard and a container, keeping its ragdoll in step.
@@ -706,7 +710,7 @@
     if (h >= 24) { const d = Math.floor(h / 24), r = Math.floor(h - d * 24); return d + (d === 1 ? ' day' : ' days') + (r ? ' ' + r + ' h' : ''); }
     return Math.floor(h) + ' h ' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
   }
-  const clockNote = () => ' (an hour of the clock passes every ' + ST.HOUR_SECONDS + ' s, here or out on the map' + (ST.canSkipTime(S) ? '; or tap the clock to wait' : '') + ')';
+  const clockNote = () => ' (the day lasts six minutes, and so does the night, here or out on the map' + (ST.canSkipTime(S) ? '; or tap the clock to wait' : '') + ')';
   function eggWindow(e) {
     if (ST.eggReady(S, e)) { hatchWindow(e); return; }
     if (e.nest === 'inc') { incubatorWindow(); return; }
@@ -1110,10 +1114,10 @@
 
     update(dt) {
       if (common.checkBroke(S, 'coop')) return;
-      // time passes at home as it does out on the map: an hour every 30 s. Night falls in the yard (and on a
+      // time passes at home as it does out on the map: six minutes of day, six of night. Night falls in the yard (and on a
       // rare night Furacão comes); stay up until dawn and the night is over as if you had gone to bed.
       const before = S.time;
-      S.time = Math.min(29.95, S.time + dt * ST.timeRate(S, 1)); // the map's speed-up (sandbox) stays out on the map
+      S.time = Math.min(29.95, S.time + dt * ST.timeRate(S));
       if (before < 19 && S.time >= 19) {
         ui.toast('Night falls. The Cellar and the Night Market are open.', pal.plum);
         if (!fur && ST.furacaoTonight(S)) fur = { wait: rng.range(3, 6) };
@@ -1185,7 +1189,7 @@
         else if (Math.abs(w.x - lay.box) < 88 && w.y > -130) { if (!inside('crate', 'In the BFC truck')) ui.toast('The BFC truck. Drag a bird you are done with into it: it drives off with them tonight.', pal.brick); }
         else if (lay.dummy !== null && Math.abs(w.x - lay.dummy) < 45 && w.y > -130) ui.toast('Drag a bird onto the dummy to train it.');
         else if (Math.abs(w.x - lay.fame) < 66 && w.y > -175) { RB.audio.play('click'); hallWindow(); }
-        else if (Math.abs(w.x - lay.house) < 100 && w.y > -200) ui.confirm('Sleep?', 'Sleeping ends the day. Everyone eats from the feeder and eggs are laid. (Eggs hatch when you tap them, once they are ready.)', 'Sleep', doSleep, { fill: pal.plum });
+        else if (Math.abs(w.x - lay.house) < 100 && w.y > -200) { RB.audio.play('click'); RB.game.go('house'); } // inside: the cages for your birds of prey
         else lay.nests.forEach((nx, i) => {
           if (Math.abs(w.x - nx) > 72 || w.y < -160) return;
           const mine = S.eggs.filter((e) => e.nest === i), egg = mine.find((e) => ST.eggReady(S, e)) || mine[0];
@@ -1316,7 +1320,7 @@
       common.hud(S);
       common.drawGoal(S, 44);
       const wide = v.w > 640, bw = wide ? 92 : 42;
-      const btns = [['Map', 'truck', pal.teal, () => RB.game.go('map')], ['Sleep', 'moon', pal.plum, () => ui.confirm('Sleep?', 'Sleeping ends the day. Everyone eats from the feeder and eggs are laid. (Eggs hatch when you tap them, once they are ready.)', 'Sleep', doSleep, { fill: pal.plum })],
+      const btns = [['Map', 'truck', pal.teal, () => RB.game.go('map')], ['House', 'glove', '#8a5a34', () => RB.game.go('house')], ['Sleep', 'moon', pal.plum, () => ui.confirm('Sleep?', 'Sleeping ends the day. Everyone eats from the feeder and eggs are laid. (Eggs hatch when you tap them, once they are ready.)', 'Sleep', doSleep, { fill: pal.plum })],
         ['Codex', 'book', pal.ink, () => RB.game.go('codex', { back: 'coop' })], ['', 'gear', pal.grey, () => common.settings(true)]];
       let bx = v.w - 8;
       for (let i = btns.length - 1; i >= 0; i--) {

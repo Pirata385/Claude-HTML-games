@@ -195,6 +195,19 @@
     if (P.talon > 0.5) { ctx.fillStyle = INK; tri(ctx, a.x, a.y - w * 0.5, a.x + f * w * 1.9, a.y + w * 0.3, a.x, a.y + w * 0.6); }
   }
 
+  // A falconer's hood over a bird's head (the head frame: R the head's radius, +x the beak): a leather
+  // dome over the eyes, the beak left free, a plume on top, braces at the back.
+  function drawFalconHood(ctx, R, leather, plume) {
+    ctx.fillStyle = leather;
+    ctx.beginPath(); ctx.moveTo(-R * 1.02, R * 0.55); ctx.quadraticCurveTo(-R * 1.25, -R * 1.25, -R * 0.1, -R * 1.22);
+    ctx.quadraticCurveTo(R * 0.85, -R * 1.15, R * 0.98, -R * 0.28); ctx.lineTo(R * 0.52, -R * 0.12); ctx.quadraticCurveTo(R * 0.5, R * 0.3, R * 0.42, R * 0.6);
+    ctx.quadraticCurveTo(-R * 0.3, R * 0.95, -R * 1.02, R * 0.55); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ell(ctx, -R * 0.35, -R * 0.25, R * 0.42, R * 0.6, -0.3); // the side panel
+    ctx.fillStyle = '#d9a21b'; ell(ctx, R * 0.55, -R * 0.2, R * 0.12, R * 0.12, 0); // a brass boss over the eye
+    seg(ctx, -R * 0.1, -R * 1.2, -R * 0.15, -R * 1.55, R * 0.1, 'rgba(0,0,0,0.45)');
+    ctx.fillStyle = plume; ell(ctx, -R * 0.28, -R * 1.72, R * 0.12, R * 0.26, -0.5); ell(ctx, -R * 0.06, -R * 1.75, R * 0.1, R * 0.24, 0.3);
+    seg(ctx, -R * 0.98, R * 0.1, -R * 1.25, R * 0.55, R * 0.08, leather); seg(ctx, -R * 0.9, R * 0.3, -R * 1.1, R * 0.8, R * 0.08, leather); // the braces
+  }
   function drawHat(ctx, hat, R) {
     if (hat === 'tophat') {
       ctx.fillStyle = INK; ctx.fillRect(-R * 1.15, -R * 0.98, R * 2.3, R * 0.24); ctx.fillRect(-R * 0.72, -R * 2.25, R * 1.44, R * 1.35);
@@ -225,16 +238,7 @@
     } else if (hat === 'star') { // sheriff
       ctx.fillStyle = '#6a5136'; ell(ctx, 0, -R * 0.82, R * 1.55, R * 0.24, 0); ctx.fillRect(-R * 0.7, -R * 1.7, R * 1.4, R * 0.9);
       ctx.fillStyle = '#f2c14e'; circ(ctx, R * 0.1, -R * 1.25, R * 0.24);
-    } else if (hat === 'falconhood') { // a falconer's hood: a leather dome over the eyes, the beak left free, a plume on top
-      ctx.fillStyle = '#8a5a34';
-      ctx.beginPath(); ctx.moveTo(-R * 1.02, R * 0.55); ctx.quadraticCurveTo(-R * 1.25, -R * 1.25, -R * 0.1, -R * 1.22);
-      ctx.quadraticCurveTo(R * 0.85, -R * 1.15, R * 0.98, -R * 0.28); ctx.lineTo(R * 0.52, -R * 0.12); ctx.quadraticCurveTo(R * 0.5, R * 0.3, R * 0.42, R * 0.6);
-      ctx.quadraticCurveTo(-R * 0.3, R * 0.95, -R * 1.02, R * 0.55); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#6e4526'; ell(ctx, -R * 0.35, -R * 0.25, R * 0.42, R * 0.6, -0.3); // the side panel
-      ctx.fillStyle = '#2a9d8f'; ell(ctx, R * 0.55, -R * 0.2, R * 0.12, R * 0.12, 0); // a brass-and-green boss over the eye
-      seg(ctx, -R * 0.1, -R * 1.2, -R * 0.15, -R * 1.55, R * 0.1, '#6e4526');
-      ctx.fillStyle = '#d7372f'; ell(ctx, -R * 0.28, -R * 1.72, R * 0.12, R * 0.26, -0.5); ctx.fillStyle = '#e9b44c'; ell(ctx, -R * 0.06, -R * 1.75, R * 0.1, R * 0.24, 0.3);
-      seg(ctx, -R * 0.98, R * 0.1, -R * 1.25, R * 0.55, R * 0.08, '#6e4526'); seg(ctx, -R * 0.9, R * 0.3, -R * 1.1, R * 0.8, R * 0.08, '#6e4526'); // the braces
+    } else if (hat === 'falconhood') { drawFalconHood(ctx, R, '#8a5a34', '#d7372f');
     } else if (hat === 'cowl') { // Old Tibúrcio's: a deep hood that leaves only his face in the open
       ctx.fillStyle = '#5a4636';
       ctx.beginPath(); ctx.ellipse(-R * 0.2, -R * 0.05, R * 1.3, R * 1.32, 0, 0, TAU);
@@ -639,6 +643,7 @@
       if (eyeState === 'angry') { ctx.fillStyle = INK; tri(ctx, ex - er * 1.25, ey - er * 1.35, ex + er * 1.35, ey - er * 0.3, ex + er * 0.6, ey - er * 1.3); }
     }
     if (o.acc && o.acc.face) drawFace(ctx, o.acc.face, P, R, ex, ey, er);
+    if (o.hood) drawFalconHood(ctx, R, o.hood.leather, o.hood.plume); // a bird of prey's own hood, when it is on
     const hat = o.hat || (cl && cl.hat);
     if (hat) { drawHat(ctx, hat, R); drawHat2(ctx, hat, R); }
   }

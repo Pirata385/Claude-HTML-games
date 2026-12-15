@@ -15,8 +15,9 @@
   // top speed). Each has a limit set by the bird's size: small birds of prey can fly far faster (a fly
   // speed limit of 170 to 220) but tire sooner; big ones last longer (stamina 150 to 180) and get off
   // the mark a little harder, but turn less sharply. The tonic of eternal vigor raises every limit by a
-  // tenth. Drills at the Flying Field add FAL_STEP of training to one number a day, up to FAL_MAX.
-  const FAL_MAX = 0.4, FAL_STEP = 0.04, DRILL_FEE = 25, GLOVE = 'glove', HOOD = 'falconhood', SILVER = 'silverglove';
+  // tenth. Drills at the Flying Field (three a day) add FAL_STEP of training to one number, and a bonus
+  // on top when its minigame goes well (DRILL_BONUS by grade), up to FAL_MAX.
+  const FAL_MAX = 0.4, FAL_STEP = 0.04, DRILL_FEE = 25, DRILLS_A_DAY = 3, GLOVE = 'glove', HOOD = 'falconhood', SILVER = 'silverglove';
   const HSTATS = [['fly', 'Fly speed'], ['stamina', 'Stamina'], ['agility', 'Agility'], ['burst', 'Burst']];
   // The glove: everyone has one from the start (level 1, CATCHES catches a day for every bird); Old
   // Tibúrcio sells four upgrades, to level GLOVE_MAX, each CATCHES_STEP more. The silver glove (Old
@@ -165,12 +166,15 @@
       if (c.kills === 10) ST().title(c, 'Ten on the wing');
     }
   }
-  // A drill at the Flying Field: '' if done, or why not. One a day for each bird.
+  // A drill at the Flying Field: '' if done, or why not. Three a day for each bird; each counts its
+  // FAL_STEP at once, and its minigame may add a bonus after (drillBonus).
+  const drillsToday = (S, c) => (c.falDay === S.day ? c.falN || 1 : 0); // (saves from before kept one a day, no count)
   function drill(S, c, kind) {
     if (!isRaptor(c)) return c.name + ' is no bird of prey.';
     if (!ST().isAdult(c)) return c.name + ' is too young.';
     if (drillRetired(c)) return c.name + ' is retired: it still hunts, but its drilling days are over (the tonic of eternal vigor would let it go on).';
-    if (c.falDay === S.day) return c.name + ' has had its drill for today.';
+    const n = drillsToday(S, c);
+    if (n >= DRILLS_A_DAY) return c.name + ' has had its ' + DRILLS_A_DAY + ' drills for today.';
     const f = falOf(c);
     if (f[kind] === undefined) return 'No such drill.';
     if (f[kind] >= FAL_MAX - 1e-9) return c.name + ' cannot get any better at that.';
@@ -178,9 +182,23 @@
     if (S.money < fee) return 'A drill costs $' + fee + '.';
     S.money -= fee;
     f[kind] = Math.min(FAL_MAX, +(f[kind] + FAL_STEP).toFixed(3));
-    c.fal = f; c.falDay = S.day;
+    c.fal = f; c.falDay = S.day; c.falN = n + 1; c.falPend = kind; // the minigame's bonus is still to come
     ST().trust(c, 0.03);
     return '';
+  }
+  // How the drill's minigame went: score 0..1 -> grade 0 (fair: the drill as it is), 1 (good) or 2
+  // (excellent), and the bonus each adds on top of FAL_STEP.
+  const DRILL_GRADES = ['Fair', 'Good', 'Excellent'], DRILL_BONUS = [0, 0.02, 0.04];
+  const drillGrade = (score) => (score >= 0.85 ? 2 : score >= 0.5 ? 1 : 0);
+  // The bonus for the drill just counted (once: a second call adds nothing). Returns { grade, bonus, total }.
+  function drillBonus(S, c, kind, score) {
+    const grade = drillGrade(score || 0);
+    if (c.falPend !== kind) return { grade, bonus: 0, total: 0 };
+    delete c.falPend;
+    const f = falOf(c), bonus = Math.max(0, Math.min(FAL_MAX - f[kind], DRILL_BONUS[grade]));
+    f[kind] = +(f[kind] + bonus).toFixed(3); c.fal = f;
+    if (grade === 2) ST().trust(c, 0.01);
+    return { grade, bonus, total: FAL_STEP + bonus };
   }
   // Every game starts with a trained falcon in the truck, and the glove to fly it from (saves from before
   // nets went out get one too: state.js). Its numbers come from its own seed, so nothing else shifts.
@@ -341,7 +359,7 @@
     return { place: me.place, prize };
   }
 
-  RB.field = { FAL_MAX, FAL_STEP, DRILL_FEE, DRILLS, GLOVE, HOOD, SILVER, GLOVE_MAX, CATCHES, CATCHES_STEP, gloveLevel, HEAVY, TITAN, COLOSSAL, WELL, PIN_TIME, PIN_REACH, pinTime, wellTrained, takeOf, huntRetired, drillRetired,
+  RB.field = { FAL_MAX, FAL_STEP, DRILL_FEE, DRILLS_A_DAY, DRILL_GRADES, DRILL_BONUS, drillGrade, drillBonus, drillsToday, DRILLS, GLOVE, HOOD, SILVER, GLOVE_MAX, CATCHES, CATCHES_STEP, gloveLevel, HEAVY, TITAN, COLOSSAL, WELL, PIN_TIME, PIN_REACH, pinTime, wellTrained, takeOf, huntRetired, drillRetired,
     HSTATS, sizeOf, hunterCaps, huntGenes, flightOf, isHaast, HOOD_LEATHER, HOOD_PLUME, hoodOf, setHood, STAM_REST, STAM_HOOD, STAM_MIN, staminaNow, setStamina,
     RAPTOR_KINDS, HUNT_RANGE, isRaptor, isRaptorP, falOf, hooded, nightHunter, huntStats, huntsMax, huntsToday, huntsLeft,
     canHunt, preyWhy, huntChance, refuseChance, flown, STARTER, starterFalcon, drill, mewsStock, FISH, FISH_TRIPS, TRIP_HOURS, fishRating, divesUnder, tripsToday, canFish, pickFish, fishTrip, landTrip, fishValue,

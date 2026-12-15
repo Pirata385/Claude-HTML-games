@@ -536,15 +536,15 @@
   }
   function flyfield(b) {
     const list = S.birds.filter((c) => (c.at === 'hawk' || c.at === 'cage') && FD.isRaptor(c)); // the hawk box's, and any in the cage
-    const ph = ui.para('One drill a day for each bird of prey, $' + (S.sandbox ? 0 : FD.DRILL_FEE) + ' each: Lure chase (fly speed), Long flights (stamina), Hidden lure (agility), Quick starts (burst). Each adds ' + Math.round(FD.FAL_STEP * 100) + '%, up to ' + Math.round(FD.FAL_MAX * 100) + '%.', b.x + 4, b.y, b.w - 8, { size: 12, color: pal.plum });
+    const ph = ui.para((['One drill', 'Two drills', 'Three drills', 'Four drills'][FD.DRILLS_A_DAY - 1] || FD.DRILLS_A_DAY + ' drills') + ' a day for each bird of prey, $' + (S.sandbox ? 0 : FD.DRILL_FEE) + ' each: Lure chase (fly speed), Long flights (stamina), Hidden lure (agility), Quick starts (burst). Each is a game: it adds ' + Math.round(FD.FAL_STEP * 100) + '%, and up to ' + Math.round((FD.FAL_STEP + FD.DRILL_BONUS[2]) * 100) + '% played well, to a top of ' + Math.round(FD.FAL_MAX * 100) + '%.', b.x + 4, b.y, b.w - 8, { size: 12, color: pal.plum });
     if (!list.length) { ui.para('Bring a bird of prey in your truck: a falcon, an owl, an eagle... The Falconer\'s Tent, just down the hill, sells them.', b.x + 4, b.y + ph + 8, b.w - 8, { size: 13 }); return; }
     const per = b.w < 520 ? 2 : 4, rowH = per === 2 ? 130 : 92; // two rows of two drills on a narrow screen
     ui.list('drill', b.x, b.y + ph + 6, b.w, b.h - ph - 6, list.length, rowH, (i, x, y, w) => {
-      const c = list[i], f = FD.falOf(c), block = !ST.isAdult(c) ? 'too young for drills' : FD.drillRetired(c) ? 'retired: hunts on, no more drills' : '', done = c.falDay === S.day;
+      const c = list[i], f = FD.falOf(c), block = !ST.isAdult(c) ? 'too young for drills' : FD.drillRetired(c) ? 'retired: hunts on, no more drills' : '', n = FD.drillsToday(S, c), done = n >= FD.DRILLS_A_DAY;
       ui.rect(x, y + 2, w - 6, rowH - 6, pal.paper, 10);
       common.portrait(c, x + 4, y + 6, 48, 48, { fill: pal.soft });
       ui.text(c.name + (FD.hooded(c) ? ' · hooded' : ''), x + 60, y + 22, { size: 14, maxW: w - 70 });
-      ui.text(huntLine(c) + ' · trust ' + Math.round(c.bond * 100) + '%' + (block ? ' · ' + block : done ? ' · drilled today' : ''), x + 60, y + 40, { size: 11, bold: false, maxW: w - 70, color: block ? pal.coral : done ? pal.grey : pal.ink });
+      ui.text(huntLine(c) + ' · trust ' + Math.round(c.bond * 100) + '%' + (block ? ' · ' + block : ' · drills today ' + n + '/' + FD.DRILLS_A_DAY), x + 60, y + 40, { size: 11, bold: false, maxW: w - 70, color: block ? pal.coral : done ? pal.grey : pal.ink });
       const bw = Math.min(130, (w - 72) / per - 6);
       FD.DRILLS.forEach((d, k) => {
         const full = f[d[0]] >= FD.FAL_MAX - 1e-9, why = block || (done ? 'done' : full ? 'max' : '');

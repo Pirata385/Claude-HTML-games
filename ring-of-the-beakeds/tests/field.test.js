@@ -241,7 +241,7 @@ test('heavy nets hold people, the legend and Heavy-, Titan- and Colossalweights;
   assert.strictEqual(C.birds.filter((c) => c.name === FD.STARTER).length, 1);
 });
 
-test('the Flying Field: one drill a day for each bird of prey, in four numbers, up to 40% in each, for a fee', () => {
+test('the Flying Field: three drills a day for each bird of prey, in four numbers, up to 40% in each, for a fee', () => {
   const S = ST.create(33), f = bird(S, 'kestrel');
   S.money = 1000;
   assert.match(FD.drill(S, bird(S, 'duck'), 'fly'), /no bird of prey/);
@@ -250,7 +250,15 @@ test('the Flying Field: one drill a day for each bird of prey, in four numbers, 
   assert.strictEqual(S.money, 1000 - FD.DRILL_FEE);
   assert.strictEqual(FD.falOf(f).burst, FD.FAL_STEP);
   assert.ok(FD.huntStats(f).burst > h0.burst && f.bond > b0);
-  assert.match(FD.drill(S, f, 'fly'), /for today/);
+  assert.strictEqual(FD.drillsToday(S, f), 1);
+  assert.strictEqual(FD.drill(S, f, 'burst'), '', 'the same drill again');
+  assert.strictEqual(FD.drill(S, f, 'agility'), '');
+  assert.strictEqual(FD.drillsToday(S, f), 3);
+  assert.match(FD.drill(S, f, 'fly'), /3 drills for today/);
+  assert.strictEqual(S.money, 1000 - 3 * FD.DRILL_FEE);
+  S.day++; assert.strictEqual(FD.drillsToday(S, f), 0);
+  // a save from before kept one drill a day, with no count: that one counts
+  const o = bird(S, 'merlin'); o.falDay = S.day; assert.strictEqual(FD.drillsToday(S, o), 1);
   for (let d = 0; d < 20; d++) { S.day++; FD.drill(S, f, 'fly'); }
   assert.ok(Math.abs(FD.falOf(f).fly - FD.FAL_MAX) < 1e-9);
   S.day++;
@@ -392,4 +400,32 @@ test('who hunts by night: the owl and the barn owl (and very big eyes); falcons,
   // the snowy, burrowing and pygmy owls hunt by day, unless one is born with very big eyes
   for (const id of ['snowyowl', 'burrowingowl', 'pygmyowl']) { let day = 0; for (let seed = 1; seed <= 12; seed++) if (!FD.nightHunter(wildP(id, seed))) day++; assert.ok(day >= 10, id + ' by day ' + day); }
   for (let seed = 1; seed <= 12; seed++) { const S = ST.create(seed); assert.ok(!FD.nightHunter(ST.pheno(S.birds.find((c) => c.name === FD.STARTER))), 'Flecha ' + seed); }
+});
+
+test('each drill is a game: played poorly it adds the drill as it is, played well a bonus on top, once, and never past 40%', () => {
+  const S = ST.create(36), f = bird(S, 'kestrel');
+  S.money = 1000;
+  assert.deepStrictEqual([0, 0.3, 0.49, 0.5, 0.84, 0.85, 1].map(FD.drillGrade), [0, 0, 0, 1, 1, 2, 2]);
+  assert.deepStrictEqual(FD.DRILL_GRADES, ['Fair', 'Good', 'Excellent']);
+  // poorly: the drill as it is
+  FD.drill(S, f, 'fly'); let r = FD.drillBonus(S, f, 'fly', 0.2);
+  assert.deepStrictEqual([r.grade, r.bonus], [0, 0]); assert.strictEqual(FD.falOf(f).fly, FD.FAL_STEP);
+  // well: a bonus; excellent: a bigger one
+  FD.drill(S, f, 'stamina'); r = FD.drillBonus(S, f, 'stamina', 0.6);
+  assert.strictEqual(r.grade, 1); assert.ok(Math.abs(FD.falOf(f).stamina - (FD.FAL_STEP + FD.DRILL_BONUS[1])) < 1e-9);
+  const b0 = f.bond;
+  FD.drill(S, f, 'burst'); r = FD.drillBonus(S, f, 'burst', 0.95);
+  assert.strictEqual(r.grade, 2); assert.ok(Math.abs(FD.falOf(f).burst - (FD.FAL_STEP + FD.DRILL_BONUS[2])) < 1e-9);
+  assert.ok(FD.DRILL_BONUS[2] > FD.DRILL_BONUS[1] && FD.DRILL_BONUS[1] > 0 && f.bond > b0);
+  // only once for each drill, and only for the drill just counted
+  const before = FD.falOf(f).burst;
+  assert.strictEqual(FD.drillBonus(S, f, 'burst', 1).bonus, 0); assert.strictEqual(FD.falOf(f).burst, before);
+  assert.strictEqual(FD.drillBonus(S, f, 'agility', 1).bonus, 0); assert.strictEqual(FD.falOf(f).agility, 0);
+  // never past the top
+  f.fal = Object.assign(FD.falOf(f), { agility: FD.FAL_MAX - FD.FAL_STEP - 0.01 }); S.day++;
+  FD.drill(S, f, 'agility'); r = FD.drillBonus(S, f, 'agility', 1);
+  assert.ok(Math.abs(FD.falOf(f).agility - FD.FAL_MAX) < 1e-9 && r.bonus < FD.DRILL_BONUS[2]);
+  // the bonus is kept in a save
+  const T = ST.deserialize(JSON.parse(JSON.stringify(ST.serialize(S))));
+  assert.ok(Math.abs(FD.falOf(T.birds.find((c) => c.id === f.id)).burst - FD.falOf(f).burst) < 1e-9);
 });

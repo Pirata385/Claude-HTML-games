@@ -50,7 +50,7 @@ test('four more owls and four more falcons: each is its own kind, lives somewher
   for (const id of ['owl', 'falcon', 'eagle']) { let pure = 0; for (let i = 0; i < 30; i++) { const c = SP.classify(SP.make(id, r, { sport: 0 })); if (c.id === id && c.pure) pure++; } assert.ok(pure >= 28, id); }
 });
 
-test('birds of prey hunt for you: who can, what they can take by weight class, and what the chance depends on', () => {
+test('birds of prey hunt for you: who can, what they can take by weight class, and what the strike chance depends on', () => {
   const S = ST.create(32);
   const f = bird(S, 'falcon'), ch = bird(S, 'chicken'), v = bird(S, 'vulture');
   assert.ok(FD.isRaptor(f) && !FD.isRaptor(ch) && !FD.isRaptor(v), 'talons and a hooked bill, and wings that fly');
@@ -66,84 +66,160 @@ test('birds of prey hunt for you: who can, what they can take by weight class, a
   assert.strictEqual(FD.takeOf(f, of(rc + 1)), 'pin');
   assert.strictEqual(FD.takeOf(f, of(rc + 2)), ''); assert.match(FD.preyWhy(f, of(rc + 2)), /well-trained/);
   assert.strictEqual(FD.takeOf(f, of(rc + 3)), ''); assert.match(FD.preyWhy(f, of(rc + 3)), /too big/);
-  f.fal = { speed: 0.2, stamina: 0.2, wits: 0.2 };
+  f.fal = { fly: 0.2, stamina: 0.2, agility: 0.2, burst: 0.2 };
   assert.ok(FD.wellTrained(f));
   assert.strictEqual(FD.takeOf(f, of(rc + 2)), 'pin'); assert.strictEqual(FD.preyWhy(f, of(rc + 2)), '');
   f.fal = null;
-  // Titan- and Colossalweights, people and the legend are for the heavy net alone
-  const big = bird(S, 'harpy'), hc = ST.pheno(big).weightClass;
-  big.fal = { speed: 0.4, stamina: 0.4, wits: 0.4 };
-  assert.strictEqual(FD.takeOf(big, of(FD.TITAN)), '', 'even a big, well-trained bird');
-  assert.ok(hc + 2 >= FD.TITAN, 'a harpy could otherwise reach a Titan');
-  assert.match(FD.preyWhy(f, of(FD.TITAN)), /heavy net/);
+  // Titanweights only Haast's eagle takes; Colossalweights and people are for the heavy net alone
+  const big = bird(S, 'harpy'), haast = bird(S, 'haast');
+  big.fal = haast.fal = { fly: 0.4, stamina: 0.4, agility: 0.4, burst: 0.4 };
+  assert.strictEqual(FD.takeOf(big, of(FD.TITAN)), '', 'not even a big, well-trained harpy');
+  assert.match(FD.preyWhy(big, of(FD.TITAN)), /Haast/);
+  assert.ok(FD.isHaast(ST.pheno(haast)));
+  assert.strictEqual(FD.takeOf(haast, of(FD.TITAN)), ST.pheno(haast).weightClass >= FD.TITAN ? 'carry' : 'pin');
+  assert.strictEqual(FD.takeOf(haast, of(FD.COLOSSAL)), '', 'a Colossalweight is net work, even for Haast\'s eagle');
+  assert.match(FD.preyWhy(f, of(FD.COLOSSAL)), /heavy net/);
   assert.match(FD.preyWhy(f, Object.assign(of(3), { person: true })), /heavy net/);
   assert.match(FD.preyWhy(f, wildP('chicken'), { legend: true }), /Shades/);
   assert.strictEqual(FD.huntChance(S, f, of(rc + 3)), 0);
-  // a heavier bird is harder; trust, drills and a hood all help; the hour matters too
+  // a heavier bird is harder to strike; trust and drills (agility) help; the hour matters too
   const q = wildP('quail'), p0 = FD.huntChance(S, f, q);
   assert.ok(FD.huntChance(S, f, of(rc + 1)) < FD.huntChance(S, f, of(rc)));
   f.bond = 0.9; const p1 = FD.huntChance(S, f, q);
-  f.fal = { speed: 0.4, stamina: 0.4, wits: 0.4 }; const p2 = FD.huntChance(S, f, q);
-  f.hat = FD.HOOD; const p3 = FD.huntChance(S, f, q);
-  assert.ok(p0 < p1 && p1 < p2 && p2 < p3, [p0, p1, p2, p3].join(' < '));
-  assert.ok(p0 > 0.05 && p3 < 0.96);
+  f.fal = { fly: 0.4, stamina: 0.4, agility: 0.4, burst: 0.4 }; const p2 = FD.huntChance(S, f, q);
+  assert.ok(p0 < p1 && p1 < p2, [p0, p1, p2].join(' < '));
+  assert.ok(p0 > 0.05 && p2 < 0.96);
   const o = bird(S, 'barnowl');
   assert.ok(FD.huntChance(S, o, q, { night: true }) > FD.huntChance(S, o, q, { night: false }), 'an owl hunts best in the dark');
   assert.ok(FD.huntChance(S, f, q, { night: true }) < FD.huntChance(S, f, q, { night: false }), 'a falcon by day');
-  // an untrusting bird may bate off the glove; a hooded one never does
-  f.hat = null; f.bond = 0.05;
-  assert.ok(FD.refuseChance(f) > 0.3);
-  f.hat = FD.HOOD;
-  assert.strictEqual(FD.refuseChance(f), 0);
-  f.hat = null; f.bond = 0.6;
-  assert.strictEqual(FD.refuseChance(f), 0, 'once it trusts you, no more');
-  // a pinned bird waits a few seconds, a little longer for a sharp-witted bird
+  // an untrusting bird may bate off the glove, but never off the silver glove
+  f.bond = 0.05;
+  assert.ok(FD.refuseChance(f, S) > 0.3);
+  S.equip[FD.SILVER] = true; assert.strictEqual(FD.refuseChance(f, S), 0); delete S.equip[FD.SILVER];
+  f.bond = 0.6;
+  assert.strictEqual(FD.refuseChance(f, S), 0, 'once it trusts you, no more');
+  // a pinned bird waits a few seconds, a little longer for a nimble bird
   assert.ok(FD.pinTime(f) >= FD.PIN_TIME && FD.pinTime(f) < FD.PIN_TIME + 6);
 });
 
-test('catches a day: misses do not count; the glove\'s five levels and the silver glove add more; eternal vigor keeps a bird hunting', () => {
+test('hunter numbers run alongside the fighting ones: fly speed, stamina, agility, burst, each to a limit set by size', () => {
+  const S = ST.create(33), small = bird(S, 'kestrel'), mid = bird(S, 'falcon'), big = bird(S, 'harpy');
+  for (const c of [small, mid, big]) { const h = FD.huntStats(c); for (const [k] of FD.HSTATS) assert.ok(h[k] > 0 && h[k] <= h.cap[k], k); }
+  const cs = FD.huntStats(small).cap, cb = FD.huntStats(big).cap;
+  // small birds of prey: a fly speed limit of 170 to 220, less stamina; big ones: stamina 150 to 180, a little more burst, less agility
+  assert.ok(cs.fly >= 170 && cs.fly <= 220, 'small fly ' + cs.fly); assert.ok(FD.huntStats(mid).cap.fly >= 170, 'a falcon is small enough');
+  assert.ok(cb.stamina >= 150 && cb.stamina <= 180, 'big stamina ' + cb.stamina);
+  assert.ok(cs.stamina < cb.stamina && cb.burst > cs.burst && cb.agility < cs.agility && cb.fly < cs.fly);
+  // drills raise them; fully drilled, a bird of prey far outflies any bird it hunts (wild birds fly at about 520)
+  const raw = FD.flightOf(mid).speed;
+  mid.fal = { fly: FD.FAL_MAX, stamina: FD.FAL_MAX, agility: FD.FAL_MAX, burst: FD.FAL_MAX };
+  const full = FD.flightOf(mid);
+  assert.ok(raw > 520 && full.speed > 2.3 * 520, raw + ' -> ' + full.speed);
+  assert.ok(full.accel > 1500 && full.turn > 3 && full.endurance > 12);
+  // the tonic of eternal vigor lifts every limit by a tenth
+  const before = FD.huntStats(mid).cap; mid.eternal = 1; mid._P = null; const after = FD.huntStats(mid).cap;
+  for (const [k] of FD.HSTATS) assert.ok(Math.abs(after[k] - before[k] * 1.1) <= 1, k);
+  // old saves' speed and wits drills count as fly speed and agility
+  const old = bird(S, 'merlin'); old.fal = { speed: 0.2, stamina: 0.1, wits: 0.3 };
+  assert.deepStrictEqual(FD.falOf(old), { fly: 0.2, stamina: 0.1, agility: 0.3, burst: 0 });
+});
+
+test('ten catches a day (misses do not count), more with each glove upgrade, none at all with the silver glove; retired birds hunt on', () => {
   const S = ST.create(39), f = bird(S, 'gyrfalcon');
   assert.strictEqual(FD.gloveLevel(S), 1, 'everyone starts with a plain glove');
-  const n = FD.huntsMax(S, f);
-  assert.ok(n >= 2 && n <= 4);
+  assert.strictEqual(FD.huntsMax(S, f), 10);
   const b0 = f.bond;
   for (let i = 0; i < 5; i++) FD.flown(S, f, false);
-  assert.strictEqual(FD.huntsLeft(S, f), n, 'misses do not use up the day');
-  for (let i = 0; i < n; i++) FD.flown(S, f, true);
-  assert.ok(Math.abs(f.bond - (b0 + 5 * 0.01 + n * 0.03)) < 1e-9, 'trust: ' + f.bond);
-  assert.strictEqual(f.kills, n);
+  assert.strictEqual(FD.huntsLeft(S, f), 10, 'misses do not use up the day');
+  for (let i = 0; i < 10; i++) FD.flown(S, f, true);
+  assert.ok(f.bond > b0 && f.kills === 10);
   assert.match(FD.canHunt(S, f), /all its catches/);
-  // a glove upgrade is a catch more a day, up to level five
-  S.up.glove = 2; assert.strictEqual(FD.gloveLevel(S), 3); assert.strictEqual(FD.huntsMax(S, f), n + 2);
+  S.up.glove = 2; assert.strictEqual(FD.gloveLevel(S), 3); assert.strictEqual(FD.huntsMax(S, f), 10 + 2 * FD.CATCHES_STEP);
   assert.strictEqual(FD.canHunt(S, f), '');
-  S.up.glove = 9; assert.strictEqual(FD.gloveLevel(S), FD.GLOVE_MAX);
+  S.up.glove = 9; assert.strictEqual(FD.gloveLevel(S), FD.GLOVE_MAX); assert.strictEqual(FD.huntsMax(S, f), 22);
   assert.strictEqual(RB.items.UPGRADES.glove.prices.length, FD.GLOVE_MAX - 1);
-  assert.strictEqual(RB.items.UPGRADES.glove.at, 'mews');
   S.equip[FD.SILVER] = true; assert.strictEqual(FD.huntsMax(S, f), Infinity, 'the silver glove has no daily limit');
-  assert.strictEqual(FD.canHunt(S, f), '', 'still flying after the day\'s plain catches are spent');
-  for (let i = 0; i < 30; i++) FD.flown(S, f, true);
-  assert.strictEqual(FD.canHunt(S, f), '', 'thirty more catches and it still flies');
   delete S.equip[FD.SILVER];
   S.day++;
   assert.strictEqual(FD.huntsToday(S, f), 0, 'a new day');
-  // retired, it hunts no more, unless it drank the tonic of eternal vigor
+  // retired, it still hunts, but drills no more, unless it drank the tonic of eternal vigor
   f.age = 999; f._P = null;
   assert.ok(ST.isRetired(f));
-  assert.match(FD.canHunt(S, f), /retired/);
+  assert.strictEqual(FD.canHunt(S, f), '', 'a retired bird of prey hunts on');
+  S.money = 500;
+  assert.match(FD.drill(S, f, 'agility'), /retired/);
   f.eternal = 1;
-  assert.strictEqual(FD.canHunt(S, f), '');
-  assert.strictEqual(FD.drill(S, f, 'wits'), '', 'and goes on drilling');
+  assert.strictEqual(FD.drill(S, f, 'agility'), '', 'eternal vigor keeps it drilling');
 });
 
-test('heavy nets hold only people, the legend and Titan- and Colossalweight birds; older saves lose their plain nets', () => {
-  const hold = (id) => ST.netHolds(wildP(id));
-  assert.ok(!hold('chicken') && !hold('ostrich') && !hold('eagle'), 'lighter birds slip through the gaps');
-  assert.ok(ST.netHolds({ weightClass: FD.TITAN }) && ST.netHolds({ weightClass: FD.TITAN + 1 }));
+test('wind out on the hunt: it tires in flight and comes back with rest, three times as fast hooded; a hooded bird will not fly', () => {
+  const S = ST.create(40), f = bird(S, 'falcon');
+  S.equip.glove = true; f.hood = { on: false, leather: 2, plume: 4 };
+  assert.strictEqual(FD.staminaNow(S, f), 1, 'fresh');
+  FD.setStamina(S, f, 0.1);
+  assert.match(FD.canHunt(S, f), /out of wind/);
+  // rest: a full recovery in STAM_REST seconds, unhooded
+  S.time += (FD.STAM_REST / 2) / ST.hourSeconds(S.time);
+  assert.ok(Math.abs(FD.staminaNow(S, f) - 0.6) < 0.02, 'half way: ' + FD.staminaNow(S, f));
+  assert.strictEqual(FD.canHunt(S, f), '');
+  // hooded: three times as fast (what it had so far is settled at the old pace)
+  FD.setStamina(S, f, 0.1); FD.setHood(S, f, true);
+  assert.ok(FD.hooded(f) && FD.hoodOf(f).leather === 2 && FD.hoodOf(f).plume === 4, 'its own hood keeps its colours');
+  S.time += (FD.STAM_HOOD / 2) / ST.hourSeconds(S.time);
+  assert.ok(Math.abs(FD.staminaNow(S, f) - 0.6) < 0.02, 'hooded half way: ' + FD.staminaNow(S, f));
+  assert.ok(FD.STAM_REST / FD.STAM_HOOD === 60 / 18);
+  // a new day: all wind back
+  S.day++; assert.strictEqual(FD.staminaNow(S, f), 1);
+  // every bird of prey has its own hood, on by default
+  const g = bird(S, 'owl'); assert.ok(FD.hooded(g) && !FD.hooded(bird(S, 'chicken')));
+});
+
+test('places for birds of prey: the truck\'s hawk box (three) and the house\'s four cages, the first kept for Flecha', () => {
+  const S = ST.create(41), fl = S.birds.find((c) => c.name === FD.STARTER);
+  assert.strictEqual(fl.at, 'hawk');
+  const a = bird(S, 'kestrel', { at: 'home' }), b = bird(S, 'merlin', { at: 'home' }), c = bird(S, 'owl', { at: 'home' }), d = bird(S, 'eagle', { at: 'home' });
+  assert.match(ST.move(S, bird(S, 'chicken'), 'hawk'), /bird of prey/);
+  assert.strictEqual(ST.move(S, a, 'hawk'), ''); assert.strictEqual(ST.move(S, b, 'hawk'), '');
+  assert.match(ST.move(S, c, 'hawk'), /holds 3/, 'three to the hawk box');
+  // the house: Flecha's cage is the first; three more for the others
+  for (const x of [c, d]) assert.strictEqual(ST.move(S, x, 'house'), '');
+  assert.deepStrictEqual([c.house, d.house].sort(), [1, 2]);
+  assert.strictEqual(ST.move(S, a, 'house'), ''); assert.strictEqual(a.house, 3);
+  assert.match(ST.move(S, bird(S, 'pygmyowl', { at: 'home' }), 'house'), /all taken/);
+  assert.strictEqual(ST.move(S, fl, 'house'), ''); assert.strictEqual(fl.house, 0, 'her own cage');
+  // they do not count against the coop, nor live in the yard
+  assert.ok(!ST.atHome(S).includes(fl) && !ST.atHome(S).includes(c));
+  assert.strictEqual(ST.whereOf(S, c), 'In a cage in the house.');
+});
+
+test('Flecha is yours for good: never sold, traded, freed, sent to BFC or an island, retired to the roost, put in charge, or lost to hunger', () => {
+  const S = ST.create(42), fl = S.birds.find((c) => c.name === FD.STARTER);
+  assert.ok(ST.bound(fl));
+  assert.match(ST.move(S, fl, 'crate'), /yours for good/);
+  assert.strictEqual(ST.setFree(S, fl, 100, 100), null); assert.ok(S.birds.includes(fl));
+  const isle = { id: 'x', name: 'X', R: 2400, birds: [] };
+  assert.match(ST.toIsle(S, isle, fl), /yours for good/);
+  fl.age = 999; fl._P = null; fl.eternal = 0; assert.match(ST.checkIn(S, fl), /yours for good/);
+  fl.eternal = 1; fl._P = null;
+  const w = RB.world.generate(S.seed), base = w.npcs.find((n) => n.site === 'house3');
+  RB.npc.info(S, base.id).gone = true;
+  assert.match(ST.installKeeper(S, base, fl), /yours for good/);
+  assert.match(RB.stable.tradeWhy(S, fl, { owner: 'x' }), /not for trading/);
+  // three hungry nights and she is still there
+  S.feeder = 0; for (let i = 0; i < 4; i++) { for (const b of S.birds) b.fed = false; ST.sleep(S); }
+  assert.ok(S.birds.includes(fl));
+});
+
+test('heavy nets hold people, the legend and Heavy-, Titan- and Colossalweights; older saves lose their plain nets and the shop\'s hoods', () => {
+  assert.ok(!ST.netHolds({ weightClass: FD.HEAVY - 1 }), 'lighter birds slip through the gaps');
+  for (const wc of [FD.HEAVY, FD.TITAN, FD.COLOSSAL]) assert.ok(ST.netHolds({ weightClass: wc }), wc);
   assert.ok(ST.netHolds({ weightClass: 2, person: true }), 'a person');
-  assert.ok(ST.netHolds({ weightClass: 4 }, { legend: true }), 'Shades');
-  assert.ok(!RB.items.ITEMS.net && !RB.items.ITEMS.silvernet && RB.items.ITEMS.silverglove && RB.items.ITEMS.bignet);
-  assert.ok(!RB.items.STOCK.tools.includes('net'));
-  // a save from before: three plain nets, the silver net, no glove and no falcon
+  assert.ok(ST.netHolds({ weightClass: 2 }, { legend: true }), 'Shades');
+  // Heavy and Titan: the only classes both a net and a bird of prey can take
+  const S0 = ST.create(43), hp = bird(S0, 'harpy');
+  assert.ok(FD.takeOf(hp, { weightClass: FD.HEAVY }) !== '' && ST.netHolds({ weightClass: FD.HEAVY }));
+  assert.ok(!RB.items.ITEMS.net && !RB.items.ITEMS.silvernet && !RB.items.ITEMS.falconhood && RB.items.ITEMS.silverglove && RB.items.ITEMS.bignet);
+  // a save from before the nets went: three plain nets, the silver net, no glove and no falcon
   const S = noStart(ST.create(41));
   const o = ST.serialize(S);
   delete o.fieldV; o.inv.net = 3; o.equip = { silvernet: true }; o.league = { backyard: { wins: 3, boss: true } };
@@ -151,34 +227,40 @@ test('heavy nets hold only people, the legend and Titan- and Colossalweight bird
   const B = ST.deserialize(JSON.parse(JSON.stringify(o)));
   assert.strictEqual(B.inv.net, undefined); assert.strictEqual(B.money, m0 + 90, 'plain nets bought back');
   assert.ok(!B.equip.silvernet && B.equip.silverglove && B.equip.glove);
-  assert.strictEqual(B.birds.filter((c) => c.name === FD.STARTER).length, 1, 'a trained falcon arrives');
+  const fl = B.birds.filter((c) => c.name === FD.STARTER);
+  assert.strictEqual(fl.length, 1, 'a trained falcon arrives'); assert.ok(fl[0].keep && fl[0].at === 'hawk');
+  // a save from the first falconry update: the shop's hoods bought back, Flecha in the hawk box, fully drilled
+  const T = ST.create(44), t = ST.serialize(T);
+  t.fieldV = 1; t.inv.falconhood = 2; const tf = t.birds.find((c) => c.name === FD.STARTER); tf.at = 'cage'; delete tf.keep; tf.fal = { speed: 0.4, stamina: 0.4, wits: 0.4 }; tf.hat = 'falconhood';
+  const T2 = ST.deserialize(JSON.parse(JSON.stringify(t))), f2 = T2.birds.find((c) => c.name === FD.STARTER);
+  assert.strictEqual(T2.money, t.money + 3 * 80);
+  assert.ok(f2.keep && f2.at === 'hawk' && f2.hat === null);
+  assert.deepStrictEqual(FD.falOf(f2), { fly: FD.FAL_MAX, stamina: FD.FAL_MAX, agility: FD.FAL_MAX, burst: FD.FAL_MAX });
   // and only once
   const C = ST.deserialize(JSON.parse(JSON.stringify(ST.serialize(B))));
   assert.strictEqual(C.birds.filter((c) => c.name === FD.STARTER).length, 1);
 });
 
-test('the Flying Field: one drill a day for each bird of prey, up to 40% in each, for a fee', () => {
+test('the Flying Field: one drill a day for each bird of prey, in four numbers, up to 40% in each, for a fee', () => {
   const S = ST.create(33), f = bird(S, 'kestrel');
   S.money = 1000;
-  assert.match(FD.drill(S, bird(S, 'duck'), 'speed'), /no bird of prey/);
+  assert.match(FD.drill(S, bird(S, 'duck'), 'fly'), /no bird of prey/);
   const h0 = FD.huntStats(f), b0 = f.bond;
-  assert.strictEqual(FD.drill(S, f, 'speed'), '');
+  assert.strictEqual(FD.drill(S, f, 'burst'), '');
   assert.strictEqual(S.money, 1000 - FD.DRILL_FEE);
-  assert.strictEqual(f.fal.speed, FD.FAL_STEP);
-  assert.ok(FD.huntStats(f).speed >= h0.speed && f.bond > b0);
-  assert.match(FD.drill(S, f, 'wits'), /for today/);
-  for (let d = 0; d < 20; d++) { S.day++; FD.drill(S, f, 'speed'); }
-  assert.ok(Math.abs(f.fal.speed - FD.FAL_MAX) < 1e-9);
+  assert.strictEqual(FD.falOf(f).burst, FD.FAL_STEP);
+  assert.ok(FD.huntStats(f).burst > h0.burst && f.bond > b0);
+  assert.match(FD.drill(S, f, 'fly'), /for today/);
+  for (let d = 0; d < 20; d++) { S.day++; FD.drill(S, f, 'fly'); }
+  assert.ok(Math.abs(FD.falOf(f).fly - FD.FAL_MAX) < 1e-9);
   S.day++;
-  assert.match(FD.drill(S, f, 'speed'), /any better/);
-  // a hooded bird takes to it sooner; a sandbox game pays nothing
-  const g = bird(S, 'merlin'); g.hat = FD.HOOD; const gb = g.bond; FD.drill(S, g, 'stamina');
-  assert.ok(Math.abs(g.bond - gb - 0.05) < 1e-9);
+  assert.match(FD.drill(S, f, 'fly'), /any better/);
+  assert.deepStrictEqual(FD.DRILLS.map((d) => d[0]), ['fly', 'stamina', 'agility', 'burst']);
   const SB = ST.create(34, { sandbox: true }), k = bird(SB, 'kestrel'), m = SB.money;
-  assert.strictEqual(FD.drill(SB, k, 'wits'), ''); assert.strictEqual(SB.money, m);
+  assert.strictEqual(FD.drill(SB, k, 'agility'), ''); assert.strictEqual(SB.money, m);
 });
 
-test('the Falconer\'s Tent sells five birds of prey, new ones every three days, and its gear', () => {
+test('the Falconer\'s Tent sells five birds of prey, new ones every three days, and the glove\'s upgrades', () => {
   const S = ST.create(35);
   const a = FD.mewsStock(S);
   assert.strictEqual(a.length, 5);
@@ -188,13 +270,8 @@ test('the Falconer\'s Tent sells five birds of prey, new ones every three days, 
   assert.strictEqual(FD.mewsStock(S).length, 4);
   S.day += 3;
   assert.strictEqual(FD.mewsStock(S).length, 5, 'new stock');
-  assert.deepStrictEqual(RB.items.STOCK.mews, ['falconhood', 'worm']);
-  assert.strictEqual(RB.items.ITEMS.glove.kind, 'equip');
-  assert.strictEqual(RB.items.ITEMS.falconhood.kind, 'hat');
-  // the hood is worn like any hat, and that is what calms the bird
-  const f = bird(S, 'falcon'); ST.give(S, 'falconhood', 1);
-  assert.strictEqual(ST.wear(S, f, 'falconhood'), '');
-  assert.ok(FD.hooded(f));
+  assert.ok(!RB.items.STOCK.mews.includes('falconhood'), 'no hoods for sale: every bird of prey has its own');
+  assert.strictEqual(RB.items.UPGRADES.glove.at, 'mews');
 });
 
 test('fishing: sea birds and waders fish best; a trip lands fish, takes an hour and builds trust; twice a day', () => {

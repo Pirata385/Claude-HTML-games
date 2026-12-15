@@ -114,7 +114,7 @@
     // loyalty card
     ui.text('Loyalty card', b.x + 4, y1 + 15, { size: 12 });
     for (let i = 0; i < 10; i++) { const cx = b.x + 96 + i * 21; ui.rect(cx - 8, y1 + 2, 16, 16, i < S.bfc.stamps ? '#d7372f' : pal.soft, 8); if (i < S.bfc.stamps) ui.icon('check', cx, y1 + 10, 9, pal.white); }
-    const list = caged();
+    const list = caged().filter((c) => !ST.bound(c)); // (a bird that is yours for good never goes)
     if (!list.length) { ui.para('Nothing in the cage. Bring the birds you are done with, or put them in the BFC truck in your yard.', b.x + 4, y1 + 30, b.w - 8, { size: 13 }); return; }
     ui.list('bfc', b.x, y1 + 26, b.w, b.h - (y1 - b.y) - 26, list.length, 60, (i, x, y, w) => {
       const c = list[i], P = ST.pheno(c), price = EC.bfcPrice(S, c), special = !c.person && EC.bfcIsSpecial(S, c);
@@ -191,7 +191,7 @@
   }
   // they buy your birds, paying more for what they wish for
   function sellTo(x0, y0, w0, h0, st) {
-    const wish = RB.npc.wishOf(S, keeper), list = caged().filter((c) => !c.person);
+    const wish = RB.npc.wishOf(S, keeper), list = caged().filter((c) => !c.person && !ST.bound(c));
     ui.text('Wants ' + wish.text + '.', x0 + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: w0 - 8 });
     if (!list.length) { ui.para('Bring birds in your truck and I will make you an offer.', x0 + 4, y0 + 26, w0, { size: 13 }); return; }
     ui.list('offer' + keeper.id, x0, y0 + 20, w0, h0 - 20, list.length, 60, (i, x, yy, w) => {
@@ -226,7 +226,7 @@
   }
   // hand over a bird for credit towards one of theirs
   function tradeWith(x0, y0, w0, h0, st) {
-    const list = caged().filter((c) => !c.person);
+    const list = caged().filter((c) => !c.person && !ST.bound(c));
     ui.text('Trade-in credit: $' + st.credit + ' (spend it in Buy)', x0 + 4, y0 + 12, { size: 12, color: pal.plum, maxW: w0 - 8 });
     if (!list.length) { ui.para('Bring a bird in your truck to swap.', x0 + 4, y0 + 26, w0, { size: 13 }); return; }
     ui.list('trade' + keeper.id, x0, y0 + 20, w0, h0 - 20, list.length, 60, (i, x, y, w) => {
@@ -500,7 +500,7 @@
 
   // ---- falconry: the Falconer's Tent sells birds of prey and their gear; the Flying Field drills them
   const FD = RB.field;
-  const huntLine = (c) => { const h = FD.huntStats(c); return 'speed ' + h.speed + ' · stamina ' + h.stamina + ' · wits ' + h.wits; };
+  const huntLine = (c) => { const h = FD.huntStats(c); return 'fly ' + h.fly + ' · stamina ' + h.stamina + ' · agility ' + h.agility + ' · burst ' + h.burst; };
   function mews(b) {
     const y0 = b.y + tabs(['Birds of prey', 'Gear', 'Glove'], b.x, b.y, b.w), h = b.h - (y0 - b.y);
     if (tab === 1) { shopList(b.x, y0, b.w, h, IT.STOCK.mews); return; }
@@ -535,19 +535,19 @@
     });
   }
   function flyfield(b) {
-    const list = caged().filter((c) => FD.isRaptor(c));
-    ui.para('One drill a day for each bird of prey, $' + (S.sandbox ? 0 : FD.DRILL_FEE) + ' each: Lure chase (speed), Long flights (stamina), Hidden lure (wits). Each adds ' + Math.round(FD.FAL_STEP * 100) + '%, up to ' + Math.round(FD.FAL_MAX * 100) + '%.', b.x + 4, b.y, b.w - 8, { size: 12, color: pal.plum });
+    const list = S.birds.filter((c) => (c.at === 'hawk' || c.at === 'cage') && FD.isRaptor(c)); // the hawk box's, and any in the cage
+    ui.para('One drill a day for each bird of prey, $' + (S.sandbox ? 0 : FD.DRILL_FEE) + ' each: Lure chase (fly speed), Long flights (stamina), Hidden lure (agility), Quick starts (burst). Each adds ' + Math.round(FD.FAL_STEP * 100) + '%, up to ' + Math.round(FD.FAL_MAX * 100) + '%.', b.x + 4, b.y, b.w - 8, { size: 12, color: pal.plum });
     if (!list.length) { ui.para('Bring a bird of prey in your truck: a falcon, an owl, an eagle... The Falconer\'s Tent, just down the hill, sells them.', b.x + 4, b.y + 44, b.w - 8, { size: 13 }); return; }
     ui.list('drill', b.x, b.y + 40, b.w, b.h - 40, list.length, 92, (i, x, y, w) => {
-      const c = list[i], f = FD.falOf(c), block = !ST.isAdult(c) ? 'too young for drills' : ST.isRetired(c) ? 'retired: no more drills' : '', done = c.falDay === S.day;
+      const c = list[i], f = FD.falOf(c), block = !ST.isAdult(c) ? 'too young for drills' : FD.drillRetired(c) ? 'retired: hunts on, no more drills' : '', done = c.falDay === S.day;
       ui.rect(x, y + 2, w - 6, 86, pal.paper, 10);
       common.portrait(c, x + 4, y + 6, 48, 48, { fill: pal.soft });
       ui.text(c.name + (FD.hooded(c) ? ' · hooded' : ''), x + 60, y + 22, { size: 14, maxW: w - 70 });
       ui.text(huntLine(c) + ' · trust ' + Math.round(c.bond * 100) + '%' + (block ? ' · ' + block : done ? ' · drilled today' : ''), x + 60, y + 40, { size: 11, bold: false, maxW: w - 70, color: block ? pal.coral : done ? pal.grey : pal.ink });
-      const bw = Math.min(150, (w - 72) / 3 - 6);
+      const bw = Math.min(130, (w - 72) / 4 - 6);
       FD.DRILLS.forEach((d, k) => {
         const full = f[d[0]] >= FD.FAL_MAX - 1e-9, why = block || (done ? 'done' : full ? 'max' : '');
-        if (ui.btn(x + 60 + k * (bw + 6), y + 50, bw, 32, d[1] + ' +' + Math.round(f[d[0]] * 100) + '%', { size: 11, fill: why ? pal.grey : pal.teal, disabled: !!why })) {
+        if (ui.btn(x + 60 + k * (bw + 6), y + 50, bw, 32, d[1] + ' +' + Math.round(f[d[0]] * 100) + '%', { size: 10, fill: why ? pal.grey : pal.teal, disabled: !!why })) {
           const err = FD.drill(S, c, d[0]);
           if (err) { ui.toast(err, pal.coral); RB.audio.play('error'); }
           else { RB.game.save(); RB.game.go('drill', { c, kind: d[0], back: 'site', backArgs: { site: site.id } }); }

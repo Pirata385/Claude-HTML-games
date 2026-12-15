@@ -57,8 +57,6 @@
     chef: { name: 'Chef hat', kind: 'hat', price: 0, ach: 'recipe', desc: 'For sending eleven birds to BFC. Questionable taste.' },
     halo: { name: 'Halo', kind: 'hat', price: 0, ach: 'roost', desc: 'For retiring a bird to Sunset Roost.' },
     laurel: { name: 'Laurel wreath', kind: 'hat', price: 0, ach: 'win10', desc: 'For ten wins in the ring.' },
-    // the falconer's hood: a bird of prey wearing it stays calm (field.js)
-    falconhood: { name: 'Falconer\'s hood', kind: 'hat', price: 80, desc: 'A leather hood with a plume. A hooded bird of prey stays calm: it never bates off the glove, hunts a little better and takes to its drills sooner.' },
     pith: { name: 'Pith helmet', kind: 'hat', price: 0, ach: 'bones', desc: 'For bringing a bird back from a mysterious bone.' },
     bonnet: { name: 'Baby bonnet', kind: 'hat', price: 0, ach: 'hatch', desc: 'For your first chick.' },
 
@@ -129,7 +127,7 @@
   // What each shop sells. Coop and vehicle upgrades are handled by their own shops.
   const STOCK = {
     tools: ['bignet', 'shovel', 'seed', 'lantern', 'detector', 'launcher', 'fuse'],
-    mews: ['falconhood', 'worm'],
+    mews: ['worm'], // (every bird of prey has its own hood now: its Hunter tab)
     feed: ['grain', 'grainsack', 'worm', 'chili', 'tonic', 'gromash', 'loveseed'],
     hatter: ['party', 'bandana', 'cowboy', 'tophat', 'crown', 'sombrero', 'viking', 'propeller', 'flowers', 'wizard', 'pirate', 'fez', 'cone',
       'shades', 'monocle', 'specs', 'hearts', 'patch', 'tache', 'nose', 'bowtie', 'necktie', 'pearls', 'cowbell', 'ruff',
@@ -148,8 +146,8 @@
     eincub: { name: 'Electronic incubator', prices: [650, 900, 1400, 3200], at: 'feed', desc: 'Holds 10 eggs and hatches them 8 times as fast as a nest.',
       descs: ['Hatches any egg 1.5 times as fast as a nest: from your nests, ones your birds find, the lab\'s. Holds 2.', 'Upgrade: holds 4 eggs, 2 times as fast.', 'Upgrade: holds 6 eggs, 4 times as fast.', 'Upgrade: a bigger tray for 10 eggs, 8 times as fast.'] },
     // the falconer's glove: level 1 from the start, four upgrades at the Falconer's Tent (field.js)
-    glove: { name: 'Glove upgrade', count: true, prices: [350, 900, 2000, 4500], at: 'mews', desc: 'The best glove there is: every bird of prey makes four more catches a day than from a plain one.',
-      descs: ['Level 2: a thicker cuff. Every bird of prey makes one more catch a day.', 'Level 3: two more catches a day.', 'Level 4: three more catches a day.', 'Level 5, the best: four more catches a day.'] },
+    glove: { name: 'Glove upgrade', count: true, prices: [350, 900, 2000, 4500], at: 'mews', desc: 'The best glove there is: every bird of prey makes 22 catches a day (10 from a plain one).',
+      descs: ['Level 2: a thicker cuff. Every bird of prey makes 13 catches a day.', 'Level 3: 16 catches a day.', 'Level 4: 19 catches a day.', 'Level 5, the best: 22 catches a day.'] },
     dummy: { name: 'Training dummy', prices: [280], at: 'feed', desc: 'Train a bird once a day.' },
     // only for sale once the open sea is unlocked (the Grand Ring won and the debt paid)
     boat: { name: 'Speedboat kit', prices: [6000], at: 'garage', open: true, desc: 'The truck turns into a speedboat as soon as it drives into water. The open sea is yours.' },

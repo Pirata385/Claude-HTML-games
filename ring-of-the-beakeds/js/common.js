@@ -24,7 +24,12 @@
     const n = common.night(time), dusk = clamp(1 - Math.abs(time - 18.6) / 1.6, 0, 1);
     return { top: mix(mix('#9fd9ea', '#f2a57b', dusk), '#1f2b4d', n), low: mix(mix('#d8f0ee', '#f7d49b', dusk), '#3a4a78', n), night: n };
   };
-  common.drawOpts = (c) => ({ hat: c.hat || (c.clothes && c.clothes.hat) || null, clothes: c.clothes || null, acc: c.acc || null });
+  // (a bird of prey wears its own hood when it is on: field.js)
+  common.drawOpts = (c) => {
+    const FD = RB.field, o = { hat: c.hat || (c.clothes && c.clothes.hat) || null, clothes: c.clothes || null, acc: c.acc || null };
+    if (FD && c.g && c.train && !c.person && FD.hooded(c)) { const h = FD.hoodOf(c); o.hood = { leather: FD.HOOD_LEATHER[h.leather % FD.HOOD_LEATHER.length], plume: FD.HOOD_PLUME[h.plume % FD.HOOD_PLUME.length] }; }
+    return o;
+  };
 
   // A creature in a rounded tile.
   common.portrait = function (c, x, y, w, h, o) {
@@ -57,13 +62,13 @@
   // normal game the clock just says how time goes.
   common.passTime = function (S) {
     if (!RB.state.canSkipTime(S)) {
-      ui.message('Time', 'It is ' + common.fmtTime(S.time) + '. Time passes on its own, an hour every ' + RB.state.HOUR_SECONDS + ' seconds: out on the map, in your yard and at Sunset Roost. The Cellar and the Night Market open at 19:00.', null, { ok: 'OK' });
+      ui.message('Time', 'It is ' + common.fmtTime(S.time) + '. Time passes on its own: the day (6:00 to 19:00) lasts six minutes, and so does the night, out on the map, in your yard and at Sunset Roost. The Cellar and the Night Market open at 19:00.', null, { ok: 'OK' });
       return;
     }
     ui.open({ draw() {
       const box = ui.window('Pass time', 320, 236, {});
       if (!box) return;
-      ui.para('It is ' + common.fmtTime(S.time) + '. The Cellar and the Night Market open at 19:00. On the map, the x1 button speeds time up (sandbox).', box.x, box.y, box.w, { size: 12 });
+      ui.para('It is ' + common.fmtTime(S.time) + '. The Cellar and the Night Market open at 19:00. The day lasts six minutes and so does the night; in a sandbox game you can wait instead.', box.x, box.y, box.w, { size: 12 });
       const wait = (to) => { S.time = Math.min(29.5, to); RB.audio.play('tick'); ui.close(); ui.toast('It is ' + common.fmtTime(S.time) + '.', pal.plum); };
       const y = box.y + box.h - 94;
       if (ui.btn(box.x, y, box.w, 42, 'Wait one hour', { icon: 'clock', disabled: S.time >= 28.9 })) wait(S.time + 1);
@@ -191,15 +196,18 @@
       const box0 = ui.window(c.name, wide ? 540 : 340, (wide ? 340 : 470) + rows * 46, {});
       if (!box0) return;
       if (ui.tapIn(box0.x, box0.y - 46, box0.w - 44, 38)) ui.prompt('Rename ' + c.name, c.name, { max: 16, ok: 'Rename' }, (n) => { c.name = n; RB.game.save(); });
-      const names = c.person ? ['Card'] : ['Card', 'Family'].concat(S.sandbox ? ['Edit'] : []);
+      const hawk = !c.person && RB.field && RB.field.isRaptor(c); // a bird of prey has a Hunter tab of its own
+      const names = c.person ? ['Card'] : ['Card', 'Family'].concat(hawk ? ['Hunter'] : [], S.sandbox ? ['Edit'] : []);
       const th = names.length > 1 ? common.tabs(st, names, box0.x, box0.y, box0.w) : 0;
       const box = { x: box0.x, y: box0.y + th, w: box0.w, h: box0.h - th };
       const per = wide ? 4 : 2, aw = (box.w - (per - 1) * 8) / per, ay0 = box.y + box.h - rows * 46 + 4;
       const actionRow = () => acts.forEach((a, i) => {
         if (ui.btn(box.x + (i % per) * (aw + 8), ay0 + Math.floor(i / per) * 46, aw, 38, a.label, { icon: a.icon, fill: a.fill, disabled: a.disabled, size: 13 })) { RB.audio.play('click'); a.fn(c); }
       });
-      if (st.tab === 1 && names[1]) { common.familyTab(c, box, wide, actions); actionRow(); return; }
-      if (st.tab === 2 && names[2]) { common.editTab(c, box, wide); return; } // (the actions stay on the other tabs: the numbers need the room)
+      const cur = names[Math.min(st.tab, names.length - 1)];
+      if (cur === 'Family') { common.familyTab(c, box, wide, actions); actionRow(); return; }
+      if (cur === 'Hunter') { common.hunterTab(c, box, wide, rows); actionRow(); return; }
+      if (cur === 'Edit') { common.editTab(c, box, wide); return; } // (the actions stay on the other tabs: the numbers need the room)
       const pw = wide ? 150 : 118;
       common.portrait(c, box.x, box.y, pw, pw);
       if (ST.isColonel(c)) { // his planter's hat: a glint now and then, and a tap turns it over
@@ -218,9 +226,9 @@
       ui.text('Trust', tx, ty + 9, { size: 11, bold: false }); ui.bar(tx + 34, ty + 2, tw - 40, 7, c.bond, pal.coral); ty += 18;
       let cx = tx;
       const habit = ST.quirkOf(S, c);
-      // a bird of prey's hunting numbers, and a good fisher's fishing one (field.js)
-      const FD = RB.field, hs = FD && !c.person && FD.isRaptor(c) ? FD.huntStats(c) : null, fr = FD && !c.person ? FD.fishRating(P) : 0;
-      const field = (hs ? [['Hunter: speed ' + hs.speed + ' · stamina ' + hs.stamina + ' · wits ' + hs.wits, '#8a5a34']] : []).concat(fr >= 50 ? [['Fisher ' + fr, '#3d6fa5']] : []);
+      // a good fisher's fishing number (field.js; a bird of prey's hunting numbers have a tab of their own)
+      const FD = RB.field, fr = FD && !c.person ? FD.fishRating(P) : 0;
+      const field = (fr >= 50 ? [['Fisher ' + fr, '#3d6fa5']] : []).concat(hawk ? [['Bird of prey: see Hunter', '#8a5a34']] : []);
       for (const s of common.statusOf(c).concat(P.odd.map((o) => [o, pal.plum])).concat(c.gear ? [[RB.items.ITEMS[c.gear].name, pal.grey]] : []).concat(habit ? [['Habit: ' + ST.QUIRKS[habit], pal.teal]] : []).concat(field)) {
         const w = ui.width(s[0], 10) + 12;
         if (cx + w > tx + tw) { cx = tx; ty += 18; }
@@ -281,6 +289,43 @@
 
   // ---- Edit (sandbox): every number set by hand, up to the weight class's cap (100 for the others).
   // Drag along a bar or use - and +. The change is real: it moves the body behind the number.
+  // ---- a bird of prey's Hunter tab: its hunter numbers (each to its own limit, as the fighting ones
+  // are), its wind, its catches today, what it can take, and its hood (on or off, leather and plume)
+  const WHERE = { hawk: 'in the truck\'s hawk box', house: 'in a cage in the house', cage: 'in the truck\'s cage', home: 'in the yard' };
+  common.hunterTab = function (c, box, wide, rows) {
+    const S = RB.game.S, FD = RB.field, P = ST.pheno(c), h = FD.huntStats(c), hood = FD.hoodOf(c), pw = wide ? 150 : 118;
+    common.portrait(c, box.x, box.y, pw, pw);
+    // the hood: on or off, and its colours
+    const hy = box.y + pw + 8, bw = (pw - 6) / 2;
+    if (ui.btn(box.x, hy, pw, 30, hood.on ? 'Hood on (resting)' : 'Hood off', { size: 11, fill: hood.on ? '#8a5a34' : pal.grey })) { FD.setHood(S, c, !hood.on); RB.audio.play('click'); }
+    if (ui.btn(box.x, hy + 34, bw, 28, 'Leather', { size: 11, fill: FD.HOOD_LEATHER[hood.leather % FD.HOOD_LEATHER.length] })) { c.hood = Object.assign(FD.hoodOf(c), { leather: (hood.leather + 1) % FD.HOOD_LEATHER.length }); RB.audio.play('click'); }
+    if (ui.btn(box.x + bw + 6, hy + 34, bw, 28, 'Plume', { size: 11, fill: FD.HOOD_PLUME[hood.plume % FD.HOOD_PLUME.length], color: hood.plume === 3 ? pal.ink : pal.white })) { c.hood = Object.assign(FD.hoodOf(c), { plume: (hood.plume + 1) % FD.HOOD_PLUME.length }); RB.audio.play('click'); }
+    const tx = box.x + pw + 12, tw = box.w - pw - 12;
+    let ty = box.y + 14;
+    ui.text('Hunter' + (c.keep ? ' · yours for good' : ''), tx, ty, { size: 15, maxW: tw }); ty += 18;
+    const left = FD.huntsLeft(S, c), max = FD.huntsMax(S, c), wc = RB.pheno.WEIGHT_CLASSES;
+    ui.text('Catches today: ' + (max === Infinity ? FD.huntsToday(S, c) + ' (no limit: the silver glove)' : FD.huntsToday(S, c) + ' of ' + max + (left ? '' : ', done for today')), tx, ty, { size: 12, bold: false, maxW: tw }); ty += 16;
+    const rc = P.weightClass, name = (k) => (wc[k] ? wc[k][0] + 'weight' : '');
+    const up2 = rc + 2 < FD.TITAN || (rc + 2 === FD.TITAN && FD.isHaast(P));
+    ui.text('Brings back up to ' + name(rc) + (rc + 1 < FD.COLOSSAL && (rc + 1 < FD.TITAN || FD.isHaast(P)) ? '; pins ' + name(rc + 1) + (up2 ? (FD.wellTrained(c) ? ' and ' + name(rc + 2) : ' (' + name(rc + 2) + ' once well trained)') : '') : ''), tx, ty, { size: 11, bold: false, maxW: tw, color: pal.plum }); ty += 16;
+    ui.text('Now ' + (WHERE[c.at] || 'away') + (FD.nightHunter(P) ? ' · hunts best by night' : ' · hunts best by day'), tx, ty, { size: 11, bold: false, maxW: tw }); ty += 14;
+    const wind = FD.staminaNow(S, c);
+    ui.text('Wind', tx, ty + 9, { size: 11, bold: false }); ui.bar(tx + 34, ty + 2, tw - 40, 7, wind, wind < FD.STAM_MIN ? pal.coral : pal.teal); ty += 18;
+    const notes = [];
+    if (ST.isRetired(c)) notes.push(c.eternal ? 'Retired, but eternal vigor keeps it drilling' : 'Retired: hunts on, no more drills');
+    if (c.eternal) notes.push('Eternal vigor: limits +10%');
+    if (notes.length) { ui.text(notes.join(' · '), tx, ty + 8, { size: 10, bold: false, maxW: tw, color: pal.teal }); ty += 16; }
+    // the four numbers, each to its own limit
+    const by = Math.max(box.y + pw + 76, ty + 10), cols = wide ? 2 : 1, cw = (box.w - (cols - 1) * 16) / cols, f = FD.falOf(c);
+    const COLS = { fly: '#3d6fa5', stamina: pal.leaf, agility: pal.plum, burst: pal.coral };
+    FD.HSTATS.forEach(([k, label], i) => {
+      const col = i % cols, row = Math.floor(i / cols), x = box.x + col * (cw + 16), y = by + row * 22;
+      ui.text(label, x, y + 10, { size: 11, bold: false });
+      ui.bar(x + 72, y + 2, cw - 150, 9, h[k] / h.cap[k], COLS[k]);
+      ui.text(h[k] + '/' + h.cap[k], x + cw - 40, y + 10, { size: 11, align: 'right' });
+      ui.text('+' + Math.round(f[k] * 100) + '%', x + cw, y + 10, { size: 10, align: 'right', bold: false, color: pal.grey });
+    });
+  };
   common.editTab = function (c, box, wide) {
     const P = ST.pheno(c), lw = 78, vw = 40, bw = box.w - lw - vw - 76;
     ui.para('Sandbox: set any number as you like. It changes the bird for real, in bouts too. Reset gives it back the numbers its genes and training give.', box.x, box.y, box.w, { size: 11, bold: false });

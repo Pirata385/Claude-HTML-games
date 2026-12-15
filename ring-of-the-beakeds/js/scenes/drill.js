@@ -13,7 +13,7 @@
 
   // where the bird and the lure are at time u (0..1), in a w x h field with the man at mx, my
   function path(kind, u, w, h, mx, my) {
-    if (kind === 'speed') { // round the lure, faster and faster
+    if (kind === 'fly') { // round the lure, faster and faster
       const a = (u * u * 3.2 + u * 1.5) * TAU, R = Math.min(w * 0.3, h * 0.36);
       const lure = { x: mx + Math.cos(a + 0.5) * R * 0.92, y: my - h * 0.32 + Math.sin(a + 0.5) * R * 0.45 };
       return { x: mx + Math.cos(a) * R, y: my - h * 0.32 + Math.sin(a) * R * 0.5, lure, vx: -Math.sin(a) };
@@ -23,6 +23,10 @@
       const x = out ? x0 + (x1 - x0) * k : x1 - (x1 - x0) * k;
       return { x, y: my - h * 0.36 - Math.sin(p * Math.PI) * h * 0.1, lure: { x: x1, y: my - h * 0.5 }, vx: out ? 1 : -1 };
     }
+    if (kind === 'burst') { // off the glove and flat out to the lure, back, and again: short dashes from a standstill
+      const p = (u * 4) % 1, k = p < 0.5 ? Math.pow(p * 2, 2.2) : 1 - Math.pow((p - 0.5) * 2, 0.7), x1 = w * 0.62;
+      return { x: mx + 30 + (x1 - mx - 30) * k, y: my - h * 0.3 - Math.sin(k * Math.PI) * h * 0.05, lure: { x: x1, y: my - h * 0.3 }, vx: p < 0.5 ? 1 : -1 };
+    }
     // the hidden lure: a swoop to each spot in turn
     const n = spots.length, f = u * n, i = Math.min(n - 1, Math.floor(f)), k = f - i, a = i ? spots[i - 1] : { x: mx, y: my - h * 0.3 }, b = spots[i];
     const e = 0.5 - 0.5 * Math.cos(k * Math.PI);
@@ -30,7 +34,7 @@
   }
 
   RB.scenes.drill = {
-    // args: { c, kind ('speed' | 'stamina' | 'wits'), back, backArgs }
+    // args: { c, kind ('fly' | 'stamina' | 'agility' | 'burst'), back, backArgs }
     enter(args) {
       A = args; S = RB.game.S; t = 0; done = false;
       P = ST.pheno(args.c);
@@ -70,7 +74,7 @@
       // the bird, on the wing
       const sc = clamp(Math.min(v.w, v.h) * 0.22 / Math.max(1, Math.max(bb.w, bb.h)), 0.4, 4);
       ctx.save(); ctx.translate(pos.x, pos.y); ctx.scale(sc, sc);
-      RB.art.drawCreature(ctx, P, RB.pose.animPose(P, { x: 0, y: 0, f: pos.vx >= 0 ? 1 : -1, time: t, fly: 1, flapHz: A.kind === 'speed' ? 18 : 12 }), common.drawOpts(A.c));
+      RB.art.drawCreature(ctx, P, RB.pose.animPose(P, { x: 0, y: 0, f: pos.vx >= 0 ? 1 : -1, time: t, fly: 1, flapHz: A.kind === 'fly' || A.kind === 'burst' ? 18 : 12 }), Object.assign(common.drawOpts(A.c), { hood: null }));
       ctx.restore();
       // header
       const d = FD().DRILLS.find((x) => x[0] === A.kind);
@@ -83,7 +87,7 @@
         ui.rect(x, y, w, 132, pal.paper, 14);
         ui.text('Well flown!', x + w / 2, y + 28, { size: 16, align: 'center' });
         ui.text(A.c.name + '\'s ' + A.kind + ' drills: +' + Math.round(f[A.kind] * 100) + '%', x + w / 2, y + 52, { size: 13, align: 'center', color: pal.teal });
-        ui.text('Hunting: speed ' + h.speed + ' · stamina ' + h.stamina + ' · wits ' + h.wits, x + w / 2, y + 72, { size: 12, align: 'center', bold: false, maxW: w - 20 });
+        ui.text('Fly ' + h.fly + ' · stamina ' + h.stamina + ' · agility ' + h.agility + ' · burst ' + h.burst, x + w / 2, y + 72, { size: 12, align: 'center', bold: false, maxW: w - 20 });
         if (ui.btn(x + w / 2 - 70, y + 90, 140, 30, 'OK', { key: 'Enter', size: 13 })) { RB.audio.play('click'); RB.game.go(A.back || 'site', A.backArgs || { site: 'flyfield' }); }
       }
     },

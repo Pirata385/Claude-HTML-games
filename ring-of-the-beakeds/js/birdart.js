@@ -549,6 +549,49 @@
       ctx.strokeStyle = dark; ctx.lineWidth = Math.max(0.4, d * 0.06); ctx.beginPath(); ctx.moveTo(R * 0.4, jl); ctx.lineTo(xt - d * 0.1, jl); ctx.stroke(); // the lips
     }
   }
+  // ---- a cormorant's bill (species.js: look.bill), in the head's frame like the others: long, slender
+  // and straight, the same depth nearly to the end, where the upper half ends in a sharp hook (the nail)
+  // that comes down over the tip of the lower one. The upper half is the genes' colour with a darker
+  // ridge along the top and a groove down its side; the lower half is paler. At its base, bare skin
+  // (yellow, in a great cormorant) runs back under the eye and down the throat, and the gape runs
+  // back under the eye too.
+  function drawCormorantBill(ctx, P, c, R, x0, xt, BD, gape) {
+    const L = xt - x0, ol = ctx.olPass, xn = xt - L * 0.12; // xn: where the nail starts
+    const drop = (x) => gape * Math.max(0, (x - x0) / L); // an open bill: the lower half swings down from its base
+    // the bare skin at the base: the lores in front of the eye, and the throat under the bill
+    if (c.gape) {
+      ctx.fillStyle = c.gape; ctx.beginPath();
+      ctx.moveTo(x0 + R * 0.05, -BD * 0.5);
+      ctx.quadraticCurveTo(R * 0.52, -R * 0.42, R * 0.3, -R * 0.12);
+      ctx.quadraticCurveTo(R * 0.02, R * 0.12, R * 0.08, R * 0.5);
+      ctx.quadraticCurveTo(R * 0.3, R * 0.72, x0 + L * 0.2, BD * 0.6 + drop(x0 + L * 0.2) * 0.6);
+      ctx.lineTo(x0, BD * 0.3); ctx.closePath(); ctx.fill();
+    }
+    // the lower half: slender, nearly as deep at the end as at the base, its blunt tip under the hook
+    ctx.fillStyle = c.billLow || c.beakDark; ctx.beginPath();
+    ctx.moveTo(x0 - R * 0.1, BD * 0.06);
+    ctx.lineTo(xt - L * 0.09, BD * 0.06 + drop(xt - L * 0.09));
+    ctx.quadraticCurveTo(xt - L * 0.04, BD * 0.12 + drop(xt), xt - L * 0.075, BD * 0.34 + drop(xt - L * 0.075));
+    ctx.quadraticCurveTo(x0 + L * 0.55, BD * 0.44 + drop(x0 + L * 0.55), x0 + L * 0.12, BD * 0.6 + drop(x0 + L * 0.12));
+    ctx.lineTo(x0 - R * 0.08, BD * 0.64); ctx.closePath(); ctx.fill();
+    // the upper half: a straight ridge, a little hollow in the middle, then the nail hooked down over the tip
+    ctx.fillStyle = c.beak; ctx.beginPath();
+    ctx.moveTo(x0 - R * 0.1, -BD * 0.62);
+    ctx.quadraticCurveTo(x0 + L * 0.45, -BD * 0.5, xn, -BD * 0.45);
+    ctx.quadraticCurveTo(xt + L * 0.055, -BD * 0.52, xt - L * 0.012, BD * 0.56); // over the nail and down to the point
+    ctx.quadraticCurveTo(xt - L * 0.03, BD * 0.14, xt - L * 0.1, BD * 0.07); // the inside of the hook
+    ctx.lineTo(x0 - R * 0.1, BD * 0.1); ctx.closePath(); ctx.fill();
+    if (ol) return; // (the rest lies inside the bill)
+    // the darker ridge along the top, and the nail a shade paler, as a cormorant's is
+    ctx.strokeStyle = c.beakDark; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.3, BD * 0.13);
+    ctx.beginPath(); ctx.moveTo(x0, -BD * 0.54); ctx.quadraticCurveTo(x0 + L * 0.45, -BD * 0.43, xn, -BD * 0.39); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,248,230,0.12)'; ctx.beginPath();
+    ctx.moveTo(xn, -BD * 0.45); ctx.quadraticCurveTo(xt + L * 0.055, -BD * 0.52, xt - L * 0.012, BD * 0.56);
+    ctx.quadraticCurveTo(xt - L * 0.03, BD * 0.14, xt - L * 0.1, BD * 0.07); ctx.lineTo(xn, BD * 0.07); ctx.closePath(); ctx.fill();
+    // the corner of the mouth: the gape runs back under the eye
+    ctx.strokeStyle = 'rgba(35,49,74,0.5)'; ctx.lineWidth = Math.max(0.25, BD * 0.09);
+    ctx.beginPath(); ctx.moveTo(R * 0.3, BD * 0.14); ctx.lineTo(x0 + L * 0.04, BD * 0.08); ctx.stroke();
+  }
   // A sail along the back (genome.js: sail), in the torso's frame (-y is the back): skin stretched over
   // long spines, highest in the middle, coloured like a comb.
   function drawSail(ctx, P, c, rx, ry) {
@@ -600,18 +643,21 @@
     if (P.person && P.crest > 0.7) { ctx.fillStyle = c.hair; ell(ctx, -R * 0.72, R * 0.55, R * 0.48, R * (0.5 + P.crest), 0.1); }
     if (P.wattle > 0.2 && !P.person) { ctx.fillStyle = c.comb; ell(ctx, R * 0.42, R * 0.95, R * 0.22 * P.wattle + R * 0.05, R * 0.55 * P.wattle + R * 0.1, 0.15); }
     ctx.fillStyle = headCol; circ(ctx, 0, 0, R);
-    if (P.look && !ctx.olPass) { // a great cormorant's face: a white cheek and throat, bare yellow skin at the bill
-      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
-      ctx.fillStyle = c.cheek; ell(ctx, R * 0.0, R * 0.62, R * 0.88, R * 0.6, -0.25);
-      ctx.restore();
-      ctx.fillStyle = c.gape; ell(ctx, R * 0.42, R * 0.12, R * 0.34, R * 0.26, 0.2);
+    if (P.look && !ctx.olPass) { // a great cormorant's face: a white cheek and throat (the bare skin at the bill comes with the bill)
+      if (P.look.cheek) {
+        ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
+        ctx.fillStyle = c.cheek; ell(ctx, R * 0.0, R * 0.62, R * 0.88, R * 0.6, -0.25);
+        ctx.restore();
+      }
+      if (P.look.gape && P.billKind !== 'cormorant') { ctx.fillStyle = c.gape; ell(ctx, R * 0.42, R * 0.12, R * 0.34, R * 0.26, 0.2); }
     }
     if (P.person && P.crest > 0.3) {
       ctx.fillStyle = c.hair; ctx.beginPath(); ctx.arc(0, 0, R * 1.07, -Math.PI / 2 + 0.75, -Math.PI - 0.5, true); ctx.closePath(); ctx.fill();
     }
     // beak, or a nose and mouth
     const BL = P.BL, BD = P.BD, hk = P.hook, x0 = R * 0.55, xt = R * 0.85 + BL, gape = open * (BL * 0.3 + R * 0.25);
-    if (P.hasBeak && P.shape && P.shape !== 'plain') drawShapedBill(ctx, P, c, R, x0, xt, BD, gape, headCol);
+    if (P.hasBeak && P.billKind === 'cormorant') drawCormorantBill(ctx, P, c, R, x0, xt, BD, gape);
+    else if (P.hasBeak && P.shape && P.shape !== 'plain') drawShapedBill(ctx, P, c, R, x0, xt, BD, gape, headCol);
     else if (P.hasBeak) {
       if (P.pouch > 0.4) {
         ctx.fillStyle = c.beakDark; ctx.beginPath(); ctx.moveTo(x0, BD * 0.3);

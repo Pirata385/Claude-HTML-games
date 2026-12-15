@@ -17,6 +17,34 @@ function recorder() {
   return { ctx, seen };
 }
 
+test('both cormorants have a cormorant\'s bill: long, straight and hooked at the tip, bigger than their genes alone make it, pale below, with bare skin at its base', () => {
+  const SP = RB.species.SPECIES, G = RB.genome;
+  for (const id of ['cormorant', 'greatcormorant']) {
+    for (let s = 1; s <= 6; s++) {
+      const g = RB.species.make(id, new Rng(s), { sport: 0, sex: s % 2 ? 'M' : 'F' });
+      const P = RB.pheno.express(g);
+      assert.strictEqual(P.billKind, 'cormorant', id + ' seed ' + s);
+      const look = SP[id].look; delete SP[id].look; // the same genes, drawn as any other bird
+      let P0; try { P0 = RB.pheno.express(g); } finally { SP[id].look = look; }
+      assert.strictEqual(P0.billKind, null);
+      assert.ok(Math.abs(P.BL - P0.BL * 1.3) < 1e-9 && Math.abs(P.BD - P0.BD * 1.25) < 1e-9, id + ': a longer, deeper bill');
+      assert.ok(Math.abs(P.peckReach - (P0.peckReach + P.BL - P0.BL)) < 1e-9, 'and it reaches that much further');
+    }
+    // drawn: the paler lower half and the bare skin at the base, in their own colours
+    const P = RB.pheno.express(RB.species.make(id, new Rng(3), { sport: 0, sex: 'M' }));
+    const { ctx, seen } = recorder();
+    ctx.olPass = false;
+    RB.art.drawCreature(ctx, P, RB.pose.animPose(P, { x: 0, y: 0, f: 1, time: 0, speed: 0 }), {});
+    for (const k of ['billLow', 'gape', 'beak']) assert.ok(P.css[k] && seen.has(P.css[k]), id + ': ' + k + ' is drawn');
+    // a bill shape from the genes (a spoon, say) stays what it is
+    const g = RB.species.make(id, new Rng(5), { sport: 0 });
+    G.setGeneBases(g, G.TRAITS.billShape.genes[0], G.shapeBases('spoon'), 'both');
+    const Q = RB.pheno.express(g);
+    assert.strictEqual(Q.shape, 'spoon');
+    assert.strictEqual(Q.billKind, null, id + ': a spoon bill is no cormorant\'s bill');
+  }
+});
+
 test('the Great Cormorant: a kind of its own beside the old Cormorant, with its white cheek, yellow gape, green eye and bronze scaled wings, by lakes and the coast', () => {
   const SP = RB.species.SPECIES;
   assert.ok(SP.greatcormorant && SP.cormorant, 'both kinds');
@@ -28,7 +56,7 @@ test('the Great Cormorant: a kind of its own beside the old Cormorant, with its 
     assert.ok(P.canFly && P.web >= 0.8, 'a flying diver with webbed feet');
     const old = RB.pheno.express(RB.species.make('cormorant', new Rng(s), { sport: 0 }));
     assert.strictEqual(old.species.id, 'cormorant', 'the old one is still itself');
-    assert.ok(!old.look, 'and keeps its plain face');
+    assert.ok(!old.look.cheek && !old.look.scales, 'and keeps its plain face: no white cheek, no scaled wings');
   }
   // drawn: the cheek, the gape, the iris and the edges of its wing feathers in their own colours
   const P = RB.pheno.express(RB.species.make('greatcormorant', new Rng(3), { sport: 0, sex: 'M' }));

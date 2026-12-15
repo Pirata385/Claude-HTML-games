@@ -429,3 +429,36 @@ test('each drill is a game: played poorly it adds the drill as it is, played wel
   const T = ST.deserialize(JSON.parse(JSON.stringify(ST.serialize(S))));
   assert.ok(Math.abs(FD.falOf(T.birds.find((c) => c.id === f.id)).burst - FD.falOf(f).burst) < 1e-9);
 });
+
+test('the stoop on the hunt: a dive makes sure of prey its own class or lighter, +16% a class up, nothing two up; it costs wind', () => {
+  const S = noStart(ST.create(41));
+  const f = bird(S, 'falcon', { bond: 0.6 }), P = ST.pheno(f), rc = P.weightClass, q = bird(S, 'quail');
+  assert.ok(FD.canStoop(f), 'a falcon can stoop');
+  assert.ok(!FD.canStoop(q), 'a quail cannot');
+  FD.setStoop(q, true);
+  assert.ok(!FD.stooping(q), 'and switching it on does nothing');
+  const prey = (dc) => { for (const id of SP.IDS) for (let s = 1; s < 8; s++) { const w = wildP(id, s); if (!w.person && w.weightClass === rc + dc) return w; } return null; };
+  const same = prey(0), light = prey(-1), one = prey(1), two = prey(2);
+  assert.ok(same && light && one && two, 'prey of every weight');
+  for (const w of [same, light]) {
+    assert.ok(FD.huntChance(S, f, w, {}) < 1);
+    assert.strictEqual(FD.huntChance(S, f, w, { stoop: true }), 1, 'own class or lighter: a sure catch');
+  }
+  assert.ok(Math.abs(FD.huntChance(S, f, one, { stoop: true }) - Math.min(1, FD.huntChance(S, f, one, {}) + 0.16)) < 1e-9, 'a class up: +16%');
+  assert.strictEqual(FD.huntChance(S, f, two, { stoop: true }), FD.huntChance(S, f, two, {}), 'two up: no help');
+  // the switch on the bird
+  FD.setStoop(f, true);
+  assert.ok(FD.stooping(f));
+  assert.strictEqual(FD.huntChance(S, f, same), 1);
+  const w0 = FD.staminaNow(S, f), st = FD.flightStart(S, f, same, {});
+  assert.ok(st.stoop && st.p === 1);
+  assert.ok(Math.abs(st.wind - (w0 - FD.STOOP_WIND)) < 1e-9, 'the climb costs wind at once');
+  assert.ok(FD.windDrain(f) > 1, 'and it tires faster while it flies');
+  // too little wind for a dive: it chases as usual
+  FD.setStamina(S, f, FD.STAM_MIN + FD.STOOP_WIND * 0.5);
+  const st2 = FD.flightStart(S, f, same, {});
+  assert.ok(!st2.stoop && st2.p < 1 && st2.wind === FD.staminaNow(S, f));
+  FD.setStoop(f, false);
+  assert.strictEqual(FD.windDrain(f), 1);
+  assert.ok(FD.flightStart(S, f, same, {}).p < 1);
+});

@@ -844,6 +844,8 @@
         const hood = FD.hooded(onGlove), hw2 = (bs - 4) / 2;
         if (ui.btn(gloveX, by - 42, hw2, 34, '', { icon: 'hat', fill: hood ? '#8a5a34' : pal.paper, iconCol: hood ? pal.white : '#8a5a34', key: 'KeyF' })) toggleHood();
         if (ui.btn(gloveX + hw2 + 4, by - 42, hw2, 34, '', { icon: 'info', fill: pal.paper, iconCol: pal.ink })) { RB.audio.play('click'); common.card(onGlove, hawkActions); }
+        // a bird that can stoop: sent up to dive on its prey, or to chase it down (G)
+        if (FD.canStoop(onGlove)) { const on = FD.stooping(onGlove); if (ui.btn(gloveX, by - 80, bs, 32, on ? 'Stoop on' : 'Stoop off', { fill: on ? pal.coral : pal.paper, color: on ? pal.white : pal.ink, size: 11, key: 'KeyG' })) toggleStoop(); }
       }
       // the big action button sits bottom centre, or above the tools when they would overlap (portrait)
       const actY = (w) => (v.w + w) / 2 > bx - 6 ? by - 54 : v.h - 62;
@@ -899,9 +901,16 @@
     FD.setHood(S, c, !FD.hooded(c)); RB.audio.play('click');
     ui.toast(FD.hooded(c) ? c.name + ' is hooded: resting, and getting its wind back three times as fast. It will not fly until you take the hood off.' : c.name + ' is unhooded and ready: tap a wild bird.', pal.teal);
   }
+  function toggleStoop() {
+    const c = hawkBird();
+    if (!c || !FD.canStoop(c)) return;
+    FD.setStoop(c, !FD.stooping(c)); RB.audio.play('click');
+    ui.toast(FD.stooping(c) ? c.name + ' will stoop: a sure catch on anything its own weight or lighter, +16% a class up, but it costs wind.' : c.name + ' will chase its prey down.', pal.teal);
+  }
   const hawkActions = (cc) => [
     { label: 'Give', icon: 'seed', fill: pal.teal, fn: () => common.feedPick(cc) },
     { label: FD.hooded(cc) ? 'Hood off' : 'Hood on', icon: 'hat', fill: '#8a5a34', fn: () => FD.setHood(S, cc, !FD.hooded(cc)) },
+    ...(FD.canStoop(cc) ? [{ label: FD.stooping(cc) ? 'Stoop off' : 'Stoop on', icon: 'down', fill: pal.coral, fn: () => FD.setStoop(cc, !FD.stooping(cc)) }] : []),
     { label: 'To the cage', icon: 'truck', fill: pal.grey, fn: () => { const m = ST.move(S, cc, 'cage'); if (m) ui.toast(m, pal.coral); else ui.closeAll(); } },
   ];
   const preyOK = (w) => awake(w) && !w.own && !w.legend && Math.hypot(w.x - car.x, w.y - car.y) <= FD.HUNT_RANGE;
@@ -924,7 +933,10 @@
     }
     const P = ST.pheno(c), dir = Math.atan2(best.y - car.y, best.x - car.x);
     c._flying = true;
-    hawks.push({ c, P, x: car.x, y: car.y, dir, sp: 0, alt: 70, f: best.x >= car.x ? 1 : -1, phase: 'out', prey: best, p: FD.huntChance(S, c, best.P, { night: isNight() }), fl: FD.flightOf(c), wind: FD.staminaNow(S, c), t: 0 });
+    const go = FD.flightStart(S, c, best.P, { night: isNight() }); // (a stoop: a sure catch near its weight, for wind)
+    hawks.push({ c, P, x: car.x, y: car.y, dir, sp: 0, alt: 70, f: best.x >= car.x ? 1 : -1, phase: 'out', prey: best, p: go.p, stoop: go.stoop, fl: FD.flightOf(c), wind: go.wind, t: 0 });
+    if (go.stoop) ui.toast(c.name + ' climbs high to stoop on it.', pal.mustard);
+    else if (FD.stooping(c)) ui.toast(c.name + ' is short of wind for a stoop, so it gives chase instead.', pal.coral);
     car.f = best.x >= car.x ? 1 : -1;
     RB.audio.voice(P.voice, 'crow'); RB.audio.play('whoosh');
   }
@@ -944,7 +956,7 @@
   function updateHawks(dt) {
     for (const h of hawks.slice()) {
       h.t += dt;
-      if (h.phase !== 'pin') h.wind = Math.max(0, h.wind - dt / h.fl.endurance * (h.phase === 'out' ? 1 : 0.5)); // flying tires it
+      if (h.phase !== 'pin') h.wind = Math.max(0, h.wind - dt / h.fl.endurance * (h.phase === 'out' ? 1 : 0.5) * (h.stoop ? FD.STOOP_DRAIN : 1)); // flying tires it (a stoop more)
       const spent = h.wind <= 0;
       if (h.phase === 'out') {
         const w = h.prey;
@@ -959,6 +971,7 @@
         }
         if (d < 40 + h.sp * dt) {
           const got = rng.chance(h.p), how = FD.takeOf(h.c, w.P);
+          if (h.stoop) { RB.audio.play('crit'); puff(w.x, w.y - 30, 6, pal.white); }
           if (got && how === 'pin') { // heavier than itself: down it goes, pinned until you come for it
             h.phase = 'pin'; h.pinT = FD.pinTime(h.c); w.state = 'pinned'; w.alt = 0; w.t = 99;
             RB.audio.play('thud'); RB.audio.voice(w.P.voice, 'squawk'); puff(w.x, w.y - 30, 8, w.P.css.body);
@@ -975,7 +988,7 @@
         }
         if (spent) { h.phase = 'back'; FD.flown(S, h.c, false); ui.toast(h.c.name + ' runs out of wind and gives up the chase.'); continue; }
         steer(h, w.x, w.y, h.fl.speed, dt);
-        h.alt = clamp(d * 0.12, 8, 140) + (w.alt || 0);
+        h.alt = (h.stoop ? clamp(d * 0.3, 8, 260) : clamp(d * 0.12, 8, 140)) + (w.alt || 0); // a stoop: high up, then straight down
       } else if (h.phase === 'pin') { // holding it down where it fell: drive up to it before it wriggles free
         const w = h.prey;
         h.x = w.x; h.y = w.y; h.sp = 0; h.pinT -= dt;

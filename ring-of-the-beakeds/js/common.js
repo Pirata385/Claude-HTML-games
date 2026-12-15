@@ -334,6 +334,7 @@
     const notes = [];
     if (ST.isRetired(c)) notes.push(c.eternal ? 'Retired, but eternal vigor keeps it drilling' : 'Retired: hunts on, no more drills');
     if (c.eternal) notes.push('Eternal vigor: limits +10%');
+    if (FD.canStoop(c)) notes.push(FD.stooping(c) ? 'Stoops on its prey (G): sure up to its own weight, for wind' : 'Can stoop on its prey (G by the hood)');
     if (notes.length) { ui.text(notes.join(' · '), tx, ty + 8, { size: 10, bold: false, maxW: tw, color: pal.teal }); ty += 16; }
     // the hood: on or off (on, it rests and gets its wind back fast, but will not fly), and its colours
     const hb = (tw - 8) / 3;

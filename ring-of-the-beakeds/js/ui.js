@@ -231,6 +231,7 @@
     bandana: ['hat', pal.coral], crown: ['trophy', pal.mustard], bucket: ['bucket', pal.white], beaker: ['beaker', pal.teal], enzyme: ['dna', pal.plum], fuse: ['fuse', pal.mustard], cap: ['coin', pal.grey], boot: ['boot', pal.brick],
     shard: ['shard', pal.brick], oldspur: ['spur', pal.mustard], idol: ['trophy', pal.mustard],
     glove: ['glove', '#a0703f'], silverglove: ['glove', '#aeb8c4'], bones: ['skull', '#d9cfb8'], sardine: ['fish', '#8fa7b8'], mackerel: ['fish', '#3d6fa5'], squid: ['squid', pal.plum], snapper: ['fish', '#d7372f'], tuna: ['fish', '#23314a'], oyster: ['oyster', '#9a8f7f'],
+    grouper: ['fish', '#7a6a4f'], swordfish: ['fish', '#3d5f8a'], minnow: ['fish', '#b8c4b0'], tilapia: ['fish', '#8a9a8c'], carp: ['fish', '#d9a21b'], peacockbass: ['fish', '#6a9a3a'], catfish: ['fish', '#5a5048'], arapaima: ['fish', '#b5523b'], collar: ['disk', '#a0703f'],
     beakcap: ['spur', '#8b97a8'], mail: ['shield', '#8b97a8'], wingwax: ['feather', pal.mustard], horseshoe: ['star', pal.mustard], springs: ['up', pal.teal], flask: ['bottle', pal.coral] };
   const DRAWN = ['hat', 'face', 'neck', 'back', 'feet', 'tail', 'body'];
   ui.itemIcon = function (id, x, y, s) {

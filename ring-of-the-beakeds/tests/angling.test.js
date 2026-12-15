@@ -41,3 +41,83 @@ test('the Great Cormorant: a kind of its own beside the old Cormorant, with its 
   assert.ok(lives.includes('coast') && lives.includes('wetland'), lives.join());
   assert.ok(RB.sea.LATE.includes('greatcormorant'));
 });
+
+// ---- the fishing numbers (angling.js)
+const ST = RB.state;
+const fisherOf = (S, id, o) => ST.addBird(S, RB.species.make(id, new Rng(RB.core.hashStr(id) + ((o && o.seed) || 0)), { sport: 0, sex: 'M' }), Object.assign({ at: 'cage', age: 6, bond: 0.5 }, o || {}));
+const FISHERS = ['gull', 'pelican', 'cormorant', 'penguin', 'puffin', 'booby', 'skimmer', 'heron', 'albatross', 'duck', 'goose', 'swan', 'flamingo', 'spoonbill', 'shoebill', 'kookaburra', 'auk', 'frigatebird', 'tropicbird'];
+
+test('fishing numbers: precision, capacity and depth 1-100, quantity 1-12; many small fish or fewer big ones; pelicans and penguins bring the most', () => {
+  const S = ST.create(51), A = RB.angling, rows = [];
+  for (const id of FISHERS) {
+    const c = fisherOf(S, id), P = ST.pheno(c);
+    if (!A.isFisher(P)) continue;
+    const s = A.stats(c, S);
+    for (const k of ['precision', 'capacity', 'depth']) assert.ok(Number.isInteger(s[k]) && s[k] >= 1 && s[k] <= 100, id + ' ' + k + ' ' + s[k]);
+    assert.ok(Number.isInteger(s.quantity) && s.quantity >= 1 && s.quantity <= 12, id + ' quantity ' + s.quantity);
+    rows.push({ id, s });
+  }
+  assert.ok(rows.length >= 12, 'most water birds fish');
+  assert.ok(!A.isFisher(ST.pheno(fisherOf(S, 'quail'))) && !A.isFisher(ST.pheno(fisherOf(S, 'falcon'))), 'a quail or a falcon does not');
+  // quantity and capacity pull against each other
+  const q = rows.map((r) => r.s.quantity), cap = rows.map((r) => r.s.capacity), m = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const mq = m(q), mc = m(cap), cov = m(q.map((v, i) => (v - mq) * (cap[i] - mc)));
+  assert.ok(cov < 0, 'quantity and capacity go opposite ways');
+  const by = (id) => rows.find((r) => r.id === id).s, sorted = q.slice().sort((a, b) => a - b), median = sorted[sorted.length >> 1];
+  for (const id of ['pelican', 'penguin']) assert.ok(by(id).quantity >= 8 && by(id).quantity > median, id + ' brings many: ' + by(id).quantity);
+  // the penguin goes deepest of the lot, a heron wades in the shallows
+  assert.ok(by('penguin').depth > by('heron').depth + 30);
+});
+
+test('the Great Cormorant: poor until it trusts you, the best of all at full trust; it swallows the big fish without a collar', () => {
+  const S = ST.create(52), A = RB.angling;
+  const gc = fisherOf(S, 'greatcormorant', { bond: 0.1 }), P = ST.pheno(gc);
+  assert.ok(A.isFisher(P) && A.isGreat(P));
+  const others = FISHERS.map((id) => fisherOf(S, id)).filter((c) => A.isFisher(ST.pheno(c)));
+  const avg = (ids) => ids.reduce((s, id) => s + A.score(A.stats(fisherOf(S, id), S)), 0) / ids.length;
+  assert.ok(A.score(A.stats(gc, S)) < avg(['cormorant', 'booby']), 'at low trust, worse than the other sea birds');
+  for (let b = 0; b <= 1.0001; b += 0.1) { gc.bond = b; assert.ok(A.stats(gc, S).quantity <= 6, 'one to six fish'); }
+  gc.bond = 1;
+  const top = A.score(A.stats(gc, S));
+  for (const c of others) assert.ok(top > A.score(A.stats(c, S)), 'at full trust above the ' + ST.pheno(c).species.name);
+  // what it eats on a trip to a school of big fish (catfish) and of small ones (minnows)
+  const big = { fish: 'catfish', depth: 0.5, n: 99 }, small = { fish: 'minnow', depth: 0.1, n: 99 };
+  const sizeOf = (id) => A.FISH[id].size;
+  let r = new Rng(4), ate = 0, brought = 0;
+  gc.bond = 0.6; gc.collar = false;
+  for (let i = 0; i < 30; i++) { const t = A.trip(S, gc, big, r); ate += t.eaten.length; brought += t.fish.length; }
+  assert.ok(ate > 0 && brought === 0, 'no collar: it swallows every big fish (' + ate + ' eaten, ' + brought + ' brought)');
+  gc.collar = true; ate = 0; brought = 0;
+  for (let i = 0; i < 30; i++) { const t = A.trip(S, gc, big, r); ate += t.eaten.length; brought += t.fish.length; }
+  assert.ok(ate === 0 && brought > 0, 'with the collar it brings them');
+  gc.collar = false; gc.bond = 1; ate = 0; brought = 0;
+  for (let i = 0; i < 30; i++) {
+    const t = A.trip(S, gc, big, r); assert.strictEqual(t.eaten.length, 0, 'full trust: no big fish eaten'); brought += t.fish.length;
+    const u = A.trip(S, gc, small, r); assert.ok(u.eaten.every((id) => sizeOf(id) === 1) && u.eaten.length <= 1, 'only a small fish, its share');
+  }
+  assert.ok(brought > 30, 'and it brings plenty');
+});
+
+test('a fishing trip: too deep or too big comes back empty; a bite never lets a fish go; a retired bird stops unless it had the tonic', () => {
+  const S = ST.create(53), A = RB.angling;
+  const heron = fisherOf(S, 'heron'), goose = fisherOf(S, 'goose'), gull = fisherOf(S, 'gull');
+  const deep = { fish: 'arapaima', depth: 0.95, n: 9 };
+  const t = A.trip(S, heron, deep, new Rng(1));
+  assert.ok(!t.fish.length && t.why, 'out of its depth: ' + t.why);
+  assert.ok(RB.moves.has(ST.pheno(goose), 'bite') && !RB.moves.has(ST.pheno(gull), 'bite'));
+  const school = { fish: 'tilapia', depth: 0.2, n: 999 }, r = new Rng(7);
+  let gooseLost = 0, gullLost = 0;
+  for (let i = 0; i < 60; i++) { gooseLost += A.trip(S, goose, school, r).escaped; gullLost += A.trip(S, gull, school, r).escaped; }
+  assert.strictEqual(gooseLost, 0, 'a bite holds on');
+  assert.ok(gullLost > 0, 'others lose one now and then');
+  // retired
+  assert.strictEqual(A.canFish(S, gull), '');
+  gull.age = ST.pheno(gull).lifespan + 1;
+  assert.ok(ST.isRetired(gull) && A.canFish(S, gull), 'retired: ' + A.canFish(S, gull));
+  gull.eternal = 1;
+  assert.strictEqual(A.canFish(S, gull), '', 'the tonic of eternal vigor keeps it fishing');
+  assert.ok(A.canFish(S, fisherOf(S, 'quail')), 'a quail is no fisher');
+  // the catch's worth: fish sell at the ranch
+  for (const id of Object.keys(A.FISH)) assert.ok(RB.items.ITEMS[id] && RB.items.ITEMS[id].kind === 'fish' && RB.items.ITEMS[id].price > 0, id);
+  assert.ok(RB.items.ITEMS.collar && RB.items.ITEMS.collar.price > 0, 'the fishing collar is for sale');
+});

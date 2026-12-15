@@ -197,7 +197,7 @@
       if (!box0) return;
       if (ui.tapIn(box0.x, box0.y - 46, box0.w - 44, 38)) ui.prompt('Rename ' + c.name, c.name, { max: 16, ok: 'Rename' }, (n) => { c.name = n; RB.game.save(); });
       const hawk = !c.person && RB.field && RB.field.isRaptor(c); // a bird of prey has a Hunter tab of its own
-      const names = c.person ? ['Card'] : ['Card', 'Family'].concat(hawk ? ['Hunter'] : [], S.sandbox ? ['Edit'] : []);
+      const names = c.person ? ['Card'] : ['Card', 'Family', 'Moves'].concat(hawk ? ['Hunter'] : [], S.sandbox ? ['Edit'] : []);
       const th = names.length > 1 ? common.tabs(st, names, box0.x, box0.y, box0.w) : 0;
       const box = { x: box0.x, y: box0.y + th, w: box0.w, h: box0.h - th };
       const per = wide ? 4 : 2, aw = (box.w - (per - 1) * 8) / per, ay0 = box.y + box.h - rows * 46 + 4;
@@ -207,6 +207,7 @@
       const cur = names[Math.min(st.tab, names.length - 1)];
       if (cur === 'Family') { common.familyTab(c, box, wide, actions); actionRow(); return; }
       if (cur === 'Hunter') { common.hunterTab(c, box, wide, rows); actionRow(); return; }
+      if (cur === 'Moves') { common.movesTab(c, box, wide, rows); actionRow(); return; }
       if (cur === 'Edit') { common.editTab(c, box, wide); return; } // (the actions stay on the other tabs: the numbers need the room)
       const pw = wide ? 150 : 118;
       common.portrait(c, box.x, box.y, pw, pw);
@@ -292,6 +293,30 @@
   // ---- a bird of prey's Hunter tab: its hunter numbers (each to its own limit, as the fighting ones
   // are), its wind, its catches today, what it can take, and its hood (on or off, leather and plume)
   const WHERE = { hawk: 'in the truck\'s hawk box', house: 'in a cage in the house', cage: 'in the truck\'s cage', home: 'in the yard' };
+  // How often a move can be made, and where else it is used (moves.js), in a few words.
+  common.moveMeta = function (id) {
+    const m = RB.moves.MOVES[id], bits = [m.once ? 'once a bout' : m.cd ? 'every ' + m.cd + ' s' : 'at will'];
+    if (m.use.includes('hunt')) bits.push('on the hunt too');
+    if (m.use.includes('fish')) bits.push('fishing too');
+    return bits.join(' · ');
+  };
+  // The moves a bird has (moves.js: they go with its body), and whether it trusts you enough to take
+  // calls for them in the ring (specials.js: ORDER_TRUST).
+  common.movesTab = function (c, box, wide, rows) {
+    const P = ST.pheno(c), ids = RB.moves.movesOf(P), need = RB.specials.ORDER_TRUST, trusts = c.bond >= need;
+    let ty = box.y + 4;
+    ui.text(ids.length ? 'Its moves' : 'No moves of its own', box.x, ty + 12, { size: 15 });
+    ty += 20;
+    ty += ui.para(trusts ? 'It trusts you enough to take calls for them in the ring: the buttons over the shouts, or keys Q W E R T Y.' : 'At ' + Math.round(need * 100) + '% trust it takes calls for them in the ring (now ' + Math.round(c.bond * 100) + '%). Until then it picks its own moments.', box.x, ty, box.w, { size: 11, color: trusts ? pal.teal : pal.grey }) + 8;
+    const lh = box.y + box.h - rows * 46 - 6 - ty, rowH = wide ? 60 : 78;
+    ui.list('cardMoves', box.x, ty, box.w, lh, ids.length, rowH, (i, x, y, w, h) => {
+      const id = ids[i], m = RB.moves.MOVES[id];
+      ui.rect(x, y + 2, w - 8, h - 6, i % 2 ? pal.paper : pal.soft, 8);
+      ui.text(m.name, x + 8, y + 18, { size: 13 });
+      ui.text(common.moveMeta(id), x + w - 16, y + 18, { size: 10, bold: false, align: 'right', color: m.once ? pal.coral : pal.grey });
+      ui.para(m.text, x + 8, y + 20, w - 24, { size: 10.5 });
+    });
+  };
   common.hunterTab = function (c, box, wide, rows) {
     const S = RB.game.S, FD = RB.field, P = ST.pheno(c), h = FD.huntStats(c), hood = FD.hoodOf(c), pw = wide ? 150 : 118;
     common.portrait(c, box.x, box.y, pw, pw);

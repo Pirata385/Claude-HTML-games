@@ -632,7 +632,10 @@
     let ex = R * 0.28, ey = -R * 0.18, er = clamp(R * 0.34 * P.eye, R * 0.14, R * 0.72);
     if (P.sw.cyclops) { ex = R * 0.36; ey = -R * 0.05; er = Math.min(R * 0.8, er * 1.5); }
     if (P.person) er *= 0.8;
-    if (eyeState === 'ko') {
+    if (P.dummy && eyeState !== 'ko') { // a rag doll's eye: a button sewn on
+      ctx.fillStyle = '#3b2a1a'; circ(ctx, ex, ey, er); ctx.fillStyle = '#6b4f33'; circ(ctx, ex, ey, er * 0.72);
+      ctx.fillStyle = '#3b2a1a'; for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) circ(ctx, ex + dx * er * 0.24, ey + dy * er * 0.24, er * 0.11);
+    } else if (eyeState === 'ko') {
       seg(ctx, ex - er * 0.8, ey - er * 0.8, ex + er * 0.8, ey + er * 0.8, er * 0.36, INK);
       seg(ctx, ex - er * 0.8, ey + er * 0.8, ex + er * 0.8, ey - er * 0.8, er * 0.36, INK);
     } else if (eyeState === 'blink' || eyeState === 'sleep') {

@@ -309,3 +309,21 @@ test('a bird called for a close-in move walks up to the foe to make it', () => {
     assert.ok(made, kind + ' never got close enough for its ' + id);
   }
 });
+
+test('codex replays: every move\'s replay shows the move on the rag-doll gamecock within 6 s, then starts again', () => {
+  const D = RB.movedemo, dp = D.dummyP();
+  assert.ok(dp.dummy, 'the dummy is a rag doll');
+  assert.strictEqual(dp.kind, 'gamecock');
+  for (const id of RB.moves.IDS) {
+    const d = D.make(id), f0 = d.fight;
+    assert.ok(RB.moves.has(f0.fighters[0].P, id), id + ': the replay bird has the move');
+    assert.ok(f0.fighters[1].dummy, id + ': against the dummy');
+    let t = 0;
+    while (t < 5.9 && !d.fired) { d.step(1 / 60); t += 1 / 60; }
+    assert.ok(d.fired, id + ': the move showed within 6 s');
+    assert.strictEqual(d.fight, f0, id + ': same replay until it loops');
+    for (let i = 0; i < 6 * 60; i++) d.step(1 / 60);
+    assert.notStrictEqual(d.fight, f0, id + ': the replay starts again');
+    assert.ok(!d.fight.over || d.fight.t < 0.1, id + ': a fresh bout');
+  }
+});

@@ -5,6 +5,8 @@
   const { Rng } = RB.core;
   const ui = RB.ui, pal = RB.pal, common = RB.common, GN = RB.genome;
   let S, tab, back, samples = null;
+  let mvSel = 0, demo = null, cam = null; // the Moves tab: the move picked, its replay and the replay's camera
+  const who = {}; // move id -> the kinds whose sample bird has it
 
   const HELP = [
     ['The day', 'Feed your birds (the feeder holds grain for the night; food shops sell it loose or in sacks of 100; tap the feeder to choose how much to pour in), then drive out. The day (6:00 to 19:00) lasts six minutes and so does the night, on the map, in the yard and at Sunset Roost, and hours cannot be skipped (only in a sandbox game: tap the clock to wait). Sleep at home to start the next day: birds age, eggs are laid and hatch, shops restock. Tap a bird for its card: its Family tab shows its parents and its young. With a training dummy, a bird trains once a day (3% a session, up to 35%; training weights make it 4.5%): strength, reflexes, wind, nerve or toughness (taking blows from the dummy, for more health and a higher Toughness number), and a tonic gives it two more sessions that day, once a day.'],
@@ -38,9 +40,45 @@
     return samples[id];
   }
 
+  // the kinds (their sample birds) that have a move
+  function whoHas(id) {
+    if (!who[id]) who[id] = RB.species.IDS.filter((k) => !RB.species.SPECIES[k].person && RB.moves.has(sample(k), id));
+    return who[id];
+  }
+  function whoText(id) {
+    const ks = whoHas(id), seen = ks.filter((k) => S.codex.species[k]), unseen = ks.length - seen.length;
+    if (ks.length > 30) return 'Nearly every bird' + (id === 'peck' ? ' with a bill.' : ' with wings worth the name.');
+    const names = seen.map((k) => RB.species.nameOf(RB.species.SPECIES[k], 'M'));
+    if (unseen) names.push(unseen + (unseen > 1 ? ' kinds' : ' kind') + ' you have not met yet');
+    return (names.length ? names.join(', ') : 'No kind you know') + '. And any cross whose body is built for it.';
+  }
+  function pickMove(i) { mvSel = i; demo = RB.movedemo.make(RB.moves.IDS[i]); cam = null; }
+
+  // the replay: the bird and the rag-doll gamecock in a little pit, the camera following them
+  function drawReplay(ctx, x, y, w, h) {
+    const f = demo.fight, L = f.L, F = f.fighters, R0 = F[0].rag, R1 = F[1].rag;
+    const top = Math.max(L * 1.3, -Math.min(R0.head.y, R1.head.y, R0.H.y) + L * 0.4), span = Math.abs(R0.midX() - R1.midX()) + L * 1.8;
+    const zt = Math.min(w / span, h * 0.8 / top), cx = (R0.midX() + R1.midX()) / 2;
+    if (!cam) cam = { x: cx, z: zt };
+    cam.z += (zt - cam.z) * 0.08; cam.x += (cx - cam.x) * 0.12;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.fillStyle = '#cfe6e2'; ctx.fillRect(x, y, w, h);
+    ctx.translate(x + w / 2, y + h * 0.84); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, 0);
+    const E = f.edge;
+    ctx.fillStyle = '#b98a5a'; ctx.fillRect(-E * 3, -L * 1.2, E * 6, L * 1.2); // the pit's boards, its walls darker
+    ctx.fillStyle = '#9c7048'; for (let k = -E * 3; k <= E * 3; k += L * 0.8) ctx.fillRect(k, -L * 1.2, L * 0.05, L * 1.2);
+    ctx.fillStyle = '#7a5434'; ctx.fillRect(-E - L * 0.12, -L * 1.25, L * 0.12, L * 1.25); ctx.fillRect(E, -L * 1.25, L * 0.12, L * 1.25);
+    ctx.fillStyle = '#e2c98f'; ctx.fillRect(-E * 3, 0, E * 6, L * 2); // sand
+    for (const ft of F) { const surf = f.world.surfaceAt(ft.rag.midX(), ft.rag.midY() - 1); if (surf !== null) RB.art.drawShadow(ctx, ft.rag.midX(), surf + 1, ft.P.TL * 0.55); }
+    RB.art.drawCreature(ctx, F[1].P, R1.getPose(), {});
+    RB.art.drawCreature(ctx, F[0].P, R0.getPose(), {});
+    ctx.restore();
+    ui.text('replay', x + w - 8, y + 16, { size: 10, align: 'right', bold: false, color: pal.grey });
+  }
+
   RB.scenes.codex = {
-    enter(args) { S = RB.game.S; tab = 0; back = args.back || 'coop'; },
-    update() {},
+    enter(args) { S = RB.game.S; tab = 0; back = args.back || 'coop'; pickMove(mvSel); },
+    update(dt) { if (tab === 3 && demo) demo.step(Math.min(dt, 0.05)); },
     draw(ctx) {
       const v = ui.view;
       ctx.fillStyle = pal.cream; ctx.fillRect(0, 0, v.w, v.h);
@@ -48,7 +86,7 @@
       ui.icon('book', 26, 25, 24, pal.mustard); ui.text('Codex', 48, 31, { size: 17, color: pal.white });
       if (ui.btn(v.w - 96, 6, 88, 38, 'Back', { icon: 'left', fill: pal.coral, size: 13, key: 'Escape' })) RB.game.go(back);
       const bw = Math.min(v.w - 16, 700), b = { x: (v.w - bw) / 2, y: 58, w: bw, h: v.h - 66 };
-      const names = ['Birds', 'Genes', 'Feats', 'How to play'], tw = Math.min(120, (b.w - 18) / 4);
+      const names = ['Birds', 'Genes', 'Feats', 'Moves', 'How to play'], tw = Math.min(120, (b.w - 24) / 5);
       names.forEach((n, i) => { if (ui.btn(b.x + i * (tw + 6), b.y, tw, 32, n, { fill: tab === i ? pal.ink : pal.paper, color: tab === i ? pal.white : pal.ink, size: 12, flat: true })) { tab = i; RB.audio.play('click'); } });
       const y0 = b.y + 40, h = b.h - 40;
       if (tab === 0) {
@@ -87,6 +125,22 @@
           ui.text(a[0], x + 44, y + 19, { size: 13, color: got ? pal.ink : pal.grey }); const prize = RB.items.UNLOCKS[ids[i]];
           ui.text(a[1] + (a[3] && !got && a[3](S) ? ' (' + a[3](S) + ')' : '') + (prize ? ' · Prize: ' + RB.items.ITEMS[prize].name : ''), x + 44, y + 34, { size: 10, bold: false, color: pal.grey, maxW: w - 54 });
         });
+      } else if (tab === 3) {
+        // every move: pick one, see it on the rag-doll gamecock, read what it does and who has it
+        const ids = RB.moves.IDS, side = b.w >= 520, cols = side ? 6 : 3, gw = (b.w - (cols - 1) * 5) / cols, gridH = Math.ceil(ids.length / cols) * 34 + 4;
+        ids.forEach((id, i) => { if (ui.btn(b.x + (i % cols) * (gw + 5), y0 + Math.floor(i / cols) * 34, gw, 29, RB.moves.MOVES[id].name, { fill: mvSel === i ? pal.teal : pal.paper, color: mvSel === i ? pal.white : pal.ink, size: 11, flat: true })) { pickMove(i); RB.audio.play('click'); } });
+        const id = ids[mvSel], m = RB.moves.MOVES[id], ry = y0 + gridH, room = h - gridH;
+        // wide: the replay on the left and the words beside it; narrow: the words under the replay
+        const rw = side ? Math.round(b.w * 0.56) : b.w, tx = side ? b.x + rw + 12 : b.x + 4, tw = side ? b.w - rw - 14 : b.w - 8;
+        const textH = 30 + ui.wrap(m.text, tw, 12, false).length * 15.6 + 6 + ui.wrap('Who has it: ' + whoText(id), tw, 11, false).length * 14.3;
+        const rh = side ? Math.min(room - 4, 300) : Math.max(110, Math.min(260, room - textH - 8));
+        drawReplay(ctx, b.x, ry, rw, rh);
+        let ty = side ? ry : ry + rh + 8;
+        ui.text(m.name, tx, ty + 14, { size: 16 });
+        ty += 20;
+        ui.text(common.moveMeta(id), tx, ty + 10, { size: 11, bold: false, color: m.once ? pal.coral : pal.grey }); ty += 16;
+        ty += ui.para(m.text, tx, ty, tw, { size: 12 }) + 6;
+        ui.para('Who has it: ' + whoText(id), tx, ty, tw, { size: 11, color: pal.plum });
       } else {
         const flat = [];
         for (const sec of HELP) { flat.push({ head: sec[0] }); for (const w of ui.wrap(sec[1], b.w - 16, 12, false)) flat.push({ text: w }); flat.push({ text: '' }); }

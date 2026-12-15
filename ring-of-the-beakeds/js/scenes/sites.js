@@ -585,15 +585,19 @@
         }, (c) => { const why = c.mutant ? 'Not near water.' : ST.isAdult(c) ? '' : 'Too young.'; return { text: why || 'fishing ' + FD.fishRating(ST.pheno(c)), ok: !why, label: 'Race' }; });
       }
     } else {
+      // the fishing collar, for a great cormorant that would swallow the big fish (angling.js)
+      const cl = IT.ITEMS.collar, have = ST.count(S, 'collar');
+      if (row(b.x, y0, b.w, { item: 'collar', title: cl.name + (have ? ' (you have ' + have + ')' : ''), sub: 'For a great cormorant: put it on from the bird\'s Fishing tab.', price: cl.price, btn: 'Buy' }) && pay(cl.price)) { ST.give(S, 'collar', 1); say = 'Loose enough to breathe, tight enough to keep the big ones out of its belly.'; }
+      const yF = y0 + 64, hF = h - 64;
       const fish = Object.keys(S.inv).filter((id) => IT.ITEMS[id] && IT.ITEMS[id].kind === 'fish' && S.inv[id] > 0);
       const price = (id) => Math.round(IT.ITEMS[id].price * (keeper ? keeper.wealth * 0.4 + 0.6 : 1));
-      if (!fish.length) { ui.para('Nothing to sell. Bring me fish and I pay well for them: better than any shop in town.', b.x + 4, y0 + 6, b.w, { size: 13 }); return; }
+      if (!fish.length) { ui.para('Nothing to sell. Bring me fish and I pay well for them: better than any shop in town.', b.x + 4, yF + 6, b.w, { size: 13 }); return; }
       const all = fish.reduce((sum, id) => sum + price(id) * S.inv[id], 0);
-      if (ui.btn(b.x, y0, Math.min(260, b.w), 38, 'Sell all fish · $' + all, { fill: pal.mustard, color: pal.ink, size: 13 })) {
+      if (ui.btn(b.x, yF, Math.min(260, b.w), 38, 'Sell all fish · $' + all, { fill: pal.mustard, color: pal.ink, size: 13 })) {
         for (const id of fish) delete S.inv[id];
         earn(all); say = 'Fresh as the morning. Pleasure doing business.';
       }
-      ui.list('fishsell', b.x, y0 + 46, b.w, h - 46, fish.length, 60, (i, x, y, w) => {
+      ui.list('fishsell', b.x, yF + 46, b.w, hF - 46, fish.length, 60, (i, x, y, w) => {
         const id = fish[i];
         if (row(x, y, w, { item: id, title: IT.ITEMS[id].name + ' x' + S.inv[id], sub: IT.ITEMS[id].desc, price: price(id), btn: 'Sell', fill: pal.mustard, color: pal.ink })) { ST.take(S, id); earn(price(id)); }
       });

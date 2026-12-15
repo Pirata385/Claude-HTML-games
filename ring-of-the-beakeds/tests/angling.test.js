@@ -180,3 +180,35 @@ test('the fishing cabin: fishers only, as many as it holds, and in no other list
   assert.strictEqual(ST.move(S, gull, 'home'), '');
   assert.strictEqual(S.birds.length, back.birds.length, 'nobody lost');
 });
+
+test('the water: lake schools are lake fish and sea schools sea fish, each at its depth band; the same seed, the same water', () => {
+  const A = RB.angling;
+  const lake = A.schools('lake', new Rng(5), 8), sea = A.schools('sea', new Rng(5), 8);
+  assert.strictEqual(lake.length, 8);
+  for (const s of lake) assert.ok(A.LAKE_FISH[s.fish] && s.n >= 1 && s.depth > 0 && s.depth <= 1 && s.x >= 0 && s.x <= 1, JSON.stringify(s));
+  for (const s of sea) assert.ok(A.SEA_FISH[s.fish], s.fish);
+  assert.deepStrictEqual(A.schools('lake', new Rng(5), 8), lake);
+  assert.deepStrictEqual(A.BANDS.map((b) => b[0]), ['Shallows', 'Middle', 'Deep water']);
+  assert.strictEqual(A.bandOf(0.1), 0); assert.strictEqual(A.bandOf(0.5), 1); assert.strictEqual(A.bandOf(0.95), 2);
+  // small fish swim in big schools, the huge ones alone or in twos
+  const many = A.schools('lake', new Rng(9), 60);
+  const by = (sz) => many.filter((s) => A.FISH[s.fish].size === sz).map((s) => s.n);
+  assert.ok(Math.min(...by(1)) > Math.max(...by(4)), 'minnows outnumber arapaimas');
+});
+
+test('landing a catch: into the hold as far as it has room, the rest go back; a little trust, at most so much a day', () => {
+  const S = ST.create(71), A = RB.angling, gull = fisherOf(S, 'gull', { at: 'fish' });
+  S.inv.tilapia = ST.holdCap(S) - 2;
+  const b0 = gull.bond;
+  const r = A.land(S, gull, { fish: ['carp', 'carp', 'carp', 'minnow', 'minnow'], eaten: [], escaped: 0 });
+  assert.deepStrictEqual(r.kept, ['carp', 'carp']);
+  assert.strictEqual(r.over, 3);
+  assert.strictEqual(ST.fishCount(S), ST.holdCap(S), 'the hold is full');
+  assert.strictEqual(S.inv.carp, 2);
+  assert.ok(gull.bond > b0, 'fishing together builds trust');
+  for (let i = 0; i < 20; i++) A.land(S, gull, { fish: ['minnow'], eaten: [], escaped: 0 });
+  assert.ok(gull.bond - b0 <= A.FISH_TRUST_DAY + 1e-9, 'at most ' + A.FISH_TRUST_DAY + ' a day');
+  S.day++;
+  const b1 = gull.bond; A.land(S, gull, { fish: [], eaten: [], escaped: 0 });
+  assert.ok(gull.bond > b1, 'a new day, more trust to earn');
+});

@@ -864,7 +864,15 @@
           else if (why) { ui.toast(why + ' An island needs open water, away from land.', pal.coral); RB.audio.play('error'); }
           else raiseHere(isleHint.raise);
         }
-      } else if (!input.touch && t < 12) ui.text('WASD or arrows to drive · 1 the glove, then click a bird · Q digs · E enters', v.w / 2, v.h - 20, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink });
+      }
+      // out on the water in the boat: a lake (from the start), or the open sea once it is yours
+      const fishKind = !near && car.boat ? (WD.inMain(car.x, car.y) && car.y < WD.seaY(world, car.x) ? 'lake' : ST.openSea(S) ? 'sea' : null) : null;
+      if (fishKind) {
+        const label = fishKind === 'lake' ? 'Enter the lake' : 'Fish here', w = Math.min(v.w - 150, ui.width(label, 15) + 44);
+        if (ui.btn((v.w - w) / 2, actY(w) - (isleHint ? 54 : 0), w, 46, label, { icon: 'fish', fill: '#2f6f8f', size: 15, key: isleHint ? undefined : 'KeyE' })) goFish(fishKind);
+      }
+      if (near || isleHint || fishKind) { /* the buttons say it */ }
+      else if (!input.touch && t < 12) ui.text('WASD or arrows to drive · 1 the glove, then click a bird · Q digs · E enters', v.w / 2, v.h - 20, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink });
       else if (input.touch && t < 12) ui.text('Left thumb drives with the pad at the bottom left. Tap the glove, then a wild bird, to fly your falcon at it.', v.w / 2, v.h - 76, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink, maxW: v.w - 16 });
       if (input.touch || stick) { const sb = stickBase(v); ctx.fillStyle = 'rgba(35,49,74,0.25)'; ctx.beginPath(); ctx.arc(sb.x, sb.y, STICK_R, 0, TAU); ctx.fill(); const dx = stick ? stick.x - sb.x : 0, dy = stick ? stick.y - sb.y : 0, d = Math.hypot(dx, dy) || 1, k = Math.min(STICK_R, d) / d; ctx.fillStyle = 'rgba(255,250,240,0.85)'; ctx.beginPath(); ctx.arc(sb.x + dx * k, sb.y + dy * k, 20, 0, TAU); ctx.fill(); }
     },
@@ -1104,6 +1112,13 @@
   ].concat(!cc.person && RB.angling.isFisher(ST.pheno(cc)) ? [{ label: 'Fishing cabin', icon: 'fish', fill: '#2f6f8f', fn: () => { const m = ST.move(S, cc, 'fish'); if (m) ui.toast(m, pal.coral); else { ui.closeAll(); ui.toast(cc.name + ' goes aboard, into the boat\'s fishing cabin.', pal.teal); } } }] : [],
     !cc.person && FD.isRaptor(cc) ? [{ label: 'Hawk box', icon: 'glove', fill: '#8a5a34', fn: () => { const m = ST.move(S, cc, 'hawk'); if (m) ui.toast(m, pal.coral); else { ui.closeAll(); ui.toast(cc.name + ' moves into the hawk box: it can hunt from the glove now.', pal.teal); } } }] : [],
     ST.bound(cc) ? [] : [{ label: cc.person ? 'Let go' : 'Set free', icon: 'feather', fill: pal.grey, fn: () => { releaseAt(cc, car.x - car.f * 90, car.y + 30); ui.closeAll(); } }]);
+  // Fish from the boat: the lake (or the sea) under it, with the fishing cabin's birds.
+  function goFish(kind) {
+    if (!ST.at(S, 'fish').length) { cabinWindow(); return; }
+    S.pos = { x: car.x, y: car.y };
+    RB.game.save();
+    RB.game.go('lake', { kind });
+  }
   // The boat's fishing cabin: who is aboard, and the truck's fishers that could join them.
   const cabinActions = (cc) => [
     { label: 'To truck cage', icon: 'truck', fill: pal.teal, fn: () => { ST.move(S, cc, 'cage'); ui.closeAll(); ui.toast(cc.name + ' is back in the truck\'s cage.', pal.teal); } },

@@ -108,5 +108,42 @@
     return out;
   }
 
-  RB.angling = { LAKE_FISH, SEA_FISH, FISH, SIZE_CAP, FULL_TRUST, STAR, isGreat, isFisher, stats, score, canFish, trip };
+  // ---- the water, seen from the boat: schools of fish in three bands of depth
+  const BANDS = [['Shallows', 0, 0.34], ['Middle', 0.34, 0.67], ['Deep water', 0.67, 1]];
+  const bandOf = (depth) => (depth < BANDS[1][1] ? 0 : depth < BANDS[2][1] ? 1 : 2);
+  const SCHOOL = [null, [8, 16], [4, 9], [2, 4], [1, 2]]; // how many swim together, by size
+  // n schools of a lake's fish (kind 'lake') or the sea's ('sea'), each { fish, depth, n, x (0..1 across) },
+  // spread out from each other and from those already swimming there (others)
+  function schools(kind, rng, n, others) {
+    const T = kind === 'sea' ? SEA_FISH : LAKE_FISH, ids = Object.keys(T), out = [], all = (others || []).slice();
+    const total = ids.reduce((s, id) => s + T[id].w, 0);
+    for (let i = 0; i < n; i++) {
+      let r = rng.next() * total, id = ids[0];
+      for (const k of ids) { r -= T[k].w; if (r <= 0) { id = k; break; } }
+      const F = T[id], sz = SCHOOL[F.size];
+      const depth = +clamp(F.depth + rng.range(-0.07, 0.07), 0.04, 1).toFixed(3);
+      let x = 0.5, best = -1;
+      for (let k = 0; k < 8; k++) { // the clearest of a few spots
+        const tx = +rng.range(0.08, 0.92).toFixed(3), gap = all.reduce((m, o) => Math.min(m, Math.hypot((o.x - tx) * 1.2, (o.depth - depth) * 2)), 9);
+        if (gap > best) { best = gap; x = tx; }
+        if (gap > 0.3) break;
+      }
+      const sc = { fish: id, depth, n: rng.int(sz[0], sz[1]), x };
+      out.push(sc); all.push(sc);
+    }
+    return out;
+  }
+  // Bring a trip home: its fish into the boat's hold as far as there is room (the rest go back in the
+  // water), and a little trust for the work: FISH_TRUST a trip, at most FISH_TRUST_DAY a day.
+  const FISH_TRUST = 0.01, FISH_TRUST_DAY = 0.04;
+  function land(S, c, out) {
+    const room = ST().holdRoom(S), kept = out.fish.slice(0, room);
+    for (const id of kept) ST().give(S, id, 1);
+    if (c.boatDay !== S.day) { c.boatDay = S.day; c.boatTrust = 0; }
+    const add = Math.min(FISH_TRUST, FISH_TRUST_DAY - c.boatTrust);
+    if (add > 0) { ST().trust(c, add); c.boatTrust = +(c.boatTrust + add).toFixed(4); }
+    return { kept, over: out.fish.length - kept.length };
+  }
+
+  RB.angling = { LAKE_FISH, SEA_FISH, FISH, SIZE_CAP, FULL_TRUST, STAR, isGreat, isFisher, stats, score, canFish, trip, BANDS, bandOf, schools, FISH_TRUST, FISH_TRUST_DAY, land };
 })();

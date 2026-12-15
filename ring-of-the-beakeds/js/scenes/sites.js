@@ -579,10 +579,11 @@
       });
       const by = y0 + 40 + riv.length * 58 + 6;
       if (ui.btn(b.x, by, Math.min(260, b.w), 42, done ? 'Raced today' : 'Enter a bird · $' + FD.RACE_FEE, { fill: pal.coral, disabled: done || S.money < FD.RACE_FEE, size: 14 })) {
-        common.pick('Who races?', caged().filter((c) => !c.person), (c) => {
+        common.pick('Who races?', FD.raceEntrants(S), (c) => { // from the truck's cage or the boat's fishing cabin
           S.money -= FD.RACE_FEE; S.ranch = S.ranch || {}; S.ranch.raced = S.day; RB.game.save();
           RB.game.go('fishing', { mode: 'race', c, seed: (S._rng.int(1, 2e9)) >>> 0, back: 'site', backArgs: { site: site.id } });
-        }, (c) => { const why = c.mutant ? 'Not near water.' : ST.isAdult(c) ? '' : 'Too young.'; return { text: why || 'fishing ' + FD.fishRating(ST.pheno(c)), ok: !why, label: 'Race' }; });
+        }, (c) => { const why = c.mutant ? 'Not near water.' : ST.isAdult(c) ? '' : 'Too young.'; return { text: why || 'fishing ' + FD.fishRating(ST.pheno(c)), ok: !why, label: 'Race' }; },
+        'Nobody along to race. Bring a bird in the truck\'s cage or the boat\'s fishing cabin (a gull, a pelican, a cormorant...).');
       }
     } else {
       // the fishing collar, for a great cormorant that would swallow the big fish (angling.js)

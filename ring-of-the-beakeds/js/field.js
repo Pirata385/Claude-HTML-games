@@ -326,6 +326,8 @@
     return out;
   }
   const racedToday = (S) => !!(S.ranch && S.ranch.raced === S.day);
+  // who can race: the birds along with you, in the truck's cage or the boat's fishing cabin (no people)
+  const raceEntrants = (S) => S.birds.filter((c) => (c.at === 'cage' || c.at === 'fish') && !c.person);
   // A race: { ents: [{ c, me, name, who, P, r, n (fish), kg, next (time of the next dive), under, fin }], t, done, events }
   function makeRace(S, c, seed) {
     const rng = new Rng(seed >>> 0), riv = raceRivals(S);
@@ -380,5 +382,5 @@
     HSTATS, sizeOf, hunterCaps, huntGenes, flightOf, isHaast, HOOD_LEATHER, HOOD_PLUME, hoodOf, setHood, STAM_REST, STAM_HOOD, STAM_MIN, staminaNow, setStamina,
     RAPTOR_KINDS, HUNT_RANGE, isRaptor, isRaptorP, falOf, hooded, nightHunter, huntStats, huntsMax, huntsToday, huntsLeft,
     canHunt, preyWhy, huntChance, STOOP_UP, STOOP_WIND, STOOP_DRAIN, canStoop, stooping, setStoop, windDrain, flightStart, refuseChance, flown, STARTER, starterFalcon, drill, mewsStock, FISH, FISH_TRIPS, TRIP_HOURS, fishRating, divesUnder, tripsToday, canFish, pickFish, fishTrip, landTrip, fishValue,
-    RACE_FISH, RACE_TIME, RACE_FEE, RACE_PRIZE, RACE_KINDS, raceRivals, racedToday, makeRace, stepRace, runRace, settleRace };
+    RACE_FISH, RACE_TIME, RACE_FEE, RACE_PRIZE, RACE_KINDS, raceRivals, racedToday, raceEntrants, makeRace, stepRace, runRace, settleRace };
 })();

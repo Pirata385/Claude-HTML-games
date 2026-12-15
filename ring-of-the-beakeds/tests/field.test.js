@@ -335,6 +335,18 @@ test('the fishing race: the same regulars all day, the first to five fish wins, 
   assert.ok(!FD.racedToday(S));
 });
 
+test('the fishing race takes a bird from the truck\'s cage or from the boat\'s fishing cabin, not one left at home', () => {
+  const S = noStart(ST.create(41)); S.up.boatcabin = 1;
+  const inCage = bird(S, 'pelican', { at: 'cage' }), inCabin = bird(S, 'gull', { at: 'home' }), inRoom = bird(S, 'heron', { at: 'home' }), atHome = bird(S, 'penguin', { at: 'home' });
+  assert.strictEqual(ST.move(S, inCabin, 'fish'), '');
+  assert.strictEqual(ST.move(S, inRoom, 'pool'), '');
+  const person = ST.addBird(S, SP.make('human', new Rng(3), { sport: 0 }), { at: 'cage', name: 'Zé' }); person.person = 'h_1'; // a neighbour you netted
+  const can = FD.raceEntrants(S);
+  assert.ok(can.includes(inCage) && can.includes(inCabin), 'the cage and the cabin');
+  assert.ok(!can.includes(inRoom) && !can.includes(atHome), 'not the house nor the yard: they are not along');
+  assert.ok(!can.includes(person), 'no people');
+});
+
 test('the Falconer\'s Tent and the Flying Field up in the highlands, the Fishing Ranch on the beach, and their keepers', () => {
   for (const seed of [1, 99, 4242]) {
     const w = RB.world.generate(seed);

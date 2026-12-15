@@ -488,12 +488,12 @@
       });
     } });
   };
-  // ---- pick one creature from a list. note(c) -> { text, ok } shown on each row.
-  common.pick = function (title, list, onPick, note) {
+  // ---- pick one creature from a list. note(c) -> { text, ok } shown on each row; empty: what to say if there is nobody.
+  common.pick = function (title, list, onPick, note, empty) {
     ui.open({ draw() {
       const box = ui.window(title, 380, Math.min(ui.view.h - 16, 96 + Math.max(1, list.length) * 62), {});
       if (!box) return;
-      if (!list.length) { ui.para('Nothing in the cage. Load creatures into the truck at home, or catch some.', box.x, box.y + 6, box.w, { size: 13 }); return; }
+      if (!list.length) { ui.para(empty || 'Nothing in the cage. Load creatures into the truck at home, or catch some.', box.x, box.y + 6, box.w, { size: 13 }); return; }
       ui.list('pick' + title, box.x, box.y, box.w, box.h, list.length, 62, (i, x, y, w) => {
         const c = list[i], P = ST.pheno(c), n = note ? note(c) : { text: '', ok: true };
         ui.rect(x, y + 2, w - 6, 56, pal.soft, 10);

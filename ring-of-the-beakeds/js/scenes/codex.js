@@ -5,6 +5,8 @@
   const { Rng } = RB.core;
   const ui = RB.ui, pal = RB.pal, common = RB.common, GN = RB.genome;
   let S, tab, back, samples = null;
+  let mvSel = 0, demo = null, cam = null; // the Moves tab: the move picked, its replay and the replay's camera
+  const who = {}; // move id -> the kinds whose sample bird has it
 
   const HELP = [
     ['The day', 'Feed your birds (the feeder holds grain for the night; food shops sell it loose or in sacks of 100; tap the feeder to choose how much to pour in), then drive out. The day (6:00 to 19:00) lasts six minutes and so does the night, on the map, in the yard and at Sunset Roost, and hours cannot be skipped (only in a sandbox game: tap the clock to wait). Sleep at home to start the next day: birds age, eggs are laid and hatch, shops restock. Tap a bird for its card: its Family tab shows its parents and its young. With a training dummy, a bird trains once a day (3% a session, up to 35%; training weights make it 4.5%): strength, reflexes, wind, nerve or toughness (taking blows from the dummy, for more health and a higher Toughness number), and a tonic gives it two more sessions that day, once a day.'],
@@ -14,6 +16,7 @@
     ['Trust', 'Trust is built, not bought. Training together, fighting side by side, drills, hunts, fishing trips and races all raise it; grain does not, and worms only a little, twice a day at most. A night gone hungry loses some. A trusting bird obeys your shouts in the ring, and a trusting bird of prey hunts better and no longer bates off the glove.'],
     ['Falconry', 'Old Tibúrcio\'s Falconer\'s Tent, up in the highlands, sells falcons, owls and eagles and the glove upgrades. A bird of prey has a Hunter tab on its card with four numbers of its own: fly speed, stamina, agility (how sharply it turns) and burst (how fast it reaches full speed). Its size sets their limits: the little ones fly fastest (170 to 220), the big ones have the most stamina (150 to 180) and a little more burst, but turn less sharply. Trained, any of them flies far faster than the birds it hunts. Each bird has its own hood, in the colours you choose: hooded, it sits on the glove, will not fly, and gets its wind back much faster. Retired birds go on hunting but drill no more; eternal vigor lets them drill again and raises their limits by 10%. Only the truck\'s hawk box (three birds) hunts on the map; at home they live in the house, in four cages: the first is Flecha\'s, who is yours for good (she cannot be sold, traded, set free or lost). At the Flying Field next door, three drills a day for each bird, each a minigame: Lure chase (tap as it reaches the lure), Long flights (hold to keep its pace in the green), Hidden lure (tap the lure before it hides) or Quick starts (tap at his HUP!). A drill adds 4% however it goes, 6% played well and 8% played excellently, up to 40%.'],
     ['Fishing', 'Seu Tainha\'s Fishing Ranch on the beach south of the city: send a bird off the pier twice a day (an hour each) to dive for sardines, mackerel, squid, snapper, now and then a tuna or a pearl oyster. Webbed feet, a long bill or a pouch, a keen eye make a good fisher: pelicans, gulls, penguins, cormorants, herons and the like. Race the ranch\'s regulars once a day (first to five fish), and sell your catch at its market for the full price.'],
+    ['Fishing from the boat', 'The truck is a boat on the water: on a lake, Enter the lake; at sea (once it is open), Fish here. Put fishing birds in the boat\'s fishing cabin (from their cards, or on the map by dragging them from the truck\'s cage into the cabin\'s panel, under the hawk box: the truck button, or C), tap one, then a school of fish: it dives, fishes and brings its catch back into the hold. Deeper fish are worth more. A bird\'s Fishing tab shows its Precision, Quantity, Capacity and Depth. A great cormorant needs a fishing collar (the ranch sells them) until it trusts you completely. Biu\'s Garage sells a bigger cabin, a bigger hold and a faster boat once the sea is open.'],
     ['Sideshow', 'Three contests, each against three of the neighbours\' birds, and each happens live: the Dash, a race down four lanes; High Hop, two jumps each, the best one counting; and the Pageant, a walk down the red carpet for three judges and their cards. Nothing is decided before the start. Skip, or 2x and 4x speed, if you are in a hurry. First place takes the prize.'],
     ['Breeding', 'Drag a male and a female into a nest and sleep. The egg takes after both: every gene has two copies, one from each parent. Different kinds can cross, less reliably. Chicks grow up in a couple of days.'],
     ['Digging', 'A shovel digs anywhere on the map: coins, relics, worms, fuses, now and then mysterious bones. Red crosses mark sure finds. Fossils lie only on the islands out at sea and at the Bone Quarry, east of the Sideshow, where nobody digs: brush the dust away in the roped-off pit, one spot at a time and gently (brush too hard over a fossil, bones or a shard and it cracks; three cracks and it falls apart). Two finds in five there are fossils, among them the giant elephant bird and three dinosaurs; the rest are mysterious bones, relics, or dust. Islands hold fossils found nowhere else, Pteranodon among them, and Gastornis lies under farmland islands. Mysterious bones are no fossils: the Lab reads their DNA and brings back the bird they were. Holes trap small animals and fill back in overnight.'],
@@ -21,7 +24,7 @@
     ['People', 'Every neighbour buys birds, sells a few of their own and takes yours in trade; collectors also buy relics and trainers challenge you. The Curio Aviary in town sells the strangest birds there are. You can net them too, with a heavy net, even shopkeepers indoors (tap their portrait). The sheriff takes a dim view, but the heat dies down in a night per person netted (three nights at most). A place with nobody minding it can be given to any person you netted, or to a bird, which wakes up sentient and carries on the trade.'],
     ['BFC', 'Brazil\'s Fried Chicken pays by the kilo for any bird you are done with, at the counter or through the BFC truck parked in your yard: drag a bird into it and it drives off with it that night, out of sight until then (tap the truck to take one back out if you change your mind). Coronel Galo runs it, a rooster-man in a white suit, a planter\'s hat and a cane: he can be netted at his own counter, and BFC stays shut until he is back or someone else runs it.'],
     ['Night', 'After dark the day birds roost and the night birds take their place: owls, kiwis, nightjars, potoos, kakapos, thick-knees, frogmouths, oilbirds, boat-billed herons and more.'],
-    ['The open sea', 'Win the Grand Ring and pay off the bank, and Biu fits a speedboat kit: drive into water and sail off. The sea never ends, and every island has its own land, its own race of birds, and maybe a village or an arena. A big island of each land rings the mainland. Out on open water, flocks of sea birds pass over, feed or rest on the swell. Albatrosses, frigatebirds, puffins, boobies and tropicbirds live only out there. A sandbox game starts with all of it, every island a sail away, endless items and endless fossils.'],
+    ['The open sea', 'The truck is a boat on the water, but it keeps to the lakes until you win the Grand Ring and pay off the bank: then drive into the sea and sail off. The sea never ends, and every island has its own land, its own race of birds, and maybe a village or an arena. A big island of each land rings the mainland. Out on open water, flocks of sea birds pass over, feed or rest on the swell. Albatrosses, frigatebirds, puffins, boobies and tropicbirds live only out there. A sandbox game starts with all of it, every island a sail away, endless items and endless fossils.'],
     ['Breeding islands', 'Out at sea, claim an island nobody lives on ($500) or raise a new one in open water ($2500). Leave birds (or people you netted) at its field station and they breed on their own, generation after generation, and grow old there; the station sorts them by any number, age, weight or size. BFC\'s island contract has its van take the birds of an age you set from the islands you choose, every night. Stay a while (up to a month at once) to watch the generations go by. Leave odd mushrooms or isotopes and the island turns radioactive: the young come out mutated and deformed. It fades each night, or pay for a clean-up.'],
     ['The map', 'Out on the road, the − + buttons above the shovel (or the wheel) let you see up to twice as far. On the big map, zoom with the buttons, the wheel or a pinch, and drag to look around. Markers puts pins on the kinds of place you want (arenas, fossils of each kind, sea birds...) and an arrow on the road points to the nearest. Tap a place on the mainland and Drive there takes you straight to it, a few hours on the road. Islands you have landed on can be sailed to straight from the map, and Home brings the chart back to the mainland so you can sail home from however far out. Tap a rider in the truck to give it something from the bag or dress it, wherever you are. Staying out all night costs nothing: the new day starts where you are.'],
     ['Habits and happenings', 'Many birds have a habit of their own once grown (on their card): circles, chasing, staring, singing at odd hours, or a grudge against one bird. Now and then two birds square off, and if neither backs down their kicks meet in mid-air: impact frames, and both fly into the walls at either end of the yard, which shakes (no harm done). A wild bird that wanders in is charged by your most aggressive bird, which always beats it; then keep it or let it go. And your birds find things in the grass: tap the ? for an item, something to wear, money or a mystery egg.'],
@@ -38,9 +41,45 @@
     return samples[id];
   }
 
+  // the kinds (their sample birds) that have a move
+  function whoHas(id) {
+    if (!who[id]) who[id] = RB.species.IDS.filter((k) => !RB.species.SPECIES[k].person && RB.moves.has(sample(k), id));
+    return who[id];
+  }
+  function whoText(id) {
+    const ks = whoHas(id), seen = ks.filter((k) => S.codex.species[k]), unseen = ks.length - seen.length;
+    if (ks.length > 30) return 'Nearly every bird' + (id === 'peck' ? ' with a bill.' : ' with wings worth the name.');
+    const names = seen.map((k) => RB.species.nameOf(RB.species.SPECIES[k], 'M'));
+    if (unseen) names.push(unseen + (unseen > 1 ? ' kinds' : ' kind') + ' you have not met yet');
+    return (names.length ? names.join(', ') : 'No kind you know') + '. And any cross whose body is built for it.';
+  }
+  function pickMove(i) { mvSel = i; demo = RB.movedemo.make(RB.moves.IDS[i]); cam = null; }
+
+  // the replay: the bird and the rag-doll gamecock in a little pit, the camera following them
+  function drawReplay(ctx, x, y, w, h) {
+    const f = demo.fight, L = f.L, F = f.fighters, R0 = F[0].rag, R1 = F[1].rag;
+    const top = Math.max(L * 1.3, -Math.min(R0.head.y, R1.head.y, R0.H.y) + L * 0.4), span = Math.abs(R0.midX() - R1.midX()) + L * 1.8;
+    const zt = Math.min(w / span, h * 0.8 / top), cx = (R0.midX() + R1.midX()) / 2;
+    if (!cam) cam = { x: cx, z: zt };
+    cam.z += (zt - cam.z) * 0.08; cam.x += (cx - cam.x) * 0.12;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.fillStyle = '#cfe6e2'; ctx.fillRect(x, y, w, h);
+    ctx.translate(x + w / 2, y + h * 0.84); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, 0);
+    const E = f.edge;
+    ctx.fillStyle = '#b98a5a'; ctx.fillRect(-E * 3, -L * 1.2, E * 6, L * 1.2); // the pit's boards, its walls darker
+    ctx.fillStyle = '#9c7048'; for (let k = -E * 3; k <= E * 3; k += L * 0.8) ctx.fillRect(k, -L * 1.2, L * 0.05, L * 1.2);
+    ctx.fillStyle = '#7a5434'; ctx.fillRect(-E - L * 0.12, -L * 1.25, L * 0.12, L * 1.25); ctx.fillRect(E, -L * 1.25, L * 0.12, L * 1.25);
+    ctx.fillStyle = '#e2c98f'; ctx.fillRect(-E * 3, 0, E * 6, L * 2); // sand
+    for (const ft of F) { const surf = f.world.surfaceAt(ft.rag.midX(), ft.rag.midY() - 1); if (surf !== null) RB.art.drawShadow(ctx, ft.rag.midX(), surf + 1, ft.P.TL * 0.55); }
+    RB.art.drawCreature(ctx, F[1].P, R1.getPose(), {});
+    RB.art.drawCreature(ctx, F[0].P, R0.getPose(), {});
+    ctx.restore();
+    ui.text('replay', x + w - 8, y + 16, { size: 10, align: 'right', bold: false, color: pal.grey });
+  }
+
   RB.scenes.codex = {
-    enter(args) { S = RB.game.S; tab = 0; back = args.back || 'coop'; },
-    update() {},
+    enter(args) { S = RB.game.S; tab = 0; back = args.back || 'coop'; pickMove(mvSel); },
+    update(dt) { if (tab === 3 && demo) demo.step(Math.min(dt, 0.05)); },
     draw(ctx) {
       const v = ui.view;
       ctx.fillStyle = pal.cream; ctx.fillRect(0, 0, v.w, v.h);
@@ -48,7 +87,7 @@
       ui.icon('book', 26, 25, 24, pal.mustard); ui.text('Codex', 48, 31, { size: 17, color: pal.white });
       if (ui.btn(v.w - 96, 6, 88, 38, 'Back', { icon: 'left', fill: pal.coral, size: 13, key: 'Escape' })) RB.game.go(back);
       const bw = Math.min(v.w - 16, 700), b = { x: (v.w - bw) / 2, y: 58, w: bw, h: v.h - 66 };
-      const names = ['Birds', 'Genes', 'Feats', 'How to play'], tw = Math.min(120, (b.w - 18) / 4);
+      const names = ['Birds', 'Genes', 'Feats', 'Moves', 'How to play'], tw = Math.min(120, (b.w - 24) / 5);
       names.forEach((n, i) => { if (ui.btn(b.x + i * (tw + 6), b.y, tw, 32, n, { fill: tab === i ? pal.ink : pal.paper, color: tab === i ? pal.white : pal.ink, size: 12, flat: true })) { tab = i; RB.audio.play('click'); } });
       const y0 = b.y + 40, h = b.h - 40;
       if (tab === 0) {
@@ -87,6 +126,22 @@
           ui.text(a[0], x + 44, y + 19, { size: 13, color: got ? pal.ink : pal.grey }); const prize = RB.items.UNLOCKS[ids[i]];
           ui.text(a[1] + (a[3] && !got && a[3](S) ? ' (' + a[3](S) + ')' : '') + (prize ? ' · Prize: ' + RB.items.ITEMS[prize].name : ''), x + 44, y + 34, { size: 10, bold: false, color: pal.grey, maxW: w - 54 });
         });
+      } else if (tab === 3) {
+        // every move: pick one, see it on the rag-doll gamecock, read what it does and who has it
+        const ids = RB.moves.IDS, side = b.w >= 520, cols = side ? 6 : 3, gw = (b.w - (cols - 1) * 5) / cols, gridH = Math.ceil(ids.length / cols) * 34 + 4;
+        ids.forEach((id, i) => { if (ui.btn(b.x + (i % cols) * (gw + 5), y0 + Math.floor(i / cols) * 34, gw, 29, RB.moves.MOVES[id].name, { fill: mvSel === i ? pal.teal : pal.paper, color: mvSel === i ? pal.white : pal.ink, size: 11, flat: true })) { pickMove(i); RB.audio.play('click'); } });
+        const id = ids[mvSel], m = RB.moves.MOVES[id], ry = y0 + gridH, room = h - gridH;
+        // wide: the replay on the left and the words beside it; narrow: the words under the replay
+        const rw = side ? Math.round(b.w * 0.56) : b.w, tx = side ? b.x + rw + 12 : b.x + 4, tw = side ? b.w - rw - 14 : b.w - 8;
+        const textH = 30 + ui.wrap(m.text, tw, 12, false).length * 15.6 + 6 + ui.wrap('Who has it: ' + whoText(id), tw, 11, false).length * 14.3;
+        const rh = side ? Math.min(room - 4, 300) : Math.max(110, Math.min(260, room - textH - 8));
+        drawReplay(ctx, b.x, ry, rw, rh);
+        let ty = side ? ry : ry + rh + 8;
+        ui.text(m.name, tx, ty + 14, { size: 16 });
+        ty += 20;
+        ui.text(common.moveMeta(id), tx, ty + 10, { size: 11, bold: false, color: m.once ? pal.coral : pal.grey }); ty += 16;
+        ty += ui.para(m.text, tx, ty, tw, { size: 12 }) + 6;
+        ui.para('Who has it: ' + whoText(id), tx, ty, tw, { size: 11, color: pal.plum });
       } else {
         const flat = [];
         for (const sec of HELP) { flat.push({ head: sec[0] }); for (const w of ui.wrap(sec[1], b.w - 16, 12, false)) flat.push({ text: w }); flat.push({ text: '' }); }

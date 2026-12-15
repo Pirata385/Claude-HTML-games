@@ -9,6 +9,7 @@
     bignet: { name: 'Heavy net', kind: 'tool', price: 90, desc: 'For people and for Titan- and Colossalweight birds, which no bird of prey can take. Anything lighter slips through the gaps. A catch uses it up.' },
     shovel: { name: 'Shovel', kind: 'tool', price: 50, uses: 10, desc: 'Good for 10 holes.' },
     seed: { name: 'Seed bag', kind: 'tool', price: 12, desc: 'Scatter to lure birds in close.' },
+    collar: { name: 'Fishing collar', kind: 'tool', price: 60, desc: 'A loose ring for a great cormorant\'s neck, so it brings the big fish back instead of swallowing them. Sold at the Fishing Ranch; put it on from the bird\'s Fishing tab.' },
     detector: { name: 'Metal detector', kind: 'equip', price: 450, desc: 'A silent meter that fills up near buried metal.' },
     launcher: { name: 'Net launcher', kind: 'equip', price: 700, desc: 'Nets fly much further.' },
     lantern: { name: 'Lantern', kind: 'equip', price: 150, desc: 'See further at night.' },
@@ -116,6 +117,15 @@
     snapper: { name: 'Red snapper', kind: 'fish', price: 34, desc: 'A big red fish. Only a big bird lands one.' },
     tuna: { name: 'Tuna', kind: 'fish', price: 95, desc: 'A great heavy fish. Only the biggest and best fishers manage one.' },
     oyster: { name: 'Pearl oyster', kind: 'fish', price: 160, desc: 'Brought up from the bottom by a diver. There is a pearl inside.' },
+    // the open sea's deeper catches, and the lakes' (angling.js), fished from the boat
+    grouper: { name: 'Grouper', kind: 'fish', price: 70, desc: 'A heavy fish from the rocks far down. Only a deep diver finds one.' },
+    swordfish: { name: 'Swordfish', kind: 'fish', price: 260, desc: 'Out in deep blue water, and big. Worth a great deal to whoever lands one.' },
+    minnow: { name: 'Minnow', kind: 'fish', price: 3, desc: 'A tiny lake fish from the shallows. Bait, mostly.' },
+    tilapia: { name: 'Tilapia', kind: 'fish', price: 9, desc: 'A plain lake fish. Good eating.' },
+    carp: { name: 'Carp', kind: 'fish', price: 16, desc: 'Fat and golden, from the middle of the lake.' },
+    peacockbass: { name: 'Peacock bass', kind: 'fish', price: 42, desc: 'A fierce striped lake fish with an eyespot on its tail. It fights.' },
+    catfish: { name: 'Catfish', kind: 'fish', price: 34, desc: 'Whiskered and heavy, from the muddy bottom of the lake.' },
+    arapaima: { name: 'Arapaima', kind: 'fish', price: 220, desc: 'A giant of the deep lake, scaled in red. Only the very best fisher brings one up.' },
     cap: { name: 'Bottle cap', kind: 'loot', price: 2, desc: 'Someone collects these.' },
     boot: { name: 'Old boot', kind: 'loot', price: 1, desc: 'Just the one.' },
     shard: { name: 'Pottery shard', kind: 'loot', price: 30, desc: 'Old. Somebody will pay for it.' },
@@ -149,8 +159,11 @@
     glove: { name: 'Glove upgrade', count: true, prices: [350, 900, 2000, 4500], at: 'mews', desc: 'The best glove there is: every bird of prey makes 22 catches a day (10 from a plain one).',
       descs: ['Level 2: a thicker cuff. Every bird of prey makes 13 catches a day.', 'Level 3: 16 catches a day.', 'Level 4: 19 catches a day.', 'Level 5, the best: 22 catches a day.'] },
     dummy: { name: 'Training dummy', prices: [280], at: 'feed', desc: 'Train a bird once a day.' },
-    // only for sale once the open sea is unlocked (the Grand Ring won and the debt paid)
-    boat: { name: 'Speedboat kit', prices: [6000], at: 'garage', open: true, desc: 'The truck turns into a speedboat as soon as it drives into water. The open sea is yours.' },
+    // The boat comes with the truck (on the mainland's lakes); these are only for sale once the open
+    // sea is unlocked (the Grand Ring won and the debt paid). state.js: CABIN, HOLD, BOAT_SPEED.
+    boatcabin: { name: 'Fishing cabin', prices: [1500, 3500, 8000], at: 'garage', open: true, desc: 'Room for more fishing birds aboard: 2, then 3, then 6.' },
+    boathold: { name: 'Fish hold', prices: [800, 2500, 6000], at: 'garage', open: true, desc: 'A bigger hold for the catch: 100 fish, then 250, then 500.' },
+    boatspeed: { name: 'Boat engine', prices: [1200, 2800, 5000], at: 'garage', open: true, desc: 'A faster boat on the water: twice as fast, then a quarter more, then another quarter.' },
   };
   // the truck carries as many creatures as you can catch
   const CAGE = [Infinity, Infinity, Infinity, Infinity], COOP = [6, 10, 16, 24];

@@ -141,15 +141,32 @@
   // The chance a strike takes the prey once the bird has caught up with it (the chase itself is flown
   // out on the map, with the bird's fly speed, burst and stamina): its agility against the prey's
   // wariness, the prey's weight against its own, how far it trusts you, and the hour. o: { night }
+  // o.stoop: sent up to dive on it (default: the bird's own stoop switch, setStoop)
   function huntChance(S, c, wP, o) {
     o = o || {};
     const P = ST().pheno(c), h = huntStats(c);
     if (!takeOf(c, wP)) return 0;
     const up = wP.weightClass - P.weightClass, size = up <= 0 ? 1 : up === 1 ? 0.75 : 0.55;
+    const stoop = o.stoop === undefined ? stooping(c) : !!o.stoop && canStoop(c);
+    if (stoop && up <= 0) return 1; // a stoop makes sure of prey its own weight or lighter
     const evade = 0.2 + 0.35 * clamp01(wP.focus) + 0.25 * clamp01((wP.reflex - 0.7) / 0.8) + (wP.canFly ? 0.1 : 0);
     const nightOwl = nightHunter(P), hour = o.night ? (nightOwl ? 1.1 : 0.6) : nightOwl ? 0.8 : 1;
-    const p = (0.2 + 0.75 * clamp01(h.agility / 110) - 0.5 * evade) * size * (0.6 + 0.4 * clamp01(c.bond)) * hour;
-    return clamp(p, 0.03, 0.95);
+    const p = clamp((0.2 + 0.75 * clamp01(h.agility / 110) - 0.5 * evade) * size * (0.6 + 0.4 * clamp01(c.bond)) * hour, 0.03, 0.95);
+    return stoop && up === 1 ? Math.min(1, p + STOOP_UP) : p; // a class up it helps a little; two up, not at all
+  }
+  // The stoop (moves.js), on the hunt: a bird that has it can be sent up to dive on the prey instead
+  // of chasing it down. Sure of prey its own class or lighter, +16% on prey a class heavier, nothing
+  // two up; but the climb costs STOOP_WIND at once and it tires STOOP_DRAIN times as fast meanwhile.
+  // Switched on and off by the hood (map.js: G); short of wind for the climb, it chases as ever.
+  const STOOP_UP = 0.16, STOOP_WIND = 0.15, STOOP_DRAIN = 1.35;
+  const canStoop = (c) => !!c && !c.person && RB.moves.has(ST().pheno(c), 'stoop');
+  const stooping = (c) => !!(c && c.stoop) && canStoop(c);
+  function setStoop(c, on) { c.stoop = !!on && canStoop(c); }
+  const windDrain = (c) => (stooping(c) ? STOOP_DRAIN : 1);
+  // a flight's start: { p (the strike's chance), wind (what it sets off with), stoop (diving or not) }. o: { night }
+  function flightStart(S, c, wP, o) {
+    const wind = staminaNow(S, c), stoop = stooping(c) && wind >= STAM_MIN + STOOP_WIND;
+    return { p: huntChance(S, c, wP, Object.assign({}, o, { stoop })), wind: stoop ? wind - STOOP_WIND : wind, stoop };
   }
   // A raptor that does not trust you yet may bate off the glove instead of flying (never off the silver glove).
   const refuseChance = (c, S) => (S && S.equip[SILVER] ? 0 : clamp((0.35 - clamp01(c.bond)) * 1.5, 0, 0.5));
@@ -362,6 +379,6 @@
   RB.field = { FAL_MAX, FAL_STEP, DRILL_FEE, DRILLS_A_DAY, DRILL_GRADES, DRILL_BONUS, drillGrade, drillBonus, drillsToday, DRILLS, GLOVE, HOOD, SILVER, GLOVE_MAX, CATCHES, CATCHES_STEP, gloveLevel, HEAVY, TITAN, COLOSSAL, WELL, PIN_TIME, PIN_REACH, pinTime, wellTrained, takeOf, huntRetired, drillRetired,
     HSTATS, sizeOf, hunterCaps, huntGenes, flightOf, isHaast, HOOD_LEATHER, HOOD_PLUME, hoodOf, setHood, STAM_REST, STAM_HOOD, STAM_MIN, staminaNow, setStamina,
     RAPTOR_KINDS, HUNT_RANGE, isRaptor, isRaptorP, falOf, hooded, nightHunter, huntStats, huntsMax, huntsToday, huntsLeft,
-    canHunt, preyWhy, huntChance, refuseChance, flown, STARTER, starterFalcon, drill, mewsStock, FISH, FISH_TRIPS, TRIP_HOURS, fishRating, divesUnder, tripsToday, canFish, pickFish, fishTrip, landTrip, fishValue,
+    canHunt, preyWhy, huntChance, STOOP_UP, STOOP_WIND, STOOP_DRAIN, canStoop, stooping, setStoop, windDrain, flightStart, refuseChance, flown, STARTER, starterFalcon, drill, mewsStock, FISH, FISH_TRIPS, TRIP_HOURS, fishRating, divesUnder, tripsToday, canFish, pickFish, fishTrip, landTrip, fishValue,
     RACE_FISH, RACE_TIME, RACE_FEE, RACE_PRIZE, RACE_KINDS, raceRivals, racedToday, makeRace, stepRace, runRace, settleRace };
 })();

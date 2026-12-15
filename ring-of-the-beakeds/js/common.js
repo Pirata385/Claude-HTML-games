@@ -197,7 +197,8 @@
       if (!box0) return;
       if (ui.tapIn(box0.x, box0.y - 46, box0.w - 44, 38)) ui.prompt('Rename ' + c.name, c.name, { max: 16, ok: 'Rename' }, (n) => { c.name = n; RB.game.save(); });
       const hawk = !c.person && RB.field && RB.field.isRaptor(c); // a bird of prey has a Hunter tab of its own
-      const names = c.person ? ['Card'] : ['Card', 'Family'].concat(hawk ? ['Hunter'] : [], S.sandbox ? ['Edit'] : []);
+      const fisher = !c.person && RB.angling && RB.angling.isFisher(ST.pheno(c)); // and a fishing bird a Fishing tab
+      const names = c.person ? ['Card'] : ['Card', 'Family', 'Moves'].concat(hawk ? ['Hunter'] : [], fisher ? ['Fishing'] : [], S.sandbox ? ['Edit'] : []);
       const th = names.length > 1 ? common.tabs(st, names, box0.x, box0.y, box0.w) : 0;
       const box = { x: box0.x, y: box0.y + th, w: box0.w, h: box0.h - th };
       const per = wide ? 4 : 2, aw = (box.w - (per - 1) * 8) / per, ay0 = box.y + box.h - rows * 46 + 4;
@@ -207,6 +208,8 @@
       const cur = names[Math.min(st.tab, names.length - 1)];
       if (cur === 'Family') { common.familyTab(c, box, wide, actions); actionRow(); return; }
       if (cur === 'Hunter') { common.hunterTab(c, box, wide, rows); actionRow(); return; }
+      if (cur === 'Moves') { common.movesTab(c, box, wide, rows); actionRow(); return; }
+      if (cur === 'Fishing') { common.fishingTab(c, box, wide, rows); actionRow(); return; }
       if (cur === 'Edit') { common.editTab(c, box, wide); return; } // (the actions stay on the other tabs: the numbers need the room)
       const pw = wide ? 150 : 118;
       common.portrait(c, box.x, box.y, pw, pw);
@@ -292,6 +295,68 @@
   // ---- a bird of prey's Hunter tab: its hunter numbers (each to its own limit, as the fighting ones
   // are), its wind, its catches today, what it can take, and its hood (on or off, leather and plume)
   const WHERE = { hawk: 'in the truck\'s hawk box', house: 'in a cage in the house', cage: 'in the truck\'s cage', home: 'in the yard' };
+  // How often a move can be made, and where else it is used (moves.js), in a few words.
+  common.moveMeta = function (id) {
+    const m = RB.moves.MOVES[id], bits = [m.once ? 'once a bout' : m.cd ? 'every ' + m.cd + ' s' : 'at will'];
+    if (m.use.includes('hunt')) bits.push('on the hunt too');
+    if (m.use.includes('fish')) bits.push('fishing too');
+    return bits.join(' · ');
+  };
+  // The moves a bird has (moves.js: they go with its body), and whether it trusts you enough to take
+  // calls for them in the ring (specials.js: ORDER_TRUST).
+  common.movesTab = function (c, box, wide, rows) {
+    const P = ST.pheno(c), ids = RB.moves.movesOf(P), need = RB.specials.ORDER_TRUST, trusts = c.bond >= need;
+    let ty = box.y + 4;
+    ui.text(ids.length ? 'Its moves' : 'No moves of its own', box.x, ty + 12, { size: 15 });
+    ty += 20;
+    ty += ui.para(trusts ? 'It trusts you enough to take calls for them in the ring: the buttons over the shouts, or keys Q W E R T Y.' : 'At ' + Math.round(need * 100) + '% trust it takes calls for them in the ring (now ' + Math.round(c.bond * 100) + '%). Until then it picks its own moments.', box.x, ty, box.w, { size: 11, color: trusts ? pal.teal : pal.grey }) + 8;
+    const lh = box.y + box.h - rows * 46 - 6 - ty, rowH = wide ? 60 : 78;
+    ui.list('cardMoves', box.x, ty, box.w, lh, ids.length, rowH, (i, x, y, w, h) => {
+      const id = ids[i], m = RB.moves.MOVES[id];
+      ui.rect(x, y + 2, w - 8, h - 6, i % 2 ? pal.paper : pal.soft, 8);
+      ui.text(m.name, x + 8, y + 18, { size: 13 });
+      ui.text(common.moveMeta(id), x + w - 16, y + 18, { size: 10, bold: false, align: 'right', color: m.once ? pal.coral : pal.grey });
+      ui.para(m.text, x + 8, y + 20, w - 24, { size: 10.5 });
+    });
+  };
+  // ---- a fishing bird's Fishing tab (angling.js): its four numbers, its trips from the boat today,
+  // and for a great cormorant its trust and its fishing collar
+  const FISH_NUMS = [['precision', 'Precision', 100, '#3d6fa5', 'how fast and surely it takes a fish'], ['quantity', 'Quantity', 12, '#2f8a7a', 'how many it brings back in one trip'],
+    ['capacity', 'Capacity', 100, '#c98a4b', 'how big a fish it can take'], ['depth', 'Depth', 100, '#23314a', 'how deep it dives: the deep fish are worth more']];
+  const FISH_SIZE = ['', 'small', 'medium', 'big', 'huge'];
+  common.fishingTab = function (c, box, wide, rows) {
+    const S = RB.game.S, A = RB.angling, P = ST.pheno(c), st = A.stats(c, S), great = A.isGreat(P), pw = wide ? 150 : 118;
+    common.portrait(c, box.x, box.y, pw, pw);
+    const tx = box.x + pw + 12, tw = box.w - pw - 12;
+    let ty = box.y + 14;
+    ui.text('Fisher', tx, ty, { size: 15, maxW: tw }); ty += 18;
+    ui.text('Trips from the boat today: ' + A.tripsToday(S, c) + ' · ' + (c.at === 'fish' ? 'in the fishing cabin' : 'not aboard'), tx, ty, { size: 12, bold: false, maxW: tw }); ty += 16;
+    let size = 0; for (let k = 1; k < A.SIZE_CAP.length; k++) if (st.capacity >= A.SIZE_CAP[k]) size = k;
+    const band = RB.angling.BANDS[A.bandOf(Math.min(1, (st.depth + 5) / 100))][0].toLowerCase();
+    ty += ui.para('Takes fish up to ' + FISH_SIZE[size] + ' ones, down to the ' + (band === 'deep water' ? 'deep water' : band) + '.', tx, ty, tw, { size: 11 });
+    const why = A.canFish(S, c);
+    if (why) { ui.text(why, tx, ty + 9, { size: 10, bold: false, maxW: tw, color: pal.coral }); ty += 16; }
+    else if (ST.isRetired(c) && c.eternal) { ui.text('Retired, but eternal vigor keeps it fishing.', tx, ty + 9, { size: 10, bold: false, maxW: tw, color: pal.teal }); ty += 16; }
+    if (great) { // trust makes a great cormorant; the collar keeps the big fish out of its belly
+      const full = c.bond >= A.FULL_TRUST;
+      ty += ui.para(full ? 'It trusts you completely: it needs no collar, eats only a small fish of its own, and fishes far above the rest.' : 'Trust ' + Math.round(c.bond * 100) + '%: the more it trusts you, the better it fishes. At ' + Math.round(A.FULL_TRUST * 100) + '% it needs no collar. ' + (c.collar ? 'With the collar on it only swallows small fish.' : 'Without a collar it swallows every big fish it takes.'), tx, ty + 2, tw, { size: 10.5, color: full ? pal.teal : pal.ink }) + 4;
+      const have = ST.count(S, 'collar'), bw = Math.min(160, tw), side = tw - bw - 8 >= 90; // the note beside the button, or under it
+      if (ui.btn(tx, ty, bw, 28, c.collar ? 'Collar on' : 'Collar off', { size: 11, icon: 'target', fill: c.collar ? '#a0703f' : pal.grey, disabled: !c.collar && !have })) {
+        const m = A.setCollar(S, c, !c.collar); if (m) ui.toast(m, pal.coral); RB.audio.play('click'); RB.game.save();
+      }
+      ui.text(have ? have + ' in the bag' : c.collar ? '' : 'The Fishing Ranch sells them', side ? tx + bw + 8 : tx, side ? ty + 18 : ty + 42, { size: 10, bold: false, color: pal.grey, maxW: side ? tw - bw - 8 : tw });
+      ty += side ? 34 : 48;
+    }
+    // the four numbers
+    const by = Math.max(box.y + pw + 10, ty + 6), cols = wide ? 2 : 1, cw = (box.w - (cols - 1) * 16) / cols;
+    FISH_NUMS.forEach(([k, label, top, col, hint], i) => {
+      const x = box.x + (i % cols) * (cw + 16), y = by + Math.floor(i / cols) * 34, max = k === 'quantity' && great ? 6 : top;
+      ui.text(label, x, y + 10, { size: 11 });
+      ui.bar(x + 70, y + 2, cw - 120, 9, st[k] / max, col);
+      ui.text(st[k] + '/' + max, x + cw, y + 10, { size: 11, align: 'right' });
+      ui.text(hint, x, y + 24, { size: 9.5, bold: false, color: pal.grey, maxW: cw });
+    });
+  };
   common.hunterTab = function (c, box, wide, rows) {
     const S = RB.game.S, FD = RB.field, P = ST.pheno(c), h = FD.huntStats(c), hood = FD.hoodOf(c), pw = wide ? 150 : 118;
     common.portrait(c, box.x, box.y, pw, pw);
@@ -309,6 +374,7 @@
     const notes = [];
     if (ST.isRetired(c)) notes.push(c.eternal ? 'Retired, but eternal vigor keeps it drilling' : 'Retired: hunts on, no more drills');
     if (c.eternal) notes.push('Eternal vigor: limits +10%');
+    if (FD.canStoop(c)) notes.push(FD.stooping(c) ? 'Stoops on its prey (G): sure up to its own weight, for wind' : 'Can stoop on its prey (G by the hood)');
     if (notes.length) { ui.text(notes.join(' · '), tx, ty + 8, { size: 10, bold: false, maxW: tw, color: pal.teal }); ty += 16; }
     // the hood: on or off (on, it rests and gets its wind back fast, but will not fly), and its colours
     const hb = (tw - 8) / 3;

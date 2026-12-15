@@ -617,6 +617,7 @@
       if (c.at !== 'house') a.push({ label: 'House cage', icon: 'home', fill: '#8a5a34', fn: () => place(c, 'house') });
       if (c.at !== 'hawk') a.push({ label: 'Hawk box', icon: 'glove', fill: '#8a5a34', fn: () => place(c, 'hawk') });
     }
+    if (!c.person && c.at !== 'fish' && RB.angling.isFisher(ST.pheno(c))) a.push({ label: 'Fishing cabin', icon: 'fish', fill: '#2f6f8f', fn: () => place(c, 'fish') }); // aboard the boat
     if (!ST.bound(c)) a.push({ label: c.person ? 'Let go' : 'Set free', icon: 'feather', fill: pal.grey, fn: () => release(c) });
     return a;
   }

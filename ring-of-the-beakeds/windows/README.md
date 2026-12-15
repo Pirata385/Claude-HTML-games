@@ -1,6 +1,6 @@
 # Ring of The Beakeds for Windows
 
-A portable Windows program (`RingOfTheBeakeds-Portable-2.7.3.exe`, about 120 MB, 64-bit Windows 10 or 11) that runs the game in its own window, offline. It is the same game as the Android app (version 2.7.3): a small [Electron](https://www.electronjs.org/) wrapper around `../index.html`, `../js/` and `../music/`, which are copied in when it is built, so this folder holds no copy of the game.
+A portable Windows program (`RingOfTheBeakeds-Portable-2.7.4.exe`, about 120 MB, 64-bit Windows 10 or 11) that runs the game in its own window, offline. It is the same game as the Android app (version 2.7.4): a small [Electron](https://www.electronjs.org/) wrapper around `../index.html`, `../js/` and `../music/`, which are copied in when it is built, so this folder holds no copy of the game.
 
 ## Playing
 

@@ -23,9 +23,9 @@
     backkick: { name: 'Back kick', cd: 7, use: ['fight'], demo: 'ostrich',
       text: 'Ostriches, emus, terror birds and the other big runners turn their back and kick out behind: damage, and the foe is thrown back.' },
     bite: { name: 'Bite', cd: 10, use: ['fight', 'fish'], demo: 'trex',
-      text: 'Teeth or a serrated bill. Teeth leave the foe bleeding, 3% of its health a second for 7 s; a serrated bill (geese, swans) holds on and beats its wings for 2 to 4 s. Fishing, a fish it has caught never gets away.' },
+      text: 'Teeth or a serrated bill. Teeth leave the foe bleeding, 1.5% of its health a second for 6 s (a new bite starts the bleeding over, it does not add to it); a serrated bill (geese, swans) holds on and beats its wings for 2 to 4 s. Fishing, a fish it has caught never gets away.' },
     plunge: { name: 'Plunge', cd: 14, use: ['fight', 'fish'], demo: 'booby',
-      text: 'Flying sea birds (not pelicans): a dive like a stoop, surer but much lighter. On a hit it grabs the foe and pummels it with wings and bill for up to 5 s. Fishing, it dives after the fish.' },
+      text: 'Flying sea birds (not pelicans): a dive like a stoop, surer but much lighter. On a hit it grabs the foe and pummels it with wings and bill for up to 3 s. Fishing, it dives after the fish.' },
     skydrop: { name: 'Sky drop', cd: 0, once: true, use: ['fight'], demo: 'haast',
       text: 'Haast\'s eagle, and any eagle grown to Heavyweight. Once a bout: grabs the foe, climbs and lets go. A foe that cannot fly takes damage by its weight; one that can flies off unhurt.' },
     fan: { name: 'Fan display', cd: 15, use: ['fight'], demo: 'peafowl',
@@ -33,7 +33,14 @@
     lance: { name: 'Lance', cd: 10, use: ['fight'], demo: 'heron',
       text: 'Birds with a long thin bill fly at the foe bill first. A hit does good damage; a miss costs a quarter of it back and sticks the bill in the wall for 4 s.' },
     scythe: { name: 'Scythe bill', cd: 8, use: ['fight'], demo: 'ibis',
-      text: 'A curved bill swung like a scythe. It leaves the foe bleeding.' },
+      text: 'A curved bill swung like a scythe. It leaves the foe bleeding, 1.2% of its health a second for 5 s.' },
+    // The kick of a bird with spurs or talons. It used to come as fast as the bird could leap and land
+    // like a hammer; now it waits its cooldown (the bird pecks and buffets in between), lands about half
+    // as hard, and a quick foe may sidestep it (specials.js: STRIKE).
+    spur: { name: 'Spur strike', cd: 2.5, use: ['fight'], demo: 'gamecock',
+      text: 'Gamecocks, chickens, pheasants, turkeys and the other spurred fowl leap and rake the foe with their spurs. A good blow, but the foe can see it coming and may sidestep it, and the bird needs 2.5 s before the next one: it pecks in between.' },
+    talon: { name: 'Talon strike', cd: 2.5, use: ['fight'], demo: 'owl',
+      text: 'Birds of prey, and anything with talons as sharp (a cassowary, a terror bird, the toothy dinosaurs), leap and drive their talons in. A good blow, but the foe may sidestep it, and the bird needs 2.5 s before the next one.' },
   };
   const IDS = Object.keys(MOVES);
 
@@ -65,9 +72,13 @@
     fan: (P) => bodied(P) && P.sex === 'M' && P.t.tailLen >= 2 && P.tailFan >= 0.8 && P.weightClass >= 3,
     lance: (P) => bodied(P) && P.canFly && P.hasBeak && P.t.beakLen >= 1.6 && P.t.beakDepth <= 0.75 && P.hook < 0.3 && P.flat < 0.3 && !['spoon', 'down', 'up', 'crossed', 'skimmer'].includes(P.shape),
     scythe: (P) => bodied(P) && P.hasBeak && P.t.beakLen >= 0.5 && (P.shape === 'down' || P.hook >= 0.75),
+    spur: (P) => bodied(P) && P.spur >= 0.35 && P.talon < 0.75,
+    talon: (P) => bodied(P) && P.talon >= 0.75,
   };
+  // the strike a bird's kick is, if it has one (spurs or talons), else null: an ordinary kick
+  const strikeOf = (P) => (has(P, 'talon') ? 'talon' : has(P, 'spur') ? 'spur' : null);
   const has = (P, id) => !!(P && RULES[id] && RULES[id](P));
   const movesOf = (P) => IDS.filter((id) => has(P, id));
 
-  RB.moves = { MOVES, IDS, has, movesOf, biteKind, reach, raptor };
+  RB.moves = { MOVES, IDS, has, movesOf, biteKind, reach, raptor, strikeOf };
 })();

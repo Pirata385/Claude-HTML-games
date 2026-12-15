@@ -14,15 +14,19 @@
   // the moves run here (the others are fight.js's own)
   const SPECIAL = { stoop: 1, sand: 1, backkick: 1, bite: 1, plunge: 1, skydrop: 1, fan: 1, lance: 1, scythe: 1 };
   // how much harder than the ordinary blow it rides on a move lands (fight.js: onHit)
-  const HIT_MUL = { bite: 1.1, scythe: 1.15, backkick: 1.3 };
+  const HIT_MUL = { bite: 1.1, scythe: 1.15, backkick: 1.3, spur: 0.5, talon: 0.55 };
+  // A spur or talon strike (moves.js) lands as if the spurs or talons were 0.75 sharp at most (a gamecock's: about half
+  // as hard), and never at less than HIT_MUL of the kick; the foe sidesteps one 60% as often as a move.
+  const STRIKE = { dodge: 0.6, sharp: 0.75 };
+  const strikeMul = (P, id) => clamp(STRIKE.sharp / Math.max(0.01, P.kickSharp), HIT_MUL[id] || 1, 1);
   // how hard the moves of their own land, against the blow of that weapon (blow)
-  const DMG = { stoop: 3, plunge: 0.55, plungeTick: 0.4, lance: 2.2, holdTick: 0.45 };
-  const BLEED = { teeth: [0.03, 7], scythe: [0.02, 5] }; // a share of the foe's health a second, for so many seconds
+  const DMG = { stoop: 2.2, plunge: 0.55, plungeTick: 0.3, lance: 2.2, holdTick: 0.45 };
+  const BLEED = { teeth: [0.015, 6], scythe: [0.012, 5] }; // a share of the foe's health a second, for so many seconds (one wound of each at a time)
   const COST = { stoop: 14, plunge: 10, lance: 10, skydrop: 14, fan: 0, sand: 5, backkick: 10, bite: 5, scythe: 5 };
   // how keen a bird is on each move when it is ready to strike and the move is there to be used (the
   // chance it picks the move over an ordinary blow; the cooldowns keep it from doing nothing else)
   const KEEN = { stoop: 0.12, plunge: 0.12, lance: 0.1, skydrop: 0.3, fan: 0.12, sand: 0.2, backkick: 0.3, bite: 0.35, scythe: 0.3 };
-  const SAND = { deaf: 4, blind: 8, accuracy: 0.7 }, FEAR = 5, FAN_SHOW = 2.5, PLUNGE_HOLD = 5, STUCK = 4, LANCE_BACK = 0.25;
+  const SAND = { deaf: 4, blind: 8, accuracy: 0.7 }, FEAR = 5, FAN_SHOW = 2.5, PLUNGE_HOLD = 3, STUCK = 4, LANCE_BACK = 0.25;
   const ORDER_TRUST = 0.7, ORDER_WAIT = 2.5, ORDER_CD = 1;
 
   const P_ = Fight.prototype;
@@ -54,6 +58,7 @@
   // damage from a move of its own (not an ordinary blow): o { x, y, move, weapon, impact, down (s), push: [vx, vy] }
   P_.strike = function (att, def, dmg, o) {
     if (this.over) return;
+    dmg = this.capBlow(att, def, dmg);
     def.hp -= dmg; att.dmg += dmg; att.hits++; def.lastHurt = this.t;
     if (this.roundDmg) this.roundDmg[att.side] += dmg / def.hpMax * 100;
     const frac = dmg / def.hpMax * 100;
@@ -305,8 +310,9 @@
     if (att.sp && att.sp.id === id) att.sp.hit = true;
     this.events.push({ type: 'moveHit', side: att.side, id, x, y });
     if (id === 'scythe' || (id === 'bite' && RB.moves.biteKind(att.P) === 'teeth')) {
-      const b = id === 'scythe' ? BLEED.scythe : BLEED.teeth;
-      def.bleed.push({ rate: b[0], t: b[1], by: att.side });
+      const b = id === 'scythe' ? BLEED.scythe : BLEED.teeth, kind = id === 'scythe' ? 'scythe' : 'teeth';
+      const old = def.bleed.find((w) => w.kind === kind); // the same wound again: it starts over, it does not add up
+      if (old) { old.t = b[1]; old.by = att.side; } else def.bleed.push({ rate: b[0], t: b[1], by: att.side, kind });
     } else if (id === 'bite' && att.sp && att.sp.id === 'bite' && def.hp > 0) { // a serrated bill holds on
       att.sp.phase = 'hold'; att.sp.t = 0; att.sp.dur = 2 + 2 * this.mr.next();
       def.held = att.side; if (def.rag.act) def.rag.endAct(); def.fly = null;
@@ -359,8 +365,8 @@
         }
         return false;
       }
-      if (id === 'peck' || id === 'buffet') {
-        if (me.cd <= 0 && rag.f === dir && this.attack(me, foe, gap, dir, id)) { me.order = null; return true; }
+      if (id === 'peck' || id === 'buffet' || id === 'spur' || id === 'talon') { // (a strike is the bird's kick)
+        if (me.cd <= 0 && rag.f === dir && this.attack(me, foe, gap, dir, id === 'spur' || id === 'talon' ? 'kick' : id)) { me.order = null; return true; }
         return false;
       }
       if (this.inReach(me, foe, id, gap) && this.startSpecial(me, foe, id)) { me.order = null; return true; }
@@ -399,5 +405,5 @@
     return true;
   };
 
-  RB.specials = { SPECIAL, HIT_MUL, DMG, BLEED, SAND, FEAR, FAN_SHOW, PLUNGE_HOLD, STUCK, LANCE_BACK, ORDER_TRUST, ORDER_WAIT };
+  RB.specials = { SPECIAL, HIT_MUL, STRIKE, strikeMul, DMG, BLEED, SAND, FEAR, FAN_SHOW, PLUNGE_HOLD, STUCK, LANCE_BACK, ORDER_TRUST, ORDER_WAIT };
 })();

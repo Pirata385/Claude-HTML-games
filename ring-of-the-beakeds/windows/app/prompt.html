@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Ring of The Beakeds</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f6efdc; color: #221a15; font: 15px/1.35 "Segoe UI", system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; box-sizing: border-box; padding: 18px; gap: 12px; }
+  #msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+  textarea { flex: 1; min-height: 0; resize: none; font: inherit; padding: 8px; border: 2px solid #221a15; border-radius: 8px; background: #fffaf0; color: inherit; }
+  .row { display: flex; justify-content: flex-end; gap: 10px; }
+  button { font: inherit; font-weight: 600; padding: 8px 22px; border: 0; border-radius: 8px; cursor: pointer; color: #fff; background: #221a15; }
+  button.ok { background: #1f7f78; }
+</style></head>
+<body>
+  <div id="msg"></div>
+  <textarea id="v" spellcheck="false" autofocus></textarea>
+  <div class="row"><button id="cancel">Cancel</button><button id="ok" class="ok">OK</button></div>
+<script>
+  const q = new URLSearchParams(location.search), v = document.getElementById('v');
+  document.getElementById('msg').textContent = q.get('m') || '';
+  v.value = q.get('d') || ''; v.focus(); v.select();
+  const ok = () => rotbPrompt.done(v.value), cancel = () => rotbPrompt.done(null);
+  document.getElementById('ok').onclick = ok; document.getElementById('cancel').onclick = cancel;
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cancel();
+    else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ok(); }
+  });
+</script></body></html>

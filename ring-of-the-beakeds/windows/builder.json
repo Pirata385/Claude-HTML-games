@@ -1,0 +1,24 @@
+{
+  "appId": "net.ringofbeakers.game.windows",
+  "productName": "Ring of The Beakeds",
+  "copyright": "Pirata385",
+  "directories": {
+    "output": "dist"
+  },
+  "files": [
+    "**/*",
+    "!dist/**",
+    "!build/**"
+  ],
+  "asar": false,
+  "compression": "normal",
+  "win": {
+    "target": [
+      "portable"
+    ],
+    "signAndEditExecutable": false
+  },
+  "portable": {
+    "artifactName": "RingOfTheBeakeds-Portable-${version}.${ext}"
+  }
+}

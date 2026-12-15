@@ -120,6 +120,8 @@ test('sand scratch: the foe will not listen for 4 s and its blows lose 30% accur
 test('fan display: the foe is afraid and hesitant for 5 s and does not attack; wind comes back 1.15x faster meanwhile', () => {
   const { f, a, b } = setup('peafowl', 'gamecock', 1.5, { dummy: false, sexA: 'M' });
   assert.ok(f.special(0, 'fan'));
+  const kinds = f.events.filter((e) => e.side === 0 && (e.type === 'move' || e.type === 'moveHit')).map((e) => e.type);
+  assert.deepStrictEqual(kinds, ['move', 'moveHit'], 'the ring names the move before what it did');
   steps(f, 0.1);
   assert.ok(b.fear > 4.5 && b.fear <= 5, 'fear ' + b.fear);
   assert.strictEqual(f.regenMul(a), 1.15);
@@ -244,5 +246,66 @@ test('no move on a foe that is down, a bird without the move cannot use it, and 
     const r = f.run();
     assert.ok(r && r.winner >= 0, x + ' v ' + y + ' ends');
     for (const fi of f.fighters) assert.ok(fi.rag.parts.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)), 'finite');
+  }
+});
+
+test('birds use their moves on their own, when they see fit', () => {
+  const used = {};
+  for (let i = 0; i < 12; i++) {
+    for (const [x, y] of [['falcon', 'gamecock'], ['ostrich', 'emu'], ['goose', 'peafowl'], ['booby', 'heron']]) {
+      const f = new RB.fight.Fight({ a: { P: bird(x, 20 + i) }, b: { P: bird(y, 40 + i) }, seed: 100 + i });
+      f.run();
+      for (const e of f.events) if (e.type === 'move') used[e.id] = (used[e.id] || 0) + 1;
+    }
+  }
+  for (const id of ['stoop', 'sand', 'backkick', 'bite', 'fan', 'plunge', 'lance', 'scythe']) assert.ok(used[id] > 0, id + ' was used: ' + JSON.stringify(used));
+});
+
+test('the corner calls a move: only a bird that trusts it 70% or more takes calls; cooldowns and the flying kick\'s moment hold', () => {
+  const mk = (x, y, bond, seed) => new RB.fight.Fight({ a: { P: bird(x), bond, auto: false }, b: { P: bird(y), dummy: true, hpFrac: 3 }, seed: seed || 3 });
+  assert.strictEqual(RB.specials.ORDER_TRUST, 0.7);
+  let f = mk('gamecock', 'gamecock', 0.69);
+  assert.ok(!f.order(0, 'peck'), 'not trusted enough');
+  f = mk('gamecock', 'gamecock', 0.7);
+  assert.ok(f.order(0, 'peck'), 'trusted');
+  assert.ok(!f.order(0, 'stoop'), 'not a move it has');
+  f = mk('heron', 'gamecock', 1);
+  assert.ok(!f.order(0, 'flykick'), 'the foe is not hesitating');
+  f.fighters[1].fear = 3;
+  assert.ok(!f.order(0, 'flykick') || f.fighters[0].flyCd <= 0, 'its own cooldown holds');
+  f.fighters[0].flyCd = 0;
+  assert.ok(f.order(0, 'flykick'), 'the foe hesitates');
+  f = mk('falcon', 'gamecock', 1);
+  f.fighters[0].mv.used.stoop = true;
+  assert.ok(!f.order(0, 'stoop'), 'once a bout');
+  f = mk('gamecock', 'gamecock', 1);
+  f.fighters[0].deaf = 2;
+  assert.ok(f.order(0, 'sand'));
+  assert.strictEqual(evs(f, 'order').pop().obey, false, 'sand in its eyes: not listening');
+  // an obeyed call is carried out
+  let done = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const s = setup('gamecock', 'gamecock', 0.3, { seed });
+    s.a.bond = 1;
+    if (!s.f.order(0, 'sand')) continue;
+    steps(s.f, 2.6);
+    if (evs(s.f, 'order').pop().obey) { assert.ok(evs(s.f, 'move').some((e) => e.id === 'sand' && e.side === 0), 'carried out'); done++; }
+  }
+  assert.ok(done > 0);
+});
+
+test('a bird called for a close-in move walks up to the foe to make it', () => {
+  for (const [kind, id] of [['heron', 'buffet'], ['goose', 'bite'], ['ibis', 'scythe'], ['ostrich', 'backkick']]) {
+    let made = false;
+    for (let seed = 1; seed <= 3 && !made; seed++) {
+      const { f, a } = setup(kind, 'chicken', 4, { seed });
+      a.bond = 0.9; a.cd = 0;
+      f.order(0, id);
+      steps(f, 2.4, () => {
+        if (f.events.some((e) => (e.type === 'move' && e.side === 0 && e.id === id) || (e.type === 'swing' && e.side === 0 && e.how === id) || (e.type === 'hit' && e.side === 0 && e.move === id))) made = true;
+        if (!made && !a.order) f.order(0, id);
+      });
+    }
+    assert.ok(made, kind + ' never got close enough for its ' + id);
   }
 });

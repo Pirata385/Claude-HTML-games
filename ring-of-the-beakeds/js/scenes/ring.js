@@ -8,9 +8,16 @@
   const ui = RB.ui, pal = RB.pal, input = RB.input, ST = RB.state, common = RB.common, EC = RB.economy;
   const HOW = { ko: 'by knockout', fled: 'the other one ran', ringout: 'by ring-out', decision: 'on points', towel: 'the towel came in', rounds: 'on rounds' };
   const CMD = [['sic', 'Sic \'em!', 'bolt', pal.coral, 'Digit1'], ['back', 'Back off!', 'shield', pal.teal, 'Digit2'], ['whistle', 'Whistle', 'whistle', pal.mustard, 'Digit3']];
+  // A bird that trusts you enough (specials.js: ORDER_TRUST) takes calls for its moves: keys Q W E R T Y U I
+  const MOVE_KEYS = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI'];
+  const MV = () => RB.moves.MOVES;
+  // what the ring says when a move goes off, lands or misses
+  const SHOUT = { stoop: 'STOOP!', plunge: 'PLUNGE!', lance: 'LANCE!', skydrop: 'SKY DROP!', fan: 'FAN DISPLAY!', sand: 'sand scratch!', backkick: 'BACK KICK!', bite: 'bite!', scythe: 'scythe bill!' };
+  const LANDED = { sand: 'sand in the eyes!', fan: 'afraid!', skydrop: 'dropped!', plunge: 'grabbed!', bite: 'got a hold!', scythe: 'bleeding!' };
+  const myMoves = () => (mine && fight ? RB.moves.movesOf(fight.fighters[0].P) : []);
 
   const CROWD = ['#e76f51', '#2a9d8f', '#e9b44c', '#6d4c7d', '#7fb069', '#3d6fa5', '#d98cab', '#f2efe6'];
-  let A, fight, phase, pt, cam, parts, flash, seen, mine, speed, shake, bubbles, rng, settled, lines, cheer, impact, crowd, thunderFlash = 0;
+  let A, fight, phase, pt, cam, parts, flash, seen, mine, speed, shake, bubbles, rng, settled, lines, cheer, impact, crowd, thunderFlash = 0, gk = 0.76; // gk: where the ground sits on screen (higher while the move buttons show)
   // Impact frames: when a flying kick lands, the bout freezes for a moment and two stark frames flash
   // up (black with white cut-outs, then white with black), speed lines bursting from the blow.
   // Settings can switch them off.
@@ -116,7 +123,7 @@
       const a = mine ? { P: ST.pheno(A.a.c), name: A.a.c.name, auto: false, bond: A.a.c.bond, gear: A.a.c.gear ? { [A.a.c.gear]: true } : {}, hpFrac: A.a.c.hp, fired: A.a.c.buff === 'chili' } : { P: A.a.P, name: A.a.name, gear: A.a.gear || {} };
       const b = { P: A.b.P, name: A.b.name, gear: A.b.gear || {} };
       fight = new RB.fight.Fight({ a, b, mode: card.mode || 'pit', seed: rng.int(1, 2e9), timeLimit: 60 });
-      phase = 'intro'; pt = 0; parts = []; flash = [0, 0]; seen = 0; shake = 0; bubbles = []; settled = false; lines = []; cheer = 0; impact = null; thunderFlash = 0;
+      phase = 'intro'; pt = 0; parts = []; flash = [0, 0]; seen = 0; shake = 0; bubbles = []; settled = false; lines = []; cheer = 0; impact = null; thunderFlash = 0; gk = 0.76;
       crowd = RB.crowd.make(rng.int(1, 2e9), fight.W, fight.L, S, RB.game.world); // eight neighbours come to watch, four outside each wall
       speed = RB.game.settings.fast ? 2 : 1;
       cam = { x: 0, z: 0.5 };
@@ -131,6 +138,7 @@
         for (let i = 0; i < speed; i++) fight.update(dt);
         if (mine && !fight.over) {
           for (const c of CMD) if (input.hit(c[4])) fight.command(0, c[0]);
+          if (fight.fighters[0].bond >= RB.specials.ORDER_TRUST) myMoves().forEach((id, i) => { if (MOVE_KEYS[i] && input.hit(MOVE_KEYS[i])) fight.order(0, id); });
         }
         if (fight.done) { phase = 'end'; pt = 0; lines = settle(); settled = true; RB.audio.play(!mine || fight.result.winner === 0 ? 'win' : 'lose'); }
       }
@@ -151,7 +159,9 @@
             shake = Math.max(shake, 1.6); cheer = Math.max(cheer, 1.2); boom(e.x, e.y, 10, '#bfe3ff', 'star');
             text(e.x, e.y - 34, 'THUNDER!', '#3d6fa5', 1.5); RB.audio.play('thunder'); thunderFlash = 0.35;
           }
-          if (e.fly) { // a flying kick lands
+          if (e.bleed) boom(e.x, e.y, 2, '#b3202a', 'drop');
+          if (e.move === 'bite' && !e.tick) text(e.x, e.y - 22, 'chomp!', pal.coral, 1.1);
+          if (e.fly || e.impact) { // a flying kick or a stoop lands
             cheer = 1.4; shake = 1; boom(e.x, e.y, 14, pal.white, 'star'); RB.audio.play('crit');
             if (impactOn()) { impact = { t: 0, x: e.x, y: e.y, seed: rng.next() * TAU }; fight.hitStop = Math.max(fight.hitStop, 0.34); }
           }
@@ -160,6 +170,18 @@
           shake = 3; cheer = 1.6; boom(e.x - e.dir * fight.L * 0.05, e.y, 12, '#d9c39a', 'dust'); boom(e.x, e.y, 6, pal.white, 'star');
           text(e.x - e.dir * fight.L * 0.4, e.y - fight.L * 0.35, 'SLAM!', pal.coral, 1.6); RB.audio.play('thud'); RB.audio.play('crit');
         }
+        else if (e.type === 'move') { const r = F[e.side].rag; text(r.head.x, r.head.y - 26, SHOUT[e.id] || MV()[e.id].name, e.id === 'stoop' || e.id === 'skydrop' ? pal.coral : pal.ink, e.id === 'stoop' || e.id === 'skydrop' ? 1.5 : 1.2); RB.audio.play('whoosh'); if (e.id !== 'sand') RB.audio.voice(F[e.side].P.voice, 'squawk'); }
+        else if (e.type === 'moveHit') { if (LANDED[e.id]) text(e.x, e.y - 18, LANDED[e.id], e.id === 'fan' ? pal.plum : pal.coral, 1.1); if (e.id === 'skydrop') RB.audio.play('whoosh'); if (e.id === 'fan') { cheer = 1; RB.audio.voice(F[e.side].P.voice, 'crow'); } }
+        else if (e.type === 'moveMiss') {
+          const r = F[e.side].rag;
+          if (e.crash) { shake = 1.2; boom(e.x, -2, 10, '#d9c39a', 'dust'); text(e.x, -fight.L * 0.6, 'CRASH!', pal.coral, 1.4); RB.audio.play('thud'); }
+          else if (e.stuck) { boom(e.x, e.y, 6, '#b98a5a', 'dust'); text(e.x - Math.sign(e.x) * fight.L * 0.3, e.y - fight.L * 0.3, 'STUCK!', pal.coral, 1.4); RB.audio.play('thud'); cheer = 1.2; }
+          else text(r.head.x, r.head.y - 22, 'missed!', pal.grey);
+        }
+        else if (e.type === 'sand') { for (let i = 0; i < 14; i++) parts.push({ x: e.x, y: e.y - 2, vx: -e.dir * rng.range(-60, 30) + e.dir * rng.range(80, 320), vy: -rng.range(80, 260), life: rng.range(0.5, 0.9), col: rng.chance(0.5) ? '#d9c39a' : '#b99a64', kind: 'dust', rot: 0, vr: 0, size: rng.range(0.3, 0.6) }); RB.audio.play('dig'); }
+        else if (e.type === 'shake') { const r = F[e.side].rag; text(r.head.x, r.head.y - 22, 'shook it off!', pal.teal); }
+        else if (e.type === 'bleedout') { const r = F[e.side].rag; text(r.head.x, r.head.y - 22, 'bled out!', '#b3202a', 1.3); }
+        else if (e.type === 'order') { bubbles.push({ side: e.side, str: e.obey ? MV()[e.id].name + '!' : e.deaf ? '...sand in its eyes' : '...ignored', t: 1.4, ok: e.obey }); }
         else if (e.type === 'flykick') { const r = F[e.side].rag; text(r.head.x, r.head.y - 26, 'FLYING KICK!', pal.coral, 1.5); RB.audio.play('whoosh'); RB.audio.voice(F[e.side].P.voice, 'squawk'); }
         else if (e.type === 'dodge') { const r = F[e.side].rag; text(r.head.x, r.head.y - 20, 'dodge!', pal.teal); RB.audio.play('whoosh'); }
         else if (e.type === 'flee') { const r = F[e.side].rag; text(r.head.x, r.head.y - 24, 'chickens out!', pal.coral, 1.2); RB.audio.voice(F[e.side].P.voice, 'squawk'); }
@@ -179,12 +201,21 @@
         }
         else if (e.type === 'end') { RB.audio.play('bell'); RB.audio.play('cheer'); cheer = 2.5; const w = F[e.winner]; RB.audio.voice(w.P.voice, 'crow'); }
       }
+      // what the moves leave on a bird: it bleeds, it has sand in its eyes, it is afraid
+      if (phase === 'fight') for (const f of fight.fighters) {
+        const r = f.rag;
+        if (f.bleed.length && rng.chance(dt * 6)) parts.push({ x: r.midX() + rng.range(-1, 1) * f.P.TL * 0.3, y: r.midY(), vx: rng.range(-20, 20), vy: 20, life: 0.8, col: '#b3202a', kind: 'drop', rot: 0, vr: 0, size: 0.5 });
+        if (f.blind > 0 && rng.chance(dt * 4)) parts.push({ x: r.head.x + rng.range(-1, 1) * f.P.HR, y: r.head.y - f.P.HR, vx: rng.range(-15, 15), vy: -30, life: 0.5, col: '#c9a86a', kind: 'dust', rot: 0, vr: 0, size: 0.35 });
+        if (f.fear > 0 && rng.chance(dt * 1.2)) text(r.head.x, r.head.y - f.P.HR * 2.5, '!', pal.plum, 1.2);
+      }
       for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind !== 'text') { p.vy += 500 * dt; p.vx *= 0.98; p.rot += p.vr * dt; if (p.y > -2 && p.vy > 0) { p.y = -2; p.vy = 0; p.vx *= 0.8; } } }
       parts = parts.filter((p) => p.life > 0);
       for (const b of bubbles) b.t -= dt;
       bubbles = bubbles.filter((b) => b.t > 0);
       // camera
-      const v = ui.view, R0 = fight.fighters[0].rag, R1 = fight.fighters[1].rag, gy = v.h * 0.76;
+      const moveRow = phase === 'fight' && mine && !fight.over && fight.fighters[0].bond >= RB.specials.ORDER_TRUST && myMoves().length > 0;
+      gk += ((moveRow ? 0.69 : 0.76) - gk) * Math.min(1, dt * 4);
+      const v = ui.view, R0 = fight.fighters[0].rag, R1 = fight.fighters[1].rag, gy = v.h * gk;
       const cx = (R0.midX() + R1.midX()) / 2, span = Math.abs(R0.midX() - R1.midX()) + fight.L * 2.6;
       const top = -Math.min(R0.head.y, R1.head.y, -fight.L * 1.1) + fight.L * 0.6;
       const zt = clamp(Math.min(v.w / span, (gy - 74) / top), 0.08, 4);
@@ -196,7 +227,7 @@
     },
 
     draw(ctx) {
-      const v = ui.view, S = RB.game.S, F = fight.fighters, L = fight.L, gy = v.h * 0.76, z = cam.z, mode = fight.mode;
+      const v = ui.view, S = RB.game.S, F = fight.fighters, L = fight.L, gy = v.h * gk, z = cam.z, mode = fight.mode;
       const dark = A.arena && A.arena.id === 'cellar';
       ctx.fillStyle = dark ? '#3a3350' : A.arena && A.arena.id === 'grand' ? '#f3d9a4' : '#cfe8e2'; ctx.fillRect(0, 0, v.w, v.h);
       const shx = (rng.next() - 0.5) * shake * 6, shy = (rng.next() - 0.5) * shake * 6;
@@ -280,6 +311,7 @@
         ctx.fillStyle = p.col;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
         if (p.kind === 'feather') { ctx.beginPath(); ctx.ellipse(0, 0, fs * 1.5 * p.size, fs * 0.5 * p.size, 0, 0, TAU); ctx.fill(); }
+        else if (p.kind === 'drop') { ctx.beginPath(); ctx.arc(0, 0, fs * 0.7 * p.size * 2, 0, TAU); ctx.fill(); }
         else if (p.kind === 'star') { ctx.beginPath(); for (let k = 0; k < 10; k++) { const r = (k % 2 ? 0.45 : 1) * fs * 1.6, b = k * Math.PI / 5; ctx.lineTo(Math.cos(b) * r, Math.sin(b) * r); } ctx.closePath(); ctx.fill(); }
         else { ctx.beginPath(); ctx.arc(0, 0, fs * 1.4 * p.size * p.life, 0, TAU); ctx.fill(); }
         ctx.restore();
@@ -326,7 +358,19 @@
           if (cd > 0) ui.bar(x + 6, y + 42, cw - 12, 4, 1 - cd / RB.fight.CMD_CD[c[0]], pal.ink);
         });
         if (ui.btn(x0 + n * (cw + 6), y, 46, 50, '', { icon: 'flag', fill: pal.paper, iconCol: pal.ink })) ui.confirm('Throw in the towel?', 'You lose the bout, but ' + me.name + ' walks away without a daze.', 'Give up', () => fight.command(0, 'towel'));
-        if (pt < 6) ui.text('Your bird fights on its own. Shout when it helps.', v.w / 2, v.h - 68, { size: 11, align: 'center', color: dark ? pal.white : pal.ink });
+        // its moves: called from the corner once it trusts you enough (with a cooldown bar each)
+        const ids = myMoves(), trusts = me.bond >= RB.specials.ORDER_TRUST;
+        if (ids.length && trusts) {
+          const per = Math.min(ids.length, v.w < 520 ? 4 : 8), rowsN = Math.ceil(ids.length / per), mw = Math.min(110, (v.w - 16 - (per - 1) * 5) / per), my0 = y - 8 - rowsN * 36;
+          ids.forEach((id, i) => {
+            const m = MV()[id], col = i % per, row = Math.floor(i / per), mx = (v.w - (per * mw + (per - 1) * 5)) / 2 + col * (mw + 5), myy = my0 + row * 36;
+            const can = fight.canOrder(0, id), used = m.once && me.mv.used[id];
+            if (ui.btn(mx, myy, mw, 31, m.name + (used ? ' ✓' : MOVE_KEYS[i] ? ' · ' + MOVE_KEYS[i].slice(3) : ''), { fill: me.order && me.order.id === id ? pal.mustard : pal.paper, color: pal.ink, disabled: !can, size: 11, flat: true })) fight.order(0, id);
+            const cd = me.mv.cd[id] || 0;
+            if (cd > 0 && m.cd) ui.bar(mx + 5, myy + 25, mw - 10, 3, 1 - cd / m.cd, pal.ink);
+          });
+        } else if (ids.length > 2 && pt < 6) ui.text('At 70% trust it takes calls for its moves.', v.w / 2, v.h - 84, { size: 10, align: 'center', bold: false, color: dark ? pal.white : pal.grey });
+        if (pt < 6 && !(ids.length && trusts)) ui.text('Your bird fights on its own. Shout when it helps.', v.w / 2, v.h - 68, { size: 11, align: 'center', color: dark ? pal.white : pal.ink });
       } else if (phase === 'fight' && !mine) {
         if (ui.btn(v.w - 96, v.h - 50, 88, 40, 'Skip', { fill: pal.grey })) { fight.run(); fight.done = true; }
       } else if (phase === 'end') {

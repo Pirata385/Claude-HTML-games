@@ -19,8 +19,9 @@
   const DMG = { stoop: 3, plunge: 0.55, plungeTick: 0.4, lance: 2.2, holdTick: 0.45 };
   const BLEED = { teeth: [0.03, 7], scythe: [0.02, 5] }; // a share of the foe's health a second, for so many seconds
   const COST = { stoop: 14, plunge: 10, lance: 10, skydrop: 14, fan: 0, sand: 5, backkick: 10, bite: 5, scythe: 5 };
-  // how keen a bird is on each move when it is there to be used (a chance at each thought)
-  const KEEN = { stoop: 0.05, plunge: 0.04, lance: 0.04, skydrop: 0.08, fan: 0.03, sand: 0.06, backkick: 0.07, bite: 0.08, scythe: 0.06 };
+  // how keen a bird is on each move when it is ready to strike and the move is there to be used (the
+  // chance it picks the move over an ordinary blow; the cooldowns keep it from doing nothing else)
+  const KEEN = { stoop: 0.12, plunge: 0.12, lance: 0.1, skydrop: 0.3, fan: 0.12, sand: 0.2, backkick: 0.3, bite: 0.35, scythe: 0.3 };
   const SAND = { deaf: 4, blind: 8, accuracy: 0.7 }, FEAR = 5, FAN_SHOW = 2.5, PLUNGE_HOLD = 5, STUCK = 4, LANCE_BACK = 0.25;
   const ORDER_TRUST = 0.7, ORDER_WAIT = 2.5, ORDER_CD = 1;
 
@@ -99,7 +100,7 @@
       rag.act.move = id; rag.beakOpen = 0.5; sp.phase = 'act';
     } else if (id === 'backkick') { away(); sp.phase = 'turn'; }
     else if (id === 'sand') { away(); sp.phase = 'turn'; }
-    else if (id === 'fan') { toward(); sp.phase = 'show'; foe.fear = FEAR; foe.morale = Math.max(0, foe.morale - 10); this.events.push({ type: 'moveHit', side: me.side, id, x: fr.head.x, y: fr.head.y }); }
+    else if (id === 'fan') { toward(); sp.phase = 'show'; foe.fear = FEAR; foe.morale = Math.max(0, foe.morale - 10); }
     else if (id === 'stoop' || id === 'plunge') {
       toward(); sp.phase = 'climb';
       sp.top = -clamp(this.L * (id === 'stoop' ? 2.5 : 1.9), P.LL + P.TD * 2, this.L * 8);
@@ -112,6 +113,7 @@
     me.stam = Math.max(0, me.stam - (COST[id] || 0) / Math.pow(P.muscle, 0.3));
     me.cd = Math.max(me.cd, 0.6);
     this.events.push({ type: 'move', side: me.side, id });
+    if (id === 'fan') this.events.push({ type: 'moveHit', side: me.side, id, x: fr.head.x, y: fr.head.y }); // it takes at once
     return true;
   };
 
@@ -370,6 +372,7 @@
       let k = KEEN[id] * (me.frenzy > 0 ? 1.5 : 1);
       if ((id === 'stoop' || id === 'plunge' || id === 'lance') && gap < this.L * 0.4) k *= 0.3; // better from a little way off
       if (id === 'fan' && me.stam > 0.7 * me.stamMax && foe.morale < 50) k *= 0.3;
+      if ((id === 'sand' && foe.blind > 1) || (id === 'fan' && foe.fear > 0)) continue; // it has not got over the last one yet
       if (this.mr.chance(k) && this.startSpecial(me, foe, id)) return true;
     }
     return false;

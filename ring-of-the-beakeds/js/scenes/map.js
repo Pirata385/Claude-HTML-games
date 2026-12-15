@@ -9,7 +9,7 @@
   const ui = RB.ui, pal = RB.pal, input = RB.input, ST = RB.state, common = RB.common, props = RB.props, WD = RB.world, EC = RB.economy;
 
   let seaWarned = false, guide = null, guideAt = 0, isleHint = null, hintAt = 0, raiseAt = null, seaT = 6;
-  let S, world, car, cam, wild, folk, sheriff, nets, flying, seeds, parts, t, rng, tool, aim, stick, digT, near, paths, decorCache, det, stun, warned, sirenT, pen;
+  let S, world, car, cam, wild, folk, sheriff, nets, flying, seeds, parts, t, rng, tool, aim, stick, digT, near, paths, decorCache, det, stun, warned, sirenT, pen, hpen;
   // the touch stick: a fixed pad in the bottom-left corner. Only a touch that starts on the pad, or in a ring around it
   // about half as wide as the pad's radius, drives; everywhere else on the screen a tap goes to the world (a bird to fly the falcon at)
   const STICK_R = 46, STICK_ACT = Math.round(STICK_R * 1.55), stickBase = (v) => ({ x: 132, y: v.h - 128 });
@@ -448,9 +448,19 @@
       sheriff = folk.find((f) => f.base.role === 'sheriff');
       RB.audio.setTune(mapMood());
       // the truck's cage, live: grab the riders, tap one for its card, drag one out to let it go
-      pen = new RB.Pen({ drawOpts: common.drawOpts, onTap: (c) => common.card(c, riderActions), onDropOut: (c, sx, sy) => { const w = toWorld(sx, sy); releaseAt(c, w.x, w.y); } });
+      // (drop a bird of prey on the hawk box below it and it moves in there)
+      pen = new RB.Pen({ drawOpts: common.drawOpts, onTap: (c) => common.card(c, riderActions), onDropOut: (c, sx, sy) => {
+        if (dropOnHawk(sx, sy)) { const m = ST.move(S, c, 'hawk'); if (m) { ui.toast(m, pal.coral); RB.audio.play('error'); } else RB.audio.play('click'); return; }
+        const w = toWorld(sx, sy); releaseAt(c, w.x, w.y);
+      } });
+      // the truck's hawk box, live, right under the cage: its birds of prey (not the one out hunting);
+      // tap one for its card, drag it up into the cage, or out to let it go (never the one yours for good)
+      hpen = new RB.Pen({ drawOpts: common.drawOpts, onTap: (c) => common.card(c, hawkActions), bg: hawkBoxBg, onDropOut: (c, sx, sy) => {
+        if (dropOnCage(sx, sy)) { const m = ST.move(S, c, 'cage'); if (m) { ui.toast(m, pal.coral); RB.audio.play('error'); } else RB.audio.play('click'); return; }
+        const w = toWorld(sx, sy); releaseAt(c, w.x, w.y);
+      } });
     },
-    exit() { for (const h of hawks) { h.c._flying = false; FD.setStamina(S, h.c, h.wind); if (h.carry) bagWild(h.carry); else if (h.phase === 'pin') { h.prey.state = 'flee'; h.prey.t = 2; } } hawks = []; if (car) S.pos = { x: car.x, y: car.y }; if (pen) { pen.dispose(); pen = null; } },
+    exit() { for (const h of hawks) { h.c._flying = false; FD.setStamina(S, h.c, h.wind); if (h.carry) bagWild(h.carry); else if (h.phase === 'pin') { h.prey.state = 'flee'; h.prey.t = 2; } } hawks = []; if (car) S.pos = { x: car.x, y: car.y }; if (pen) { pen.dispose(); pen = null; } if (hpen) { hpen.dispose(); hpen = null; } },
 
     update(dt) {
       const v = ui.view, z = zoom();
@@ -633,7 +643,8 @@
         f.sp = clamp(s / 220, 0, 1); f.ph = (f.ph + dt * (0.5 + f.sp * 3)) % 1;
       }
       // ---- the truck's cage panel
-      if (RB.game.penOpen && pen) { const list = ST.at(S, 'cage'), b = penBox(); pen.layout(b, list); pen.sync(list); pen.update(dt, b); }
+      if (RB.game.penOpen && pen) { const list = ST.at(S, 'cage'), b = penBoxes().cage; pen.layout(b, list); pen.sync(list); pen.update(dt, b); }
+      if (RB.game.penOpen && hpen) { const list = hawkBoxBirds(), b = penBoxes().hawk; hpen.layout(b, list); hpen.sync(list); hpen.update(dt, b); }
       // ---- doors
       near = WD.nearestSite(world, car.x, car.y, 135);
       if (near && (input.hit('KeyE') || input.hit('Enter') || input.hit('Space'))) enter(near);
@@ -750,7 +761,6 @@
           props.truckBack(ctx, car.x, car.y, car.f, { bob, len });
           caged.filter((c) => !c._flying).slice(-12).forEach((c, i, arr) => { const w = (len - 8) / Math.max(1, arr.length), bx = car.f > 0 ? car.x + 18 - len + 4 + i * w : car.x - 18 + 4 + i * w; RB.art.drawFitted(ctx, ST.pheno(c), bx, car.y - 83 - bob, w, 37, Object.assign({ f: car.f, fill: 1 }, common.drawOpts(c))); });
           if (car.boat) props.boatFront(ctx, car.x, car.y, car.f, { bob, len }); else props.truckFront(ctx, car.x, car.y, car.f, { bob, len });
-          drawHawkBox(ctx, bob);
           if (digT > 0) { ctx.save(); ctx.translate(car.x + car.f * 80, car.y - 6); ctx.rotate(Math.sin(digT * 16) * 0.5); ctx.fillStyle = pal.brick; ctx.fillRect(-3, -50, 6, 46); ctx.fillStyle = pal.grey; ctx.fillRect(-11, -8, 22, 18); ctx.restore(); }
         }
       }
@@ -784,23 +794,33 @@
         }
       } else guide = null;
       // ---- interface
-      common.hud(S);
+      const hudR = common.hud(S); // where the money and the clock end
       common.drawGoal(S, 44);
       if (ui.btn(v.w - 48, 6, 42, 34, '', { icon: 'gear', fill: pal.grey })) common.settings(true);
       RB.dev.button(S, v.w - 48, 46); // the dev menu, under the gear (sandbox, once unlocked)
       if (ui.btn(v.w - 96, 6, 42, 34, '', { icon: 'map', fill: pal.ink })) bigMap();
       const caged = ST.at(S, 'cage');
       // the boat's fishing cabin: who is aboard, out of how many
-      if (ui.btn(v.w - 96 - 80 - 66, 6, 60, 34, ST.at(S, 'fish').length + '/' + ST.cabinCap(S), { icon: 'fish', fill: pal.paper, color: pal.ink, iconCol: '#2f6f8f', size: 12, key: 'KeyB' })) { RB.audio.play('click'); cabinWindow(); }
+      // (on a narrow screen there is no room beside the clock: then it goes under the truck button, below the goal line)
+      const fx = v.w - 96 - 80 - 66, low = fx < hudR + 2;
+      if (ui.btn(low ? v.w - 96 - 80 : fx, low ? 74 : 6, low ? 74 : 60, low ? 30 : 34, ST.at(S, 'fish').length + '/' + ST.cabinCap(S), { icon: 'fish', fill: pal.paper, color: pal.ink, iconCol: '#2f6f8f', size: 12, key: 'KeyB' })) { RB.audio.play('click'); cabinWindow(); }
       if (ui.btn(v.w - 96 - 80, 6, 74, 34, String(caged.length), { icon: 'truck', fill: RB.game.penOpen ? pal.mustard : pal.paper, color: pal.ink, iconCol: pal.coral, size: 13, key: 'KeyC' })) { RB.game.penOpen = !RB.game.penOpen; RB.audio.play('click'); }
       if (RB.game.penOpen && pen) {
-        const b = penBox();
+        const b = penBoxes().cage;
         ui.panel(b.x - 4, b.y - 26, b.w + 8, b.h + 30, { r: 12 });
         ui.text('In the truck: ' + caged.length + (caged.length ? ' · drag one out to let it go' : ''), b.x + 4, b.y - 9, { size: 11, maxW: b.w - 70 });
         if (ui.btn(b.x + b.w - 26, b.y - 23, 26, 20, '', { icon: 'close', fill: pal.coral, flat: true, r: 6 })) RB.game.penOpen = false;
         if (ui.btn(b.x + b.w - 58, b.y - 23, 28, 20, '', { icon: 'eye', fill: pal.ink, flat: true, r: 6 })) cageWindow();
         pen.draw(ctx);
         if (!caged.length) ui.text('Empty. Net something!', b.x + b.w / 2, b.y + b.h / 2, { size: 13, align: 'center', color: pal.grey });
+      }
+      if (RB.game.penOpen && hpen) { // the hawk box, right under the cage
+        const b = penBoxes().hawk, box = ST.at(S, 'hawk'), out = box.filter((c) => c._flying);
+        ui.panel(b.x - 4, b.y - 26, b.w + 8, b.h + 30, { r: 12 });
+        ui.icon('glove', b.x + 10, b.y - 14, 14, '#8a5a34');
+        ui.text('Hawk box: ' + box.length + '/' + ST.HAWK_BOX + (out.length ? ' · ' + out[0].name + ' is out hunting' : box.length ? ' · drag one up to the cage' : ''), b.x + 22, b.y - 9, { size: 11, maxW: b.w - 26 });
+        hpen.draw(ctx);
+        if (!box.length) ui.text('Empty. Birds of prey ride here to hunt.', b.x + b.w / 2, b.y + b.h / 2 + 4, { size: 12, align: 'center', color: '#f4ead8' });
       }
       ui.text(WD.BIOMES[WD.biomeAt(world, car.x, car.y)].name, 12, 84, { size: 11, color: n > 0.5 ? pal.white : pal.ink, bold: false });
       if (det !== null) { ui.rect(12, 90, 92, 16, 'rgba(35,49,74,0.7)', 8); ui.icon('detector', 22, 98, 11, pal.white); ui.bar(34, 94, 64, 8, det, pal.mustard, 'rgba(255,255,255,0.25)'); }
@@ -876,7 +896,7 @@
       else if (input.touch && t < 12) ui.text('Left thumb drives with the pad at the bottom left. Tap the glove, then a wild bird, to fly your falcon at it.', v.w / 2, v.h - 76, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink, maxW: v.w - 16 });
       if (input.touch || stick) { const sb = stickBase(v); ctx.fillStyle = 'rgba(35,49,74,0.25)'; ctx.beginPath(); ctx.arc(sb.x, sb.y, STICK_R, 0, TAU); ctx.fill(); const dx = stick ? stick.x - sb.x : 0, dy = stick ? stick.y - sb.y : 0, d = Math.hypot(dx, dy) || 1, k = Math.min(STICK_R, d) / d; ctx.fillStyle = 'rgba(255,250,240,0.85)'; ctx.beginPath(); ctx.arc(sb.x + dx * k, sb.y + dy * k, 20, 0, TAU); ctx.fill(); }
     },
-    debug() { return { car, wild, folk, nets, near, world, throwNet, dig, bigMap, flyHawk, nextHawk, hawks: () => hawks, riderCard: (c) => common.card(c, riderActions), seaFlock: (mode, R) => seaFlock(R || 900, mode), tool: () => tool, guide: () => guide }; },
+    debug() { return { pens: () => ({ pen, hpen, boxes: penBoxes() }), car, wild, folk, nets, near, world, throwNet, dig, bigMap, flyHawk, nextHawk, hawks: () => hawks, riderCard: (c) => common.card(c, riderActions), seaFlock: (mode, R) => seaFlock(R || 900, mode), tool: () => tool, guide: () => guide }; },
   };
 
   // Who walks out of each house now: its own person, a newcomer, or whoever you put in charge.
@@ -1042,13 +1062,17 @@
       if (h.wind < 0.25) props.label(ctx, 'puff...', h.x, h.y - h.alt * 1.6 - h.P.rest - 30, 14, pal.ink);
     }
   }
-  // the truck's hawk box: a little wooden box on the cab roof, its birds of prey perched on it
-  function drawHawkBox(ctx, bob) {
-    const list = raptorsAboard().filter((c) => !c._flying);
-    if (!ST.at(S, 'hawk').length) return;
-    const x = car.x + car.f * 34, y = car.y - 96 - bob;
-    ctx.fillStyle = '#7d5a37'; ctx.fillRect(x - 34, y, 68, 16); ctx.fillStyle = '#5b4128'; ctx.fillRect(x - 34, y + 13, 68, 3);
-    list.forEach((c, i) => RB.art.drawFitted(ctx, ST.pheno(c), x - 34 + i * 23, y - 30, 22, 30, Object.assign({ f: car.f, time: t }, common.drawOpts(c))));
+  // the hawk box's birds as its panel shows them: all but the one out hunting
+  const hawkBoxBirds = () => ST.at(S, 'hawk').filter((c) => !c._flying);
+  // the inside of the hawk box: dark wooden planks, a perch bar along the floor
+  function hawkBoxBg(ctx, b) {
+    ctx.fillStyle = '#6e4f33'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    for (let x = b.x + 22; x < b.x + b.w; x += 30) ctx.fillRect(x, b.y, 2, b.h);
+    ctx.fillStyle = 'rgba(255,235,200,0.08)'; ctx.fillRect(b.x, b.y, b.w, b.h * 0.35);
+    ctx.fillStyle = '#4a3322'; ctx.fillRect(b.x, b.y + b.h - 8, b.w, 8);
+    ctx.fillStyle = '#a5784c'; ctx.fillRect(b.x, b.y + b.h - 11, b.w, 4);
+    ctx.fillStyle = '#3b2819'; ctx.fillRect(b.x, b.y, b.w, 3);
   }
   // with the glove on, each wild bird in reach shows the chance the bird on the glove has against it
   function huntLabels(ctx) {
@@ -1089,9 +1113,21 @@
     ctx.restore();
   }
   // Where the cage panel sits: under the top bar, on the left.
-  function penBox() { const v = ui.view, w = Math.min(380, v.w - 24); return { x: 12, y: 136, w, h: v.portrait ? 150 : Math.min(140, v.h * 0.3) }; }
+  // The truck's two live panels, the cage and right under it the hawk box. On a short screen both
+  // shrink so the bottom row (the action button, the hints) stays clear.
+  function penBoxes() {
+    const v = ui.view, w = Math.min(380, v.w - 24), y0 = 136, gap = 36, floor = v.h - 70;
+    let ch = v.portrait ? 150 : Math.min(140, v.h * 0.3), hh = Math.round(ch * 0.75);
+    if (y0 + ch + gap + hh > floor) { const k = Math.max(0.5, (floor - y0 - gap) / (ch + hh)); ch = Math.round(ch * k); hh = Math.round(hh * k); }
+    return { cage: { x: 12, y: y0, w, h: ch }, hawk: { x: 12, y: y0 + ch + gap, w, h: hh } };
+  }
+  // where a bird dragged out of one panel lands in the other: the whole panel, title strip and the gap
+  // between them included, so a near miss never lets a bird go
+  const dropOnHawk = (x, y) => { const B = penBoxes(); return x >= B.hawk.x - 4 && x <= B.hawk.x + B.hawk.w + 4 && y >= B.cage.y + B.cage.h && y <= B.hawk.y + B.hawk.h + 4; };
+  const dropOnCage = (x, y) => { const B = penBoxes(); return x >= B.cage.x - 4 && x <= B.cage.x + B.cage.w + 4 && y >= B.cage.y - 26 && y < B.hawk.y - 26; };
   // Let a rider go at a spot on the map: a bird goes back to the wild there, a person walks home.
   function releaseAt(c, wx, wy) {
+    if (ST.bound(c)) { ui.toast(ST.boundWhy(c), pal.coral); RB.audio.play('error'); return; } // yours for good: never let go
     let back = null;
     if (c.person) {
       back = ST.releasePerson(S, c, 40); // home again; whoever you had put in charge there comes back

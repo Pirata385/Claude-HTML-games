@@ -159,8 +159,11 @@
     glove: { name: 'Glove upgrade', count: true, prices: [350, 900, 2000, 4500], at: 'mews', desc: 'The best glove there is: every bird of prey makes 22 catches a day (10 from a plain one).',
       descs: ['Level 2: a thicker cuff. Every bird of prey makes 13 catches a day.', 'Level 3: 16 catches a day.', 'Level 4: 19 catches a day.', 'Level 5, the best: 22 catches a day.'] },
     dummy: { name: 'Training dummy', prices: [280], at: 'feed', desc: 'Train a bird once a day.' },
-    // only for sale once the open sea is unlocked (the Grand Ring won and the debt paid)
-    boat: { name: 'Speedboat kit', prices: [6000], at: 'garage', open: true, desc: 'The truck turns into a speedboat as soon as it drives into water. The open sea is yours.' },
+    // The boat comes with the truck (on the mainland's lakes); these are only for sale once the open
+    // sea is unlocked (the Grand Ring won and the debt paid). state.js: CABIN, HOLD, BOAT_SPEED.
+    boatcabin: { name: 'Fishing cabin', prices: [1500, 3500, 8000], at: 'garage', open: true, desc: 'Room for more fishing birds aboard: 2, then 3, then 6.' },
+    boathold: { name: 'Fish hold', prices: [800, 2500, 6000], at: 'garage', open: true, desc: 'A bigger hold for the catch: 100 fish, then 250, then 500.' },
+    boatspeed: { name: 'Boat engine', prices: [1200, 2800, 5000], at: 'garage', open: true, desc: 'A faster boat on the water: twice as fast, then a quarter more, then another quarter.' },
   };
   // the truck carries as many creatures as you can catch
   const CAGE = [Infinity, Infinity, Infinity, Infinity], COOP = [6, 10, 16, 24];

@@ -473,19 +473,20 @@
       }
       const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
       const biome = WD.biomeAt(world, car.x, car.y), road = WD.onRoad(world, car.x, car.y);
-      // the open sea: no more edges, and with the speedboat kit the truck takes to the water
-      const open = ST.openSea(S), boat = open && ST.hasBoat(S);
-      car.boat = boat && biome === 'water';
+      // the truck takes to the water as a boat: on the mainland's lakes from the start, and once the
+      // sea is open (the Grand Ring won, the bank paid) out on the open sea with no more edges
+      const open = ST.openSea(S);
+      car.boat = biome === 'water';
       let slow = road ? 1.2 : WD.BIOMES[biome].slow;
       if (S.up.tires && biome !== 'water' && !road) slow = Math.max(slow, 1);
-      if (car.boat) slow = 1.45;
+      if (car.boat) slow = 1.45 * ST.boatSpeed(S); // Biu's boat engine
       const vmax = (330 + 75 * S.up.engine) * slow * (stun > 0 || digT > 0 ? 0 : 1);
       car.vx += (ix * vmax - car.vx) * Math.min(1, dt * 5); car.vy += (iy * vmax - car.vy) * Math.min(1, dt * 5);
       let nx = car.x + car.vx * dt, ny = car.y + car.vy * dt;
-      if (!open) { nx = clamp(nx, 80, WD.W - 80); ny = clamp(ny, 80, Math.min(WD.H - 80, WD.seaY(world, car.x) + 240)); }
-      else if (!boat && WD.biomeAt(world, nx, ny) === 'water' && (!WD.inMain(nx, ny) || ny > WD.seaY(world, nx) + 240)) {
-        nx = car.x; ny = car.y; car.vx = 0; car.vy = 0; // deep water stops a truck
-        if (!seaWarned) { seaWarned = true; ui.toast('The open sea! Biu\'s Garage can fit a speedboat kit.', pal.teal); }
+      if (!open) {
+        const edge = Math.min(WD.H - 80, WD.seaY(world, car.x) + 240);
+        if (ny > edge && car.boat && !seaWarned) { seaWarned = true; ui.toast('The open sea! The boat keeps to the lakes until you win the Grand Ring and pay off the bank.', pal.teal); }
+        nx = clamp(nx, 80, WD.W - 80); ny = clamp(ny, 80, edge);
       }
       car.x = nx; car.y = ny;
       isleHint = null;
@@ -789,6 +790,8 @@
       RB.dev.button(S, v.w - 48, 46); // the dev menu, under the gear (sandbox, once unlocked)
       if (ui.btn(v.w - 96, 6, 42, 34, '', { icon: 'map', fill: pal.ink })) bigMap();
       const caged = ST.at(S, 'cage');
+      // the boat's fishing cabin: who is aboard, out of how many
+      if (ui.btn(v.w - 96 - 80 - 66, 6, 60, 34, ST.at(S, 'fish').length + '/' + ST.cabinCap(S), { icon: 'fish', fill: pal.paper, color: pal.ink, iconCol: '#2f6f8f', size: 12, key: 'KeyB' })) { RB.audio.play('click'); cabinWindow(); }
       if (ui.btn(v.w - 96 - 80, 6, 74, 34, String(caged.length), { icon: 'truck', fill: RB.game.penOpen ? pal.mustard : pal.paper, color: pal.ink, iconCol: pal.coral, size: 13, key: 'KeyC' })) { RB.game.penOpen = !RB.game.penOpen; RB.audio.play('click'); }
       if (RB.game.penOpen && pen) {
         const b = penBox();
@@ -1098,8 +1101,24 @@
   const riderActions = (cc) => [
     { label: 'Give', icon: 'seed', fill: pal.teal, fn: () => common.feedPick(cc) },
     { label: 'Wear', icon: 'hat', fill: pal.plum, fn: () => common.wardrobe(cc) },
-  ].concat(!cc.person && FD.isRaptor(cc) ? [{ label: 'Hawk box', icon: 'glove', fill: '#8a5a34', fn: () => { const m = ST.move(S, cc, 'hawk'); if (m) ui.toast(m, pal.coral); else { ui.closeAll(); ui.toast(cc.name + ' moves into the hawk box: it can hunt from the glove now.', pal.teal); } } }] : [],
+  ].concat(!cc.person && RB.angling.isFisher(ST.pheno(cc)) ? [{ label: 'Fishing cabin', icon: 'fish', fill: '#2f6f8f', fn: () => { const m = ST.move(S, cc, 'fish'); if (m) ui.toast(m, pal.coral); else { ui.closeAll(); ui.toast(cc.name + ' goes aboard, into the boat\'s fishing cabin.', pal.teal); } } }] : [],
+    !cc.person && FD.isRaptor(cc) ? [{ label: 'Hawk box', icon: 'glove', fill: '#8a5a34', fn: () => { const m = ST.move(S, cc, 'hawk'); if (m) ui.toast(m, pal.coral); else { ui.closeAll(); ui.toast(cc.name + ' moves into the hawk box: it can hunt from the glove now.', pal.teal); } } }] : [],
     ST.bound(cc) ? [] : [{ label: cc.person ? 'Let go' : 'Set free', icon: 'feather', fill: pal.grey, fn: () => { releaseAt(cc, car.x - car.f * 90, car.y + 30); ui.closeAll(); } }]);
+  // The boat's fishing cabin: who is aboard, and the truck's fishers that could join them.
+  const cabinActions = (cc) => [
+    { label: 'To truck cage', icon: 'truck', fill: pal.teal, fn: () => { ST.move(S, cc, 'cage'); ui.closeAll(); ui.toast(cc.name + ' is back in the truck\'s cage.', pal.teal); } },
+    { label: 'Give', icon: 'seed', fill: pal.teal, fn: () => common.feedPick(cc) },
+    { label: 'Wear', icon: 'hat', fill: pal.plum, fn: () => common.wardrobe(cc) },
+  ];
+  function cabinWindow() {
+    const aboard = ST.at(S, 'fish'), cap = ST.cabinCap(S), room = aboard.length < cap;
+    const fishers = ST.at(S, 'cage').filter((c) => !c.person && RB.angling.isFisher(ST.pheno(c)));
+    if (!aboard.length && !fishers.length) { ui.toast('The fishing cabin is empty. Bring a fishing bird along in the truck (a gull, a heron, a cormorant...) and put it aboard.', pal.coral); return; }
+    common.pick('Fishing cabin ' + aboard.length + '/' + cap, aboard.concat(fishers), (c) => {
+      if (c.at === 'fish') { common.card(c, cabinActions); return; }
+      const m = ST.move(S, c, 'fish'); if (m) ui.toast(m, pal.coral); else ui.toast(c.name + ' goes aboard.', pal.teal);
+    }, (c) => (c.at === 'fish' ? { text: 'Aboard', ok: true, label: 'Look' } : { text: room ? 'In the truck\'s cage' : 'The cabin is full', ok: room, label: 'Aboard' }));
+  }
   function cageWindow() {
     const list = ST.at(S, 'cage');
     common.pick('In the truck', list, (c) => common.card(c, riderActions), () => ({ text: '', ok: true, label: 'Look' }));
@@ -1154,7 +1173,7 @@
     return s ? { x: s.x, y: s.y + 170, name: is.name } : { x: is.x, y: is.y, name: is.name };
   }
   function bigMap() {
-    const sea = ST.openSea(S), boat = sea && ST.hasBoat(S);
+    const sea = ST.openSea(S), boat = sea; // the boat is always yours; the sea opens late
     const MV = { x: car.x, y: car.y, k: 0 };
     let drag = null, pinch = null, sel = null, panel = false, islCache = null;
     ui.open({ draw(u, dt) {

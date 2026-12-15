@@ -59,11 +59,11 @@
   function upgrades(x0, y0, w0, h0, ids) {
     ui.list('up' + site.id, x0, y0, w0, h0, ids.length, 60, (i, x, y, w) => {
       const u = IT.UPGRADES[ids[i]], lvl = S.up[ids[i]] || 0, max = lvl >= u.prices.length;
-      if (u.open && !ST.openSea(S) && !max) { // the speedboat kit waits for the end of the story
-        row(x, y, w, { icon: 'truck', iconCol: pal.grey, title: u.name, sub: 'Win the Grand Ring and pay off the bank, and Biu will fit it.', subCol: pal.grey, btn: 'Locked', off: true });
+      if (!ST.upgradeOpen(S, ids[i]) && !max) { // the boat's upgrades wait for the end of the story
+        row(x, y, w, { icon: 'fish', iconCol: pal.grey, title: u.name, sub: 'Win the Grand Ring and pay off the bank, and Biu will fit it.', subCol: pal.grey, btn: 'Locked', off: true });
         return;
       }
-      if (row(x, y, w, { icon: ids[i] === 'cage' || ids[i] === 'engine' || ids[i] === 'tires' ? 'truck' : ids[i] === 'nest' || ids[i] === 'incubator' || ids[i] === 'eincub' ? 'egg' : ids[i] === 'dummy' ? 'weight' : ids[i] === 'glove' ? 'glove' : 'home', iconCol: pal.teal,
+      if (row(x, y, w, { icon: ids[i] === 'cage' || ids[i] === 'engine' || ids[i] === 'tires' ? 'truck' : ids[i].startsWith('boat') ? 'fish' : ids[i] === 'nest' || ids[i] === 'incubator' || ids[i] === 'eincub' ? 'egg' : ids[i] === 'dummy' ? 'weight' : ids[i] === 'glove' ? 'glove' : 'home', iconCol: pal.teal,
         title: u.name + (u.count ? ' (' + lvl + '/' + u.prices.length + ')' : u.descs ? (lvl ? ' (upgrades ' + (lvl - 1) + '/' + (u.prices.length - 1) + ')' : '') : u.prices.length > 1 ? ' (' + lvl + '/' + u.prices.length + ')' : ''), // bought first, then upgraded
         sub: u.descs && !max ? u.descs[lvl] : u.desc, price: max ? undefined : u.prices[lvl], btn: max ? 'Done' : 'Buy', off: max })) {
         if (pay(u.prices[lvl])) { S.up[ids[i]] = lvl + 1; for (const e of S.eggs) RB.state.eggSync(S, e); } // a faster incubator keeps the work its eggs have done

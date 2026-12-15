@@ -760,10 +760,10 @@ test('a sandbox game starts with everything; a normal one earns the open sea', (
   assert.ok(back.sandbox && ST.hasBoat(back));
   // a normal game: the sea opens once the Grand Ring is won and the debt is paid
   const N = ST.create(119);
-  assert.ok(!ST.openSea(N) && !ST.hasBoat(N));
+  assert.ok(!ST.openSea(N) && ST.hasBoat(N), 'the boat from the start, on the lakes only');
   N.won = true; assert.ok(!ST.openSea(N), 'not while the debt is owed');
   N.debt = 0; assert.ok(ST.openSea(N));
-  assert.ok(RB.items.UPGRADES.boat.open && RB.items.UPGRADES.boat.at === 'garage');
+  assert.ok(RB.items.UPGRADES.boatcabin.open && RB.items.UPGRADES.boatcabin.at === 'garage', 'the boat\'s upgrades wait for the sea');
 });
 
 test('the open sea is endless, with islands of their own lands, birds, villages, shops and arenas', () => {

@@ -121,3 +121,62 @@ test('a fishing trip: too deep or too big comes back empty; a bite never lets a 
   for (const id of Object.keys(A.FISH)) assert.ok(RB.items.ITEMS[id] && RB.items.ITEMS[id].kind === 'fish' && RB.items.ITEMS[id].price > 0, id);
   assert.ok(RB.items.ITEMS.collar && RB.items.ITEMS.collar.price > 0, 'the fishing collar is for sale');
 });
+
+test('the boat from the start, on lakes only; the sea opens as before; an old save with the speedboat kit keeps the sea', () => {
+  const N = ST.create(61);
+  assert.ok(ST.hasBoat(N), 'the boat comes with the truck');
+  assert.ok(!ST.openSea(N), 'lakes yes, sea no');
+  assert.ok(!RB.items.UPGRADES.boat, 'the speedboat kit is no longer sold');
+  N.won = true; assert.ok(!ST.openSea(N), 'not while the debt is owed');
+  N.debt = 0; assert.ok(ST.openSea(N), 'the Grand Ring won and the bank paid');
+  // an old save that bought the kit, from before the boat upgrades
+  const O = ST.create(63); O.up.boat = 1;
+  const raw = JSON.parse(JSON.stringify(ST.serialize(O)));
+  for (const k of ['boatcabin', 'boathold', 'boatspeed']) delete raw.up[k];
+  const old = ST.deserialize(raw);
+  assert.ok(ST.openSea(old) && ST.hasBoat(old), 'what the kit gave stays');
+  assert.deepStrictEqual([old.up.boatcabin, old.up.boathold, old.up.boatspeed], [0, 0, 0]);
+  // the upgrades: at Biu's Garage, three levels each, once the sea is open
+  for (const id of ['boatcabin', 'boathold', 'boatspeed']) {
+    const u = RB.items.UPGRADES[id];
+    assert.ok(u && u.at === 'garage' && u.prices.length === 3, id);
+    assert.ok(!ST.upgradeOpen(ST.create(65), id) && ST.upgradeOpen(N, id), id + ' waits for the sea');
+  }
+  assert.ok(ST.upgradeOpen(ST.create(65), 'engine'), 'the rest are sold as before');
+});
+
+test('boat upgrades: cabin 1/2/3/6 birds, hold 50/100/250/500 fish, speed x1/2/2.25/2.5', () => {
+  const S = ST.create(67);
+  for (let l = 0; l <= 3; l++) {
+    S.up.boatcabin = l; S.up.boathold = l; S.up.boatspeed = l;
+    assert.strictEqual(ST.cabinCap(S), [1, 2, 3, 6][l]);
+    assert.strictEqual(ST.holdCap(S), [50, 100, 250, 500][l]);
+    assert.strictEqual(ST.boatSpeed(S), [1, 2, 2.25, 2.5][l]);
+  }
+  S.up.boathold = 0; S.inv.tilapia = 30; S.inv.sardine = 15; S.inv.grain = 40;
+  assert.strictEqual(ST.fishCount(S), 45, 'fish only');
+  assert.strictEqual(ST.holdRoom(S), 5);
+});
+
+test('the fishing cabin: fishers only, as many as it holds, and in no other list while there', () => {
+  const S = ST.create(69); S.up.boatcabin = 0;
+  const gull = fisherOf(S, 'gull'), heron = fisherOf(S, 'heron', { at: 'home' }), quail = fisherOf(S, 'quail');
+  assert.strictEqual(ST.move(S, gull, 'fish'), '');
+  assert.strictEqual(gull.at, 'fish');
+  assert.ok(ST.move(S, heron, 'fish'), 'the cabin holds one to start');
+  assert.strictEqual(heron.at, 'home');
+  S.up.boatcabin = 1;
+  assert.strictEqual(ST.move(S, heron, 'fish'), '');
+  assert.ok(ST.move(S, quail, 'fish'), 'a quail is no fisher');
+  for (const c of [gull, heron]) {
+    assert.ok(!ST.atHome(S).includes(c) && !ST.at(S, 'cage').includes(c) && !ST.at(S, 'hawk').includes(c), c.name);
+    assert.ok(!ST.furacaoCandidates(S).includes(c), c.name);
+    assert.match(ST.whereOf(S, c), /fishing cabin/);
+  }
+  const back = ST.deserialize(JSON.parse(JSON.stringify(ST.serialize(S))));
+  assert.strictEqual(ST.at(back, 'fish').length, 2, 'they stay aboard through a save');
+  assert.strictEqual(ST.move(S, gull, 'cage'), '');
+  assert.deepStrictEqual(ST.at(S, 'fish'), [heron]);
+  assert.strictEqual(ST.move(S, gull, 'home'), '');
+  assert.strictEqual(S.birds.length, back.birds.length, 'nobody lost');
+});

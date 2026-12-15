@@ -217,6 +217,8 @@ public class MainActivity extends Activity {
         String enc = type.startsWith("text/") || rel.endsWith(".js") ? "utf-8" : null;
         try {
             if (rel.equals("game/index.html")) return new WebResourceResponse(type, enc, withPauseHook(getAssets().open(rel)));
+            if (rel.equals("game/js/scenes/title.js")) return new WebResourceResponse(type, enc, patched(getAssets().open(rel), TITLE_CUTS));
+            if (rel.equals("game/js/common.js")) return new WebResourceResponse(type, enc, patched(getAssets().open(rel), COMMON_CUTS));
             // Files stored uncompressed in the APK (the music) can be read from any byte, so <audio> gets
             // the byte ranges it asks for: it needs them to know a track's length, to seek and to loop.
             AssetFileDescriptor fd;
@@ -335,6 +337,28 @@ public class MainActivity extends Activity {
         public boolean markSupported() {
             return false;
         }
+    }
+
+    // The app has no use for a full screen button (it is always full screen) nor for "All games" (the
+    // collection's menu is not in the APK). The game's files stay as they are: these pieces of code are
+    // cut out of them as they are served. A piece that is not found (the game changed) is simply left in.
+    private static final String[][] TITLE_CUTS = {
+        { "['full', () => game.fullscreen(), true], ", "" },
+        { "if (ui.btn(v.w - 116, by, 108, 36, 'All games', { icon: 'left', fill: o.dark || pal.ink, size: 13 })) location.href = '../index.html';", "" },
+    };
+    private static final String[][] COMMON_CUTS = {
+        { "if (ui.btn(box.x, y, box.w, 38, 'Full screen', { icon: 'full', fill: pal.plum })) game.fullscreen();\n      y += 48;", "" },
+    };
+
+    private static InputStream patched(InputStream in, String[][] cuts) throws IOException {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        byte[] chunk = new byte[8192];
+        for (int n; (n = in.read(chunk)) > 0; ) buf.write(chunk, 0, n);
+        in.close();
+        Charset utf8 = Charset.forName("UTF-8");
+        String js = new String(buf.toByteArray(), utf8);
+        for (String[] c : cuts) js = js.replace(c[0], c[1]);
+        return new ByteArrayInputStream(js.getBytes(utf8));
     }
 
     private static InputStream withPauseHook(InputStream in) throws IOException {

@@ -216,6 +216,7 @@
   function tradeWhy(S, mine, theirs) {
     if (mine.person) return 'They trade birds, not people.';
     if (mine.visitor) return 'Not yours to trade.';
+    if (mine.keep) return 'Yours for good: not for trading.';
     if (ST().isRetired(mine)) return 'Retired: too old to fight.';
     if (!ST().isAdult(mine)) return 'Too young.';
     const Pm = ST().pheno(mine), Pt = ST().pheno(theirs);

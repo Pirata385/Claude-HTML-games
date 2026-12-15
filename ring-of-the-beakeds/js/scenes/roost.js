@@ -248,8 +248,7 @@
       if (common.checkBroke(S, 'map')) return;
       t += dt;
       // time passes here as it does on the map (the next day starts once you are back outside)
-      const before = S.time; S.time = Math.min(29.95, S.time + dt * ST.timeRate(S, RB.game.timeSpeed));
-      if (before < 19 && S.time >= 19 && RB.game.timeSpeed > 1) RB.game.timeSpeed = 1;
+      S.time = Math.min(29.95, S.time + dt * ST.timeRate(S));
       const dark = night();
       if (dark !== wasNight) { wasNight = dark; RB.audio.setTune(dark ? 'night' : 'day'); }
       syncEnts();

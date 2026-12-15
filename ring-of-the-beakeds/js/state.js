@@ -34,7 +34,7 @@
       lab: { power: false, fuses: 0, atlas: {}, vials: [], fossils: {}, seq: {}, feesV: 1 },
       codex: { species: {}, ach: {} }, bfc: { stamps: 0, sold: 0 },
       stats: { fights: 0, wins: 0, caught: 0, dug: 0, bred: 0, sold: 0, earned: 0, kidnapped: 0 },
-      goal: 0, won: false, fieldV: 1,
+      goal: 0, won: false, fieldV: 2,
     };
     S._rng = new Rng(S.rs);
     const r = S._rng;
@@ -186,7 +186,21 @@
 
   const byId = (S, id) => S.birds.find((b) => b.id === id) || null;
   const at = (S, where) => S.birds.filter((b) => b.at === where);
-  const atHome = (S) => S.birds.filter((b) => b.at !== 'cage');
+  // the yard's birds (and the nests' and the BFC truck's): not the truck's cage, nor the birds of prey
+  // in the truck's hawk box ('hawk') or the house's cages ('house'), which have places of their own
+  const atHome = (S) => S.birds.filter((b) => b.at !== 'cage' && b.at !== 'hawk' && b.at !== 'house');
+  // Birds of prey have places of their own: the truck's hawk box (HAWK_BOX of them: the only ones that
+  // hunt) and the cages in the house (HOUSE_CAGES; the first is kept for the bird that is yours for
+  // good, c.keep, Flecha). c.house is the cage a bird has in the house.
+  const HAWK_BOX = 3, HOUSE_CAGES = 4;
+  const bound = (c) => !!(c && c.keep);
+  const boundWhy = (c) => c.name + ' is yours for good: she never leaves you.';
+  function freeCage(S, c) {
+    if (c.keep) return 0;
+    const used = new Set(at(S, 'house').filter((b) => b !== c).map((b) => b.house));
+    for (let k = 1; k < HOUSE_CAGES; k++) if (!used.has(k)) return k;
+    return -1;
+  }
   const cageCap = () => Infinity; // the truck has no limit
   const coopCap = (S) => RB.items.COOP[S.up.coop];
   const nestCount = (S) => 1 + S.up.nest;
@@ -291,7 +305,7 @@
   // strike in bouts and a quicker second wind (fight.js), and a crackle about it. Only birds old
   // enough to fight, never people, and never one he has blessed already. Once a night at most.
   const FURACAO_ODDS = 1 / 16, FURACAO_SEED = 0xf0ac40;
-  const furacaoCandidates = (S) => S.birds.filter((c) => !c.person && !c.blessed && c.at !== 'cage' && c.at !== 'crate' && isAdult(c));
+  const furacaoCandidates = (S) => S.birds.filter((c) => !c.person && !c.blessed && c.at !== 'cage' && c.at !== 'crate' && c.at !== 'hawk' && c.at !== 'house' && isAdult(c));
   function furacaoTonight(S) {
     if (S.furacao && S.furacao.day === S.day) return false; // he came already tonight
     if (!furacaoCandidates(S).length) return false;
@@ -366,7 +380,7 @@
   }
   // Where one of your creatures is now, in words.
   function whereOf(S, c) {
-    if (S.birds.includes(c)) return c.at === 'cage' ? 'In the truck.' : c.at.startsWith('nest') ? 'Nesting at home.' : c.at === 'crate' ? 'In the BFC truck, which drives off tonight.' : 'In your yard.';
+    if (S.birds.includes(c)) return c.at === 'cage' ? 'In the truck.' : c.at === 'hawk' ? 'In the truck\'s hawk box.' : c.at === 'house' ? 'In a cage in the house.' : c.at.startsWith('nest') ? 'Nesting at home.' : c.at === 'crate' ? 'In the BFC truck, which drives off tonight.' : 'In your yard.';
     if ((S.roost || []).includes(c)) return 'Retired at Sunset Roost.';
     const isle = (S.isles || []).find((i) => i.birds.includes(c));
     return isle ? 'Living on ' + isle.name + '.' : '';
@@ -374,7 +388,7 @@
   // Every bird you have now, and where it is.
   function everyone(S) {
     const out = [];
-    for (const c of S.birds) if (!c.person) out.push([c, c.at === 'cage' ? 'In the truck' : c.at.startsWith('nest') ? 'Nesting at home' : c.at === 'crate' ? 'In the BFC truck' : 'In your yard']);
+    for (const c of S.birds) if (!c.person) out.push([c, c.at === 'cage' ? 'In the truck' : c.at === 'hawk' ? 'In the hawk box' : c.at === 'house' ? 'In the house' : c.at.startsWith('nest') ? 'Nesting at home' : c.at === 'crate' ? 'In the BFC truck' : 'In your yard']);
     for (const c of S.roost || []) out.push([c, 'Retired at Sunset Roost']);
     for (const isle of S.isles || []) for (const c of isle.birds) if (!c.person) out.push([c, 'Living on ' + isle.name]);
     return out;
@@ -493,11 +507,18 @@
   function serBird(c) { const b = {}; for (const k of Object.keys(c)) if (k[0] !== '_') b[k] = c[k]; b.g = GN.serialize(c.g); return b; }
   function deBird(b) { const c = JSON.parse(JSON.stringify(b)); c.g = GN.deserialize(b.g); c._P = null; return c; }
 
-  // Move a creature: 'home', 'cage', 'crate' (the BFC truck parked in the yard) or 'nestN'. Returns '' or why not.
+  // Move a creature: 'home', 'cage', 'crate' (the BFC truck parked in the yard), 'nestN', or for a bird
+  // of prey 'hawk' (the truck's hawk box) or 'house' (a cage in the house). Returns '' or why not.
   function move(S, c, to) {
     if (c.at === to) return '';
     if (to === 'cage') { /* the truck takes everyone */ }
-    else if (to === 'home') { if (c.at === 'cage' && atHome(S).length >= coopCap(S)) return 'The coop is full.'; }
+    else if (to === 'home') { if (c.at !== 'home' && !c.at.startsWith('nest') && c.at !== 'crate' && atHome(S).length >= coopCap(S)) return 'The coop is full.'; }
+    else if (to === 'hawk' || to === 'house') {
+      if (!RB.field.isRaptor(c)) return 'Only a bird of prey goes there.';
+      if (to === 'hawk' && at(S, 'hawk').length >= HAWK_BOX) return 'The hawk box holds ' + HAWK_BOX + ' birds of prey.';
+      if (to === 'house') { const k = freeCage(S, c); if (k < 0) return 'The house\'s cages are all taken (one of the ' + HOUSE_CAGES + ' is kept for ' + RB.field.STARTER + ').'; c.house = k; }
+    }
+    else if (to === 'crate' && bound(c)) return boundWhy(c);
     else if (to.startsWith('nest')) {
       if (c.mutant) return c.name + ' is cooked through: it will never nest.';
       if (!canBreed(c)) return c.name + ' is retired: no more nesting.';
@@ -631,7 +652,7 @@
       if (c.fed) { c.hungry = 0; if (c.cond < 1) { c.cond = Math.min(1, c.cond + 0.25); dirty(c); } }
       else {
         c.hungry++; c.cond = Math.max(0.4, c.cond - 0.2); dirty(c); trust(c, -HUNGRY_TRUST);
-        if (c.hungry >= 3 && !c.person) { removeBird(S, c); lines.push(c.name + ' went hungry three nights and ran off.'); }
+        if (c.hungry >= 3 && !c.person && !bound(c)) { removeBird(S, c); lines.push(c.name + ' went hungry three nights and ran off.'); }
         else lines.push(c.name + ' went to sleep hungry.');
       }
     }
@@ -762,19 +783,33 @@
   }
   // Throw a net (only heavy nets are left). Returns '' if none.
   function useNet(S, id) { return take(S, id || 'bignet') ? id || 'bignet' : ''; }
-  // What a heavy net holds: people, the legend, and Titan- and Colossalweight birds (field.js TITAN);
-  // anything lighter slips through the gaps.
-  const netHolds = (P, o) => !!(P.person || (o && o.legend) || P.weightClass >= RB.field.TITAN);
+  // What a heavy net holds: people, the legend, and Heavy-, Titan- and Colossalweight birds (field.js
+  // HEAVY; Heavy and Titan are the only classes both a net and a bird of prey can take); anything
+  // lighter slips through the gaps.
+  const netHolds = (P, o) => !!(P.person || (o && o.legend) || P.weightClass >= RB.field.HEAVY);
   // Saves from before the nets went out: plain nets are bought back at what they cost, the silver net
   // becomes the silver glove (bossPrizes), and the glove and a trained falcon arrive.
   function fieldUpdate(S) {
-    if (S.fieldV) return;
+    if ((S.fieldV || 0) >= 2) return;
+    if (S.fieldV === 1) { // saves from before birds of prey had places and hoods of their own
+      const f = S.birds.find((c) => c.origin === 'start' && c.name === RB.field.STARTER && RB.field.isRaptor(c));
+      if (f) { // yours for good, in the hawk box, fully drilled in all four hunter numbers
+        f.keep = true; f.house = 0; if (f.at === 'cage' || f.at === 'home') f.at = 'hawk';
+        const M = RB.field.FAL_MAX; f.fal = { fly: M, stamina: M, agility: M, burst: M };
+      }
+      let hoods = S.inv.falconhood || 0; delete S.inv.falconhood; // the shop's hoods: bought back (every bird of prey has its own now)
+      for (const c of S.birds) if (c.hat === 'falconhood') { c.hat = null; hoods++; }
+      S.money += hoods * 80;
+      S.fieldV = 2;
+      return;
+    }
     if (S.inv.net) { S.money += S.inv.net * 30; delete S.inv.net; }
     delete S.equip.silvernet;
     if (!S.birds.some((c) => c.origin === 'start' && c.name === RB.field.STARTER)) RB.field.starterFalcon(S, 'cage');
     S.equip[RB.field.GLOVE] = true;
     if (S.sandbox) S.up.glove = RB.items.UPGRADES.glove.prices.length;
     S.fieldV = 1;
+    fieldUpdate(S);
   }
 
   // ---- birds set free: their genes go back into the wild
@@ -784,6 +819,7 @@
   // The bird itself goes on living out there under its own name, near where it was let go: net it
   // again and it is the same bird (name, age, record, training, hat). Returns the record, or null.
   function setFree(S, c, x, y) {
+    if (bound(c)) return null; // (she never leaves you)
     removeBird(S, c);
     if (c.person) return null;
     S.released = S.released || [];
@@ -871,6 +907,7 @@
   // Leave a creature on the island (a bird, or a person you netted: they live there just the same),
   // or take one back into the truck. Return '' or why not.
   function toIsle(S, isle, c) {
+    if (bound(c)) return boundWhy(c);
     if (isle.birds.length >= isleCap(isle)) return 'The island is full.';
     removeBird(S, c);
     c.at = 'isle'; c.isle = isle.id; c.gen = c.gen || 0; c.fed = true; c.hungry = 0; c.love = false;
@@ -984,6 +1021,7 @@
     const st = RB.npc.info(S, base.id);
     if (st.sub) return 'Someone already runs this place.';
     if (!st.gone && !st.soldOff) return base.name + ' still runs this place.';
+    if (bound(c)) return boundWhy(c);
     removeBird(S, c);
     if (c.person === base.id && !st.soldOff) { st.gone = false; return ''; }
     c.at = 'keeper'; c.keeps = base.id; c.fed = true; c.hungry = 0; c.love = false; c.tired = false;
@@ -1015,6 +1053,7 @@
   function checkIn(S, c) {
     if (c.person) return 'Dona Nina looks after birds, not people.';
     if (!isRetired(c)) return c.name + ' is not retired yet.';
+    if (bound(c)) return boundWhy(c);
     removeBird(S, c);
     c.at = 'roost'; c.since = S.day; c.fed = true; c.hungry = 0; c.love = false; c.tired = false; c.rest = 0;
     note(S, c, 'moved into Sunset Roost');
@@ -1351,12 +1390,19 @@
     return c;
   }
 
-  // Time: an hour of the clock every 30 s of play, out on the map, in the yard and at Sunset Roost. Only a
-  // sandbox game may skip hours (the clock's Wait buttons) or speed the clock up (the map's x4 / x12).
-  const HOUR_SECONDS = 30;
+  // Time passes out on the map, in the yard and at Sunset Roost. Only a sandbox game may skip hours
+  // (the clock's Wait buttons).
+  // The clock: the day (6:00 to 19:00, thirteen hours) lasts DAY_SECONDS of real time, and so does
+  // the night (19:00 to 6:00, eleven hours), on a 24-hour clock: about 28 s to an hour by day, 33 s
+  // by night. It runs at the same pace everywhere, in every game (a sandbox game can only skip ahead,
+  // with the clock in the corner: common.passTime).
+  const DAY_SECONDS = 360, NIGHT_SECONDS = 360;
+  const isNightTime = (h) => h >= 19 || h < 6;
+  const hourSeconds = (h) => (isNightTime(h) ? NIGHT_SECONDS / 11 : DAY_SECONDS / 13);
+  const HOUR_SECONDS = Math.round(DAY_SECONDS / 13); // (for the help text: about this long to an hour)
   const canSkipTime = (S) => !!S.sandbox;
-  const timeRate = (S, speed) => (canSkipTime(S) ? speed || 1 : 1) / HOUR_SECONDS; // hours of the clock per second
-  RB.state = { netHolds, fieldUpdate, WORM_TRUST, WORM_TRUST_DAY, HUNGRY_TRUST, trust, wormTrustLeft, HOUR_SECONDS, canSkipTime, timeRate, create, VAULT_KINDS, VAULT_NAMES, vault, vaultCode, isColonel, pickPockets, tryVaultCode, mutantGenome, takeMutant, hatchEgg, INC_CAP, INC_SPEED, incLevel, incCap, incSpeed, inIncubator, hourNow, incubate, HATCH_HOURS, eggHours, eggSync, eggLeft, eggReady, eggProgress, eggWhere, layEgg, readyEggs, ISOTRAY_PRICE, ISO_DOSE, isoTray, fitIsoTray, dropIsotope, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
+  const timeRate = (S) => 1 / hourSeconds(S.time); // hours of the clock per second, now
+  RB.state = { HAWK_BOX, HOUSE_CAGES, bound, boundWhy, freeCage, DAY_SECONDS, NIGHT_SECONDS, hourSeconds, isNightTime, netHolds, fieldUpdate, WORM_TRUST, WORM_TRUST_DAY, HUNGRY_TRUST, trust, wormTrustLeft, HOUR_SECONDS, canSkipTime, timeRate, create, VAULT_KINDS, VAULT_NAMES, vault, vaultCode, isColonel, pickPockets, tryVaultCode, mutantGenome, takeMutant, hatchEgg, INC_CAP, INC_SPEED, incLevel, incCap, incSpeed, inIncubator, hourNow, incubate, HATCH_HOURS, eggHours, eggSync, eggLeft, eggReady, eggProgress, eggWhere, layEgg, readyEggs, ISOTRAY_PRICE, ISO_DOSE, isoTray, fitIsoTray, dropIsotope, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
     MAP_V, growMap, RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, makeBird,
     wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, FURACAO_ODDS, furacaoTonight, furacaoPick, furacaoCandidates, bless, furacaoGenome, LEGEND_NAME, LEGEND_ACC, LEGEND_ODDS, legendGenome, legendCaught, legendHoldsGrand, legendToday, catchLegend, ISLE_EXTRA,
     CLAIM_COST, RAISE_COST, RAISE_R, CLEAN_COST, DOSE, isleOf, isleCap, claimIsle, raiseIsle, toIsle, fromIsle, dose, cleanIsle, colonyNight, byId, at, atHome, cageCap, coopCap, nestCount, count, give, take, move, feed, train, TRAIN,

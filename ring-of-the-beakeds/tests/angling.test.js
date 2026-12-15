@@ -212,3 +212,21 @@ test('landing a catch: into the hold as far as it has room, the rest go back; a 
   const b1 = gull.bond; A.land(S, gull, { fish: [], eaten: [], escaped: 0 });
   assert.ok(gull.bond > b1, 'a new day, more trust to earn');
 });
+
+test('the fishing collar: on a great cormorant only, from the bag and back; the card counts the trips of the day', () => {
+  const S = ST.create(73), A = RB.angling;
+  const gc = fisherOf(S, 'greatcormorant', { at: 'fish' }), gull = fisherOf(S, 'gull', { at: 'fish' });
+  assert.ok(A.setCollar(S, gc, true), 'none in the bag');
+  ST.give(S, 'collar', 1);
+  assert.ok(A.setCollar(S, gull, true), 'only a great cormorant wears one');
+  assert.strictEqual(A.setCollar(S, gc, true), '');
+  assert.ok(gc.collar && !ST.count(S, 'collar'), 'on its neck, out of the bag');
+  assert.strictEqual(A.setCollar(S, gc, false), '');
+  assert.ok(!gc.collar && ST.count(S, 'collar') === 1, 'back in the bag');
+  // trips today
+  assert.strictEqual(A.tripsToday(S, gull), 0);
+  A.land(S, gull, { fish: ['minnow'], eaten: [], escaped: 0 }); A.land(S, gull, { fish: [], eaten: [], escaped: 0 });
+  assert.strictEqual(A.tripsToday(S, gull), 2);
+  S.day++;
+  assert.strictEqual(A.tripsToday(S, gull), 0, 'a new day');
+});

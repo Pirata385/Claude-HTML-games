@@ -139,11 +139,25 @@
   function land(S, c, out) {
     const room = ST().holdRoom(S), kept = out.fish.slice(0, room);
     for (const id of kept) ST().give(S, id, 1);
-    if (c.boatDay !== S.day) { c.boatDay = S.day; c.boatTrust = 0; }
+    if (c.boatDay !== S.day) { c.boatDay = S.day; c.boatTrust = 0; c.boatN = 0; }
+    c.boatN = (c.boatN || 0) + 1;
     const add = Math.min(FISH_TRUST, FISH_TRUST_DAY - c.boatTrust);
     if (add > 0) { ST().trust(c, add); c.boatTrust = +(c.boatTrust + add).toFixed(4); }
     return { kept, over: out.fish.length - kept.length };
   }
 
-  RB.angling = { LAKE_FISH, SEA_FISH, FISH, SIZE_CAP, FULL_TRUST, STAR, isGreat, isFisher, stats, score, canFish, trip, BANDS, bandOf, schools, FISH_TRUST, FISH_TRUST_DAY, land };
+  // trips from the boat today
+  const tripsToday = (S, c) => (c.boatDay === S.day ? c.boatN || 0 : 0);
+  // The fishing collar on a great cormorant (from the bag) or off it (back in the bag): '' or why not.
+  function setCollar(S, c, on) {
+    if (!!c.collar === !!on) return '';
+    if (on) {
+      if (!isGreat(ST().pheno(c))) return 'Only a great cormorant needs a fishing collar.';
+      if (!ST().take(S, 'collar', 1)) return 'No fishing collar in the bag. The Fishing Ranch sells them.';
+      c.collar = true;
+    } else { c.collar = false; ST().give(S, 'collar', 1); }
+    return '';
+  }
+
+  RB.angling = { tripsToday, setCollar, LAKE_FISH, SEA_FISH, FISH, SIZE_CAP, FULL_TRUST, STAR, isGreat, isFisher, stats, score, canFish, trip, BANDS, bandOf, schools, FISH_TRUST, FISH_TRUST_DAY, land };
 })();

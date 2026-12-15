@@ -18,7 +18,7 @@
   // kinds) so islands already visited keep the birds they had; they arrive by land type instead
   const LATE = ['frogmouth', 'oilbird', 'boatbill', 'crane', 'kookaburra', 'marabou', 'cormorant', 'booby', 'tropicbird', 'gastornis', 'gallimimus', 'pteranodon',
     'spoonbill', 'ibis', 'avocet', 'crossbill', 'hornbill', 'skimmer', 'swordbill', 'paradise', 'kingparadise', 'spino',
-    'barnowl', 'snowyowl', 'burrowingowl', 'pygmyowl', 'kestrel', 'gyrfalcon', 'merlin', 'caracara'];
+    'barnowl', 'snowyowl', 'burrowingowl', 'pygmyowl', 'kestrel', 'gyrfalcon', 'merlin', 'caracara', 'greatcormorant'];
   const LANDS = ['farm', 'wetland', 'savanna', 'highlands', 'jungle', 'tundra', 'volcanic', 'desert'];
   const TWISTS = ['grain', 'mud', 'wind', 'dark', 'rounds'];
   const SYL = ['ka', 'lo', 'ma', 'ru', 'te', 'vi', 'no', 'sa', 'pe', 'ba', 'qui', 'tor', 'mel', 'ya', 'zu', 'ori', 'an', 'el', 'is', 'ur', 'do', 'fa'];
@@ -110,7 +110,7 @@
     if (['tundra', 'highlands'].includes(main)) day.push(['puffin', 12]);
     // and the later ones: boobies and tropicbirds where it is warm, cormorants on the cooler shores
     if (['jungle', 'desert', 'savanna', 'volcanic'].includes(main)) day.push(['booby', 9], ['tropicbird', 7]);
-    if (['farm', 'wetland', 'highlands'].includes(main)) day.push(['cormorant', 7]);
+    if (['farm', 'wetland', 'highlands'].includes(main)) day.push(['cormorant', 7], ['greatcormorant', 4]);
     let lost = null;
     if (r.chance(0.08 + 0.17 * far)) { lost = r.pick(ids.filter((s) => SP()[s].extinct)); day.push([lost, 6]); }
     // a local race: every bird here is a little different from its kind elsewhere

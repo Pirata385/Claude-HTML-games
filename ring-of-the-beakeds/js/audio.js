@@ -105,7 +105,7 @@
     penguin: 'bray', parrot: 'parrot', raven: 'caw', hummingbird: 'chirp', archaeo: 'chirp', roadrunner: 'coo', dodo: 'coo', terror: 'roar', raptor: 'roar', human: 'human',
     nightjar: 'churr', potoo: 'lament', kakapo: 'boom', thickknee: 'curlee', shoebill: 'clatter', elephant: 'boom',
     albatross: 'clatter', frigatebird: 'frog', puffin: 'grunt', haast: 'scream', auk: 'grunt', pelagornis: 'laugh', trex: 'roar',
-    frogmouth: 'hoot', oilbird: 'scream', boatbill: 'croak', crane: 'honk', kookaburra: 'laugh', marabou: 'clatter', cormorant: 'grunt', booby: 'whistle', tropicbird: 'kee',
+    frogmouth: 'hoot', oilbird: 'scream', boatbill: 'croak', crane: 'honk', kookaburra: 'laugh', marabou: 'clatter', cormorant: 'grunt', greatcormorant: 'grunt', booby: 'whistle', tropicbird: 'kee',
     gastornis: 'boom', gallimimus: 'honk', pteranodon: 'hiss',
     spoonbill: 'grunt', ibis: 'croak', avocet: 'kee', crossbill: 'chirp', hornbill: 'honk', skimmer: 'laugh', swordbill: 'chirp', paradise: 'parrot', kingparadise: 'whistle', spino: 'roar',
     barnowl: 'hiss', snowyowl: 'hoot', burrowingowl: 'coo', pygmyowl: 'whistle', kestrel: 'kee', gyrfalcon: 'kee', merlin: 'kee', caracara: 'croak',

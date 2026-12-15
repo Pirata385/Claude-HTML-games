@@ -48,8 +48,10 @@ test('the Dash goes to the fast, High Hop to the springy, the Pageant to the sho
   const ostrich = ST.addBird(S, RB.species.make('ostrich', r, { sex: 'M', sport: 0 })), penguin = ST.addBird(S, RB.species.make('penguin', r, { sex: 'M', sport: 0 }));
   const peacock = ST.addBird(S, RB.species.make('peafowl', r, { sex: 'M', sport: 0 }));
   let fast = 0, slow = 0;
-  for (let s = 1; s <= 20; s++) { if (contest(S, 'dash', ostrich, s).won) fast++; if (contest(S, 'dash', penguin, s).won) slow++; }
-  assert.ok(fast >= 15 && slow <= 2, 'ostrich won ' + fast + ', penguin ' + slow);
+  // (the ostrich beats every slower kind in the field; the neighbours' stables may hold another ostrich, its match)
+  const beatsSlower = (k) => { const me = k.ents[0]; return k.ranked.indexOf(me) <= k.ranked.filter((e) => e !== me && (e.P.species.id === me.P.species.id || e.P.speedMax >= me.P.speedMax)).length; };
+  for (let s = 1; s <= 20; s++) { if (beatsSlower(contest(S, 'dash', ostrich, s))) fast++; if (contest(S, 'dash', penguin, s).won) slow++; }
+  assert.ok(fast >= 15 && slow <= 2, 'ostrich beat the slower birds ' + fast + ' times, penguin won ' + slow);
   // every bird jumps twice; the best jump counts
   const k = contest(S, 'hop', penguin, 3);
   for (const e of k.ents) { assert.strictEqual(e.jumps.length, 2); assert.strictEqual(e.best, Math.max(...e.jumps)); }

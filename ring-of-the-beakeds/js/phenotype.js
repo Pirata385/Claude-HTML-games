@@ -213,6 +213,10 @@
     rerate(P);
     P.voice = { pitch: clamp(520 / Math.pow(S, 0.9), 90, 2600) * Math.pow(2, (t.voicePitch - 0.5) * 1.2), rasp: t.voiceRasp, len: t.voiceLen };
     P.species = RB.species ? RB.species.classify(g) : null;
+    // what the genes do not draw (species.js: look), for a bird that is that kind: a great cormorant's face
+    const look = P.species && !P.person && !sw.bare && RB.species.SPECIES[P.species.id].look;
+    P.look = look || null;
+    if (look) { P.css.cheek = look.cheek; P.css.gape = look.gape; P.css.scale = look.scales; if (look.iris) P.css.iris = look.iris; }
     // what kind of call it makes (the audio picks the sound): a cross has the calls of both kinds
     P.voice.kind = P.person ? 'human' : P.species ? P.species.id : 'chicken';
     P.voice.kind2 = !P.person && P.species && !P.species.pure ? P.species.second : null;

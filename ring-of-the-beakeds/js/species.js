@@ -178,6 +178,14 @@
     // and a stiff tail. Stands on rocks with its wings hung out to dry. Lives on the coast as well.
     cormorant: { name: 'Cormorant', tier: 2,
       t: { size: 0.95, posture: 0.7, bodyLen: 1.2, bodyDepth: 0.85, neckLen: 1.5, neckCurve: 0.6, neckThick: 0.7, headSize: 0.85, eyeSize: 1.0, beakLen: 1.25, beakDepth: 0.6, beakHook: 0.8, beakFlat: 0, legLen: 0.4, legThick: 1.0, footSize: 1.6, web: 1, talon: 0.1, spur: 0, wingSize: 1.4, wingPoint: 0.4, tailLen: 1.1, tailFan: 0.25, tailUp: 0.2, comb: 0, wattle: 0, crest: 0.2, hue: 0.45, sat: 0.25, lit: 0.08, sheen: 0.8, beakTone: 0.1, legTone: 0, eyeTone: 0.7, lungs: 1.3, reflex: 1.2, courage: 0.6, aggression: 0.6, voicePitch: 0.15, voiceRasp: 0.8, voiceLen: 0.5 } },
+    // The great cormorant (corvo-marinho): bigger and more upright than the cormorant above, glossy
+    // black with bronze-brown wing feathers each edged in black like scales, a white cheek and throat,
+    // bare yellow skin at the base of a long grey hooked bill, green eyes, a ragged crest and a stiff
+    // tail. Fishes lakes and the coast; fishermen have trained it for centuries (angling.js).
+    // look: what the genes do not draw, for a bird that is this kind (birdart.js).
+    greatcormorant: { name: 'Great Cormorant', short: 'Cormorant', tier: 2,
+      look: { cheek: '#f3f0e6', gape: '#f2b233', scales: '#141414', iris: '#2f9e6a' },
+      t: { size: 1.2, posture: 0.85, bodyLen: 1.3, bodyDepth: 0.8, neckLen: 1.75, neckCurve: 0.7, neckThick: 0.75, headSize: 0.8, eyeSize: 0.95, beakLen: 1.5, beakDepth: 0.55, beakHook: 0.95, beakFlat: 0, legLen: 0.45, legThick: 1.05, footSize: 1.8, web: 1, talon: 0.1, spur: 0, wingSize: 1.55, wingPoint: 0.35, tailLen: 1.35, tailFan: 0.2, tailUp: 0.15, comb: 0, wattle: 0, crest: 0.4, bareHead: 0.35, hue: 0.08, sat: 0.45, lit: 0.07, hueWing: 0, litWing: 0.27, litHead: 0, litTail: 0, belly: 0, sheen: 0.4, beakTone: 0.25, legTone: 0, eyeTone: 0.9, lungs: 1.4, reflex: 1.15, focus: 0.75, cunning: 0.7, courage: 0.65, aggression: 0.55, voicePitch: 0.12, voiceRasp: 0.85, voiceLen: 0.6 } },
     // The red-footed booby: a brown-and-white plunge-diver with a pale pointed bill, long pointed
     // wings and bright red webbed feet it shows off in a high-stepping dance.
     booby: { name: 'Red-footed Booby', short: 'Booby', tier: 3,

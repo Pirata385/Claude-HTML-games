@@ -87,6 +87,16 @@
       ctx.strokeStyle = OL_COL; ctx.lineWidth = 2 * line / sc; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
       ctx.stroke(); ctx.restore();
     }
+    if (P.look && P.look.scales && !P.sw.bare && !ctx.olPass) { // the coverts as scales, each feather edged in black
+      ctx.save(); ctx.beginPath(); edge(); ctx.closePath(); ctx.clip();
+      ctx.strokeStyle = c.scale; ctx.lineWidth = wd * 0.08; ctx.lineCap = 'butt';
+      const st = wd * 0.4;
+      let row = 0;
+      for (let y = -wd * 1.2; y < wd * 0.7; y += st * 0.7, row++) {
+        for (let x = (row % 2) * st * 0.5; x < 0.62 * L; x += st) { ctx.beginPath(); ctx.arc(x, y, st * 0.5, -1.1, 1.1); ctx.stroke(); }
+      }
+      ctx.restore();
+    }
     if (!P.sw.bare && !ctx.olPass) { // (inside the wing)
       ctx.fillStyle = c.wingTip;
       ctx.beginPath();
@@ -590,6 +600,12 @@
     if (P.person && P.crest > 0.7) { ctx.fillStyle = c.hair; ell(ctx, -R * 0.72, R * 0.55, R * 0.48, R * (0.5 + P.crest), 0.1); }
     if (P.wattle > 0.2 && !P.person) { ctx.fillStyle = c.comb; ell(ctx, R * 0.42, R * 0.95, R * 0.22 * P.wattle + R * 0.05, R * 0.55 * P.wattle + R * 0.1, 0.15); }
     ctx.fillStyle = headCol; circ(ctx, 0, 0, R);
+    if (P.look && !ctx.olPass) { // a great cormorant's face: a white cheek and throat, bare yellow skin at the bill
+      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
+      ctx.fillStyle = c.cheek; ell(ctx, R * 0.0, R * 0.62, R * 0.88, R * 0.6, -0.25);
+      ctx.restore();
+      ctx.fillStyle = c.gape; ell(ctx, R * 0.42, R * 0.12, R * 0.34, R * 0.26, 0.2);
+    }
     if (P.person && P.crest > 0.3) {
       ctx.fillStyle = c.hair; ctx.beginPath(); ctx.arc(0, 0, R * 1.07, -Math.PI / 2 + 0.75, -Math.PI - 0.5, true); ctx.closePath(); ctx.fill();
     }

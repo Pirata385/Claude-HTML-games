@@ -8,14 +8,15 @@ const ST = RB.state, EC = RB.economy;
 // the trained falcon every game starts with, taken out where a test counts birds or grain
 const noFalcon = (S) => { const f = S.birds.find((c) => c.name === RB.field.STARTER && c.origin === 'start'); if (f) ST.removeBird(S, f); return S; };
 
-test('a new game starts with a pair, a trained falcon in the truck and the glove (no nets), and a save round-trips', () => {
+test('a new game starts with a pair, a trained falcon in the truck\'s hawk box and the glove (no nets), and a save round-trips', () => {
   const S = ST.create(123);
   assert.strictEqual(S.birds.length, 3);
   const pair = S.birds.filter((b) => b.at === 'home');
   assert.deepStrictEqual(pair.map((b) => b.g.sex).sort(), ['F', 'M']);
   assert.ok(S.birds.every((b) => ST.isAdult(b)));
-  const f = S.birds.find((b) => b.at === 'cage');
-  assert.strictEqual(f.name, RB.field.STARTER); assert.ok(RB.field.isRaptor(f)); assert.ok(f.fal.speed > 0 && f.bond >= 0.5);
+  const f = S.birds.find((b) => b.at === 'hawk');
+  assert.strictEqual(f.name, RB.field.STARTER); assert.ok(RB.field.isRaptor(f)); assert.ok(RB.field.falOf(f).fly > 0 && f.bond >= 0.5);
+  assert.ok(f.keep && f.house === 0, 'yours for good, with a cage of her own in the house');
   assert.ok(S.equip.glove && !S.inv.net && !S.inv.bignet);
   const back = ST.deserialize(JSON.parse(JSON.stringify(ST.serialize(S))));
   assert.strictEqual(back.birds.length, 3);

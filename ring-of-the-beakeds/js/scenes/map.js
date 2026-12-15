@@ -405,7 +405,6 @@
   // the nests, the eggs, a day older), and you carry on from where you are.
   function dawn() {
     const rep = ST.sleep(S);
-    RB.game.timeSpeed = 1;
     wild = loadWild(); loadTiles(true); syncReleased(); syncColonies(); // the new day's wild, your freed birds (those still alive) and your colonies
     S.pos = { x: car.x, y: car.y };
     common.checkAch(S);
@@ -451,17 +450,17 @@
       // the truck's cage, live: grab the riders, tap one for its card, drag one out to let it go
       pen = new RB.Pen({ drawOpts: common.drawOpts, onTap: (c) => common.card(c, riderActions), onDropOut: (c, sx, sy) => { const w = toWorld(sx, sy); releaseAt(c, w.x, w.y); } });
     },
-    exit() { for (const h of hawks) { h.c._flying = false; if (h.carry) bagWild(h.carry); else if (h.phase === 'pin') { h.prey.state = 'flee'; h.prey.t = 2; } } hawks = []; if (car) S.pos = { x: car.x, y: car.y }; if (pen) { pen.dispose(); pen = null; } },
+    exit() { for (const h of hawks) { h.c._flying = false; FD.setStamina(S, h.c, h.wind); if (h.carry) bagWild(h.carry); else if (h.phase === 'pin') { h.prey.state = 'flee'; h.prey.t = 2; } } hawks = []; if (car) S.pos = { x: car.x, y: car.y }; if (pen) { pen.dispose(); pen = null; } },
 
     update(dt) {
       const v = ui.view, z = zoom();
       if (common.checkBroke(S, 'map')) return;
       t += dt; stun = Math.max(0, stun - dt);
       RB.audio.setTune(mapMood()); // night music at nightfall, sea music past the shore
-      // world time: an hour every 30 s (in a sandbox game, faster with the speed button; it drops back to normal at nightfall)
+      // world time: six minutes of day and six of night (state.js: timeRate), the same in every game
       const before = S.time, g = RB.game;
-      S.time += dt * ST.timeRate(S, g.timeSpeed);
-      if (before < 19 && S.time >= 19) { if (g.timeSpeed > 1) g.timeSpeed = 1; ui.toast('Night falls. The Cellar and the Night Market are open.', pal.plum); }
+      S.time += dt * ST.timeRate(S);
+      if (before < 19 && S.time >= 19) ui.toast('Night falls. The Cellar and the Night Market are open.', pal.plum);
       // staying out all night costs nothing: at dawn the new day simply starts wherever you are
       if (S.time >= 30) { dawn(); return; }
       // ---- driving
@@ -750,6 +749,7 @@
           props.truckBack(ctx, car.x, car.y, car.f, { bob, len });
           caged.filter((c) => !c._flying).slice(-12).forEach((c, i, arr) => { const w = (len - 8) / Math.max(1, arr.length), bx = car.f > 0 ? car.x + 18 - len + 4 + i * w : car.x - 18 + 4 + i * w; RB.art.drawFitted(ctx, ST.pheno(c), bx, car.y - 83 - bob, w, 37, Object.assign({ f: car.f, fill: 1 }, common.drawOpts(c))); });
           if (car.boat) props.boatFront(ctx, car.x, car.y, car.f, { bob, len }); else props.truckFront(ctx, car.x, car.y, car.f, { bob, len });
+          drawHawkBox(ctx, bob);
           if (digT > 0) { ctx.save(); ctx.translate(car.x + car.f * 80, car.y - 6); ctx.rotate(Math.sin(digT * 16) * 0.5); ctx.fillStyle = pal.brick; ctx.fillRect(-3, -50, 6, 46); ctx.fillStyle = pal.grey; ctx.fillRect(-11, -8, 22, 18); ctx.restore(); }
         }
       }
@@ -809,16 +809,11 @@
       if (ST.count(S, 'seed')) tools.push(['seed', ST.fmtCount(ST.count(S, 'seed')), 'Digit3']);
       const bs = 54, by = v.h - bs - 10;
       // zoom out to see further (up to twice as far), or back in, above the shovel (and the time speed-up, in a sandbox game)
-      const vz = viewZoom(), zw = (bs - 4) / 2, zy = ST.canSkipTime(S) ? by - 46 - 42 : by - 42;
+      const vz = viewZoom(), zw = (bs - 4) / 2, zy = by - 42;
       if (ui.btn(v.w - 10 - bs, zy, zw, 34, '', { icon: 'minus', fill: pal.paper, iconCol: pal.ink, disabled: vz >= ZOOM_MAX - 0.001 })) { setViewZoom(vz * 1.25); RB.audio.play('click'); }
       if (ui.btn(v.w - 10 - zw, zy, zw, 34, '', { icon: 'plus', fill: pal.paper, iconCol: pal.ink, disabled: vz <= 1.001 })) { setViewZoom(vz / 1.25); RB.audio.play('click'); }
       if (vz > 1.001) ui.text('x' + vz.toFixed(1), v.w - 10 - bs / 2, zy - 6, { size: 11, align: 'center', color: n > 0.5 ? pal.white : pal.ink });
-      // time speed, above the shovel (sandbox games only: in a normal game the hours pass as they come)
-      const sp1 = RB.game.timeSpeed || 1;
-      if (ST.canSkipTime(S) && ui.btn(v.w - 10 - bs, by - 46, bs, 38, 'x' + sp1, { icon: 'clock', fill: sp1 > 1 ? pal.plum : pal.paper, color: sp1 > 1 ? pal.white : pal.ink, iconCol: sp1 > 1 ? pal.white : pal.plum, size: 13, key: 'KeyT' })) {
-        RB.game.timeSpeed = sp1 === 1 ? 4 : sp1 === 4 ? 12 : 1; RB.audio.play('click');
-      }
-      let bx = v.w - 10 - bs;
+      let bx = v.w - 10 - bs, gloveX = null;
       const gold = ST.goldLeft(S) > 0;
       const brush = atDig();
       if (ui.btn(bx, by, bs, bs, '', { icon: brush ? 'brush' : 'shovel', fill: brush ? pal.teal : gold ? '#d9a21b' : pal.brick })) dig();
@@ -834,8 +829,21 @@
         ui.itemIcon(tl[3] || tl[0], bx + bs / 2, by + bs / 2 - 3, 26);
         ui.text(String(tl[1]), bx + bs - 6, by + bs - 5, { size: 12, align: 'right' });
         if (tl[0] !== 'hawk') for (const p of input.ptrs) if (p.fresh && p.sx >= bx && p.sx <= bx + bs && p.sy >= by && p.sy <= by + bs) { tool = tl[0]; if (isNet) p.owner = 'aim'; }
-        if (tl[0] === 'hawk') { if (ui.tapIn(bx, by, bs, bs)) nextHawk(); continue; } // the glove: pick it up, and tap again for the next bird of prey
+        if (tl[0] === 'hawk') { // the glove: pick it up, and tap again for the next bird of prey; its wind under the count
+          const hc = hawkBird(), wind = hc ? (hawks.find((h) => h.c === hc) || { wind: FD.staminaNow(S, hc) }).wind : 0;
+          ui.bar(bx + 6, by + bs - 4, bs - 12, 4, wind, wind < FD.STAM_MIN ? pal.coral : pal.teal);
+          gloveX = bx;
+          if (ui.tapIn(bx, by, bs, bs)) nextHawk();
+          continue;
+        }
         if (ui.tapIn(bx, by, bs, bs)) { tool = tl[0]; if (isNet) autoThrow(); else dropSeed(); } // a plain tap throws at the nearest animal
+      }
+      // above the glove: the hood (off to fly, on to rest), and the card of the bird on the glove
+      const onGlove = S.equip[FD.GLOVE] ? hawkBird() : null;
+      if (onGlove && gloveX !== null) {
+        const hood = FD.hooded(onGlove), hw2 = (bs - 4) / 2;
+        if (ui.btn(gloveX, by - 42, hw2, 34, '', { icon: 'hat', fill: hood ? '#8a5a34' : pal.paper, iconCol: hood ? pal.white : '#8a5a34', key: 'KeyF' })) toggleHood();
+        if (ui.btn(gloveX + hw2 + 4, by - 42, hw2, 34, '', { icon: 'info', fill: pal.paper, iconCol: pal.ink })) { RB.audio.play('click'); common.card(onGlove, hawkActions); }
       }
       // the big action button sits bottom centre, or above the tools when they would overlap (portrait)
       const actY = (w) => (v.w + w) / 2 > bx - 6 ? by - 54 : v.h - 62;
@@ -851,7 +859,7 @@
           else if (why) { ui.toast(why + ' An island needs open water, away from land.', pal.coral); RB.audio.play('error'); }
           else raiseHere(isleHint.raise);
         }
-      } else if (!input.touch && t < 12) ui.text('WASD or arrows to drive · 1 the glove, then click a bird · Q digs · E enters · T speeds time', v.w / 2, v.h - 20, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink });
+      } else if (!input.touch && t < 12) ui.text('WASD or arrows to drive · 1 the glove, then click a bird · Q digs · E enters', v.w / 2, v.h - 20, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink });
       else if (input.touch && t < 12) ui.text('Left thumb drives with the pad at the bottom left. Tap the glove, then a wild bird, to fly your falcon at it.', v.w / 2, v.h - 76, { size: 12, align: 'center', color: n > 0.5 ? pal.white : pal.ink, maxW: v.w - 16 });
       if (input.touch || stick) { const sb = stickBase(v); ctx.fillStyle = 'rgba(35,49,74,0.25)'; ctx.beginPath(); ctx.arc(sb.x, sb.y, STICK_R, 0, TAU); ctx.fill(); const dx = stick ? stick.x - sb.x : 0, dy = stick ? stick.y - sb.y : 0, d = Math.hypot(dx, dy) || 1, k = Math.min(STICK_R, d) / d; ctx.fillStyle = 'rgba(255,250,240,0.85)'; ctx.beginPath(); ctx.arc(sb.x + dx * k, sb.y + dy * k, 20, 0, TAU); ctx.fill(); }
     },
@@ -867,22 +875,41 @@
       f.gone = RB.npc.vacancy(S, f.base) !== '';
     }
   }
-  // ---- falconry: fly a bird of prey from the truck at a wild bird (field.js has the rules)
-  const raptorsAboard = () => ST.at(S, 'cage').filter((c) => FD.isRaptor(c));
+  // ---- falconry: fly a bird of prey from the glove at a wild bird (field.js has the rules). Only the
+  // birds in the truck's hawk box hunt. The chase is flown for real: the bird speeds up to its top speed
+  // (fly speed) as fast as its burst lets it, turns after the prey as sharply as its agility lets it,
+  // and tires as it flies (stamina): out of wind, it gives up and comes back slowly. On the glove it
+  // gets its wind back (three times as fast hooded); hooded, it will not fly. The button above the
+  // glove takes the hood off or puts it back on.
+  const raptorsAboard = () => ST.at(S, 'hawk');
   const hawkBird = () => { const l = raptorsAboard(); return l.length ? l[hawkI % l.length] : null; };
+  const catchesText = (c) => (FD.huntsLeft(S, c) === Infinity ? 'as many catches as you like' : FD.huntsLeft(S, c) + ' catch' + (FD.huntsLeft(S, c) === 1 ? '' : 'es') + ' left today');
   function nextHawk() {
     const l = raptorsAboard();
-    if (!l.length) return;
+    if (!l.length) { ui.toast('No bird of prey in the hawk box. Put one in from the house, or from a bird\'s card.', pal.coral); return; }
     if (tool === 'hawk') hawkI = (hawkI + 1) % l.length;
     tool = 'hawk';
     const c = hawkBird(), why = FD.canHunt(S, c);
-    ui.toast(why || (c.name + ' is on the glove' + (FD.hooded(c) ? ', hooded' : '') + ': tap a wild bird. (' + (FD.huntsLeft(S, c) === Infinity ? 'as many flights as you like' : FD.huntsLeft(S, c) + ' flight' + (FD.huntsLeft(S, c) === 1 ? '' : 's') + ' left today') + '; tap the glove again for another bird.)'), why ? pal.coral : pal.teal);
+    ui.toast(why || (c.name + ' is on the glove' + (FD.hooded(c) ? ', hooded: take the hood off (the button above the glove), then tap a wild bird' : ': tap a wild bird') + '. (' + catchesText(c) + (l.length > 1 ? '; tap the glove again for another bird' : '') + '.)'), why ? pal.coral : pal.teal);
   }
+  function toggleHood() {
+    const c = hawkBird();
+    if (!c) return;
+    if (hawks.some((h) => h.c === c)) { ui.toast(c.name + ' is out hunting.'); return; }
+    FD.setHood(S, c, !FD.hooded(c)); RB.audio.play('click');
+    ui.toast(FD.hooded(c) ? c.name + ' is hooded: resting, and getting its wind back three times as fast. It will not fly until you take the hood off.' : c.name + ' is unhooded and ready: tap a wild bird.', pal.teal);
+  }
+  const hawkActions = (cc) => [
+    { label: 'Give', icon: 'seed', fill: pal.teal, fn: () => common.feedPick(cc) },
+    { label: FD.hooded(cc) ? 'Hood off' : 'Hood on', icon: 'hat', fill: '#8a5a34', fn: () => FD.setHood(S, cc, !FD.hooded(cc)) },
+    { label: 'To the cage', icon: 'truck', fill: pal.grey, fn: () => { const m = ST.move(S, cc, 'cage'); if (m) ui.toast(m, pal.coral); else ui.closeAll(); } },
+  ];
   const preyOK = (w) => awake(w) && !w.own && !w.legend && Math.hypot(w.x - car.x, w.y - car.y) <= FD.HUNT_RANGE;
   function flyHawk(tx, ty) {
     if (hawks.length) { ui.toast(hawks[0].c.name + ' is still out. One at a time.'); return; }
     const c = hawkBird();
-    if (!c) return;
+    if (!c) { nextHawk(); return; }
+    if (FD.hooded(c)) { ui.toast(c.name + ' is hooded. Take the hood off first: the button above the glove.', pal.coral); RB.audio.play('error'); return; }
     const why = FD.canHunt(S, c);
     if (why) { ui.toast(why, pal.coral); RB.audio.play('error'); return; }
     let best = null, bd = 180;
@@ -891,19 +918,34 @@
     if (Math.hypot(best.x - car.x, best.y - car.y) > FD.HUNT_RANGE) { ui.toast('Too far for ' + c.name + ': get closer.', pal.coral); return; }
     const pw = FD.preyWhy(c, best.P, { legend: best.legend });
     if (pw) { ui.toast(pw, pal.coral); RB.audio.play('error'); return; }
-    if (rng.chance(FD.refuseChance(c))) { // not trusting you enough, it bates off the glove instead
-      ui.toast(c.name + ' bates off the glove, flapping and screaming: it does not trust you enough yet. A falconer\'s hood would calm it.', pal.coral);
+    if (rng.chance(FD.refuseChance(c, S))) { // not trusting you enough, it bates off the glove instead
+      ui.toast(c.name + ' bates off the glove, flapping and screaming: it does not trust you enough yet.', pal.coral);
       RB.audio.voice(ST.pheno(c).voice, 'squawk'); return;
     }
-    const P = ST.pheno(c), h = FD.huntStats(c);
+    const P = ST.pheno(c), dir = Math.atan2(best.y - car.y, best.x - car.x);
     c._flying = true;
-    hawks.push({ c, P, x: car.x, y: car.y, alt: 70, f: best.x >= car.x ? 1 : -1, phase: 'out', prey: best, p: FD.huntChance(S, c, best.P, { night: isNight() }), v: 330 + 4 * h.speed, wind: 3.5 + h.stamina / 18, t: 0 });
+    hawks.push({ c, P, x: car.x, y: car.y, dir, sp: 0, alt: 70, f: best.x >= car.x ? 1 : -1, phase: 'out', prey: best, p: FD.huntChance(S, c, best.P, { night: isNight() }), fl: FD.flightOf(c), wind: FD.staminaNow(S, c), t: 0 });
     car.f = best.x >= car.x ? 1 : -1;
     RB.audio.voice(P.voice, 'crow'); RB.audio.play('whoosh');
+  }
+  // steer: turn the heading towards the target no faster than the bird can, speed up as its burst allows
+  function steer(h, tx, ty, top, dt) {
+    const want = Math.atan2(ty - h.y, tx - h.x);
+    let da = want - h.dir; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+    h.dir += clamp(da, -h.fl.turn * dt, h.fl.turn * dt);
+    h.sp = h.sp < top ? Math.min(top, h.sp + h.fl.accel * dt) : Math.max(top, h.sp - h.fl.accel * dt);
+    h.x += Math.cos(h.dir) * h.sp * dt; h.y += Math.sin(h.dir) * h.sp * dt;
+    if (Math.abs(Math.cos(h.dir)) > 0.15) h.f = Math.cos(h.dir) > 0 ? 1 : -1;
+  }
+  function landHawk(h) {
+    hawks.splice(hawks.indexOf(h), 1); h.c._flying = false;
+    FD.setStamina(S, h.c, h.wind); // what wind it has left; it comes back on the glove
   }
   function updateHawks(dt) {
     for (const h of hawks.slice()) {
       h.t += dt;
+      if (h.phase !== 'pin') h.wind = Math.max(0, h.wind - dt / h.fl.endurance * (h.phase === 'out' ? 1 : 0.5)); // flying tires it
+      const spent = h.wind <= 0;
       if (h.phase === 'out') {
         const w = h.prey;
         if (!wild.includes(w) || !awake(w)) { h.phase = 'back'; FD.flown(S, h.c, false); ui.toast(h.c.name + ' lost sight of it.'); continue; }
@@ -915,7 +957,7 @@
             else { w.state = 'flee'; w.t = 2; }
           }
         }
-        if (d < 40) {
+        if (d < 40 + h.sp * dt) {
           const got = rng.chance(h.p), how = FD.takeOf(h.c, w.P);
           if (got && how === 'pin') { // heavier than itself: down it goes, pinned until you come for it
             h.phase = 'pin'; h.pinT = FD.pinTime(h.c); w.state = 'pinned'; w.alt = 0; w.t = 99;
@@ -931,12 +973,12 @@
           }
           continue;
         }
-        if (h.t > h.wind) { h.phase = 'back'; FD.flown(S, h.c, false); ui.toast(h.c.name + ' runs out of wind and gives up the chase.'); continue; }
-        h.x += dx / d * h.v * dt; h.y += dy / d * h.v * dt; h.f = dx >= 0 ? 1 : -1;
+        if (spent) { h.phase = 'back'; FD.flown(S, h.c, false); ui.toast(h.c.name + ' runs out of wind and gives up the chase.'); continue; }
+        steer(h, w.x, w.y, h.fl.speed, dt);
         h.alt = clamp(d * 0.12, 8, 140) + (w.alt || 0);
       } else if (h.phase === 'pin') { // holding it down where it fell: drive up to it before it wriggles free
         const w = h.prey;
-        h.x = w.x; h.y = w.y; h.pinT -= dt;
+        h.x = w.x; h.y = w.y; h.sp = 0; h.pinT -= dt;
         if (Math.hypot(car.x - w.x, car.y - w.y) < FD.PIN_REACH) {
           removeWild(w); FD.flown(S, h.c, true); h.phase = 'back';
           ui.toast('You reach ' + h.c.name + ' and take the ' + w.P.species.name.toLowerCase() + ' off it.', pal.teal);
@@ -946,18 +988,14 @@
           h.phase = 'back'; FD.flown(S, h.c, false);
           ui.toast('The ' + w.P.species.name.toLowerCase() + ' throws ' + h.c.name + ' off and gets away. Too slow!', pal.coral); RB.audio.voice(w.P.voice, 'squawk');
         }
-      } else { // home to the glove, with or without the catch
-        const dx = car.x - h.x, dy = car.y - h.y, d = Math.hypot(dx, dy) || 1, v = h.v * (h.carry ? 0.65 : 0.85);
-        if (d < 50) {
-          hawks.splice(hawks.indexOf(h), 1); h.c._flying = false;
-          if (h.carry) {
-            FD.flown(S, h.c, true);
-            ui.toast(h.c.name + ' brings it back to the glove!', pal.teal);
-            bagWild(h.carry);
-          }
+      } else { // home to the glove, with or without the catch (slowly, out of wind)
+        const d = Math.hypot(car.x - h.x, car.y - h.y);
+        if (d < 50 + h.sp * dt) {
+          landHawk(h);
+          if (h.carry) { FD.flown(S, h.c, true); ui.toast(h.c.name + ' brings it back to the glove!', pal.teal); bagWild(h.carry); }
           continue;
         }
-        h.x += dx / d * Math.min(d, v * dt); h.y += dy / d * Math.min(d, v * dt); h.f = dx >= 0 ? 1 : -1;
+        steer(h, car.x, car.y, h.fl.speed * (h.carry ? 0.6 : 0.8) * (spent ? 0.5 : 1), dt);
         h.alt = clamp(d * 0.1, 20, 110);
       }
     }
@@ -976,8 +1014,17 @@
         props.label(ctx, Math.max(0, Math.ceil(h.pinT)) + 's', h.x, h.y - top - h.P.rest - h.P.TD - 26, 22, h.pinT < 4 ? pal.coral : pal.ink);
         continue;
       }
-      RB.art.drawCreature(ctx, h.P, RB.pose.animPose(h.P, { x: h.x, y: h.y, f: h.f, time: t, fly: 1, alt: h.alt * 1.6 }), common.drawOpts(h.c));
+      RB.art.drawCreature(ctx, h.P, RB.pose.animPose(h.P, { x: h.x, y: h.y, f: h.f, time: t, fly: 1, alt: h.alt * 1.6, flapHz: 10 + h.sp / 80 }), common.drawOpts(h.c));
+      if (h.wind < 0.25) props.label(ctx, 'puff...', h.x, h.y - h.alt * 1.6 - h.P.rest - 30, 14, pal.ink);
     }
+  }
+  // the truck's hawk box: a little wooden box on the cab roof, its birds of prey perched on it
+  function drawHawkBox(ctx, bob) {
+    const list = raptorsAboard().filter((c) => !c._flying);
+    if (!ST.at(S, 'hawk').length) return;
+    const x = car.x + car.f * 34, y = car.y - 96 - bob;
+    ctx.fillStyle = '#7d5a37'; ctx.fillRect(x - 34, y, 68, 16); ctx.fillStyle = '#5b4128'; ctx.fillRect(x - 34, y + 13, 68, 3);
+    list.forEach((c, i) => RB.art.drawFitted(ctx, ST.pheno(c), x - 34 + i * 23, y - 30, 22, 30, Object.assign({ f: car.f, time: t }, common.drawOpts(c))));
   }
   // with the glove on, each wild bird in reach shows the chance the bird on the glove has against it
   function huntLabels(ctx) {
@@ -1038,8 +1085,8 @@
   const riderActions = (cc) => [
     { label: 'Give', icon: 'seed', fill: pal.teal, fn: () => common.feedPick(cc) },
     { label: 'Wear', icon: 'hat', fill: pal.plum, fn: () => common.wardrobe(cc) },
-    { label: cc.person ? 'Let go' : 'Set free', icon: 'feather', fill: pal.grey, fn: () => { releaseAt(cc, car.x - car.f * 90, car.y + 30); ui.closeAll(); } },
-  ];
+  ].concat(!cc.person && FD.isRaptor(cc) ? [{ label: 'Hawk box', icon: 'glove', fill: '#8a5a34', fn: () => { const m = ST.move(S, cc, 'hawk'); if (m) ui.toast(m, pal.coral); else { ui.closeAll(); ui.toast(cc.name + ' moves into the hawk box: it can hunt from the glove now.', pal.teal); } } }] : [],
+    ST.bound(cc) ? [] : [{ label: cc.person ? 'Let go' : 'Set free', icon: 'feather', fill: pal.grey, fn: () => { releaseAt(cc, car.x - car.f * 90, car.y + 30); ui.closeAll(); } }]);
   function cageWindow() {
     const list = ST.at(S, 'cage');
     common.pick('In the truck', list, (c) => common.card(c, riderActions), () => ({ text: '', ok: true, label: 'Look' }));

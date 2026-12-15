@@ -10,22 +10,30 @@
 
   // ---- falconry
   // A hunter is any flying bird with a raptor's talons and hooked bill (its genes say so, so a cross
-  // can be one too). Its hunting numbers: speed (quick, pointed wings), stamina (wind), wits (eye and
-  // head). Drills at the Flying Field add FAL_STEP to one of them a day, up to FAL_MAX.
-  const FAL_MAX = 0.4, FAL_STEP = 0.04, DRILL_FEE = 25, GLOVE = 'glove', HOOD = 'falconhood', SILVER = 'silverglove';
-  // The glove: everyone has one from the start (level 1); Old Tibúrcio sells four upgrades, to level
-  // GLOVE_MAX, each a catch more a day for every bird flown from it. The silver glove (Old Bira's
-  // prize, handed over by Tibúrcio) has no daily limit at all and stands in for a hood: nothing bates off it.
-  const GLOVE_MAX = 5;
+  // can be one too). Its hunter numbers run alongside its fighting ones (its Hunter tab on the card):
+  // fly speed (as speed is in the ring), stamina, agility (as wits) and burst (how fast it reaches its
+  // top speed). Each has a limit set by the bird's size: small birds of prey can fly far faster (a fly
+  // speed limit of 170 to 220) but tire sooner; big ones last longer (stamina 150 to 180) and get off
+  // the mark a little harder, but turn less sharply. The tonic of eternal vigor raises every limit by a
+  // tenth. Drills at the Flying Field (three a day) add FAL_STEP of training to one number, and a bonus
+  // on top when its minigame goes well (DRILL_BONUS by grade), up to FAL_MAX.
+  const FAL_MAX = 0.4, FAL_STEP = 0.04, DRILL_FEE = 25, DRILLS_A_DAY = 3, GLOVE = 'glove', HOOD = 'falconhood', SILVER = 'silverglove';
+  const HSTATS = [['fly', 'Fly speed'], ['stamina', 'Stamina'], ['agility', 'Agility'], ['burst', 'Burst']];
+  // The glove: everyone has one from the start (level 1, CATCHES catches a day for every bird); Old
+  // Tibúrcio sells four upgrades, to level GLOVE_MAX, each CATCHES_STEP more. The silver glove (Old
+  // Bira's prize, handed over by Tibúrcio) has no daily limit at all, and nothing bates off it.
+  const GLOVE_MAX = 5, CATCHES = 10, CATCHES_STEP = 3;
   const gloveLevel = (S) => (S.equip[GLOVE] ? 1 + Math.min(GLOVE_MAX - 1, (S.up && S.up.glove) || 0) : 0);
   // Weight classes (phenotype.js): a hunter takes its own class or lighter and brings it back; one
   // class up it knocks the bird down and pins it for you to collect; two up only a well-trained one
-  // (WELL in drills, all told) manages that. Titan- and Colossalweights are for the heavy net alone.
-  const TITAN = 6, WELL = 0.6, PIN_TIME = 10, PIN_REACH = 190;
+  // (WELL in drills, all told) manages that. Titanweights only Haast's eagle takes; Colossalweights and
+  // people are for the heavy net alone.
+  const HEAVY = 5, TITAN = 6, COLOSSAL = 7, WELL = 0.8, PIN_TIME = 10, PIN_REACH = 190;
   const DRILLS = [
-    ['speed', 'Lure chase', 'Tibúrcio swings a lure on a line, faster every pass: speed.'],
+    ['fly', 'Lure chase', 'Tibúrcio swings a lure on a line, faster every pass: fly speed.'],
     ['stamina', 'Long flights', 'Out to the far post and back, again and again: stamina.'],
-    ['wits', 'Hidden lure', 'The lure pops up where it is least expected: wits.'],
+    ['agility', 'Hidden lure', 'The lure pops up where it is least expected: agility.'],
+    ['burst', 'Quick starts', 'Off the glove at a word, flat out from a standstill, again and again: burst.'],
   ];
   // what the Falconer's Tent sells: falcons, owls and eagles
   const RAPTOR_KINDS = ['falcon', 'kestrel', 'merlin', 'gyrfalcon', 'caracara', 'owl', 'barnowl', 'snowyowl', 'burrowingowl', 'pygmyowl', 'eagle', 'harpy'];
@@ -33,43 +41,87 @@
 
   const isRaptorP = (P) => !!P && !P.person && !P.mutant && P.canFly && P.talon >= 0.7 && P.hook >= 0.7;
   const isRaptor = (c) => !!c && !c.person && isRaptorP(ST().pheno(c));
-  const falOf = (c) => Object.assign({ speed: 0, stamina: 0, wits: 0 }, c.fal || {});
-  const hooded = (c) => !!c && c.hat === HOOD;
-  // night hunters (a kind that comes out at night, or big eyes: most owls) are at home in the dark
-  // and a little dazzled by day
-  const nightHunter = (P) => !!(P.species && RB.species.SPECIES[P.species.id] && RB.species.SPECIES[P.species.id].night) || P.eye >= 1.5;
-  // Its hunting numbers, 0..100.
-  function huntStats(c) {
-    const P = ST().pheno(c), f = falOf(c);
-    const speed = 100 * clamp01(0.2 + 0.32 * clamp01((P.reflex - 0.8) / 0.8) + 0.28 * clamp01(P.wingPoint) + 0.2 * clamp01(P.wingLoad / 4));
-    const stamina = 100 * clamp01(0.15 + 0.85 * (P.rateCap.stamina ? P.rate.stamina / P.rateCap.stamina : 0.45));
-    const wits = P.rate.wits;
-    return { speed: Math.round(Math.min(100, speed * (1 + f.speed))), stamina: Math.round(Math.min(100, stamina * (1 + f.stamina))), wits: Math.round(Math.min(100, wits * (1 + f.wits))) };
+  const isHaast = (P) => !!(P.species && P.species.id === 'haast');
+  // its drills so far (saves from before the four hunter numbers kept speed and wits)
+  const falOf = (c) => { const f = c.fal || {}; return { fly: f.fly !== undefined ? f.fly : f.speed || 0, stamina: f.stamina || 0, agility: f.agility !== undefined ? f.agility : f.wits || 0, burst: f.burst || 0 }; };
+  // night hunters (a kind that comes out at night, or very big eyes) are at home in the dark and a
+  // little dazzled by day; the snowy, burrowing and pygmy owls hunt by day like the falcons
+  const nightHunter = (P) => !!(P.species && RB.species.SPECIES[P.species.id] && RB.species.SPECIES[P.species.id].night) || P.eye >= 1.75;
+  // how big a bird of prey it is: 0 (a pygmy owl) to 1 (an eagle of 15 kg and more)
+  const sizeOf = (P) => clamp01(Math.log(Math.max(0.05, P.weightKg) / 0.1) / Math.log(150));
+  function hunterCaps(P, eternal) {
+    const s = sizeOf(P), k = eternal ? 1.1 : 1;
+    return { fly: Math.round((100 + 120 * (1 - s)) * k), stamina: Math.round((70 + 110 * Math.pow(s, 0.9)) * k), agility: Math.round((105 - 35 * s) * k), burst: Math.round((100 + 25 * s) * k) };
   }
-  const huntSkill = (h) => (0.4 * h.speed + 0.25 * h.stamina + 0.35 * h.wits) / 100;
-  const wellTrained = (c) => { const f = falOf(c); return f.speed + f.stamina + f.wits >= WELL - 1e-9; };
-  // catches a day (misses do not count): 2 to 4 by stamina, a catch more for each glove level, and
-  // and no limit at all (Infinity) with the silver glove
-  const huntsMax = (S, c) => S.equip[SILVER] ? Infinity : 2 + Math.floor(huntStats(c).stamina / 40) + Math.max(0, gloveLevel(S) - 1);
+  // how much each number its genes give it, 0..1: pointed wings, a quick nerve and light wing loading
+  // to fly fast; the same wind as in the ring; a sharp head and quick reflexes to turn; muscle to burst
+  function huntGenes(P) {
+    const q = clamp01((P.reflex - 0.8) / 0.8);
+    return {
+      fly: clamp01(0.3 * q + 0.4 * clamp01(P.wingPoint) + 0.3 * clamp01(P.wingLoad / 4)),
+      stamina: clamp01(P.rateCap && P.rateCap.stamina ? P.rate.stamina / P.rateCap.stamina : 0.45),
+      agility: clamp01(0.7 * P.rate.wits / 100 + 0.3 * q),
+      burst: clamp01(0.5 * clamp01((P.muscle - 0.7) / 0.8) + 0.5 * q),
+    };
+  }
+  // Its hunter numbers, each up to its limit (cap): an untrained bird shows about half its limits, a
+  // fully drilled one most of them. { fly, stamina, agility, burst, cap }
+  function huntStats(c) {
+    const P = ST().pheno(c), g = huntGenes(P), f = falOf(c), cap = hunterCaps(P, !!c.eternal), out = { cap };
+    for (const [k] of HSTATS) out[k] = Math.round(cap[k] * Math.min(1, 0.35 + 0.25 * g[k] + 0.4 * f[k] / FAL_MAX));
+    return out;
+  }
+  // what the numbers mean out on the map: top speed (units a second; wild birds fly at about 520),
+  // how fast it gets there, how sharply it turns (radians a second) and how long it can fly (seconds)
+  function flightOf(c) {
+    const h = huntStats(c);
+    return { speed: 260 + 6.5 * h.fly, accel: 500 + 15 * h.burst, turn: 1.2 + h.agility / 30, endurance: 4 + h.stamina / 8 };
+  }
+  const wellTrained = (c) => { const f = falOf(c); return f.fly + f.stamina + f.agility + f.burst >= WELL - 1e-9; };
+  // catches a day (misses do not count): CATCHES, more for each glove upgrade, and no limit at all
+  // (Infinity) with the silver glove
+  const huntsMax = (S, c) => (S.equip[SILVER] ? Infinity : CATCHES + CATCHES_STEP * Math.max(0, gloveLevel(S) - 1));
   const huntsToday = (S, c) => (c.huntDay === S.day ? c.huntN || 0 : 0);
   const huntsLeft = (S, c) => Math.max(0, huntsMax(S, c) - huntsToday(S, c));
-  // a hunter that ages no more (the tonic of eternal vigor) goes on hunting once it has retired
-  const huntRetired = (c) => ST().isRetired(c) && !c.eternal;
+  // a retired bird of prey still hunts; it only stops drilling, unless it drank the tonic of eternal vigor
+  const drillRetired = (c) => ST().isRetired(c) && !c.eternal;
+  const huntRetired = () => false;
+
+  // ---- each bird of prey has its own hood, in leathers and a plume of your choosing (its Hunter tab).
+  // Hooded it rests: it cannot fly, but gets its wind back three times as fast. The button above the
+  // glove on the map takes it off (then tap a bird to fly at) or puts it back on.
+  const HOOD_LEATHER = ['#8a5a34', '#4a3324', '#7a2f2f', '#2f4a3a', '#23314a', '#c9a56a', '#e9e1cf'];
+  const HOOD_PLUME = ['#d7372f', '#e9b44c', '#2a9d8f', '#f4f1e8', '#6d4c7d', '#23314a', '#7fb069'];
+  const hoodOf = (c) => Object.assign({ on: true, leather: 0, plume: 0 }, c.hood || {});
+  const hooded = (c) => !!c && isRaptor(c) && hoodOf(c).on;
+  // its wind out on the hunt: c.hs (0..1) as it was at c.hsAt (the clock, in hours); it comes back
+  // with time, STAM_REST seconds for a full recovery, STAM_HOOD hooded. It needs STAM_MIN to fly.
+  const STAM_REST = 60, STAM_HOOD = 18, STAM_MIN = 0.3;
+  const clockH = (S) => S.day * 24 + S.time;
+  function staminaNow(S, c) {
+    if (c.hs === undefined) return 1;
+    const secs = Math.max(0, clockH(S) - (c.hsAt || 0)) * ST().hourSeconds(S.time);
+    return Math.min(1, c.hs + secs / (hoodOf(c).on ? STAM_HOOD : STAM_REST));
+  }
+  function setStamina(S, c, v) { c.hs = clamp01(v); c.hsAt = clockH(S); }
+  // hood on or off (its wind so far is settled first, at the old pace)
+  function setHood(S, c, on) { setStamina(S, c, staminaNow(S, c)); c.hood = Object.assign(hoodOf(c), { on: !!on }); }
+
   // '' if it can be flown now, or why not
   function canHunt(S, c) {
     if (!isRaptor(c)) return c.name + ' has not got the talons and the hooked bill of a hunter.';
     if (!S.equip[GLOVE]) return 'You need a falconer\'s glove to fly a bird of prey. The Falconer\'s Tent sells them.';
     if (!ST().isAdult(c)) return c.name + ' is too young to hunt.';
-    if (huntRetired(c)) return c.name + ' is retired: its hunting days are over. (The tonic of eternal vigor would keep it hunting.)';
     if (c.hp < 0.5) return c.name + ' is too badly hurt to hunt. The vet can see to it.';
     if (!huntsLeft(S, c)) return c.name + ' has made all its catches for today.' + (gloveLevel(S) < GLOVE_MAX ? ' (A better glove from the Falconer\'s Tent lets it make more.)' : '');
+    if (staminaNow(S, c) < STAM_MIN) return c.name + ' is out of wind. Let it rest a while (hooded, it gets its wind back three times as fast).';
     return '';
   }
   // How c takes a bird of wP's weight: 'carry' (brought back to the glove), 'pin' (knocked down and
   // held until you come for it), or '' (it cannot).
   function takeOf(c, wP) {
-    const rc = ST().pheno(c).weightClass, pc = wP.weightClass;
-    if (wP.person || pc >= TITAN) return '';
+    const P = ST().pheno(c), rc = P.weightClass, pc = wP.weightClass;
+    if (wP.person || pc >= COLOSSAL || (pc === TITAN && !isHaast(P))) return '';
     if (pc <= rc) return 'carry';
     if (pc === rc + 1 || (pc === rc + 2 && wellTrained(c))) return 'pin';
     return '';
@@ -79,15 +131,16 @@
     o = o || {};
     if (o.legend) return 'Shades is too clever for any bird of prey: only a heavy net holds him.';
     if (wP.person) return 'It will not hunt people: only a heavy net takes a person.';
-    if (wP.weightClass >= TITAN) return 'Far too heavy: only a heavy net holds a Titan- or Colossalweight.';
-    const rc = ST().pheno(c).weightClass;
+    if (wP.weightClass >= COLOSSAL) return 'Far too heavy: only a heavy net holds a Colossalweight.';
+    const P = ST().pheno(c), rc = P.weightClass;
+    if (wP.weightClass === TITAN && !isHaast(P)) return 'Only a Haast\'s eagle takes a Titanweight. Anything else needs a heavy net.';
     if (wP.weightClass === rc + 2 && !wellTrained(c)) return 'Two weight classes up: only a well-trained bird takes that on (drills at the Flying Field).';
     if (wP.weightClass > rc + 2) return 'Far too big for ' + c.name + ' to take.';
     return '';
   }
-  // The chance a flight ends with the prey: the hunter's numbers against the prey's wariness, its
-  // size against the hunter's, how far it trusts you, the hour, and a hood (calm until it is cast off).
-  // o: { night, hood }
+  // The chance a strike takes the prey once the bird has caught up with it (the chase itself is flown
+  // out on the map, with the bird's fly speed, burst and stamina): its agility against the prey's
+  // wariness, the prey's weight against its own, how far it trusts you, and the hour. o: { night }
   function huntChance(S, c, wP, o) {
     o = o || {};
     const P = ST().pheno(c), h = huntStats(c);
@@ -95,14 +148,13 @@
     const up = wP.weightClass - P.weightClass, size = up <= 0 ? 1 : up === 1 ? 0.75 : 0.55;
     const evade = 0.2 + 0.35 * clamp01(wP.focus) + 0.25 * clamp01((wP.reflex - 0.7) / 0.8) + (wP.canFly ? 0.1 : 0);
     const nightOwl = nightHunter(P), hour = o.night ? (nightOwl ? 1.1 : 0.6) : nightOwl ? 0.8 : 1;
-    const calm = o.hood === undefined ? hooded(c) : o.hood;
-    const p = (0.15 + 0.85 * huntSkill(h) - 0.55 * evade) * size * (0.6 + 0.4 * clamp01(c.bond)) * hour * (calm ? 1.1 : 1);
+    const p = (0.2 + 0.75 * clamp01(h.agility / 110) - 0.5 * evade) * size * (0.6 + 0.4 * clamp01(c.bond)) * hour;
     return clamp(p, 0.03, 0.95);
   }
-  // A raptor that does not trust you yet may bate off the glove instead of flying. A hood keeps it calm.
-  const refuseChance = (c, S) => (hooded(c) || (S && S.equip[SILVER]) ? 0 : clamp((0.35 - clamp01(c.bond)) * 1.5, 0, 0.5));
-  // A pinned bird waits this long (seconds) for the truck; a sharper bird holds it a little longer.
-  const pinTime = (c) => PIN_TIME + huntStats(c).wits / 20;
+  // A raptor that does not trust you yet may bate off the glove instead of flying (never off the silver glove).
+  const refuseChance = (c, S) => (S && S.equip[SILVER] ? 0 : clamp((0.35 - clamp01(c.bond)) * 1.5, 0, 0.5));
+  // A pinned bird waits this long (seconds) for the truck; a nimbler bird holds it a little longer.
+  const pinTime = (c) => PIN_TIME + huntStats(c).agility / 20;
   // A flight flown: a catch counts towards the day's catches; every flight builds trust (a catch more).
   function flown(S, c, caught) {
     if (c.huntDay !== S.day) { c.huntDay = S.day; c.huntN = 0; }
@@ -114,21 +166,39 @@
       if (c.kills === 10) ST().title(c, 'Ten on the wing');
     }
   }
-  // A drill at the Flying Field: '' if done, or why not. One a day for each bird.
+  // A drill at the Flying Field: '' if done, or why not. Three a day for each bird; each counts its
+  // FAL_STEP at once, and its minigame may add a bonus after (drillBonus).
+  const drillsToday = (S, c) => (c.falDay === S.day ? c.falN || 1 : 0); // (saves from before kept one a day, no count)
   function drill(S, c, kind) {
     if (!isRaptor(c)) return c.name + ' is no bird of prey.';
     if (!ST().isAdult(c)) return c.name + ' is too young.';
-    if (huntRetired(c)) return c.name + ' is retired.';
-    if (c.falDay === S.day) return c.name + ' has had its drill for today.';
+    if (drillRetired(c)) return c.name + ' is retired: it still hunts, but its drilling days are over (the tonic of eternal vigor would let it go on).';
+    const n = drillsToday(S, c);
+    if (n >= DRILLS_A_DAY) return c.name + ' has had its ' + DRILLS_A_DAY + ' drills for today.';
     const f = falOf(c);
+    if (f[kind] === undefined) return 'No such drill.';
     if (f[kind] >= FAL_MAX - 1e-9) return c.name + ' cannot get any better at that.';
     const fee = S.sandbox ? 0 : DRILL_FEE;
     if (S.money < fee) return 'A drill costs $' + fee + '.';
     S.money -= fee;
     f[kind] = Math.min(FAL_MAX, +(f[kind] + FAL_STEP).toFixed(3));
-    c.fal = f; c.falDay = S.day;
-    ST().trust(c, hooded(c) ? 0.05 : 0.03); // a hooded bird is calm, and takes to the work sooner
+    c.fal = f; c.falDay = S.day; c.falN = n + 1; c.falPend = kind; // the minigame's bonus is still to come
+    ST().trust(c, 0.03);
     return '';
+  }
+  // How the drill's minigame went: score 0..1 -> grade 0 (fair: the drill as it is), 1 (good) or 2
+  // (excellent), and the bonus each adds on top of FAL_STEP.
+  const DRILL_GRADES = ['Fair', 'Good', 'Excellent'], DRILL_BONUS = [0, 0.02, 0.04];
+  const drillGrade = (score) => (score >= 0.85 ? 2 : score >= 0.5 ? 1 : 0);
+  // The bonus for the drill just counted (once: a second call adds nothing). Returns { grade, bonus, total }.
+  function drillBonus(S, c, kind, score) {
+    const grade = drillGrade(score || 0);
+    if (c.falPend !== kind) return { grade, bonus: 0, total: 0 };
+    delete c.falPend;
+    const f = falOf(c), bonus = Math.max(0, Math.min(FAL_MAX - f[kind], DRILL_BONUS[grade]));
+    f[kind] = +(f[kind] + bonus).toFixed(3); c.fal = f;
+    if (grade === 2) ST().trust(c, 0.01);
+    return { grade, bonus, total: FAL_STEP + bonus };
   }
   // Every game starts with a trained falcon in the truck, and the glove to fly it from (saves from before
   // nets went out get one too: state.js). Its numbers come from its own seed, so nothing else shifts.
@@ -136,7 +206,9 @@
   function starterFalcon(S, at) {
     const r = new Rng((S.seed ^ hashStr('first falcon')) >>> 0);
     const c = ST().addBird(S, RB.species.make('falcon', r, { sex: 'F', sport: 0 }), { name: STARTER, bond: 0.6, origin: 'start', at: at || 'cage' });
-    c.fal = { speed: FAL_MAX, stamina: FAL_MAX, wits: FAL_MAX }; // fully drilled
+    c.fal = { fly: FAL_MAX, stamina: FAL_MAX, agility: FAL_MAX, burst: FAL_MAX }; // fully drilled
+    c.keep = true; // yours for good: never sold, traded, freed or lost (state.js: bound)
+    c.at = 'hawk'; c.house = 0; // rides in the truck's hawk box; her cage in the house is the first
     c.bond = 1;
     c.eternal = S.sandbox ? 2 : 1; // the tonic of eternal vigor, built in (state.js: 'vigor')
     c._P = null;
@@ -287,8 +359,9 @@
     return { place: me.place, prize };
   }
 
-  RB.field = { FAL_MAX, FAL_STEP, DRILL_FEE, DRILLS, GLOVE, HOOD, SILVER, GLOVE_MAX, gloveLevel, TITAN, WELL, PIN_TIME, PIN_REACH, pinTime, wellTrained, takeOf, huntRetired,
-    RAPTOR_KINDS, HUNT_RANGE, isRaptor, isRaptorP, falOf, hooded, nightHunter, huntStats, huntSkill, huntsMax, huntsToday, huntsLeft,
+  RB.field = { FAL_MAX, FAL_STEP, DRILL_FEE, DRILLS_A_DAY, DRILL_GRADES, DRILL_BONUS, drillGrade, drillBonus, drillsToday, DRILLS, GLOVE, HOOD, SILVER, GLOVE_MAX, CATCHES, CATCHES_STEP, gloveLevel, HEAVY, TITAN, COLOSSAL, WELL, PIN_TIME, PIN_REACH, pinTime, wellTrained, takeOf, huntRetired, drillRetired,
+    HSTATS, sizeOf, hunterCaps, huntGenes, flightOf, isHaast, HOOD_LEATHER, HOOD_PLUME, hoodOf, setHood, STAM_REST, STAM_HOOD, STAM_MIN, staminaNow, setStamina,
+    RAPTOR_KINDS, HUNT_RANGE, isRaptor, isRaptorP, falOf, hooded, nightHunter, huntStats, huntsMax, huntsToday, huntsLeft,
     canHunt, preyWhy, huntChance, refuseChance, flown, STARTER, starterFalcon, drill, mewsStock, FISH, FISH_TRIPS, TRIP_HOURS, fishRating, divesUnder, tripsToday, canFish, pickFish, fishTrip, landTrip, fishValue,
     RACE_FISH, RACE_TIME, RACE_FEE, RACE_PRIZE, RACE_KINDS, raceRivals, racedToday, makeRace, stepRace, runRace, settleRace };
 })();

@@ -16,7 +16,10 @@
 
   const TIPS = [
     'Trust is built, not bought: train together, fight together, hunt together. Worms only go so far.',
-    'A hooded falcon never bates off the glove. Old Tibúrcio sells the hoods, and says a great deal more than that.',
+    'A hooded falcon will not fly, but gets its wind back fast. Take the hood off with the button above the glove.',
+    'Little falcons fly fastest; big eagles last longest. Only a Haast\'s eagle takes a Titanweight.',
+    'Only the three birds in the truck\'s hawk box hunt. The rest wait in the house, in four cages.',
+    'Three drills a day at the Flying Field, and each is a game: play it well and the bird learns twice as much.',
     'Owls hunt best in the dark. Falcons would rather you went out by day.',
     'A falcon brings back birds its own weight or lighter. One class heavier, it pins them down: drive over quickly.',
     'No shovels at the Bone Quarry. Brush gently, or what lies under the dust cracks.',

@@ -305,7 +305,7 @@
   // Drag along a bar or use - and +. The change is real: it moves the body behind the number.
   // ---- a bird of prey's Hunter tab: its hunter numbers (each to its own limit, as the fighting ones
   // are), its wind, its catches today, what it can take, and its hood (on or off, leather and plume)
-  const WHERE = { hawk: 'in the truck\'s hawk box', house: 'in a cage in the house', cage: 'in the truck\'s cage', home: 'in the yard' };
+  const WHERE = { hawk: 'in the truck\'s hawk box', house: 'in a cage in the house', cage: 'in the truck\'s cage', home: 'in the yard', fish: 'in the boat\'s fishing cabin', pool: 'in the fishing room in the house' };
   // How often a move can be made, and where else it is used (moves.js), in a few words.
   common.moveMeta = function (id) {
     const m = RB.moves.MOVES[id], bits = [m.once ? 'once a bout' : m.cd ? 'every ' + m.cd + ' s' : 'at will'];
@@ -343,7 +343,7 @@
     const tx = box.x + pw + 12, tw = box.w - pw - 12;
     let ty = box.y + 14;
     ui.text('Fisher', tx, ty, { size: 15, maxW: tw }); ty += 18;
-    ui.text('Trips from the boat today: ' + A.tripsToday(S, c) + ' · ' + (c.at === 'fish' ? 'in the fishing cabin' : 'not aboard'), tx, ty, { size: 12, bold: false, maxW: tw }); ty += 16;
+    ui.text('Trips from the boat today: ' + A.tripsToday(S, c) + ' · ' + (c.at === 'fish' ? 'in the fishing cabin' : c.at === 'pool' ? 'in the fishing room, at home' : 'not aboard'), tx, ty, { size: 12, bold: false, maxW: tw }); ty += 16;
     let size = 0; for (let k = 1; k < A.SIZE_CAP.length; k++) if (st.capacity >= A.SIZE_CAP[k]) size = k;
     const band = RB.angling.BANDS[A.bandOf(Math.min(1, (st.depth + 5) / 100))][0].toLowerCase();
     ty += ui.para('Takes fish up to ' + FISH_SIZE[size] + ' ones, down to the ' + (band === 'deep water' ? 'deep water' : band) + '.', tx, ty, tw, { size: 11 });

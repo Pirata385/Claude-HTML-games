@@ -209,6 +209,29 @@ test('the fishing cabin: fishers only, as many as it holds, and in no other list
   assert.strictEqual(S.birds.length, back.birds.length, 'nobody lost');
 });
 
+test('the fishing room in the house: fishers only, four of them, and in no other list while there', () => {
+  const S = ST.create(71); S.up.boatcabin = 0;
+  assert.strictEqual(ST.FISH_ROOM, 4);
+  const four = ['gull', 'heron', 'pelican', 'penguin'].map((id) => fisherOf(S, id, { at: 'home' }));
+  for (const c of four) assert.strictEqual(ST.move(S, c, 'pool'), '', c.name);
+  assert.match(ST.move(S, fisherOf(S, 'cormorant', { at: 'home' }), 'pool'), /fishing room/, 'four at most');
+  assert.ok(ST.move(S, fisherOf(S, 'quail', { at: 'home' }), 'pool'), 'a quail is no fisher');
+  assert.ok(ST.move(S, fisherOf(S, 'falcon', { at: 'home' }), 'pool'), 'nor a falcon');
+  for (const c of four) {
+    assert.strictEqual(c.at, 'pool');
+    assert.ok(!ST.atHome(S).includes(c) && !ST.at(S, 'cage').includes(c) && !ST.at(S, 'fish').includes(c), c.name);
+    assert.ok(!ST.furacaoCandidates(S).includes(c), c.name);
+    assert.match(ST.whereOf(S, c), /fishing room/);
+  }
+  const back = ST.deserialize(JSON.parse(JSON.stringify(ST.serialize(S))));
+  assert.strictEqual(ST.at(back, 'pool').length, 4, 'they stay in the room through a save');
+  // from the room to the boat's cabin and back
+  assert.strictEqual(ST.move(S, four[0], 'fish'), '');
+  assert.strictEqual(ST.move(S, four[0], 'pool'), '');
+  assert.strictEqual(ST.move(S, four[1], 'home'), '');
+  assert.strictEqual(ST.at(S, 'pool').length, 3);
+});
+
 test('the water: lake schools are lake fish and sea schools sea fish, each at its depth band; the same seed, the same water', () => {
   const A = RB.angling;
   const lake = A.schools('lake', new Rng(5), 8), sea = A.schools('sea', new Rng(5), 8);

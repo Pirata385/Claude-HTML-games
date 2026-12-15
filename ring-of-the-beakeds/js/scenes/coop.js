@@ -617,7 +617,10 @@
       if (c.at !== 'house') a.push({ label: 'House cage', icon: 'home', fill: '#8a5a34', fn: () => place(c, 'house') });
       if (c.at !== 'hawk') a.push({ label: 'Hawk box', icon: 'glove', fill: '#8a5a34', fn: () => place(c, 'hawk') });
     }
-    if (!c.person && c.at !== 'fish' && RB.angling.isFisher(ST.pheno(c))) a.push({ label: 'Fishing cabin', icon: 'fish', fill: '#2f6f8f', fn: () => place(c, 'fish') }); // aboard the boat
+    if (!c.person && RB.angling.isFisher(ST.pheno(c))) { // a fishing bird too: a place in the house's fishing room, a seat in the boat's cabin
+      if (c.at !== 'pool') a.push({ label: 'Fishing room', icon: 'home', fill: '#2f6f8f', fn: () => place(c, 'pool') });
+      if (c.at !== 'fish') a.push({ label: 'Fishing cabin', icon: 'fish', fill: '#2f6f8f', fn: () => place(c, 'fish') }); // aboard the boat
+    }
     if (!ST.bound(c)) a.push({ label: c.person ? 'Let go' : 'Set free', icon: 'feather', fill: pal.grey, fn: () => release(c) });
     return a;
   }
@@ -1190,7 +1193,7 @@
         else if (Math.abs(w.x - lay.box) < 88 && w.y > -130) { if (!inside('crate', 'In the BFC truck')) ui.toast('The BFC truck. Drag a bird you are done with into it: it drives off with them tonight.', pal.brick); }
         else if (lay.dummy !== null && Math.abs(w.x - lay.dummy) < 45 && w.y > -130) ui.toast('Drag a bird onto the dummy to train it.');
         else if (Math.abs(w.x - lay.fame) < 66 && w.y > -175) { RB.audio.play('click'); hallWindow(); }
-        else if (Math.abs(w.x - lay.house) < 100 && w.y > -200) { RB.audio.play('click'); RB.game.go('house'); } // inside: the cages for your birds of prey
+        else if (Math.abs(w.x - lay.house) < 100 && w.y > -200) { RB.audio.play('click'); RB.game.go('house'); } // inside: the birds of prey's cages, and the fishing birds' room
         else lay.nests.forEach((nx, i) => {
           if (Math.abs(w.x - nx) > 72 || w.y < -160) return;
           const mine = S.eggs.filter((e) => e.nest === i), egg = mine.find((e) => ST.eggReady(S, e)) || mine[0];

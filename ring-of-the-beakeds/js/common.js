@@ -192,26 +192,33 @@
       if (!(o && o.has ? o.has(c) : S.birds.includes(c))) { ui.close(); return; }
       const P = ST.pheno(c), v = ui.view, wide = v.w >= 560;
       const acts = (actions ? actions(c) : []).concat(ST.isColonel(c) ? [colonelPockets(S)] : []);
-      const rows = Math.ceil(acts.length / (wide ? 4 : 2));
-      const box0 = ui.window(c.name, wide ? 540 : 340, (wide ? 340 : 470) + rows * 46, {});
+      const per = wide ? 4 : 2, rows = Math.ceil(acts.length / per), want = (wide ? 340 : 470) + rows * 46;
+      const box0 = ui.window(c.name, wide ? 540 : 340, want, {});
       if (!box0) return;
+      // a screen too short for the whole card (a phone on its side, with a second row of buttons): the
+      // buttons sit closer, and the picture and the stat bars shrink to leave them room (Card tab, below)
+      const tight = box0.h + 60 < want, step = tight ? 40 : 46, bh = tight ? 34 : 38;
       if (ui.tapIn(box0.x, box0.y - 46, box0.w - 44, 38)) ui.prompt('Rename ' + c.name, c.name, { max: 16, ok: 'Rename' }, (n) => { c.name = n; RB.game.save(); });
       const hawk = !c.person && RB.field && RB.field.isRaptor(c); // a bird of prey has a Hunter tab of its own
       const fisher = !c.person && RB.angling && RB.angling.isFisher(ST.pheno(c)); // and a fishing bird a Fishing tab
       const names = c.person ? ['Card'] : ['Card', 'Family', 'Moves'].concat(hawk ? ['Hunter'] : [], fisher ? ['Fishing'] : [], S.sandbox ? ['Edit'] : []);
       const th = names.length > 1 ? common.tabs(st, names, box0.x, box0.y, box0.w) : 0;
       const box = { x: box0.x, y: box0.y + th, w: box0.w, h: box0.h - th };
-      const per = wide ? 4 : 2, aw = (box.w - (per - 1) * 8) / per, ay0 = box.y + box.h - rows * 46 + 4;
+      const aw = (box.w - (per - 1) * 8) / per, ay0 = box.y + box.h - rows * step + 4;
       const actionRow = () => acts.forEach((a, i) => {
-        if (ui.btn(box.x + (i % per) * (aw + 8), ay0 + Math.floor(i / per) * 46, aw, 38, a.label, { icon: a.icon, fill: a.fill, disabled: a.disabled, size: 13 })) { RB.audio.play('click'); a.fn(c); }
+        if (ui.btn(box.x + (i % per) * (aw + 8), ay0 + Math.floor(i / per) * step, aw, bh, a.label, { icon: a.icon, fill: a.fill, disabled: a.disabled, size: 13 })) { RB.audio.play('click'); a.fn(c); }
       });
       const cur = names[Math.min(st.tab, names.length - 1)];
-      if (cur === 'Family') { common.familyTab(c, box, wide, actions); actionRow(); return; }
-      if (cur === 'Hunter') { common.hunterTab(c, box, wide, rows); actionRow(); return; }
-      if (cur === 'Moves') { common.movesTab(c, box, wide, rows); actionRow(); return; }
-      if (cur === 'Fishing') { common.fishingTab(c, box, wide, rows); actionRow(); return; }
+      if (cur === 'Family') { common.familyTab(c, box, wide, actions, ay0 - 6); actionRow(); return; }
+      // the other tabs get the room above the buttons; one that cannot fit its numbers there (a great
+      // cormorant's Fishing tab on a short screen) keeps the room, and its buttons stay on the Card tab
+      if (cur === 'Hunter') { if (common.hunterTab(c, box, wide, ay0 - 6) <= ay0 - 4) actionRow(); return; }
+      if (cur === 'Moves') { common.movesTab(c, box, wide, ay0 - 6); actionRow(); return; }
+      if (cur === 'Fishing') { if (common.fishingTab(c, box, wide, ay0 - 6) <= ay0 - 4) actionRow(); return; }
       if (cur === 'Edit') { common.editTab(c, box, wide); return; } // (the actions stay on the other tabs: the numbers need the room)
-      const pw = wide ? 150 : 118;
+      // the picture takes what the stat bars and the buttons leave (at most its usual size)
+      const cols = wide ? 2 : 1, barRows = Math.ceil(BARS.length / cols), gap = wide ? 10 : 12;
+      const pw = clamp(ay0 - 8 - barRows * 19 - gap - box.y, 72, wide ? 150 : 118);
       common.portrait(c, box.x, box.y, pw, pw);
       if (ST.isColonel(c)) { // his planter's hat: a glint now and then, and a tap turns it over
         if (Math.sin(ui.time * 1.6) > 0.93) { const gx = box.x + pw * 0.6, gy = box.y + pw * 0.14, k = (Math.sin(ui.time * 1.6) - 0.93) / 0.07 * 5; ui.ctx.fillStyle = '#fffbe6'; ui.ctx.beginPath(); ui.ctx.moveTo(gx, gy - k); ui.ctx.lineTo(gx + k * 0.3, gy); ui.ctx.lineTo(gx, gy + k); ui.ctx.lineTo(gx - k * 0.3, gy); ui.ctx.closePath(); ui.ctx.fill(); ui.ctx.beginPath(); ui.ctx.moveTo(gx - k, gy); ui.ctx.lineTo(gx, gy + k * 0.3); ui.ctx.lineTo(gx + k, gy); ui.ctx.lineTo(gx, gy - k * 0.3); ui.ctx.closePath(); ui.ctx.fill(); }
@@ -238,14 +245,16 @@
         ui.rect(cx, ty, w, 15, s[1], 7); ui.text(s[0], cx + 6, ty + 11, { size: 10, color: pal.white }); cx += w + 4;
       }
       // stat bars, below the picture and the last row of tags
-      const by = Math.max(wide ? box.y + pw + 10 : box.y + pw + 12, ty + 23), cols = wide ? 2 : 1, bw = (box.w - (cols - 1) * 16) / cols;
+      // (closer together if the tags beside the picture run long and the buttons are near)
+      const by = Math.max(box.y + pw + gap, ty + 23), bw = (box.w - (cols - 1) * 16) / cols;
+      const rowH = clamp((ay0 - 6 - by - 12) / Math.max(1, barRows - 1), 14, 19);
       BARS.forEach((b, i) => {
-        const col = i % cols, row = Math.floor(i / cols), x = box.x + col * (bw + 16), y = by + row * 19;
+        const col = i % cols, row = Math.floor(i / cols), x = box.x + col * (bw + 16), y = by + row * rowH;
         ui.text(b[1], x, y + 10, { size: 11, bold: false });
         ui.bar(x + 68, y + 2, bw - 100, 9, P.rate[b[0]] / ((P.rateCap && P.rateCap[b[0]]) || 100), b[2]); // full at the weight class's limit
         ui.text(String(P.rate[b[0]]), x + bw, y + 10, { size: 11, align: 'right' });
       });
-      if (c.edit && S.sandbox) ui.text('Numbers set by hand (Edit tab)', box.x, by + Math.ceil(BARS.length / cols) * 19 + 8, { size: 10, bold: false, color: pal.plum });
+      if (c.edit && S.sandbox) ui.text('Numbers set by hand (Edit tab)', box.x, by + barRows * rowH + 8, { size: 10, bold: false, color: pal.plum });
       actionRow();
     } });
   };
@@ -254,8 +263,10 @@
   // remembers them), and the young the bird has had that are still with you or on your islands.
   const famePs = new Map();
   const famePheno = (e) => { const k = e.id + ':' + e.age; let P = famePs.get(k); if (!P) { P = RB.pheno.express(RB.genome.deserialize(e.g), { age: e.age }); if (e.mutant) RB.pheno.mutant(P, e.mutant); famePs.set(k, P); } return P; };
-  common.familyTab = function (c, box, wide, actions) {
-    const S = RB.game.S, fam = ST.family(S, c), pw = wide ? 96 : 76;
+  common.familyTab = function (c, box, wide, actions, bottom) {
+    const S = RB.game.S, fam = ST.family(S, c), top = fam.mother || fam.father ? 0 : 40;
+    // the parents' pictures take what the young's line leaves above the buttons (at most their usual size)
+    const pw = clamp(((bottom === undefined ? box.y + box.h : bottom) - box.y - top - 40) / (wide ? 1 : 2) - 34, 56, wide ? 96 : 76);
     const unknown = c.origin === 'start' ? (c.name === RB.field.STARTER && RB.field.isRaptor(c) ? 'The falcon Aunt Dalva left you: nobody knows its parents.' : 'One of the two chickens Aunt Dalva left you: nobody knows its parents.')
       : c.origin === 'wild' ? 'Caught in the wild: its parents are out there somewhere.'
         : c.origin === 'vault' ? 'Found in a secret lab behind the sealed door of the BFC basement. What it was before it was cooked, nobody can say.'
@@ -281,7 +292,7 @@
       if (f.c && ui.btn(tx, py + pw - 30, Math.min(110, tw), 30, 'Open card', { size: 12, fill: pal.teal })) common.card(f.c, S.birds.includes(f.c) ? actions : null, { has: () => true });
       return has;
     };
-    const y0 = box.y + (fam.mother || fam.father ? 0 : 40);
+    const y0 = box.y + top;
     if (wide) { one('Mother', fam.mother, box.x, y0, box.w / 2 - 8); one('Father', fam.father, box.x + box.w / 2 + 8, y0, box.w / 2 - 8); }
     else { one('Mother', fam.mother, box.x, y0, box.w); one('Father', fam.father, box.x, y0 + pw + 34, box.w); }
     const yy = y0 + (wide ? pw + 34 : 2 * (pw + 34)) + 6;
@@ -294,7 +305,7 @@
   // Drag along a bar or use - and +. The change is real: it moves the body behind the number.
   // ---- a bird of prey's Hunter tab: its hunter numbers (each to its own limit, as the fighting ones
   // are), its wind, its catches today, what it can take, and its hood (on or off, leather and plume)
-  const WHERE = { hawk: 'in the truck\'s hawk box', house: 'in a cage in the house', cage: 'in the truck\'s cage', home: 'in the yard' };
+  const WHERE = { hawk: 'in the truck\'s hawk box', house: 'in a cage in the house', cage: 'in the truck\'s cage', home: 'in the yard', fish: 'in the boat\'s fishing cabin', pool: 'in the fishing room in the house' };
   // How often a move can be made, and where else it is used (moves.js), in a few words.
   common.moveMeta = function (id) {
     const m = RB.moves.MOVES[id], bits = [m.once ? 'once a bout' : m.cd ? 'every ' + m.cd + ' s' : 'at will'];
@@ -304,13 +315,14 @@
   };
   // The moves a bird has (moves.js: they go with its body), and whether it trusts you enough to take
   // calls for them in the ring (specials.js: ORDER_TRUST).
-  common.movesTab = function (c, box, wide, rows) {
+  // (bottom: how far down the tab may draw, above the card's buttons)
+  common.movesTab = function (c, box, wide, bottom) {
     const P = ST.pheno(c), ids = RB.moves.movesOf(P), need = RB.specials.ORDER_TRUST, trusts = c.bond >= need;
     let ty = box.y + 4;
     ui.text(ids.length ? 'Its moves' : 'No moves of its own', box.x, ty + 12, { size: 15 });
     ty += 20;
     ty += ui.para(trusts ? 'It trusts you enough to take calls for them in the ring: the buttons over the shouts, or keys Q W E R T Y.' : 'At ' + Math.round(need * 100) + '% trust it takes calls for them in the ring (now ' + Math.round(c.bond * 100) + '%). Until then it picks its own moments.', box.x, ty, box.w, { size: 11, color: trusts ? pal.teal : pal.grey }) + 8;
-    const lh = box.y + box.h - rows * 46 - 6 - ty, rowH = wide ? 60 : 78;
+    const lh = bottom - ty, rowH = wide ? 60 : 78;
     ui.list('cardMoves', box.x, ty, box.w, lh, ids.length, rowH, (i, x, y, w, h) => {
       const id = ids[i], m = RB.moves.MOVES[id];
       ui.rect(x, y + 2, w - 8, h - 6, i % 2 ? pal.paper : pal.soft, 8);
@@ -324,13 +336,14 @@
   const FISH_NUMS = [['precision', 'Precision', 100, '#3d6fa5', 'how fast and surely it takes a fish'], ['quantity', 'Quantity', 12, '#2f8a7a', 'how many it brings back in one trip'],
     ['capacity', 'Capacity', 100, '#c98a4b', 'how big a fish it can take'], ['depth', 'Depth', 100, '#23314a', 'how deep it dives: the deep fish are worth more']];
   const FISH_SIZE = ['', 'small', 'medium', 'big', 'huge'];
-  common.fishingTab = function (c, box, wide, rows) {
-    const S = RB.game.S, A = RB.angling, P = ST.pheno(c), st = A.stats(c, S), great = A.isGreat(P), pw = wide ? 150 : 118;
+  common.fishingTab = function (c, box, wide, bottom) {
+    const S = RB.game.S, A = RB.angling, P = ST.pheno(c), st = A.stats(c, S), great = A.isGreat(P), cols = wide ? 2 : 1, numRows = Math.ceil(FISH_NUMS.length / cols);
+    const pw = clamp(bottom - numRows * 34 + 6 - 10 - box.y, 72, wide ? 150 : 118); // the picture takes what the numbers leave
     common.portrait(c, box.x, box.y, pw, pw);
     const tx = box.x + pw + 12, tw = box.w - pw - 12;
     let ty = box.y + 14;
     ui.text('Fisher', tx, ty, { size: 15, maxW: tw }); ty += 18;
-    ui.text('Trips from the boat today: ' + A.tripsToday(S, c) + ' · ' + (c.at === 'fish' ? 'in the fishing cabin' : 'not aboard'), tx, ty, { size: 12, bold: false, maxW: tw }); ty += 16;
+    ui.text('Trips from the boat today: ' + A.tripsToday(S, c) + ' · ' + (c.at === 'fish' ? 'in the fishing cabin' : c.at === 'pool' ? 'in the fishing room, at home' : 'not aboard'), tx, ty, { size: 12, bold: false, maxW: tw }); ty += 16;
     let size = 0; for (let k = 1; k < A.SIZE_CAP.length; k++) if (st.capacity >= A.SIZE_CAP[k]) size = k;
     const band = RB.angling.BANDS[A.bandOf(Math.min(1, (st.depth + 5) / 100))][0].toLowerCase();
     ty += ui.para('Takes fish up to ' + FISH_SIZE[size] + ' ones, down to the ' + (band === 'deep water' ? 'deep water' : band) + '.', tx, ty, tw, { size: 11 });
@@ -348,7 +361,7 @@
       ty += side ? 34 : 48;
     }
     // the four numbers
-    const by = Math.max(box.y + pw + 10, ty + 6), cols = wide ? 2 : 1, cw = (box.w - (cols - 1) * 16) / cols;
+    const by = Math.max(box.y + pw + 10, ty + 6), cw = (box.w - (cols - 1) * 16) / cols;
     FISH_NUMS.forEach(([k, label, top, col, hint], i) => {
       const x = box.x + (i % cols) * (cw + 16), y = by + Math.floor(i / cols) * 34, max = k === 'quantity' && great ? 6 : top;
       ui.text(label, x, y + 10, { size: 11 });
@@ -356,9 +369,11 @@
       ui.text(st[k] + '/' + max, x + cw, y + 10, { size: 11, align: 'right' });
       ui.text(hint, x, y + 24, { size: 9.5, bold: false, color: pal.grey, maxW: cw });
     });
+    return by + numRows * 34 - 6; // where it ends
   };
-  common.hunterTab = function (c, box, wide, rows) {
-    const S = RB.game.S, FD = RB.field, P = ST.pheno(c), h = FD.huntStats(c), hood = FD.hoodOf(c), pw = wide ? 150 : 118;
+  common.hunterTab = function (c, box, wide, bottom) {
+    const S = RB.game.S, FD = RB.field, P = ST.pheno(c), h = FD.huntStats(c), hood = FD.hoodOf(c), numRows = Math.ceil(FD.HSTATS.length / (wide ? 2 : 1));
+    const pw = clamp(bottom - numRows * 22 + 6 - 10 - box.y, 72, wide ? 150 : 118);
     common.portrait(c, box.x, box.y, pw, pw);
     const tx = box.x + pw + 12, tw = box.w - pw - 12;
     let ty = box.y + 14;
@@ -392,6 +407,7 @@
       ui.text(h[k] + '/' + h.cap[k], x + cw - 42, y + 10, { size: 11, align: 'right' });
       ui.text('+' + Math.round(f[k] * 100) + '%', x + cw, y + 10, { size: 10, align: 'right', bold: false, color: pal.grey });
     });
+    return by + numRows * 22 - 6;
   };
   common.editTab = function (c, box, wide) {
     const P = ST.pheno(c), lw = 78, vw = 40, bw = box.w - lw - vw - 76;
@@ -472,12 +488,12 @@
       });
     } });
   };
-  // ---- pick one creature from a list. note(c) -> { text, ok } shown on each row.
-  common.pick = function (title, list, onPick, note) {
+  // ---- pick one creature from a list. note(c) -> { text, ok } shown on each row; empty: what to say if there is nobody.
+  common.pick = function (title, list, onPick, note, empty) {
     ui.open({ draw() {
       const box = ui.window(title, 380, Math.min(ui.view.h - 16, 96 + Math.max(1, list.length) * 62), {});
       if (!box) return;
-      if (!list.length) { ui.para('Nothing in the cage. Load creatures into the truck at home, or catch some.', box.x, box.y + 6, box.w, { size: 13 }); return; }
+      if (!list.length) { ui.para(empty || 'Nothing in the cage. Load creatures into the truck at home, or catch some.', box.x, box.y + 6, box.w, { size: 13 }); return; }
       ui.list('pick' + title, box.x, box.y, box.w, box.h, list.length, 62, (i, x, y, w) => {
         const c = list[i], P = ST.pheno(c), n = note ? note(c) : { text: '', ok: true };
         ui.rect(x, y + 2, w - 6, 56, pal.soft, 10);

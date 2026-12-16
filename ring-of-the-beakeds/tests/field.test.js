@@ -282,25 +282,12 @@ test('the Falconer\'s Tent sells five birds of prey, new ones every three days, 
   assert.strictEqual(RB.items.UPGRADES.glove.at, 'mews');
 });
 
-test('fishing: sea birds and waders fish best; a trip lands fish, takes an hour and builds trust; twice a day', () => {
-  const S = ST.create(36);
+test('fishing: sea birds and waders fish best; the ranch runs no more trips off the pier (its race, and the boat, do the fishing)', () => {
   const r = (id) => FD.fishRating(wildP(id, 5));
   assert.ok(r('pelican') > 80 && r('heron') > 65 && r('gull') > 50 && r('penguin') > 55);
   assert.ok(r('chicken') < 30 && r('ostrich') < 30 && r('falcon') < 30);
   assert.ok(r('pelican') > r('gull') && r('gull') > r('chicken'));
-  const p = bird(S, 'pelican'), t0 = S.time, b0 = p.bond;
-  let landed = [];
-  for (let i = 0; i < FD.FISH_TRIPS; i++) {
-    assert.strictEqual(FD.canFish(S, p), '');
-    const trip = FD.fishTrip(S, p, new Rng(40 + i));
-    assert.ok(trip.dives.length >= 4 && trip.dives.length <= 8);
-    landed = landed.concat(FD.landTrip(S, trip));
-  }
-  assert.match(FD.canFish(S, p), /twice/);
-  assert.ok(landed.length > 0);
-  for (const id of new Set(landed)) assert.strictEqual(ST.count(S, id), landed.filter((x) => x === id).length);
-  assert.ok(Math.abs(S.time - (t0 + 2 * FD.TRIP_HOURS)) < 1e-9);
-  assert.ok(p.bond > b0 && p.fishKg > 0);
+  for (const gone of ['fishTrip', 'landTrip', 'canFish', 'FISH_TRIPS', 'tripsToday']) assert.strictEqual(FD[gone], undefined, gone);
   // big fish only for big, good fishers; pearls only for divers
   const rng = new Rng(7), small = [], big = [];
   for (let i = 0; i < 400; i++) { small.push(FD.pickFish(rng, 0.2, 0.6, false)); big.push(FD.pickFish(rng, 6, 0.9, true)); }
@@ -333,6 +320,18 @@ test('the fishing race: the same regulars all day, the first to five fish wins, 
   assert.ok(FD.racedToday(S));
   S.day++;
   assert.ok(!FD.racedToday(S));
+});
+
+test('the fishing race takes a bird from the truck\'s cage or from the boat\'s fishing cabin, not one left at home', () => {
+  const S = noStart(ST.create(41)); S.up.boatcabin = 1;
+  const inCage = bird(S, 'pelican', { at: 'cage' }), inCabin = bird(S, 'gull', { at: 'home' }), inRoom = bird(S, 'heron', { at: 'home' }), atHome = bird(S, 'penguin', { at: 'home' });
+  assert.strictEqual(ST.move(S, inCabin, 'fish'), '');
+  assert.strictEqual(ST.move(S, inRoom, 'pool'), '');
+  const person = ST.addBird(S, SP.make('human', new Rng(3), { sport: 0 }), { at: 'cage', name: 'Zé' }); person.person = 'h_1'; // a neighbour you netted
+  const can = FD.raceEntrants(S);
+  assert.ok(can.includes(inCage) && can.includes(inCabin), 'the cage and the cabin');
+  assert.ok(!can.includes(inRoom) && !can.includes(atHome), 'not the house nor the yard: they are not along');
+  assert.ok(!can.includes(person), 'no people');
 });
 
 test('the Falconer\'s Tent and the Flying Field up in the highlands, the Fishing Ranch on the beach, and their keepers', () => {

@@ -9,7 +9,7 @@ const { Rng } = RB.core;
 
 // Kicks thrown by side 0 and how many landed, over a few headless bouts.
 function kicks(atk, def, n, seed) {
-  let sw = 0, hit = 0;
+  let sw = 0, hit = 0, dodged = 0;
   for (let i = 0; i < n; i++) {
     const r = new Rng((seed || 1000) + i * 31 + atk.length * 7 + def.length);
     const A = RB.pheno.express(RB.species.make(atk, r, { sex: 'M', sport: 0 }), { age: 40 });
@@ -20,9 +20,10 @@ function kicks(atk, def, n, seed) {
       if (e.side !== 0) continue;
       if ((e.type === 'swing' && e.how === 'kick') || e.type === 'flykick') sw++;
       if (e.type === 'hit' && e.weapon === 'foot') hit++;
+      if (e.type === 'moveMiss' && (e.id === 'spur' || e.id === 'talon')) dodged++; // the foot got there, and the foe sidestepped it
     }
   }
-  return { sw, hit, rate: hit / Math.max(1, sw) };
+  return { sw, hit, dodged, rate: hit / Math.max(1, sw) };
 }
 
 test('the leap is worked out from the target: a low one gets a low hop, a high one a higher leap', () => {
@@ -57,7 +58,8 @@ test('the misses come from the judging, not the aim: with a perfect eye nearly e
   try {
     RB.fight.setKickErr(0);
     let sw = 0, hit = 0;
-    for (const [a, d] of [['gamecock', 'quail'], ['crane', 'gull'], ['gamecock', 'gull']]) { const k = kicks(a, d, 3); sw += k.sw; hit += k.hit; }
+    // a spur strike the foe sidesteps still met the target: the miss is the foe's doing, not the aim's
+    for (const [a, d] of [['gamecock', 'quail'], ['crane', 'gull'], ['gamecock', 'gull']]) { const k = kicks(a, d, 3); sw += k.sw; hit += k.hit + k.dodged; }
     assert.ok(hit / sw > 0.9, 'aimed leaps meet the target: ' + hit + '/' + sw);
   } finally { RB.fight.setKickErr(was); }
 });

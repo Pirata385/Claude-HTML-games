@@ -11,7 +11,7 @@ function all(id, move, sex) { return [5, 6, 7].every((s) => RB.moves.has(bird(id
 function none(id, move, sex) { return [5, 6, 7].every((s) => !RB.moves.has(bird(id, s, sex), move)); }
 
 test('the move table: every move has a name, a text, a cooldown or once a bout', () => {
-  const ids = ['peck', 'buffet', 'flykick', 'stoop', 'sand', 'backkick', 'bite', 'plunge', 'skydrop', 'fan', 'lance', 'scythe'];
+  const ids = ['peck', 'buffet', 'flykick', 'stoop', 'sand', 'backkick', 'bite', 'plunge', 'skydrop', 'fan', 'lance', 'scythe', 'spur', 'talon'];
   assert.deepStrictEqual(RB.moves.IDS, ids);
   for (const id of ids) {
     const m = RB.moves.MOVES[id];
@@ -142,10 +142,14 @@ test('scythe bill and teeth leave the foe bleeding; a serrated bill holds on for
   assert.ok(s.f.special(0, 'bite'));
   steps(s.f, 0.8);
   assert.strictEqual(s.b.bleed.length, 1, 'teeth: bleeding');
-  assert.strictEqual(s.b.bleed[0].rate, 0.03);
-  assert.ok(s.b.bleed[0].t > 6 && s.b.bleed[0].t <= 7);
+  assert.strictEqual(s.b.bleed[0].rate, 0.015);
+  assert.ok(s.b.bleed[0].t > 5 && s.b.bleed[0].t <= 6);
   const hp = s.b.hp; steps(s.f, 1);
-  assert.ok(Math.abs(hp - s.b.hp - 0.03 * s.b.hpMax) < 0.05 * s.b.hpMax, 'about 3% a second');
+  assert.ok(Math.abs(hp - s.b.hp - 0.015 * s.b.hpMax) < 0.03 * s.b.hpMax, 'about 1.5% a second');
+  // a second bite opens no second wound: the bleeding starts over
+  s.f.moveLanded(s.a, s.b, 'bite', 0, 0, 0);
+  assert.strictEqual(s.b.bleed.length, 1, 'one wound at a time');
+  assert.ok(s.b.bleed[0].t > 5, 'started over');
   s = setup('goose', 'gamecock', 0.1);
   assert.ok(s.f.special(0, 'bite'));
   steps(s.f, 0.8);
@@ -155,6 +159,97 @@ test('scythe bill and teeth leave the foe bleeding; a serrated bill holds on for
   const hp2 = s.b.hp; steps(s.f, 4.2);
   assert.ok(s.b.hp < hp2, 'beaten while held');
   assert.ok(!s.a.sp && s.b.held === null, 'lets go');
+});
+
+test('spur strike and talon strike go with the body: spurred fowl, and anything with a raptor\'s talons', () => {
+  for (const id of ['gamecock', 'chicken', 'pheasant', 'turkey', 'brahma']) assert.ok(all(id, 'spur') && none(id, 'talon'), id + ' strikes with its spurs');
+  for (const id of ['falcon', 'owl', 'eagle', 'harpy', 'cassowary', 'trex']) assert.ok(all(id, 'talon') && none(id, 'spur'), id + ' strikes with its talons');
+  for (const id of ['ostrich', 'emu', 'gull', 'heron', 'goose']) assert.ok(none(id, 'spur') && none(id, 'talon'), id + ' kicks plain');
+  for (const id of ['spur', 'talon']) assert.ok(RB.moves.MOVES[id].cd >= 2.5, id + ': a cooldown of 2.5 s or more');
+});
+
+// every bout of a kind against the others of its weight class: what its blows and moves did
+function boutsOf(kind, n) {
+  const SP = RB.species.SPECIES, wc = bird(kind, 1).weightClass, out = { swings: [], hits: [], dodges: 0, won: 0, n: 0 };
+  const peers = Object.keys(SP).filter((id) => id !== kind && !SP[id].legend && !SP[id].mutant).filter((id) => { const P = bird(id, 1); return !P.person && P.weightClass === wc; });
+  for (let i = 0; i < n; i++) {
+    const f = new RB.fight.Fight({ a: { P: bird(kind, 10 + i) }, b: { P: bird(peers[i % peers.length], 50 + i) }, seed: 900 + i, timeLimit: 60 });
+    let seen = 0, lastStrike = null;
+    while (!f.over && f.t < 70) {
+      f.step();
+      for (; seen < f.events.length; seen++) {
+        const e = f.events[seen];
+        if (e.side === 0 && e.type === 'swing') out.swings.push({ how: e.how, t: f.t, bout: i });
+        if (e.side === 0 && e.type === 'hit') out.hits.push({ move: e.move, weapon: e.weapon, pct: e.dmg / f.fighters[1].hpMax * 100, tick: e.tick, heavier: f.fighters[0].P.massRel > 2 * f.fighters[1].P.massRel });
+        if (e.side === 0 && e.type === 'move') lastStrike = e.id;
+        if (e.side === 1 && e.type === 'dodge' && (lastStrike === 'spur' || lastStrike === 'talon')) out.dodges++;
+      }
+    }
+    out.n++; if (f.result && f.result.winner === 0) out.won++;
+  }
+  return out;
+}
+
+test('a gamecock\'s spur strike: 2.5 s or more between strikes, about half the harm the old kick did, and a foe can sidestep it', () => {
+  const o = boutsOf('gamecock', 30);
+  const kicks = o.swings.filter((s) => s.how === 'kick');
+  assert.ok(kicks.length > 20, 'it still kicks: ' + kicks.length);
+  for (let i = 1; i < kicks.length; i++) if (kicks[i].bout === kicks[i - 1].bout) assert.ok(kicks[i].t - kicks[i - 1].t >= 2.5 - 1e-6, 'strikes ' + (kicks[i].t - kicks[i - 1].t).toFixed(2) + ' s apart');
+  const spur = o.hits.filter((h) => h.move === 'spur');
+  assert.ok(spur.length > 10, 'strikes land: ' + spur.length);
+  const mean = spur.reduce((a, h) => a + h.pct, 0) / spur.length;
+  assert.ok(mean < 11, 'a strike takes ' + mean.toFixed(1) + '% of the foe on average (the old kick: about 20%)');
+  assert.ok(o.dodges > 0, 'some strikes are sidestepped');
+  assert.ok(o.won / o.n < 0.75, 'and it no longer wins nearly every bout in its class: ' + o.won + '/' + o.n);
+});
+
+test('no one blow takes more than 30% of a foe its size or bigger (or up to half its size), a move\'s nor an ordinary one, but for the stoop; a far heavier bird may take more', () => {
+  const mk = (a, b) => new RB.fight.Fight({ a: { P: bird(a, 3) }, b: { P: bird(b, 3) }, seed: 7, timeLimit: 60 }); // twins, when a and b are one kind
+  // a move's own damage (a lance, a sky drop, a bite...)
+  let f = mk('heron', 'heron'), [att, def] = f.fighters;
+  f.strike(att, def, def.hpMax * 5, { move: 'lance' });
+  assert.ok(def.hpMax - def.hp <= 0.3 * def.hpMax + 1e-9, 'a lance took ' + ((def.hpMax - def.hp) / def.hpMax * 100).toFixed(0) + '%');
+  assert.ok(def.hp > 0);
+  // an ordinary kick to the head, as hard and lucky as it gets
+  f = mk('secretary', 'secretary'); [att, def] = f.fighters;
+  att.frenzy = 1; att.gear.spurs = true; att.rag.act = { hit: false }; // a kick in the air
+  f.onHit(att, def, 'foot', { part: 'head', p: def.rag.head }, 50000, def.rag.head.x, def.rag.head.y, 1, 0);
+  assert.ok(def.hpMax - def.hp <= 0.3 * def.hpMax + 1e-9, 'a kick took ' + ((def.hpMax - def.hp) / def.hpMax * 100).toFixed(0) + '%');
+  // over a bout of its class, the kestrel's and the secretary bird's blows never take more (the stoop aside)
+  for (const kind of ['kestrel', 'secretary', 'ostrich']) for (const h of boutsOf(kind, 12).hits) assert.ok(h.pct <= 30 + 1e-6 || h.heavier || h.move === 'stoop', kind + ' ' + (h.move || h.weapon) + ' took ' + h.pct.toFixed(1) + '%');
+  // a tyrannosaur on a hen is not held back
+  f = mk('trex', 'chicken'); [att, def] = f.fighters;
+  f.strike(att, def, def.hpMax * 5, { move: 'bite' });
+  assert.strictEqual(def.hp, 0, 'a far heavier bird can take it all');
+});
+
+test('the stoop hits x3 and no cap holds it back: a dodged stoop costs the diver the blow instead', () => {
+  assert.strictEqual(RB.specials.DMG.stoop, 3);
+  const f = new RB.fight.Fight({ a: { P: bird('kestrel', 3) }, b: { P: bird('kestrel', 3) }, seed: 7, timeLimit: 60 }), [att, def] = f.fighters; // twins
+  f.strike(att, def, def.hpMax * 0.5, { move: 'stoop' });
+  assert.ok(Math.abs(def.hpMax - def.hp - def.hpMax * 0.5) < 1e-6, 'a stoop took ' + ((def.hpMax - def.hp) / def.hpMax * 100).toFixed(0) + '% of the 50% it hit for');
+});
+
+test('a strike is held back by how sharp the spurs or talons are: a gamecock\'s by half, a hen\'s or a pheasant\'s far less', () => {
+  const mul = (id) => { const P = bird(id, 5); return { P, m: RB.specials.strikeMul(P, RB.moves.strikeOf(P)) }; };
+  const cock = mul('gamecock'), hen = mul('chicken'), pheasant = mul('pheasant'), turkey = mul('turkey');
+  assert.ok(cock.m <= 0.55, 'gamecock x' + cock.m.toFixed(2));
+  assert.ok(hen.m >= 0.7 && pheasant.m >= 0.7, 'hen x' + hen.m.toFixed(2) + ', pheasant x' + pheasant.m.toFixed(2));
+  assert.ok(turkey.m > cock.m, 'turkey x' + turkey.m.toFixed(2));
+  for (const o of [cock, hen, pheasant, turkey]) assert.ok(o.m <= 1 && o.m >= RB.specials.HIT_MUL.spur);
+  // never sharper than the gamecock's in the end: the sharpest spurs still hit hardest, or as hard
+  assert.ok(cock.P.kickSharp * cock.m >= hen.P.kickSharp * hen.m - 0.05);
+  // talons too, with their own floor
+  const harpy = mul('harpy');
+  assert.ok(harpy.m >= RB.specials.HIT_MUL.talon && harpy.m < 1);
+});
+
+test('a falcon\'s talon strike waits its cooldown too', () => {
+  const o = boutsOf('falcon', 20);
+  const kicks = o.swings.filter((s) => s.how === 'kick');
+  assert.ok(kicks.length > 10);
+  for (let i = 1; i < kicks.length; i++) if (kicks[i].bout === kicks[i - 1].bout) assert.ok(kicks[i].t - kicks[i - 1].t >= 2.5 - 1e-6);
+  assert.ok(o.hits.some((h) => h.move === 'talon'));
 });
 
 test('back kick: it turns and kicks out behind, throwing the foe back harder than a kick', () => {
@@ -188,16 +283,39 @@ test('stoop: once a bout; a hit lands hard with impact frames; dodged, the diver
   assert.ok(s.a.hp < hp, 'the diver is hurt');
 });
 
-test('plunge: surer and lighter than a stoop, then a grab and a pummelling for up to 5 s', () => {
+test('stoop: on the way down the falcon leans into the dive, chest and head first at the foe; upright again after', () => {
+  const s = setup('falcon', 'gamecock', 1.2), r = s.a.rag, P = s.a.P, deg = (a) => (a * 180 / Math.PI).toFixed(0);
+  const body = () => Math.atan2(-(r.C.y - r.H.y), r.f * (r.C.x - r.H.x)); // the body's line, tail to chest: above level the way it faces
+  const neck = () => Math.atan2(-(r.head.y - r.C.y), r.f * (r.head.x - r.C.x)); // chest to head, the same way
+  assert.ok(s.f.special(0, 'stoop'));
+  const dive = [];
+  steps(s.f, 3.5, () => {
+    const sp = s.a.sp;
+    if (sp && sp.phase === 'dive' && sp.t > 0.1) dive.push({ body: body(), neck: neck(), toward: r.f === (Math.sign(s.b.rag.midX() - r.midX()) || r.f) });
+  });
+  assert.ok(dive.length >= 4, 'dived for ' + dive.length + ' steps');
+  for (const d of dive) {
+    assert.ok(d.toward, 'faces the foe');
+    assert.ok(d.body < -0.2 && d.body > -1.4, 'the body on a slant, chest down: ' + deg(d.body) + ' deg (standing: ' + deg(P.pitch) + ')');
+    assert.ok(Math.abs(d.neck - d.body) < 0.8, 'the head leads, on the line of the body: neck ' + deg(d.neck) + ', body ' + deg(d.body));
+  }
+  assert.ok(evs(s.f, 'hit').some((e) => e.move === 'stoop'), 'and it still hits');
+  steps(s.f, 1.5);
+  assert.strictEqual(r.state, 'stand');
+  assert.ok(Math.abs(body() - P.pitch) < 0.25, 'upright again: ' + deg(body()) + ' deg');
+  assert.ok(r.head.y < r.C.y, 'head up');
+});
+
+test('plunge: surer and lighter than a stoop, then a grab and a pummelling for up to 3 s', () => {
   const s = setup('booby', 'gamecock', 1.2);
   assert.ok(s.f.special(0, 'plunge'));
-  steps(s.f, 3);
+  let t = 0; while (!(s.a.sp && s.a.sp.phase === 'grab') && t < 3) { steps(s.f, DT); t += DT; }
   assert.ok(evs(s.f, 'hit').some((e) => e.move === 'plunge'), 'hit');
   assert.ok(s.a.sp && s.a.sp.phase === 'grab', 'grabs');
   const hp = s.b.hp;
-  steps(s.f, 5.5);
+  let held = 0; while (s.a.sp && held < 6) { steps(s.f, DT); held += DT; }
   assert.ok(s.b.hp < hp, 'pummelled');
-  assert.ok(!s.a.sp && s.b.held === null, 'lets go within 5 s');
+  assert.ok(!s.a.sp && s.b.held === null && held <= 3.05, 'lets go within 3 s: ' + held.toFixed(2));
   assert.ok(s.a.mv.cd.plunge > 0, 'cooldown');
 });
 

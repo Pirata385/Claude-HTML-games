@@ -70,6 +70,7 @@
       }
       this.accel = 1500 * P.traction * Math.sqrt(P.muscle);
       this.vxDes = 0; this.crouch = 1; this.crouchT = 1; this.lean = 0; this.leanT = 0; this.restMul = 1;
+      this.neckFollow = 0; // 0: as the body leans the neck takes most of it back, the head kept up; 1: the neck turns with the body (a stoop)
       this.state = 'stand'; this.stateT = 0; this.kBal = 1; this.downDur = 0; this.dead = false;
       this.wing = 0; this.wingV = 0; this.fan = 0;
       this.headAng = f > 0 ? 0.1 : Math.PI - 0.1; this.headAngT = null;
@@ -197,7 +198,7 @@
     knockdown(dur) {
       if (this.state === 'ko') return;
       this.setState('down'); this.downDur = dur; this.kBal = 0; this.groundT = 0;
-      this.act = null; this.weapon = null; this.guard = 0; this.crouchT = 1; this.leanT = 0; this.neckBend = 0; this.neckK = this.neckK0 * 0.25; this.headAngT = null;
+      this.act = null; this.weapon = null; this.guard = 0; this.crouchT = 1; this.leanT = 0; this.neckFollow = 0; this.neckBend = 0; this.neckK = this.neckK0 * 0.25; this.headAngT = null;
       for (const leg of this.legs) { leg.planted = false; leg.sw = null; leg.kick = false; leg.lift = 1; leg.foot.im = 1 / leg.foot.m; }
       for (const h of this.hands) h.punch = false;
       this.H.fr = 0.35; this.C.fr = 0.35; this.planted = 0; this.swinging = 0;
@@ -280,8 +281,8 @@
     solvePose() {
       const P = this.P, f = this.f, C = this.C, H = this.H, k = this.neck.length, segLen = P.NL / k, kN = this.neckK;
       if (kN > 0) {
-        // the neck pose follows half of the torso's tilt, so heads stay roughly level
-        const tilt = -this.pitchErr() * f * 0.5 - this.lean * 0.6;
+        // the neck pose follows half of the torso's tilt, so heads stay roughly level (or all of a lean, with neckFollow)
+        const tilt = -this.pitchErr() * f * 0.5 + this.lean * lerp(-0.6, 1, this.neckFollow);
         let px = C.x, py = C.y;
         for (let i = 0; i < k; i++) {
           const a = P.neckAng[i] + tilt + this.neckBend * (i + 1) / k;

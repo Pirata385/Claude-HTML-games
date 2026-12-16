@@ -25,6 +25,10 @@
   // the mean stays 1, so bouts last as long as before). lucky: the chance that a blow lands as a lucky
   // shot, and how much harder. Drawn from a stream of their own, so the rest of a bout plays as before.
   const LUCK = { form: 0.3, lucky: 0.05, luckyHit: 1.8 };
+  // No one blow, a move's or an ordinary one, takes more than 30% of a foe the bird's size or bigger:
+  // it takes four at least. A bird more than twice as heavy may take more, by the square root of how much more.
+  // The stoop alone is let through whole (specials.js: strike): a dodged one costs the diver as dear.
+  const BLOW_CAP = 0.3;
   function gauss(r) { const u = Math.max(1e-9, r.next()), v = r.next(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   const paceOf = (P) => PACE[P.weightClass] || 1;
   const KNOCK = { beak: 0.2, foot: 0.45, fist: 0.3, wing: 0.7, body: 0.9 };
@@ -102,6 +106,7 @@
         // the moves (moves.js, specials.js): what it has, cooldowns and once-a-bout ones used, the move under
         // way, an order from its corner, and what the foe's moves have done to it
         dummy: !!o.dummy, specials: RB.moves ? RB.moves.movesOf(P).filter((m) => RB.specials && RB.specials.SPECIAL[m]) : [], mv: { cd: {}, used: {} }, sp: null, order: null,
+        strike: RB.moves ? RB.moves.strikeOf(P) : null, // its kick is a spur or talon strike (moves.js), with a cooldown
         bleed: [], blind: 0, deaf: 0, fear: 0, held: null, stuckT: 0 };
     }
     targets(fr) {
@@ -323,7 +328,7 @@
       // highest the foot can strike: a foe whose belly is above that is not worth a kick
       const vUp = P.jumpV + (me.leggy ? 0 : P.flapV), hipTop = rag.ay(rag.legs[(P.legPairs - 1) * 2]) - vUp * vUp / (2 * this.world.g), topY = hipTop - P.LL * 0.6;
       const reachable = b.y + foe.P.TD * 0.4 >= topY;
-      if (gap < me.kickR * 0.8 && rag.planted > 0) opts.push(['kick', me.wKick * (me.stam > COST.kick * 2 ? 1 : 0.4) * (gap > standR && restrain ? (me.leggy ? 0.3 : 0.45) : 1) * (reachable ? 1 : 0.1)]);
+      if (gap < me.kickR * 0.8 && rag.planted > 0 && !(me.strike && (me.mv.cd[me.strike] || 0) > 0)) opts.push(['kick', me.wKick * (me.stam > COST.kick * 2 ? 1 : 0.4) * (gap > standR && restrain ? (me.leggy ? 0.3 : 0.45) : 1) * (reachable ? 1 : 0.1)]);
       if (!headOk && !bodyOk && gap > standR && restrain) opts.push(['close', Math.max(me.wPeck, me.wPunch, me.leggy ? me.wKick * 0.7 : 0) * 0.45]);
       if (rag.hands.length && gap < P.armL + 0.2 * P.TL) opts.push(['punch', me.wPunch]);
       if (me.wWing > 0 && gap < P.WL * 0.6) opts.push(['buffet', me.wWing]);
@@ -358,6 +363,10 @@
         const tLow = () => { const q = tBody(); return q.y < topY ? { x: q.x, y: Math.min(topY, q.y + foe.P.TD * 0.4) } : q; };
         ok = rag.startKick(headUp ? tHead : tLow, me.leggy ? 0.45 : undefined, { aim: true, err: this.kickErr(me, foe, me.blind > 0 ? 1 / this.accuracy(me) : 1) });
         if (ok && me.leggy) rag.act.low = true;
+        if (ok && me.strike) { // a spur or talon strike: lighter than it was, and then a wait before the next
+          rag.act.move = me.strike; me.mv.cd[me.strike] = RB.moves.MOVES[me.strike].cd;
+          this.events.push({ type: 'move', side: me.side, id: me.strike });
+        }
       }
       else if (pick === 'punch') ok = rag.startPunch(aimHead ? tHead : tBody);
       else if (pick === 'buffet') ok = rag.startBuffet();
@@ -447,13 +456,19 @@
       this.onHit(att, def, w, hit, rel, x, y, vx / sp, vy / sp);
     }
 
+    capBlow(att, def, dmg) { return Math.min(dmg, BLOW_CAP * def.hpMax * Math.max(1, Math.sqrt(att.P.massRel / def.P.massRel / 2))); }
+
     onHit(att, def, w, hit, rel, x, y, ux, uy) {
       const A = att.P, D = def.P, rng = this.rng;
       const sharp = w === 'beak' ? A.peckSharp : w === 'foot' ? A.kickSharp : w === 'fist' ? A.punchSharp : w === 'wing' ? A.wingSharp : 0.18;
       // a flying kick lands with the whole bird behind it, however gently the foot itself comes down
       const fly = w === 'foot' && !!(att.rag.act && att.rag.act.fly);
       if (fly) rel = Math.max(rel, REF.foot * 1.5);
-      const move = att.rag.act && att.rag.act.move; // a move riding on an ordinary blow (specials.js: bite, scythe bill, back kick)
+      const move = att.rag.act && att.rag.act.move; // a move riding on an ordinary blow (specials.js: bite, scythe bill, back kick, a spur or talon strike)
+      if ((move === 'spur' || move === 'talon') && this.mr.chance(this.dodgeChance(def) * RB.specials.STRIKE.dodge)) { // seen coming, and sidestepped
+        att.rag.act.hit = true; this.events.push({ type: 'dodge', side: def.side }); this.events.push({ type: 'moveMiss', side: att.side, id: move });
+        return;
+      }
       const rear = move === 'backkick';
       if (rear) rel = Math.max(rel, REF.foot * 1.2);
       let dmg = BASE[w] * sharp * Math.pow(clamp(rel / REF[w], 0.25, 2.2), 1.1) * Math.pow(A.massRel, 0.38) * LOC[hit.part] * rng.range(0.85, 1.15) / Math.pow(D.hide, 0.6);
@@ -469,8 +484,8 @@
       if (att.gear.wingwax && w === 'wing') dmg *= 1.2;
       if (att.gear.horseshoe && crit) dmg *= 1.15;
       if (def.gear.mail && !crit) dmg *= 0.85;
-      if (fly) dmg *= 1.4;
-      if (move) dmg *= RB.specials.HIT_MUL[move] || 1;
+      if (fly) dmg *= 1.4 * (att.strike ? RB.specials.strikeMul(A, att.strike) : 1); // a flying kick with spurs or talons: as much lighter as a strike
+      if (move) dmg *= move === 'spur' || move === 'talon' ? RB.specials.strikeMul(A, move) : RB.specials.HIT_MUL[move] || 1;
       dmg *= this.pace * att.form;
       // a lucky shot: cleaner than it had any right to be
       const lucky = LUCK.lucky > 0 && this.luck.chance(LUCK.lucky);
@@ -478,6 +493,7 @@
       // Furacão's blessing (state.js: bless): now and then a blow lands with the storm behind it, half again as hard, and stuns
       const thunder = !!A.blessed && rng.chance(0.15);
       if (thunder) { dmg *= 1.5; def.stag += 0.7; }
+      dmg = this.capBlow(att, def, dmg);
       def.hp -= dmg; att.dmg += dmg; att.hits++; def.lastHurt = this.t;
       if (this.roundDmg) this.roundDmg[att.side] += dmg / def.hpMax * 100;
       att.rag.act.hit = true;
@@ -592,5 +608,5 @@
     return total ? wins / total : 0.5;
   }
 
-  RB.fight = { Fight, estimate, DT, CMD_CD, TWISTS, TUNE, PACE, LUCK, BASE, setKickErr: (k) => { KICK_ERR = k; }, kickErr: () => KICK_ERR };
+  RB.fight = { Fight, estimate, DT, CMD_CD, TWISTS, TUNE, PACE, LUCK, BASE, BLOW_CAP, setKickErr: (k) => { KICK_ERR = k; }, kickErr: () => KICK_ERR };
 })();

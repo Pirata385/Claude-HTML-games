@@ -200,12 +200,14 @@
   const at = (S, where) => S.birds.filter((b) => b.at === where);
   // the yard's birds (and the nests' and the BFC truck's): not the truck's cage, nor the birds of prey
   // in the truck's hawk box ('hawk') or the house's cages ('house'), nor the fishers in the boat's
-  // fishing cabin ('fish'), which have places of their own
-  const atHome = (S) => S.birds.filter((b) => b.at !== 'cage' && b.at !== 'hawk' && b.at !== 'house' && b.at !== 'fish');
+  // fishing cabin ('fish') or the house's fishing room ('pool'), which have places of their own
+  const atHome = (S) => S.birds.filter((b) => b.at !== 'cage' && b.at !== 'hawk' && b.at !== 'house' && b.at !== 'fish' && b.at !== 'pool');
   // Birds of prey have places of their own: the truck's hawk box (HAWK_BOX of them: the only ones that
   // hunt) and the cages in the house (HOUSE_CAGES; the first is kept for the bird that is yours for
   // good, c.keep, Flecha). c.house is the cage a bird has in the house.
   const HAWK_BOX = 3, HOUSE_CAGES = 4;
+  // The fishing birds' room in the house: a tiled pool with FISH_ROOM places, as the birds of prey have their cages.
+  const FISH_ROOM = 4;
   const bound = (c) => !!(c && c.keep);
   const boundWhy = (c) => c.name + ' is yours for good: she never leaves you.';
   function freeCage(S, c) {
@@ -318,7 +320,7 @@
   // strike in bouts and a quicker second wind (fight.js), and a crackle about it. Only birds old
   // enough to fight, never people, and never one he has blessed already. Once a night at most.
   const FURACAO_ODDS = 1 / 16, FURACAO_SEED = 0xf0ac40;
-  const furacaoCandidates = (S) => S.birds.filter((c) => !c.person && !c.blessed && c.at !== 'cage' && c.at !== 'crate' && c.at !== 'hawk' && c.at !== 'house' && c.at !== 'fish' && isAdult(c));
+  const furacaoCandidates = (S) => S.birds.filter((c) => !c.person && !c.blessed && c.at !== 'cage' && c.at !== 'crate' && c.at !== 'hawk' && c.at !== 'house' && c.at !== 'fish' && c.at !== 'pool' && isAdult(c));
   function furacaoTonight(S) {
     if (S.furacao && S.furacao.day === S.day) return false; // he came already tonight
     if (!furacaoCandidates(S).length) return false;
@@ -393,7 +395,7 @@
   }
   // Where one of your creatures is now, in words.
   function whereOf(S, c) {
-    if (S.birds.includes(c)) return c.at === 'cage' ? 'In the truck.' : c.at === 'hawk' ? 'In the truck\'s hawk box.' : c.at === 'fish' ? 'In the boat\'s fishing cabin.' : c.at === 'house' ? 'In a cage in the house.' : c.at.startsWith('nest') ? 'Nesting at home.' : c.at === 'crate' ? 'In the BFC truck, which drives off tonight.' : 'In your yard.';
+    if (S.birds.includes(c)) return c.at === 'cage' ? 'In the truck.' : c.at === 'hawk' ? 'In the truck\'s hawk box.' : c.at === 'fish' ? 'In the boat\'s fishing cabin.' : c.at === 'pool' ? 'In the fishing room in the house.' : c.at === 'house' ? 'In a cage in the house.' : c.at.startsWith('nest') ? 'Nesting at home.' : c.at === 'crate' ? 'In the BFC truck, which drives off tonight.' : 'In your yard.';
     if ((S.roost || []).includes(c)) return 'Retired at Sunset Roost.';
     const isle = (S.isles || []).find((i) => i.birds.includes(c));
     return isle ? 'Living on ' + isle.name + '.' : '';
@@ -401,7 +403,7 @@
   // Every bird you have now, and where it is.
   function everyone(S) {
     const out = [];
-    for (const c of S.birds) if (!c.person) out.push([c, c.at === 'cage' ? 'In the truck' : c.at === 'hawk' ? 'In the hawk box' : c.at === 'fish' ? 'In the fishing cabin' : c.at === 'house' ? 'In the house' : c.at.startsWith('nest') ? 'Nesting at home' : c.at === 'crate' ? 'In the BFC truck' : 'In your yard']);
+    for (const c of S.birds) if (!c.person) out.push([c, c.at === 'cage' ? 'In the truck' : c.at === 'hawk' ? 'In the hawk box' : c.at === 'fish' ? 'In the fishing cabin' : c.at === 'pool' ? 'In the fishing room' : c.at === 'house' ? 'In the house' : c.at.startsWith('nest') ? 'Nesting at home' : c.at === 'crate' ? 'In the BFC truck' : 'In your yard']);
     for (const c of S.roost || []) out.push([c, 'Retired at Sunset Roost']);
     for (const isle of S.isles || []) for (const c of isle.birds) if (!c.person) out.push([c, 'Living on ' + isle.name]);
     return out;
@@ -522,7 +524,7 @@
 
   // Move a creature: 'home', 'cage', 'crate' (the BFC truck parked in the yard), 'nestN', for a bird
   // of prey 'hawk' (the truck's hawk box) or 'house' (a cage in the house), or for a fisher 'fish'
-  // (the boat's fishing cabin). Returns '' or why not.
+  // (the boat's fishing cabin) or 'pool' (the fishing room in the house). Returns '' or why not.
   function move(S, c, to) {
     if (c.at === to) return '';
     if (to === 'cage') { /* the truck takes everyone */ }
@@ -532,9 +534,10 @@
       if (to === 'hawk' && at(S, 'hawk').length >= HAWK_BOX) return 'The hawk box holds ' + HAWK_BOX + ' birds of prey.';
       if (to === 'house') { const k = freeCage(S, c); if (k < 0) return 'The house\'s cages are all taken (one of the ' + HOUSE_CAGES + ' is kept for ' + RB.field.STARTER + ').'; c.house = k; }
     }
-    else if (to === 'fish') {
+    else if (to === 'fish' || to === 'pool') {
       if (c.person || !RB.angling.isFisher(pheno(c))) return c.name + ' is no fisher.';
-      if (at(S, 'fish').length >= cabinCap(S)) return 'The fishing cabin holds ' + cabinCap(S) + (cabinCap(S) === 1 ? ' bird.' : ' birds.');
+      if (to === 'fish' && at(S, 'fish').length >= cabinCap(S)) return 'The fishing cabin holds ' + cabinCap(S) + (cabinCap(S) === 1 ? ' bird.' : ' birds.');
+      if (to === 'pool' && at(S, 'pool').length >= FISH_ROOM) return 'The fishing room in the house has room for ' + FISH_ROOM + ' birds.';
     }
     else if (to === 'crate' && bound(c)) return boundWhy(c);
     else if (to.startsWith('nest')) {
@@ -1421,7 +1424,7 @@
   const HOUR_SECONDS = Math.round(DAY_SECONDS / 13); // (for the help text: about this long to an hour)
   const canSkipTime = (S) => !!S.sandbox;
   const timeRate = (S) => 1 / hourSeconds(S.time); // hours of the clock per second, now
-  RB.state = { HAWK_BOX, HOUSE_CAGES, bound, boundWhy, freeCage, DAY_SECONDS, NIGHT_SECONDS, hourSeconds, isNightTime, netHolds, fieldUpdate, WORM_TRUST, WORM_TRUST_DAY, HUNGRY_TRUST, trust, wormTrustLeft, HOUR_SECONDS, canSkipTime, timeRate, create, VAULT_KINDS, VAULT_NAMES, vault, vaultCode, isColonel, pickPockets, tryVaultCode, mutantGenome, takeMutant, hatchEgg, INC_CAP, INC_SPEED, incLevel, incCap, incSpeed, inIncubator, hourNow, incubate, HATCH_HOURS, eggHours, eggSync, eggLeft, eggReady, eggProgress, eggWhere, layEgg, readyEggs, ISOTRAY_PRICE, ISO_DOSE, isoTray, fitIsoTray, dropIsotope, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
+  RB.state = { HAWK_BOX, HOUSE_CAGES, FISH_ROOM, bound, boundWhy, freeCage, DAY_SECONDS, NIGHT_SECONDS, hourSeconds, isNightTime, netHolds, fieldUpdate, WORM_TRUST, WORM_TRUST_DAY, HUNGRY_TRUST, trust, wormTrustLeft, HOUR_SECONDS, canSkipTime, timeRate, create, VAULT_KINDS, VAULT_NAMES, vault, vaultCode, isColonel, pickPockets, tryVaultCode, mutantGenome, takeMutant, hatchEgg, INC_CAP, INC_SPEED, incLevel, incCap, incSpeed, inIncubator, hourNow, incubate, HATCH_HOURS, eggHours, eggSync, eggLeft, eggReady, eggProgress, eggWhere, layEgg, readyEggs, ISOTRAY_PRICE, ISO_DOSE, isoTray, fitIsoTray, dropIsotope, CURIO_ITEMS, mysteryEgg, curioPrize, keepVisitor, addBird, removeBird, pheno, bodyAge, canBreed, dirty, kind, isAdult, isRetired, checkIn, checkOut, BOSS_PRIZES, bossPrizes, GOLD_DIGS, goldLeft, digsLeft, useDig, useNet,
     MAP_V, growMap, RELEASED_MAX, setFree, recapture, genePool, HEAT_DAYS, caughtPerson, trainPreview, TRAIN_MAX, TRAIN_STEP, sessionsLeft, sessionsToday, family, parentOf, whereOf, contract, contractNight, CONTRACT_AGE, openSea, hasBoat, upgradeOpen, CABIN, HOLD, BOAT_SPEED, cabinCap, holdCap, boatSpeed, fishCount, holdRoom, makeBird,
     wildAge, wildLife, wildAlive, wildNight, note, title, fameOf, fameLeave, fameCheck, fameRank, fameBio, RECORDS, statScore, outstanding, fameEligible, caught, FAME_TABS, fameTabOf, fameIn, QUIRKS, quirkOf, grudgeTarget, slotOf, wornIn, wear, unwear, outfit, grantUnlocks, ENDLESS_KINDS, endless, owned, fmtCount, canSail, serBird, deBird, STAY_MAX, stay, netKeeper, installKeeper, releasePerson, mainlanders, nettedCount, nettedAll, birdTown, FURACAO_ODDS, furacaoTonight, furacaoPick, furacaoCandidates, bless, furacaoGenome, LEGEND_NAME, LEGEND_ACC, LEGEND_ODDS, legendGenome, legendCaught, legendHoldsGrand, legendToday, catchLegend, ISLE_EXTRA,
     CLAIM_COST, RAISE_COST, RAISE_R, CLEAN_COST, DOSE, isleOf, isleCap, claimIsle, raiseIsle, toIsle, fromIsle, dose, cleanIsle, colonyNight, byId, at, atHome, cageCap, coopCap, nestCount, count, give, take, move, feed, train, TRAIN,

@@ -40,6 +40,7 @@
     if (id === 'peck' || id === 'bite' || id === 'scythe' || id === 'skydrop') return me.peckR * 0.5;
     if (id === 'buffet') return P.WL * 0.35;
     if (id === 'sand' || id === 'backkick') return P.LL * 0.5;
+    if (id === 'spur' || id === 'talon') return Math.min(me.kickR * 0.5, me.standR); // a kick's reach
     if (id === 'flykick') return (me.standR * 1.3 + me.kickR * 0.85) / 2;
     return f.L * 2; // stoop, plunge, lance, fan: from a little way off
   }
@@ -66,6 +67,7 @@
       const dir = Math.sign(b.rag.C.x - rag.C.x) || rag.f, gap = Math.abs(b.rag.C.x - rag.C.x) - b.P.TD / 2;
       if (rag.f !== dir) { rag.flip(); return; }
       if (id === 'peck' || id === 'buffet') f.attack(a, b, gap, dir, id);
+      else if (id === 'spur' || id === 'talon') f.attack(a, b, gap, dir, 'kick'); // a strike is the bird's kick
       else if (id === 'flykick') { if (a.flyCd <= 0 && rag.planted > 0) a.fly = { t: 0.2 }; }
       else if (f.inReach(a, b, id, gap)) f.special(0, id);
     }

@@ -556,18 +556,21 @@
       });
     });
   }
-  // ---- the Fishing Ranch: send a bird fishing off the pier, race the regulars, sell the catch
+  // ---- the Fishing Ranch: Seu Tainha's wares for fishing from the boat (the collar, bait, chum, the fish
+  // finder), the day's race against the regulars, and a fair price for the catch
+  const RANCH_SAY = { collar: 'Loose enough to breathe, tight enough to keep the big ones out of its belly.', bait: 'A handful over the side and they come running. Swimming. You know what I mean.',
+    chum: 'Smells awful. The fish love it.', finder: 'Now you see what is down there before your bird gets wet.' };
+  const RANCH_SUB = { collar: 'For a great cormorant: keeps the big fish out of its belly.', bait: 'For an hour: schools come 3× as fast, 2 more at a time.',
+    chum: 'Every school half as big again, for an hour.', finder: 'For good: the big fish turn up twice as often.' };
   function ranch(b) {
-    const y0 = b.y + tabs(['Fish', 'Race', 'Market'], b.x, b.y, b.w), h = b.h - (y0 - b.y);
+    const y0 = b.y + tabs(['Shop', 'Race', 'Sell fish'], b.x, b.y, b.w), h = b.h - (y0 - b.y);
     if (tab === 0) {
-      const list = caged().filter((c) => !c.person);
-      ui.text('Twice a day for each bird, an hour on the pier each time. Sea birds do best.', b.x + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: b.w - 8 });
-      if (!list.length) { ui.para('Bring a bird in your truck. A pelican, a gull, a penguin: anything that likes the water.', b.x + 4, y0 + 26, b.w, { size: 13 }); return; }
-      const sorted = list.slice().sort((a, c) => FD.fishRating(ST.pheno(c)) - FD.fishRating(ST.pheno(a)));
-      ui.list('fish', b.x, y0 + 20, b.w, h - 20, sorted.length, 60, (i, x, y, w) => {
-        const c = sorted[i], r = FD.fishRating(ST.pheno(c)), why = FD.canFish(S, c), left = FD.FISH_TRIPS - FD.tripsToday(S, c);
-        if (row(x, y, w, { c, title: c.name + ' · fishing ' + r, sub: why || (left + ' trip' + (left === 1 ? '' : 's') + ' left today' + (FD.divesUnder(ST.pheno(c)) ? ' · dives right under' : '')), subCol: why ? pal.coral : r >= 60 ? pal.teal : undefined, btn: 'Fish', off: !!why })) {
-          RB.game.go('fishing', { mode: 'trip', c, back: 'site', backArgs: { site: site.id } });
+      ui.text('For fishing from the boat: use them from its Fishing screen (the collar from a bird\'s Fishing tab).', b.x + 4, y0 + 12, { size: 12, bold: false, color: pal.plum, maxW: b.w - 8 });
+      const ware = IT.STOCK.ranch;
+      ui.list('ranchshop', b.x, y0 + 20, b.w, h - 20, ware.length, 60, (i, x, y, w) => {
+        const id = ware[i], it = IT.ITEMS[id], have = ST.count(S, id), kept = id === 'finder' && have > 0; // the finder is for good: one is enough
+        if (row(x, y, w, { item: id, title: it.name + (kept ? ' (on the boat)' : have ? ' (you have ' + ST.fmtCount(have) + ')' : ''), sub: RANCH_SUB[id], price: it.price, btn: kept ? 'Have it' : 'Buy', off: kept }) && !kept && pay(it.price)) {
+          ST.give(S, id, 1); say = RANCH_SAY[id]; RB.game.save();
         }
       });
     } else if (tab === 1) {
@@ -579,16 +582,14 @@
       });
       const by = y0 + 40 + riv.length * 58 + 6;
       if (ui.btn(b.x, by, Math.min(260, b.w), 42, done ? 'Raced today' : 'Enter a bird · $' + FD.RACE_FEE, { fill: pal.coral, disabled: done || S.money < FD.RACE_FEE, size: 14 })) {
-        common.pick('Who races?', caged().filter((c) => !c.person), (c) => {
+        common.pick('Who races?', FD.raceEntrants(S), (c) => { // from the truck's cage or the boat's fishing cabin
           S.money -= FD.RACE_FEE; S.ranch = S.ranch || {}; S.ranch.raced = S.day; RB.game.save();
           RB.game.go('fishing', { mode: 'race', c, seed: (S._rng.int(1, 2e9)) >>> 0, back: 'site', backArgs: { site: site.id } });
-        }, (c) => { const why = c.mutant ? 'Not near water.' : ST.isAdult(c) ? '' : 'Too young.'; return { text: why || 'fishing ' + FD.fishRating(ST.pheno(c)), ok: !why, label: 'Race' }; });
+        }, (c) => { const why = c.mutant ? 'Not near water.' : ST.isAdult(c) ? '' : 'Too young.'; return { text: why || 'fishing ' + FD.fishRating(ST.pheno(c)), ok: !why, label: 'Race' }; },
+        'Nobody along to race. Bring a bird in the truck\'s cage or the boat\'s fishing cabin (a gull, a pelican, a cormorant...).');
       }
     } else {
-      // the fishing collar, for a great cormorant that would swallow the big fish (angling.js)
-      const cl = IT.ITEMS.collar, have = ST.count(S, 'collar');
-      if (row(b.x, y0, b.w, { item: 'collar', title: cl.name + (have ? ' (you have ' + have + ')' : ''), sub: 'For a great cormorant: put it on from the bird\'s Fishing tab.', price: cl.price, btn: 'Buy' }) && pay(cl.price)) { ST.give(S, 'collar', 1); say = 'Loose enough to breathe, tight enough to keep the big ones out of its belly.'; }
-      const yF = y0 + 64, hF = h - 64;
+      const yF = y0 + 4, hF = h - 4;
       const fish = Object.keys(S.inv).filter((id) => IT.ITEMS[id] && IT.ITEMS[id].kind === 'fish' && S.inv[id] > 0);
       const price = (id) => Math.round(IT.ITEMS[id].price * (keeper ? keeper.wealth * 0.4 + 0.6 : 1));
       if (!fish.length) { ui.para('Nothing to sell. Bring me fish and I pay well for them: better than any shop in town.', b.x + 4, yF + 6, b.w, { size: 13 }); return; }
@@ -610,7 +611,7 @@
     'My back? Forty years bent over a glove. Do not ask about the other forty.', 'Every bird you fly flies a little of you, too.', 'Feed a hawk and it likes you. Hunt with it, and it is yours.'];
   const LINES = {
     flyfield: 'Old Tibúrcio shuffles over from his tent, lure in hand. "Well? Which one flies today?"',
-    ranch: 'Fish don\'t bite at the hook here: the birds go in after them. Pelicans, gulls, penguins, whoever likes a swim.',
+    ranch: 'No more fishing off my pier: take your birds out on the boat. Bait, chum, collars, a fish finder: I have all you need. And the race, once a day.',
     feed: 'Grain, tonics and timber. What will it be?', tools: 'Nets catch birds. Shovels find what the birds cannot.', hatter: 'A bird without a hat is just poultry.', market: 'You did not buy it here.',
     garage: 'She will do sixty with a tail wind.', vet: 'Dazed? Pecked? I have seen worse.', bank: 'Every day you do not pay, I think of you.', bfc: 'It\'s finger-peckin\' good! What have you brought the Coronel?',
     quarry: 'No shovels inside the ropes! Take a brush and go gently. Most of what lies under the dust is bone, and some of it is very, very big. Some of it has teeth.',

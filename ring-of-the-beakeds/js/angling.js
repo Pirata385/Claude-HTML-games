@@ -108,18 +108,34 @@
     return out;
   }
 
-  // ---- the water, seen from the boat: schools of fish in three bands of depth
+  // ---- the water, seen from the boat: schools of fish in three bands of depth. COUNT of them at a time,
+  // a new one swimming in every RESPAWN seconds while there is room; the ranch's wares change that:
+  // fish bait (BAIT: for an hour they swim in three times as fast, two more at a time), chum (CHUM: for an
+  // hour they come half as big again) and the fish finder (FINDER: the big fish turn up twice as often).
+  const WATER = { count: { lake: 6, sea: 7 }, respawn: 25 };
+  const BAIT = { hours: 1, faster: 3, more: 2 }, CHUM = { hours: 1, bigger: 1.5 }, FINDER = 2;
+  // how many schools at a time, and how many seconds for the next one: o { bait }
+  const water = (kind, o) => ({ count: WATER.count[kind] + (o && o.bait ? BAIT.more : 0), respawn: WATER.respawn / (o && o.bait ? BAIT.faster : 1) });
+  // scatter one of the bag's bait or chum over the side: '' or why not
+  function scatter(S, id) {
+    if (id !== 'bait' && id !== 'chum') return 'Only bait and chum go over the side.';
+    if (!ST().take(S, id)) return 'No ' + RB.items.ITEMS[id].name.toLowerCase() + ' left. The Fishing Ranch sells it.';
+    return '';
+  }
   const BANDS = [['Shallows', 0, 0.34], ['Middle', 0.34, 0.67], ['Deep water', 0.67, 1]];
   const bandOf = (depth) => (depth < BANDS[1][1] ? 0 : depth < BANDS[2][1] ? 1 : 2);
   const SCHOOL = [null, [8, 16], [4, 9], [2, 4], [1, 2]]; // how many swim together, by size
   // n schools of a lake's fish (kind 'lake') or the sea's ('sea'), each { fish, depth, n, x (0..1 across) },
   // spread out from each other and from those already swimming there (others)
-  function schools(kind, rng, n, others) {
+  // o: { chum (the schools are half as big again), finder (the big fish turn up twice as often) }
+  function schools(kind, rng, n, others, o) {
+    o = o || {};
     const T = kind === 'sea' ? SEA_FISH : LAKE_FISH, ids = Object.keys(T), out = [], all = (others || []).slice();
-    const total = ids.reduce((s, id) => s + T[id].w, 0);
+    const w = (id) => T[id].w * (o.finder && T[id].size >= 3 ? FINDER : 1);
+    const total = ids.reduce((s, id) => s + w(id), 0);
     for (let i = 0; i < n; i++) {
       let r = rng.next() * total, id = ids[0];
-      for (const k of ids) { r -= T[k].w; if (r <= 0) { id = k; break; } }
+      for (const k of ids) { r -= w(k); if (r <= 0) { id = k; break; } }
       const F = T[id], sz = SCHOOL[F.size];
       const depth = +clamp(F.depth + rng.range(-0.07, 0.07), 0.04, 1).toFixed(3);
       let x = 0.5, best = -1;
@@ -128,7 +144,7 @@
         if (gap > best) { best = gap; x = tx; }
         if (gap > 0.3) break;
       }
-      const sc = { fish: id, depth, n: rng.int(sz[0], sz[1]), x };
+      const sc = { fish: id, depth, n: Math.ceil(rng.int(sz[0], sz[1]) * (o.chum ? CHUM.bigger : 1)), x };
       out.push(sc); all.push(sc);
     }
     return out;
@@ -159,5 +175,5 @@
     return '';
   }
 
-  RB.angling = { tripsToday, setCollar, LAKE_FISH, SEA_FISH, FISH, SIZE_CAP, FULL_TRUST, STAR, isGreat, isFisher, stats, score, canFish, trip, BANDS, bandOf, schools, FISH_TRUST, FISH_TRUST_DAY, land };
+  RB.angling = { WATER, BAIT, CHUM, FINDER, water, scatter, tripsToday, setCollar, LAKE_FISH, SEA_FISH, FISH, SIZE_CAP, FULL_TRUST, STAR, isGreat, isFisher, stats, score, canFish, trip, BANDS, bandOf, schools, FISH_TRUST, FISH_TRUST_DAY, land };
 })();

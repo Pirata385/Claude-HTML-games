@@ -10,6 +10,10 @@
     shovel: { name: 'Shovel', kind: 'tool', price: 50, uses: 10, desc: 'Good for 10 holes.' },
     seed: { name: 'Seed bag', kind: 'tool', price: 12, desc: 'Scatter to lure birds in close.' },
     collar: { name: 'Fishing collar', kind: 'tool', price: 60, desc: 'A loose ring for a great cormorant\'s neck, so it brings the big fish back instead of swallowing them. Sold at the Fishing Ranch; put it on from the bird\'s Fishing tab.' },
+    // the Fishing Ranch's other wares, for fishing from the boat (angling.js: water, scatter, schools)
+    bait: { name: 'Fish bait', kind: 'tool', price: 8, desc: 'A handful scattered from the boat: for an hour new schools swim in three times as fast, two more at a time, and one comes at once.' },
+    chum: { name: 'Chum bucket', kind: 'tool', price: 30, desc: 'Ground fish tipped over the side: every school in the water grows half as big again, and for an hour so does every one that swims in.' },
+    finder: { name: 'Fish finder', kind: 'tool', price: 220, desc: 'An echo sounder for the boat. It never wears out: the big fish (arapaima, catfish, grouper, tuna, swordfish...) turn up twice as often.' },
     detector: { name: 'Metal detector', kind: 'equip', price: 450, desc: 'A silent meter that fills up near buried metal.' },
     launcher: { name: 'Net launcher', kind: 'equip', price: 700, desc: 'Nets fly much further.' },
     lantern: { name: 'Lantern', kind: 'equip', price: 150, desc: 'See further at night.' },
@@ -138,6 +142,7 @@
   const STOCK = {
     tools: ['bignet', 'shovel', 'seed', 'lantern', 'detector', 'launcher', 'fuse'],
     mews: ['worm'], // (every bird of prey has its own hood now: its Hunter tab)
+    ranch: ['collar', 'bait', 'chum', 'finder'], // the Fishing Ranch (sites.js: its Shop tab)
     feed: ['grain', 'grainsack', 'worm', 'chili', 'tonic', 'gromash', 'loveseed'],
     hatter: ['party', 'bandana', 'cowboy', 'tophat', 'crown', 'sombrero', 'viking', 'propeller', 'flowers', 'wizard', 'pirate', 'fez', 'cone',
       'shades', 'monocle', 'specs', 'hearts', 'patch', 'tache', 'nose', 'bowtie', 'necktie', 'pearls', 'cowbell', 'ruff',

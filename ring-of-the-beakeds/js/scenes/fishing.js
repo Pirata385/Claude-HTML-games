@@ -1,35 +1,17 @@
-// scenes/fishing.js — the Fishing Ranch's pier, live (field.js runs the rules): one bird out on a
-// fishing trip, diving off the pier again and again, or the day's fishing race, four birds side by side
-// until one of them lands five fish. A dive is a hop off the pier and a splash; the bird comes back up
+// scenes/fishing.js — the Fishing Ranch's pier, live (field.js runs the rules): the day's fishing race,
+// four birds side by side until one of them lands five fish. A dive is a hop off the pier and a splash; the bird comes back up
 // with a fish in its bill (or nothing, or an old boot) and flaps back to its place.
 (function () {
   'use strict';
   const RB = globalThis.RB;
-  const { clamp, TAU, Rng } = RB.core;
+  const { clamp, TAU } = RB.core;
   const ui = RB.ui, pal = RB.pal, ST = RB.state, common = RB.common, FD = () => RB.field;
 
   const SPEEDS = [1, 2, 4];
   const DOWN = 0.3, BACK = 0.55; // seconds of the hop down into the water, and of the flap back up
   let S, A, k, t, speedI, paid, say, sayT, evI, dtNow;
 
-  // A trip, as a contest of one: its dives (worked out and landed when the scene opens) play one after another.
-  function tripContest(c, trip) {
-    const P = ST.pheno(c), e = { i: 0, c, me: true, name: c.name, who: 'you', P, n: 0, kg: 0, got: [] };
-    const events = [];
-    trip.dives.forEach((d, j) => {
-      const at = 0.8 + j * 1.6;
-      events.push({ t: at, i: 0, kind: 'dive' });
-      events.push({ t: at + 0.9, i: 0, kind: d.ok ? (d.fish === 'boot' ? 'boot' : 'fish') : 'miss', fish: d.fish });
-    });
-    const end = 0.8 + trip.dives.length * 1.6 + 0.6;
-    return { trip: true, ents: [e], t: 0, done: false, events, ranked: [e], end, all: events };
-  }
-  // the trip's clock: its events come out as their time comes
-  function stepTrip(dt) {
-    k.t += dt;
-    if (k.t >= k.end) k.done = true;
-  }
-  const pending = () => (k.trip ? k.all.filter((ev) => ev.t <= k.t) : k.events);
+  const pending = () => k.events;
 
   // ---- drawing
   function bbox(e) {
@@ -94,7 +76,7 @@
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 11, 0, TAU); ctx.fill();
     ui.text(String(place), x, y + 5, { size: 13, align: 'center', color: pal.ink });
   }
-  const score = (e) => (k.trip ? e.got.length + ' fish' : e.n + '/' + FD().RACE_FISH + ' fish');
+  const score = (e) => e.n + '/' + FD().RACE_FISH + ' fish';
   function scoreboard(L) {
     const b = L.board, n = k.ents.length, cw = b.w / n;
     ui.rect(0, b.y, b.w, b.h, pal.ink, 0);
@@ -107,7 +89,7 @@
       ui.text(e.name, tx, b.y + 22, { size: 12, color: pal.white, maxW: tw });
       ui.text(e.me ? 'yours' : e.who, tx, b.y + 36, { size: 10, color: pal.sand, bold: false, maxW: tw });
       ui.text(score(e), tx, b.y + 54, { size: 13, color: e.me ? pal.mustard : pal.white, maxW: tw });
-      if (!k.trip && (k.done || e.fin !== null) && e.place) medal(x + cw - 18, b.y + 18, e.place);
+      if ((k.done || e.fin !== null) && e.place) medal(x + cw - 18, b.y + 18, e.place);
     });
   }
   // ---- what happens: the events, as the birds dive and come up
@@ -119,36 +101,23 @@
       if (ev.kind === 'dive') { e.vis = { s: 'down', at: k.t }; if (!quiet && Math.random() < 0.6) RB.audio.play('whoosh'); continue; }
       if (ev.kind === 'done') { say = SAY.done(e); sayT = 0; if (!quiet) RB.audio.play(e.me ? 'cheer' : 'tick'); continue; }
       e.vis = { s: 'up', at: k.t, fish: ev.fish };
-      if (k.trip && ev.kind !== 'miss') e.got.push(ev.fish);
       if (!quiet) RB.audio.play(ev.kind === 'fish' ? 'splash' : 'thud');
-      if (e.me || !k.trip) { say = SAY[ev.kind](e, ev); sayT = 0; }
+      say = SAY[ev.kind](e, ev); sayT = 0;
     }
   }
   function skip() {
-    if (k.trip) { k.t = k.end; k.done = true; } else FD().runRace(k);
+    FD().runRace(k);
     events(true);
     for (const e of k.ents) e.vis = { s: 'deck' };
   }
   // ---- the end
   function results() {
     if (!paid) {
-      paid = k.trip ? { got: k.ents[0].got } : FD().settleRace(S, k);
-      RB.audio.play(k.trip ? (paid.got.length ? 'coin' : 'tick') : paid.place === 1 ? 'win' : 'lose');
+      paid = FD().settleRace(S, k);
+      RB.audio.play(paid.place === 1 ? 'win' : 'lose');
       ST.fameCheck(S); common.checkAch(S); RB.game.save();
     }
     const v = ui.view, w = Math.min(380, v.w - 24);
-    if (k.trip) {
-      const got = paid.got, count = {}; for (const id of got) count[id] = (count[id] || 0) + 1;
-      const ids = Object.keys(count), h = 112 + Math.max(1, ids.length) * 26, x = (v.w - w) / 2, y = Math.max(64, (v.h - h) / 2 - 30);
-      ui.rect(x, y, w, h, pal.paper, 14);
-      ui.text(k.ents[0].name + '\'s catch', x + w / 2, y + 26, { size: 16, align: 'center' });
-      if (!ids.length) ui.text('Nothing this time.', x + w / 2, y + 58, { size: 13, align: 'center', color: pal.grey });
-      ids.forEach((id, i) => { ui.itemIcon(id, x + 30, y + 50 + i * 26, 20); ui.text(RB.items.ITEMS[id].name + ' x' + count[id], x + 48, y + 55 + i * 26, { size: 13 }); });
-      const worth = FD().fishValue(got.filter((id) => id !== 'boot'));
-      ui.text(got.length ? 'Worth about $' + worth + ' at the ranch\'s market.' : 'Better luck next time.', x + w / 2, y + h - 44, { size: 12, align: 'center', color: pal.teal, bold: false });
-      if (ui.btn(x + w / 2 - 70, y + h - 34, 140, 28, 'OK', { key: 'Enter', size: 13 })) { RB.audio.play('click'); RB.game.go(A.back || 'site', A.backArgs || { site: 'ranch' }); }
-      return;
-    }
     const h = 96 + k.ranked.length * 30, x = (v.w - w) / 2, y = Math.max(64, (v.h - h) / 2 - 30);
     ui.rect(x, y, w, h, pal.paper, 14);
     ui.text('The fishing race: the results', x + w / 2, y + 26, { size: 16, align: 'center' });
@@ -163,27 +132,18 @@
   }
 
   RB.scenes.fishing = {
-    // args: { mode: 'trip' | 'race', c (your bird), seed (a race's), back, backArgs }
+    // args: { mode: 'race', c (your bird), seed (the race's), back, backArgs }
     enter(args) {
       A = args; S = RB.game.S; t = 0; evI = 0; sayT = 0; paid = null; speedI = RB.game.settings && RB.game.settings.fast ? 1 : 0;
-      if (args.mode === 'race') {
-        k = FD().makeRace(S, args.c, args.seed || ((Date.now() ^ (Math.random() * 4294967296)) >>> 0) || 1);
-        say = 'Four birds on the pier. First to ' + FD().RACE_FISH + ' fish!';
-      } else {
-        // the trip is worked out and landed now (leaving early changes nothing); the scene plays it back
-        const trip = FD().fishTrip(S, args.c, new Rng(((Date.now() ^ (Math.random() * 4294967296)) >>> 0) || 1));
-        FD().landTrip(S, trip);
-        k = tripContest(args.c, trip);
-        say = args.c.name + ' eyes the water...';
-        RB.game.save();
-      }
+      k = FD().makeRace(S, args.c, args.seed || ((Date.now() ^ (Math.random() * 4294967296)) >>> 0) || 1);
+      say = 'Four birds on the pier. First to ' + FD().RACE_FISH + ' fish!';
       for (const e of k.ents) { e.ph = Math.random(); e.vis = { s: 'deck' }; }
       RB.audio.setTune(S.time >= 19 ? 'night' : 'day');
     },
     update(dt) {
       dtNow = dt * SPEEDS[speedI];
       t += dt; sayT += dt;
-      if (!k.done) { if (k.trip) stepTrip(dtNow); else FD().stepRace(k, dtNow); events(false); }
+      if (!k.done) { FD().stepRace(k, dtNow); events(false); }
     },
     debug() { return { k, skip }; },
     draw(ctx) {
@@ -193,7 +153,7 @@
       drawBirds(ctx, L, G);
       scoreboard(L);
       ui.rect(0, 0, v.w, L.top, pal.ink, 0);
-      ui.text(k.trip ? 'Fishing off the pier' : 'The fishing race · first prize $' + FD().RACE_PRIZE[0], 12, 22, { size: 15, color: pal.white, maxW: v.w - 200 });
+      ui.text('The fishing race · first prize $' + FD().RACE_PRIZE[0], 12, 22, { size: 15, color: pal.white, maxW: v.w - 200 });
       ui.text(say || '', 12, 44, { size: 12, color: sayT < 1.2 ? pal.mustard : pal.sand, bold: false, maxW: v.w - 200 });
       if (!k.done) {
         if (ui.btn(v.w - 176, 10, 74, 38, SPEEDS[speedI] + '× speed', { size: 12, fill: pal.soft, color: pal.ink })) { speedI = (speedI + 1) % SPEEDS.length; RB.audio.play('click'); }

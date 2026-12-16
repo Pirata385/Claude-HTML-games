@@ -2,6 +2,8 @@
 // boat: the shallows, the middle and the deep water, with schools of fish swimming at their depths.
 // Tap a bird of the fishing cabin (along the bottom), then a school: the bird dives down to it, fishes
 // and swims back up with its catch, which goes into the boat's hold. The clock runs as on the map.
+// Beside the cabin, the Fishing Ranch's bait and chum go over the side (angling.js: BAIT, CHUM), and a
+// fish finder aboard brings the big fish (FINDER).
 // args: { kind: 'lake' | 'sea' }
 (function () {
   'use strict';
@@ -9,7 +11,6 @@
   const { clamp, TAU, Rng } = RB.core;
   const ui = RB.ui, pal = RB.pal, ST = RB.state, common = RB.common, AN = () => RB.angling;
 
-  const COUNT = { lake: 6, sea: 7 }, RESPAWN = 25; // schools at a time, and seconds for a new one to swim in
   const COL = {
     minnow: '#c9d6de', tilapia: '#8d9ca2', carp: '#d9a441', peacockbass: '#7aa63f', catfish: '#6b5d4f', arapaima: '#b0503d',
     sardine: '#c7d3dc', mackerel: '#4f7f8f', squid: '#e0a5ae', snapper: '#d0533f', grouper: '#8a7650', tuna: '#3f5f8a', swordfish: '#4a6fa0', oyster: '#d8cfc0',
@@ -18,6 +19,23 @@
   let S, kind, rng, t, schools, trips, sel, spawnT, bbs;
 
   const aboard = () => ST.at(S, 'fish');
+  // bait and chum scattered today, and until when they work (S.lure: { day, bait, chum }, in hours of the clock)
+  const lure = () => (S.lure && S.lure.day === S.day ? S.lure : null);
+  const working = (id) => { const l = lure(); return !!(l && S.time < (l[id] || 0)); };
+  const opts = () => ({ bait: working('bait'), chum: working('chum'), finder: ST.count(S, 'finder') > 0 });
+  const newSchool = () => { const sc = AN().schools(kind, rng, 1, schools, opts())[0]; sc.chummed = working('chum'); schools.push(sc); };
+  function scatter(id) {
+    const msg = AN().scatter(S, id);
+    if (msg) { ui.toast(msg, pal.coral); RB.audio.play('error'); return; }
+    const l = lure() || (S.lure = { day: S.day });
+    l[id] = Math.max(S.time, l[id] || 0) + (id === 'bait' ? AN().BAIT : AN().CHUM).hours;
+    if (id === 'bait') { if (schools.length < AN().water(kind, opts()).count) newSchool(); spawnT = 0; ui.toast('The bait spreads out in the water: here they come.', pal.teal); }
+    else { // the schools already here get their share too
+      for (const sc of schools) if (!sc.chummed) { sc.n = Math.ceil(sc.n * AN().CHUM.bigger); sc.chummed = true; }
+      ui.toast('Chum over the side: every school grows half as big again.', pal.teal);
+    }
+    RB.audio.play('splash'); RB.game.save();
+  }
   const busy = (c) => trips.some((q) => q.c === c);
   const idle = () => aboard().filter((c) => !busy(c) && !AN().canFish(S, c));
 
@@ -154,14 +172,24 @@
       if (u > 0.75 && q.out.fish.length) fishShape(ctx, x + 10 * f, y - 4, LEN[AN().FISH[q.s.fish].size], COL[q.s.fish] || '#ccc', f, 0);
     }
   }
+  // the bait and the chum, at the right of the cabin: how many in the bag, or how long they still work
+  function lures(L, x, y0, w) {
+    const h = (L.strip - 18) / 2;
+    [['bait', 'Bait'], ['chum', 'Chum']].forEach(([id, name], i) => {
+      const on = working(id), n = ST.count(S, id), mins = on ? Math.ceil((lure()[id] - S.time) * 60) : 0;
+      const label = on ? name + ' ' + mins + 'm' : name + ' ×' + ST.fmtCount(n);
+      if (ui.btn(x, y0 + 6 + i * (h + 6), w, h, label, { icon: id === 'bait' ? 'worm' : 'bucket', size: 11, fill: on ? '#2f8a7a' : n ? '#8a5a3a' : '#4a4652' })) { RB.audio.play('click'); scatter(id); }
+    });
+  }
   function cabin(L) {
-    const v = L.v, y0 = v.h - L.strip, list = aboard();
+    const v = L.v, y0 = v.h - L.strip, list = aboard(), side = 96;
     ui.rect(0, y0, v.w, L.strip, pal.ink, 0);
+    lures(L, v.w - side, y0, side - 6);
     if (!list.length) {
-      ui.para('The fishing cabin is empty. Put a fishing bird aboard: from its card in the yard, or from the truck\'s cage on the map.', 12, y0 + 12, v.w - 24, { size: 12, color: pal.sand });
+      ui.para('The fishing cabin is empty. Put a fishing bird aboard: from its card in the yard, or from the truck\'s cage on the map.', 12, y0 + 12, v.w - 24 - side, { size: 12, color: pal.sand });
       return;
     }
-    const cw = Math.min(170, (v.w - 8) / list.length);
+    const cw = Math.min(170, (v.w - 8 - side) / list.length);
     list.forEach((c, i) => {
       const x = 4 + i * cw, on = c === sel, q = trips.find((r) => r.c === c), why = AN().canFish(S, c);
       ui.rect(x + 2, y0 + 6, cw - 4, L.strip - 12, on ? '#5a4a22' : '#2c2a33', 8);
@@ -182,7 +210,7 @@
     enter(args) {
       S = RB.game.S; kind = (args && args.kind) || 'lake'; t = 0; trips = []; sel = null; spawnT = 0; bbs = new Map();
       rng = new Rng(((Date.now() ^ (Math.random() * 4294967296)) >>> 0) || 1);
-      schools = AN().schools(kind, rng, COUNT[kind]);
+      schools = AN().schools(kind, rng, AN().water(kind, {}).count, null, { finder: opts().finder });
       sel = idle()[0] || null;
       RB.audio.setTune(S.time >= 19 ? 'night' : 'day');
     },
@@ -193,9 +221,10 @@
       if (S.time >= 30) { leave(); return; }
       for (const q of trips.slice()) { q.t += dt; if (q.t >= q.secs) home(q); }
       spawnT += dt;
-      if (spawnT >= RESPAWN) { spawnT = 0; if (schools.length < COUNT[kind]) schools.push(AN().schools(kind, rng, 1, schools)[0]); }
+      const w = AN().water(kind, opts()); // bait brings them faster, and more at a time
+      if (spawnT >= w.respawn) { spawnT = 0; if (schools.length < w.count) newSchool(); }
     },
-    debug() { return { schools, trips, send, home, leave }; },
+    debug() { return { schools, trips, send, home, leave, scatter }; },
     draw(ctx) {
       const L = lay(), v = L.v;
       ctx.fillStyle = pal.ink; ctx.fillRect(0, 0, v.w, v.h);
@@ -207,7 +236,7 @@
       ui.rect(0, 0, v.w, L.top, pal.ink, 0);
       ui.text(kind === 'sea' ? 'Fishing at sea' : 'Fishing on the lake', 12, 21, { size: 15, color: pal.white, maxW: v.w - 200 });
       const hh = Math.floor(S.time) % 24, mm = Math.floor((S.time % 1) * 60);
-      ui.text('Day ' + S.day + ' · ' + hh + ':' + String(mm).padStart(2, '0') + ' · Hold ' + ST.fishCount(S) + '/' + ST.holdCap(S) + ' · tap a bird, then a school', 12, 40, { size: 11, color: ST.holdRoom(S) ? pal.sand : '#ffb4a2', bold: false, maxW: v.w - 110 });
+      ui.text('Day ' + S.day + ' · ' + hh + ':' + String(mm).padStart(2, '0') + ' · Hold ' + ST.fishCount(S) + '/' + ST.holdCap(S) + (opts().finder ? ' · fish finder on' : '') + ' · tap a bird, then a school', 12, 40, { size: 11, color: ST.holdRoom(S) ? pal.sand : '#ffb4a2', bold: false, maxW: v.w - 110 });
       if (ui.btn(v.w - 92, 8, 82, 34, 'Leave', { icon: 'left', fill: pal.coral, size: 13, key: 'Escape' })) { RB.audio.play('click'); leave(); }
     },
   };

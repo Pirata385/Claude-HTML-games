@@ -251,7 +251,7 @@
     return out;
   }
 
-  // ---- fishing
+  // ---- fishing (the ranch's race; fishing from the boat is angling.js)
   // The catch: [id, kg, ...] in the items list (items.js, kind 'fish'), sold at the ranch's market.
   // pick: how a fish is chosen by a bird of weight W and fishing number r (0..1).
   const FISH = {
@@ -263,7 +263,7 @@
     oyster: { kg: 0.2, w: (W, r, dive) => (dive ? 0.25 : 0) }, // now and then, a pearl
     boot: { kg: 0.5, w: () => 0.4 }, // and now and then, an old boot
   };
-  const FISH_TRIPS = 2, TRIP_HOURS = 1;
+  const TRIP_HOURS = 1; // a race at the ranch takes an hour
   // How good a fisher a bird is, 0..100: webbed feet (or long legs and a long bill to wade and spear
   // with), a long bill or a pouch, a keen eye, quickness.
   function fishRating(P) {
@@ -275,40 +275,10 @@
     return Math.round(100 * clamp01(r));
   }
   const divesUnder = (P) => P.web > 0.8; // a diver goes right under (and finds oysters)
-  const tripsToday = (S, c) => (c.fishDay === S.day ? c.fishN || 0 : 0);
-  function canFish(S, c) {
-    if (c.person) return 'People fish with rods. Bring a bird.';
-    if (c.mutant) return c.name + ' is not going anywhere near water.';
-    if (!ST().isAdult(c)) return c.name + ' is too young to fish.';
-    if (tripsToday(S, c) >= FISH_TRIPS) return c.name + ' has fished twice today. Let it dry off.';
-    return '';
-  }
   function pickFish(rng, W, r, dive) {
     const list = Object.keys(FISH).map((id) => [id, FISH[id].w(W, r, dive)]).filter((x) => x[1] > 0);
     return rng.weighted(list, (x) => x[1])[0];
   }
-  // One trip off the pier: its dives, each a catch or a miss, in order. (Nothing is given yet.)
-  function fishTrip(S, c, rng) {
-    const P = ST().pheno(c), r = fishRating(P) / 100, W = P.weightKg, dive = divesUnder(P);
-    const n = 4 + Math.round(r * 4), dives = [];
-    for (let i = 0; i < n; i++) {
-      const ok = rng.chance(0.2 + 0.65 * r);
-      dives.push({ ok, fish: ok ? pickFish(rng, W, r, dive) : null });
-    }
-    return { c, dives, r };
-  }
-  // Land a trip: the fish into your bag, trust for the work, an hour gone.
-  function landTrip(S, trip) {
-    const c = trip.c, got = trip.dives.filter((d) => d.ok).map((d) => d.fish);
-    for (const id of got) ST().give(S, id, 1);
-    if (c.fishDay !== S.day) { c.fishDay = S.day; c.fishN = 0; }
-    c.fishN++;
-    c.fishKg = +((c.fishKg || 0) + got.reduce((s, id) => s + FISH[id].kg, 0)).toFixed(2);
-    ST().trust(c, 0.02);
-    S.time = Math.min(29.9, S.time + TRIP_HOURS);
-    return got;
-  }
-  const fishValue = (ids) => ids.reduce((s, id) => s + (RB.items.ITEMS[id] ? RB.items.ITEMS[id].price : 0), 0);
 
   // ---- the fishing race: four birds off the pier, the first to land RACE_FISH fish wins (and if
   // nobody does in time, the most fish). One race a day; the ranch's regulars are the same all day.
@@ -381,6 +351,6 @@
   RB.field = { FAL_MAX, FAL_STEP, DRILL_FEE, DRILLS_A_DAY, DRILL_GRADES, DRILL_BONUS, drillGrade, drillBonus, drillsToday, DRILLS, GLOVE, HOOD, SILVER, GLOVE_MAX, CATCHES, CATCHES_STEP, gloveLevel, HEAVY, TITAN, COLOSSAL, WELL, PIN_TIME, PIN_REACH, pinTime, wellTrained, takeOf, huntRetired, drillRetired,
     HSTATS, sizeOf, hunterCaps, huntGenes, flightOf, isHaast, HOOD_LEATHER, HOOD_PLUME, hoodOf, setHood, STAM_REST, STAM_HOOD, STAM_MIN, staminaNow, setStamina,
     RAPTOR_KINDS, HUNT_RANGE, isRaptor, isRaptorP, falOf, hooded, nightHunter, huntStats, huntsMax, huntsToday, huntsLeft,
-    canHunt, preyWhy, huntChance, STOOP_UP, STOOP_WIND, STOOP_DRAIN, canStoop, stooping, setStoop, windDrain, flightStart, refuseChance, flown, STARTER, starterFalcon, drill, mewsStock, FISH, FISH_TRIPS, TRIP_HOURS, fishRating, divesUnder, tripsToday, canFish, pickFish, fishTrip, landTrip, fishValue,
+    canHunt, preyWhy, huntChance, STOOP_UP, STOOP_WIND, STOOP_DRAIN, canStoop, stooping, setStoop, windDrain, flightStart, refuseChance, flown, STARTER, starterFalcon, drill, mewsStock, FISH, TRIP_HOURS, fishRating, divesUnder, pickFish,
     RACE_FISH, RACE_TIME, RACE_FEE, RACE_PRIZE, RACE_KINDS, raceRivals, racedToday, raceEntrants, makeRace, stepRace, runRace, settleRace };
 })();

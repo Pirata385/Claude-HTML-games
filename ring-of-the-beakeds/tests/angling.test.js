@@ -232,6 +232,35 @@ test('the fishing room in the house: fishers only, four of them, and in no other
   assert.strictEqual(ST.at(S, 'pool').length, 3);
 });
 
+test('the Fishing Ranch sells the collar, fish bait, chum and a fish finder, and each one changes the water from the boat', () => {
+  const A = RB.angling, IT = RB.items.ITEMS;
+  assert.deepStrictEqual(RB.items.STOCK.ranch, ['collar', 'bait', 'chum', 'finder']);
+  for (const id of RB.items.STOCK.ranch) assert.ok(IT[id] && IT[id].price > 0 && IT[id].kind === 'tool' && IT[id].desc, id);
+  // bait: for an hour the schools swim in three times as fast, and two more at a time
+  const plain = A.water('lake', {}), baited = A.water('lake', { bait: true });
+  assert.deepStrictEqual(plain, { count: 6, respawn: 25 });
+  assert.strictEqual(A.water('sea', {}).count, 7);
+  assert.ok(Math.abs(baited.respawn * A.BAIT.faster - plain.respawn) < 1e-9 && A.BAIT.faster === 3);
+  assert.strictEqual(baited.count, plain.count + A.BAIT.more); assert.strictEqual(A.BAIT.more, 2);
+  // chum: for an hour the schools that swim in are half as big again (the same fish, the same places)
+  const lake = (o) => A.schools('lake', new Rng(9), 40, null, o), a = lake({}), b = lake({ chum: true });
+  assert.deepStrictEqual(b.map((q) => q.fish), a.map((q) => q.fish));
+  b.forEach((q, i) => assert.strictEqual(q.n, Math.ceil(a[i].n * A.CHUM.bigger)));
+  assert.strictEqual(A.CHUM.bigger, 1.5);
+  assert.ok(A.BAIT.hours === 1 && A.CHUM.hours === 1);
+  // the fish finder: the big fish (size 3 and 4) turn up twice as often, against the small ones
+  const big = (o) => A.schools('sea', new Rng(11), 500, null, o).filter((q) => A.FISH[q.fish].size >= 3).length;
+  const odds = (k) => k / (500 - k), lift = odds(big({ finder: true })) / odds(big({}));
+  assert.ok(lift > 1.5 && lift < 2.6, 'big against small: x' + lift.toFixed(2));
+  // scattering bait or chum takes one from the bag; with none, it says where to get some
+  const S = ST.create(73);
+  assert.match(A.scatter(S, 'bait'), /Fishing Ranch/);
+  ST.give(S, 'bait', 2); ST.give(S, 'chum', 1);
+  assert.strictEqual(A.scatter(S, 'bait'), ''); assert.strictEqual(ST.count(S, 'bait'), 1);
+  assert.strictEqual(A.scatter(S, 'chum'), ''); assert.strictEqual(ST.count(S, 'chum'), 0);
+  assert.ok(A.scatter(S, 'collar'), 'only bait and chum are scattered');
+});
+
 test('the water: lake schools are lake fish and sea schools sea fish, each at its depth band; the same seed, the same water', () => {
   const A = RB.angling;
   const lake = A.schools('lake', new Rng(5), 8), sea = A.schools('sea', new Rng(5), 8);

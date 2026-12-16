@@ -203,24 +203,31 @@ test('a gamecock\'s spur strike: 2.5 s or more between strikes, about half the h
   assert.ok(o.won / o.n < 0.75, 'and it no longer wins nearly every bout in its class: ' + o.won + '/' + o.n);
 });
 
-test('no one blow takes more than 30% of a foe its size or bigger (or up to half its size), a move\'s nor an ordinary one; a far heavier bird may take more', () => {
+test('no one blow takes more than 30% of a foe its size or bigger (or up to half its size), a move\'s nor an ordinary one, but for the stoop; a far heavier bird may take more', () => {
   const mk = (a, b) => new RB.fight.Fight({ a: { P: bird(a, 3) }, b: { P: bird(b, 3) }, seed: 7, timeLimit: 60 }); // twins, when a and b are one kind
-  // a move's own damage (a stoop, a lance, a sky drop...)
-  let f = mk('kestrel', 'kestrel'), [att, def] = f.fighters;
-  f.strike(att, def, def.hpMax * 5, { move: 'stoop' });
-  assert.ok(def.hpMax - def.hp <= 0.3 * def.hpMax + 1e-9, 'a stoop took ' + ((def.hpMax - def.hp) / def.hpMax * 100).toFixed(0) + '%');
+  // a move's own damage (a lance, a sky drop, a bite...)
+  let f = mk('heron', 'heron'), [att, def] = f.fighters;
+  f.strike(att, def, def.hpMax * 5, { move: 'lance' });
+  assert.ok(def.hpMax - def.hp <= 0.3 * def.hpMax + 1e-9, 'a lance took ' + ((def.hpMax - def.hp) / def.hpMax * 100).toFixed(0) + '%');
   assert.ok(def.hp > 0);
   // an ordinary kick to the head, as hard and lucky as it gets
   f = mk('secretary', 'secretary'); [att, def] = f.fighters;
   att.frenzy = 1; att.gear.spurs = true; att.rag.act = { hit: false }; // a kick in the air
   f.onHit(att, def, 'foot', { part: 'head', p: def.rag.head }, 50000, def.rag.head.x, def.rag.head.y, 1, 0);
   assert.ok(def.hpMax - def.hp <= 0.3 * def.hpMax + 1e-9, 'a kick took ' + ((def.hpMax - def.hp) / def.hpMax * 100).toFixed(0) + '%');
-  // over a bout of its class, the kestrel's stoop and the secretary bird's kicks never take more
-  for (const kind of ['kestrel', 'secretary', 'ostrich']) for (const h of boutsOf(kind, 12).hits) assert.ok(h.pct <= 30 + 1e-6 || h.heavier, kind + ' ' + (h.move || h.weapon) + ' took ' + h.pct.toFixed(1) + '%');
+  // over a bout of its class, the kestrel's and the secretary bird's blows never take more (the stoop aside)
+  for (const kind of ['kestrel', 'secretary', 'ostrich']) for (const h of boutsOf(kind, 12).hits) assert.ok(h.pct <= 30 + 1e-6 || h.heavier || h.move === 'stoop', kind + ' ' + (h.move || h.weapon) + ' took ' + h.pct.toFixed(1) + '%');
   // a tyrannosaur on a hen is not held back
   f = mk('trex', 'chicken'); [att, def] = f.fighters;
   f.strike(att, def, def.hpMax * 5, { move: 'bite' });
   assert.strictEqual(def.hp, 0, 'a far heavier bird can take it all');
+});
+
+test('the stoop hits x3 and no cap holds it back: a dodged stoop costs the diver the blow instead', () => {
+  assert.strictEqual(RB.specials.DMG.stoop, 3);
+  const f = new RB.fight.Fight({ a: { P: bird('kestrel', 3) }, b: { P: bird('kestrel', 3) }, seed: 7, timeLimit: 60 }), [att, def] = f.fighters; // twins
+  f.strike(att, def, def.hpMax * 0.5, { move: 'stoop' });
+  assert.ok(Math.abs(def.hpMax - def.hp - def.hpMax * 0.5) < 1e-6, 'a stoop took ' + ((def.hpMax - def.hp) / def.hpMax * 100).toFixed(0) + '% of the 50% it hit for');
 });
 
 test('a strike is held back by how sharp the spurs or talons are: a gamecock\'s by half, a hen\'s or a pheasant\'s far less', () => {
@@ -274,6 +281,29 @@ test('stoop: once a bout; a hit lands hard with impact frames; dodged, the diver
   assert.ok(!evs(s.f, 'hit').some((e) => e.move === 'stoop'), 'dodged');
   assert.ok(evs(s.f, 'moveMiss').some((e) => e.id === 'stoop'));
   assert.ok(s.a.hp < hp, 'the diver is hurt');
+});
+
+test('stoop: on the way down the falcon leans into the dive, chest and head first at the foe; upright again after', () => {
+  const s = setup('falcon', 'gamecock', 1.2), r = s.a.rag, P = s.a.P, deg = (a) => (a * 180 / Math.PI).toFixed(0);
+  const body = () => Math.atan2(-(r.C.y - r.H.y), r.f * (r.C.x - r.H.x)); // the body's line, tail to chest: above level the way it faces
+  const neck = () => Math.atan2(-(r.head.y - r.C.y), r.f * (r.head.x - r.C.x)); // chest to head, the same way
+  assert.ok(s.f.special(0, 'stoop'));
+  const dive = [];
+  steps(s.f, 3.5, () => {
+    const sp = s.a.sp;
+    if (sp && sp.phase === 'dive' && sp.t > 0.1) dive.push({ body: body(), neck: neck(), toward: r.f === (Math.sign(s.b.rag.midX() - r.midX()) || r.f) });
+  });
+  assert.ok(dive.length >= 4, 'dived for ' + dive.length + ' steps');
+  for (const d of dive) {
+    assert.ok(d.toward, 'faces the foe');
+    assert.ok(d.body < -0.2 && d.body > -1.4, 'the body on a slant, chest down: ' + deg(d.body) + ' deg (standing: ' + deg(P.pitch) + ')');
+    assert.ok(Math.abs(d.neck - d.body) < 0.8, 'the head leads, on the line of the body: neck ' + deg(d.neck) + ', body ' + deg(d.body));
+  }
+  assert.ok(evs(s.f, 'hit').some((e) => e.move === 'stoop'), 'and it still hits');
+  steps(s.f, 1.5);
+  assert.strictEqual(r.state, 'stand');
+  assert.ok(Math.abs(body() - P.pitch) < 0.25, 'upright again: ' + deg(body()) + ' deg');
+  assert.ok(r.head.y < r.C.y, 'head up');
 });
 
 test('plunge: surer and lighter than a stoop, then a grab and a pummelling for up to 3 s', () => {

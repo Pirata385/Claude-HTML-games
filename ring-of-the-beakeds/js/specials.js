@@ -20,7 +20,7 @@
   const STRIKE = { dodge: 0.6, sharp: 0.75 };
   const strikeMul = (P, id) => clamp(STRIKE.sharp / Math.max(0.01, P.kickSharp), HIT_MUL[id] || 1, 1);
   // how hard the moves of their own land, against the blow of that weapon (blow)
-  const DMG = { stoop: 2.2, plunge: 0.55, plungeTick: 0.3, lance: 2.2, holdTick: 0.45 };
+  const DMG = { stoop: 3, plunge: 0.55, plungeTick: 0.3, lance: 2.2, holdTick: 0.45 };
   const BLEED = { teeth: [0.015, 6], scythe: [0.012, 5] }; // a share of the foe's health a second, for so many seconds (one wound of each at a time)
   const COST = { stoop: 14, plunge: 10, lance: 10, skydrop: 14, fan: 0, sand: 5, backkick: 10, bite: 5, scythe: 5 };
   // how keen a bird is on each move when it is ready to strike and the move is there to be used (the
@@ -58,7 +58,8 @@
   // damage from a move of its own (not an ordinary blow): o { x, y, move, weapon, impact, down (s), push: [vx, vy] }
   P_.strike = function (att, def, dmg, o) {
     if (this.over) return;
-    dmg = this.capBlow(att, def, dmg);
+    // the stoop alone is not held back (fight.js: capBlow): a dodged one costs the diver the blow it would have struck
+    if (o.move !== 'stoop') dmg = this.capBlow(att, def, dmg);
     def.hp -= dmg; att.dmg += dmg; att.hits++; def.lastHurt = this.t;
     if (this.roundDmg) this.roundDmg[att.side] += dmg / def.hpMax * 100;
     const frac = dmg / def.hpMax * 100;
@@ -195,6 +196,12 @@
       const aim = sp.miss ? sp.aim : (() => { const b = me.tg.body(); return { x: b.x, y: b.y }; })();
       this.steer(rag, aim.x, aim.y, L * 7);
       rag.wing = 0.2; rag.wingV = 0;
+      if (id === 'stoop') { // chest first down the line of the dive, the head leading, not sat upright in the air
+        const lx = aim.x - rag.midX(), ly = aim.y - rag.midY();
+        if (sp.slant === undefined || Math.hypot(lx, ly) > P.TD) sp.slant = Math.atan2(ly, lx); // held once it is all but there
+        rag.leanT = clamp(Math.atan2(-Math.sin(sp.slant), rag.f * Math.cos(sp.slant)), -1.3, -0.25) - P.pitch;
+        rag.neckFollow = 1; rag.headAngT = sp.slant;
+      }
       if (!sp.miss) {
         const h = this.hitTest(fr, rag.C.x + rag.f * P.TD * 0.3, rag.C.y + P.TD * 0.3, P.TD * 0.5 + P.FL * 0.5) || this.hitTest(fr, rag.head.x, rag.head.y, P.HR);
         if (h) {
@@ -303,7 +310,8 @@
   P_.endSpecial = function (me, foe) {
     if (foe.held === me.side) foe.held = null;
     me.sp = null; me.cd = Math.max(me.cd, 0.3); me.stuckT = 0;
-    const r = me.rag; if (!r.act) { r.neckK = r.neckK0; r.headAngT = null; r.neckBend = 0; r.beakOpen = 0; }
+    const r = me.rag; if (r.neckFollow) { r.neckFollow = 0; r.leanT = 0; } // out of a stoop's dive: upright again
+    if (!r.act) { r.neckK = r.neckK0; r.headAngT = null; r.neckBend = 0; r.beakOpen = 0; }
   };
   // A move that rode on an ordinary blow has landed (fight.js: onHit).
   P_.moveLanded = function (att, def, id, dmg, x, y) {
@@ -351,6 +359,7 @@
     const foe = this.fighters[1 - me.side];
     if (foe && foe.held === me.side) foe.held = null;
     me.sp = null; me.order = null; me.bleed = []; me.blind = 0; me.deaf = 0; me.fear = 0; me.held = null; me.drop = null; me.stuckT = 0;
+    if (me.rag && me.rag.neckFollow) { me.rag.neckFollow = 0; me.rag.leanT = 0; }
   };
 
   // ---- the bird's own choice, or its corner's call (fight.js: brain, at each thought). True if it started something.

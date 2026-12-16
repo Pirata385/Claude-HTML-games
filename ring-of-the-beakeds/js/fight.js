@@ -27,6 +27,7 @@
   const LUCK = { form: 0.3, lucky: 0.05, luckyHit: 1.8 };
   // No one blow, a move's or an ordinary one, takes more than 30% of a foe the bird's size or bigger:
   // it takes four at least. A bird more than twice as heavy may take more, by the square root of how much more.
+  // The stoop alone is let through whole (specials.js: strike): a dodged one costs the diver as dear.
   const BLOW_CAP = 0.3;
   function gauss(r) { const u = Math.max(1e-9, r.next()), v = r.next(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   const paceOf = (P) => PACE[P.weightClass] || 1;

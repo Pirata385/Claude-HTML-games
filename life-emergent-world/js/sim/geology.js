@@ -23,7 +23,7 @@
     W.atm.mass.CO2 = (W.atm.mass.CO2 || 0) + co2; W.ledger.co2.outgas += co2;
     W.vapor[c] += h2o / A; W.ledger.water.outgas += h2o; W.ledger.energy.volcanic += C.LV * h2o; // vapour carries latent heat
     W.atm.aerosol += 0.05 * mag;
-    W.volcanic[c] = 1;
+    if (!W.volcanic[c]) { W.volcanic[c] = 1; W.volcList = null; } // rebuilt in index order (same as after loading)
     const lat = (W.grid.lat[c] * 180 / Math.PI).toFixed(0), lon = (W.grid.lon[c] * 180 / Math.PI).toFixed(0);
     L.logEvent(W, 'erupcao', `${cause === 'jogador' ? 'Erupção provocada' : 'Erupção vulcânica'} (magnitude ${mag.toFixed(1)}) em ${lat}°, ${lon}°: +${(co2 / 1e9).toFixed(0)} Mt de CO₂, +${(h2o / 1e9).toFixed(0)} Mt de vapor, cinzas na estratosfera.`, c);
   }

@@ -67,6 +67,15 @@ async function run(label, url, expectHost) {
     await page.waitForFunction(() => document.querySelector('#tab-regiao.on') && /Temperatura/.test(document.querySelector('#tab-regiao').textContent), null, { timeout: 10000 });
   });
 
+  await step('pausado, redimensionar a janela redesenha a imagem', async () => {
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await page.waitForTimeout(400);
+    const w = await app(() => window.lifeApp.renderer.canvas.width);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(400);
+    if (w !== 1000) throw new Error('canvas com ' + w + ' px de largura depois de redimensionar para 1000');
+  });
+
   await step('ferramenta aquecer aplica e explica', async () => {
     await page.click('#toolList button[data-tool="aquecer"]');
     await page.mouse.move(600, 380); await page.mouse.click(600, 380);

@@ -262,6 +262,7 @@
       });
       window.addEventListener('keyup', (e) => this.keysDown.delete(e.key.toLowerCase()));
       window.addEventListener('blur', () => this.keysDown.clear());
+      window.addEventListener('resize', () => { this.dirty = true; });
     }
     rotate(dx, dy) {
       const k = 0.0055 * Math.max(0.06, Math.min(1.4, (this.cam.dist - 1) / 2.4));

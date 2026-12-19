@@ -83,7 +83,8 @@
       };
     }
 
-    // Packs the fields drawn by the renderer into three RGBA float textures (TEX_W wide).
+    // Packs the fields drawn by the renderer into three RGBA float textures (TEX_W wide). The sign of the
+    // geothermal flux carries the crust type (negative = oceanic basalt), so no fourth plane is needed.
     snapshot() {
       const W = this.W, n = W.n, texH = Math.ceil(n / TEX_W), plane = TEX_W * texH * 4, len = plane * 3;
       let f = this.pool.pop();
@@ -92,7 +93,7 @@
         const o = 4 * i;
         a[o] = W.elev[i]; a[o + 1] = W.water[i]; a[o + 2] = W.ice[i]; a[o + 3] = W.T[i];
         a[plane + o] = W.cloud[i]; a[plane + o + 1] = W.rh[i]; a[plane + o + 2] = W.precip[i]; a[plane + o + 3] = W.pres[i];
-        a[2 * plane + o] = W.windU[i]; a[2 * plane + o + 1] = W.windV[i]; a[2 * plane + o + 2] = W.geo[i]; a[2 * plane + o + 3] = W.insol[i];
+        a[2 * plane + o] = W.windU[i]; a[2 * plane + o + 1] = W.windV[i]; a[2 * plane + o + 2] = W.crust[i] ? W.geo[i] : -(W.geo[i] + 1e-9); a[2 * plane + o + 3] = W.insol[i];
       }
       return a;
     }

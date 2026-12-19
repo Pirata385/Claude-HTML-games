@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>LIFE — teste do renderizador</title>
+<style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style></head>
+<body>
+<canvas id="c"></canvas>
+<script src="../js/sim/core.js"></script><script src="../js/sim/grid.js"></script><script src="../js/sim/noise.js"></script>
+<script src="../js/sim/atmosphere.js"></script><script src="../js/sim/worldgen.js"></script><script src="../js/sim/climate.js"></script>
+<script src="../js/sim/hydro.js"></script><script src="../js/sim/geology.js"></script><script src="../js/sim/ledger.js"></script>
+<script src="../js/sim/scheduler.js"></script><script src="../js/sim/tools.js"></script><script src="../js/sim/serialize.js"></script>
+<script src="../js/sim/runtime.js"></script><script src="../js/gfx/gl.js"></script><script src="../js/gfx/renderer.js"></script>
+<script>
+// Fixture for tests/render-check.mjs: builds a world on the main thread and exposes draw(mode, opts).
+(function () {
+  const q = new URLSearchParams(location.search), L = LIFE;
+  const preset = q.get('preset') || 'terra-atual', level = +(q.get('level') || 4);
+  let ready = null, snap = null;
+  const rt = new L.Runtime((m) => { if (m.type === 'ready') ready = m; if (m.type === 'snap') snap = m; });
+  rt.handle({ type: 'init', params: Object.assign({}, L.PRESETS[preset].params, { level }), spinupYears: +(q.get('spin') || 2) });
+  rt.sendSnapshot(rt.sched.config(rt.W), 0);
+  const r = new L.Renderer(document.getElementById('c')), cam = new L.OrbitCamera();
+  r.setGrid(ready.grid, ready.info.seed, ready.info.derived.R);
+  r.setFields(snap.fields);
+  window.draw = function (mode, o) {
+    o = o || {};
+    r.mode = Math.max(0, L.MAP_MODES.findIndex((m) => m.id === mode));
+    if (o.yaw != null) cam.yaw = o.yaw; if (o.pitch != null) cam.pitch = o.pitch; if (o.dist != null) cam.dist = o.dist;
+    r.showWind = !!o.wind;
+    if (o.wind) r.buildWind(snap.fields);
+    r.setSelection(o.cell == null ? -1 : o.cell, o.brush || 0);
+    const sl = o.sunLon != null ? o.sunLon : 1.1;
+    const sun = [Math.cos(snap.sun.dec) * Math.cos(sl), Math.cos(snap.sun.dec) * Math.sin(sl), Math.sin(snap.sun.dec)];
+    const g = rt.gases();
+    r.render(cam, { sun, atm: { P0: snap.P0, pCO2: g.CO2, pCH4: g.CH4, aerosol: snap.aerosol }, S0: snap.S0, starTemp: ready.info.derived.starTemp });
+    const px = new Uint8Array(4), gl = r.gl, c = r.canvas;
+    gl.readPixels(c.width >> 1, c.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return Array.from(px);
+  };
+  window.pickAt = (x, y) => { const p = r.pick(cam, x, y); return p ? L.nearestCell(ready.grid, p[0], p[1], p[2]) : -1; };
+  window.renderReady = true;
+})();
+</script>
+</body>
+</html>

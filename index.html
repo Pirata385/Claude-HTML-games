@@ -212,6 +212,14 @@ footer { text-align: center; color: var(--muted); font-weight: 500; font-size: 0
       palette: ['#f2e2c4', '#d99a4e', '#c62b2b', '#9aa7b4', '#5b3a29'],
       scene: 'hamster',
     },
+    {
+      path: 'life-emergent-world/index.html',
+      title: 'LIFE — Mundo Emergente',
+      desc: 'A 3D scientific simulation game (in Portuguese) with its own WebGL2 engine in a PS2-era style. You never create life or choose outcomes: you set the conditions of a planet (star mass and brightness, orbit, radius, gravity, day length, axial tilt, N₂/O₂/CO₂/CH₄/Ar, water, continents, geological activity) and watch the physics run on a geodesic grid of up to 40 962 regions. A grey-atmosphere energy balance with a pressure-broadened greenhouse effect, conservative heat transport, a full water cycle (Clausius–Clapeyron, latent heat, snow, ice, runoff, glaciers), hydrostatic pressure, diagnostic winds with Coriolis, clouds, volcanic outgassing, silicate weathering and seeded eruptions; water, energy and CO₂ are tracked in a ledger and every model is documented with its limits. Time runs from 1 hour to 10 years per second without skipping processes. Twelve maps, a region inspector, planet panel, graphs, events, tools that explain their cost, exact save/load with .life export, and a Markdown report. Part 1 of a series heading to prebiotic chemistry, life and, one day, star systems and universes. Mouse, keyboard and touch.',
+      tags: ['simulation', 'science', '3D', 'WebGL2', 'climate', 'sandbox'],
+      palette: ['#04060f', '#14478f', '#9a7448', '#dfeef7', '#8fd3ff'],
+      scene: 'life',
+    },
   ];
   // App registry: entries for the "Apps" tab (tools rather than games; each in its own root folder).
   const APPS = [
@@ -686,6 +694,25 @@ footer { text-align: center; color: var(--muted); font-weight: 500; font-size: 0
       ctx.fillStyle = '#7a1414'; ctx.fillRect(sx - 6, sy - 6, 2, 1); ctx.fillRect(sx + 4, sy + 3, 1, 2);
       // a severed little leg tumbling away, still wearing its boot
       ctx.fillStyle = P[1]; ctx.fillRect(86, 12, 2, 3); ctx.fillStyle = P[4]; ctx.fillRect(86, 15, 3, 2); ctx.fillStyle = P[2]; ctx.fillRect(86, 11, 2, 1);
+    } else if (g.scene === 'life') {
+      // a faceted low-poly planet in PS2 style: flat-shaded facets, ocean, land, polar ice, cloud bands, a dithered rim
+      ctx.fillStyle = P[0]; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 45; i++) { ctx.fillStyle = rnd() < 0.8 ? '#3a4466' : '#cfe0ff'; ctx.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * H), 1, 1); }
+      ctx.fillStyle = 'rgba(255,220,150,0.35)'; ctx.fillRect(82, 3, 7, 7); ctx.fillStyle = '#fff6d8'; ctx.fillRect(84, 5, 3, 3);
+      const cx = 44, cy = 21, r = 17;
+      for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) {
+        const d = Math.hypot(x, y);
+        if (d > r + 1.2) continue;
+        if (d > r) { if (((x + y) & 1) && x + y < 6) { ctx.fillStyle = P[4]; ctx.fillRect(cx + x, cy + y, 1, 1); } continue; }
+        const fx = Math.floor((x + 40) / 5), fy = Math.floor((y + 40 + (fx % 2) * 2) / 5);
+        const mx = (fx * 5 - 37.5) / r, my = (fy * 5 - 37.5 - (fx % 2) * 2) / r, mz = Math.sqrt(Math.max(0, 1 - mx * mx - my * my));
+        const lit = Math.max(0.14, 0.2 + 0.8 * (-0.55 * mx - 0.45 * my + 0.7 * mz));
+        const h = Math.sin(fx * 1.7 + fy * 0.9) + Math.cos(fy * 1.3 - fx * 0.6), ny = y / r;
+        let c = Math.abs(ny) > 0.8 ? [223, 238, 247] : h > 1.0 ? [154, 116, 72] : h > 0.7 ? [86, 118, 64] : [20, 71, 143];
+        if (Math.abs(ny) < 0.6 && Math.sin(x * 0.35 + y * 1.6) > 0.93) c = [236, 242, 250];
+        const q = Math.round(lit * 5) / 5 * ((fx + fy) % 2 ? 1 : 0.88);
+        ctx.fillStyle = `rgb(${c.map((v) => Math.round(v * q)).join(',')})`; ctx.fillRect(cx + x, cy + y, 1, 1);
+      }
     } else if (g.scene === 'primordia') {
       // a pixel star and a cratered ocean globe on its orbit, with a few drifting microbes
       ctx.fillStyle = P[0]; ctx.fillRect(0, 0, W, H);

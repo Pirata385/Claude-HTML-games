@@ -71,6 +71,7 @@
         n: g.n, level: g.level, pos: Float32Array.from(g.pos), tris: g.tris.slice(), polyStart: g.polyStart.slice(), poly: g.poly.slice(),
         nbrStart: g.nbrStart.slice(), nbr: g.nbr.slice(), texW: TEX_W, texH: Math.ceil(g.n / TEX_W), sampleCount: Math.min(g.n, 2562),
       };
+      W.newEvents = null; // all events so far travel in this message
       return { type: 'ready', grid, info: this.info(), events: W.events.slice(), history: W.history.toJSON(), stats: L.computeStats(W) };
     }
 

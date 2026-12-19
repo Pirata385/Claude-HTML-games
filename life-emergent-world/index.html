@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LIFE — Mundo Emergente</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Planeta"></canvas>
+
+<div id="hud">
+  <header id="topbar" class="panel">
+    <div class="brand">LIFE<small>mundo emergente</small></div>
+    <div class="clock">
+      <span id="worldName">—</span>
+      <span id="date" class="big">—</span>
+    </div>
+    <div id="speeds" class="btnrow" role="group" aria-label="Velocidade do tempo"></div>
+    <div class="rate"><span id="rate">—</span><span id="modeLabel"></span></div>
+    <div class="menu btnrow">
+      <button data-act="new" title="Gerar outro planeta">Novo mundo</button>
+      <button data-act="saves" title="Salvar, carregar, exportar e importar">Jogos salvos</button>
+      <button data-act="report" title="Baixar relatório do mundo (Markdown)">Relatório</button>
+      <button data-act="settings" title="Ajustes de imagem">Ajustes</button>
+      <button data-act="help" title="Como jogar">?</button>
+    </div>
+  </header>
+
+  <aside id="maps" class="panel">
+    <h2>Mapas <button class="fold" data-fold="maps" aria-label="Recolher">–</button></h2>
+    <div class="body">
+      <div id="mapList"></div>
+      <div id="legend">
+        <canvas id="legendBar" width="160" height="10"></canvas>
+        <div class="legendLabels"><span id="legMin"></span><span id="legUnit"></span><span id="legMax"></span></div>
+      </div>
+      <p id="exagNote" class="note"></p>
+    </div>
+  </aside>
+
+  <section id="side" class="panel">
+    <nav class="tabs">
+      <button data-tab="planeta" class="on">Planeta</button>
+      <button data-tab="regiao">Região</button>
+      <button data-tab="graficos">Gráficos</button>
+      <button data-tab="eventos">Eventos</button>
+      <button class="fold" data-fold="side" aria-label="Recolher">–</button>
+    </nav>
+    <div class="body">
+      <div id="tab-planeta" class="tab on"></div>
+      <div id="tab-regiao" class="tab"><p class="note">Clique no planeta para examinar uma região.</p></div>
+      <div id="tab-graficos" class="tab">
+        <select id="graphSel" aria-label="Variável do gráfico"></select>
+        <canvas id="graph" width="300" height="170"></canvas>
+        <p id="graphInfo" class="note"></p>
+      </div>
+      <div id="tab-eventos" class="tab"><ol id="eventList"></ol></div>
+    </div>
+  </section>
+
+  <footer id="tools" class="panel">
+    <div id="toolList" class="btnrow"></div>
+    <div id="toolOpts"></div>
+    <p id="toolHelp"></p>
+  </footer>
+
+  <div id="toasts" aria-live="polite"></div>
+</div>
+
+<dialog id="dlgNew" class="panel wide">
+  <h2>Novo mundo</h2>
+  <div class="cols">
+    <div class="presets" id="presetList"></div>
+    <form id="newForm" class="params" onsubmit="return false"></form>
+    <div class="derived" id="derivedBox"></div>
+  </div>
+  <div class="actions">
+    <button id="btnContinue" class="alt" hidden>Continuar jogo salvo automaticamente</button>
+    <button id="btnNewCancel" class="alt">Cancelar</button>
+    <button id="btnCreate" class="go">Criar mundo</button>
+  </div>
+</dialog>
+
+<dialog id="dlgSaves" class="panel">
+  <h2>Jogos salvos</h2>
+  <div class="saveRow"><input id="saveName" maxlength="60" placeholder="Nome do jogo salvo"><button id="btnSave" class="go">Salvar agora</button></div>
+  <p id="saveWhere" class="note"></p>
+  <ul id="slotList"></ul>
+  <div class="actions">
+    <label class="btn alt">Importar arquivo .life<input type="file" id="fileImport" accept=".life,application/octet-stream" hidden></label>
+    <button id="btnExport" class="alt">Exportar mundo atual</button>
+    <button data-close class="alt">Fechar</button>
+  </div>
+</dialog>
+
+<dialog id="dlgSettings" class="panel">
+  <h2>Ajustes</h2>
+  <form id="setForm" onsubmit="return false">
+    <label>Resolução da imagem <select name="res">
+      <option value="240">240 linhas (bem retrô)</option><option value="360" selected>360 linhas</option>
+      <option value="480">480 linhas</option><option value="720">720 linhas</option><option value="0">Nativa da tela</option></select></label>
+    <label>Exagero vertical do relevo <input type="range" name="exag" min="1" max="60" step="1" value="25"><output name="exagOut">25×</output></label>
+    <label>Neblina <input type="range" name="fog" min="0" max="3" step="0.1" value="1"></label>
+    <label class="chk"><input type="checkbox" name="clouds" checked> Mostrar nuvens</label>
+    <label class="chk"><input type="checkbox" name="wind"> Mostrar setas de vento em todos os mapas</label>
+    <label class="chk"><input type="checkbox" name="autosave" checked> Salvar automaticamente a cada 3 minutos</label>
+  </form>
+  <div class="actions"><button data-close class="go">OK</button></div>
+</dialog>
+
+<dialog id="dlgHelp" class="panel">
+  <h2>Como jogar</h2>
+  <div class="helptext">
+    <p>Você não cria seres vivos nem escolhe resultados. Você define as condições de um planeta (estrela, órbita, tamanho, gases, água, geologia) e observa o que a física produz: clima, oceanos, gelo, chuva, vulcões. Nas próximas partes do jogo virão a química pré-biótica e, se as condições permitirem, a vida.</p>
+    <p><b>Câmera:</b> arraste para girar, roda do mouse ou pinça para aproximar. Teclado: setas giram, <kbd>+</kbd>/<kbd>−</kbd> aproximam.</p>
+    <p><b>Tempo:</b> <kbd>Espaço</kbd> pausa/continua, <kbd>1</kbd>–<kbd>7</kbd> escolhem a velocidade. Se o computador não acompanhar, a velocidade efetiva cai e aparece em amarelo; nenhum processo é pulado.</p>
+    <p><b>Mapas:</b> <kbd>M</kbd> troca de mapa. Cada mapa mostra uma grandeza simulada com sua legenda.</p>
+    <p><b>Ferramentas:</b> escolha uma na barra de baixo e clique no planeta. Cada uma explica o que muda e quanto custa em energia ou massa; tudo é contabilizado no balanço do planeta. <kbd>Esc</kbd> volta ao modo de observação.</p>
+    <p><b>Honestidade:</b> o relevo e a altura das nuvens são exagerados na imagem (indicado na tela). Os modelos e suas limitações estão em <code>docs/modelos.md</code>.</p>
+  </div>
+  <div class="actions"><button data-close class="go">OK</button></div>
+</dialog>
+
+<div id="progress" hidden><div class="panel"><h2 id="progLabel">Gerando o planeta…</h2><div class="bar"><i id="progBar"></i></div></div></div>
+<div id="fatal" hidden class="panel"></div>
+
+<script src="js/sim/core.js"></script>
+<script src="js/sim/grid.js"></script>
+<script src="js/sim/noise.js"></script>
+<script src="js/sim/atmosphere.js"></script>
+<script src="js/sim/worldgen.js"></script>
+<script src="js/sim/climate.js"></script>
+<script src="js/sim/hydro.js"></script>
+<script src="js/sim/geology.js"></script>
+<script src="js/sim/ledger.js"></script>
+<script src="js/sim/scheduler.js"></script>
+<script src="js/sim/tools.js"></script>
+<script src="js/sim/serialize.js"></script>
+<script src="js/sim/runtime.js"></script>
+<script src="js/gfx/gl.js"></script>
+<script src="js/gfx/renderer.js"></script>
+<script src="js/ui/storage.js"></script>
+<script src="js/ui/hud.js"></script>
+<script src="js/ui/app.js"></script>
+</body>
+</html>

@@ -248,6 +248,7 @@ void main(){
       this.sunQuad = this.buffer(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]));
       this.lineBuf = gl.createBuffer(); this.lineCount = 0; this.windBuf = gl.createBuffer(); this.windCount = 0;
       this.fbo = null; this.grid = null; this.fieldsReady = false;
+      this.makeStars('ceu');
     }
     buffer(data, target) {
       const gl = this.gl, b = gl.createBuffer();
@@ -270,20 +271,7 @@ void main(){
       for (const t of this.fieldTex || []) gl.deleteTexture(t);
       this.fieldTex = [0, 1, 2].map(() => L.gl.texture(gl, grid.texW, grid.texH, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST));
       this.fieldsReady = false;
-      // star field from the world seed (consistent between sessions)
-      const rng = new L.RNG((seed || 'ceu') + ':estrelas'), ns = 1600, sp = new Float32Array(ns * 7);
-      for (let i = 0; i < ns; i++) {
-        let x = rng.normal(), y = rng.normal(), z = rng.normal(); const r = Math.hypot(x, y, z) / 60;
-        const c = starColor(3000 + Math.pow(rng.next(), 1.6) * 12000), b = 0.25 + 0.75 * Math.pow(rng.next(), 3);
-        sp.set([x / r, y / r, z / r, c[0] * b, c[1] * b, c[2] * b, rng.next() < 0.06 ? 2 : 1], i * 7);
-      }
-      if (this.starVao) gl.deleteVertexArray(this.starVao);
-      this.starVao = gl.createVertexArray(); gl.bindVertexArray(this.starVao);
-      this.buffer(sp);
-      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
-      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
-      gl.bindVertexArray(null);
-      this.nStars = ns;
+      this.makeStars(seed);
       // local east/north per wind sample
       const n = grid.sampleCount; this.basis = new Float32Array(n * 6);
       for (let i = 0; i < n; i++) {
@@ -292,6 +280,23 @@ void main(){
         this.basis.set([ex, ey, 0, -z * ey, z * ex, x * ey - y * ex], i * 6);
       }
       this.lineVao = this.dynVao(this.lineBuf); this.windVao = this.dynVao(this.windBuf);
+    }
+    // star field from the world seed (the same sky every time the world is opened)
+    makeStars(seed) {
+      const gl = this.gl;
+      const rng = new L.RNG((seed || 'ceu') + ':estrelas'), ns = 1600, sp = new Float32Array(ns * 7);
+      for (let i = 0; i < ns; i++) {
+        let x = rng.normal(), y = rng.normal(), z = rng.normal(); const r = Math.hypot(x, y, z) / 60;
+        const c = starColor(3000 + Math.pow(rng.next(), 1.6) * 12000), b = 0.25 + 0.75 * Math.pow(rng.next(), 3);
+        sp.set([x / r, y / r, z / r, c[0] * b, c[1] * b, c[2] * b, rng.next() < 0.06 ? 2 : 1], i * 7);
+      }
+      if (this.starVao) { gl.deleteVertexArray(this.starVao); gl.deleteBuffer(this.starBuf); }
+      this.starVao = gl.createVertexArray(); gl.bindVertexArray(this.starVao);
+      this.starBuf = this.buffer(sp);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+      gl.bindVertexArray(null);
+      this.nStars = ns;
     }
     dynVao(buf) {
       const gl = this.gl, v = gl.createVertexArray();
@@ -311,7 +316,7 @@ void main(){
       }
       this.f0.set(f32.subarray(0, g.n * 4));
       this.fieldsReady = true;
-      if (this.showWind || this.mode === 10) this.buildWind(f32);
+      this.buildWind(f32);
     }
     surfR(f32, i, withWater) {
       const o = 4 * i, R = this.planetR;
@@ -417,11 +422,11 @@ void main(){
         gl.uniform1i(ut.uMode, this.mode); gl.uniform1f(ut.uNModes, MODES.length); gl.uniform1f(ut.uP0, view.atm.P0 || 1e5); gl.uniform1f(ut.uS0, view.S0 || 1361);
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.pal); gl.uniform1i(ut.uPal, 3);
         gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.detail); gl.uniform1i(ut.uDetail, 4);
-        lightU(ut, 0.06);
+        lightU(ut, 0.09);
         gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_INT, 0);
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         if (this.mode === 0) {
-          gl.useProgram(this.pWater.p); bindFields(this.pWater); lightU(this.pWater.u, 0.05);
+          gl.useProgram(this.pWater.p); bindFields(this.pWater); lightU(this.pWater.u, 0.08);
           gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_INT, 0);
         }
         if (this.showClouds && this.mode === 0) {

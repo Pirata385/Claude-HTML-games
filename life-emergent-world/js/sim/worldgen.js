@@ -54,9 +54,9 @@
       name: 'Mundo árido',
       desc: 'Planeta menor e seco, com pouca água em bacias isoladas e continentes extensos.',
       params: {
-        seed: 'dune', level: 5, star: { luminosity: 1.0, mass: 1.0 }, orbit: { distance: 1.1 },
+        seed: 'dune', level: 5, star: { luminosity: 1.0, mass: 1.0 }, orbit: { distance: 0.92 },
         planet: { radius: 4800, gravity: 6.5, dayHours: 30, obliquity: 25 },
-        atmosphere: { N2: 0.6, CO2: 0.01, CH4: 0, O2: 0, Ar: 0.01 }, water: { gel: 150 },
+        atmosphere: { N2: 0.6, CO2: 0.08, CH4: 0, O2: 0, Ar: 0.01 }, water: { gel: 80 },
         geology: { continents: 0.45, activity: 1.0, plates: 7 },
       },
     },
@@ -253,20 +253,26 @@
   }
 
   const FIELDS64 = ['elev', 'water', 'ice', 'vapor', 'T', 'C', 'geo', 'presBase', 'pres', 'windU', 'windV', 'cloud', 'rh',
-    'precip', 'evap', 'insol', 'absorbed', 'albedo', 'snowfall'];
+    'precip', 'evap', 'insol', 'absorbed', 'olr', 'albedo', 'snowfall'];
   const FIELDS8 = ['crust', 'plate', 'volcanic', 'vent'];
 
   function allocWorld(params, grid) {
     const p = normalizeParams(params), d = deriveParams(p);
     grid = grid && grid.level === p.level ? grid : L.buildGrid(p.level);
-    const W = { version: L.MODEL_VERSION, params: p, derived: d, grid, n: grid.n, scratch: {} };
-    for (const f of FIELDS64) W[f] = new Float64Array(grid.n);
-    for (const f of FIELDS8) W[f] = new Uint8Array(grid.n);
-    W.atm = { mass: Object.assign({}, d.gasMass), aerosol: 0, partial: null };
-    W.clock = { t: 0, step: 0 };
-    W.rng = new L.RNG(p.seed + ':natureza');
-    W.events = [];
-    return W;
+    const n = grid.n, f = () => new Float64Array(n), b = () => new Uint8Array(n);
+    // Declared as one literal so V8 keeps a fixed shape (fast property access in the hot loops).
+    return {
+      version: L.MODEL_VERSION, params: p, derived: d, grid, n, scratch: {},
+      elev: f(), water: f(), ice: f(), vapor: f(), T: f(), C: f(), geo: f(), presBase: f(), pres: f(),
+      windU: f(), windV: f(), cloud: f(), rh: f(), precip: f(), evap: f(), insol: f(), absorbed: f(), olr: f(),
+      albedo: f(), snowfall: f(),
+      crust: b(), plate: b(), volcanic: b(), vent: b(),
+      atm: { mass: Object.assign({}, d.gasMass), aerosol: 0, partial: null, P0: 0, pDry: 0, mu: 0.029, H: 8000, zref: 0, Tmean: 288 },
+      clock: { t: 0, step: 0 },
+      rng: new L.RNG(p.seed + ':natureza'),
+      events: [], newEvents: null, ledger: null, history: null, flags: {}, diag: {},
+      vents: null, volcList: null, sun: null,
+    };
   }
 
   function createWorld(params, onProgress, grid) {
@@ -296,12 +302,12 @@
     // initial vapour must come out of the water inventory: borrow it from the ocean proportionally
     L.atmo.refresh(W);
     const pbar = W.atm.pDry / 1e5, pco2 = W.atm.partial.CO2 / 1e5;
-    const tau = Math.sqrt(pbar) * (0.049 * Math.log(1 + pco2 / 1e-6) + 0.6 * pco2 + 0.45);
+    const tau = Math.sqrt(pbar) * (0.075 * Math.log(1 + pco2 / 1e-6) + 0.6 * pco2 + 0.62) + 0.27;
     let need = 0, have = 0;
     for (let i = 0; i < n; i++) {
       const x = W.grid.sinLat[i], P2 = (3 * x * x - 1) / 2;
       const S = d.S0 / 4 * (1 - 0.482 * P2);
-      let T = Math.pow(S * 0.7 * (1 + 0.75 * tau) / C.SIGMA, 0.25) - 0.0045 * Math.max(0, W.elev[i]);
+      let T = Math.pow(Math.max(S * 0.7 - 45, 10) * (1 + 0.75 * tau) / C.SIGMA, 0.25) - 0.0045 * Math.max(0, W.elev[i]);
       T = clamp(T, 120, 700);
       W.T[i] = T;
       W.vapor[i] = 0.7 * L.atmo.satColumn(T, d.g);

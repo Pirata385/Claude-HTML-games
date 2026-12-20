@@ -38,6 +38,19 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
   check(await ev(() => G.App.state === 'title'), 'the title screen opens');
   await shot('01-title');
 
+  // the title has a fullscreen button that goes in and back out
+  const fsBtn = '.title [data-a="fullscreen"]';
+  check(await page.isVisible(fsBtn), 'the title has a Fullscreen button');
+  if (await page.isVisible(fsBtn)) {
+    await page.click(fsBtn);
+    await wait(400);
+    check(await ev(() => !!document.fullscreenElement), 'Fullscreen enters full screen');
+    check(/exit/i.test(await page.textContent(fsBtn)), 'the button then offers to leave it');
+    await page.click(fsBtn);
+    await wait(400);
+    check(await ev(() => !document.fullscreenElement), 'and leaves it again');
+  }
+
   // a new journey: the slot picker, the Workshop with a preset, then Begin
   await page.click('.title [data-a="new"]');
   await page.click('.slots [data-slot="0"] [data-a="new"]');
@@ -60,7 +73,10 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
   await shot('03-surface');
   const dug = await ev(() => {
     const g = G.App.game, p = g.player, w = g.world;
-    const x = Math.round(p.cx + 30), y = Math.round(p.feet + 6);
+    const x = Math.round(p.cx + 30);
+    let y = Math.round(p.cy);
+    while (y < p.cy + 300 && !G.STAND[w.get(x, y)]) y++; // the ground below
+    y += 5;
     let before = 0; for (let yy = y - 8; yy <= y + 8; yy++) for (let xx = x - 8; xx <= x + 8; xx++) if (G.STAND[w.get(xx, yy)]) before++;
     G.Destroy.explode(w, g.particles, x, y, 8, 50);
     let after = 0; for (let yy = y - 8; yy <= y + 8; yy++) for (let xx = x - 8; xx <= x + 8; xx++) if (G.STAND[w.get(xx, yy)]) after++;
@@ -98,6 +114,7 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
   }
   await page.keyboard.press('Escape');
   await wait(300);
+  check(await page.isVisible('.panel [data-a="fullscreen"]'), 'the pause menu has a Fullscreen button');
   await page.click('[data-a="settings"]');
   await wait(300);
   check(await ev(() => !!document.querySelector('.settings')), 'settings open from the pause menu');

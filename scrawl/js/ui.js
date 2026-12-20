@@ -30,6 +30,25 @@
   // banners float above everything: clear them when a menu opens
   UI.hush = function () { document.querySelectorAll('.banner').forEach((b) => b.remove()); };
 
+  // ---------- fullscreen ----------
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  UI.fsLabel = () => (fsEl() ? 'Exit fullscreen' : 'Fullscreen');
+  UI.toggleFullscreen = function () {
+    const d = document, el = d.documentElement;
+    const refuse = () => UI.toast('This browser does not allow fullscreen here', 'gold');
+    try {
+      if (fsEl()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req) { refuse(); return; }
+      const r = req.call(el, { navigationUI: 'hide' });
+      if (r && r.catch) r.catch(refuse);
+    } catch (e) { refuse(); }
+  };
+  // every Fullscreen button keeps its label in step, whichever way full screen was left
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) {
+    document.addEventListener(ev, () => document.querySelectorAll('button[data-a="fullscreen"]').forEach((b) => { b.textContent = UI.fsLabel(); }));
+  }
+
   // ---------- title ----------
   UI.title = function (o) {
     UI.clear();
@@ -43,13 +62,14 @@
         <button class="${o.canContinue ? '' : 'primary'}" data-a="new">New Game</button>
         <button data-a="workshop">Creature Workshop</button>
         ${o.onSettings ? '<button data-a="settings">Settings</button>' : ''}
+        <button data-a="fullscreen">${UI.fsLabel()}</button>
       </div>
       <div class="foot">Draw a creature. Bend the world with mathematics. Gather the seven keys.</div>`;
     root().appendChild(el);
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      const fn = { continue: o.onContinue, new: o.onNew, workshop: o.onWorkshop, settings: o.onSettings }[b.dataset.a];
+      const fn = { continue: o.onContinue, new: o.onNew, workshop: o.onWorkshop, settings: o.onSettings, fullscreen: UI.toggleFullscreen }[b.dataset.a];
       if (fn) fn();
     });
     UI.open = 'title';
@@ -71,6 +91,7 @@
       <div class="menu" style="display:flex;flex-direction:column;gap:8px;min-width:260px;margin-top:8px">
         <button class="primary" data-a="resume">Resume</button>
         ${o.onSettings ? '<button data-a="settings">Settings</button>' : ''}
+        <button data-a="fullscreen">${UI.fsLabel()}</button>
         <button data-a="controls">Controls</button>
         <button data-a="quit">Save and quit to title</button>
       </div>`);
@@ -81,6 +102,7 @@
       if (b.dataset.a === 'settings') { m.close(); o.onSettings(); }
       if (b.dataset.a === 'quit') { m.close(); o.onQuit(); }
       if (b.dataset.a === 'controls') UI.controls();
+      if (b.dataset.a === 'fullscreen') UI.toggleFullscreen();
     });
     return m;
   };

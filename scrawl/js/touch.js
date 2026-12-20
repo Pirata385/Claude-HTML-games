@@ -55,13 +55,13 @@
         <button data-b="melee" title="Melee">✊</button><button data-b="interact" title="Use">E</button><button data-b="next" title="Next power">⟳</button><button data-b="jump" class="big" title="Jump">▲</button>
       </div>
       <div class="ttop">
-        <button data-p="map" title="Map">Map</button><button data-p="grimoire" title="Grimoire">Powers</button><button data-p="inventory" title="Inventory">Bag</button><button data-p="pause" title="Pause">❚❚</button>
+        <button data-p="map" title="Map">Map</button><button data-p="grimoire" title="Grimoire">Powers</button><button data-p="inventory" title="Inventory">Bag</button><button data-p="pause" title="Pause">❚❚</button><button data-fs title="Fullscreen">⛶</button>
       </div>`;
     stick(el.querySelector('.tzone.left'), 'left', I.touch.move);
     stick(el.querySelector('.tzone.right'), 'right', I.touch.aim);
     el.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('button');
-      if (!b) return;
+      if (!b || b.dataset.fs !== undefined) return;
       e.preventDefault();
       if (b.dataset.p) { I.touchPress(b.dataset.p); return; }
       const k = b.dataset.b;
@@ -73,6 +73,8 @@
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
     el.addEventListener('contextmenu', (e) => e.preventDefault());
+    // full screen needs a tap the browser counts as a gesture: the click, not the press
+    el.querySelector('[data-fs]').addEventListener('click', () => G.UI.toggleFullscreen());
   };
   // Shows or hides the controls; cheap to call every frame.
   T.show = function (on) {

@@ -130,6 +130,8 @@ The Settings screen opens from the title or the pause menu. It covers:
 
 When frames run slow, the simulation shrinks its margin by itself and grows it back afterwards.
 
+The **Fullscreen** button is on the title screen and in the pause menu. On touch screens it is also the ⛶ button in the top bar. Some browsers, such as Safari on iPhone, do not allow fullscreen for pages; the button then says so.
+
 Every sound is synthesized with WebAudio. The game uses no audio files.
 
 ## Saving

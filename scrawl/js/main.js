@@ -97,6 +97,7 @@
   }
   const RCOL = {};
   for (const r of G.RARITY) RCOL[r.id] = r.col;
+  let codexQ = [], codexT = 0;
   function onEvent(type, data, game) {
     const T = G.UI.toast;
     if (type === 'death' && data.who === game.player) G.UI.banner('You came undone', 'The ink gathers again at the last altar…');
@@ -118,7 +119,11 @@
     if (type === 'holy' && data.k === 2) T('“Holy, holy, holy, is the LORD of hosts: the whole earth is full of his glory.”', 'holy');
     if (type === 'angelSlain') { G.UI.banner('The Gate of Heaven stands open', 'Walk through it'); save('silent'); }
     if (type === 'ending') openEnding(game, data);
-    if (type === 'codex' && data.sect !== 'materials') T(`Codex: ${data.name}`);
+    if (type === 'codex' && data.sect !== 'materials') {
+      // finds that arrive together share one notice
+      codexQ.push(data.name);
+      if (!codexT) codexT = setTimeout(() => { T(G.Codex.summary(codexQ)); codexQ = []; codexT = 0; }, 400);
+    }
     if (type === 'bossPhase') T(`${data.name} grows desperate`, 'gold');
     if (type === 'bossMove') T(data.text);
     if (type === 'bossSleep') T('The guardian sinks back into its slumber');

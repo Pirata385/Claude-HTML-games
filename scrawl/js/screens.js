@@ -302,7 +302,14 @@
       else if (G.GUARDIANS[id]) d = G.GUARDIANS[id].make(new G.RNG(7));
       else if (id === 'cherub' && G.Angel) d = G.Angel.cherubDesign();
       else if (id === 'seraph' && G.Angel) d = G.Angel.seraphDesign();
-      portraits.set(k, d ? portrait(d, n) : null);
+      let cv = d ? portrait(d, n) : null;
+      if (id === 'ophanim' && G.Angel && G.Angel.portrait) {
+        cv = G.makeCanvas(n, n);
+        const x = cv.getContext('2d'), img = x.createImageData(n, n);
+        new Uint32Array(img.data.buffer).set(G.Angel.portrait(n));
+        x.putImageData(img, 0, 0);
+      }
+      portraits.set(k, cv);
     }
     const src = portraits.get(k);
     if (!src) return null;

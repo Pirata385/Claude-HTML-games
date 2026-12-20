@@ -243,3 +243,44 @@ test('touch controls stay hidden on a computer with a mouse, even if its screen 
   S.set('touch', 'off');
   assert.strictEqual(env(false, true, true), false, 'forced off');
 });
+
+// ---------- the four small Codex and map fixes ----------
+test('every foe in the Codex has its own description, not only its family', () => {
+  const game = world();
+  for (const id of Object.keys(G.ENEMIES)) G.Codex.note(game, 'foes', id);
+  for (const e of G.Codex.entries(game, 'foes')) assert.ok(!/^\s*(Beast|Entity|Undead) —/.test(e.text), `${e.id} has a description of its own`);
+});
+
+test('the Ophanim has a Codex portrait: a wheel with eyes', () => {
+  const n = 44, px = G.Angel.portrait(n);
+  assert.strictEqual(px.length, n * n);
+  const painted = Array.from(px).filter((v) => v >>> 24).length;
+  assert.ok(painted > n * n * 0.08, 'a visible wheel');
+  assert.ok(Array.from(px).some((v) => (v & 0xffffff) === 0xffffff), 'with the whites of eyes');
+});
+
+test('several Codex finds at once make one notice', () => {
+  const S = G.Codex.summary;
+  assert.strictEqual(S(['Ash Wolf']), 'Codex: Ash Wolf');
+  assert.strictEqual(S(['Ash Wolf', 'Gloom Bat']), 'Codex: Ash Wolf and Gloom Bat');
+  assert.strictEqual(S(['Ash Wolf', 'Gloom Bat', 'Shade', 'Ghoul']), 'Codex: Ash Wolf and 3 more');
+});
+
+test('drawing far chunks on the map leaves the live world as it was, edits included', () => {
+  const game = world();
+  tick(game, 2);
+  const w = game.world, cx = 400, cy = 2;
+  const k = G.World.key(cx, cy);
+  // a chunk the player changed, then walked away from: its edits are stored, not loaded
+  const c = w.chunk(cx, cy);
+  for (let i = 0; i < 4096; i++) c.mat[i] = G.M.GOLD;
+  c.modified = true;
+  w.unloadFar(0, 0, 3);
+  assert.ok(!w.chunks.has(k), 'unloaded');
+  const before = w.chunks.size;
+  game.explored.add(k);
+  const th = G.Atlas.thumb(game, k);
+  assert.strictEqual(w.chunks.size, before, 'no chunk loaded into the world');
+  assert.ok(w.store.has(k), 'its stored edits are still stored');
+  assert.ok(Array.from(th).every((v) => [0, 1, 2, 3].some((s) => (G.PAL[G.M.GOLD * 4 + s] >>> 0) === v)), 'the picture shows the edits');
+});

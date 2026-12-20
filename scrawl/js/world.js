@@ -56,20 +56,36 @@
       return c;
     }
     has(cx, cy) { return this.chunks.has((cx + 32768) * 65536 + (cy + 32768)); }
+    // Lays the stored edits of a chunk over its freshly generated ground.
+    _apply(c, saved) {
+      const m = G.rleDecode(saved, 4096);
+      const bx = c.cx * CH, by = c.cy * CH;
+      for (let i = 0; i < 4096; i++) {
+        if (c.mat[i] !== m[i]) {
+          c.mat[i] = m[i];
+          c.shade[i] = G.hash(bx + (i & 63), by + (i >> 6), 7) & 3;
+          c.aux[i] = G.LIFE[m[i]];
+        }
+      }
+    }
+    // A chunk as it stands, without loading it: the live one, or a copy made from the seed
+    // with its stored edits laid over. Nothing is kept, woken or announced (used by the map).
+    peek(cx, cy) {
+      const k = (cx + 32768) * 65536 + (cy + 32768);
+      const live = this.chunks.get(k);
+      if (live) return live;
+      const c = new Chunk(cx, cy);
+      this.gen.fill(c, this);
+      const saved = this.store.get(k);
+      if (saved !== undefined) this._apply(c, saved);
+      return c;
+    }
     _create(cx, cy, k) {
       const c = new Chunk(cx, cy);
       const objs = this.gen.fill(c, this);
       const saved = this.store.get(k);
       if (saved !== undefined) {
-        const m = G.rleDecode(saved, 4096);
-        const bx = cx * CH, by = cy * CH;
-        for (let i = 0; i < 4096; i++) {
-          if (c.mat[i] !== m[i]) {
-            c.mat[i] = m[i];
-            c.shade[i] = G.hash(bx + (i & 63), by + (i >> 6), 7) & 3;
-            c.aux[i] = G.LIFE[m[i]];
-          }
-        }
+        this._apply(c, saved);
         c.modified = true;
         this.store.delete(k);
       }

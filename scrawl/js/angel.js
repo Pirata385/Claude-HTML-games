@@ -500,7 +500,31 @@
     ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.textAlign = 'left';
   }
 
-  G.Angel = { FORMS, start, next, update, draw, hud, cherubDesign, seraphDesign, ringPoint };
+  // The Codex portrait of the Ophanim: the two crossed rims and their eyes, n×n pixels.
+  function portrait(n, t) {
+    const px = new Uint32Array(n * n), k = (n * 0.46) / 86, Wh = { x: 0, y: 0, t: t === undefined ? 1.4 : t };
+    const put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < n && y < n) px[y * n + x] = c; };
+    const col = (h) => G.hex32(h) >>> 0;
+    const back = [col('#5f6d36'), col('#6d7a3e')], front = [col('#a8c25a'), col('#b9cf6a')];
+    const at = (ring, th) => { const q = ringPoint(Wh, ring, th); return { x: n / 2 + q.x * k, y: n / 2 + q.y * k, z: q.z }; };
+    for (const pass of [0, 1]) for (const ring of [0, 1]) for (let th = 0; th < G.TAU; th += 0.01) {
+      const q = at(ring, th);
+      if ((q.z > 0) === !!pass) { put(q.x, q.y, (pass ? front : back)[ring]); if (pass) put(q.x + 0.5, q.y + 0.5, (pass ? front : back)[ring]); }
+    }
+    const W = 0xffffffff, iris = col('#c08a20'), dark = col('#1a1208');
+    FORMS[0].eyes.forEach((m, ring) => {
+      for (let i = 0; i < m; i++) {
+        const q = at(ring, (i / m) * G.TAU);
+        if (q.z < -20) continue;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) put(q.x + dx, q.y + dy, W);
+        put(q.x, q.y, q.z > 0 ? iris : dark);
+      }
+    });
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) put(n / 2 + dx, n / 2 + dy, col('#ffe9a0'));
+    return px;
+  }
+
+  G.Angel = { FORMS, portrait, start, next, update, draw, hud, cherubDesign, seraphDesign, ringPoint };
   // register the angel's minds with the guardians' framework
   G.Angel.register = function () { if (G.Bosses && G.Bosses.AI) Object.assign(G.Bosses.AI, AI); };
   G.Angel.register();

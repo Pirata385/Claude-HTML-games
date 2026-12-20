@@ -56,10 +56,20 @@
       else if (frameMs < 15 && game.simMargin < base) game.simMargin = Math.min(base, game.simMargin + 1);
       return game.simMargin;
     },
-    // Whether the on-screen sticks should show.
-    touchOn() {
+    // Whether the on-screen sticks should show. Automatic: only on a touch device with no
+    // mouse or trackpad (a touch-screen laptop keeps its mouse). env stands in for window in tests.
+    touchOn(env) {
       if (S.v.touch !== 'auto') return S.v.touch === 'on';
-      try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window; } catch (e) { return false; }
+      if (!env && S.autoTouch !== undefined) return S.autoTouch;
+      const w = env || window;
+      let on = false;
+      try {
+        const mm = (q) => !!(w.matchMedia && w.matchMedia(q).matches);
+        const touch = env ? !!env.ontouch : 'ontouchstart' in w || (w.navigator && w.navigator.maxTouchPoints > 0);
+        on = touch && !mm('(any-pointer: fine)');
+      } catch (e) { on = false; }
+      if (!env) S.autoTouch = on;
+      return on;
     },
   });
 })();

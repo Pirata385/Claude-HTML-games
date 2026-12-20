@@ -215,3 +215,31 @@ test('sounds play for nearby events, stay quiet for far ones, and never throw wi
   assert.ok(made.osc + made.src - before < 30 * 2, 'a storm of booms is thinned');
   A.attach(null);
 });
+
+// ---------- review fixes ----------
+test('the map draws at most a budget of new chunk pictures per frame; cached ones are free', () => {
+  const game = world();
+  tick(game, 2);
+  const keys = [];
+  for (let i = 0; i < 6; i++) { const k = G.World.key(100 + i, 0); game.explored.add(k); keys.push(k); }
+  const budget = { n: 2 };
+  const got = keys.map((k) => G.Atlas.thumb(game, k, budget));
+  assert.strictEqual(got.filter(Boolean).length, 2, 'only two new pictures');
+  assert.strictEqual(budget.n, 0);
+  assert.ok(keys.slice(0, 2).every((k) => G.Atlas.thumb(game, k, budget)), 'the two drawn are served from the cache');
+  assert.ok(!G.Atlas.thumb(game, keys[3], budget), 'still nothing new this frame');
+});
+
+test('touch controls stay hidden on a computer with a mouse, even if its screen takes touch', () => {
+  const S = G.Settings;
+  S.load(memStore());
+  // a stand-in for the browser window: which pointers it has, and whether it takes touch
+  const env = (fine, coarse, touch) => S.touchOn({ matchMedia: (q) => ({ matches: q === '(any-pointer: fine)' ? fine : q === '(pointer: coarse)' ? coarse : false }), ontouch: touch, maxTouchPoints: touch ? 10 : 0 });
+  assert.strictEqual(env(true, false, true), false, 'a touch laptop used with a mouse');
+  assert.strictEqual(env(false, true, true), true, 'a phone');
+  assert.strictEqual(env(true, false, false), false, 'a desktop');
+  S.set('touch', 'on');
+  assert.strictEqual(env(true, false, false), true, 'forced on');
+  S.set('touch', 'off');
+  assert.strictEqual(env(false, true, true), false, 'forced off');
+});

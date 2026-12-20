@@ -25,11 +25,7 @@
       });
       addEventListener('keyup', (e) => { I.keys[e.code] = false; });
       addEventListener('blur', () => { I.keys = {}; I.mouse.down = [false, false, false]; });
-      canvas.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'touch') return;
-        I.mouse.down[e.button] = true; I.mouse.pressed[e.button] = true;
-        I.mouse.x = e.clientX; I.mouse.y = e.clientY; I.aimMode = 'mouse';
-      });
+      canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') I.mouseDown(e); });
       addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') I.mouse.down[e.button] = false; });
       addEventListener('pointermove', (e) => {
         if (e.pointerType === 'touch') return;
@@ -38,6 +34,11 @@
       canvas.addEventListener('contextmenu', (e) => e.preventDefault());
       canvas.addEventListener('wheel', (e) => { I.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
       addEventListener('gamepadconnected', (e) => { I.padIndex = e.gamepad.index; });
+    },
+    // a mouse or pen press on the game (the canvas, or a touch zone it passes through)
+    mouseDown(e) {
+      I.mouse.down[e.button] = true; I.mouse.pressed[e.button] = true;
+      I.mouse.x = e.clientX; I.mouse.y = e.clientY; I.aimMode = 'mouse';
     },
     down(action) {
       for (const k of BIND[action]) if (I.keys[k]) return true;

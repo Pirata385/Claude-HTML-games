@@ -109,6 +109,21 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
   check(await ev(() => G.App.state === 'play'), 'back to play');
   check(await ev(() => !!G.Audio.ctx), 'sound started after the first gesture');
 
+  // with the touch controls showing, a mouse still casts through their stick zones
+  await ev(() => {
+    G.Settings.set('touch', 'on');
+    window.__casts = 0;
+    G.App.game.on((t, d) => { if (t === 'cast' && d.who === G.App.game.player) window.__casts++; });
+    G.App.game.player.mana = 9999;
+  });
+  await wait(200);
+  check(await ev(() => !G.Touch.el.hidden), 'the touch controls show when asked');
+  await page.mouse.move(200, 620); await page.mouse.down(); await wait(300); await page.mouse.up();
+  await wait(100);
+  check(await ev(() => window.__casts > 0), 'a mouse casts through the touch controls');
+  await ev(() => G.Settings.set('touch', 'auto'));
+  await wait(100);
+
   // a cave
   const cave = await ev(() => {
     const g = G.App.game, p = g.player, w = g.world;

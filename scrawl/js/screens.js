@@ -195,8 +195,8 @@
       let t = tiles.get(k);
       const th = game.atlasThumbs && game.atlasThumbs.get(k);
       if (t && th && t.src === th) return t;
-      if (!th && !budget--) return null;
-      const px = A.thumb(game, k);
+      const px = A.thumb(game, k, budget);
+      if (!px) return null;
       const c = G.makeCanvas(A.T, A.T), x = c.getContext('2d'), img = x.createImageData(A.T, A.T);
       new Uint32Array(img.data.buffer).set(px);
       x.putImageData(img, 0, 0);
@@ -204,7 +204,7 @@
       tiles.set(k, t);
       return t;
     }
-    let budget = 0;
+    const budget = { n: 0 };
     function draw() {
       S.raf = requestAnimationFrame(draw);
       const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
@@ -212,7 +212,7 @@
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; dirty = true; }
       if (!dirty) return;
       dirty = false;
-      budget = 48;
+      budget.n = 48;
       const z = v.z * dpr, ox = W / 2 - v.x * z, oy = H / 2 - v.y * z;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#0c0a12';

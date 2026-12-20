@@ -17,6 +17,7 @@
     const knob = base.firstChild;
     let id = null, ox = 0, oy = 0;
     zone.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') { G.Input.mouseDown(e); return; }
       if (id !== null) return;
       id = e.pointerId; ox = e.clientX; oy = e.clientY;
       zone.setPointerCapture(e.pointerId);

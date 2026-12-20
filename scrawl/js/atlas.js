@@ -31,10 +31,12 @@
   };
   A.coords = (k) => [Math.floor(k / 65536) - 32768, (k % 65536) - 32768];
   // The picture of one chunk: T×T pixels in ImageData order (0 = open sky).
-  A.thumb = function (game, k) {
+  // With a budget ({ n }), a picture not drawn yet costs one and none is drawn at 0.
+  A.thumb = function (game, k, budget) {
     if (!game.atlasThumbs) game.atlasThumbs = new Map();
     let t = game.atlasThumbs.get(k);
     if (t) return t;
+    if (budget) { if (budget.n <= 0) return null; budget.n--; }
     const [cx, cy] = A.coords(k);
     const c = game.world.chunk(cx, cy);
     t = new Uint32Array(T * T);

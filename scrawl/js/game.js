@@ -11,12 +11,14 @@
     constructor(R, o) {
       this.R = R;
       this.seed = o.seed >>> 0;
-      this.gen = new G.Overworld(this.seed);
+      this.gen = o.gen || new G.Overworld(this.seed);
       this.world = new G.World(this.seed, this.gen);
       this.world.onObjects = (objs, chunk) => this.onObjects(objs, chunk);
       this.particles = new G.Particles(9000);
       this.gibs = new G.Gibs();
       this.creatures = [];
+      this.projectiles = []; this.fields = []; this.bolts = []; this.beams = []; this.beamReq = []; this.rings = [];
+      this.queue = [];
       this.listeners = [];
       this.time = 0;
       this.clock = o.clock === undefined ? 0.32 : o.clock;
@@ -37,6 +39,8 @@
       for (const fn of this.listeners) fn(type, data, this);
     }
     shake(a) { this.R.shake = Math.max(this.R.shake, a); }
+    // Runs fn after `delay` seconds of game time (immediately when delay is 0).
+    later(delay, fn) { if (delay <= 0) fn(); else this.queue.push({ t: this.time + delay, fn }); }
     onObjects(objs) { for (const ob of objs) this.objects.set(ob.type + ':' + ob.x + ':' + ob.y, ob); }
 
     // ---------- the player ----------
@@ -51,10 +55,21 @@
       const p = new G.Creature(this, design, { team: 'player', isPlayer: true, x: sx, y: 0 });
       this.placeOnGround(p, sx, this.spawnPoint.y);
       if (saved) Object.assign(p, saved);
+      if (!p.powers) p.powers = this.starterPowers();
+      if (!p.grimoire) p.grimoire = [];
+      if (p.slot === undefined) p.slot = 0;
       this.player = p;
       this.creatures.push(p);
       this.cam.x = p.cx; this.cam.y = p.cy;
       return p;
+    }
+    starterPowers() {
+      const r = new G.RNG(this.seed ^ 0x5eed);
+      const P = G.Powers;
+      const a = P.generate(r, 'common', { emission: 'single', payload: 'explode', traj: r.pick(['straight', 'sine', 'parabola']) });
+      const b = P.generate(r, 'common', { payload: r.pick(['fire', 'ice', 'lightning', 'water', 'acid']) });
+      const c = P.generate(r, 'common', { payload: r.pick(['gravity', 'repulse', 'sand', 'resonance', 'transmute']) });
+      return [a, b, c, null];
     }
     placeOnGround(c, x, y) {
       const gy = y === null || y === undefined ? this.groundY(Math.round(x)) : y;
@@ -73,6 +88,7 @@
       const idx = this.creatures.indexOf(p);
       const np = new G.Creature(this, p.design, { team: 'player', isPlayer: true });
       np.bonus = p.bonus; np.mods = p.mods;
+      np.powers = p.powers; np.grimoire = p.grimoire; np.slot = p.slot;
       np.refreshStats(true);
       this.placeOnGround(np, this.spawnPoint.x, this.spawnPoint.y);
       if (idx >= 0) this.creatures[idx] = np; else this.creatures.push(np);
@@ -102,9 +118,11 @@
       if (this.paused) return;
       this.time += dt;
       this.clock = (this.clock + dt / DAY) % 1;
+      for (let i = this.queue.length - 1; i >= 0; i--) if (this.queue[i].t <= this.time) { const q = this.queue[i]; this.queue.splice(i, 1); q.fn(); }
       const p = this.player;
       if (p && !p.dead) this.control(p, dt, inp);
-      for (const c of this.creatures) c.update(dt);
+      const slowed = this.fields.length > 0;
+      for (const c of this.creatures) c.update(slowed ? dt * G.Powers.timeScaleAt(this, c.cx, c.cy, c.team) : dt);
       if (p) p.input.jumpPressed = false;
       if (p && p.dead) {
         this.deadT += dt;
@@ -125,7 +143,8 @@
       const t0 = performance.now();
       G.Sim.step(this.world, camX - m, camY - m, camX + R.vw + m, camY + R.vh + m);
       this.simMs = performance.now() - t0;
-      this.particles.update(dt, this.world);
+      if (G.Powers) G.Powers.update(this, dt);
+      this.particles.update(dt, this.world, slowed ? (x, y) => G.Powers.timeScaleAt(this, x, y, null) : null);
       this.gibs.update(dt, this.world, this.particles);
       if ((this.time * 60 | 0) % 90 === 0) this.world.unloadFar(this.cam.x, this.cam.y, 14);
       R.decay(dt);
@@ -146,6 +165,20 @@
         this.aimWorld = null;
       }
       if (a.meleePressed || a.melee) p.melee();
+      // powers: 1-4, Q, wheel or bumpers switch; casting follows the held button
+      for (let i = 0; i < 4; i++) if (I.pressed && I.pressed('slot' + (i + 1)) && p.powers[i]) this.selectSlot(i);
+      let wh = I.takeWheel ? I.takeWheel() : 0;
+      if (I.pressed && I.pressed('next')) wh += 1;
+      if (wh) {
+        const n = p.powers.length;
+        for (let k = 1; k <= n; k++) { const j = (((p.slot + Math.sign(wh) * k) % n) + n) % n; if (p.powers[j]) { this.selectSlot(j); break; } }
+      }
+      const pw = p.powers[p.slot];
+      if (pw && (a.cast || a.castPressed)) G.Powers.cast(this, p, pw, { held: a.cast, pressed: a.castPressed });
+    }
+    selectSlot(i) {
+      const p = this.player;
+      if (p.slot !== i) { p.slot = i; this.emit('slot', { who: p, i }); }
     }
     meleeHit(attacker, hit) {
       for (const c of this.creatures) {
@@ -179,6 +212,7 @@
       this.gibs.draw(ctx, camX, camY);
       for (const c of this.creatures) if (c !== this.player) c.draw(ctx, camX, camY);
       if (this.player) this.player.draw(ctx, camX, camY);
+      if (G.Powers) G.Powers.draw(this, ctx, camX, camY, R.light);
       R.buildAmbient(this.gen, camX, camY, env);
       const p = this.player;
       if (p && !p.dead) {

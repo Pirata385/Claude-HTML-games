@@ -191,7 +191,7 @@
         for (let ly = 0; ly < lh; ly++) {
           const wy = camY + ly * 4 + 2;
           const depth = wy - surf;
-          let a = env.heaven ? 1 : depth <= 0 ? 1 : Math.max(0, 1 - depth / 46);
+          let a = env.heaven ? 1 : depth <= 0 ? 1 : Math.max(0, 1 - depth / 84) ** 1.6;
           a = a * env.daylight + (depth > 0 && !env.heaven ? 0.025 : env.night * 0.12 + 0.03);
           const i = ly * lw + lx;
           L.r[i] = ar * a; L.g[i] = ag * a; L.b[i] = ab * a;

@@ -30,7 +30,7 @@
       this.casting = 0; this.attack = 0; this.bite = 0; this.attackCd = 0;
       this.flash = 0; this.invuln = 0; this.dead = false; this.hurtT = 99;
       this.burning = 0; this.poisoned = 0; this.slowed = 0; this.frozen = 0;
-      this.coyote = 0; this.jumpBuf = 0; this.jumpHeld = 0; this.cut = false;
+      this.coyote = 0; this.jumpBuf = 0; this.jumpHeld = 0; this.cut = false; this.pushed = 0;
       this.fallV = 0; this.envT = 0; this.age = 0;
       this.wallDir = 0; this.ceiling = false;
       this.setDesign(design, true);
@@ -139,9 +139,11 @@
         this.stamina = Math.min(this.maxStamina, this.stamina + 20 * dt);
         if (this.jumpBuf > 0 && this.liquidTop()) { this.vy = -st.jump * 0.75; this.jumpBuf = 0; }
       } else {
-        const acc = this.grounded ? speed * 11 : speed * 4.5;
-        this.vx = G.approach(this.vx, mx * speed, acc * dt);
-        if (this.grounded && Math.abs(mx) < 0.1) this.vx = G.approach(this.vx, 0, speed * 14 * dt);
+        // knockback and force fields briefly overpower the creature's own footing
+        const grip = this.pushed > 0 ? 0.08 : 1;
+        const acc = (this.grounded ? speed * 11 : speed * 4.5) * grip;
+        if (Math.abs(this.vx) <= speed * 1.05 || Math.sign(mx) !== Math.sign(this.vx) || this.grounded) this.vx = G.approach(this.vx, mx * speed, acc * dt);
+        if (this.grounded && Math.abs(mx) < 0.1) this.vx = G.approach(this.vx, 0, speed * 14 * dt * grip);
         let grav = G.GRAVITY;
         // jumping
         if (this.jumpBuf > 0 && this.coyote > 0 && !frozen) {
@@ -204,6 +206,7 @@
       this.flash = Math.max(0, this.flash - dt * 5);
       this.invuln = Math.max(0, this.invuln - dt);
       this.slowed = Math.max(0, this.slowed - dt);
+      this.pushed = Math.max(0, this.pushed - dt);
       this.frozen = Math.max(0, this.frozen - dt);
       this.hurtT += dt;
       if (this.isPlayer) {
@@ -373,6 +376,7 @@
         const k = 1 - this.stats.knockResist;
         this.vx += (o.kx || 0) * k / Math.max(0.6, Math.sqrt(this.stats.mass));
         this.vy += (o.ky || 0) * k / Math.max(0.6, Math.sqrt(this.stats.mass));
+        this.pushed = 0.2;
       }
       if (!o.env || Math.random() < 0.35) this.chip(dmg, o);
       this.emit('hurt', { dmg, o });

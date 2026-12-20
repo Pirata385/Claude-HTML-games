@@ -108,6 +108,51 @@
       ctx.fillText(label, x + 6, y + h / 2 + 0.5);
     }
   }
+  // The four active powers, the selected one's name and formula.
+  UI.powerBar = function (ctx, game, p, W, H, s) {
+    if (!p.powers || !G.Powers) return;
+    const n = p.powers.length, size = Math.round(46 * s), gap = Math.round(8 * s);
+    const total = n * size + (n - 1) * gap;
+    const x0 = Math.round(W / 2 - total / 2), y0 = Math.round(H - size - 18 * s);
+    ctx.textBaseline = 'top';
+    for (let i = 0; i < n; i++) {
+      const pw = p.powers[i], x = x0 + i * (size + gap);
+      ctx.fillStyle = 'rgba(8,6,14,0.78)';
+      ctx.fillRect(x - 3, y0 - 3, size + 6, size + 6);
+      if (pw) {
+        const ic = G.Powers.icon(pw, 40);
+        ctx.imageSmoothingEnabled = true;
+        if (ic) ctx.drawImage(ic, x, y0, size, size);
+        const cd = ((p.cd && p.cd[pw.id]) || 0) - game.time;
+        if (cd > 0) { ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x, y0 + size * (1 - Math.min(1, cd / pw.stats.cooldown)), size, size * Math.min(1, cd / pw.stats.cooldown)); }
+        const cost = pw.stats.mana * (p.stats.manaMult || 1) * (p.manaCostMult || 1);
+        if (pw.emission !== 'beam' && p.mana < cost) { ctx.fillStyle = 'rgba(30,40,120,0.45)'; ctx.fillRect(x, y0, size, size); }
+        ctx.font = `${Math.round(10 * s)}px Trebuchet MS, sans-serif`;
+        ctx.fillStyle = '#9fb6ff';
+        ctx.fillText(String(Math.round(cost)), x + 3, y0 + size - 12 * s);
+      }
+      ctx.strokeStyle = i === p.slot ? '#e8c66a' : 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = i === p.slot ? 2 : 1;
+      ctx.strokeRect(x - 2.5, y0 - 2.5, size + 5, size + 5);
+      ctx.font = `${Math.round(11 * s)}px Trebuchet MS, sans-serif`;
+      ctx.fillStyle = i === p.slot ? '#ffe9a8' : '#8d849c';
+      ctx.fillText(String(i + 1), x + 3, y0 + 2);
+    }
+    const pw = p.powers[p.slot];
+    if (pw) {
+      const R = G.RARITY.find((r) => r.id === pw.rarity);
+      ctx.textAlign = 'center';
+      ctx.font = `${Math.round(15 * s)}px Georgia, serif`;
+      ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
+      ctx.fillStyle = R.col;
+      ctx.fillText(pw.name, W / 2, y0 - 44 * s);
+      ctx.font = `${Math.round(12 * s)}px ui-monospace, Consolas, monospace`;
+      ctx.fillStyle = '#5fd6c4';
+      ctx.fillText(pw.formula.replace('\n', '   ·   '), W / 2, y0 - 24 * s);
+      ctx.shadowBlur = 0;
+      ctx.textAlign = 'left';
+    }
+  };
   UI.hud = function (ctx, game, R) {
     const p = game.player;
     if (!p) return;
@@ -155,6 +200,7 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, G.TAU); ctx.stroke();
     }
+    UI.powerBar(ctx, game, p, W, H, s);
     if (p.dead) {
       ctx.fillStyle = `rgba(20,0,6,${Math.min(0.55, game.deadT * 0.4)})`;
       ctx.fillRect(0, 0, W, H);

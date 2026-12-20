@@ -98,6 +98,16 @@
     if (type === 'nestCleared') T('The nest falls silent', 'gold');
     if (type === 'bagfull') T('Your bag is full', 'gold');
     if (type === 'godel' && data && game.player) T("Gödel's Knot holds you together", 'holy');
+    if (type === 'bossStart') G.UI.banner(data.name, data.title);
+    if (type === 'bossPhase') T(`${data.name} grows desperate`, 'gold');
+    if (type === 'bossMove') T(data.text);
+    if (type === 'bossSleep') T('The guardian sinks back into its slumber');
+    if (type === 'bossDefeated') G.UI.banner(`${data.name} is slain`, 'Its key lies where it fell');
+    if (type === 'key') {
+      const def = G.GUARDIANS[data.i];
+      G.UI.banner(`Key ${data.count} of 7`, data.count >= 7 ? 'The Gate of Heaven awaits at the Altar of Beginnings' : def.key);
+      save('silent');
+    }
   }
   function resume() { G.Screens.close(); App.state = 'play'; }
   function openAltar(game, obj) {

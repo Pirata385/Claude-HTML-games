@@ -35,6 +35,8 @@
       this.player = null;
       this.cam = { x: 0, y: 0 };
       if (G.Places) G.Places.init(this);
+      this.defeated = new Set();
+      this.bossFight = null;
       if (o.design) this.spawnPlayer(o.design, o.player);
     }
     // ---------- events ----------
@@ -55,7 +57,8 @@
           if (c.shards > 0) this.pickups.add('cache', c.cx, c.cy, { value: c.shards, still: true });
         }
         c.shards = 0;
-      } else if (G.Enemies) G.Enemies.onDeath(this, c);
+      } else if (c.boss !== undefined && G.Bosses) G.Bosses.onDeath(this, c);
+      else if (G.Enemies) G.Enemies.onDeath(this, c);
     }
     onObjects(objs) { for (const ob of objs) this.objects.set(ob.type + ':' + ob.x + ':' + ob.y, ob); }
 
@@ -143,11 +146,13 @@
       if (p && !p.dead) this.control(p, dt, inp);
       const slowed = this.fields.length > 0;
       if (G.Enemies) for (const c of this.creatures) if (c.brain && !c.dead) G.Enemies.think(this, c, dt);
+      if (G.Bosses) for (const c of this.creatures) if (c.ai && !c.dead) G.Bosses.think(this, c, dt);
       // the Cracked Hourglass slows everything else while the player is near death
       const glass = p && !p.dead && p.bonus && p.bonus.hourglass && p.hp < p.maxHp * 0.3 ? 0.55 : 1;
       this.hourglass = glass < 1;
       for (const c of this.creatures) c.update((slowed ? dt * G.Powers.timeScaleAt(this, c.cx, c.cy, c.team) : dt) * (c === p ? 1 : glass));
       if (this.director) this.director.update(dt);
+      if (G.Bosses) G.Bosses.update(this, dt);
       if (this.pickups) this.pickups.update(dt, this);
       if (G.Places) G.Places.update(this, dt);
       if (p) p.input.jumpPressed = false;
@@ -236,17 +241,18 @@
       const fx = this.cam.x - R.vw / 2, fy = this.cam.y - R.vh / 2;
       const camX = Math.floor(fx), camY = Math.floor(fy);
       R.drawWorld(this.world, camX, camY, env);
+      R.buildAmbient(this.gen, camX, camY, env);
       this.particles.draw(R.buf, R.vw, R.vh, camX, camY, R.light);
       R.putWorld();
       const ctx = R.lctx;
       ctx.imageSmoothingEnabled = false;
       if (G.Places) G.Places.draw(ctx, this, camX, camY, R.light, this.time);
+      if (G.Bosses) G.Bosses.draw(ctx, this, camX, camY, R.light, this.time);
       this.gibs.draw(ctx, camX, camY);
       if (this.pickups) this.pickups.draw(ctx, camX, camY, R.light, this.time);
       for (const c of this.creatures) if (c !== this.player) c.draw(ctx, camX, camY);
       if (this.player) this.player.draw(ctx, camX, camY);
       if (G.Powers) G.Powers.draw(this, ctx, camX, camY, R.light);
-      R.buildAmbient(this.gen, camX, camY, env);
       const p = this.player;
       if (p && !p.dead) {
         const k = 0.55 + env.night * 0.35;

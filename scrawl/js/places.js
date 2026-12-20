@@ -38,11 +38,20 @@
       if ((o.type === 'chest' || o.type === 'tome') && game.used.has(key(o))) continue;
       if ((o.type === 'altar' || o.type === 'chest' || o.type === 'tome') && d < bd) { bd = d; best = o; }
     }
-    if (best) game.prompt = { obj: best, text: best.type === 'altar' ? 'Rest at the ' + (best.name || 'altar') : best.type === 'chest' ? 'Open the chest' : 'Read the tome' };
-    else if (game.pickups) {
-      const k = game.pickups.nearest(p.cx, p.cy, 16, ['item', 'tome', 'key']);
-      if (k) game.prompt = { pickup: k, text: 'Take ' + (k.item ? k.item.name : k.kind === 'key' ? 'the key' : 'the tome') };
+    // a thing lying at your feet comes first: the altar will still be there
+    if (game.pickups) {
+      // anything lying within reach of the body, from the head down to the feet
+      let k = null, kd = Infinity;
+      for (const q of game.pickups.list) {
+        if (q.kind !== 'item' && q.kind !== 'tome' && q.kind !== 'key') continue;
+        const dx = Math.abs(q.x - p.cx);
+        if (dx > (p.br - p.bl) / 2 + 14 || q.y < p.cy - 24 || q.y > p.feet + 10) continue;
+        if (dx < kd) { kd = dx; k = q; }
+      }
+      if (k) best = null;
+      if (k) game.prompt = { pickup: k, text: 'Take ' + (k.item ? k.item.name : k.kind === 'key' ? 'the ' + ((G.GUARDIANS && G.GUARDIANS[k.boss] && G.GUARDIANS[k.boss].key) || 'key') : 'the tome') };
     }
+    if (best) game.prompt = { obj: best, text: best.type === 'altar' ? 'Rest at the ' + (best.name || 'altar') : best.type === 'chest' ? 'Open the chest' : 'Read the tome' };
     return game.prompt;
   }
   function use(game) {
@@ -56,6 +65,7 @@
     const p = game.player;
     if (k.item && !G.Items.grant(p, k.item)) { game.emit('bagfull', {}); return false; }
     if (k.kind === 'tome' && k.power) learn(game, k.power);
+    if (k.kind === 'key') { if (!p.keys.includes(k.boss)) p.keys.push(k.boss); game.defeated.add(k.boss); game.emit('key', { i: k.boss, count: p.keys.length }); }
     game.pickups.remove(k);
     game.emit('take', { item: k.item, kind: k.kind, pickup: k });
     return true;

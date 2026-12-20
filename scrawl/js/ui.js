@@ -19,6 +19,7 @@
     setTimeout(() => t.remove(), 3300);
   };
   UI.banner = function (big, small) {
+    UI.hush();
     const b = document.createElement('div');
     b.className = 'banner';
     b.innerHTML = `<div class="big">${esc(big)}</div>${small ? `<div class="small">${esc(small)}</div>` : ''}`;
@@ -116,7 +117,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     for (const c of game.creatures) {
-      if (c.dead || c === game.player || c.boss) continue;
+      if (c.dead || c === game.player || c.boss !== undefined) continue;
       const named = !!c.champion;
       if (!named && (c.hp >= c.maxHp || c.hurtT > 5)) continue;
       const b = c.rig.bounds;
@@ -181,6 +182,51 @@
       ctx.textAlign = 'left';
     }
   };
+  // The Calling: a needle that points to the nearest guardian still alive.
+  function compass(ctx, game, cx, cy, s) {
+    const c = G.Bosses.calling(game);
+    if (!c) return;
+    const r = 18;
+    ctx.fillStyle = 'rgba(8,6,14,0.6)';
+    ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, G.TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,220,150,0.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, G.TAU); ctx.stroke();
+    const t = performance.now() / 1000, a = c.ang + Math.sin(t * 2.3) * 0.06;
+    const ux = Math.cos(a), uy = Math.sin(a);
+    ctx.fillStyle = '#e8c66a';
+    ctx.beginPath();
+    ctx.moveTo(cx + ux * r, cy + uy * r);
+    ctx.lineTo(cx - uy * 5 - ux * 6, cy + ux * 5 - uy * 6);
+    ctx.lineTo(cx + uy * 5 - ux * 6, cy - ux * 5 - uy * 6);
+    ctx.fill();
+    ctx.fillStyle = '#5a3a2a'; ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, G.TAU); ctx.fill();
+    ctx.font = `${Math.round(12 * s)}px Georgia, serif`;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 3;
+    ctx.fillStyle = '#f1e6c8';
+    ctx.fillText(c.name, cx - r - 10, cy - 7 * s);
+    const far = c.dist > 1000 ? (c.dist / 1000).toFixed(1) + 'k' : String(Math.round(c.dist));
+    const depth = c.dy > 160 ? ' · far below' : c.dy < -160 ? ' · far above' : '';
+    ctx.fillStyle = '#b9a98a';
+    ctx.fillText(`${far} paces${depth}`, cx - r - 10, cy + 8 * s);
+    ctx.shadowBlur = 0; ctx.textAlign = 'left';
+  }
+  // The seven keys of Heaven's Gate, right to left.
+  function keyRow(ctx, p, right, y, s) {
+    const n = (G.GUARDIANS || []).length || 7, k = Math.round(2 * s) || 2, gap = 10 * k;
+    const have = new Set(p.keys || []);
+    for (let i = 0; i < n; i++) {
+      const x = right - (n - i) * gap;
+      const got = have.has(i);
+      ctx.fillStyle = got ? '#ffd95a' : 'rgba(255,255,255,0.16)';
+      ctx.fillRect(x, y, 4 * k, 4 * k);
+      ctx.fillRect(x + 1.5 * k, y + 4 * k, k, 5 * k);
+      ctx.fillRect(x + 2.5 * k, y + 6 * k, k, k);
+      ctx.fillRect(x + 2.5 * k, y + 8 * k, k, k);
+      ctx.fillStyle = got ? '#3a2a08' : 'rgba(8,6,14,0.6)';
+      ctx.fillRect(x + 1.5 * k, y + 1.5 * k, k, k);
+    }
+  }
   UI.hud = function (ctx, game, R) {
     const p = game.player;
     if (!p) return;
@@ -238,6 +284,9 @@
       ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, G.TAU); ctx.stroke();
     }
     UI.foeBars(ctx, game, R, s);
+    const fight = G.Bosses && G.Bosses.hud(ctx, game, W, H, s);
+    if (G.Bosses && !fight && !game.heaven) compass(ctx, game, W - 92, 34, s);
+    keyRow(ctx, p, W - 16, 66, s);
     UI.powerBar(ctx, game, p, W, H, s);
     // what E would do here
     if (game.prompt && !p.dead) {

@@ -86,6 +86,12 @@
         } else if (k.kind === 'heart') {
           ctx.fillRect(x - 2, y - 3 + bob, 2, 2); ctx.fillRect(x + 1, y - 3 + bob, 2, 2); ctx.fillRect(x - 2, y - 2 + bob, 5, 2); ctx.fillRect(x - 1, y + bob, 3, 1); ctx.fillRect(x, y + 1 + bob, 1, 1);
           if (light) light.addPoint(x, y, G.hex32(col), 0.4);
+        } else if (k.kind === 'key') {
+          const by = y + bob - 2;
+          ctx.fillStyle = '#1a1408'; ctx.fillRect(x - 3, by - 9, 7, 7); ctx.fillRect(x - 1, by - 3, 3, 9);
+          ctx.fillStyle = '#ffd95a'; ctx.fillRect(x - 2, by - 8, 5, 5); ctx.fillRect(x, by - 3, 1, 8); ctx.fillRect(x + 1, by + 1, 2, 1); ctx.fillRect(x + 1, by + 3, 2, 1);
+          ctx.fillStyle = '#fff6d0'; ctx.fillRect(x - 1, by - 7, 1, 1); ctx.fillStyle = '#1a1408'; ctx.fillRect(x, by - 6, 1, 1);
+          if (light) light.addPoint(x, by - 5, G.rgb(255, 230, 150), 2.2);
         } else if (k.item && G.Items && G.hasDOM) {
           const sp = G.Items.sprite(k.item);
           if (k.item.kind === 'artifact') {

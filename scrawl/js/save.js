@@ -25,7 +25,8 @@
       v: 1, t: Date.now(), seed: game.seed, name: p.design.name || 'Creature',
       design: G.Design.encode(p.design), clock: game.clock, time: game.time, played: (game.played || 0) + game.time,
       spawn: game.spawnPoint, lastAltar: game.lastAltar || null,
-      used: [...(game.used || [])], altars: [...(game.altars || new Map())], caches,
+      used: [...(game.used || [])], altars: [...(game.altars || new Map())], caches, defeated: [...(game.defeated || [])],
+      keysOnGround: game.pickups ? game.pickups.list.filter((k) => k.kind === 'key').map((k) => ({ x: Math.round(k.x), y: Math.round(k.y), boss: k.boss })) : [],
       codex: game.codex || null, keysFound: game.keysFound || [], ascended: !!game.ascended,
       player: pl, world: game.world.serialize(),
     };
@@ -74,6 +75,8 @@
     game.keysFound = d.keysFound || [];
     game.ascended = !!d.ascended;
     for (const c of d.caches || []) game.pickups.add('cache', c.x, c.y, { value: c.value, still: true });
+    game.defeated = new Set(d.defeated || []);
+    for (const k of d.keysOnGround || []) game.pickups.add('key', k.x, k.y, { boss: k.boss, col: '#fff2b0', still: true });
     const p = game.player;
     p.x = d.player.x; p.y = d.player.y; p.vx = p.vy = 0;
     for (let i = 0; i < 80 && p.collidesAt(p.X, p.Y); i++) p.y -= 1;

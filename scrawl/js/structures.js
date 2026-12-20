@@ -164,7 +164,7 @@
         if (T === 'worm') for (let x = cx - rx + 10; x < cx + rx - 10; x++) for (let k = 1; k < 6 + (G.hash(x, 1, gen.seed) % 5); k++) bp.set(x, floorY - k, M.SAND);
         if (T === 'magma') for (const side of [-1, 1]) for (let x = 0; x < 34; x++) for (let k = 0; k < 6; k++) bp.set(cx + side * (rx - 30 - x), floorY + k, k < 5 ? M.LAVA : M.BEDROCK);
         if (T === 'ossuary') for (let p = -2; p <= 2; p++) { const px = cx + p * 52; for (let y = floorY - 46; y < floorY; y++) for (let k = -2; k <= 2; k++) if (gen.nB.n2(px / 5 + k, y / 5) > -0.4) bp.set(px + k, y, M.BONE); }
-        if (T === 'geometer') for (let x = cx - rx + 12; x < cx + rx - 12; x++) if ((x - cx) % 24 === 0) for (let y = cy - ry + 20; y < floorY; y += 1) if ((y + x) % 3 === 0) bp.set(x, y, M.GOLD);
+        if (T === 'geometer') for (let x = cx - rx + 12; x < cx + rx - 12; x++) if ((x - cx) % 24 === 0) for (let y = cy - ry + 20; y < floorY; y += 1) if ((y + x) % 3 === 0) bp.set(x, y, M.AIR, M.GOLD);
         if (T === 'eyes') for (let k = 0; k < 40; k++) { const a = rng.range(Math.PI * 1.1, Math.PI * 1.9), rr = 0.95; const px = Math.round(cx + Math.cos(a) * rx * rr), py = Math.round(cy + Math.sin(a) * ry * rr); for (let q = 0; q < 8; q++) bp.set(px, py + q, M.CRYSTAL); }
         const ax = cx - rx + 28;
         bp.obj({ type: 'altar', x: ax, y: floorY - 1, name: 'Altar of the Threshold', lairAltar: L.boss });

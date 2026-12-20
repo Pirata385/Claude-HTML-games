@@ -178,7 +178,7 @@
         return Object.assign({}, d, { boss: i, x: side * (1000 + i * 900 + rng.int(0, 250)), span: 650 });
       });
       for (const L of this.lairs) {
-        L.surf = this.rawSurface(L.x);
+        L.surf = Math.round(this.rawSurface(L.x)); // blueprints index cells by whole rows
         L.cy = L.kind === 'under' ? L.surf + L.depth : L.surf;
       }
     }

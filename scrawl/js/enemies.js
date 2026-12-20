@@ -330,7 +330,7 @@
       if (!p) return;
       // forget the far away (also while the player lies dead)
       for (const c of game.creatures) {
-        if (c.team === 'enemy' && !c.dead && !c.boss && (Math.abs(c.cx - p.cx) > 820 || Math.abs(c.cy - p.cy) > 600)) c.despawn = true;
+        if (c.team === 'enemy' && !c.dead && c.boss === undefined && !(c.master && c.master.boss !== undefined) && (Math.abs(c.cx - p.cx) > 820 || Math.abs(c.cy - p.cy) > 600)) c.despawn = true;
       }
       game.creatures = game.creatures.filter((c) => !c.despawn);
       if (p.dead || game.calm) return;

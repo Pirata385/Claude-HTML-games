@@ -108,6 +108,31 @@
       ctx.fillText(label, x + 6, y + h / 2 + 0.5);
     }
   }
+  // Health over wounded foes; champions and guardians always show their name.
+  UI.foeBars = function (ctx, game, R, s) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    for (const c of game.creatures) {
+      if (c.dead || c === game.player || c.boss) continue;
+      const named = !!c.champion;
+      if (!named && (c.hp >= c.maxHp || c.hurtT > 5)) continue;
+      const b = c.rig.bounds;
+      if (!b) continue;
+      const sp = game.toScreen(c.cx, b.y0 + 4);
+      if (sp.x < -40 || sp.x > R.cssW + 40 || sp.y < -20 || sp.y > R.cssH + 20) continue;
+      const w = Math.round(Math.max(26, c.bw * R.scale * 0.9)), h = 4;
+      ctx.fillStyle = 'rgba(8,6,14,0.75)'; ctx.fillRect(sp.x - w / 2 - 1, sp.y - 8, w + 2, h + 2);
+      ctx.fillStyle = named ? c.affix.col : '#c23a3a'; ctx.fillRect(sp.x - w / 2, sp.y - 7, w * Math.max(0, c.hp / c.maxHp), h);
+      if (named) {
+        ctx.font = `${Math.round(12 * s)}px Georgia, serif`;
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,6,14,0.85)';
+        ctx.strokeText(c.displayName, sp.x, sp.y - 10);
+        ctx.fillStyle = c.affix.col;
+        ctx.fillText(c.displayName, sp.x, sp.y - 10);
+      }
+    }
+    ctx.textAlign = 'left';
+  };
   // The four active powers, the selected one's name and formula.
   UI.powerBar = function (ctx, game, p, W, H, s) {
     if (!p.powers || !G.Powers) return;
@@ -171,6 +196,15 @@
     bar(ctx, x, y + 22 * s, bw, bh, p.hp, p.maxHp, '#c23a3a', '#3a1218', `${Math.ceil(p.hp)} / ${p.maxHp}`);
     bar(ctx, x, y + 22 * s + bh + 6, bw * 0.8, bh * 0.8, p.mana, p.maxMana, '#4f7fe0', '#141c3a', `${Math.floor(p.mana)}`);
     if (p.stats.flight !== 'none' || p.stats.cling) bar(ctx, x, y + 22 * s + bh * 1.8 + 12, bw * 0.6, bh * 0.55, p.stamina, p.maxStamina, '#e8c66a', '#2e2614');
+    // soul shards
+    ctx.font = `${Math.round(13 * s)}px Trebuchet MS, sans-serif`;
+    ctx.textBaseline = 'middle';
+    const hasSt = p.stats.flight !== 'none' || p.stats.cling;
+    const shY = y + 22 * s + bh * (hasSt ? 2.35 : 1.8) + (hasSt ? 24 : 18) * s;
+    ctx.fillStyle = '#7fe8ff';
+    ctx.beginPath(); ctx.moveTo(x + 5, shY - 6); ctx.lineTo(x + 10, shY); ctx.lineTo(x + 5, shY + 6); ctx.lineTo(x, shY); ctx.fill();
+    ctx.fillStyle = '#dff8ff';
+    ctx.fillText(String(p.shards || 0), x + 16, shY + 1);
     // status effects
     const fx = [];
     if (p.burning > 0) fx.push(['Burning', '#ff8a3a']);
@@ -181,7 +215,7 @@
     if (lost) fx.push([`${lost} part${lost > 1 ? 's' : ''} lost`, '#e07070']);
     ctx.font = `${Math.round(12 * s)}px Trebuchet MS, sans-serif`;
     let fxX = x;
-    const fyY = y + 22 * s + bh * 2.6 + 16;
+    const fyY = shY + 12 * s;
     for (const [t, c] of fx) {
       const w = ctx.measureText(t).width + 12;
       ctx.fillStyle = 'rgba(8,6,14,0.7)'; ctx.fillRect(fxX, fyY, w, 18 * s);
@@ -200,6 +234,7 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, G.TAU); ctx.stroke();
     }
+    UI.foeBars(ctx, game, R, s);
     UI.powerBar(ctx, game, p, W, H, s);
     if (p.dead) {
       ctx.fillStyle = `rgba(20,0,6,${Math.min(0.55, game.deadT * 0.4)})`;

@@ -244,11 +244,12 @@
     }
     const ll = Math.round(rng.range(10, 14) * s * (o.legScale || 1));
     const n = o.legs || 4;
-    const xs = n === 6 ? [6, TW / 2, TW - 7] : [7 * s, TW - 7 * s];
+    const xs = n === 8 ? [5, TW * 0.38, TW * 0.62, TW - 6] : n === 6 ? [6, TW / 2, TW - 7] : [7 * s, TW - 7 * s];
+    const many = n >= 6;
     for (const lx of xs) {
-      const mk = () => limbPart(ll, 2.4 * s * (o.thin ? 0.6 : 1), 1.8 * s * (o.thin ? 0.6 : 1), pal, { foot: (o.thin ? 1.5 : 2.4) * s, splay: n === 6 ? (lx < TW / 2 ? -4 : lx > TW / 2 ? 4 : 0) : 0, seed: rng.int(1, 1e6) });
-      b.add('leg', mk(), torsoId, [lx, TH - 4 * s], 0, n === 6 ? { bend: lx < TW / 2 ? -1 : 1 } : undefined);
-      b.add('leg', mk(), torsoId, [lx + 1, TH - 4 * s], 1, n === 6 ? { bend: lx < TW / 2 ? -1 : 1 } : undefined);
+      const mk = () => limbPart(ll, 2.4 * s * (o.thin ? 0.6 : 1), 1.8 * s * (o.thin ? 0.6 : 1), pal, { foot: (o.thin ? 1.5 : 2.4) * s, splay: many ? (lx < TW / 2 ? -4 : lx > TW / 2 ? 4 : 0) : 0, seed: rng.int(1, 1e6) });
+      b.add('leg', mk(), torsoId, [lx, TH - 4 * s], 0, many ? { bend: lx < TW / 2 ? -1 : 1 } : undefined);
+      b.add('leg', mk(), torsoId, [lx + 1, TH - 4 * s], 1, many ? { bend: lx < TW / 2 ? -1 : 1 } : undefined);
     }
     if (o.tail !== false) b.add('tail', chainPart(Math.round(rng.range(14, 24) * s), 2.2 * s, 0.7 * s, pal, { rise: 5, seed: rng.int(1, 1e6) }), torsoId, [3, 5 * s], 0);
     if (o.ears) {
@@ -305,6 +306,27 @@
       b.add('jaw', { w: Math.round(10 * s), h: 5, px: jp, pivot: [2, 2] }, headId, [HW * 0.45, HH * 0.75], 1);
     }
     b.add('tail', chainPart(Math.round(rng.range(34, 42) * s), 4 * s, 1 * s, pal, { seed: rng.int(1, 1e6), pattern: (x) => (x % 4 === 0 ? -0.2 : 0) }), torsoId, [3, th / 2 + 2], 1);
+    return b.done();
+  };
+
+  // A small flyer: round body, big ears, leathery wings, tiny legs.
+  T.bat = function (rng, pal, o) {
+    o = o || {};
+    const s = o.scale || 1;
+    const b = builder(o.name || 'Bat');
+    const r = Math.round(5 * s), n = r * 2 + 4;
+    const tP = paint(n, n + 2, sd.ellipse(n / 2, n / 2 + 1, r, r * 1.1), pal, { noise: 0.12, seed: rng.int(1, 1e6) });
+    const torsoId = b.add('torso', { w: n, h: n + 2, px: tP, pivot: [n / 2, n / 2] });
+    const HW = Math.round(9 * s) + 2, HH = Math.round(8 * s) + 3;
+    const hP = paint(HW, HH, sd.union(sd.ellipse(HW / 2, HH * 0.6, HW * 0.36, HH * 0.32), sd.capsule(HW * 0.3, HH * 0.5, HW * 0.2, 1, 1.4, 0.4), sd.capsule(HW * 0.7, HH * 0.5, HW * 0.8, 1, 1.4, 0.4)), pal, { noise: 0.08 });
+    dot(hP, HW, Math.round(HW * 0.62), Math.round(HH * 0.58), o.iris || 0xffff3030);
+    b.add('head', { w: HW, h: HH, px: hP, pivot: [HW / 2, HH - 2] }, torsoId, [n / 2 + 1, 2]);
+    const wp = wingPart(Math.round(24 * s), Math.round(16 * s), o.wingPal || pal, rng, 'bat');
+    b.add('wing', wp, torsoId, [n * 0.5, 3], 0);
+    b.add('wing', wp, torsoId, [n * 0.5, 3], 1);
+    const lp = limbPart(Math.round(5 * s), 1, 0.8, pal, { foot: 1 });
+    b.add('leg', lp, torsoId, [n / 2 - 1, n], 0);
+    b.add('leg', lp, torsoId, [n / 2 + 1, n], 1);
     return b.done();
   };
 

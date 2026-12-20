@@ -393,6 +393,11 @@
         }
       },
     },
+    arrow: {
+      adj: 'Fletched', col: '#d8d0b8', type: 'physical', radius: 2, mana: 0.6, weight: 0,
+      formula: () => 'p = m·v',
+      apply(game, x, y, c) { sparks(game, x, y, G.rgb(216, 208, 184), 3, 40); },
+    },
     holy: {
       adj: 'Hallowed', col: '#fff2b0', type: 'holy', radius: 7, mana: 1.3, weight: 0.8,
       formula: () => 'E = h·ν',

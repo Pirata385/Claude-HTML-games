@@ -33,6 +33,8 @@
       this.coyote = 0; this.jumpBuf = 0; this.jumpHeld = 0; this.cut = false; this.pushed = 0;
       this.fallV = 0; this.envT = 0; this.age = 0;
       this.wallDir = 0; this.ceiling = false;
+      // movement modes for other creatures: hovering, passing through walls, burrowing
+      this.float = !!o.float; this.noclip = !!o.noclip; this.burrow = !!o.burrow;
       this.setDesign(design, true);
     }
     setDesign(design, full) {
@@ -128,6 +130,8 @@
       const speed = st.speed * mods.speed * slow;
       const mx = frozen ? 0 : inp.mx;
       this.flying = false; this.gliding = false; this.clinging = 0;
+      // hovering and burrowing do not depend on legs: give them a floor speed
+      if (this.float || this.burrow) { this.hover(dt, Math.max(speed, 70 * mods.speed * slow), mx, frozen); return; }
       if (inp.jumpPressed) this.jumpBuf = 0.14;
       if (this.grounded) this.coyote = 0.1;
       if (this.swimming) {
@@ -197,6 +201,40 @@
         casting: this.casting, attack: this.attack, bite: this.bite, ground,
       });
     }
+    // Hovering, ghostly and burrowing bodies steer in two dimensions.
+    hover(dt, speed, mx, frozen) {
+      const inp = this.input, grip = this.pushed > 0 ? 0.1 : 1;
+      const my = frozen ? 0 : inp.my;
+      let airborne = false;
+      if (this.burrow) {
+        const X = this.X, Y = this.Y;
+        const inside = this.rectSolid(X + this.bl - 2, Y + this.bt - 2, X + this.br + 2, Y + this.bb + 6);
+        airborne = !inside;
+        if (!airborne && !frozen) {
+          const r = Math.max(4, (this.br - this.bl) * 0.45);
+          const hx = this.cx + Math.sign(this.vx || this.f) * r * 0.6, hy = this.cy + Math.sign(this.vy) * r * 0.4;
+          G.Destroy.carve(this.world, this.game.particles, hx, hy, r, 45, { debris: 0.25, speed: 60 });
+        }
+      }
+      if (airborne) { this.vy += G.GRAVITY * 0.8 * dt; this.vx = G.approach(this.vx, mx * speed * 0.5, speed * dt); }
+      else {
+        // earth is thick: a burrower that drops in from the air stops quickly
+        const acc = (this.burrow ? Math.max(speed * 4, 500) : speed * 4) * dt * grip;
+        this.vx = G.approach(this.vx, mx * speed, acc);
+        this.vy = G.approach(this.vy, my * speed, acc);
+      }
+      this.flying = this.float && !this.burrow;
+      if (this.noclip || this.burrow) { this.x += this.vx * dt; this.y += this.vy * dt; this.grounded = false; this.wallDir = 0; }
+      else { this.move(dt); this.unstick(); this.probe(); this.grounded = false; }
+      this.senseLiquid();
+      this.swimming = false;
+      this.environment(dt);
+      this.rig.update(dt, {
+        solid: this.noclip ? null : this._solid || (this._solid = ((w) => (x, y) => STAND[w.get(x, y)] === 1)(this.world)),
+        x: this.x, y: this.y, vx: this.vx, vy: this.vy, f: this.f, aim: this.aim,
+        grounded: false, flying: this.flying, gliding: false, swimming: this.burrow, casting: this.casting, attack: this.attack, bite: this.bite, ground: this.groundFn(),
+      });
+    }
     timers(dt) {
       this.coyote -= dt; this.jumpBuf -= dt;
       this.casting = Math.max(0, this.casting - dt);
@@ -209,10 +247,8 @@
       this.pushed = Math.max(0, this.pushed - dt);
       this.frozen = Math.max(0, this.frozen - dt);
       this.hurtT += dt;
-      if (this.isPlayer) {
-        this.mana = Math.min(this.maxMana, this.mana + (9 + (this.bonus.manaRegen || 0)) * dt);
-        if (this.hurtT > 6 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.012 * dt);
-      }
+      this.mana = Math.min(this.maxMana, this.mana + (9 + (this.bonus.manaRegen || 0)) * dt);
+      if (this.isPlayer && this.hurtT > 6 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.012 * dt);
     }
     // Moves one pixel at a time; blocked horizontal moves try to step up first.
     move(dt) {
@@ -366,7 +402,7 @@
       if (this.invuln > 0 && !o.env) return 0;
       const armor = G.clamp(this.mods.armor + (this.bonus.armor || 0), 0, 0.75);
       const res = (this.bonus.res && this.bonus.res[o.type]) || 0;
-      const weak = this.weak && this.weak[o.type] ? this.weak[o.type] : 1;
+      const weak = this.weak && this.weak[o.type] !== undefined ? this.weak[o.type] : 1;
       const dmg = amount * (1 - armor) * (1 - res) * weak * (this.dmgTaken || 1);
       this.hp -= dmg;
       this.hurtT = 0;
@@ -475,7 +511,9 @@
       const b = this.rig.bounds;
       if (b && (b.x1 < camX || b.y1 < camY || b.x0 > camX + ctx.canvas.width || b.y0 > camY + ctx.canvas.height)) return;
       if (this.frozen > 0) ctx.filter = 'saturate(0.3) brightness(1.3) hue-rotate(160deg)';
+      if (this.noclip) ctx.globalAlpha = 0.55 + Math.sin(this.age * 3) * 0.15;
       this.rig.draw(ctx, camX, camY, this.flash * (this.invuln > 0 ? 0.6 : 1));
+      ctx.globalAlpha = 1;
       if (this.frozen > 0) ctx.filter = 'none';
     }
   }

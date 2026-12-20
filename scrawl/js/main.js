@@ -72,6 +72,7 @@
     requestAnimationFrame(frame);
     let dt = (now - last) / 1000;
     last = now;
+    if (dt > 0) App.fps = G.lerp(App.fps || 60, 1 / dt, 0.05);
     if (dt > 0.1) dt = 0.1;
     if (G.Editor.isOpen) { G.Input.endFrame(); return; }
     const I = G.Input;

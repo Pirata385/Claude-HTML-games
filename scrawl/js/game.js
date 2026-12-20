@@ -19,6 +19,8 @@
       this.creatures = [];
       this.projectiles = []; this.fields = []; this.bolts = []; this.beams = []; this.beamReq = []; this.rings = [];
       this.queue = [];
+      this.pickups = G.Pickups ? new G.Pickups() : null;
+      this.director = !o.noDirector && G.Director ? new G.Director(this) : null;
       this.listeners = [];
       this.time = 0;
       this.clock = o.clock === undefined ? 0.32 : o.clock;
@@ -36,11 +38,22 @@
     on(fn) { this.listeners.push(fn); }
     emit(type, data) {
       if (type === 'land' && data.who) this.dust(data.who.cx, data.who.feet, Math.min(14, data.v / 40));
+      if (type === 'death' && data.who) this.onDeath(data.who);
       for (const fn of this.listeners) fn(type, data, this);
     }
     shake(a) { this.R.shake = Math.max(this.R.shake, a); }
     // Runs fn after `delay` seconds of game time (immediately when delay is 0).
     later(delay, fn) { if (delay <= 0) fn(); else this.queue.push({ t: this.time + delay, fn }); }
+    onDeath(c) {
+      if (c === this.player) {
+        // the shards stay where you fell; only the latest cache survives
+        if (this.pickups) {
+          this.pickups.list = this.pickups.list.filter((k) => k.kind !== 'cache');
+          if (c.shards > 0) this.pickups.add('cache', c.cx, c.cy, { value: c.shards, still: true });
+        }
+        c.shards = 0;
+      } else if (G.Enemies) G.Enemies.onDeath(this, c);
+    }
     onObjects(objs) { for (const ob of objs) this.objects.set(ob.type + ':' + ob.x + ':' + ob.y, ob); }
 
     // ---------- the player ----------
@@ -57,6 +70,7 @@
       if (saved) Object.assign(p, saved);
       if (!p.powers) p.powers = this.starterPowers();
       if (!p.grimoire) p.grimoire = [];
+      if (!p.shards) p.shards = 0;
       if (p.slot === undefined) p.slot = 0;
       this.player = p;
       this.creatures.push(p);
@@ -88,7 +102,7 @@
       const idx = this.creatures.indexOf(p);
       const np = new G.Creature(this, p.design, { team: 'player', isPlayer: true });
       np.bonus = p.bonus; np.mods = p.mods;
-      np.powers = p.powers; np.grimoire = p.grimoire; np.slot = p.slot;
+      np.powers = p.powers; np.grimoire = p.grimoire; np.slot = p.slot; np.shards = 0;
       np.refreshStats(true);
       this.placeOnGround(np, this.spawnPoint.x, this.spawnPoint.y);
       if (idx >= 0) this.creatures[idx] = np; else this.creatures.push(np);
@@ -122,7 +136,10 @@
       const p = this.player;
       if (p && !p.dead) this.control(p, dt, inp);
       const slowed = this.fields.length > 0;
+      if (G.Enemies) for (const c of this.creatures) if (c.brain && !c.dead) G.Enemies.think(this, c, dt);
       for (const c of this.creatures) c.update(slowed ? dt * G.Powers.timeScaleAt(this, c.cx, c.cy, c.team) : dt);
+      if (this.director) this.director.update(dt);
+      if (this.pickups) this.pickups.update(dt, this);
       if (p) p.input.jumpPressed = false;
       if (p && p.dead) {
         this.deadT += dt;
@@ -186,7 +203,10 @@
         const b = c.rig.bounds;
         if (!b || hit.x < b.x0 - hit.r || hit.x > b.x1 + hit.r || hit.y < b.y0 - hit.r || hit.y > b.y1 + hit.r) continue;
         const h = c.rig.hit(hit.x, hit.y, hit.r);
-        if (h) c.hurt(hit.dmg, { x: hit.x, y: hit.y, kx: hit.kx, ky: hit.ky, type: 'physical', radius: 3, part: h.part, source: attacker, sever: hit.kind === 'bite' });
+        if (h) {
+          c.hurt(hit.dmg, { x: hit.x, y: hit.y, kx: hit.kx, ky: hit.ky, type: 'physical', radius: 3, part: h.part, source: attacker, sever: hit.kind === 'bite' });
+          if (G.Enemies) G.Enemies.onMelee(this, attacker, c);
+        }
       }
     }
     dust(x, y, n) {
@@ -210,6 +230,7 @@
       const ctx = R.lctx;
       ctx.imageSmoothingEnabled = false;
       this.gibs.draw(ctx, camX, camY);
+      if (this.pickups) this.pickups.draw(ctx, camX, camY, R.light, this.time);
       for (const c of this.creatures) if (c !== this.player) c.draw(ctx, camX, camY);
       if (this.player) this.player.draw(ctx, camX, camY);
       if (G.Powers) G.Powers.draw(this, ctx, camX, camY, R.light);

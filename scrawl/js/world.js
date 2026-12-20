@@ -153,10 +153,10 @@
   G.BIOMES = [
     { name: 'Ashen Plains', base: 0, rough: 10, top: M.GRASS, soil: M.DIRT, tree: { kind: 'leafy', d: 0.22, h0: 9, hv: 12, w: 3, r: 12 }, sky: ['#5f6e8e', '#b9b2a6'], fog: '#9a9487' },
     { name: 'Dead Forest', base: -8, rough: 16, top: M.GRASS, soil: M.DIRT, tree: { kind: 'dead', d: 0.8, h0: 22, hv: 22, w: 3, r: 0 }, sky: ['#3f4258', '#8a7f78'], fog: '#6d655f' },
-    { name: 'Bone Desert', base: 14, rough: 8, top: M.SAND, soil: M.SANDSTONE, deep: M.SANDSTONE, ribs: true, sky: ['#6f8fb8', '#e6cf9c'], fog: '#d9c08e' },
+    { name: 'Bone Desert', dry: true, base: 14, rough: 8, top: M.SAND, soil: M.SANDSTONE, deep: M.SANDSTONE, ribs: true, sky: ['#6f8fb8', '#e6cf9c'], fog: '#d9c08e' },
     { name: 'Mire', base: 24, rough: 7, top: M.GRASS, soil: M.DIRT, water: 27, tree: { kind: 'swamp', d: 0.4, h0: 10, hv: 10, w: 3, r: 13 }, sky: ['#3d5047', '#8e9a7c'], fog: '#6f7d66' },
     { name: 'Tundra', base: -26, rough: 18, top: M.SNOW, soil: M.DIRT, tree: { kind: 'pine', d: 0.32, h0: 24, hv: 18, w: 2, r: 0 }, sky: ['#7d97b8', '#dfe8f0'], fog: '#c9d4de' },
-    { name: 'Volcanic Ridge', base: -50, rough: 30, top: M.ASH, soil: M.STONE, peaks: true, tree: { kind: 'charred', d: 0.14, h0: 10, hv: 10, w: 2, r: 0 }, sky: ['#3a2424', '#a55a3a'], fog: '#7a4a38' },
+    { name: 'Volcanic Ridge', dry: true, base: -50, rough: 18, top: M.ASH, soil: M.STONE, peaks: true, tree: { kind: 'charred', d: 0.14, h0: 10, hv: 10, w: 2, r: 0 }, sky: ['#3a2424', '#a55a3a'], fog: '#7a4a38' },
   ];
   G.LAYERS = [
     { name: 'Caves', to: 420, base: M.STONE, pool: M.WATER, bgShade: 0.42 },
@@ -187,6 +187,8 @@
       this.nB = G.makeNoise(seed ^ 0x4444);
       this.nS = G.makeNoise(seed ^ 0x5555);
       this.surfCache = new Map();
+      this.waterCache = new Map();
+      this.mouthCache = new Map();
       const rng = new G.RNG(seed ^ 0xbada55);
       const s0 = rng.sign();
       this.lairs = G.LAIR_DEFS.map((d, i) => {
@@ -204,20 +206,42 @@
       const r = Math.floor((x + 500) / 1800);
       return G.hash(r, 3, this.seed) % 6;
     }
-    rawSurface(x) {
-      let b = 0, r = 0, w = 0, pk = 0;
-      for (let k = -2; k <= 2; k++) {
-        const B = G.BIOMES[this.biomeAt(x + k * 80)];
-        const wk = 3 - Math.abs(k);
-        b += B.base * wk;
-        r += B.rough * wk;
-        if (B.peaks) pk += wk;
-        w += wk;
+    // The biome's ground level, roughness and peaks, blended without steps across a border:
+    // both sides meet at the halfway value, and each eases to its own over 240 px.
+    blendAt(x) {
+      const b0 = this.biomeAt(x), R = 240;
+      let near = null;
+      for (const dir of [-1, 1]) {
+        let hi = null;
+        for (let d = 8; d <= R; d += 8) if (this.biomeAt(x + dir * d) !== b0) { hi = d; break; }
+        if (hi === null) continue;
+        let lo = hi - 8;
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (this.biomeAt(x + dir * mid) !== b0) hi = mid; else lo = mid; }
+        if (!near || hi < near.d) near = { d: hi - 0.5, b1: this.biomeAt(x + dir * hi) };
       }
-      b /= w; r /= w; pk /= w;
-      let h = b + this.nH.fbm(x / 600, 0.5, 3) * 40 + this.nH.fbm(x / 90, 7.7, 3) * r;
-      if (pk > 0) { const rid = 1 - Math.abs(this.nH.n2(x / 260, 3.3)); h -= pk * rid * rid * 150; }
-      return h;
+      const A = G.BIOMES[b0];
+      if (!near) return [A.base, A.rough, A.peaks ? 1 : 0];
+      const B = G.BIOMES[near.b1], t = 0.5 + 0.5 * G.smooth(G.clamp(near.d / R, 0, 1));
+      const mix = (a, b) => b + (a - b) * t;
+      return [mix(A.base, B.base), mix(A.rough, B.rough), mix(A.peaks ? 1 : 0, B.peaks ? 1 : 0)];
+    }
+    rawSurface(x) {
+      const [b, r, pk] = this.blendAt(x);
+      let h = b + this.nH.fbm(x / 700, 0.5, 3) * 60 + this.nH.fbm(x / 90, 7.7, 3) * r;
+      // the land around the Altar of Beginnings stays gentle; the wild begins farther out
+      const wild = G.smooth(G.clamp((Math.abs(x) - 450) / 700, 0, 1));
+      let lift = 0; // mountains and volcanic peaks: the higher of the two, never stacked
+      if (wild > 0) {
+        // mountain ranges: a slow mask raises ridged summits
+        const mm = G.smooth(G.clamp((this.nM.n2(x / 3200, 21.7) + 0.05) / 0.45, 0, 1)) * wild;
+        if (mm > 0) { const rid = 1 - Math.abs(this.nH.n2(x / 640, 41.3)); lift = mm * (50 + rid * rid * 220); }
+        // broad valleys and hollows, where lakes gather
+        const vv = G.smooth(G.clamp((this.nS.n2(x / 1500, 63.1) - 0.1) / 0.4, 0, 1)) * wild;
+        h += vv * (55 + 45 * this.nS.n2(x / 320, 5.5));
+        h += wild * 26 * this.nC.n2(x / 210, 17.9);
+      }
+      if (pk > 0) { const rid = 1 - Math.abs(this.nH.n2(x / 560, 3.3)); lift = Math.max(lift, pk * rid * rid * 150); }
+      return h - lift;
     }
     surfaceAt(x) {
       x = Math.round(x);
@@ -225,7 +249,7 @@
       if (v !== undefined) return v;
       let h = this.rawSurface(x);
       // flat start area and flattened surface lairs
-      if (Math.abs(x) < 90) h = G.lerp(this.rawSurface(0), h, G.smooth(G.clamp((Math.abs(x) - 30) / 60, 0, 1)));
+      if (Math.abs(x) < 200) h = G.lerp(this.rawSurface(0), h, G.smooth(G.clamp((Math.abs(x) - 90) / 110, 0, 1)));
       for (const L of this.lairs) {
         if (L.kind === 'under') continue;
         const d = Math.abs(x - L.x), half = L.rx + 20;
@@ -236,6 +260,126 @@
       this.surfCache.set(x, v);
       return v;
     }
+    // ---------- lakes ----------
+    // The land is cut into regions of about 2048 px whose borders sit on the highest ground
+    // near each cut, so no lake straddles two. Inside a region, rain is trapped exactly as in a
+    // tray: each pool's surface lies flat, just under the lower of its two rims. A pool is a
+    // lake if it is at least 400 px wide and 12 px deep; at most 70 px deep; frozen in the
+    // tundra; and a pool that would hold the start lies below the meadow of the Altar.
+    border(k) {
+      const key = 'B' + k;
+      let v = this.waterCache.get(key);
+      if (v !== undefined) return v;
+      let best = k * 2048, by = 1e9;
+      for (let t = -512; t <= 512; t += 8) { const y = this.surfaceAt(k * 2048 + t); if (y < by) { by = y; best = k * 2048 + t; } }
+      this.waterCache.set(key, best);
+      return best;
+    }
+    lakes(k) {
+      const key = 'L' + k;
+      let v = this.waterCache.get(key);
+      if (v !== undefined) return v;
+      const b0 = this.border(k), b1 = this.border(k + 1), n = Math.floor((b1 - b0) / 8) + 1;
+      const h = new Float64Array(n), lvl = new Float64Array(n);
+      for (let i = 0; i < n; i++) h[i] = this.surfaceAt(b0 + i * 8);
+      // trapped water: the lower of the highest grounds to the left and to the right
+      const L = new Float64Array(n), R = new Float64Array(n);
+      for (let i = 0; i < n; i++) L[i] = Math.min(h[i], i ? L[i - 1] : 1e9);
+      for (let i = n - 1; i >= 0; i--) R[i] = Math.min(h[i], i < n - 1 ? R[i + 1] : 1e9);
+      for (let i = 0; i < n; i++) lvl[i] = Math.max(L[i], R[i]) + 4;
+      const pools = new Array(n).fill(null);
+      const s0 = this.surfaceAt(0);
+      for (let i = 0; i < n;) {
+        if (!(h[i] > lvl[i])) { i++; continue; }
+        let j = i;
+        while (j + 1 < n && h[j + 1] > lvl[j + 1]) j++;
+        let deep = -1e9, di = i;
+        for (let q = i; q <= j; q++) if (h[q] > deep) { deep = h[q]; di = q; }
+        let level = lvl[i];
+        const x0 = b0 + i * 8, x1 = b0 + j * 8;
+        if (x1 - x0 >= 400 && deep - level >= 12) {
+          level = Math.max(level, deep - 70);
+          if (x0 <= 0 && x1 >= 0) level = Math.max(level, s0 + 4); // the start stays dry
+          const frozen = G.BIOMES[this.biomeAt(b0 + di * 8)].top === M.SNOW;
+          const pool = { level, frozen };
+          for (let q = i; q <= j; q++) if (h[q] > level) pools[q] = pool;
+        }
+        i = j + 1;
+      }
+      v = { b0, b1, pools };
+      this.waterCache.set(key, v);
+      return v;
+    }
+    // The pool over x ({ level, frozen }) or null.
+    poolAt(x) {
+      x = Math.round(x);
+      let k = Math.floor(x / 2048);
+      if (x < this.border(k)) k--;
+      else if (x >= this.border(k + 1)) k++;
+      const r = this.lakes(k), i = Math.floor((x - r.b0) / 8);
+      const p = r.pools[i] || r.pools[i + 1] || null;
+      return p && this.surfaceAt(x) > p.level ? p : null;
+    }
+    // The y of the water surface over x, or null.
+    waterAt(x) { const p = this.poolAt(x); return p ? p.level : null; }
+    // Cave mouths: sloping tunnels from the surface down into the earth, ending in a chamber.
+    mouth(m) {
+      let e = this.mouthCache.get(m);
+      if (e !== undefined) return e;
+      e = null;
+      const h = G.hash(m, 77, this.seed);
+      const dry = (x) => this.waterAt(x) === null && this.waterAt(x + 40) === null && this.waterAt(x - 40) === null;
+      let ex = m * 640 + 320 + (h % 160) - 80;
+      // a mouth that would open into a lake moves to dry ground nearby
+      for (const off of [0, 90, -90, 180, -180]) if (dry(ex + off)) { ex += off; break; }
+      if ((h >>> 8) % 100 < 70 && Math.abs(ex) > 900 && !this.lairs.some((L) => Math.abs(ex - L.x) < L.rx + 220) && dry(ex)) {
+        // it runs into the rising ground, so the opening is a hole in the hillside
+        const dir = this.surfaceAt(ex + 80) < this.surfaceAt(ex - 80) ? 1 : -1;
+        const len = 170 + ((h >>> 12) % 150), ang = 0.45 + ((h >>> 20) % 30) / 100;
+        // the tunnel's floor starts level with the ground (a ramp in, not a pit)
+        const sy = this.surfaceAt(ex) + 2 - 26 / Math.cos(ang);
+        // it ends where it is deepest under the land, never out in the open beyond the hill
+        let best = 0, bd = -1e9;
+        for (let l = 20; l <= len; l += 10) {
+          const x = ex + dir * Math.cos(ang) * l, y = sy + Math.sin(ang) * l, d = y - this.surfaceAt(Math.round(x));
+          if (d > bd) { bd = d; best = l; }
+          if (d < bd - 30) break;
+        }
+        if (bd >= 60) {
+          e = { ex, sy, dir, x1: ex + dir * Math.cos(ang) * best, y1: sy + Math.sin(ang) * best, r: 26 }; // room for tall bodies
+          // the chamber lies on, and beyond, the end of the tunnel, its flat floor level with the tunnel's
+          e.floor = Math.round(e.y1 + e.r / Math.cos(ang) - 3);
+          e.cx = e.x1 + dir * 30; e.cy = e.floor - 24;
+        }
+      }
+      this.mouthCache.set(m, e);
+      return e;
+    }
+    mouthNear(x, dist) {
+      const m0 = Math.floor((x - 320) / 640);
+      for (let m = m0 - 1; m <= m0 + 2; m++) { const e = this.mouth(m); if (e && Math.abs(e.ex - x) < dist + 40) return e; }
+      return null;
+    }
+    // 1 inside a mouth's tunnel or chamber, 2 in the sound floor under it (no other cave may
+    // open a pit there), 0 elsewhere.
+    mouthZone(x, y) {
+      const m0 = Math.floor((x - 320) / 640);
+      let zone = 0;
+      for (let m = m0 - 1; m <= m0 + 1; m++) {
+        const e = this.mouth(m);
+        if (!e || y < e.sy - 30 || y > e.floor + 60) continue;
+        const vx = e.x1 - e.ex, vy = e.y1 - e.sy, wx = x - e.ex, wy = y - e.sy;
+        const t = G.clamp((wx * vx + wy * vy) / (vx * vx + vy * vy), 0, 1);
+        const r = e.r + 3 * this.nB.n2(x / 23, y / 23);
+        const dist = Math.hypot(wx - vx * t, wy - vy * t);
+        if (dist < r) return 1;
+        const R = 44 + 6 * this.nB.n2(x / 17, y / 17 + 9), dc = Math.hypot(x - e.cx, (y - e.cy) * 1.1);
+        if (dc < R && y <= e.floor) return 1;
+        if ((dist < r + 14 && wy - vy * t > 0) || (Math.abs(x - e.cx) < R + 16 && y > e.floor && y < e.floor + 18)) zone = 2;
+      }
+      return zone;
+    }
+    inMouth(x, y) { return this.mouthZone(x, y) === 1; }
     depthWarp(x) { return this.nB.n2(x / 300, 9.1) * 50; }
     layerIndex(x, y) {
       const d = y - this.surfaceAt(x) + this.depthWarp(x);
@@ -255,7 +399,9 @@
     }
     isCave(x, y, d) {
       if (d < 0) return false;
-      if (d < 180 && d > -2) {
+      const mz = this.mouthZone(x, y);
+      if (mz) return mz === 1;
+      if (d < 180 && d > -2 && Math.abs(x) > 260) {
         const w = 3.2 * G.clamp((180 - d) / 50, 0, 1);
         if (w > 0.5 && this.nB.n2(x / 400, 77.7) > 0.1 && this.tunnelDist(this.nC.n2, x + 300 * 220, y, 220, 300) < w) return true;
       }
@@ -301,6 +447,7 @@
       }
     }
     caveFill(x, y, d, L) {
+      if (this.mouthZone(x, y) === 1) return M.AIR; // a clear way in
       if (d > 30 && this.nM.n2(x / 70 + 90, y / 45 - 40) > 0.62) {
         if (L === 5) return G.hash(x >> 5, y >> 5, this.seed) & 1 ? M.ECTO : M.ACID;
         if (L === 1 && (G.hash(x >> 6, y >> 6, this.seed) & 3) === 0) return M.BLOOD;
@@ -320,6 +467,7 @@
         const B = G.BIOMES[this.biomeAt(tx)];
         const T = B.tree;
         if (!T || ((h >>> 8) % 1000) > T.d * 1000) continue;
+        if (this.waterAt(tx) !== null) continue;
         const base = this.surfaceAt(tx);
         out.push({ tx, base, T, ht: T.h0 + ((h >>> 16) % T.hv), h });
       }
@@ -338,14 +486,14 @@
           const dx = (x - cx) / rx, dy = (y - t.base) / ry;
           if (y > t.base + 2 || y < t.base - ry - 2) continue;
           const e = dx * dx + dy * dy;
-          if (e > 0.78 && e < 1.0 && (x < cx || y < t.base - ry * 0.3)) return M.BONE;
+          if (e > 0.78 && e < 1.0 && (x < cx || y < t.base - ry * 0.3)) return M.RIB; // scenery: you pass through the old ribs
         }
-        if (Math.abs(y - (t.base - t.hgt * 0.62)) < 1.2 && x >= t.tx - 4 && x <= t.tx + t.n * 13) return M.BONE;
+        if (Math.abs(y - (t.base - t.hgt * 0.62)) < 1.2 && x >= t.tx - 4 && x <= t.tx + t.n * 13) return M.RIB; // scenery: you pass through the old ribs
         return 0;
       }
       const T = t.T, dx = x - t.tx, top = t.base - t.ht;
       if (y > t.base + 1 || y < top - 14) return 0;
-      const trunk = T.kind === 'charred' ? M.COAL : M.WOOD;
+      const trunk = T.kind === 'charred' ? M.CHARWOOD : M.TRUNK;
       if (dx >= -(T.w >> 1) && dx <= (T.w - 1) >> 1 && y >= top) return trunk;
       if (T.kind === 'leafy' || T.kind === 'swamp') {
         const rx = T.r * (0.8 + ((t.h >>> 5) % 5) * 0.08), ry = rx * 0.62;
@@ -362,7 +510,7 @@
         const py0 = top - 6;
         if (y < py0 || y > t.base - 5) return 0;
         const half = (y - py0) * 0.42 * (1 - 0.25 * (((y - py0) % 7) / 7));
-        if (Math.abs(dx) <= half) return Math.abs(dx) > half - 1.2 && ((y - py0) % 7) < 2 ? M.SNOW : M.LEAVES;
+        if (Math.abs(dx) <= half) return Math.abs(dx) > half - 1.2 && ((y - py0) % 7) < 2 ? M.FROSTLEAF : M.LEAVES;
         return 0;
       }
       // dead / charred: angular branches
@@ -387,13 +535,19 @@
     }
     fill(c) {
       const bx = c.cx * CH, by = c.cy * CH;
-      const surf = new Int32Array(CH), biome = new Uint8Array(CH), mixed = new Uint8Array(CH);
+      const surf = new Int32Array(CH), biome = new Uint8Array(CH), mixed = new Uint8Array(CH), lake = new Int32Array(CH), shore = new Uint8Array(CH), frozen = new Uint8Array(CH);
       let minSurf = 1e9;
       for (let lx = 0; lx < CH; lx++) {
         surf[lx] = this.surfaceAt(bx + lx);
         biome[lx] = this.biomeAt(bx + lx);
         mixed[lx] = this.biomeAt(bx + lx - 26) !== this.biomeAt(bx + lx + 26) ? 1 : 0;
         if (surf[lx] < minSurf) minSurf = surf[lx];
+        const pool = by < surf[lx] + 8 ? this.poolAt(bx + lx) : null;
+        lake[lx] = pool ? pool.level : 1e9;
+        frozen[lx] = pool && pool.frozen ? 1 : 0;
+        // shores near a lake keep sound ground too, or a cave beside the water drains it
+        shore[lx] = 0;
+        if (by + CH > surf[lx]) for (let k = -24; k <= 24 && !shore[lx]; k += 8) if (this.waterAt(bx + lx + k) !== null) shore[lx] = 1;
       }
       const trees = by + CH > minSurf - 80 && by < minSurf + 260 ? this.treesNear(bx - 16, bx + CH + 16) : [];
       for (let ly = 0; ly < CH; ly++) {
@@ -404,13 +558,16 @@
           const B = G.BIOMES[mixed[lx] ? this.biomeAt(x + Math.round(this.nS.n2(x / 9, y / 9) * 24)) : biome[lx]];
           let m = M.AIR, bg = 0;
           if (d < 0) {
-            if (B.water && y >= B.water) m = M.WATER;
+            if (y > lake[lx]) m = frozen[lx] && y <= lake[lx] + 2 ? M.ICE : M.WATER;
+            else if (B.water && y >= B.water) m = M.WATER;
             else for (let t = 0; t < trees.length && !m; t++) m = this.treeAt(trees[t], x, y);
           } else {
             const L = d < 6 ? 0 : this.layerIndex(x, y);
-            const base = this.baseMat(x, y, d, B, L);
+            let base = this.baseMat(x, y, d, B, L);
+            if (lake[lx] < 1e9 && d < 4) base = M.SAND; // a sandy lake bed
             bg = base;
-            m = this.isCave(x, y, d) ? this.caveFill(x, y, d, L) : base;
+            // a lake keeps a sound bed: no cave opens within 30 px under it
+            m = (shore[lx] && d < 30) || !this.isCave(x, y, d) ? base : this.caveFill(x, y, d, L);
             if (d < 6 || (d < 14 && G.STATE[base] === G.S.POWDER)) bg = 0;
           }
           c.mat[i] = m;

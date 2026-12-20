@@ -168,7 +168,7 @@
       if (d > 150) return;
       const r = rngFor(game, o);
       const tier = tierAt(game, o.x, o.y);
-      const n = 3 + Math.min(3, Math.floor(tier / 3)) + r.int(0, 1);
+      const n = 2 + Math.min(3, Math.floor((tier - 1) / 2)) + r.int(0, 1); // two or three near the start
       const pool = BROOD[o.family] || BROOD.beast;
       st = { brood: [], tier };
       for (let i = 0; i < n; i++) {

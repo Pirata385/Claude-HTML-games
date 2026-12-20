@@ -146,7 +146,7 @@ test('a nest wakes when the player comes near; its brood guards a reward', () =>
   game.onObjects([nest]);
   tick(game, 5);
   const brood = game.creatures.filter((c) => c.nestKey === G.Places.key(nest));
-  assert.ok(brood.length >= 3, 'brood ' + brood.length);
+  assert.ok(brood.length >= 2, 'brood ' + brood.length); // two or three near the start
   assert.ok(brood.every((c) => c.family === 'undead'));
   for (const c of brood) c.hurt(1e6, { type: 'holy' });
   tick(game, 30);

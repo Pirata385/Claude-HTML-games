@@ -92,7 +92,8 @@
     starterPowers() {
       const r = new G.RNG(this.seed ^ 0x5eed);
       const P = G.Powers;
-      const a = P.generate(r, 'common', { emission: 'single', payload: 'explode', traj: r.pick(['straight', 'sine', 'parabola']) });
+      // the first power flies straight: an easy aim to learn on
+      const a = P.generate(r, 'common', { emission: 'single', payload: 'explode', traj: 'straight' });
       const b = P.generate(r, 'common', { payload: r.pick(['fire', 'ice', 'lightning', 'water', 'acid']) });
       const c = P.generate(r, 'common', { payload: r.pick(['gravity', 'repulse', 'sand', 'resonance', 'transmute']) });
       return [a, b, c, null];

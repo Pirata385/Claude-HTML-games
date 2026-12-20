@@ -48,11 +48,33 @@
   }
 
   // ---------- altars ----------
-  function altarX(gen, k) { return k === 0 ? 0 : k * ALTAR_SPACING + (G.hash(k, 1, gen.seed) % 240) - 120; }
+  const altarSites = new Map();
+  function altarX(gen, k) {
+    if (k === 0) return 0;
+    const key = k + ':' + gen.seed;
+    let x = altarSites.get(key);
+    if (x !== undefined) return x;
+    const x0 = k * ALTAR_SPACING + (G.hash(k, 1, gen.seed) % 240) - 120;
+    x = x0;
+    if (gen.waterAt) {
+      // dry, level ground, clear of cave mouths; in the middle of a wide lake there is no altar
+      x = null;
+      for (const off of [0, 40, -40, 80, -80, 120, -120, 160, -160, 200, -200, 240, -240, 280, -280, 320, -320]) {
+        const c = x0 + off;
+        if (gen.waterAt(c) !== null || gen.waterAt(c - 14) !== null || gen.waterAt(c + 14) !== null) continue;
+        if (Math.abs(gen.surfaceAt(c - 12) - gen.surfaceAt(c + 12)) > 8) continue;
+        if (gen.mouthNear(c, 70)) continue;
+        x = c;
+        break;
+      }
+    }
+    altarSites.set(key, x);
+    return x;
+  }
   function altarBP(gen, k) {
     return cached('alt' + k + ':' + gen.seed, () => {
       const x = altarX(gen, k);
-      if (k !== 0 && nearLair(gen, x, 420)) return null;
+      if (x === null || (k !== 0 && nearLair(gen, x, 420))) return null;
       const s = gen.surfaceAt(x);
       const bp = new BP('alt' + k, x - 12, s - 30, 25, 36);
       bp.rect(x - 12, s - 30, 25, 30, M.AIR);
@@ -74,25 +96,31 @@
       const x = r * 1000 + 200 + ((h >>> 7) % 600);
       if (Math.abs(x) < 220 || nearLair(gen, x, 500)) return null;
       const rng = new G.RNG(h);
-      const w = rng.int(48, 78), ht = rng.int(28, 44);
+      const w = rng.int(56, 84), ht = rng.int(58, 76); // tall enough to walk through, even for a tall body
       const s = gen.surfaceAt(x);
+      // ruins stand on dry, fairly level ground
+      if (gen.waterAt) {
+        for (let i = -(w >> 1) - 4; i <= (w >> 1) + 4; i += 6) if (gen.waterAt(x + i) !== null || Math.abs(gen.surfaceAt(x + i) - s) > 14) return null;
+        if (gen.mouthNear(x, (w >> 1) + 30)) return null;
+      }
       const x0 = x - (w >> 1), y0 = s - ht;
       const bp = new BP('ru' + r, x0 - 2, y0 - 2, w + 4, ht + 12);
       const floors = [s];
-      if (ht > 34) floors.push(s - Math.floor(ht / 2));
+      if (ht > 66) floors.push(s - 52);
       for (let j = y0; j <= s + 6; j++) {
         for (let i = x0; i < x0 + w; i++) {
           const wall = i < x0 + 3 || i >= x0 + w - 3 || j < y0 + 3;
           const broken = gen.nB.n2(i / 7, j / 7) > 0.25 - (s - j) / (ht * 2.2);
           if (j > s) { bp.set(i, j, M.BRICK); continue; }
-          if (wall) bp.set(i, j, broken ? M.AIR : M.BRICK, M.BRICK);
+          const door = (i < x0 + 3 || i >= x0 + w - 3) && j > s - 50; // a doorway in each side wall
+          if (wall) bp.set(i, j, broken || door ? M.AIR : M.BRICK, M.BRICK);
           else bp.set(i, j, M.AIR, gen.nB.n2(i / 9, j / 9 + 40) > -0.2 ? M.BRICK : 0);
         }
       }
       for (const f of floors.slice(1)) for (let i = x0 + 3; i < x0 + w - 3; i++) if (i < x0 + w - 16 || i > x0 + w - 6) bp.set(i, f, M.WOOD);
       bp.obj({ type: 'chest', x: x0 + 8 + rng.int(0, w - 20), y: s - 1, tier: 1 });
       if (rng.chance(0.45)) bp.obj({ type: 'tome', x: x0 + w - 10, y: (floors[1] || s) - 1 });
-      if (rng.chance(0.5)) bp.obj({ type: 'nest', x, y: s - 2, family: rng.pick(['beast', 'undead', 'entity']) });
+      if (rng.chance(0.5) && Math.abs(x) > 900) bp.obj({ type: 'nest', x, y: s - 2, family: rng.pick(['beast', 'undead', 'entity']) }); // no nest beside the start
       return bp;
     });
   }
@@ -251,7 +279,7 @@
       // altars
       for (let k = Math.floor((bx - 140) / ALTAR_SPACING); k <= Math.floor((bx1 + 140) / ALTAR_SPACING); k++) {
         const ax = altarX(gen, k);
-        if (ax + 12 < bx || ax - 12 > bx1) continue;
+        if (ax === null || ax + 12 < bx || ax - 12 > bx1) continue;
         const s = gen.surfaceAt(ax);
         if (s + 6 < by || s - 30 > by1) continue;
         stampBP(altarBP(gen, k), c, objs);

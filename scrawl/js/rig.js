@@ -250,7 +250,7 @@
             const target = G.clamp(-st.vx / 500, -0.3, 0.3) + Math.sin(t * 6 + p.st.phase) * 0.03 + G.clamp(-st.vy / 900, -0.2, 0.2);
             p.st.v += ((target - p.st.a) * 140 - p.st.v * 9) * dt;
             p.st.a += p.st.v * dt;
-            d = p.st.a;
+            d = p.st.a + (p.open || 0) * ((p.def && p.def.openAng) || 0);
           }
           s.rho = base + f * d;
         }

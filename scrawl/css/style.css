@@ -49,6 +49,17 @@ h1, h2, h3 { font-family: Georgia, 'Times New Roman', serif; font-weight: normal
 .banner .big { font-size: clamp(28px, 6vw, 62px); color: #f6ead0; text-shadow: 0 0 20px rgba(0, 0, 0, 0.9), 0 0 40px rgba(232, 198, 106, 0.35); letter-spacing: 0.06em; }
 .banner .small { font-size: clamp(14px, 2.2vw, 20px); color: var(--gold); font-style: italic; text-shadow: 0 0 12px #000; }
 .banner { animation: banner 4.2s forwards; }
+/* ---------- the ending ---------- */
+.ending { position: fixed; inset: 0; z-index: 70; background: radial-gradient(ellipse at 50% 35%, #fffdf2 0%, #f6e7b8 38%, #2a2116 100%); display: flex; align-items: center; justify-content: center; overflow: hidden; animation: dawn 3s ease-out; font-family: Georgia, serif; }
+@keyframes dawn { 0% { opacity: 0; } 100% { opacity: 1; } }
+.ending .roll { position: absolute; left: 50%; width: min(640px, 90vw); transform: translateX(-50%); text-align: center; color: #2a1c08; animation: roll 52s linear forwards; top: 100%; }
+@keyframes roll { 0% { top: 100%; } 100% { top: -260%; } }
+.ending .roll p { font-size: clamp(16px, 2.4vw, 22px); line-height: 1.6; margin: 0 0 18px; }
+.ending .roll h1 { font-size: clamp(34px, 6vw, 64px); margin: 40px 0 6px; letter-spacing: 0.05em; }
+.ending .roll h3 { font-size: 14px; letter-spacing: 0.24em; text-transform: uppercase; color: #8a6420; margin: 34px 0 6px; }
+.ending .roll .verse { font-style: italic; color: #5a4420; }
+.ending .choices { position: absolute; bottom: 5vh; display: flex; gap: 12px; opacity: 0; animation: dawn 1s 6s forwards; }
+
 @keyframes banner { 0% { opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------- creature workshop ---------- */

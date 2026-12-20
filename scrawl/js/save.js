@@ -26,6 +26,7 @@
       design: G.Design.encode(p.design), clock: game.clock, time: game.time, played: (game.played || 0) + game.time,
       spawn: game.spawnPoint, lastAltar: game.lastAltar || null,
       used: [...(game.used || [])], altars: [...(game.altars || new Map())], caches, defeated: [...(game.defeated || [])],
+      angelForm: game.angelForm || 0, angelSlain: !!game.angelSlain, endingSeen: !!game.endingSeen,
       keysOnGround: game.pickups ? game.pickups.list.filter((k) => k.kind === 'key').map((k) => ({ x: Math.round(k.x), y: Math.round(k.y), boss: k.boss })) : [],
       codex: game.codex || null, keysFound: game.keysFound || [], ascended: !!game.ascended,
       player: pl, world: game.world.serialize(),
@@ -66,6 +67,7 @@
   S.revive = function (d, R, opts) {
     const design = G.Design.decode(d.design);
     const game = new G.Game(R, Object.assign({ seed: d.seed, design, player: d.player, spawn: d.spawn, clock: d.clock }, opts || {}));
+    game.gen.heavenOpen = !!d.angelSlain;
     game.world.restore(d.world || {});
     game.used = new Set(d.used || []);
     game.altars = new Map(d.altars || []);
@@ -74,6 +76,9 @@
     game.codex = d.codex || game.codex;
     game.keysFound = d.keysFound || [];
     game.ascended = !!d.ascended;
+    game.angelForm = d.angelForm || 0;
+    game.angelSlain = !!d.angelSlain;
+    game.endingSeen = !!d.endingSeen;
     for (const c of d.caches || []) game.pickups.add('cache', c.x, c.y, { value: c.value, still: true });
     game.defeated = new Set(d.defeated || []);
     for (const k of d.keysOnGround || []) game.pickups.add('key', k.x, k.y, { boss: k.boss, col: '#fff2b0', still: true });

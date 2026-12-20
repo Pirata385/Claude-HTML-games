@@ -245,6 +245,7 @@
     ALTAR_SPACING,
     stamp(gen, c) {
       const objs = [];
+      if (G.Heaven && G.Heaven.touches(c)) { G.Heaven.stamp(gen, c, objs); return objs; }
       if (gen.kind !== 'overworld') return objs;
       const bx = c.cx * 64, by = c.cy * 64, bx1 = bx + 63, by1 = by + 63;
       // altars

@@ -47,6 +47,8 @@
     ['DARKSTONE', S.SOLID, { dens: 8, hard: 55, debris: 'GRAVEL', pal: ['#2a2433', '#332b3e', '#231e2b', '#3b3247'] }],
     ['SANDSTONE', S.SOLID, { dens: 7, hard: 18, debris: 'SAND', pal: ['#b8995e', '#c4a568', '#a98b52', '#cfb174'] }],
     ['MUD', S.LIQUID, { dens: 5, visc: 4, pal: ['#3e3020', '#4a3a27', '#35291b', '#54432e'] }],
+    // the unbreakable marble of Heaven's court (no glow: light comes from the sky)
+    ['AETHER', S.SOLID, { dens: 9, hard: 600, pal: ['#e9dcc0', '#f3e9d2', '#ddcfb0', '#faf3e2'] }],
   ];
 
   const M = (G.M = {});

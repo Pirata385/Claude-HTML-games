@@ -122,6 +122,7 @@
 
     // ---------- time of day ----------
     env() {
+      if (this.inHeaven && G.Heaven) return G.Heaven.env();
       const sun = Math.sin(G.TAU * (this.clock - 0.25));
       const daylight = G.clamp((sun + 0.2) / 0.55, 0, 1);
       const night = 1 - daylight;
@@ -153,6 +154,8 @@
       for (const c of this.creatures) c.update((slowed ? dt * G.Powers.timeScaleAt(this, c.cx, c.cy, c.team) : dt) * (c === p ? 1 : glass));
       if (this.director) this.director.update(dt);
       if (G.Bosses) G.Bosses.update(this, dt);
+      if (G.Heaven) G.Heaven.update(this, dt);
+      if (G.Angel) G.Angel.update(this, dt);
       if (this.pickups) this.pickups.update(dt, this);
       if (G.Places) G.Places.update(this, dt);
       if (p) p.input.jumpPressed = false;
@@ -164,7 +167,15 @@
       // camera, with a look-ahead towards the aim
       if (p) {
         const look = p.dead ? 0 : 26;
-        const tx = p.cx + Math.cos(p.aim) * look, ty = p.cy + Math.sin(p.aim) * look * 0.6;
+        let tx = p.cx + Math.cos(p.aim) * look, ty = p.cy + Math.sin(p.aim) * look * 0.6;
+        // in a great fight, frame both fighters
+        const F = this.bossFight;
+        if (F && !p.dead) {
+          const f = F.wheel || F.bodies.find((c) => !c.dead && !c.hidden);
+          const fx = f ? (f.cx !== undefined ? f.cx : f.x) : p.cx, fy = f ? (f.cy !== undefined ? f.cy : f.y) : p.cy;
+          tx = p.cx + G.clamp((fx - p.cx) * 0.4, -this.R.vw * 0.28, this.R.vw * 0.28);
+          ty = p.cy + G.clamp((fy - p.cy) * 0.4, -this.R.vh * 0.26, this.R.vh * 0.26);
+        }
         const k = 1 - Math.pow(0.0005, dt);
         this.cam.x += (tx - this.cam.x) * k;
         this.cam.y += (ty - this.cam.y) * k;
@@ -248,6 +259,8 @@
       ctx.imageSmoothingEnabled = false;
       if (G.Places) G.Places.draw(ctx, this, camX, camY, R.light, this.time);
       if (G.Bosses) G.Bosses.draw(ctx, this, camX, camY, R.light, this.time);
+      if (G.Heaven) G.Heaven.draw(ctx, this, camX, camY, R.light, this.time);
+      if (G.Angel) G.Angel.draw(ctx, this, camX, camY, R.light, this.time);
       this.gibs.draw(ctx, camX, camY);
       if (this.pickups) this.pickups.draw(ctx, camX, camY, R.light, this.time);
       for (const c of this.creatures) if (c !== this.player) c.draw(ctx, camX, camY);

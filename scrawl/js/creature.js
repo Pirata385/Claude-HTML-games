@@ -528,7 +528,8 @@
       if (b && (b.x1 < camX || b.y1 < camY || b.x0 > camX + ctx.canvas.width || b.y0 > camY + ctx.canvas.height)) return;
       if (this.hidden) return;
       if (this.frozen > 0) ctx.filter = 'saturate(0.3) brightness(1.3) hue-rotate(160deg)';
-      if (this.noclip) ctx.globalAlpha = 0.55 + Math.sin(this.age * 3) * 0.15;
+      if (this.alpha !== undefined) ctx.globalAlpha = this.alpha;
+      else if (this.noclip) ctx.globalAlpha = 0.55 + Math.sin(this.age * 3) * 0.15;
       this.rig.draw(ctx, camX, camY, this.flash * (this.invuln > 0 ? 0.6 : 1));
       if (this.equip && G.Items) G.Items.drawWorn(ctx, this, camX, camY);
       ctx.globalAlpha = 1;

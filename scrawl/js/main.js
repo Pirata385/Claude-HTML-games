@@ -98,7 +98,15 @@
     if (type === 'nestCleared') T('The nest falls silent', 'gold');
     if (type === 'bagfull') T('Your bag is full', 'gold');
     if (type === 'godel' && data && game.player) T("Gödel's Knot holds you together", 'holy');
-    if (type === 'bossStart') G.UI.banner(data.name, data.title);
+    if (type === 'bossStart') {
+      if (data.i === 7 && data.form === 0) G.UI.banner('BE NOT AFRAID', data.name);
+      else G.UI.banner(data.name, data.title);
+      if (data.verse) T(data.verse, 'holy');
+    }
+    if (type === 'ascend') { G.UI.banner(data.first ? 'Heaven' : 'Heaven again', 'The light carries you up'); save('silent'); }
+    if (type === 'holy' && data.k === 2) T('“Holy, holy, holy, is the LORD of hosts: the whole earth is full of his glory.”', 'holy');
+    if (type === 'angelSlain') { G.UI.banner('The Gate of Heaven stands open', 'Walk through it'); save('silent'); }
+    if (type === 'ending') openEnding(game, data);
     if (type === 'bossPhase') T(`${data.name} grows desperate`, 'gold');
     if (type === 'bossMove') T(data.text);
     if (type === 'bossSleep') T('The guardian sinks back into its slumber');
@@ -110,6 +118,20 @@
     }
   }
   function resume() { G.Screens.close(); App.state = 'play'; }
+  function openEnding(game, data) {
+    App.state = 'menu';
+    save('silent');
+    G.UI.ending({
+      gift: data.gift, name: game.player.design.name,
+      onDown: () => {
+        const k = [...game.altars.entries()].find(([, a]) => a.name === 'Altar of Beginnings');
+        if (k) G.Places.travel(game, k[0]);
+        save('silent');
+        App.state = 'play';
+      },
+      onStay: () => { App.state = 'play'; },
+    });
+  }
   function openAltar(game, obj) {
     const saved = save('silent');
     App.state = 'menu';

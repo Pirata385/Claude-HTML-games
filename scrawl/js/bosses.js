@@ -91,9 +91,10 @@
     if (F) {
       F.t += dt;
       const alive = F.bodies.filter((c) => !c.dead);
-      if (!alive.length) return win(game, F);
+      if (!alive.length) return F.angel ? G.Angel.next(game, F) : win(game, F);
       const L = F.lair;
-      if ((p.dead && game.deadT > 1) || Math.abs(p.cx - L.x) > L.r + 420 || Math.abs(p.cy - L.floorY) > 520) return sleep(game, F);
+      const away = F.angel ? !(G.Heaven && G.Heaven.inside(p)) : Math.abs(p.cx - L.x) > L.r + 420 || Math.abs(p.cy - L.floorY) > 520;
+      if ((p.dead && game.deadT > 1) || away) return sleep(game, F);
       const hp = alive.reduce((s, c) => s + Math.max(0, c.hp), 0) + (F.pending || 0);
       F.frac = G.clamp(hp / F.maxHp, 0, 1);
       const ph = F.frac < 0.34 ? 2 : F.frac < 0.67 ? 1 : 0;
@@ -382,6 +383,9 @@
   function calling(game) {
     const p = game.player, L = game.gen && game.gen.lairs;
     if (!p || !L) return null;
+    // with every key in hand, the needle turns to the beam of light
+    const b = G.Heaven && !game.angelSlain && !game.inHeaven && G.Heaven.beam(game);
+    if (b) return { i: -1, ang: Math.atan2(b.y - p.cy, b.x - p.cx), dist: Math.hypot(b.x - p.cx, b.y - p.cy), dx: b.x - p.cx, dy: b.y - p.cy, name: 'The beam of light' };
     let best = null, bd = Infinity;
     for (const l of L) {
       if (game.defeated && game.defeated.has(l.boss)) continue;
@@ -447,5 +451,5 @@
     return true;
   }
 
-  G.Bosses = { spawn, update, think, onDeath, calling, hud, draw, DEFS };
+  G.Bosses = { spawn, update, think, onDeath, calling, hud, draw, DEFS, AI, util: { castAt, aimAt, steer, walk, warn, contact, edge, summon } };
 })();

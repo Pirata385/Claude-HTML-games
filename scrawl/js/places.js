@@ -115,7 +115,7 @@
     p.heal(true);
     p.regrow();
     p.godelUsed = false;
-    game.spawnPoint = { x: o.x + 14, y: null };
+    game.spawnPoint = { x: o.x + 14, y: Math.round(o.y) + 1 };
     game.lastAltar = key(o);
     game.altars.set(key(o), { x: o.x, y: o.y, name: o.name });
     for (let i = 0; i < 26; i++) game.particles.spawn(p.cx + (Math.random() - 0.5) * p.bw, p.feet, (Math.random() - 0.5) * 20, -30 - Math.random() * 60, G.rgb(255, 236, 180), 0, 1.1, -0.3, G.PF.GLOW);
@@ -125,9 +125,9 @@
     const a = game.altars.get(k);
     if (!a) return false;
     const p = game.player;
-    game.placeOnGround(p, a.x + 10, null);
+    game.placeOnGround(p, a.x + 10, Math.round(a.y) + 1);
     game.cam.x = p.cx; game.cam.y = p.cy;
-    game.spawnPoint = { x: a.x + 14, y: null };
+    game.spawnPoint = { x: a.x + 14, y: Math.round(a.y) + 1 };
     game.lastAltar = k;
     game.emit('travel', { to: a });
     return true;

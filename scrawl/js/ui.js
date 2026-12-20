@@ -84,6 +84,36 @@
     });
     return m;
   };
+  // The ending: the gate opens onto light; the words and the credits roll.
+  UI.ending = function (o) {
+    UI.hush();
+    const el = document.createElement('div');
+    el.className = 'ending';
+    const names = (G.GUARDIANS || []).map((g) => `<div>${esc(g.name)} — <i>${esc(g.key)}</i></div>`).join('');
+    el.innerHTML = `<div class="roll">
+        <p>The gate opens onto light without end.</p>
+        <p>You were drawn from nothing, in ink, by a hand you never saw.<br>Seven keys. Three faces of fire. And still you stood.</p>
+        <p>The light does not burn you. It knows you.</p>
+        <p class="verse">“Holy, holy, holy, is the LORD of hosts: the whole earth is full of his glory.”<br>— Isaiah 6:3</p>
+        <p>A gift is pressed into your hands: <b>${esc(o.gift ? o.gift.name : 'a holy power')}</b>.</p>
+        <h1>Scrawl</h1><p><i>The Seven Keys of Heaven</i></p>
+        <h3>${esc(o.name || 'Your creature')}</h3><p>drawn by you</p>
+        <h3>The Guardians</h3>${names}
+        <h3>The Angel of the Gate</h3><p>Ophanim, after Ezekiel 1:15–21 and 10:12<br>Cherub, after Ezekiel 1:5–14 and 10:14<br>Seraph, after Isaiah 6:2–7</p>
+        <h3>Made of</h3><p>falling sand, inverse kinematics, polar roses, Lissajous figures,<br>Lorenz attractors, golden angles and a great deal of fire</p>
+        <h3>Built with</h3><p>plain JavaScript and a canvas — Claude Code</p>
+        <h3>Thank you for playing</h3><p>The world below is still unfinished. It always will be.</p>
+      </div>
+      <div class="choices"><button class="primary" data-a="down">Return to the world below</button><button data-a="stay">Stay in Heaven</button></div>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      el.remove();
+      if (b.dataset.a === 'down') o.onDown(); else o.onStay();
+    });
+    return el;
+  };
   UI.controls = function () {
     const rows = [
       ['Move', 'A / D'], ['Jump (hold to fly or glide)', 'W or Space'], ['Climb / dive', 'W / S'], ['Aim', 'Mouse'],
@@ -285,7 +315,8 @@
     }
     UI.foeBars(ctx, game, R, s);
     const fight = G.Bosses && G.Bosses.hud(ctx, game, W, H, s);
-    if (G.Bosses && !fight && !game.heaven) compass(ctx, game, W - 92, 34, s);
+    if (G.Bosses && !fight && !game.inHeaven) compass(ctx, game, W - 92, 34, s);
+    if (G.Angel) G.Angel.hud(ctx, game, W, H, s);
     keyRow(ctx, p, W - 16, 66, s);
     UI.powerBar(ctx, game, p, W, H, s);
     // what E would do here

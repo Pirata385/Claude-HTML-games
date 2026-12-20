@@ -74,7 +74,8 @@ test('kills drop soul shards that the player collects; death leaves them behind'
 
 test('the director spawns enemies around the player and clears faraway ones', () => {
   const game = arena({ noDirector: false });
-  for (let i = 0; i < 60 * 12; i++) game.update(1 / 60, NOIN);
+  game.played = 600; // past the calm first minute of a journey
+  for (let i = 0; i < 60 * 40; i++) { game.player.invuln = 1; game.update(1 / 60, NOIN); }
   const foes = game.creatures.filter((c) => c.team === 'enemy');
   assert.ok(foes.length >= 2, 'spawned ' + foes.length);
   for (const f of foes) assert.ok(Math.abs(f.x - game.player.x) < 900);

@@ -109,7 +109,8 @@
     if (p.dead) return;
     for (const o of game.objects.values()) {
       if (o.type !== 'lair' || game.defeated.has(o.boss)) continue;
-      if (Math.abs(p.cx - o.x) < o.r && p.cy > o.floorY - o.r - 40 && p.cy < o.floorY + 90) { start(game, o); return; }
+      // a guardian wakes when you enter its chamber, not when you walk over the ground above it
+      if (Math.abs(p.cx - o.x) < o.r && p.cy > Math.max(o.floorY - o.r - 40, o.y - 90) && p.cy < o.floorY + 90) { start(game, o); return; }
     }
   }
   function start(game, lair) {

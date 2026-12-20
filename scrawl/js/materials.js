@@ -26,7 +26,7 @@
     ['BLOOD', S.LIQUID, { dens: 4.3, visc: 2, pal: ['#8a0f14', '#a01418', '#760c10', '#b21c1f'] }],
     ['ECTO', S.LIQUID, { dens: 3.5, visc: 2, glow: 160, light: '#6ff0d8', pal: ['#58e8c8', '#6ff5d8', '#48d4b4', '#88ffe4'] }],
     ['WOOD', S.SOLID, { dens: 4, hard: 15, flam: 0.04, burn: 90, pal: ['#5e3f24', '#6b482a', '#52361f', '#754f2f'] }],
-    ['LEAVES', S.SOLID, { dens: 2, hard: 3, flam: 0.15, burn: 15, pal: ['#3a5a2a', '#446833', '#324e24', '#50753b'] }],
+    ['LEAVES', S.SOLID, { pass: true, dens: 2, hard: 3, flam: 0.15, burn: 15, pal: ['#3a5a2a', '#446833', '#324e24', '#50753b'] }],
     ['BONE', S.SOLID, { dens: 6, hard: 25, debris: 'BONEDUST', pal: ['#d8d0b8', '#e6dfca', '#c8bfa5', '#bfb69a'] }],
     ['BONEDUST', S.POWDER, { dens: 5.5, hard: 2, debris: 'BONEDUST', pal: ['#cfc7ae', '#ddd5bd', '#bfb69c', '#e6dfcb'] }],
     ['COAL', S.SOLID, { dens: 6, hard: 25, flam: 0.01, burn: 255, debris: 'GRAVEL', pal: ['#1d1d22', '#26262c', '#15151a', '#2f2f36'] }],
@@ -49,6 +49,11 @@
     ['MUD', S.LIQUID, { dens: 5, visc: 4, pal: ['#3e3020', '#4a3a27', '#35291b', '#54432e'] }],
     // the unbreakable marble of Heaven's court (no glow: light comes from the sky)
     ['AETHER', S.SOLID, { dens: 9, hard: 600, pal: ['#e9dcc0', '#f3e9d2', '#ddcfb0', '#faf3e2'] }],
+    // trees are scenery: creatures and projectiles pass through them (pass), fire and blasts do not spare them
+    ['TRUNK', S.SOLID, { pass: true, dens: 4, hard: 15, flam: 0.04, burn: 90, pal: ['#5e3f24', '#6b482a', '#52361f', '#754f2f'] }],
+    ['CHARWOOD', S.SOLID, { pass: true, dens: 4, hard: 12, flam: 0.02, burn: 160, pal: ['#1d1d22', '#26262c', '#15151a', '#2f2f36'] }],
+    ['RIB', S.SOLID, { pass: true, dens: 6, hard: 25, debris: 'BONEDUST', pal: ['#d8d0b8', '#e6dfca', '#c8bfa5', '#bfb69a'] }],
+    ['FROSTLEAF', S.SOLID, { pass: true, dens: 2, hard: 3, flam: 0.05, burn: 10, pal: ['#e8eef5', '#f4f8fc', '#dbe3ec', '#cfd9e4'] }],
   ];
 
   const M = (G.M = {});
@@ -83,13 +88,16 @@
     G.LIFE[id] = o.life || 0;
     G.VISC[id] = o.visc || 1;
     G.DEBRIS[id] = o.debris ? M[o.debris] : 0;
-    G.STAND[id] = d[1] === S.SOLID || d[1] === S.POWDER ? 1 : 0;
+    G.STAND[id] = (d[1] === S.SOLID || d[1] === S.POWDER) && !o.pass ? 1 : 0;
     if (o.pal) for (let s = 0; s < 4; s++) G.PAL[id * 4 + s] = G.hex32(o.pal[s]);
   });
   G.MATS[M.ECTO].name = 'Ectoplasm';
   G.MATS[M.BONEDUST].name = 'Bone dust';
   G.MATS[M.POISON].name = 'Poison gas';
   G.MATS[M.DARKSTONE].name = 'Abyssal stone';
+  G.MATS[M.CHARWOOD].name = 'Charred wood';
+  G.MATS[M.FROSTLEAF].name = 'Frosted needles';
+  G.MATS[M.RIB].name = 'Giant rib';
 
   // Materials water conducts lightning through, and materials heat melts.
   G.isConductive = (m) => G.COND[m] === 1 || m === M.WATER || m === M.ACID || m === M.BLOOD;

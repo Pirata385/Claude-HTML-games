@@ -104,6 +104,7 @@
       const m = G.MATS[id];
       const bits = [STATE[m.state] || ''];
       if (m.state === G.S.SOLID) bits.push(m.hard >= 200 ? 'all but unbreakable' : m.hard >= 25 ? 'hard' : 'soft');
+      if (m.pass) bits.push('you pass through it');
       if (m.flam) bits.push('burns');
       if (m.glow) bits.push('glows');
       if (G.isConductive && G.isConductive(id)) bits.push('carries lightning');

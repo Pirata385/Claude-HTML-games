@@ -88,6 +88,11 @@
     const abyss = g.abyssTier ? g.abyssTier(Math.round(x), Math.round(y)) : 0;
     return Math.min(12, 1 + Math.abs(x) / 1600 + d / 500 + abyss * 1.5 + (game.tierBonus || 0));
   }
+  // A foe from a weighted table; worms that strike from under the ground wait for the second tier.
+  function pickFoe(table, tier, rng) {
+    const ids = Object.keys(table).filter((k) => tier >= 2 || !G.ENEMIES[k].burrow);
+    return rng.weighted((ids.length ? ids : Object.keys(table)).map((k) => [k, table[k]]));
+  }
   function tableAt(game, x, y) {
     const g = game.gen;
     if (depthAt(game, x, y) < 40) {
@@ -126,7 +131,8 @@
     c.def = def; c.family = def.family; c.weak = WEAK[def.family]; c.tier = tier;
     [c.blood, c.bloodMat] = BLOOD[def.family];
     c.mods.speed = def.speed * (affix && affix.id === 'swift' ? 1.45 : 1);
-    c.mods.dmgMult = def.dmg * (1 + 0.25 * (tier - 1)) * (affix ? 1.5 : 1);
+    // common foes hit at half weight, so a fight near the start can be learned before it is lost
+    c.mods.dmgMult = 0.5 * def.dmg * (1 + 0.25 * (tier - 1)) * (affix ? 1.5 : 1);
     if (affix && affix.id === 'armored') c.mods.armor = 0.4;
     c.champion = affix ? affix.id : null;
     c.affix = affix;
@@ -323,8 +329,17 @@
   }
 
   // ---------- director ----------
+  // The pace of the world: a calm first minute, altars as sanctuaries, and foes that come
+  // a few at a time, more by night, deeper down and farther from the origin.
+  const CALM_START = 60, SANCTUARY = 320;
   class Director {
-    constructor(game) { this.game = game; this.t = 2; }
+    constructor(game) { this.game = game; this.t = 4; }
+    calm() {
+      const game = this.game, p = game.player;
+      if ((game.played || 0) + game.time < CALM_START) return true;
+      for (const [, a] of game.altars || []) if (Math.hypot(a.x - p.cx, a.y - p.cy) < SANCTUARY) return true;
+      return false;
+    }
     update(dt) {
       const game = this.game, p = game.player;
       if (!p) return;
@@ -336,17 +351,19 @@
       if (p.dead || game.calm) return;
       this.t -= dt;
       if (this.t > 0) return;
-      this.t = 1 + Math.random() * 1.2;
-      const near = game.creatures.filter((c) => c.team === 'enemy' && !c.dead && Math.abs(c.cx - p.cx) < 600).length;
       const tier = tierAt(game, p.cx, p.cy);
       const under = depthAt(game, p.cx, p.cy) > 40;
-      const cap = Math.round((under ? 6 : 4) + Math.min(5, tier * 0.6) + (game.isNight() && !under ? 3 : 0));
+      const night = game.isNight() && !under;
+      this.t = (under ? 4 : night ? 4 : 6) + Math.random() * 5;
+      if (this.calm()) return;
+      const near = game.creatures.filter((c) => c.team === 'enemy' && !c.dead && Math.abs(c.cx - p.cx) < 600).length;
+      const cap = (under ? 3 : 2) + Math.min(4, Math.floor((tier - 1) * 0.5)) + (night ? 1 : 0);
       if (near >= cap) return;
       const R = game.R;
       const side = Math.random() < 0.5 ? -1 : 1;
       const x = Math.round(p.cx + side * (R.vw / 2 + 30 + Math.random() * 140));
       const table = tableAt(game, x, p.cy);
-      const id = new G.RNG((Math.random() * 1e9) | 0).weighted(Object.keys(table).map((k) => [k, table[k]]));
+      const id = pickFoe(table, tier, new G.RNG((Math.random() * 1e9) | 0));
       const def = G.ENEMIES[id];
       let y;
       if (under) {
@@ -362,7 +379,8 @@
         y = def.float ? s - 30 - Math.random() * 60 : def.burrow ? s + 20 : s - 4;
       }
       const champ = Math.random() < 0.05 + tier * 0.01;
-      const n = def.pack ? def.pack[0] + Math.floor(Math.random() * (def.pack[1] - def.pack[0] + 1)) : 1;
+      // a pack counts toward the cap: only as many as there is room for
+      const n = Math.min(cap - near, def.pack ? def.pack[0] + Math.floor(Math.random() * (def.pack[1] - def.pack[0] + 1)) : 1);
       for (let i = 0; i < n; i++) {
         const c = spawn(game, id, x + i * 14 * side, y, { tier, champion: champ && i === 0 });
         c.brain.home = p.cx + side * 40; // wander in from the edge of the screen
@@ -370,6 +388,6 @@
     }
   }
 
-  G.Enemies = { spawn, think, onDeath, onMelee, tierAt, tableAt, findGround, ballistic, AFFIXES, WEAK };
+  G.Enemies = { spawn, think, onDeath, onMelee, tierAt, tableAt, pickFoe, findGround, ballistic, AFFIXES, WEAK };
   G.Director = Director;
 })();

@@ -82,7 +82,15 @@ Each power shows its formula, such as `r(θ) = cos(5θ)`. Tomes, chests and guar
 - About 40 materials with their own physics:
   - Powders pile, liquids flow and gases rise.
   - Fire spreads, water and lava make obsidian, heat melts ice and glasses sand, and acid eats almost everything.
-- Ruins, crypts, towers, nests, chests and altars appear along the way. A day and night cycle brings more undead after dark.
+- The land has relief:
+  - mountain ranges with ridged summits;
+  - broad valleys and hollows where rain gathers into lakes, frozen over in the tundra;
+  - cave mouths that open in the hillsides and lead down to a chamber.
+
+  The meadow around the Altar of Beginnings stays gentle and dry.
+- Trees and the giant ribs of the desert are scenery: you walk and shoot through them, but fire and blasts still destroy them.
+- Ruins, crypts, nests, chests and altars appear along the way. Ruins have a doorway in each side wall, tall enough for a tall body.
+- A day and night cycle brings more undead after dark.
 
 ## Foes
 
@@ -90,6 +98,12 @@ Each power shows its formula, such as `r(θ) = cos(5θ)`. Tomes, chests and guar
 - **Entities:** wisps, eye clusters, writhing masses and shades that pass through stone.
 - **Undead:** shamblers, bone archers, ghouls, grave knights and necromancers who raise the dead from the bone in the earth.
 - Champions are larger foes with an affix (burning, frostbound, vampiric, swift, armored or volatile).
+- The pace of a journey:
+  - The first minute is calm.
+  - Nothing spawns beside an altar.
+  - Foes come a few at a time, more by night, deeper down and farther from the origin.
+  - Burrowing worms only appear past the first stretch of land.
+- Common foes hit at half weight near the start, so a fight can be learned before it is lost.
 
 ## The seven guardians
 
@@ -187,11 +201,20 @@ If storage fills up, the farthest changed chunks are given back to the seed. Sav
 ```
 node scrawl/tests/run.js      # logic tests in Node (node:test, loading the scripts into a vm)
 node scrawl/tests/smoke.js    # a real-browser run with Playwright (Chromium)
+node scrawl/tests/playtest.js [seconds] [1|-1]   # plays with keys and mouse only, then reports
 ```
+
+The playtest has no cheats. It starts a journey through the menus and walks one way, jumping when blocked. It shoots at foes that come near, blasts its way out when stuck, and climbs back out of caves. It only reads the game state, to aim and to take notes. At the end it reports:
+
+- how far it got, and how much the land rose and fell;
+- when foes came and how many were near;
+- the fight: hits, damage dealt and taken, kills and deaths;
+- where it got stuck.
 
 The logic tests cover:
 
 - seeded generation and save round trips;
+- the pace and the land: a calm start, altar sanctuaries, few foes at a time, passable trees, mountains that can be walked, level lakes, cave mouths that lead down and can be climbed out of;
 - mass conservation in the simulation, and reactions;
 - limb slicing, inverse kinematics, and body stats;
 - 1000 generated powers;

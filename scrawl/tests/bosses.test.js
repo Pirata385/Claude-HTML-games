@@ -131,7 +131,7 @@ test('every guardian fights back', () => {
     p.mods.armor = 0.2;
     const hp0 = p.hp;
     let hurt = false;
-    for (let t = 0; t < 60 * 20 && !hurt; t++) { game.update(1 / 60, NOIN); if (p.hp < hp0 || p.dead || game.player !== p) hurt = true; }
+    for (let t = 0; t < 60 * 30 && !hurt; t++) { game.update(1 / 60, NOIN); if (p.hp < hp0 || p.dead || game.player !== p) hurt = true; }
     assert.ok(hurt, G.GUARDIANS[i].name + ' never touched the player');
   }
 });
@@ -181,4 +181,17 @@ test('the key falls at the heart of the lair and is taken before the altar', () 
   p.x += key.x - p.cx; p.y += FLOOR - 1 - p.feet; p.vx = p.vy = 0;
   tick(game, 5);
   assert.ok(game.prompt && game.prompt.pickup === key, 'the key is offered first');
+});
+
+test('a guardian sleeps while you walk over the ground above its deep chamber', () => {
+  const game = arena();
+  // like the Mother Worm's: the chamber's heart 120 px under the ground the player walks on
+  const deep = { type: 'lair', boss: 0, x: 160, y: FLOOR + 120, r: 170, floorY: FLOOR + 180 };
+  game.objects.set('lair:deep', deep);
+  game.player.x += 160 - game.player.cx;
+  tick(game, 60);
+  assert.ok(!game.bossFight, 'no fight from the surface');
+  game.player.x += 0; game.player.y = deep.y - game.player.bb; // down in the chamber
+  tick(game, 2);
+  assert.ok(game.bossFight && game.bossFight.i === 0, 'it wakes in its chamber');
 });

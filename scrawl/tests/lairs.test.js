@@ -18,7 +18,9 @@ test('each lair is carved as a chamber with a floor and walls', () => {
       assert.ok(o, `seed ${seed}: lair ${L.boss} reports its trigger`);
       assert.ok(Number.isInteger(o.floorY), `seed ${seed}: lair ${L.boss} floor on a whole row`);
       assert.strictEqual(w.get(o.x + 26, o.floorY - 20), G.M.AIR, `seed ${seed}: lair ${L.boss} is open above the floor`);
-      assert.ok(G.STAND[w.get(o.x, o.floorY + 3)], `seed ${seed}: lair ${L.boss} has a solid floor`);
+      // the drowned lair reports its waterline; its real floor is the bottom of the basin, 64 px down
+      const bed = L.kind === 'flood' ? o.floorY + 64 : o.floorY;
+      assert.ok(G.STAND[w.get(o.x, bed + 3)], `seed ${seed}: lair ${L.boss} has a solid floor`);
       if (L.kind === 'under') {
         assert.ok(G.STAND[w.get(o.x, Math.round(L.cy - L.ry - 3))], `seed ${seed}: lair ${L.boss} has a roof`);
         assert.ok(G.STAND[w.get(o.x + L.rx + 3, Math.round(L.cy))], `seed ${seed}: lair ${L.boss} has a wall`);

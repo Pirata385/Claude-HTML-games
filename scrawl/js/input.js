@@ -45,9 +45,12 @@
     },
     pressed(action) {
       for (const k of BIND[action]) if (I.pressedKeys[k]) return true;
-      return !!I.padPressed[action];
+      return !!I.padPressed[action] || !!I.touchPressed[action];
     },
     padPressed: {},
+    touchPressed: {},
+    // an on-screen button: counts as one press of the action
+    touchPress(action) { I.touchPressed[action] = true; },
     // Reads every device into I.a; call once per frame before the game update.
     poll() {
       const a = I.a;
@@ -98,8 +101,9 @@
       I.pressedKeys = {};
       I.mouse.pressed = [false, false, false];
       I.padPressed = {};
+      I.touchPressed = {};
     },
     // presses count once: after the first fixed step of a frame they are spent
-    spendPresses() { I.pressedKeys = {}; I.padPressed = {}; },
+    spendPresses() { I.pressedKeys = {}; I.padPressed = {}; I.touchPressed = {}; },
   });
 })();

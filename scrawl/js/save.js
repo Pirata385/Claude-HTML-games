@@ -28,7 +28,7 @@
       used: [...(game.used || [])], altars: [...(game.altars || new Map())], caches, defeated: [...(game.defeated || [])],
       angelForm: game.angelForm || 0, angelSlain: !!game.angelSlain, endingSeen: !!game.endingSeen,
       keysOnGround: game.pickups ? game.pickups.list.filter((k) => k.kind === 'key').map((k) => ({ x: Math.round(k.x), y: Math.round(k.y), boss: k.boss })) : [],
-      codex: game.codex || null, keysFound: game.keysFound || [], ascended: !!game.ascended,
+      codex: game.codex || null, explored: [...(game.explored || [])], keysFound: game.keysFound || [], ascended: !!game.ascended,
       player: pl, world: game.world.serialize(),
     };
   }
@@ -74,6 +74,7 @@
     game.lastAltar = d.lastAltar;
     game.played = d.played || 0;
     game.codex = d.codex || game.codex;
+    game.explored = new Set(d.explored || []);
     game.keysFound = d.keysFound || [];
     game.ascended = !!d.ascended;
     game.angelForm = d.angelForm || 0;

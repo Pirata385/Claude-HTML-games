@@ -114,12 +114,44 @@
     });
     return el;
   };
+  // ---------- settings ----------
+  UI.settings = function (o) {
+    const S = G.Settings, v = S.v;
+    const sel = (k, opts) => `<select data-k="${k}">${opts.map(([val, n]) => `<option value="${val}" ${String(v[k]) === String(val) ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+    const range = (k) => `<input type="range" min="0" max="100" step="5" data-k="${k}" value="${Math.round(v[k] * 100)}"><span class="muted" data-show="${k}">${Math.round(v[k] * 100)}%</span>`;
+    const m = UI.modal(`<h2>Settings</h2>
+      <div class="settings">
+        <label>Pixel size</label><div>${sel('scale', [[0, 'Automatic'], [1, '1× (most detail)'], [2, '2×'], [3, '3×'], [4, '4× (largest)']])}</div>
+        <label>Simulation</label><div>${sel('quality', [['high', 'High — the world moves well beyond the screen'], ['medium', 'Medium'], ['low', 'Low — only what you see']])}</div>
+        <label>Sound</label><div>${range('volume')}</div>
+        <label>Music</label><div>${range('music')}</div>
+        <label>Screen shake</label><div>${range('shake')}</div>
+        <label>Touch controls</label><div>${sel('touch', [['auto', 'Automatic'], ['on', 'Always show'], ['off', 'Hide']])}</div>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:8px">The simulation also eases off on its own when frames run slow.</div>
+      <div class="row"><button class="primary" data-a="close">Done</button></div>`);
+    m.el.addEventListener('input', (e) => {
+      const k = e.target.dataset.k;
+      if (!k) return;
+      const val = e.target.type === 'range' ? e.target.value / 100 : e.target.value;
+      S.set(k, val);
+      const show = m.el.querySelector(`[data-show="${k}"]`);
+      if (show) show.textContent = Math.round(S.v[k] * 100) + '%';
+      if (o && o.onChange) o.onChange(k);
+    });
+    m.el.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if ((b && b.dataset.a === 'close') || e.target === m.el) { m.close(); if (o && o.onClose) o.onClose(); }
+    });
+    return m;
+  };
   UI.controls = function () {
     const rows = [
       ['Move', 'A / D'], ['Jump (hold to fly or glide)', 'W or Space'], ['Climb / dive', 'W / S'], ['Aim', 'Mouse'],
       ['Cast power', 'Left mouse button'], ['Melee with your best part', 'Right mouse button or F'], ['Change power', '1–4, Q, mouse wheel'],
       ['Interact', 'E'], ['Grimoire', 'Tab'], ['Inventory', 'I'], ['Map', 'M'], ['Codex', 'C'], ['Pause', 'Esc'],
-      ['Gamepad', 'Left stick move · Right stick aim · A jump · RT cast · X melee · Y interact · LB/RB change power'],
+      ['Gamepad', 'Left stick move · Right stick aim · A jump · RT cast · X melee · Y interact · LB/RB change power · B Grimoire · LT Inventory · Back map · Start pause · D-pad and A in menus'],
+      ['Touch', 'Left thumb moves (push up to jump) · right thumb aims and casts · buttons for the rest'],
     ];
     const m = UI.modal(`<h2>Controls</h2><div class="statlist" style="grid-template-columns:1fr auto;font-size:14px;gap:6px 18px">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div><div class="row"><button data-a="close">Close</button></div>`);
     m.el.querySelector('[data-a="close"]').onclick = m.close;
@@ -203,9 +235,12 @@
       ctx.textAlign = 'center';
       ctx.font = `${Math.round(15 * s)}px Georgia, serif`;
       ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,6,14,0.8)'; ctx.lineJoin = 'round';
+      ctx.strokeText(pw.name, W / 2, y0 - 44 * s);
       ctx.fillStyle = R.col;
       ctx.fillText(pw.name, W / 2, y0 - 44 * s);
       ctx.font = `${Math.round(12 * s)}px ui-monospace, Consolas, monospace`;
+      ctx.strokeText(pw.formula.replace('\n', '   ·   '), W / 2, y0 - 24 * s);
       ctx.fillStyle = '#5fd6c4';
       ctx.fillText(pw.formula.replace('\n', '   ·   '), W / 2, y0 - 24 * s);
       ctx.shadowBlur = 0;
@@ -242,6 +277,46 @@
     ctx.shadowBlur = 0; ctx.textAlign = 'left';
   }
   // The seven keys of Heaven's Gate, right to left.
+  // A small window of the map around you: one dot per 4×4 world pixels.
+  const MINI = { c: null, t: 0, w: 0, h: 0 };
+  function minimap(ctx, game, right, top, s) {
+    const A = G.Atlas, w = Math.round(112 * s), h = Math.round(64 * s), p = game.player;
+    const now = performance.now();
+    if (!MINI.c || MINI.w !== w || MINI.h !== h) { MINI.c = G.makeCanvas(w, h); MINI.w = w; MINI.h = h; MINI.img = MINI.c.getContext('2d').createImageData(w, h); MINI.t = 0; }
+    if (now - MINI.t > 300) {
+      MINI.t = now;
+      const u = new Uint32Array(MINI.img.data.buffer), T = A.T;
+      const wx0 = Math.round(p.cx) - w * 2, wy0 = Math.round(p.cy) - h * 2;
+      let lastK = -1, th = null;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const wx = wx0 + x * 4, wy = wy0 + y * 4;
+        const k = G.World.key(wx >> 6, wy >> 6);
+        if (k !== lastK) { lastK = k; th = game.explored && game.explored.has(k) ? A.thumb(game, k) : null; }
+        let c = 0x00000000;
+        if (th) { c = th[(((wy & 63) >> 2) * T) + ((wx & 63) >> 2)]; if (!c) c = 0xff52352b; }
+        u[y * w + x] = c;
+      }
+      MINI.c.getContext('2d').putImageData(MINI.img, 0, 0);
+    }
+    const x0 = right - w, y0 = top;
+    ctx.fillStyle = 'rgba(8,6,14,0.55)';
+    ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
+    ctx.globalAlpha = 0.9;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(MINI.c, x0, y0);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(255,220,150,0.3)'; ctx.lineWidth = 1;
+    ctx.strokeRect(x0 - 2.5, y0 - 2.5, w + 5, h + 5);
+    for (const m of A.markers(game)) {
+      if (m.kind === 'player') continue;
+      const mx = x0 + w / 2 + (m.x - p.cx) / 4, my = y0 + h / 2 + (m.y - p.cy) / 4;
+      if (mx < x0 || my < y0 || mx > x0 + w || my > y0 + h) continue;
+      ctx.fillStyle = { altar: '#e8c66a', lair: '#e0503c', cache: '#6fc3ff', key: '#fff2b0', beam: '#fffbe8' }[m.kind] || '#fff';
+      ctx.fillRect(Math.round(mx) - 2, Math.round(my) - 2, 4, 4);
+    }
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(Math.round(x0 + w / 2) - 1.5, Math.round(y0 + h / 2) - 1.5, 3, 3);
+  }
   function keyRow(ctx, p, right, y, s) {
     const n = (G.GUARDIANS || []).length || 7, k = Math.round(2 * s) || 2, gap = 10 * k;
     const have = new Set(p.keys || []);
@@ -318,6 +393,7 @@
     if (G.Bosses && !fight && !game.inHeaven) compass(ctx, game, W - 92, 34, s);
     if (G.Angel) G.Angel.hud(ctx, game, W, H, s);
     keyRow(ctx, p, W - 16, 66, s);
+    if (G.Atlas && W > 600) minimap(ctx, game, W - 16, 92, s);
     UI.powerBar(ctx, game, p, W, H, s);
     // what E would do here
     if (game.prompt && !p.dead) {

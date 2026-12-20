@@ -440,6 +440,8 @@
     const w = Math.min(W * 0.5, 560 * s), x = (W - w) / 2, y = 26 * s;
     ctx.font = `${Math.round(17 * s)}px Georgia, serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,6,14,0.85)'; ctx.lineJoin = 'round';
+    ctx.strokeText(F.def.name, W / 2, y - 3);
     ctx.fillStyle = '#f1e6c8'; ctx.fillText(F.def.name, W / 2, y - 3);
     ctx.fillStyle = 'rgba(8,6,14,0.8)'; ctx.fillRect(x - 2, y, w + 4, 12 * s + 4);
     ctx.fillStyle = '#5a1420'; ctx.fillRect(x, y + 2, w, 12 * s);

@@ -31,14 +31,19 @@
     return el.querySelector('.screen-body');
   }
   S.close = function () { if (S.el) { S.el.remove(); S.el = null; } S.tab = null; if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; };
-  const TABS = [{ id: 'inventory', label: 'Inventory (I)' }, { id: 'grimoire', label: 'Grimoire (Tab)' }];
+  const TABS = [{ id: 'inventory', label: 'Inventory (I)' }, { id: 'grimoire', label: 'Grimoire (Tab)' }, { id: 'map', label: 'Map (M)' }, { id: 'codex', label: 'Codex (C)' }];
+  const TITLES = { inventory: 'Inventory', grimoire: 'Grimoire', map: 'Map', codex: 'Codex' };
 
   // Opens a tab; o = { game, onClose, altar }
   S.open = function (tab, o) {
     S.ctx = o;
-    const body = shell(tab === 'grimoire' ? 'Grimoire' : 'Inventory', TABS, tab, (t) => S.open(t, o), () => { S.close(); o.onClose && o.onClose(); });
+    if (!TITLES[tab]) tab = 'inventory';
+    const body = shell(TITLES[tab], TABS, tab, (t) => S.open(t, o), () => { S.close(); o.onClose && o.onClose(); });
     S.tab = tab;
-    if (tab === 'grimoire') grimoire(body, o); else inventory(body, o);
+    if (tab === 'grimoire') grimoire(body, o);
+    else if (tab === 'map') mapScreen(body, o);
+    else if (tab === 'codex') codex(body, o);
+    else inventory(body, o);
   };
   S.refresh = function () { if (S.tab && S.ctx) S.open(S.tab, S.ctx); };
 
@@ -170,6 +175,168 @@
   S.place = place;
 
   // ---------- the altar ----------
+  // ---------- map ----------
+  const MK = { player: '#ffffff', altar: '#e8c66a', lair: '#e0503c', cache: '#6fc3ff', key: '#fff2b0', beam: '#fffbe8' };
+  function mapScreen(body, o) {
+    const game = o.game, A = G.Atlas;
+    body.style.padding = '0';
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.innerHTML = `<div class="map-bar"><span class="muted">Drag to look around · wheel or +/− to zoom</span>
+      <span class="legend">${['player:You', 'altar:Altar', 'lair:Guardian', 'cache:Lost shards', 'key:Key', 'beam:Beam of light'].map((t) => { const [k, n] = t.split(':'); return `<i style="background:${MK[k]}"></i>${n}`; }).join(' ')}</span>
+      <button data-z="-1">−</button><button data-z="1">+</button><button data-a="me">Center on me</button></div><div class="map-wrap"><canvas class="map"></canvas><div class="map-tip"></div></div>`;
+    const cv = body.querySelector('canvas.map'), ctx = cv.getContext('2d'), tip = body.querySelector('.map-tip');
+    const p = game.player;
+    const v = S.mapView || (S.mapView = { x: p.cx, y: p.cy, z: 1 }); // z = screen px per world px
+    if (o.recenter !== false) { v.x = p.cx; v.y = p.cy; }
+    const tiles = game.atlasTiles || (game.atlasTiles = new Map());
+    let dirty = true;
+    function tile(k) {
+      let t = tiles.get(k);
+      const th = game.atlasThumbs && game.atlasThumbs.get(k);
+      if (t && th && t.src === th) return t;
+      if (!th && !budget--) return null;
+      const px = A.thumb(game, k);
+      const c = G.makeCanvas(A.T, A.T), x = c.getContext('2d'), img = x.createImageData(A.T, A.T);
+      new Uint32Array(img.data.buffer).set(px);
+      x.putImageData(img, 0, 0);
+      t = { c, src: px };
+      tiles.set(k, t);
+      return t;
+    }
+    let budget = 0;
+    function draw() {
+      S.raf = requestAnimationFrame(draw);
+      const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+      const W = Math.max(50, Math.round(r.width * dpr)), H = Math.max(50, Math.round(r.height * dpr));
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; dirty = true; }
+      if (!dirty) return;
+      dirty = false;
+      budget = 48;
+      const z = v.z * dpr, ox = W / 2 - v.x * z, oy = H / 2 - v.y * z;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#0c0a12';
+      ctx.fillRect(0, 0, W, H);
+      ctx.imageSmoothingEnabled = false;
+      const cs = 64 * z;
+      const cx0 = Math.floor(-ox / cs) - 1, cx1 = Math.ceil((W - ox) / cs) + 1, cy0 = Math.floor(-oy / cs) - 1, cy1 = Math.ceil((H - oy) / cs) + 1;
+      let missing = false;
+      for (const k of game.explored || []) {
+        const [cx, cy] = A.coords(k);
+        if (cx < cx0 || cx > cx1 || cy < cy0 || cy > cy1) continue;
+        const sx = ox + cx * cs, sy = oy + cy * cs;
+        ctx.fillStyle = cy * 64 < (game.gen.surfaceAt ? game.gen.surfaceAt(cx * 64) : 0) ? '#2b3552' : '#1a1622';
+        if (game.inHeaven || cy * 64 < -4000) ctx.fillStyle = '#e8d9a8';
+        ctx.fillRect(Math.floor(sx), Math.floor(sy), Math.ceil(cs) + 1, Math.ceil(cs) + 1);
+        const t = tile(k);
+        if (t) ctx.drawImage(t.c, Math.floor(sx), Math.floor(sy), Math.ceil(cs) + 1, Math.ceil(cs) + 1);
+        else missing = true;
+      }
+      if (missing) dirty = true;
+      ctx.font = `${Math.round(12 * dpr)}px Trebuchet MS, sans-serif`;
+      ctx.textBaseline = 'middle';
+      S.marks = [];
+      for (const m of A.markers(game)) {
+        const sx = ox + m.x * z, sy = oy + m.y * z;
+        if (sx < -40 || sy < -40 || sx > W + 40 || sy > H + 40) continue;
+        const s = 5 * dpr;
+        ctx.fillStyle = MK[m.kind] || '#fff';
+        ctx.strokeStyle = '#0c0a12';
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath();
+        if (m.kind === 'altar' || m.kind === 'key') { ctx.moveTo(sx, sy - s); ctx.lineTo(sx + s, sy); ctx.lineTo(sx, sy + s); ctx.lineTo(sx - s, sy); ctx.closePath(); } else if (m.kind === 'beam') { ctx.rect(sx - s * 0.4, sy - s * 6, s * 0.8, s * 6); } else ctx.arc(sx, sy, m.kind === 'player' ? s * 1.1 : s, 0, Math.PI * 2);
+        ctx.stroke(); ctx.fill();
+        if (m.kind === 'lair' && m.done) { ctx.strokeStyle = '#0c0a12'; ctx.beginPath(); ctx.moveTo(sx - s * 0.6, sy - s * 0.6); ctx.lineTo(sx + s * 0.6, sy + s * 0.6); ctx.moveTo(sx + s * 0.6, sy - s * 0.6); ctx.lineTo(sx - s * 0.6, sy + s * 0.6); ctx.stroke(); }
+        if (m.kind === 'player') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.arc(sx, sy, s * 2.2, 0, Math.PI * 2); ctx.stroke(); }
+        if (m.kind === 'altar' || m.kind === 'lair') { ctx.fillStyle = 'rgba(243,236,220,0.9)'; ctx.fillText(m.name, sx + s * 1.8, sy); }
+        S.marks.push({ x: sx / dpr, y: sy / dpr, m });
+      }
+    }
+    let drag = null;
+    cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, vx: v.x, vy: v.y }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', (e) => {
+      if (drag) { v.x = drag.vx - (e.clientX - drag.x) / v.z; v.y = drag.vy - (e.clientY - drag.y) / v.z; dirty = true; return; }
+      const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      const hit = (S.marks || []).find((q) => Math.hypot(q.x - mx, q.y - my) < 9);
+      tip.style.display = hit ? 'block' : 'none';
+      if (hit) { tip.textContent = hit.m.name; tip.style.left = mx + 12 + 'px'; tip.style.top = my + 'px'; }
+    });
+    cv.addEventListener('pointerup', () => { drag = null; });
+    const zoom = (k) => { v.z = G.clamp(v.z * k, 0.06, 4); dirty = true; };
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
+    body.querySelector('.map-bar').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.z) zoom(b.dataset.z === '1' ? 1.5 : 1 / 1.5);
+      if (b.dataset.a === 'me') { v.x = p.cx; v.y = p.cy; dirty = true; }
+    });
+    S.raf = requestAnimationFrame(draw);
+  }
+
+  // ---------- codex ----------
+  const SECT_NAMES = { foes: 'Foes', guardians: 'Guardians', relics: 'Relics', materials: 'Materials' };
+  // A creature's portrait, standing still.
+  function portrait(design, n) {
+    const cv = G.makeCanvas(n, n), ctx = cv.getContext('2d');
+    try {
+      const rig = new G.Rig(design);
+      const fy = Math.ceil(rig.box.y1);
+      const ground = (x, y0, y1) => (fy >= y0 && fy <= y1 ? fy : null);
+      for (let i = 0; i < 20; i++) rig.update(1 / 30, { x: 0, y: 0, vx: 0, vy: 0, f: 1, aim: 0, grounded: true, flying: false, gliding: false, swimming: false, casting: 0, attack: 0, bite: 0, ground });
+      const b = rig.bounds;
+      const w = b.x1 - b.x0, h = b.y1 - b.y0, k = Math.max(1, Math.floor((n - 4) / Math.max(w, h, 1)));
+      const tmp = G.makeCanvas(Math.ceil(w) + 4, Math.ceil(h) + 4), tx = tmp.getContext('2d');
+      rig.draw(tx, Math.floor(b.x0) - 2, Math.floor(b.y0) - 2, 0);
+      ctx.imageSmoothingEnabled = false;
+      const dw = tmp.width * Math.min(k, n / tmp.width, n / tmp.height), dh = tmp.height * Math.min(k, n / tmp.width, n / tmp.height);
+      ctx.drawImage(tmp, Math.round((n - dw) / 2), Math.round((n - dh) / 2), dw, dh);
+    } catch (e) { /* a broken portrait stays blank */ }
+    return cv;
+  }
+  const portraits = new Map();
+  function foePortrait(id, n) {
+    const k = id + ':' + n;
+    if (!portraits.has(k)) {
+      let d = null;
+      if (G.ENEMIES[id]) d = G.ENEMIES[id].make(new G.RNG(7), 1);
+      else if (G.GUARDIANS[id]) d = G.GUARDIANS[id].make(new G.RNG(7));
+      else if (id === 'cherub' && G.Angel) d = G.Angel.cherubDesign();
+      else if (id === 'seraph' && G.Angel) d = G.Angel.seraphDesign();
+      portraits.set(k, d ? portrait(d, n) : null);
+    }
+    const src = portraits.get(k);
+    if (!src) return null;
+    const c = G.makeCanvas(n, n);
+    c.getContext('2d').drawImage(src, 0, 0);
+    return c;
+  }
+  function swatch(m, n) {
+    const c = G.makeCanvas(n, n), x = c.getContext('2d'), img = x.createImageData(n, n), u = new Uint32Array(img.data.buffer);
+    for (let i = 0; i < u.length; i++) u[i] = G.PAL[m * 4 + (G.hash(i % n, (i / n) | 0, 3) & 3)] || 0xffd0d0d0;
+    x.putImageData(img, 0, 0);
+    return c;
+  }
+  function codex(body, o) {
+    const game = o.game, C = G.Codex;
+    const sect = S.codexSect || 'foes';
+    const list = C.entries(game, sect);
+    body.innerHTML = `<div class="tabs" style="margin-bottom:10px">${C.SECTS.map((s) => { const [a, n] = C.count(game, s); return `<button data-sect="${s}" class="${s === sect ? 'primary' : ''}">${SECT_NAMES[s]} <span class="muted">${a}/${n}</span></button>`; }).join('')}</div>
+      <div class="grid-cards codex">${list.map((e, i) => `<div class="card ${e.known ? '' : 'unknown'}" data-i="${i}"><div class="head"><span class="ic"></span><div><div class="name">${esc(e.name)}</div>${e.known && (sect === 'foes' || (sect === 'guardians' && typeof e.id === 'number')) ? `<div class="muted">${e.kills} slain</div>` : ''}</div></div>${e.known ? `<div class="stats">${esc(e.text)}</div>` : '<div class="stats muted">Not yet found.</div>'}</div>`).join('')}</div>`;
+    body.querySelector('.tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (b && b.dataset.sect) { S.codexSect = b.dataset.sect; codex(body, o); }
+    });
+    body.querySelectorAll('.card').forEach((el) => {
+      const e = list[+el.dataset.i];
+      if (!e.known) return;
+      let c = null;
+      if (sect === 'foes' || sect === 'guardians') c = foePortrait(e.id, 44);
+      if (sect === 'relics') c = G.Items.icon({ kind: 'artifact', id: e.id, name: e.name, rarity: 'legendary' }, 32);
+      if (sect === 'materials') c = swatch(e.id, 28);
+      if (c) el.querySelector('.ic').appendChild(c);
+    });
+  }
+
   S.altar = function (game, obj, o) {
     S.close();
     const p = game.player;

@@ -37,6 +37,8 @@
       if (G.Places) G.Places.init(this);
       this.defeated = new Set();
       this.bossFight = null;
+      this.explored = new Set();
+      this.codex = null;
       if (o.design) this.spawnPlayer(o.design, o.player);
     }
     // ---------- events ----------
@@ -44,9 +46,10 @@
     emit(type, data) {
       if (type === 'land' && data.who) this.dust(data.who.cx, data.who.feet, Math.min(14, data.v / 40));
       if (type === 'death' && data.who) this.onDeath(data.who);
+      if (G.Codex) G.Codex.onEvent(type, data, this);
       for (const fn of this.listeners) fn(type, data, this);
     }
-    shake(a) { this.R.shake = Math.max(this.R.shake, a); }
+    shake(a) { const k = this.R.shakeMult === undefined ? 1 : this.R.shakeMult; this.R.shake = Math.max(this.R.shake, a * k); }
     // Runs fn after `delay` seconds of game time (immediately when delay is 0).
     later(delay, fn) { if (delay <= 0) fn(); else this.queue.push({ t: this.time + delay, fn }); }
     onDeath(c) {
@@ -58,6 +61,7 @@
         }
         c.shards = 0;
       } else if (c.boss !== undefined && G.Bosses) G.Bosses.onDeath(this, c);
+      if (c !== this.player && G.Codex) G.Codex.kill(this, c);
       else if (G.Enemies) G.Enemies.onDeath(this, c);
     }
     onObjects(objs) { for (const ob of objs) this.objects.set(ob.type + ':' + ob.x + ':' + ob.y, ob); }
@@ -158,6 +162,8 @@
       if (G.Angel) G.Angel.update(this, dt);
       if (this.pickups) this.pickups.update(dt, this);
       if (G.Places) G.Places.update(this, dt);
+      if (G.Codex) G.Codex.update(this, dt);
+      if (G.Atlas) G.Atlas.mark(this, dt);
       if (p) p.input.jumpPressed = false;
       if (p && p.dead) {
         this.deadT += dt;
@@ -268,8 +274,10 @@
       if (G.Powers) G.Powers.draw(this, ctx, camX, camY, R.light);
       const p = this.player;
       if (p && !p.dead) {
-        const k = 0.55 + env.night * 0.35;
-        R.light.addRadial(p.cx - camX, p.cy - camY, p.stats.light * (1 + ((p.bonus && p.bonus.light) || 0)), 0xffd8e8ff, k);
+        // the creature's eyes light its way; below ground they reach farther and burn brighter
+        const under = !env.heaven && this.gen.surfaceAt && p.cy > this.gen.surfaceAt(Math.round(p.cx)) + 40;
+        const k = under ? 1 : 0.55 + env.night * 0.35;
+        R.light.addRadial(p.cx - camX, p.cy - camY, p.stats.light * (under ? 1.7 : 1) * (1 + ((p.bonus && p.bonus.light) || 0)), 0xffd8e8ff, k);
         if (p.burning > 0) R.light.addRadial(p.cx - camX, p.cy - camY, 40, 0xff3090ff, 0.6);
       }
       R.applyLighting();

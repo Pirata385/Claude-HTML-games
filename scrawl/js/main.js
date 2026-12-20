@@ -5,7 +5,12 @@
   const G = window.G;
   const canvas = document.getElementById('game');
   const R = new G.Renderer(canvas);
+  G.Settings.load();
   R.resize();
+  G.Settings.apply(R, null);
+  G.Audio.unlock();
+  G.Audio.setVolume(G.Settings.v.volume, G.Settings.v.music);
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button')) G.Audio.ui(); }, true);
   addEventListener('resize', () => R.resize());
   G.Input.init(canvas);
   const Q = new URLSearchParams(location.search);
@@ -37,7 +42,11 @@
       onContinue: () => loadSlot(latest),
       onNew: () => G.Screens.slots({ onLoad: loadSlot, onNew: newInSlot }),
       onWorkshop: () => openWorkshop(null, 'Save'),
+      onSettings: () => openSettings(null),
     });
+  }
+  function openSettings(back) {
+    G.UI.settings({ onChange: () => G.Settings.apply(R, App.game || App.bg), onClose: () => { if (back) back(); } });
   }
   // A fresh journey in a save slot: draw the creature, then wake at the Altar of Beginnings.
   function newInSlot(slot) {
@@ -82,7 +91,9 @@
     App.game = game;
     App.state = 'play';
     App.lastSave = performance.now();
+    G.Settings.apply(R, game);
     game.on(onEvent);
+    game.on(G.Audio.onEvent);
   }
   const RCOL = {};
   for (const r of G.RARITY) RCOL[r.id] = r.col;
@@ -107,6 +118,7 @@
     if (type === 'holy' && data.k === 2) T('“Holy, holy, holy, is the LORD of hosts: the whole earth is full of his glory.”', 'holy');
     if (type === 'angelSlain') { G.UI.banner('The Gate of Heaven stands open', 'Walk through it'); save('silent'); }
     if (type === 'ending') openEnding(game, data);
+    if (type === 'codex' && data.sect !== 'materials') T(`Codex: ${data.name}`);
     if (type === 'bossPhase') T(`${data.name} grows desperate`, 'gold');
     if (type === 'bossMove') T(data.text);
     if (type === 'bossSleep') T('The guardian sinks back into its slumber');
@@ -155,7 +167,28 @@
   function pause() {
     if (App.state !== 'play') return;
     App.state = 'paused';
-    G.UI.pause({ onResume: () => { App.state = 'play'; }, onQuit: () => { save('silent'); toTitle(); } });
+    pauseMenu();
+  }
+  function pauseMenu() {
+    App.pauseModal = G.UI.pause({
+      onResume: () => { App.pauseModal = null; App.state = 'play'; },
+      onQuit: () => { App.pauseModal = null; save('silent'); toTitle(); },
+      onSettings: () => { App.pauseModal = null; openSettings(pauseMenu); },
+    });
+  }
+  // Moves focus through the buttons of the open menu with the D-pad; A presses.
+  function padNav() {
+    const P = G.Input.padPressed;
+    if (!P.up && !P.down && !P.left && !P.right && !P.jump) return;
+    const root = document.querySelector('.ending') || [...document.querySelectorAll('.modal-back')].pop() || G.Screens.el || document.querySelector('#ui .title');
+    if (!root) return;
+    const list = [...root.querySelectorAll('button, select, input')].filter((b) => b.offsetParent !== null && !b.disabled);
+    if (!list.length) return;
+    let i = list.indexOf(document.activeElement);
+    if (P.jump) { if (i >= 0) list[i].click(); else list[0].focus(); return; }
+    const d = P.down || P.right ? 1 : -1;
+    i = i < 0 ? 0 : (i + d + list.length) % list.length;
+    list[i].focus();
   }
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && App.game) save('silent'); });
 
@@ -176,13 +209,19 @@
       if (I.pressed('pause')) pause();
       else if (I.pressed('inventory')) openScreen('inventory');
       else if (I.pressed('grimoire')) openScreen('grimoire');
+      else if (I.pressed('map')) openScreen('map');
+      else if (I.pressed('codex')) openScreen('codex');
       else if (performance.now() - (App.lastSave || 0) > 180000) save('silent');
     } else if (App.state === 'menu' && G.Screens.el) {
       const t = G.Screens.tab;
-      if (I.pressed('pause') || (I.pressed('inventory') && t === 'inventory') || (I.pressed('grimoire') && t === 'grimoire')) resume();
-      else if (I.pressed('inventory')) G.Screens.open('inventory', G.Screens.ctx);
-      else if (I.pressed('grimoire')) G.Screens.open('grimoire', G.Screens.ctx);
+      const tog = ['inventory', 'grimoire', 'map', 'codex'];
+      if (I.pressed('pause') || tog.some((k) => k === t && I.pressed(k))) resume();
+      else { const k = tog.find((q) => I.pressed(q)); if (k) G.Screens.open(k, Object.assign({}, G.Screens.ctx, { recenter: true })); }
+    } else if (App.state === 'paused' && App.pauseModal && I.pressed('pause')) {
+      App.pauseModal.close(); App.pauseModal = null; App.state = 'play';
     }
+    if (App.state !== 'play') padNav();
+    G.Touch.show(App.state === 'play' && G.Settings.touchOn());
     const game = App.state === 'title' ? App.bg : App.game;
     if (!game) { I.endFrame(); return; }
     if (App.state === 'title') { game.cam.x += 14 * dt; game.cam.y = G.lerp(game.cam.y, game.gen.surfaceAt(Math.round(game.cam.x)) - 70, dt); }
@@ -202,6 +241,8 @@
     game.draw();
     if (App.state !== 'title') G.UI.hud(R.ctx, game, R);
     game.frameMs = G.lerp(game.frameMs, performance.now() - t0 + (game.simMs || 0), 0.05);
+    if (App.state === 'play') G.Settings.adapt(game, game.frameMs);
+    G.Audio.update(game, dt);
     // on fast displays some frames run no step: keep their presses for the next one
     if (steps > 0 || !running) I.endFrame();
   }
@@ -216,7 +257,7 @@
       startGame(d, seed || 12345, o);
       return App.game;
     },
-    save, loadSlot, openScreen,
+    save, loadSlot, openScreen, openSettings,
     workshop() { openWorkshop(null, 'Save'); },
   };
 

@@ -616,13 +616,16 @@
     }
     if ((caster.cd[p.id] || 0) > game.time) return false;
     if (!input.pressed && !input.held) return false;
-    const cost = p.stats.mana * mult;
+    const b = caster.bonus || {};
+    const nth = (caster.castCount || 0) + 1;
+    const cost = b.fib && nth % 5 === 0 ? 0 : p.stats.mana * mult;
     if (caster.mana < cost) { if (input.pressed && caster.isPlayer) game.emit('nomana', { who: caster }); return false; }
     caster.mana -= cost;
+    caster.castCount = nth;
     caster.cd[p.id] = game.time + p.stats.cooldown * (caster.cooldownMult || 1);
     caster.casting = 0.35;
     const mc = hasMod(p, 'multicast');
-    const reps = mc ? mc.n : 1;
+    const reps = (mc ? mc.n : 1) + (b.pascal && nth % 3 === 0 ? 1 : 0);
     for (let k = 0; k < reps; k++) game.later(k * 0.12, () => emit(game, caster, p));
     game.emit('cast', { who: caster, p });
     return true;
@@ -631,8 +634,9 @@
   function emit(game, caster, p) {
     if (caster.dead) return;
     const o = caster.rig.castPoint();
-    const ang = caster.aim;
-    const st = p.stats, em = p.emission, n = st.count;
+    const cb = caster.bonus || {};
+    const ang = caster.aim + (cb.wobble ? (Math.random() - 0.5) * 2 * cb.wobble : 0);
+    const st = p.stats, em = p.emission, n = st.count + (em === 'orbit' ? cb.orbitals || 0 : 0);
     const tr = T[p.traj.kind];
     const base = { p, team: caster.team, src: caster };
     if (tr.kind === 'bolt' && (em === 'single' || em === 'fan' || em === 'ring' || em === 'burst' || em === 'wave' || em === 'fractal' || em === 'rain')) {
@@ -669,11 +673,12 @@
     const p = o.p, st = p.stats, tr = T[p.traj.kind];
     const pr = {
       x: o.x, y: o.y, px: o.x, py: o.y, ox: o.x, oy: o.y, ang: o.ang, t: 0, life: o.life || st.life, p, team: o.team, src: o.src,
-      s: o.s || { sign: 1, phase: 0, n: 0, N: 1 }, v: st.speed, kind: o.kind || 'shot',
+      s: o.s || { sign: 1, phase: 0, n: 0, N: 1 }, v: st.speed * (1 + ((o.src && o.src.bonus && o.src.bonus.projSpeed) || 0)), kind: o.kind || 'shot',
       mode: tr.kind === 'phys' && o.kind !== 'orbit' ? 'phys' : 'param', vx: 0, vy: 0,
       pierce: (hasMod(p, 'pierce') ? hasMod(p, 'pierce').n : 0) + (o.pierce || 0),
-      bounce: hasMod(p, 'bounce') ? hasMod(p, 'bounce').n : 0,
-      r: 1.5 + Math.min(3, st.radius * 0.15), dmg: o.dmg || st.dmg, gen: o.gen, hits: new Set(), dead: false,
+      bounce: (hasMod(p, 'bounce') ? hasMod(p, 'bounce').n : 0) + (o.child ? 0 : (o.src && o.src.bonus && o.src.bonus.bounce) || 0),
+      phase: (o.src && o.src.bonus && o.src.bonus.phase) || 0,
+      r: 1.5 + Math.min(3, st.radius * 0.15), dmg: o.dmg || st.dmg * (1 + ((o.src && o.src.bonus && o.src.bonus.powerDmg) || 0)), gen: o.gen, hits: new Set(), dead: false,
       rng: new G.RNG((p.seed + (o.s ? o.s.n : 0) * 7919 + ((Math.random() * 1e6) | 0)) | 0), orbitA: o.orbitA || 0,
       stuck: false, armed: 0, noTerrain: !!o.noTerrainStart, cdHit: 0,
       tk: tr.kind === 'bolt' ? 'straight' : p.traj.kind,
@@ -706,7 +711,7 @@
       const a = ang + (Math.random() - 0.5) * 1.8, l = range * (0.12 + Math.random() * 0.2);
       game.bolts.push({ pts: jagged(main[i], main[i + 1], main[i] + Math.cos(a) * l, main[i + 1] + Math.sin(a) * l, 0.5, null), life: 0.14, col: p.col, thin: true });
     }
-    impact(game, { p, team: caster.team, src: caster, dmg: p.stats.dmg, ang, s: { n: 0 } }, hitX, hitY, target, k);
+    impact(game, { p, team: caster.team, src: caster, dmg: p.stats.dmg * (1 + ((caster.bonus && caster.bonus.powerDmg) || 0)), ang, s: { n: 0 } }, hitX, hitY, target, k);
   }
   function creatureAt(game, x, y, r, team, skip) {
     for (const c of game.creatures) {
@@ -728,11 +733,14 @@
       target._hitPart = null;
     }
     pay.apply(game, x, y, { P: p, src: pr.src, team: pr.team, dmg: pr.dmg * (target ? 0.5 : 1), k, ang: pr.ang, target });
+    const sb = (pr.src && pr.src.bonus) || {};
+    if (sb.arc && pay.type === 'lightning' && k >= 1) arcFrom(game, pr.src, x, y, target, pr.dmg * 0.6, sb.arc, p.col);
     const sp = hasMod(p, 'split');
-    if (sp && !pr.child && k >= 1) {
-      for (let i = 0; i < sp.n; i++) {
+    const nSplit = (sp ? sp.n : 0) + (sb.split || 0);
+    if (nSplit > 0 && !pr.child && k >= 1 && pr.kind !== 'orbit') {
+      for (let i = 0; i < nSplit; i++) {
         const a = pr.ang + Math.PI + (Math.random() - 0.5) * 2.4;
-        const c = spawn(game, { p, team: pr.team, src: pr.src, x: x - Math.cos(pr.ang) * 3, y: y - Math.sin(pr.ang) * 3, ang: a, life: p.stats.life * 0.5, dmg: Math.max(1, Math.round(pr.dmg * 0.45)), s: { sign: 1, phase: i, n: i, N: sp.n } });
+        const c = spawn(game, { p, team: pr.team, src: pr.src, child: true, x: x - Math.cos(pr.ang) * 3, y: y - Math.sin(pr.ang) * 3, ang: a, life: p.stats.life * 0.5, dmg: Math.max(1, Math.round(pr.dmg * 0.45)), s: { sign: 1, phase: i, n: i, N: nSplit } });
         c.child = true; c.mode = 'phys'; c.vx = Math.cos(a) * p.stats.speed * 0.7; c.vy = Math.sin(a) * p.stats.speed * 0.7 - 40; c.straight = true;
       }
     }
@@ -748,7 +756,46 @@
     if (kind === 'timeslow') { f.r = st.radius * 4.2; f.life = 3.5 + p.budget * 0.6; f.scale = 0.25; }
     if (kind === 'magnet') { f.r = st.radius * 4; f.life = 2.6 + p.budget * 0.4; f.w = 5 + p.budget; }
     if (kind === 'construct') { f.r = 170; f.life = 7 + p.budget; f.every = Math.max(0.3, st.cooldown * 0.9); f.next = 0.2; }
+    if (kind !== 'construct' && f.src && f.src.bonus && f.src.bonus.fieldLife) f.life *= 1 + f.src.bonus.fieldLife;
     return f;
+  }
+  // The Tesla Coil: lightning leaps on from where it struck.
+  function arcFrom(game, src, x, y, skip, dmg, n, col) {
+    const done = new Set([skip]);
+    let ax = x, ay = y;
+    for (let i = 0; i < n + 1; i++) {
+      let best = null, bd = 70;
+      for (const c of game.creatures) {
+        if (c.dead || c.team === src.team || done.has(c)) continue;
+        const d = Math.hypot(c.cx - ax, c.cy - ay);
+        if (d < bd) { bd = d; best = c; }
+      }
+      if (!best) return;
+      done.add(best);
+      game.bolts.push({ pts: jagged(ax, ay, best.cx, best.cy, 0.5, null), life: 0.16, col, thin: true });
+      best.hurt(dmg, { x: best.cx, y: best.cy, type: 'lightning', source: src, noKnock: true });
+      ax = best.cx; ay = best.cy;
+      if (i >= n - 1) return;
+    }
+  }
+  // Empowering: one level up, the same shape a little stronger.
+  function empower(p) {
+    const k = (1 + 0.15 * p.level) / (1 + 0.15 * (p.level - 1));
+    p.level++;
+    p.budget = Math.round(p.budget * k * 100) / 100;
+    const s = p.stats;
+    s.dmg = Math.max(s.dmg + 1, Math.round(s.dmg * k));
+    s.radius = Math.round(s.radius * Math.pow(k, 0.4) * 10) / 10;
+    s.cooldown = Math.max(0.05, Math.round(s.cooldown * 0.97 * 100) / 100);
+    s.mana = Math.max(3, Math.round(s.mana * 0.98));
+    return p;
+  }
+  // Reforging: roll one component again (never the same one), keep the rest.
+  function reforge(rng, p, part) {
+    const o = { traj: p.traj.kind, emission: p.emission, payload: p.payload.kind, level: p.level };
+    const pool = part === 'traj' ? Object.keys(T) : part === 'emission' ? Object.keys(E) : Object.keys(PAY).filter((k) => (PAY[k].weight === undefined ? 1 : PAY[k].weight) > 0);
+    o[part] = rng.pick(pool.filter((k) => k !== o[part]));
+    return generate(rng, p.rarity, o);
   }
   function updateFields(game, dt) {
     const fs = game.fields;
@@ -848,7 +895,7 @@
       const src = pr.src;
       if (!src || src.dead || pr.t > pr.life) { pr.dead = true; return; }
       const R = 13 + st.count * 2.5 + Math.sin(pr.t * 2 + pr.orbitA) * 3;
-      const th = pr.orbitA + pr.t * (st.speed / 60);
+      const th = pr.orbitA + pr.t * (st.speed / 60) * (1 + ((src.bonus && src.bonus.orbitSpeed) || 0));
       pr.x = src.cx + Math.cos(th) * R; pr.y = src.cy + Math.sin(th) * R * 0.85;
       pr.cdHit -= dt;
       if (pr.cdHit <= 0) {
@@ -889,6 +936,7 @@
       const m = W.get(Math.floor(x), Math.floor(y));
       if (G.STAND[m]) {
         if (pr.noTerrain) continue;
+        if (pr.phase > 0 && pr.kind === 'shot') { pr.phase--; pr.noTerrain = true; continue; }
         if (pr.bounce > 0 && pr.kind !== 'mine') { bounceOff(pr, x, y, W, p); return; }
         if (pr.kind === 'mine') { pr.stuck = true; pr.x = pr.px + (dx * (k - 1)) / n; pr.y = pr.py + (dy * (k - 1)) / n; return; }
         if (pr.kind === 'carrier') { pr.dead = true; game.fields.push(makeField('construct', pr.px + (dx * (k - 1)) / n, pr.py + (dy * (k - 1)) / n - 4, p, pr)); return; }
@@ -930,7 +978,7 @@
     trail(game, pr);
   }
   function bounceOff(pr, x, y, W, p) {
-    const b = hasMod(p, 'bounce');
+    const b = hasMod(p, 'bounce') || { e: 0.75 };
     let vx = pr.mode === 'phys' ? pr.vx : (pr.x - pr.px) / (1 / 60);
     let vy = pr.mode === 'phys' ? pr.vy : (pr.y - pr.py) / (1 / 60);
     const sx = G.STAND[W.get(Math.floor(x - Math.sign(vx)), Math.floor(y))] ? 0 : 1;
@@ -1060,5 +1108,5 @@
     ctx.globalAlpha = 1;
   }
 
-  G.Powers = { generate, rollRarity, nameOf, formulaOf, describe, sampleTrajectory, jagged, icon, cast, emit, update, draw, makeField, nearestFoe, timeScaleAt, impact, bolt };
+  G.Powers = { generate, rollRarity, nameOf, formulaOf, describe, sampleTrajectory, jagged, icon, cast, emit, update, draw, makeField, nearestFoe, timeScaleAt, impact, bolt, empower, reforge };
 })();

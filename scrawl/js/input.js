@@ -99,5 +99,7 @@
       I.mouse.pressed = [false, false, false];
       I.padPressed = {};
     },
+    // presses count once: after the first fixed step of a frame they are spent
+    spendPresses() { I.pressedKeys = {}; I.padPressed = {}; },
   });
 })();

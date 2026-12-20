@@ -6,6 +6,8 @@
   const DAY = 540; // seconds for a full day
   const NIGHT_TOP = G.hex32('#070914'), NIGHT_BOT = G.hex32('#1a1733');
   const DUSK = G.hex32('#c0643a');
+  // what the player keeps through death: everything but the shards they carried
+  const CARRY = ['bonus', 'mods', 'powers', 'grimoire', 'slot', 'equip', 'bag', 'artifacts', 'keys', 'cooldownMult', 'manaCostMult', 'magnetMult', 'hookes', 'castCount'];
 
   class Game {
     constructor(R, o) {
@@ -28,10 +30,11 @@
       this.simMargin = 64;
       this.frameMs = 16;
       this.objects = new Map();
-      this.spawnPoint = o.spawn || { x: 0, y: null };
+      this.spawnPoint = o.spawn || { x: 14, y: null }; // beside the Altar of Beginnings
       this.deadT = 0;
       this.player = null;
       this.cam = { x: 0, y: 0 };
+      if (G.Places) G.Places.init(this);
       if (o.design) this.spawnPlayer(o.design, o.player);
     }
     // ---------- events ----------
@@ -71,7 +74,9 @@
       if (!p.powers) p.powers = this.starterPowers();
       if (!p.grimoire) p.grimoire = [];
       if (!p.shards) p.shards = 0;
+      if (!p.keys) p.keys = [];
       if (p.slot === undefined) p.slot = 0;
+      if (G.Items) { const hp = p.hp; G.Items.init(p); if (saved && saved.hp) p.hp = Math.min(p.maxHp, hp); }
       this.player = p;
       this.creatures.push(p);
       this.cam.x = p.cx; this.cam.y = p.cy;
@@ -101,8 +106,9 @@
       const p = this.player;
       const idx = this.creatures.indexOf(p);
       const np = new G.Creature(this, p.design, { team: 'player', isPlayer: true });
-      np.bonus = p.bonus; np.mods = p.mods;
-      np.powers = p.powers; np.grimoire = p.grimoire; np.slot = p.slot; np.shards = 0;
+      for (const k of CARRY) np[k] = p[k];
+      np.shards = 0;
+      if (G.Items) G.Items.recompute(np);
       np.refreshStats(true);
       this.placeOnGround(np, this.spawnPoint.x, this.spawnPoint.y);
       if (idx >= 0) this.creatures[idx] = np; else this.creatures.push(np);
@@ -137,9 +143,13 @@
       if (p && !p.dead) this.control(p, dt, inp);
       const slowed = this.fields.length > 0;
       if (G.Enemies) for (const c of this.creatures) if (c.brain && !c.dead) G.Enemies.think(this, c, dt);
-      for (const c of this.creatures) c.update(slowed ? dt * G.Powers.timeScaleAt(this, c.cx, c.cy, c.team) : dt);
+      // the Cracked Hourglass slows everything else while the player is near death
+      const glass = p && !p.dead && p.bonus && p.bonus.hourglass && p.hp < p.maxHp * 0.3 ? 0.55 : 1;
+      this.hourglass = glass < 1;
+      for (const c of this.creatures) c.update((slowed ? dt * G.Powers.timeScaleAt(this, c.cx, c.cy, c.team) : dt) * (c === p ? 1 : glass));
       if (this.director) this.director.update(dt);
       if (this.pickups) this.pickups.update(dt, this);
+      if (G.Places) G.Places.update(this, dt);
       if (p) p.input.jumpPressed = false;
       if (p && p.dead) {
         this.deadT += dt;
@@ -186,6 +196,7 @@
       for (let i = 0; i < 4; i++) if (I.pressed && I.pressed('slot' + (i + 1)) && p.powers[i]) this.selectSlot(i);
       let wh = I.takeWheel ? I.takeWheel() : 0;
       if (I.pressed && I.pressed('next')) wh += 1;
+      if (G.Places && ((I.pressed && I.pressed('interact')) || a.interactPressed)) G.Places.use(this);
       if (wh) {
         const n = p.powers.length;
         for (let k = 1; k <= n; k++) { const j = (((p.slot + Math.sign(wh) * k) % n) + n) % n; if (p.powers[j]) { this.selectSlot(j); break; } }
@@ -229,6 +240,7 @@
       R.putWorld();
       const ctx = R.lctx;
       ctx.imageSmoothingEnabled = false;
+      if (G.Places) G.Places.draw(ctx, this, camX, camY, R.light, this.time);
       this.gibs.draw(ctx, camX, camY);
       if (this.pickups) this.pickups.draw(ctx, camX, camY, R.light, this.time);
       for (const c of this.creatures) if (c !== this.player) c.draw(ctx, camX, camY);
@@ -238,7 +250,7 @@
       const p = this.player;
       if (p && !p.dead) {
         const k = 0.55 + env.night * 0.35;
-        R.light.addRadial(p.cx - camX, p.cy - camY, p.stats.light, 0xffd8e8ff, k);
+        R.light.addRadial(p.cx - camX, p.cy - camY, p.stats.light * (1 + ((p.bonus && p.bonus.light) || 0)), 0xffd8e8ff, k);
         if (p.burning > 0) R.light.addRadial(p.cx - camX, p.cy - camY, 40, 0xff3090ff, 0.6);
       }
       R.applyLighting();

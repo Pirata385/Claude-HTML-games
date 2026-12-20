@@ -299,7 +299,17 @@
   // ---------- loot ----------
   function onDeath(game, c) {
     if (c.isPlayer || !c.def) return;
-    const n = Math.round(c.def.shards * (0.8 + c.tier * 0.4) * (c.champion ? 4 : 1) * (0.7 + Math.random() * 0.6) * (c.master ? 0.3 : 1));
+    const killer = c.lastSource && c.lastSource.bonus ? c.lastSource : null;
+    const n = Math.round(c.def.shards * (0.8 + c.tier * 0.4) * (c.champion ? 4 : 1) * (0.7 + Math.random() * 0.6) * (c.master ? 0.3 : 1) * (1 + ((killer && killer.bonus.shardMult) || 0)));
+    // the Mandelbrot Seed: a slain foe arcs into the nearest others
+    if (killer && killer.bonus.burst) {
+      const near = game.creatures.filter((q) => !q.dead && q !== c && q.team === c.team && Math.hypot(q.cx - c.cx, q.cy - c.cy) < 90)
+        .sort((a, b) => Math.hypot(a.cx - c.cx, a.cy - c.cy) - Math.hypot(b.cx - c.cx, b.cy - c.cy)).slice(0, 3);
+      for (const q of near) {
+        game.bolts.push({ pts: G.Powers.jagged(c.cx, c.cy, q.cx, q.cy, 0.4, null), life: 0.2, col: '#9fe7ff', thin: true });
+        q.hurt(6 + 3 * c.tier, { x: q.cx, y: q.cy, type: 'void', source: killer, noKnock: true });
+      }
+    }
     if (game.pickups) {
       game.pickups.shards(c.cx, c.cy, n);
       if (c.def.family === 'beast' && Math.random() < 0.12) game.pickups.add('heart', c.cx, c.cy, { value: 10 + c.tier * 3 });

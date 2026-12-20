@@ -86,6 +86,15 @@
         } else if (k.kind === 'heart') {
           ctx.fillRect(x - 2, y - 3 + bob, 2, 2); ctx.fillRect(x + 1, y - 3 + bob, 2, 2); ctx.fillRect(x - 2, y - 2 + bob, 5, 2); ctx.fillRect(x - 1, y + bob, 3, 1); ctx.fillRect(x, y + 1 + bob, 1, 1);
           if (light) light.addPoint(x, y, G.hex32(col), 0.4);
+        } else if (k.item && G.Items && G.hasDOM) {
+          const sp = G.Items.sprite(k.item);
+          if (k.item.kind === 'artifact') {
+            const a = time * 3 + k.x;
+            for (let i = 0; i < 6; i++) ctx.fillRect(Math.round(x + Math.cos(a + i * 1.047) * 3), Math.round(y - 5 + Math.sin(a + i * 1.047) * 3 + bob), 1, 1);
+            ctx.fillStyle = '#fff'; ctx.fillRect(x, y - 5 + bob, 1, 1);
+          } else if (sp) ctx.drawImage(sp.canvas, x - (sp.w >> 1), y - sp.h + bob);
+          if (light) light.addPoint(x, y - 4, G.hex32(col), 0.9);
+          if (((time * 4) | 0) % 2) { ctx.fillStyle = col; ctx.fillRect(x, y - (sp ? sp.h : 6) - 3 + bob, 1, 1); }
         } else if (k.icon) {
           ctx.drawImage(k.icon, x - (k.icon.width >> 1), y - k.icon.height + bob);
           if (light) light.addPoint(x, y - 4, G.hex32(col), 0.9);

@@ -248,6 +248,8 @@
       this.frozen = Math.max(0, this.frozen - dt);
       this.hurtT += dt;
       this.mana = Math.min(this.maxMana, this.mana + (9 + (this.bonus.manaRegen || 0)) * dt);
+      // Leibniz's Monad: lost parts grow back on their own
+      if (this.bonus.regrow && this.rig.parts.some((q) => q.lost)) { this.regrowT = (this.regrowT || 0) + dt; if (this.regrowT > this.bonus.regrow) { this.regrowT = 0; this.regrow(); this.emit('regrow', {}); } }
       if (this.isPlayer && this.hurtT > 6 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.012 * dt);
     }
     // Moves one pixel at a time; blocked horizontal moves try to step up first.
@@ -400,11 +402,25 @@
       o = o || {};
       if (this.dead || amount <= 0) return 0;
       if (this.invuln > 0 && !o.env) return 0;
+      // what the attacker carries: damage bonuses, critical strikes, knockback, life drain
+      const src = o.source && o.source !== this ? o.source : null, sb = (src && src.bonus) || null;
+      let crit = false;
+      if (sb) {
+        amount *= 1 + (sb.dmg || 0) + ((sb.pay && sb.pay[o.type]) || 0);
+        if (sb.crit && Math.random() < sb.crit) { amount *= sb.critMult || 1.5; crit = true; }
+        if (sb.knock) { o = Object.assign({}, o, { kx: (o.kx || 0) * (1 + sb.knock), ky: (o.ky || 0) * (1 + sb.knock * 0.5) }); }
+      }
+      if (!o.env && this.bonus.dodge && Math.random() < this.bonus.dodge) { this.emit('dodge', {}); this.invuln = Math.max(this.invuln, 0.15); return 0; }
       const armor = G.clamp(this.mods.armor + (this.bonus.armor || 0), 0, 0.75);
       const res = (this.bonus.res && this.bonus.res[o.type]) || 0;
       const weak = this.weak && this.weak[o.type] !== undefined ? this.weak[o.type] : 1;
       const dmg = amount * (1 - armor) * (1 - res) * weak * (this.dmgTaken || 1);
       this.hp -= dmg;
+      if (src) this.lastSource = src;
+      if (crit) this.emit('crit', { dmg });
+      if (sb && sb.leech && !src.dead) src.hp = Math.min(src.maxHp, src.hp + dmg * sb.leech);
+      // Gödel's Knot: one killing blow between rests does not kill
+      if (this.hp <= 0 && this.bonus.godel && !this.godelUsed) { this.godelUsed = true; this.hp = this.maxHp * 0.3; this.invuln = 1; this.emit('godel', {}); }
       this.hurtT = 0;
       if (!o.noFlash) this.flash = 1;
       if (!o.env && this.isPlayer) this.invuln = 0.3;
@@ -414,7 +430,7 @@
         this.vy += (o.ky || 0) * k / Math.max(0.6, Math.sqrt(this.stats.mass));
         this.pushed = 0.2;
       }
-      if (!o.env || Math.random() < 0.35) this.chip(dmg, o);
+      if (!o.env || Math.random() < 0.35) this.chip(dmg * (1 + ((sb && sb.chip) || 0)), o);
       this.emit('hurt', { dmg, o });
       if (this.hp <= 0) this.die(o);
       return dmg;
@@ -513,6 +529,7 @@
       if (this.frozen > 0) ctx.filter = 'saturate(0.3) brightness(1.3) hue-rotate(160deg)';
       if (this.noclip) ctx.globalAlpha = 0.55 + Math.sin(this.age * 3) * 0.15;
       this.rig.draw(ctx, camX, camY, this.flash * (this.invuln > 0 ? 0.6 : 1));
+      if (this.equip && G.Items) G.Items.drawWorn(ctx, this, camX, camY);
       ctx.globalAlpha = 1;
       if (this.frozen > 0) ctx.filter = 'none';
     }

@@ -26,6 +26,8 @@
     setTimeout(() => b.remove(), 4300);
   };
   UI.clear = function () { root().innerHTML = ''; UI.open = null; };
+  // banners float above everything: clear them when a menu opens
+  UI.hush = function () { document.querySelectorAll('.banner').forEach((b) => b.remove()); };
 
   // ---------- title ----------
   UI.title = function (o) {
@@ -55,6 +57,7 @@
 
   // ---------- generic modal ----------
   UI.modal = function (html, cls) {
+    UI.hush();
     const back = document.createElement('div');
     back.className = 'modal-back';
     back.innerHTML = `<div class="panel ${cls || ''}">${html}</div>`;
@@ -236,6 +239,18 @@
     }
     UI.foeBars(ctx, game, R, s);
     UI.powerBar(ctx, game, p, W, H, s);
+    // what E would do here
+    if (game.prompt && !p.dead) {
+      const sp = game.toScreen(p.cx, p.y + p.bt - 10);
+      const t = (G.Input.aimMode === 'pad' ? '[Y] ' : '[E] ') + game.prompt.text;
+      ctx.font = `${Math.round(14 * s)}px Georgia, serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      const w = ctx.measureText(t).width + 16;
+      ctx.fillStyle = 'rgba(8,6,14,0.78)'; ctx.fillRect(sp.x - w / 2, sp.y - 22 * s, w, 20 * s);
+      ctx.fillStyle = '#ffe9a8'; ctx.fillText(t, sp.x, sp.y - 5 * s);
+      ctx.textAlign = 'left';
+    }
+    if (game.hourglass) { ctx.fillStyle = 'rgba(120,160,255,0.08)'; ctx.fillRect(0, 0, W, H); }
     if (p.dead) {
       ctx.fillStyle = `rgba(20,0,6,${Math.min(0.55, game.deadT * 0.4)})`;
       ctx.fillRect(0, 0, W, H);

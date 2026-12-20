@@ -31,11 +31,35 @@
     App.bg = new G.Game(R, { seed, clock: 0.3 + Math.random() * 0.3 });
     App.bg.cam.x = (Math.random() - 0.5) * 4000;
     App.bg.cam.y = App.bg.gen.surfaceAt(Math.round(App.bg.cam.x)) - 70;
+    const latest = G.Save.latest();
     G.UI.title({
-      canContinue: false,
-      onNew: () => openWorkshop((d) => startGame(d, (Math.random() * 2 ** 31) >>> 0), 'Begin'),
+      canContinue: latest >= 0,
+      onContinue: () => loadSlot(latest),
+      onNew: () => G.Screens.slots({ onLoad: loadSlot, onNew: newInSlot }),
       onWorkshop: () => openWorkshop(null, 'Save'),
     });
+  }
+  // A fresh journey in a save slot: draw the creature, then wake at the Altar of Beginnings.
+  function newInSlot(slot) {
+    openWorkshop((d) => {
+      startGame(d, (Math.random() * 2 ** 31) >>> 0, { slot });
+      save('silent');
+    }, 'Begin');
+  }
+  function loadSlot(slot) {
+    G.UI.clear();
+    const game = G.Save.read(slot, R, { slot });
+    if (!game) { G.UI.toast('That journey could not be read', 'gold'); toTitle(); return; }
+    begin(game);
+    G.UI.banner(game.player.design.name || 'Creature', 'returns to the world');
+  }
+  function save(silent) {
+    const g = App.game;
+    if (!g || g.slot === undefined || g.slot === null || !g.player) return false;
+    const ok = G.Save.write(g, g.slot);
+    if (!silent || !ok) G.UI.toast(ok ? 'Journey saved' : 'Could not save: storage is blocked or full', 'gold');
+    App.lastSave = performance.now();
+    return ok;
   }
   function openWorkshop(then, label) {
     G.UI.clear();
@@ -48,21 +72,60 @@
   }
   function startGame(design, seed, opts) {
     G.UI.clear();
-    App.bg = null;
-    App.game = new G.Game(R, Object.assign({ seed, design }, opts || {}));
-    App.state = 'play';
-    App.game.on(onEvent);
+    const game = new G.Game(R, Object.assign({ seed, design }, opts || {}));
+    if (opts && opts.slot !== undefined) game.slot = opts.slot;
+    begin(game);
     G.UI.banner(design.name || 'Creature', 'is drawn into the world');
   }
+  function begin(game) {
+    App.bg = null;
+    App.game = game;
+    App.state = 'play';
+    App.lastSave = performance.now();
+    game.on(onEvent);
+  }
+  const RCOL = {};
+  for (const r of G.RARITY) RCOL[r.id] = r.col;
   function onEvent(type, data, game) {
+    const T = G.UI.toast;
     if (type === 'death' && data.who === game.player) G.UI.banner('You came undone', 'The ink gathers again at the last altar…');
-    if (type === 'sever' && data.who === game.player) G.UI.toast(`Your ${G.PART_TYPES[data.part.type].label.toLowerCase()} was torn off`, 'gold');
+    if (type === 'sever' && data.who === game.player) T(`Your ${G.PART_TYPES[data.part.type].label.toLowerCase()} was torn off`, 'gold');
+    if (type === 'altar') openAltar(game, data.obj);
+    if (type === 'learn') T(`New power: ${data.p.name}${data.slot < 0 ? ' (in the Grimoire)' : ' — slot ' + (data.slot + 1)}`, 'gold');
+    if (type === 'take' && data.item) T((data.item.kind === 'artifact' ? 'Relic: ' : '') + data.item.name + (data.item.kind === 'artifact' ? '' : ' — press I to wear it'), 'gold');
+    if (type === 'discover') T('Altar found: ' + (data.obj.name || 'altar'));
+    if (type === 'nest') T('A nest stirs…');
+    if (type === 'nestCleared') T('The nest falls silent', 'gold');
+    if (type === 'bagfull') T('Your bag is full', 'gold');
+    if (type === 'godel' && data && game.player) T("Gödel's Knot holds you together", 'holy');
+  }
+  function resume() { G.Screens.close(); App.state = 'play'; }
+  function openAltar(game, obj) {
+    const saved = save('silent');
+    App.state = 'menu';
+    G.Screens.altar(game, obj, {
+      saved,
+      onClose: resume,
+      onWorkshop: () => {
+        App.state = 'workshop';
+        G.Editor.open(game.player.design, {
+          doneLabel: 'Done',
+          onDone: (d) => { storeDesign(d); game.setPlayerDesign(d); G.Items.recompute(game.player); save('silent'); resume(); },
+          onCancel: resume,
+        });
+      },
+    });
+  }
+  function openScreen(tab) {
+    App.state = 'menu';
+    G.Screens.open(tab, { game: App.game, onClose: resume });
   }
   function pause() {
     if (App.state !== 'play') return;
     App.state = 'paused';
-    G.UI.pause({ onResume: () => { App.state = 'play'; }, onQuit: () => toTitle() });
+    G.UI.pause({ onResume: () => { App.state = 'play'; }, onQuit: () => { save('silent'); toTitle(); } });
   }
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && App.game) save('silent'); });
 
   // ---------- loop ----------
   const STEP = 1 / 60;
@@ -77,16 +140,28 @@
     if (G.Editor.isOpen) { G.Input.endFrame(); return; }
     const I = G.Input;
     const a = I.poll();
-    if (App.state === 'play' && I.pressed('pause')) pause();
+    if (App.state === 'play') {
+      if (I.pressed('pause')) pause();
+      else if (I.pressed('inventory')) openScreen('inventory');
+      else if (I.pressed('grimoire')) openScreen('grimoire');
+      else if (performance.now() - (App.lastSave || 0) > 180000) save('silent');
+    } else if (App.state === 'menu' && G.Screens.el) {
+      const t = G.Screens.tab;
+      if (I.pressed('pause') || (I.pressed('inventory') && t === 'inventory') || (I.pressed('grimoire') && t === 'grimoire')) resume();
+      else if (I.pressed('inventory')) G.Screens.open('inventory', G.Screens.ctx);
+      else if (I.pressed('grimoire')) G.Screens.open('grimoire', G.Screens.ctx);
+    }
     const game = App.state === 'title' ? App.bg : App.game;
     if (!game) { I.endFrame(); return; }
     if (App.state === 'title') { game.cam.x += 14 * dt; game.cam.y = G.lerp(game.cam.y, game.gen.surfaceAt(Math.round(game.cam.x)) - 70, dt); }
     const running = App.state === 'play' || App.state === 'title';
     acc += dt;
     let steps = 0;
+    const st0 = App.state;
     while (acc >= STEP && steps < 3) {
-      if (running) game.update(STEP, App.state === 'play' ? a : NOINPUT);
+      if (running && App.state === st0) game.update(STEP, App.state === 'play' ? a : NOINPUT);
       a.jumpPressed = false; a.castPressed = false; a.meleePressed = false;
+      I.spendPresses();
       acc -= STEP;
       steps++;
     }
@@ -95,17 +170,21 @@
     game.draw();
     if (App.state !== 'title') G.UI.hud(R.ctx, game, R);
     game.frameMs = G.lerp(game.frameMs, performance.now() - t0 + (game.simMs || 0), 0.05);
-    I.endFrame();
+    // on fast displays some frames run no step: keep their presses for the next one
+    if (steps > 0 || !running) I.endFrame();
   }
 
   // ---------- debug hooks (used by the smoke test) ----------
   window.DEV = {
     App, R,
-    play(preset, seed, x) {
+    play(preset, seed, x, slot) {
       const d = preset === undefined ? G.PRESETS[0].make() : G.PRESETS[preset].make();
-      startGame(d, seed || 12345, x !== undefined ? { spawn: { x, y: null } } : undefined);
+      const o = x !== undefined && x !== null ? { spawn: { x, y: null } } : {};
+      if (slot !== undefined) o.slot = slot;
+      startGame(d, seed || 12345, o);
       return App.game;
     },
+    save, loadSlot, openScreen,
     workshop() { openWorkshop(null, 'Save'); },
   };
 

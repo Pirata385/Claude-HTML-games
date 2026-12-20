@@ -38,7 +38,7 @@
     if (t) return t;
     if (budget) { if (budget.n <= 0) return null; budget.n--; }
     const [cx, cy] = A.coords(k);
-    const c = game.world.chunk(cx, cy);
+    const c = game.world.peek(cx, cy);
     t = new Uint32Array(T * T);
     for (let ty = 0; ty < T; ty++) for (let tx = 0; tx < T; tx++) {
       const i = ((ty * STEP + 2) << 6) | (tx * STEP + 2);

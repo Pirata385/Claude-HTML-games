@@ -13,6 +13,7 @@
     bat: 'It flits in the dark beneath the earth and swoops at anything warm.',
     serpent: 'It glides through the mire and strikes from the water.',
     worm: 'It swims through earth as fish swim through water, and rises beneath your feet.',
+    wisp: 'A drifting light that leads travellers astray, then strikes with bolts of its own.',
     eyes: 'A knot of eyes that hurls bolts drawn from the same mathematics as yours.',
     tentacles: 'A writhing mass that floats where it pleases and grasps at what comes near.',
     shade: 'A shadow that walks through stone. Walls do not stop it.',
@@ -124,6 +125,12 @@
       const e = cx[id];
       return e ? { id, known: true, name: nameOf(sect, id), text: textOf(sect, id), kills: e.kills } : { id, known: false, name: '???', text: '', kills: 0 };
     });
+  };
+  // The notice for finds that came together: "Codex: A", "A and B", or "A and 3 more".
+  C.summary = function (names) {
+    if (names.length <= 1) return 'Codex: ' + (names[0] || '');
+    if (names.length === 2) return `Codex: ${names[0]} and ${names[1]}`;
+    return `Codex: ${names[0]} and ${names.length - 1} more`;
   };
   C.count = function (game, sect) {
     const all = ids(sect), cx = C.ensure(game)[sect];

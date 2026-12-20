@@ -1,0 +1,3 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #07060b; color: #e9e2d0; }
+body { font-family: Georgia, 'Times New Roman', serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; image-rendering: pixelated; cursor: crosshair; }

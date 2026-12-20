@@ -158,6 +158,57 @@
     return c;
   };
 
+  // ---------- base64 + RLE ----------
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const B64I = new Int16Array(128).fill(-1);
+  for (let i = 0; i < 64; i++) B64I[B64.charCodeAt(i)] = i;
+  G.b64enc = function (bytes) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 3) {
+      const a = bytes[i], b = i + 1 < bytes.length ? bytes[i + 1] : 0, c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+      const n = (a << 16) | (b << 8) | c;
+      s += B64[(n >> 18) & 63] + B64[(n >> 12) & 63] + (i + 1 < bytes.length ? B64[(n >> 6) & 63] : '=') + (i + 2 < bytes.length ? B64[n & 63] : '=');
+    }
+    return s;
+  };
+  G.b64dec = function (s) {
+    const clean = s.replace(/=+$/, '');
+    const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+    let o = 0;
+    for (let i = 0; i < clean.length; i += 4) {
+      const n = (B64I[clean.charCodeAt(i)] << 18) | (B64I[clean.charCodeAt(i + 1)] << 12) |
+        ((i + 2 < clean.length ? B64I[clean.charCodeAt(i + 2)] : 0) << 6) | (i + 3 < clean.length ? B64I[clean.charCodeAt(i + 3)] : 0);
+      if (o < out.length) out[o++] = (n >> 16) & 255;
+      if (o < out.length) out[o++] = (n >> 8) & 255;
+      if (o < out.length) out[o++] = n & 255;
+    }
+    return out;
+  };
+  // Pairs of (value, run length 1-255), base64 encoded.
+  G.rleEncode = function (arr) {
+    const out = [];
+    let i = 0;
+    while (i < arr.length) {
+      const v = arr[i];
+      let n = 1;
+      while (i + n < arr.length && arr[i + n] === v && n < 255) n++;
+      out.push(v, n);
+      i += n;
+    }
+    return G.b64enc(out);
+  };
+  G.rleDecode = function (str, len) {
+    const bytes = G.b64dec(str);
+    const out = new Uint8Array(len);
+    let o = 0;
+    for (let i = 0; i + 1 < bytes.length && o < len; i += 2) {
+      const v = bytes[i];
+      const n = bytes[i + 1];
+      for (let k = 0; k < n && o < len; k++) out[o++] = v;
+    }
+    return out;
+  };
+
   let uidN = 1;
   G.uid = () => uidN++;
   G.fmt = (n) => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toString();

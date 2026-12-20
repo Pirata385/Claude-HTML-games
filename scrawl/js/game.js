@@ -1,0 +1,200 @@
+// Scrawl — a running game: the world and its simulation, the player and other creatures,
+// the camera, the day and night cycle, and the order everything is drawn in.
+(function () {
+  'use strict';
+  const G = window.G;
+  const DAY = 540; // seconds for a full day
+  const NIGHT_TOP = G.hex32('#070914'), NIGHT_BOT = G.hex32('#1a1733');
+  const DUSK = G.hex32('#c0643a');
+
+  class Game {
+    constructor(R, o) {
+      this.R = R;
+      this.seed = o.seed >>> 0;
+      this.gen = new G.Overworld(this.seed);
+      this.world = new G.World(this.seed, this.gen);
+      this.world.onObjects = (objs, chunk) => this.onObjects(objs, chunk);
+      this.particles = new G.Particles(9000);
+      this.gibs = new G.Gibs();
+      this.creatures = [];
+      this.listeners = [];
+      this.time = 0;
+      this.clock = o.clock === undefined ? 0.32 : o.clock;
+      this.paused = false;
+      this.simMargin = 64;
+      this.frameMs = 16;
+      this.objects = new Map();
+      this.spawnPoint = o.spawn || { x: 0, y: null };
+      this.deadT = 0;
+      this.player = null;
+      this.cam = { x: 0, y: 0 };
+      if (o.design) this.spawnPlayer(o.design, o.player);
+    }
+    // ---------- events ----------
+    on(fn) { this.listeners.push(fn); }
+    emit(type, data) {
+      if (type === 'land' && data.who) this.dust(data.who.cx, data.who.feet, Math.min(14, data.v / 40));
+      for (const fn of this.listeners) fn(type, data, this);
+    }
+    shake(a) { this.R.shake = Math.max(this.R.shake, a); }
+    onObjects(objs) { for (const ob of objs) this.objects.set(ob.type + ':' + ob.x + ':' + ob.y, ob); }
+
+    // ---------- the player ----------
+    groundY(x) {
+      const w = this.world;
+      let y = Math.round(this.gen.surfaceAt(x)) - 80;
+      for (let i = 0; i < 400; i++, y++) if (G.STAND[w.get(x, y)] || G.isLiquid(w.get(x, y))) return y;
+      return y;
+    }
+    spawnPlayer(design, saved) {
+      const sx = this.spawnPoint.x;
+      const p = new G.Creature(this, design, { team: 'player', isPlayer: true, x: sx, y: 0 });
+      this.placeOnGround(p, sx, this.spawnPoint.y);
+      if (saved) Object.assign(p, saved);
+      this.player = p;
+      this.creatures.push(p);
+      this.cam.x = p.cx; this.cam.y = p.cy;
+      return p;
+    }
+    placeOnGround(c, x, y) {
+      const gy = y === null || y === undefined ? this.groundY(Math.round(x)) : y;
+      c.x = x; c.y = gy - c.bb - 2; c.vx = c.vy = 0;
+      for (let i = 0; i < 60 && c.collidesAt(c.X, c.Y); i++) c.y -= 1;
+    }
+    setPlayerDesign(design) {
+      const p = this.player;
+      const keep = { hp: p.hp / p.maxHp, mana: p.mana };
+      p.setDesign(design, false);
+      p.hp = Math.max(1, keep.hp * p.maxHp);
+      for (let i = 0; i < 60 && p.collidesAt(p.X, p.Y); i++) p.y -= 1;
+    }
+    respawn() {
+      const p = this.player;
+      const idx = this.creatures.indexOf(p);
+      const np = new G.Creature(this, p.design, { team: 'player', isPlayer: true });
+      np.bonus = p.bonus; np.mods = p.mods;
+      np.refreshStats(true);
+      this.placeOnGround(np, this.spawnPoint.x, this.spawnPoint.y);
+      if (idx >= 0) this.creatures[idx] = np; else this.creatures.push(np);
+      this.player = np;
+      this.deadT = 0;
+      this.emit('respawn', { who: np });
+    }
+
+    // ---------- time of day ----------
+    env() {
+      const sun = Math.sin(G.TAU * (this.clock - 0.25));
+      const daylight = G.clamp((sun + 0.2) / 0.55, 0, 1);
+      const night = 1 - daylight;
+      const B = G.BIOMES[this.gen.biomeAt(Math.round(this.cam.x))];
+      let top = G.hex32(B.sky[0]), bot = G.hex32(B.sky[1]);
+      const dusk = Math.max(0, 1 - Math.abs(sun) / 0.3) * 0.55;
+      bot = G.mixCol(bot, DUSK, dusk);
+      top = G.mixCol(top, NIGHT_TOP, night);
+      bot = G.mixCol(bot, NIGHT_BOT, night);
+      const amb = [G.lerp(0.42, 1, daylight), G.lerp(0.46, 0.97, daylight), G.lerp(0.7, 0.92, daylight)];
+      return { skyTop: top, skyBot: bot, night, daylight: 0.3 + 0.7 * daylight, ambient: amb, heaven: false, sun };
+    }
+    isNight() { return Math.sin(G.TAU * (this.clock - 0.25)) < -0.1; }
+
+    // ---------- update ----------
+    update(dt, inp) {
+      if (this.paused) return;
+      this.time += dt;
+      this.clock = (this.clock + dt / DAY) % 1;
+      const p = this.player;
+      if (p && !p.dead) this.control(p, dt, inp);
+      for (const c of this.creatures) c.update(dt);
+      if (p) p.input.jumpPressed = false;
+      if (p && p.dead) {
+        this.deadT += dt;
+        if (this.deadT > 3) this.respawn();
+      }
+      this.creatures = this.creatures.filter((c) => !c.dead || c === this.player);
+      // camera, with a look-ahead towards the aim
+      if (p) {
+        const look = p.dead ? 0 : 26;
+        const tx = p.cx + Math.cos(p.aim) * look, ty = p.cy + Math.sin(p.aim) * look * 0.6;
+        const k = 1 - Math.pow(0.0005, dt);
+        this.cam.x += (tx - this.cam.x) * k;
+        this.cam.y += (ty - this.cam.y) * k;
+      }
+      const R = this.R;
+      const camX = Math.floor(this.cam.x - R.vw / 2), camY = Math.floor(this.cam.y - R.vh / 2);
+      const m = this.simMargin;
+      const t0 = performance.now();
+      G.Sim.step(this.world, camX - m, camY - m, camX + R.vw + m, camY + R.vh + m);
+      this.simMs = performance.now() - t0;
+      this.particles.update(dt, this.world);
+      this.gibs.update(dt, this.world, this.particles);
+      if ((this.time * 60 | 0) % 90 === 0) this.world.unloadFar(this.cam.x, this.cam.y, 14);
+      R.decay(dt);
+    }
+    // Player input -> the creature.
+    control(p, dt, a) {
+      p.input.mx = a.mx; p.input.my = a.my; p.input.jump = a.jump; p.input.down = a.down;
+      if (a.jumpPressed) p.input.jumpPressed = true;
+      const I = G.Input, R = this.R;
+      if (I.aimMode === 'mouse') {
+        const camX = Math.floor(this.cam.x - R.vw / 2), camY = Math.floor(this.cam.y - R.vh / 2);
+        const wx = camX + I.mouse.x / R.scale, wy = camY + I.mouse.y / R.scale;
+        const o = p.rig.castPoint();
+        p.aim = Math.atan2(wy - o.y, wx - o.x);
+        this.aimWorld = { x: wx, y: wy };
+      } else {
+        p.aim = I.padAim;
+        this.aimWorld = null;
+      }
+      if (a.meleePressed || a.melee) p.melee();
+    }
+    meleeHit(attacker, hit) {
+      for (const c of this.creatures) {
+        if (c === attacker || c.dead || c.team === attacker.team) continue;
+        const b = c.rig.bounds;
+        if (!b || hit.x < b.x0 - hit.r || hit.x > b.x1 + hit.r || hit.y < b.y0 - hit.r || hit.y > b.y1 + hit.r) continue;
+        const h = c.rig.hit(hit.x, hit.y, hit.r);
+        if (h) c.hurt(hit.dmg, { x: hit.x, y: hit.y, kx: hit.kx, ky: hit.ky, type: 'physical', radius: 3, part: h.part, source: attacker, sever: hit.kind === 'bite' });
+      }
+    }
+    dust(x, y, n) {
+      const w = this.world;
+      const m = w.get(Math.round(x), Math.round(y) + 1);
+      if (!G.STAND[m]) return;
+      const col = G.Destroy.cellColor(w, Math.round(x), Math.round(y) + 1, m);
+      for (let i = 0; i < n; i++) this.particles.spawn(x + (Math.random() - 0.5) * 10, y - 1, (Math.random() - 0.5) * 80, -Math.random() * 50, col, 0, 0.4 + Math.random() * 0.4, 0.6, G.PF.COLLIDE | G.PF.DRAG);
+    }
+
+    // ---------- draw ----------
+    draw() {
+      const R = this.R;
+      const env = this.env();
+      this.lastEnv = env;
+      const fx = this.cam.x - R.vw / 2, fy = this.cam.y - R.vh / 2;
+      const camX = Math.floor(fx), camY = Math.floor(fy);
+      R.drawWorld(this.world, camX, camY, env);
+      this.particles.draw(R.buf, R.vw, R.vh, camX, camY, R.light);
+      R.putWorld();
+      const ctx = R.lctx;
+      ctx.imageSmoothingEnabled = false;
+      this.gibs.draw(ctx, camX, camY);
+      for (const c of this.creatures) if (c !== this.player) c.draw(ctx, camX, camY);
+      if (this.player) this.player.draw(ctx, camX, camY);
+      R.buildAmbient(this.gen, camX, camY, env);
+      const p = this.player;
+      if (p && !p.dead) {
+        const k = 0.55 + env.night * 0.35;
+        R.light.addRadial(p.cx - camX, p.cy - camY, p.stats.light, 0xffd8e8ff, k);
+        if (p.burning > 0) R.light.addRadial(p.cx - camX, p.cy - camY, 40, 0xff3090ff, 0.6);
+      }
+      R.applyLighting();
+      R.present(fx - camX, fy - camY);
+      this.camX = camX; this.camY = camY;
+    }
+    // Screen (CSS pixels) of a world point.
+    toScreen(x, y) {
+      const R = this.R;
+      return { x: (x - (this.cam.x - R.vw / 2)) * R.scale, y: (y - (this.cam.y - R.vh / 2)) * R.scale };
+    }
+  }
+  G.Game = Game;
+})();

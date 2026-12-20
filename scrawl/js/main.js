@@ -1,49 +1,115 @@
-// Temporary milestone-1 viewer: free camera over the world, click to blast, right click to pour water.
+// Scrawl — boot and the top-level states: title (over a live world), the Creature Workshop,
+// and play. The game updates at a fixed 60 steps per second and draws once per frame.
 (function () {
   'use strict';
   const G = window.G;
   const canvas = document.getElementById('game');
   const R = new G.Renderer(canvas);
   R.resize();
-  window.addEventListener('resize', () => R.resize());
-  const seed = +(new URLSearchParams(location.search).get('seed') || 12345);
-  const gen = new G.Overworld(seed);
-  const world = new G.World(seed, gen);
-  const parts = new G.Particles();
-  const q = new URLSearchParams(location.search); window.BRIGHT = q.has('bright');
-  const cam = { x: +(q.get('x') || 0), y: +(q.get('y') || gen.surfaceAt(+(q.get('x') || 0)) - 60) };
-  const keys = {};
-  addEventListener('keydown', (e) => (keys[e.code] = true));
-  addEventListener('keyup', (e) => (keys[e.code] = false));
-  let mouse = { x: 0, y: 0, b: -1 };
-  canvas.addEventListener('pointerdown', (e) => { mouse.b = e.button; });
-  addEventListener('pointerup', () => (mouse.b = -1));
-  canvas.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  window.DEV = { world, gen, cam, parts, R };
-  let last = performance.now();
-  function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    const sp = keys.ShiftLeft ? 900 : 300;
-    if (keys.KeyA) cam.x -= sp * dt; if (keys.KeyD) cam.x += sp * dt;
-    if (keys.KeyW) cam.y -= sp * dt; if (keys.KeyS) cam.y += sp * dt;
-    const camX = Math.floor(cam.x - R.vw / 2), camY = Math.floor(cam.y - R.vh / 2);
-    const wx = camX + mouse.x / R.scale, wy = camY + mouse.y / R.scale;
-    if (mouse.b === 0) G.Destroy.explode(world, parts, wx, wy, 10, 60);
-    if (mouse.b === 2) G.Destroy.spray(world, wx, wy, 6, G.M.WATER, 30);
-    G.Sim.step(world, camX - 64, camY - 64, camX + R.vw + 64, camY + R.vh + 64);
-    parts.update(dt, world);
-    const B = G.BIOMES[gen.biomeAt(Math.round(cam.x))];
-    const env = { skyTop: G.hex32(B.sky[0]), skyBot: G.hex32(B.sky[1]), night: 0, daylight: 1, ambient: [1, 0.97, 0.92], heaven: !!window.BRIGHT };
-    R.drawWorld(world, camX, camY, env);
-    parts.draw(R.buf, R.vw, R.vh, camX, camY, R.light);
-    R.putWorld();
-    R.buildAmbient(gen, camX, camY, env);
-    R.applyLighting();
-    R.present(0, 0);
-    world.unloadFar(cam.x, cam.y, 14);
-    requestAnimationFrame(frame);
+  addEventListener('resize', () => R.resize());
+  G.Input.init(canvas);
+  const Q = new URLSearchParams(location.search);
+  const DESIGN_KEY = 'scrawl.design';
+
+  const App = (G.App = { state: 'title', game: null, bg: null });
+
+  function savedDesign() {
+    try {
+      const code = localStorage.getItem(DESIGN_KEY);
+      if (code) { const d = G.Design.decode(code); if (G.Design.valid(d)) return d; }
+    } catch (e) { /* ignore a broken saved design */ }
+    return null;
   }
+  function storeDesign(d) { try { localStorage.setItem(DESIGN_KEY, G.Design.encode(d)); } catch (e) { /* storage full or blocked */ } }
+
+  // ---------- states ----------
+  function toTitle() {
+    App.state = 'title';
+    App.game = null;
+    G.Editor.close();
+    const seed = (Math.random() * 1e9) | 0;
+    App.bg = new G.Game(R, { seed, clock: 0.3 + Math.random() * 0.3 });
+    App.bg.cam.x = (Math.random() - 0.5) * 4000;
+    App.bg.cam.y = App.bg.gen.surfaceAt(Math.round(App.bg.cam.x)) - 70;
+    G.UI.title({
+      canContinue: false,
+      onNew: () => openWorkshop((d) => startGame(d, (Math.random() * 2 ** 31) >>> 0), 'Begin'),
+      onWorkshop: () => openWorkshop(null, 'Save'),
+    });
+  }
+  function openWorkshop(then, label) {
+    G.UI.clear();
+    App.state = 'workshop';
+    G.Editor.open(savedDesign() || G.PRESETS[0].make(), {
+      doneLabel: label,
+      onDone: (d) => { storeDesign(d); if (then) then(d); else toTitle(); },
+      onCancel: () => toTitle(),
+    });
+  }
+  function startGame(design, seed, opts) {
+    G.UI.clear();
+    App.bg = null;
+    App.game = new G.Game(R, Object.assign({ seed, design }, opts || {}));
+    App.state = 'play';
+    App.game.on(onEvent);
+    G.UI.banner(design.name || 'Creature', 'is drawn into the world');
+  }
+  function onEvent(type, data, game) {
+    if (type === 'death' && data.who === game.player) G.UI.banner('You came undone', 'The ink gathers again at the last altar…');
+    if (type === 'sever' && data.who === game.player) G.UI.toast(`Your ${G.PART_TYPES[data.part.type].label.toLowerCase()} was torn off`, 'gold');
+  }
+  function pause() {
+    if (App.state !== 'play') return;
+    App.state = 'paused';
+    G.UI.pause({ onResume: () => { App.state = 'play'; }, onQuit: () => toTitle() });
+  }
+
+  // ---------- loop ----------
+  const STEP = 1 / 60;
+  let acc = 0, last = performance.now();
+  const NOINPUT = { mx: 0, my: 0, jump: false, jumpPressed: false, down: false, cast: false, castPressed: false, melee: false, meleePressed: false };
+  function frame(now) {
+    requestAnimationFrame(frame);
+    let dt = (now - last) / 1000;
+    last = now;
+    if (dt > 0.1) dt = 0.1;
+    if (G.Editor.isOpen) { G.Input.endFrame(); return; }
+    const I = G.Input;
+    const a = I.poll();
+    if (App.state === 'play' && I.pressed('pause')) pause();
+    const game = App.state === 'title' ? App.bg : App.game;
+    if (!game) { I.endFrame(); return; }
+    if (App.state === 'title') { game.cam.x += 14 * dt; game.cam.y = G.lerp(game.cam.y, game.gen.surfaceAt(Math.round(game.cam.x)) - 70, dt); }
+    const running = App.state === 'play' || App.state === 'title';
+    acc += dt;
+    let steps = 0;
+    while (acc >= STEP && steps < 3) {
+      if (running) game.update(STEP, App.state === 'play' ? a : NOINPUT);
+      a.jumpPressed = false; a.castPressed = false; a.meleePressed = false;
+      acc -= STEP;
+      steps++;
+    }
+    if (acc > STEP) acc = 0;
+    const t0 = performance.now();
+    game.draw();
+    if (App.state !== 'title') G.UI.hud(R.ctx, game, R);
+    game.frameMs = G.lerp(game.frameMs, performance.now() - t0 + (game.simMs || 0), 0.05);
+    I.endFrame();
+  }
+
+  // ---------- debug hooks (used by the smoke test) ----------
+  window.DEV = {
+    App, R,
+    play(preset, seed, x) {
+      const d = preset === undefined ? G.PRESETS[0].make() : G.PRESETS[preset].make();
+      startGame(d, seed || 12345, x !== undefined ? { spawn: { x, y: null } } : undefined);
+      return App.game;
+    },
+    workshop() { openWorkshop(null, 'Save'); },
+  };
+
+  if (Q.has('play')) DEV.play(+(Q.get('preset') || 0), +(Q.get('seed') || 12345), Q.has('x') ? +Q.get('x') : undefined);
+  else if (Q.has('workshop')) { toTitle(); DEV.workshop(); }
+  else toTitle();
   requestAnimationFrame(frame);
 })();

@@ -1,0 +1,164 @@
+// Scrawl — menus and the heads-up display. Menus are DOM panels over the canvas; the HUD is
+// drawn on the screen canvas at device resolution after the world.
+(function () {
+  'use strict';
+  const G = window.G;
+  const root = () => document.getElementById('ui');
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const UI = (G.UI = { esc, open: null });
+
+  UI.toast = function (msg, cls) {
+    let box = document.querySelector('.toasts.main');
+    if (!box) { box = document.createElement('div'); box.className = 'toasts main'; document.body.appendChild(box); }
+    const t = document.createElement('div');
+    t.className = 'toast ' + (cls || '');
+    t.textContent = msg;
+    box.appendChild(t);
+    while (box.children.length > 5) box.firstChild.remove();
+    setTimeout(() => t.remove(), 3300);
+  };
+  UI.banner = function (big, small) {
+    const b = document.createElement('div');
+    b.className = 'banner';
+    b.innerHTML = `<div class="big">${esc(big)}</div>${small ? `<div class="small">${esc(small)}</div>` : ''}`;
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 4300);
+  };
+  UI.clear = function () { root().innerHTML = ''; UI.open = null; };
+
+  // ---------- title ----------
+  UI.title = function (o) {
+    UI.clear();
+    const el = document.createElement('div');
+    el.className = 'title';
+    el.innerHTML = `
+      <h1>SCRAWL</h1>
+      <div class="sub">The Seven Keys of Heaven</div>
+      <div class="menu">
+        ${o.canContinue ? '<button class="primary" data-a="continue">Continue</button>' : ''}
+        <button class="${o.canContinue ? '' : 'primary'}" data-a="new">New Game</button>
+        <button data-a="workshop">Creature Workshop</button>
+        ${o.onSettings ? '<button data-a="settings">Settings</button>' : ''}
+      </div>
+      <div class="foot">Draw a creature. Bend the world with mathematics. Gather the seven keys.</div>`;
+    root().appendChild(el);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const fn = { continue: o.onContinue, new: o.onNew, workshop: o.onWorkshop, settings: o.onSettings }[b.dataset.a];
+      if (fn) fn();
+    });
+    UI.open = 'title';
+    return el;
+  };
+
+  // ---------- generic modal ----------
+  UI.modal = function (html, cls) {
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    back.innerHTML = `<div class="panel ${cls || ''}">${html}</div>`;
+    root().appendChild(back);
+    return { el: back, close: () => back.remove() };
+  };
+
+  UI.pause = function (o) {
+    const m = UI.modal(`<h2>Paused</h2>
+      <div class="menu" style="display:flex;flex-direction:column;gap:8px;min-width:260px;margin-top:8px">
+        <button class="primary" data-a="resume">Resume</button>
+        ${o.onSettings ? '<button data-a="settings">Settings</button>' : ''}
+        <button data-a="controls">Controls</button>
+        <button data-a="quit">Save and quit to title</button>
+      </div>`);
+    m.el.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) { if (e.target === m.el) { m.close(); o.onResume(); } return; }
+      if (b.dataset.a === 'resume') { m.close(); o.onResume(); }
+      if (b.dataset.a === 'settings') { m.close(); o.onSettings(); }
+      if (b.dataset.a === 'quit') { m.close(); o.onQuit(); }
+      if (b.dataset.a === 'controls') UI.controls();
+    });
+    return m;
+  };
+  UI.controls = function () {
+    const rows = [
+      ['Move', 'A / D'], ['Jump (hold to fly or glide)', 'W or Space'], ['Climb / dive', 'W / S'], ['Aim', 'Mouse'],
+      ['Cast power', 'Left mouse button'], ['Melee with your best part', 'Right mouse button or F'], ['Change power', '1–4, Q, mouse wheel'],
+      ['Interact', 'E'], ['Grimoire', 'Tab'], ['Inventory', 'I'], ['Map', 'M'], ['Codex', 'C'], ['Pause', 'Esc'],
+      ['Gamepad', 'Left stick move · Right stick aim · A jump · RT cast · X melee · Y interact · LB/RB change power'],
+    ];
+    const m = UI.modal(`<h2>Controls</h2><div class="statlist" style="grid-template-columns:1fr auto;font-size:14px;gap:6px 18px">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div><div class="row"><button data-a="close">Close</button></div>`);
+    m.el.querySelector('[data-a="close"]').onclick = m.close;
+  };
+
+  // ---------- HUD ----------
+  function bar(ctx, x, y, w, h, v, max, col, back, label) {
+    ctx.fillStyle = 'rgba(8,6,14,0.75)';
+    ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+    ctx.fillStyle = back;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = col;
+    ctx.fillRect(x, y, Math.max(0, Math.min(1, v / max)) * w, h);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(x, y, Math.max(0, Math.min(1, v / max)) * w, Math.max(1, h * 0.3));
+    if (label) {
+      ctx.fillStyle = '#f3ecdc';
+      ctx.font = `${Math.round(h * 0.82)}px Trebuchet MS, sans-serif`;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x + 6, y + h / 2 + 0.5);
+    }
+  }
+  UI.hud = function (ctx, game, R) {
+    const p = game.player;
+    if (!p) return;
+    const d = R.dpr;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    const W = R.cssW, H = R.cssH;
+    const s = Math.min(1.25, Math.max(0.8, W / 1100));
+    const x = 16, y = 14;
+    ctx.font = `${Math.round(15 * s)}px Georgia, serif`;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#f1e6c8';
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
+    ctx.fillText(p.design.name || 'Creature', x, y);
+    ctx.shadowBlur = 0;
+    const bw = Math.round(220 * s), bh = Math.round(14 * s);
+    bar(ctx, x, y + 22 * s, bw, bh, p.hp, p.maxHp, '#c23a3a', '#3a1218', `${Math.ceil(p.hp)} / ${p.maxHp}`);
+    bar(ctx, x, y + 22 * s + bh + 6, bw * 0.8, bh * 0.8, p.mana, p.maxMana, '#4f7fe0', '#141c3a', `${Math.floor(p.mana)}`);
+    if (p.stats.flight !== 'none' || p.stats.cling) bar(ctx, x, y + 22 * s + bh * 1.8 + 12, bw * 0.6, bh * 0.55, p.stamina, p.maxStamina, '#e8c66a', '#2e2614');
+    // status effects
+    const fx = [];
+    if (p.burning > 0) fx.push(['Burning', '#ff8a3a']);
+    if (p.poisoned > 0) fx.push(['Poisoned', '#8fd14f']);
+    if (p.frozen > 0) fx.push(['Frozen', '#a3e4ef']);
+    if (p.slowed > 0) fx.push(['Slowed', '#b0a080']);
+    const lost = p.rig.parts.filter((q) => q.lost).length;
+    if (lost) fx.push([`${lost} part${lost > 1 ? 's' : ''} lost`, '#e07070']);
+    ctx.font = `${Math.round(12 * s)}px Trebuchet MS, sans-serif`;
+    let fxX = x;
+    const fyY = y + 22 * s + bh * 2.6 + 16;
+    for (const [t, c] of fx) {
+      const w = ctx.measureText(t).width + 12;
+      ctx.fillStyle = 'rgba(8,6,14,0.7)'; ctx.fillRect(fxX, fyY, w, 18 * s);
+      ctx.fillStyle = c; ctx.textBaseline = 'middle'; ctx.fillText(t, fxX + 6, fyY + 9 * s);
+      fxX += w + 6;
+    }
+    // clock
+    const env = game.lastEnv;
+    if (env) {
+      const cx = W - 34, cy = 34, r = 18;
+      ctx.fillStyle = 'rgba(8,6,14,0.6)';
+      ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, G.TAU); ctx.fill();
+      const a = G.TAU * game.clock + Math.PI / 2;
+      ctx.fillStyle = env.night > 0.5 ? '#c9d4ff' : '#ffd36a';
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55, 6, 0, G.TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, G.TAU); ctx.stroke();
+    }
+    if (p.dead) {
+      ctx.fillStyle = `rgba(20,0,6,${Math.min(0.55, game.deadT * 0.4)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  };
+})();

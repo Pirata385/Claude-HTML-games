@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles", 3, "Demigod", 4, "Living Nature", and 5, "Workshop", are done.** The full plan (a mortal RPG, an infinite universe) is in [`docs/design.md`](docs/design.md), in Portuguese.
+The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles", 3, "Demigod", 4, "Living Nature", 5, "Workshop", and 6, "Mortal", are done.** The full plan (an infinite universe comes next) is in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do now
 
@@ -47,7 +47,20 @@ The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles
 - **Strength** throws people, beasts, trees and houses. **Heat vision** cuts whatever its line crosses, people, beasts, trees and houses, and ploughs the ground. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. **Stagger** takes everybody off their feet, even in the air, and sends armies home. **Sky** and **Earth** bring weather and geology to where you look.
 - **Super senses** darken the world and show the living through rock, with the names and distances of herds, armies and hidden places. **Stop time** and walk through it.
 - Blood and gore can be switched off in the settings.
-- Nothing can hurt you. The faithful kneel, the frightened run, and a realm you wronged sends its guards in vain. Whoever dies by your hand is gone from their town.
+- Nothing can hurt you in this form. The faithful kneel, the frightened run, and a realm you wronged sends its guards in vain. Whoever dies by your hand is gone from their town.
+
+**A mortal life**
+- Come down without powers, as a wanderer with a name and a face, or tap anybody of 18 or more and live their life: their trade, their tools, the people they know. The avatar can also give up its powers on the spot.
+- The body has health, breath and food. Falls, cold, fire and drowning hurt. Skills grow by use.
+- **Fight** with quick and heavy blows, a shield raised at the right moment, a step aside, a bow. Beasts and people have as much life as their bodies suggest; some run, some come back with the pack. At night predators grow bold, and a fire keeps them off.
+- **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore lie in the rock in veins you can see, each at its own depth. Fifty things to make, by hand, at a fire, a bench or a forge. Set up a camp: fire, tent, workbench, furnace, chest.
+- **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them.
+- **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
+- **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
+- **Below the ground** crypts have their dead, mines their nests, halls their stone guardians, each with a master and a chest.
+- **Magic** belongs to the world. Wells of six elements (ember, frost, root, storm, tide, star) teach twelve spells, which are cheaper on land of their own kind.
+- **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. Build or buy a raft or a sailing boat.
+- Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
 
 **Under the ground**
 - Every box hides mines, crypts and lost halls, with a gate on the surface, corridors, rooms, torches and crystals. The Chronicle lists them under **Depths**.
@@ -93,6 +106,24 @@ In a body:
 | First or third person, distance | V, wheel | Camera button |
 | Top speed of flight and of super speed | Dial beside the hourglass; [ and ] or Shift + wheel | Dial beside the hourglass |
 
+As a mortal:
+
+| | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Walk, run, jump | W A S D, Shift, Space | Left thumb, double arrow, up arrow |
+| Strike, hard blow | Left button, hold it | Large button, hold it |
+| Work at a tree or rock | Hold the left button | Hold the large button |
+| Bow | Hold to draw, let go to shoot | The same with the large button |
+| Block, step aside | Right button (or Q), C | Shield, triple arrow |
+| Do what the label says | E | Tap the label |
+| Things at hand | 1 to 5 | Tap them |
+| Cast, next spell | F, R | Round button, spell on the belt |
+| Bag, make, work | I, K, J | Buttons at the top |
+| Skills, people, magic | L, P, M | Pages of the bag |
+| Choose an answer in a talk | 1 to 9 | Tap it |
+| Climb and sink on a flying beast | Space, C | Up and down arrows |
+| Come down as a mortal, leave this life | B, G | Figure button, arrow at the top |
+
 In the workshop:
 
 | | Mouse and keyboard | Touch |
@@ -122,7 +153,7 @@ src/world      generation (plates, erosion, rivers, climate, biomes), sampling a
 src/terrain    squares of land: a height mesh far away, a volume with caves near the camera
 src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
-               near the camera (crowd), who eats whom and what grows back (web), what happens to trees (woods), marks
+               near the camera (crowd), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
                on the ground, and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
                hand-made people
@@ -133,6 +164,9 @@ src/basement   room, boxes, the small worlds on the table
 src/god        camera, tools and powers, disasters, input
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, things
                torn loose, looks
+src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
+               (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
+               road (lairs), what a box remembers of its mortals (book), what they do (hands) and built (stead)
 src/save       IndexedDB, the .mbu file, settings
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
                the collection (shelf), and the bench they are shaped on
@@ -145,7 +179,7 @@ dist           the built game (committed: the menu opens it without a build step
 npm install      once
 npm run build    src/ -> dist/ (add -- --dev for a readable bundle)
 npm test         world, edits, meshes, plants, life, food web, crowds, weather, bodies, natives, the workshop, the avatar, the
-                 depths and the save file
+                 depths, mortal life and the save file
 npm run e2e      the whole game in a real browser (needs Playwright); add names to run only some scenarios
 ```
 
@@ -156,6 +190,8 @@ A box stores only the gate and the seed of each underground place. If `buildDeep
 A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet. A new order goes into `src/creatures/orders.js`. Natives are saved whole (facts and genome), so changing an order changes only new boxes. What a creature may eat is never written down: `eats` in `src/life/web.js` works it out from the bodies.
 
 A creature of the workshop is a plan: the genome of the species it started from and what was changed. `src/workshop/plan.js` turns it into the same facts and genome a native has, so nothing else in the game treats it differently. A box keeps its own copy.
+
+A thing a mortal can carry is one line in `src/mortal/items.js`, a recipe another, and its picture one in `src/ui/glyphs.js`; the tests check that everything can be had somehow. Ore is a function of the seed and the place (`oreAt`), read both by the mesh that colours the rock and by the pick.
 
 A hurt tree is saved as a list of cut branches, counted in the order they grew. If `src/plants/grow.js` or `flora.js` changes how trees grow, old cuts land on other branches; nothing breaks.
 

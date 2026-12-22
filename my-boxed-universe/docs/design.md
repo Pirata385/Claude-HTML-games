@@ -245,11 +245,21 @@ A Etapa 5 foi aprovada ("ficou ótimo"). Junto veio um pedido, feito antes: a **
 **Subterrâneos habitados.** Criptas têm mortos que andam, minas têm ninhos, salões têm guardiões de pedra. Cada lugar tem um chefe e um tesouro, e fica vazio depois de vencido.
 
 **Como funciona**
-- `src/mortal/`: JavaScript puro, testável fora do navegador: itens e receitas (`items`), a pessoa (`self`), veios (`ore`), preços (`trade`), conversas (`talk`), missões (`quests`), feitiços e fontes (`magic`), inimigos (`foes`). `hands` liga tudo ao corpo, no lugar dos poderes do avatar.
+- `src/mortal/`: JavaScript puro, testável fora do navegador: itens e receitas (`items`), a pessoa (`self`), veios (`ore`), preços (`trade`), conversas (`talk`), missões (`quests`), feitiços e fontes (`magic`), moradores dos subterrâneos, tesouros e bandidos (`lairs`), o que a caixa lembra dos seus mortais (`book`). `hands` liga tudo ao corpo, no lugar dos poderes do avatar, e `stead` desenha o que foi construído.
 - Inimigos e companheiros entram na mesma multidão das pessoas e bichos, então desenho, física e poderes de deus valem para eles.
 - Tudo cabe no save da caixa: a pessoa, o que construiu, o que limpou, quem conhece.
 
 **Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos).
+
+**Decisões tomadas ao construir**
+- O mundo para enquanto uma folha (bolsa, conversa, comércio) está aberta.
+- Uma vida por vez em cada caixa. Começar outra encerra a que esperava e deixa um túmulo com a bolsa.
+- Os anos que passam enquanto o mortal espera contam: ele pode morrer de velhice.
+- Entregas são pagas por quem recebe, na hora; os outros trabalhos, por quem pediu.
+- Romance e casamento só entre adultos e sem cena. Só dá para viver a vida de quem tem 18 anos ou mais.
+- Moradores das criptas e bandidos aparecem só para mortais. Para o deus e o avatar, os subterrâneos seguem vazios.
+- A cada três anos os bandidos mudam de lugar.
+- Raios, meteoros e tornados ferem o mortal como ferem todo mundo.
 
 # Lista final (Etapa 8)
 

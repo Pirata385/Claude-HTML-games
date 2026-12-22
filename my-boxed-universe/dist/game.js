@@ -43475,6 +43475,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.w = life.w;
       const own2 = life.w.m.params && life.w.m.params.planet;
       this.still = !!own2 && !own2.air;
+      this.frost = 0;
       this.side = life.side;
       const n = FN * FN;
       this.snow = new Float32Array(n);
@@ -43533,7 +43534,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     heat(x, z) {
       const L = this.life.land, A2 = AGES[this.life.age.id];
-      return L.temp[L.cellOf(x, z)] + A2.temp + seasonHeat(this.life.year) * 1.15;
+      return L.temp[L.cellOf(x, z)] + A2.temp + this.frost + seasonHeat(this.life.year) * 1.15;
     }
     // ---- the god's hand
     call(kind, x, z, r, power = 1) {
@@ -43607,7 +43608,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (!dt) continue;
         const z = (j + 0.5) * st - h, wide = this.systems.some((s2) => Math.abs(s2.z - z) < s2.r * 1.2);
         for (let i = 0; i < FN; i++) {
-          const k8 = j * FN + i, x = (i + 0.5) * st - h, T2 = L.temp[L.cellOf(x, z)] + A2.temp + sea, base = this.still ? 0 : smooth(-0.27, -0.5, T2), w = wide ? this.at(x, z, o) : NONE;
+          const k8 = j * FN + i, x = (i + 0.5) * st - h, T2 = L.temp[L.cellOf(x, z)] + A2.temp + sea + this.frost, base = this.still ? 0 : smooth(-0.27, -0.5, T2), w = wide ? this.at(x, z, o) : NONE;
           let s2 = this.snow[k8];
           const goal = Math.max(base, w.snow * 0.95), rate = goal > s2 ? w.snow > 0.1 ? 1.6 : 0.3 : 0.1 + Math.max(0, T2 + 0.25) * 0.5 + w.rain * 0.8 + w.heat * 2.5;
           s2 += (goal - s2) * Math.min(1, dt * rate);
@@ -52654,7 +52655,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
 
   // src/ui/sky.js
-  var far3 = (m2) => m2 > 1500 ? `${(m2 / 1e3).toFixed(m2 > 9500 ? 0 : 1)} km` : `${Math.round(m2 / 10) * 10} m`;
+  var BIG = 100;
+  var far3 = (m2) => `${Math.max(1, Math.round(m2 * BIG / 1e3)).toLocaleString("en-US")} km`;
   var up22 = (id2) => id2.split(".").slice(0, 2).join(".");
   var SkyUi = class {
     constructor(ui) {
@@ -52829,7 +52831,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     frame() {
       const C2 = this.c, S4 = C2.S, sp = C2.space, cam = this.app.gfx.cam, W10 = window.innerWidth, H2 = window.innerHeight, c = cam.position, P2 = C2.voyage.p, l = [];
       if (C2.hero) {
-        const v = C2.voyage.speed, n = C2.voyage.near, name = n && this.name(n.id), t = `${Math.round(v * 3.6 / 100) * 100 > 0 ? `${(Math.round(v * 3.6 / 100) * 100).toLocaleString("en-US")} km/h` : "Floating"}${name ? `, ${name} ${far3(Math.max(0, n.d))}` : ""}`;
+        const v = C2.voyage.speed, n = C2.voyage.near, name = n && this.name(n.id), kmh = Math.round(v * BIG * 3.6 / 1e3) * 1e3, t = `${kmh > 0 ? `${kmh.toLocaleString("en-US")} km/h` : "Floating"}${name ? `, ${name} ${far3(Math.max(0, n.d))}` : ""}`;
         if (t !== this.was) {
           this.was = t;
           this.num.textContent = t;
@@ -52868,7 +52870,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const q2 = show[i];
         n.hidden = !q2 || this.ui.modal || !this.app.settings.names;
         if (n.hidden) return;
-        const t = this.name(q2[1]) + (C2.hero ? ` ${far3(Math.max(0, Math.hypot(q2[2] === void 0 ? 0 : 0, q2[4])))}` : "");
+        const t = this.name(q2[1]) + (C2.hero ? ` ${far3(q2[4])}` : "");
         if (n.key !== t) {
           n.key = t;
           n.firstChild.textContent = t;
@@ -52955,8 +52957,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return this.app.mode === "space" ? this.sky : this.app.rider.mortal ? this.mortal : this.godHud;
     }
     space() {
+      this._bare();
       this.sky.build();
       this.stats();
+    }
+    // Names of towns and hidden places belong to the ground only.
+    _bare() {
+      this.labels.update(0, this.app, false);
+      for (const n of this.marks.pool) n.hidden = true;
+      this.marks.list = [];
     }
     toast(text, ms = 3800, tap = null) {
       this.note.onclick = tap;
@@ -53027,6 +53036,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     busy(text) {
       this.say.hidden = true;
       this.sky.hide();
+      this._bare();
       if (this.modal) this.closeModal();
       if (this.layer.classList.contains("busy")) {
         this.layer.querySelector("p").textContent = text;
@@ -55568,11 +55578,11 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         h.ground = false;
         h.wet = false;
         this.yaw = flight ? flight.yaw : this.yaw;
-        this.pitch = -0.75;
-        const v = 120;
-        h.vx = -Math.sin(this.yaw) * v * 0.7;
-        h.vz = -Math.cos(this.yaw) * v * 0.7;
-        h.vy = -v * 0.6;
+        this.pitch = -1.08;
+        const v = 150;
+        h.vx = -Math.sin(this.yaw) * v * 0.5;
+        h.vz = -Math.cos(this.yaw) * v * 0.5;
+        h.vy = -v * 0.85;
         this.eye = y;
       }
     }
@@ -56043,6 +56053,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.dawn = 1;
       this.cosmos = new Cosmos(this);
       this.heavens = new Heavens(this);
+      this.god.onTop = () => {
+        if (this.planet) this.cosmos.depart("god");
+      };
       this.shelf = new Shelf(this.store);
       this.bench = new Bench(this);
       this.ui = new Ui(this);
@@ -56390,6 +56403,12 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       god.set(low ? box.cam : { x, z, D: A2 * 0.98, yaw: 0, pitch: 1.35 }, true);
       this.terrain.setWorld(world);
       this.living.show(box.sky, box.grove, box.mortal);
+      if (!this.cosmos.lit(body2.id)) {
+        const k8 = this.living.sky;
+        k8.frost = -0.85;
+        for (let i = 0; i < 12; i++) k8._ground(999, 3);
+        this.living.fateV = -1;
+      }
       this.clouds.setWorld(world);
       this.warm = true;
       const t0 = performance.now();
@@ -56402,7 +56421,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.shadowKick = true;
       this.lastSave = performance.now();
       this.ui.play();
-      if (as === "hero") this.rider.dropIn(x, z, A2 * 0.86, flight);
+      if (as === "hero") this.rider.dropIn(x, z, A2 * 0.5, flight);
       else if (as === "mortal") this.rider.dropIn(x, z, null, null, mortal);
       else if (!low) god.set({ D: A2 * 0.3, pitch: 0.75 });
       if (came.length) this.ui.toast(`${came.slice(0, 3).join(", ")}${came.length > 3 ? " and others" : ""} came along from the shelf.`, 6e3);

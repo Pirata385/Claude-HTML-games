@@ -325,3 +325,5 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 .flying .num1{left:50%;transform:translateX(-50%);max-width:92vw}
 @media(min-width:900px) and (min-height:461px){.space:not(.flying) .foot{inset:auto auto 24px 24px;align-items:flex-start}.space .side.left{top:40%}}
 @media(max-height:460px) and (min-aspect-ratio:1/1){.space:not(.flying) .foot{inset:auto max(66px,env(safe-area-inset-right)) 8px auto;align-items:flex-end}.found{width:min(330px,46vw);padding-bottom:10px}.found h2{font-size:22px}.found dl{margin-bottom:6px;gap:2px 14px}.found .main{min-height:42px;font-size:17px}}
+.space~.toast{top:72px}.flying~.toast{top:116px}.flying .num1{top:calc(max(10px,env(safe-area-inset-top)) + 50px)}.flying .path{display:none!important}
+@media(max-height:460px) and (min-aspect-ratio:1/1){.flying .num1{top:max(8px,env(safe-area-inset-top))}.flying~.toast{top:58px}.space~.toast{top:58px}}

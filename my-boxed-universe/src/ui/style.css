@@ -316,3 +316,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 /* pixel pictures: whole multiples of sixteen */
 .quick button:has(.glyph),.item,.recipe .pic,.thumb:has(.glyph){display:grid;place-items:center;padding:0!important}.quick .glyph,.item .glyph{width:48px!important;height:48px!important}.recipe .pic .glyph{width:32px;height:32px}.needs .glyph{width:16px!important;height:16px!important}.thumb .glyph{width:32px;height:32px}.thumb.hit .glyph{width:48px;height:48px}.trade .item{align-items:start;padding-top:1px!important}
 @media(max-height:460px) and (min-aspect-ratio:1/1){.quick .glyph{width:40px!important;height:40px!important}.item .glyph{width:44px!important;height:44px!important}.trade .item .glyph{width:40px!important;height:40px!important}.thumb.hit .glyph{width:44px;height:44px}}
+/* space */
+.sizes{grid-template-columns:repeat(8,1fr)}.sizes .endless b{border:0;width:34px;height:34px}.sizes .endless svg{width:34px;height:34px}
+@media(max-width:640px){.sizes{grid-template-columns:repeat(4,1fr)}}
+.path{display:flex!important;justify-self:center!important;gap:0!important;max-width:100%;overflow:hidden;background:rgba(16,14,16,.62)}.path button{color:var(--paper);font-weight:700;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:.8}.path button:disabled{opacity:.8}.path [aria-current]{color:var(--glow);opacity:1!important}.path button+button::before{content:'\203a';margin-right:10px;opacity:.6}
+.space .foot{pointer-events:none}.found{position:relative;pointer-events:auto}.found .shut{position:absolute;right:0;top:0;width:40px;height:36px;min-height:36px;padding:7px 8px;background:var(--ink);z-index:1}.found .stub{padding-right:50px}.found dl{flex-wrap:wrap;gap:6px 20px}
+.star{background:none;color:#b9c0d4;font-weight:500;text-shadow:0 0 4px #000,0 0 2px #000;padding:2px 4px}.star.known{color:var(--glow);font-weight:700}
+.flying .num1{left:50%;transform:translateX(-50%);max-width:92vw}
+@media(min-width:900px) and (min-height:461px){.space:not(.flying) .foot{inset:auto auto 24px 24px;align-items:flex-start}.space .side.left{top:40%}}
+@media(max-height:460px) and (min-aspect-ratio:1/1){.space:not(.flying) .foot{inset:auto max(66px,env(safe-area-inset-right)) 8px auto;align-items:flex-end}.found{width:min(330px,46vw);padding-bottom:10px}.found h2{font-size:22px}.found dl{margin-bottom:6px;gap:2px 14px}.found .main{min-height:42px;font-size:17px}}

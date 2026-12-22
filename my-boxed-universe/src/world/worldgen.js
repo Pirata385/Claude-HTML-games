@@ -14,7 +14,9 @@ export const SIZES = [
   { id: 'titanic', name: 'Titanic', side: 16384, N: 512, relief: 310, freq: 5.6, plates: 21, lakes: 12, vents: 5, note: 'Oceans, ranges and long rivers.' },
   { id: 'colossal', name: 'Colossal', side: 32768, N: 640, relief: 400, freq: 7, plates: 28, lakes: 16, vents: 7, note: 'Two hours to walk across. Slowest to form.' },
 ];
-export const sizeOf = (id) => SIZES.find((s) => s.id === id) || SIZES[0];
+// Not a map but a whole universe of them; see src/cosmos.
+export const INFINITE = { id: 'infinite', name: 'Infinite', side: Infinity, note: 'Galaxies, stars and planets without end. Fly between them, land anywhere.' };
+export const sizeOf = (id) => (id === 'infinite' ? INFINITE : SIZES.find((s) => s.id === id) || SIZES[0]);
 export const defaultParams = () => ({ seed: 'cardboard', size: 'medium', land: 0.68, mountains: 0.5, heat: 0, rain: 0, strange: 0.25 });
 
 const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1], DD = [1, 1.4142136, 1, 1.4142136, 1, 1.4142136, 1, 1.4142136];

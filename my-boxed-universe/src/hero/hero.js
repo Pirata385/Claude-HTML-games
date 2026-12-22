@@ -1,6 +1,7 @@
 // The body of the demigod: walks, runs, jumps, swims and flies through the same density that builds the ground, so
 // caves, tunnels and holes are as real for the feet as for the eyes. Knows nothing about drawing or input devices.
 // yaw and pitch follow the camera: at yaw 0 forward is -z, a positive pitch looks up. y is where the feet are.
+import { airOf } from './air.js';
 import { clamp } from '../core/noise.js';
 export const MACH = 343, BREAK = 50; // m/s: the speed of sound, and the speed above which rock gives way
 const G = 22, WALK = 4.6, RUN = 19, RUSH = 380, CRUISE = 16, STEP = 0.75, TALL = 1.8, WIDE = 0.35, AFOOT = 3.3, SPRINT = 6.3;
@@ -21,7 +22,7 @@ export class Hero {
   static get sprint() { return [RUN + 1, RUSH]; }
   static fastest(side) { return clamp(side * 0.34, 380, 1600); }
   get maxSpeed() { return Math.min(this.mount ? this.mount.run : this.limit, Hero.fastest(this.w.m.side)); }
-  get ceiling() { return Math.max(this.w.m.relief * 3, this.w.half * 0.9); }
+  get ceiling() { return this.w.wrap ? airOf(this.w.m.side) : Math.max(this.w.m.relief * 3, this.w.half * 0.9); }
   place(x, z) { const w = this.w, l = w.edge - 1.5; this.x = clamp(x, -l, l); this.z = clamp(z, -l, l); const s = w.sample(this.x, this.z, 1), water = s.water, h = w.footing(this.x, this.z); this.y = water > h + 1.35 ? water - 1.35 : h; this.vx = this.vy = this.vz = 0; this.mode = water > h + 1.35 ? 'swim' : 'walk'; this.ground = this.mode === 'walk'; this.wet = this.mode === 'swim'; this.speed = 0; this.sonic = false; }
   fly(on) { if (on === (this.mode === 'fly') || (on && !this.wings) || this.mode === 'sail') return; this.mode = on ? 'fly' : 'walk'; this.ground = false; if (on && this.vy < 2) this.vy = Math.max(this.vy, 0); }
   solid(x, y, z) { return this.w.density(x, y, z); }
@@ -71,7 +72,7 @@ export class Hero {
   _level(X, Y, Z) { const w = this.w, s = w.sample(X, Z, 1), h = s.h0; if (Y > h + 0.2 || Y < h - 4 || s.water > h || s.h < h - 0.01) return false; const l = Math.hypot(this.vx, this.vz) || 1, ux = this.vx / l, uz = this.vz / l; for (const d of [14, 30, 50]) if (w.sample(X + ux * d, Z + uz * d, 1).h0 > Y + 5) return false; w.sample(X, Z, 1); return true; }
   _land(y, ev) { this.y = y; this.ground = true; if (this.vy < -4) ev.push({ k: 'land', v: -this.vy }); this.vy = 0; }
   _bounds(ev, v) {
-    const l = this.w.edge - 1; const hit = (k, q) => { if (q > 15 && !this.touch.has(k)) ev.push({ k: 'wall', v: Math.max(q, v) }); this.touch.add(k); }; for (const k of ['x', 'z']) if (Math.abs(this[k]) > l) { hit(k, Math.abs(this[`v${k}`])); this[k] = clamp(this[k], -l, l); this[`v${k}`] = 0; } const lo = this.w.floor + 1; if (this.y < lo) { hit('y', -this.vy); this.y = lo; this.vy = 0; if (this.mode === 'walk') this.ground = true; } if (this.y > this.ceiling) { this.y = this.ceiling; this.vy = Math.min(0, this.vy); }
+    const l = this.w.edge - 1; const hit = (k, q) => { if (q > 15 && !this.touch.has(k)) ev.push({ k: 'wall', v: Math.max(q, v) }); this.touch.add(k); }; for (const k of ['x', 'z']) if (Math.abs(this[k]) > l) { hit(k, Math.abs(this[`v${k}`])); this[k] = clamp(this[k], -l, l); this[`v${k}`] = 0; } const lo = this.w.floor + 1; if (this.y < lo) { hit('y', -this.vy); this.y = lo; this.vy = 0; if (this.mode === 'walk') this.ground = true; } if (this.y > this.ceiling) { if (this.w.wrap && this.vy > 0) ev.push({ k: 'space' }); this.y = this.ceiling; this.vy = Math.min(0, this.vy); }
   }
   // Houses and trunks: a walk goes around them or lands on their roofs, a fast flight goes through.
   _stand(ev) {

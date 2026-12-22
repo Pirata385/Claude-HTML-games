@@ -42,7 +42,7 @@ export class Box {
   }
 }
 function coneGeo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(36), 3).setUsage(THREE.DynamicDrawUsage)); return g; }
-function lathe(g, prof, n, col) { // smooth normals so that the glass shades like a ball
+export function lathe(g, prof, n, col) { // smooth normals so that the glass shades like a ball
   for (let i = 0; i < n; i++) for (let k = 0; k < prof.length - 1; k++) {
     const at = (q, i2) => { const t = i2 / n * Math.PI * 2; return [Math.cos(t) * prof[q][0], prof[q][1], Math.sin(t) * prof[q][0]]; }, nor = (q, i2) => { const t = i2 / n * Math.PI * 2, a = prof[Math.max(0, q - 1)], b = prof[Math.min(prof.length - 1, q + 1)], dr = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dr, dy) || 1; return [Math.cos(t) * dy / l, -dr / l, Math.sin(t) * dy / l]; };
     const v = [[k, i], [k + 1, i], [k + 1, i + 1], [k, i], [k + 1, i + 1], [k, i + 1]]; for (const [q, j] of v) { const p = at(q, j), m = nor(q, j); g.p.push(...p); g.n.push(m[0] * 127, m[1] * 127, m[2] * 127, 0); g.c.push(...col, 0); }

@@ -11,7 +11,7 @@ export class Gfx {
     r.autoClear = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false; r.setPixelRatio(1);
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 1000); this.flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false });
-    this.skyU = { uInv: { value: new THREE.Matrix4() }, uZen: { value: new THREE.Vector3() }, uHor: { value: new THREE.Vector3() }, uInside: { value: 0 }, uNight: { value: 0 } };
+    this.skyU = { uInv: { value: new THREE.Matrix4() }, uZen: { value: new THREE.Vector3() }, uHor: { value: new THREE.Vector3() }, uInside: { value: 0 }, uNight: { value: 0 }, uVoid: { value: 0 }, uMilky: { value: 0 } };
     this.sky = new THREE.Mesh(tri(), skyMaterial(this.skyU)); this.sky.frustumCulled = false;
     this.postU = { uSrc: { value: this.rt.texture }, uSize: { value: new THREE.Vector2(4, 4) }, uVig: { value: 0.55 }, uFadeOut: { value: 1 } };
     this.post = new THREE.Mesh(tri(), postMaterial(this.postU)); this.post.frustumCulled = false;

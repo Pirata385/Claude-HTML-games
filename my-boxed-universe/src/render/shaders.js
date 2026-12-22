@@ -105,3 +105,15 @@ export const bulbMaterial = (u) => mat({ name: 'bulb', u, v: `in vec4 aN; out ve
 
 export const postMaterial = (u) => mat({ name: 'post', u, depthTest: false, depthWrite: false, v: `out vec2 vP; void main(){ vP=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`, f: `in vec2 vP; uniform sampler2D uSrc; uniform vec2 uSize; uniform float uVig,uFadeOut; void main(){ ivec2 p=ivec2(vP*uSize); vec3 c=texelFetch(uSrc,p,0).rgb; ivec2 q=p&3; const float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); float b=(m[q.x+q.y*4]+.5)/16.-.5;
   vec2 e=vP-.5; c*=1.-dot(e,e)*uVig; float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,1.12); c=floor(c*26.+.5+b*.9)/26.; o_=vec4(c*uFadeOut,1.); }` });
+
+// Living bodies. Bones come as three texels each from one float texture; a1.y is where an instance's bones start.
+// a2: four colours that tint parts by slot. a3.x: which groups of parts this one wears.
+const ACTOR_V = (depth) => `in vec4 aN,aC,a0,a1,a2,a3; in vec4 aB; uniform highp sampler2D uBones; ${depth ? '' : 'out vec3 vW,vN,vC,vL; out float vNear,vH; out vec4 vF;'} vec3 rgb(float C){ return vec3(floor(C/65536.),mod(floor(C/256.),256.),mod(C,256.))/255.; }
+vec4 tex(int i){ return texelFetch(uBones,ivec2(i&1023,i>>10),0); }
+void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)==0){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  int s=int(a1.y), A=s+int(aB.x)*3, B=s+int(aB.y)*3; float w=aB.z/255.; vec4 r0=mix(tex(B),tex(A),w), r1=mix(tex(B+1),tex(A+1),w), r2=mix(tex(B+2),tex(A+2),w); vec4 P=vec4(position,1.); vec3 p=vec3(dot(r0,P),dot(r1,P),dot(r2,P));
+  float c=cos(a1.x),k=sin(a1.x); vec3 q=vec3(p.x*c-p.z*k,p.y,p.x*k+p.z*c)*a0.w; vec3 W=vec3(a0.x,a0.y*uVex,a0.z)+q;
+  ${depth ? '' : `vec3 n=aN.xyz/127.; n=vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n)); int sl=int(aC.a); vC=aC.rgb/255.; if(sl==1) vC*=rgb(a2.x)*1.02; else if(sl==2) vC*=rgb(a2.y)*1.02; else if(sl==3) vC*=rgb(a2.z)*1.02; else if(sl==4) vC*=rgb(a2.w)*1.02; vN=vec3(n.x*c-n.z*k,n.y,n.x*k+n.z*c); vW=W; vL=position*a1.z; vNear=length(W-uCam)/a0.w; vF=fateAt(a0.xz)*vec4(.35,1.,.0,0.); vH=warmth(W);`}
+  gl_Position=projectionMatrix*viewMatrix*vec4(W,1.); }`;
+export const actorMaterial = (u) => mat({ name: 'actor', u, v: ACTOR_V(false), f: `in vec3 vW,vN,vC,vL; in float vNear,vH; in vec4 vF; void main(){ vec3 n=normalize(vN); vec4 t=texel(vL,n,vNear,bayer()); vec3 alb=vC*vC*(1.+(t.a*.6+t.r*.4-.5)*.5*uDetail); alb=weathered(alb,n,vF,t.r); vec3 c=lit(alb,n,vW,1.)+alb*(FIRELIGHT*vH+uSun*.05+uSky*.12); o_=done(haze(c,vW)); }` });
+export const actorDepth = (u) => mat({ name: 'actorDepth', u, v: ACTOR_V(true), f: 'void main(){ o_=vec4(1.); }', side: THREE.DoubleSide });

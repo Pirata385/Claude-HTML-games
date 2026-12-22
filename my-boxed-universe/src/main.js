@@ -17,7 +17,7 @@ import { Tools } from './god/tools.js';
 import { Input } from './god/input.js';
 import { Store } from './save/store.js';
 import { packBox, unpackBox, cleanBox } from './save/file.js';
-import { loadSettings, saveSettings, PRESETS, PIXELS } from './save/settings.js';
+import { loadSettings, saveSettings, PRESETS } from './save/settings.js';
 import { Living } from './life/living.js';
 import { Sound } from './audio/sound.js';
 import { Ui } from './ui/ui.js';
@@ -32,14 +32,14 @@ class App {
     this.roomU = roomUniforms(); this.root = new THREE.Group(); this.root.matrixAutoUpdate = false; this.shellGroup = new THREE.Group(); this.root.add(this.shellGroup); this.room = buildRoom(this.roomU); this.root.add(this.room); this.slots = [];
     for (let i = 0; i < 3; i++) { const g = new THREE.Group(); g.position.x = slotX(i); g.rotation.y = -TURN; const box = new Box(this.roomU), mark = buildSlot(this.roomU), prev = new PreviewMesh(this.roomU); g.add(box.group, mark, prev.group); this.shellGroup.add(g); this.slots.push({ g, box, mark, prev, open: 0, want: 0, data: null }); }
     this.god = new GodCamera(this.gfx.cam); this.tools = new Tools(this); this.clouds = new Clouds(); this.living = new Living(this); this.sound = new Sound(this.settings.volume); this.store = new Store(); this.mode = 'boot'; this.sel = 1; this.fs = 1; this.yaw = 0; this.time = 9; this.cycle = true; this.bright = 1; this.world = null; this.menuD = 3; this.times = []; this.dirty = false; this.fadeIn = 0; this.ui = new Ui(this); this.input = new Input(this, this.gfx.canvas);
-    this.applySettings(); window.addEventListener('resize', () => { this.gfx.resize(); }); document.addEventListener('visibilitychange', () => { this.sound.pause(document.hidden); if (document.hidden && this.mode === 'play') this.save(false).catch(() => {}); this.last = 0; }); window.addEventListener('pagehide', () => { if (this.mode === 'play') this.save(false).catch(() => {}); });
+    this.applySettings(); window.addEventListener('resize', () => { this.gfx.resize(); this.ui.turned(); }); document.addEventListener('visibilitychange', () => { this.sound.pause(document.hidden); if (document.hidden && this.mode === 'play') this.save(false).catch(() => {}); this.last = 0; }); window.addEventListener('pagehide', () => { if (this.mode === 'play') this.save(false).catch(() => {}); });
   }
   async start() {
     await this.store.open(); const all = (await this.store.all()).map((b) => (b ? cleanBox(b) : null)); all.forEach((b, i) => { this.slots[i].data = b; this._dress(i); }); const last = all.map((b, i) => [b ? b.played : 0, i]).sort((a, b) => b[0] - a[0])[0]; this.sel = last[0] ? last[1] : 1; this.fs = this.sel; this.mode = 'menu'; this.ui.menu(); if (!this.store.lasting) this.ui.toast('This browser blocks storage here. Boxes will be lost when you leave.', 9000); requestAnimationFrame((t) => this.loop(t));
   }
   _dress(i) { const s = this.slots[i], d = s.data; s.prev.dispose(); s.box.group.visible = !!d || s.temp; s.mark.visible = !d; s.want = d ? 1 : 0; if (d) { s.open = 1; if (d.preview) s.prev.show(d.preview); } }
   applySettings() {
-    const s = this.settings; Object.assign(this.q, PRESETS[s.quality]); const lines = this.q.lines * PIXELS[s.pixels]; this.gfx.lines = lines; if (!s.auto) this.gfx.scaleDown = 1; this.gfx.resize(); const sh = s.shadows ? this.q.shadow : 0; if (this.gfx.shadowSize !== sh) this.gfx.setShadow(sh); U.uGrass.value = this.q.grassFar; this.sound.setVolume(s.volume); this.terrain.sig = -1; saveSettings(s);
+    const s = this.settings; Object.assign(this.q, PRESETS[s.quality]); this.gfx.lines = this.q.lines; this.gfx.pixels = s.pixels; if (!s.auto) this.gfx.scaleDown = 1; this.gfx.resize(); const sh = s.shadows ? Math.max(this.q.shadow, s.pixels === 'ultra' ? 2048 : s.pixels === 'fine' ? 1536 : 0) : 0; if (this.gfx.shadowSize !== sh) this.gfx.setShadow(sh); U.uGrass.value = this.q.grassFar; this.sound.setVolume(s.volume); this.terrain.sig = -1; saveSettings(s);
   }
 
   // ---- basement
@@ -107,11 +107,11 @@ class App {
     const D = homeD(cam, freeW, lerp(1, freeH, 0.8)), yaw = TURN + this.yaw, pitch = 0.7, y = 0.02; this.menuD += (D - this.menuD) * k; const d = this.menuD, cp = Math.cos(pitch); cam.position.set(Math.sin(yaw) * cp * d, Math.sin(pitch) * d + y, Math.cos(yaw) * cp * d); cam.lookAt(0, y, 0); cam.near = 0.05; cam.far = 30; this._lens(cam); return yaw;
   }
   _lens(cam) { cam.updateProjectionMatrix(); const e = cam.projectionMatrix.elements; e[8] = -this.shift[0]; e[9] = -this.shift[1]; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(); }
-  _menuWarm(dt) { const cam = this.gfx.cam, keep = [cam.position.clone(), cam.quaternion.clone()]; this.god.update(dt); this.terrain.update(cam, this.gfx.focal, dt, 0); cam.position.copy(keep[0]); cam.quaternion.copy(keep[1]); cam.near = 0.05; cam.far = 30; this._lens(cam); }
+  _menuWarm(dt) { const cam = this.gfx.cam, keep = [cam.position.clone(), cam.quaternion.clone()]; this.god.update(dt); this.terrain.update(cam, this.gfx.lod, dt, 0); cam.position.copy(keep[0]); cam.quaternion.copy(keep[1]); cam.near = 0.05; cam.far = 30; this._lens(cam); }
   _drawWorld(dt, sun, inside, S) {
     sun = this.living.mood(sun, inside, dt); const g = this.gfx, c = this.god.cur, w = this.world, vex = U.uVex.value, day = sun.on; const dim = lerp(0.62, 1, inside); U.uSun.value.set(...sun.sun); U.uSky.value.set(...sun.sky).multiplyScalar(dim); U.uGnd.value.set(...sun.gnd).multiplyScalar(dim); if (day < 0.02) { U.uSun.value.set(0.1, 0.13, 0.23).multiplyScalar(1 - day * 50); U.uBulb.value.set(-S * 1.4, S * 1.5, S * 0.9); }
     U.uDetail.value = lerp(0.35, 1, 1 - smooth(120, 900, c.D)); const range = Math.max(clamp(S * 0.9, 480, 7000), c.D * 4.4) / (1 + this.living.haze); U.uFog.value.set(...sun.hor.map((v) => v * 1), 1 / range); U.uFogMax.value = 0.92 * inside; U.uGlow.value.set(...sun.glow).multiplyScalar(0.55); const su = g.skyU; su.uZen.value.set(...sun.zen); su.uHor.value.set(...sun.hor); su.uInside.value = inside; su.uNight.value = sun.night * (1 - sun.ember) * inside;
-    const bulb = this.slots[this.slot].box; if (day < 0.02) { su.uInside.value = inside; } void bulb; const near = c.D < 150 ? this.q.vol : 0; this.terrain.update(g.cam, g.focal, dt, near); this.clouds.update(this.living.flow ? dt : 0, this.god, sun, this.q, this.living.sky); this.living.frame(dt, g.cam); U.uLamps.value = clamp((1 - day) * 1.15 - (this.time > 0.5 && this.time < 4.5 ? 0.62 : 0), 0, 1);
+    const bulb = this.slots[this.slot].box; if (day < 0.02) { su.uInside.value = inside; } void bulb; const near = c.D < 150 ? this.q.vol : 0; this.terrain.update(g.cam, g.lod, dt, near); this.clouds.update(this.living.flow ? dt : 0, this.god, sun, this.q, this.living.sky); this.living.frame(dt, g.cam); U.uLamps.value = clamp((1 - day) * 1.15 - (this.time > 0.5 && this.time < 4.5 ? 0.62 : 0), 0, 1);
     if (this.input.hover && this.tools.id !== 'hand' && (this.input.mode === '' || this.input.mode === 'tool') && !this.ui.modal) { const p = this.input.pick(...this.input.hover); this.tools.ring(p); if (this.tools.down && p) this.tools.move(p); } else this.tools.ring(null);
     const ext = clamp(c.D * 0.8, 42, S * 0.72), relief = w.m.relief * vex; g.r.info.reset(); g.shadows(this.god.target, ext, -relief * 0.2, Math.min(relief * 1.3, ext * 1.2 + relief * 0.4), (cam) => { this.terrain.shadowPass(g.r, cam, this.god.target, ext); this.living.shadow(g.r, cam, ext); }, this.shadowKick ? 0 : this.q.every); this.shadowKick = false; this.shadowCalls = g.r.info.render.calls; g.postU.uVig.value = lerp(0.7, 0.35, inside);
     g.frame((cam) => { g.r.render(this.root, cam); this.terrain.render(g.r, cam); this.living.render(g.r, cam); g.r.render(this.clouds.mesh, cam); this.living.late(g.r, cam); }); this.calls = g.r.info.render.calls; this.tris = g.r.info.render.triangles;

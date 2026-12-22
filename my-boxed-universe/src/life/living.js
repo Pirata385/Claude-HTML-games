@@ -60,7 +60,7 @@ export class Living {
   }
   frame(dt, cam) {
     if (!this.life) return; this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.m4); const { god, q, gfx, time } = this.app, D = god.cur.D, pace = this.app.mode === 'play' ? this.pace || 0 : 0, vex = U.uVex.value, Z = U.uZoom.value;
-    this.builds.update(dt, cam, this.frustum, D, q); this.crowd.limit = q.crowd; this.crowd.near = q.crowdFar; this.crowd.update(pace, god.cur.x, god.cur.z, time, D < 340); this.figures.update(pace, this.crowd, this.life, cam, this.frustum, D, q, gfx.focal); this._fires(cam, time); this._smoke(pace, cam, time, Z, vex);
+    this.builds.update(dt, cam, this.frustum, D, q); this.crowd.limit = q.crowd; this.crowd.near = q.crowdFar; this.crowd.update(pace, god.cur.x, god.cur.z, time, D < 340); this.figures.update(pace, this.crowd, this.life, cam, this.frustum, D, q, gfx.lod); this._fires(cam, time); this._smoke(pace, cam, time, Z, vex);
     this.fx.limit = q.motes; this.fx.update(this.flow ? dt : 0, this.sky.wind); const s = this.world.sample(clamp(cam.position.x, -this.world.half, this.world.half), clamp(cam.position.z, -this.world.half, this.world.half), 4); this.fx.weather(this.here, this.sky, cam.position, Math.max(s.h, s.water) * vex, (this.world.m.relief * 1.02 + 30) * vex, Z, q.drops); if (this.sky.v !== this.fateV) { this.fateV = this.sky.v; if ((this.fateN = (this.fateN || 0) + 1) % 5 === 0) this.fate.needsUpdate = true; }
     const want = this.showMap ? 1 : 0; U.uBorders.value += (want - U.uBorders.value) * Math.min(1, dt * 5); if (this.life.mapV !== this.mapV && (this.showMap || U.uBorders.value > 0.02)) this._map();
   }

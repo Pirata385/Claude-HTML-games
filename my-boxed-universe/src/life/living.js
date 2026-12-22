@@ -26,7 +26,7 @@ export class Living {
   // data: a saved life. Without one the box is seeded and its past is lived through; that part is handed out in slices.
   begin(world, data) { this.life = data ? Life.parse(world, data) : null; this.world = world; this.flow = 1; this.sent.clear(); return !!this.life; }
   async found(opt, onYear) { const l = this.life = new Life(this.world); l.seed(opt); const n = Math.round((opt.past || 0) * 12); let t = performance.now(); for (let i = 0; i < n; i++) { l.advance(1 / 12); if (performance.now() - t > 24) { if (onYear) onYear(l.year); await new Promise((r) => setTimeout(r, 0)); t = performance.now(); } } }
-  _ground(x, z) { const s = this.world.sample(x, z, 1); return { h: s.h, water: s.water }; }
+  _ground(x, z) { const w = this.world, h = w.footing(x, z), s = w.sample(x, z, 1); return { h, water: s.water }; }
   show(sky) {
     const l = this.life; this.builds.setLife(l); this.crowd.setLife(l); this.sky = new Sky(l, sky); this.fate.image.data = this.sky.data; this.fate.needsUpdate = true; this.sky.onBurn = (b) => { this._scars(b); this.app.terrain.touch(b); this.app.gfx.shadowDirty = true; }; this.sky.onScar = () => this._scars(null); this.fx.clear(); this.wrath.clear(); this.land = []; this.follow = null; this.mapV = -1; this.syncAll(); l.hear = (e) => { if (this.app.mode === 'play') this.app.ui.news(e); this._echo(e); };
     l.onBreak = (b) => { const y = this.wrath.y(b.x, b.z), S = this.wrath._scale(); this.fx.emit('dust', b.x, y + 1, b.z, 9, { spread: 2.5, speed: 3, up: 1.5, scale: S * 1.4 }); this.fx.emit('chip', b.x, y + 2, b.z, 8, { spread: 2, speed: 5, up: 3, scale: S * 2.4 }); };

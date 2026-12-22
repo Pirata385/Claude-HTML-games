@@ -113,6 +113,10 @@ export class World {
     if (this.edits.any) d = this.edits.solid(x, y, z, d);
     const bed = this.floor - y; return bed > d ? bed : d;
   }
+  // Is this spot the mouth of a cave, so that the ground of the height field is not really there?
+  open(x, z) { const S = this.sample(x, z, 1), h = S.h0; if (S.h < h - 0.01 || S.water > h || this.roof(x, z, S) > 0.8) return false; return this.density(x, h - 0.8, z) < 0; }
+  // Where feet come to rest: the surface, or the floor below a cave mouth.
+  footing(x, z) { if (!this.open(x, z)) return this.sample(x, z, 1).h; let y = this.S.h0 - 1.2; for (let i = 0; i < 60 && y > this.floor + 1; i++, y -= 0.7) if (this.density(x, y, z) > 0) break; return y; }
   // First hit of a ray (y already unstretched). Uses real density near the camera, the height field further away.
   pick(ox, oy, oz, dx, dy, dz, far, vex, exact) {
     const H = this.half; let t = 0, prev = 0, step;

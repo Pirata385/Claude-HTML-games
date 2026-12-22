@@ -122,14 +122,14 @@ A Etapa 1 foi testada e aprovada no celular ("rodando lisinho"). Esta etapa põe
 - **Escala por zoom:** casas, rebanhos e exércitos seguem a regra das árvores: de longe, poucos e grandes.
 - **Desastres** alteram o relevo de verdade. Undo devolve a terra, não as vidas.
 
-**Limites do preset Low nesta etapa:** até 200 draw calls e 220 mil triângulos num quadro com sombras.
+**Limites do preset Low nesta etapa:** até 200 draw calls e 220 mil triângulos num quadro com sombras. Medido numa cidade murada: 143 e 202 mil.
 
 **Fica para depois:** complexos subterrâneos (3), cadeia alimentar completa e crescimento orgânico (4), barcos pilotáveis, quests e comércio do jogador (6).
 
 # Lista final (Etapa 8)
 
 Acertos pequenos, combinados para o fim:
-- Grama e arbustos nascem no ar sobre ravinas e bocas de caverna.
+- ~~Grama e arbustos nascem no ar sobre ravinas e bocas de caverna.~~ Resolvido na Etapa 2: a checagem de chão firme das vilas serviu também às plantas.
 - Pontinhos de sombra quando a luz está muito rasante.
 - A mesma caixa aberta em duas abas fica com o último save.
 

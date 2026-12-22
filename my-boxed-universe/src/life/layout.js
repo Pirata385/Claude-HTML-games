@@ -4,9 +4,9 @@ import { Rng } from '../core/rng.js';
 export const face = (dx, dz) => Math.atan2(-dx, dz);
 const q = (v) => Math.round(v * 8) / 8, turn = (a) => Math.round(a * 100) / 100;
 export function planTown(world, cx, cz, seed) {
-  const r = new Rng(seed), lim = world.half - 6, dry = (x, z) => { if (Math.abs(x) > lim || Math.abs(z) > lim) return null; const s = world.sample(x, z, 1); return s.h < s.water + 0.45 ? null : s.h; };
+  const r = new Rng(seed), lim = world.half - 6, dry = (x, z) => { if (Math.abs(x) > lim || Math.abs(z) > lim) return null; const s = world.sample(x, z, 1), h = s.h; return h < s.water + 0.45 || world.open(x, z) ? null : h; };
   // Height difference over a square footprint, or null when any of it is wet.
-  const spread = (x, z, e) => { let lo = 1e9, hi = -1e9; for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]) { const h = dry(cx + x + a * e, cz + z + b * e); if (h === null) return 99; if (h < lo) lo = h; if (h > hi) hi = h; } return hi - lo; };
+  const spread = (x, z, e) => { let lo = 1e9, hi = -1e9; for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0.6], [0.6, 0], [0, -0.6], [-0.6, 0]]) { const h = dry(cx + x + a * e, cz + z + b * e); if (h === null) return 99; if (h < lo) lo = h; if (h > hi) hi = h; } return hi - lo; };
   const base = r.next() * 6.283, n = 3 + r.int(3), streets = [], slots = [], big = [], plots = [];
   for (let s = 0; s < n; s++) {
     let a = base + s / n * 6.283 + r.range(-0.3, 0.3), x = Math.cos(a) * 6, z = Math.sin(a) * 6, h = dry(cx + x, cz + z), bend = r.range(-0.07, 0.07); const line = [q(x), q(z)], len = r.range(44, 78); if (h === null) continue;
@@ -25,4 +25,4 @@ export function planTown(world, cx, cz, seed) {
   return { streets, slots, big, plots, dock };
 }
 // How level and dry the ground is around a point: 0 (useless) to 1.
-export function flatness(world, x, z, r = 30) { let ok = 0, n = 0; const c = world.sample(x, z, 1), h0 = c.h; if (c.h < c.water + 0.6) return 0; for (const [d, k] of [[0.35, 6], [0.7, 8], [1, 10]]) for (let i = 0; i < k; i++) { const a = i / k * 6.283 + d * 3, X = x + Math.cos(a) * r * d, Z = z + Math.sin(a) * r * d, s = world.sample(X, Z, 1); n++; if (s.h > s.water + 0.5 && Math.abs(s.h - h0) < 1.2 + r * d * 0.16 && Math.abs(X) < world.half - 8 && Math.abs(Z) < world.half - 8) ok++; } return ok / n; }
+export function flatness(world, x, z, r = 30) { let ok = 0, n = 0; const c = world.sample(x, z, 1), h0 = c.h; if (c.h < c.water + 0.6) return 0; for (const [d, k] of [[0.35, 6], [0.7, 8], [1, 10]]) for (let i = 0; i < k; i++) { const a = i / k * 6.283 + d * 3, X = x + Math.cos(a) * r * d, Z = z + Math.sin(a) * r * d, s = world.sample(X, Z, 1); n++; if (s.h > s.water + 0.5 && Math.abs(s.h - h0) < 1.2 + r * d * 0.16 && !world.open(X, Z) && Math.abs(X) < world.half - 8 && Math.abs(Z) < world.half - 8) ok++; } return ok / n; }

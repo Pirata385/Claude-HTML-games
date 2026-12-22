@@ -35,7 +35,7 @@ class App {
     this.applySettings(); window.addEventListener('resize', () => { this.gfx.resize(); }); document.addEventListener('visibilitychange', () => { this.sound.pause(document.hidden); if (document.hidden && this.mode === 'play') this.save(false).catch(() => {}); this.last = 0; }); window.addEventListener('pagehide', () => { if (this.mode === 'play') this.save(false).catch(() => {}); });
   }
   async start() {
-    await this.store.open(); const all = await this.store.all(); all.forEach((b, i) => { this.slots[i].data = b; this._dress(i); }); const last = all.map((b, i) => [b ? b.played : 0, i]).sort((a, b) => b[0] - a[0])[0]; this.sel = last[0] ? last[1] : 1; this.fs = this.sel; this.mode = 'menu'; this.ui.menu(); if (!this.store.lasting) this.ui.toast('This browser blocks storage here. Boxes will be lost when you leave.', 9000); requestAnimationFrame((t) => this.loop(t));
+    await this.store.open(); const all = (await this.store.all()).map((b) => (b ? cleanBox(b) : null)); all.forEach((b, i) => { this.slots[i].data = b; this._dress(i); }); const last = all.map((b, i) => [b ? b.played : 0, i]).sort((a, b) => b[0] - a[0])[0]; this.sel = last[0] ? last[1] : 1; this.fs = this.sel; this.mode = 'menu'; this.ui.menu(); if (!this.store.lasting) this.ui.toast('This browser blocks storage here. Boxes will be lost when you leave.', 9000); requestAnimationFrame((t) => this.loop(t));
   }
   _dress(i) { const s = this.slots[i], d = s.data; s.prev.dispose(); s.box.group.visible = !!d || s.temp; s.mark.visible = !d; s.want = d ? 1 : 0; if (d) { s.open = 1; if (d.preview) s.prev.show(d.preview); } }
   applySettings() {

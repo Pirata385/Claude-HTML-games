@@ -5,9 +5,9 @@ export class Geo {
   constructor() { this.p = []; this.n = []; this.c = []; }
   tri(a, b, c, col, leaf = 0) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
-    for (const v of [a, b, c]) { this.p.push(v[0], v[1], v[2]); this.n.push(x * 127, y * 127, z * 127, 0); this.c.push(col[0], col[1], col[2], leaf * 255); }
+    for (const v of [a, b, c]) { this.p.push(v[0], v[1], v[2]); this.n.push(x * 127, y * 127, z * 127, 0); this.c.push(Math.min(255, col[0]), Math.min(255, col[1]), Math.min(255, col[2]), leaf * 255); } return this;
   }
-  quad(a, b, c, d, col, leaf) { this.tri(a, b, c, col, leaf); this.tri(a, c, d, col, leaf); }
+  quad(a, b, c, d, col, leaf) { this.tri(a, b, c, col, leaf); return this.tri(a, c, d, col, leaf); }
   // Tapered tube between two points
   tube(a, b, ra, rb, sides, col, leaf = 0, cap = false) {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, w = d.map((v) => v / l), up = Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let u = [up[1] * w[2] - up[2] * w[1], up[2] * w[0] - up[0] * w[2], up[0] * w[1] - up[1] * w[0]]; const ul = Math.hypot(...u); u = u.map((v) => v / ul); const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];

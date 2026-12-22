@@ -6,7 +6,8 @@ import { hash2 } from '../core/rng.js';
 const k = (c, f) => [c[0] * f, c[1] * f, c[2] * f], mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const spline = (p, t) => { const n = p.length - 1, x = Math.min(n - 1e-6, Math.max(0, t * n)), i = Math.floor(x), f = x - i, a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(n, i + 2)]; return b.map((v, e) => v + 0.5 * f * (c[e] - a[e] + f * (2 * a[e] - 5 * v + 4 * c[e] - d[e] + f * (3 * (v - c[e]) + d[e] - a[e])))); };
 
-export function buildBody(G, detail = 1) {
+// raw: leave the skin unsealed (tests want to know where the parts begin).
+export function buildBody(G, detail = 1, raw = false) {
   const s = new Skin(), C = G.col, bones = [], add = (p, x, y, z) => { bones.push({ p, x, y, z }); return bones.length - 1; }, sides = detail ? G.sides || 8 : 4, rig = { bones, neck: [], tail: [], legs: [], wings: [], fins: [], trunk: [], jaw: -1, kind: G.kind || 'walk', hop: G.gait === 'hop' };
   // ---- backbone: stations [z, y, half width, half height] from tail tip to skull
   const spine = G.spine, neck = G.neck || [], tail = G.tail || [], hip = spine[Math.min(1, spine.length - 1)], che = spine[spine.length - 1]; rig.hips = add(-1, 0, hip[1], hip[0]); const cz = G.waist === undefined ? (hip[0] + che[0]) / 2 : G.waist, cs = spline(spine, (cz - spine[0][0]) / (che[0] - spine[0][0])); rig.chest = add(rig.hips, 0, cs[1], cz);
@@ -39,7 +40,7 @@ export function buildBody(G, detail = 1) {
   // ---- parts, by name. at: offsets from the joint of the bone they hang on
   const pivot = (b) => [0, bones[b].y, bones[b].z], both = (f) => { f(1); f(-1); }, topAt = (t) => { const i = Math.round(t * (body.length - 1)), r = body[i]; return { z: r.o[2], y: r.o[1] + r.v[1], b: r.b, w: r.u[0], h: r.v[1], cy: r.o[1] }; };
   const cx = { s, rig, C, G, detail, add, pivot, both, topAt, hp, hb, end, body, tailRings, bodyRings, k, mix }; for (const p of G.parts || []) { const f = PARTS[p.k]; if (!f) throw new Error(`unknown part ${p.k}`); if (detail || !p.fine) f(cx, p); }
-  s.seal();
+  if (!raw) s.seal();
   // ---- facts the animation needs
   let hi = 0, lo = 1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < s.p.length; i += 3) { hi = Math.max(hi, s.p[i + 1]); lo = Math.min(lo, s.p[i + 1]); z0 = Math.min(z0, s.p[i + 2]); z1 = Math.max(z1, s.p[i + 2]); } const m = H.st[H.st.length - 1]; Object.assign(rig, { high: hi, low: lo, long: z1 - z0, mouth: hp(m[0], m[1]).slice(1), leg: rig.legs.length ? Math.max(...rig.legs.filter((l) => !l.arm).map((l) => l.P[0][1]), 0.05) : 0.5, graze: 0, bow: 0, dip: 0 });
   // How far the neck must bend for the mouth to reach the ground.

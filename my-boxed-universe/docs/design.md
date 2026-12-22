@@ -182,6 +182,35 @@ A Etapa 3 foi aprovada ("ficou bom"). Dois ajustes vieram antes: o **Fine** fico
 
 **Fica para depois:** oficina de criaturas (5); domar, caçar e colher como mortal (6).
 
+# Etapa 5 — Workshop
+
+**Ideia central.** A oficina não tem um formato próprio de corpo. Uma criatura da oficina é um *plano*: o genoma pronto de qualquer espécie (modelada, nativa de uma caixa ou inventada na hora) mais uma lista de ajustes. O jogo aplica os ajustes ao genoma e o resultado passa pelo mesmo construtor de corpos, pela mesma animação e pela mesma cadeia alimentar de todas as outras. Por isso qualquer bicho serve de ponto de partida e nada no mundo precisa saber que ele foi feito à mão.
+
+**Plano** (`src/workshop/plan.js`, funções puras)
+- `base`: genoma de partida, inteiro dentro do plano (o save não depende de outra espécie).
+- `m`: ajustes do corpo, todos com valor neutro: comprimento, altura e largura do tronco, barriga, arco, inclinação; pescoço; cabeça, focinho, boca, olhos, dentes; pares de pernas (0 a 4), comprimento, grossura, abertura, pé, garras; braços; cauda.
+- `parts`: peças presas ao corpo (chifres, galhada, presas, tromba, bico, crista, juba, vela, placas, espinhos, casco, asas, nadadeiras, lã...), cada uma com tamanho, forma e cor.
+- `col`: cores e desenho da pele. `size`: altura em metros.
+- `life`: meio (terra, água, ar), dieta, tamanho do grupo, temperamento, onde vive, hábitos.
+- `voice`: os números da voz.
+- Peças e pernas acompanham o corpo: seus pontos de apoio passam pela mesma transformação do tronco e da cabeça.
+
+**O que o corpo decide.** Velocidade, perigo, armadura, massa e se alcança as folhas altas saem do corpo, com as mesmas regras das ordens nativas. O jogador escolhe dieta e hábitos; a oficina mostra na hora quem ele caçaria e quem o caçaria.
+
+**Bancada** (`src/workshop/bench.js`, `src/ui/workshop.js`)
+- Cena no porão: mesa, base giratória, luminária que faz sombra de verdade, régua e um boneco de papel de 1,75 m para comparar tamanhos.
+- Dois jeitos de modelar: controles por abas e pontos para arrastar direto no corpo. O ponto segue o dedo porque o jogo calcula quanto cada ajuste move aquele ponto na tela.
+- A criatura fica viva o tempo todo: andar, correr, comer, chamar, atacar, descansar.
+- Desfazer guarda cada mudança. Tudo funciona com mouse, toque e teclado, em pé e deitado.
+
+**Voz.** Uma voz é um punhado de números (tom, duração, força, aspereza, curva, repetição, sopro) que alimenta o sintetizador. Toda espécie ganha uma, tirada do tamanho, do meio e da ordem, então os bichos do mundo passam a soar diferentes entre si.
+
+**Coleção e caixas**
+- A coleção fica no mesmo banco dos saves e pode ser exportada e importada por arquivo.
+- Soltar: direto da oficina em qualquer caixa ocupada (a manada chega quando a caixa abrir) ou, dentro da caixa, pela ferramenta Beasts, grupo "Yours".
+- A espécie solta é copiada para o save da caixa. Mudar o plano depois não altera quem já vive lá.
+- Uma espécie nativa pode ser levada para a oficina pela página dela.
+
 # Lista final (Etapa 8)
 
 Acertos pequenos, combinados para o fim:

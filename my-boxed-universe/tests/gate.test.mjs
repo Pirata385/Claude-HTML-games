@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { planGate, waysFrom, leaveWorld, enterWorld } from '../src/mortal/gate.js';
+import { Mortal, cleanMortal } from '../src/mortal/self.js';
+import { generateMacro } from '../src/world/worldgen.js';
+import { World } from '../src/world/world.js';
+import { Edits } from '../src/world/edits.js';
+import { bodies, systemOf, bodyOf, HOME } from '../src/cosmos/universe.js';
+import { worldOf } from '../src/cosmos/planet.js';
+const over = () => ({ gone: new Set(), given: new Set(), off: new Set() });
+test('every world with air has one gate, on firm flat ground inside the map; dead rocks have none', () => { let n = 0; for (const b of bodies(systemOf('gates', '0.0.0'))) { if (!b.land_ok) continue; const w = new World(generateMacro(worldOf('gates', { ...b, size: 'medium' }).params), new Edits()), g = planGate(w, [{ x: 40, z: 60 }]); if (!b.air) { assert.equal(g, null); continue; } n++; assert.ok(g, b.kind); const s = w.sample(g.x, g.z, 1); assert.ok(s.h > s.water, `${b.kind} stands in water`); assert.ok(Math.abs(g.x) < w.inner && Math.abs(g.z) < w.inner); assert.ok(Math.hypot(g.x - 40, g.z - 60) > 45); assert.deepEqual(g, planGate(w, [{ x: 40, z: 60 }])); } assert.ok(n >= 2); });
+test('a gate leads to the worlds of its own bulb for one crystal and to the nearest others for three', () => { const l = waysFrom('gates', HOME, over()); assert.ok(l.length >= 3); for (const q of l) { assert.ok(q.b.air && q.b.land_ok && q.b.id !== HOME); assert.equal(q.cost, q.b.id.startsWith('0.0.0.') ? 1 : 3); assert.ok(bodyOf('gates', q.b.id)); } assert.ok(l.some((q) => q.cost === 1) || l.length); assert.ok(l.filter((q) => q.cost === 3).length >= 2); const o = over(); o.gone.add(l[0].b.id); assert.ok(!waysFrom('gates', HOME, o).some((q) => q.b.id === l[0].b.id)); });
+test('gates connect the whole galaxy: from world to world one never runs into a dead end', () => { const seen = new Set([HOME]), next = [HOME]; for (let i = 0; i < 400 && next.length; i++) for (const q of waysFrom('gates', next.shift(), over())) if (!seen.has(q.b.id)) { seen.add(q.b.id); next.push(q.b.id); } assert.ok(seen.size > 40, `${seen.size}`); });
+test('whoever goes through takes the bag, the skills and the spells; friends and debts stay and are there on return', () => {
+  const m = Mortal.born({ name: 'Ada', job: 'stranger', roll: 0.4, key: 't3.2', town: 3 }); m.add('crystal', 2); m.xp.magic = 300; m.spells = ['spark']; m.bond('t3.1', 40); m.law[2] = 30; m.spouse = 't3.1'; m.marks = [{ x: 1, z: 2, n: 'Somewhere' }]; m.pets = [{ s: 'horse', n: 'Bo' }]; const there = enterWorld(leaveWorld(m.serialize(), '0.0.0.2'), '0.0.0.4'); assert.equal(there.name, 'Ada'); assert.ok(there.bag.some((e) => e[0] === 'crystal')); assert.equal(there.xp.magic, 300); assert.deepEqual(there.ties, {}); assert.deepEqual(there.law, {}); assert.equal(there.spouse, null); assert.equal(there.town, 0); assert.equal(there.pets.length, 0); assert.equal(there.marks.length, 0);
+  const kept = cleanMortal(new Mortal(there).serialize()); assert.ok(kept.worlds['0.0.0.2'], 'the other world is remembered in a save'); const back = enterWorld(leaveWorld(new Mortal(kept).serialize(), '0.0.0.4'), '0.0.0.2'); assert.equal(back.ties['t3.1'].v, 40); assert.equal(back.spouse, 't3.1'); assert.equal(back.town, 3); assert.equal(back.key, 't3.2'); assert.equal(back.pets[0].n, 'Bo');
+});

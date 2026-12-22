@@ -7,6 +7,8 @@ import { Space, SYS, GAL, UNI } from './space.js';
 import { Voyage } from './voyage.js';
 import { mapOf, onMap, lonLat, hourAt } from './globe.js';
 import { cleanBox } from '../save/file.js';
+import { waysFrom, leaveWorld, enterWorld } from '../mortal/gate.js';
+import { Mortal } from '../mortal/self.js';
 import { Edits } from '../world/edits.js';
 import { airOf } from '../render/bend.js';
 import { clamp, lerp, smooth } from '../core/noise.js';
@@ -67,10 +69,10 @@ export class Cosmos {
   touch(o, out) { this.land(o.b.id, this.space.toLonLat(o, new THREE.Vector3(...out)), 'hero'); }
   bump(n, o) { const now = performance.now(); if (now < (this.bumpT || 0)) return; this.bumpT = now + 6000; this.app.ui.toast(n.kind === 'star' ? 'The glass is hot and there is nothing to stand on.' : `${o.b.name} has no ground, only clouds all the way down.`); }
   async land(id, at, as, mortal = null) {
-    const a = this.app, b = this.body(id); if (this.busy || !b || !b.land_ok || this.over.gone.has(id)) return false; this.busy = true; const q = this.worldOf(b), flight = as === 'hero' ? { yaw: a.rider.yaw, pitch: a.rider.pitch } : null, o = this.space.of(id), noon = o ? this.space.noon(o) : 0; a.mode = 'gen'; a.ui.busy(as === 'back' ? `Back to ${b.name}` : `Falling towards ${b.name}`); if (as !== 'back') a.sound.play('gust', 0.9); this.S.at = id; this.falling = as === 'hero' ? 'hero' : 'god'; this.fallT = 0; if (as !== 'god') this.dark = Math.max(this.dark, as === 'back' ? 1 : 0.001);
+    const a = this.app, b = this.body(id); if (this.busy || !b || !b.land_ok || this.over.gone.has(id)) return false; this.busy = true; const q = this.worldOf(b), flight = as === 'hero' ? { yaw: a.rider.yaw, pitch: a.rider.pitch } : null, o = this.space.of(id), noon = o ? this.space.noon(o) : 0; a.mode = 'gen'; a.ui.busy(as === 'back' ? `Back to ${b.name}` : as === 'mortal' ? `Through the gate to ${b.name}` : `Falling towards ${b.name}`); if (as === 'god' || as === 'hero') a.sound.play('gust', 0.9); this.S.at = id; this.falling = as === 'hero' ? 'hero' : 'god'; this.fallT = 0; if (as !== 'god') this.dark = Math.max(this.dark, as === 'back' ? 1 : 0.001);
     try {
       const saved = await a.store.get(this.key(id)), [macro] = await Promise.all([this.macro(b), wait(as === 'back' ? 0 : 500)]), fresh = !saved, box = cleanBox({ ...(saved || { time: 8.5, created: Date.now(), played: Date.now() }), name: b.name, params: { seed: 'x', size: b.size } }); box.params = q.params; if (fresh) Object.assign(box, { peoples: q.peoples, beasts: q.beasts, past: q.past, edits: new Edits().serialize() }); box.hero = this.box.hero; box.guests = this.box.guests || [];
-      const side = macro.side; let x = box.cam.x, z = box.cam.z; if (at) { [x, z] = onMap(at[0], at[1], side); box.time = hourAt(at[0], noon); } if (this.hero) this.settle(true); await a.arrive(box, macro, fresh, { x, z, as, flight, mortal, body: b }); this.box.guests = []; if (!this.S.seen[id]) this.S.seen[id] = { n: b.name, t: Date.now() }; else this.S.seen[id].t = Date.now(); this.S.on = id; this.busy = false; await a.save(false).catch(() => a.ui.toast('This world could not be saved. Storage may be full.', 8000)); return true;
+      const side = macro.side; let x = box.cam.x, z = box.cam.z; if (at) { [x, z] = onMap(at[0], at[1], side); box.time = hourAt(at[0], noon); } if (as === 'mortal') box.cam = { ...box.cam, D: 40 }; if (this.hero) this.settle(true); await a.arrive(box, macro, fresh, { x, z, as, flight, mortal, body: b }); this.box.guests = []; if (!this.S.seen[id]) this.S.seen[id] = { n: b.name, t: Date.now() }; else this.S.seen[id].t = Date.now(); this.S.on = id; this.busy = false; await a.save(false).catch(() => a.ui.toast('This world could not be saved. Storage may be full.', 8000)); return true;
     } catch (e) { console.error(e); this.busy = false; a.terrain.clear(); a.living.clear(); a.world = null; a.planet = null; this.S.on = null; a.mode = 'space'; this.show(); a.ui.space(); a.ui.toast('This world would not open. Try another one.', 6000); return false; }
   }
   // ---- and up again. how: 'god' or 'hero'
@@ -79,6 +81,14 @@ export class Cosmos {
     a.terrain.clear(); a.living.clear(); a.world = null; a.planet = null; a.gfx.postU.uFadeOut.value = 1; this.S.on = null; this.S.level = 'system'; this.S.star = up3(b.id); this.S.gal = up2(b.id); this.S.at = b.id; a.mode = 'space'; this.falling = null; this.dark = 1; a.dusk = 0; this.show(); this.busy = false; const o = this.space.of(b.id), d = this.space.outOf(o, lon, lat);
     if (how === 'hero') { this.hero = true; const q = o.pos.clone().addScaledVector(d, o.r * 1.35 + 60), s = Math.max(180, Math.hypot(...v)); r.yaw = Math.atan2(-d.x, -d.z); r.pitch = clamp(Math.asin(clamp(d.y, -1, 1)), -1.2, 1.2); void yaw; void pitch; this.voyage.begin([q.x, q.y, q.z], [d.x * s, d.y * s, d.z * s]); this._stand(); }
     else { this._stand({ yaw: Math.atan2(d.x, d.z), pitch: clamp(Math.asin(clamp(d.y, -1, 1)), -1.3, 1.3), D: o.r * 1.75 }); this.goal.D = o.r * 3.6; } a.ui.space(); if (!ok) a.ui.toast('Saving failed. Storage may be full.', 8000); this.save().catch(() => {});
+  }
+  // ---- the old gates. Where the one on this world leads, and a mortal going through it.
+  ways() { return this.app.planet ? waysFrom(this.seed, this.app.planet.id, this.over, (b) => this.real(b)) : []; }
+  async gateTo(id) {
+    const a = this.app, r = a.rider, m = r.mortal, b = this.body(id), from = a.planet; if (!m || m.dead || this.busy || !b || !from) return false; this.busy = true; a.dusk = 1; a.ui.busy(`Through the gate to ${b.name}`); a.sound.play('bless', 1); const S = a.living.stead.book, me = r._leave(m); delete me.left; const next = enterWorld(leaveWorld(me, from.id), id);
+    try { await Promise.all([this.macro(b), wait(300)]); r.rise(true); a.ui.busy(`Through the gate to ${b.name}`); S.me = null; if (/^t\d+\./.test(m.key)) S.done[m.key] = a.living.life.year; await a.save(false); } catch (e) { console.error(e); S.me = { ...me, left: a.living.life.year }; a.dusk = 0; this.busy = false; a.ui.play(); a.ui.toast('The gate flickers and goes dark. Try again.', 5000); return false; }
+    a.terrain.clear(); a.living.clear(); a.world = null; a.planet = null; a.dusk = 0; this.S.level = 'system'; this.S.star = up3(id); this.S.gal = up2(id); this.S.at = id; this.falling = null; this.dark = 1; this.show(); this.busy = false; if (await this.land(id, null, 'mortal', new Mortal(next))) return true;
+    const k = this.key(from.id), was = await a.store.get(k).catch(() => null); if (was) { was.mortal = { ...(was.mortal || {}), me }; await a.store.put(k, was).catch(() => {}); } return false;
   }
   // The god takes a body here in space, or lets it go.
   embody() { if (this.hero || this.away || this.busy) return; const S = this.S, r = this.app.rider, c = this.app.gfx.cam, f = this.v.copy(this.aim).sub(c.position).normalize().clone(), p = c.position.clone().addScaledVector(f, 40); this.hero = true; r.yaw = Math.atan2(-f.x, -f.z); r.pitch = Math.asin(clamp(f.y, -1, 1)); this.voyage.begin([p.x, p.y, p.z], [f.x * 60, f.y * 60, f.z * 60]); void S; this.app.sound.play('bless', 0.6); this.app.ui.space(); }

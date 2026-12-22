@@ -33400,6 +33400,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.warm = o.warm || 0;
       this.vigor = o.vigor || 0;
       this.ill = o.ill || 0;
+      this.worlds = { ...o.worlds || {} };
       this.dead = null;
       this.rest = 99;
       this.told = {};
@@ -33628,7 +33629,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     serialize() {
       const o = {};
-      for (const k8 of ["name", "sex", "age", "roll", "cul", "job", "look", "key", "town", "born", "x", "y", "z", "yaw", "hp", "breath", "food", "mana", "gold", "bag", "gear", "xp", "quick", "ties", "quests", "done", "law", "spells", "spell", "wells", "pets", "spouse", "friend", "kills", "marks", "warm", "vigor", "ill"]) o[k8] = this[k8];
+      for (const k8 of ["name", "sex", "age", "roll", "cul", "job", "look", "key", "town", "born", "x", "y", "z", "yaw", "hp", "breath", "food", "mana", "gold", "bag", "gear", "xp", "quick", "ties", "quests", "done", "law", "spells", "spell", "wells", "pets", "spouse", "friend", "kills", "marks", "warm", "vigor", "ill", "worlds"]) o[k8] = this[k8];
       return JSON.parse(JSON.stringify(o));
     }
     // A new life in somebody's trade.
@@ -33651,7 +33652,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var num2 = (v, a, b, d) => Number.isFinite(v) ? clamp2(v, a, b) : d;
   var str = (v, n = 60) => typeof v === "string" ? v.slice(0, n) : "";
   var obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
-  function cleanMortal(q2) {
+  var LOCAL = ["ties", "law", "quests", "wells", "marks", "pets", "spouse", "friend", "town", "key"];
+  function cleanMortal(q2, inner = false) {
     if (!q2 || typeof q2 !== "object" || typeof q2.name !== "string" || !q2.name) return null;
     const o = { ...q2 };
     o.name = q2.name.slice(0, 40);
@@ -33693,6 +33695,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     o.marks = (Array.isArray(q2.marks) ? q2.marks : []).filter((e) => e && Number.isFinite(e.x) && Number.isFinite(e.z) && typeof e.n === "string").slice(0, 6).map((e) => ({ x: e.x, z: e.z, n: e.n.slice(0, 40) }));
     o.spouse = str(q2.spouse) || null;
     o.friend = str(q2.friend) || null;
+    o.worlds = {};
+    if (!inner) {
+      for (const [k8, w] of Object.entries(obj(q2.worlds)).slice(-24)) if (/^-?\d{1,9}(\.-?\d{1,9}){3,4}$/.test(k8)) {
+        const c = cleanMortal({ ...obj(w), name: "x" }, true);
+        o.worlds[k8] = Object.fromEntries(LOCAL.map((e) => [e, c[e]]));
+      }
+    }
     return o;
   }
 
@@ -34029,6 +34038,68 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     } catch (e) {
       throw new Error(e.message === "old" ? "This browser is too old to read packed box files." : "This box file is damaged.");
     }
+  }
+
+  // src/mortal/gate.js
+  function planGate(w, towns = []) {
+    const own2 = w.m.params.planet;
+    if (!own2 || !own2.air) return null;
+    const r = new Rng(hashInt(w.m.seed, 929)), H2 = w.inner - 20, T2 = towns.length ? towns.slice().sort((a, b) => a.id - b.id)[0] : null;
+    let best = null, m2 = -1e9;
+    for (let i = 0; i < 700; i++) {
+      const a = r.next() * 6.283, d = T2 ? 75 + r.next() * 190 : Math.sqrt(r.next()) * H2, x = Math.round((T2 ? T2.x : 0) + Math.cos(a) * d), z = Math.round((T2 ? T2.z : 0) + Math.sin(a) * d);
+      if (Math.abs(x) > H2 || Math.abs(z) > H2) continue;
+      const s2 = w.sample(x, z, 1), h = s2.h;
+      if (h < s2.water + 1.5 || s2.bank > 0.05 || w.open(x, z) || w.deep && w.deep.gate(x, z, 30) || towns.some((t) => Math.hypot(t.x - x, t.z - z) < 62)) continue;
+      let e = 0;
+      for (const [p, q2] of [[5, 0], [-5, 0], [0, 5], [0, -5]]) {
+        const c = w.sample(x + p, z + q2, 1);
+        e = Math.max(e, c.water > c.h ? 9 : Math.abs(c.h - h));
+      }
+      const v = -e * 3 + h * 4e-3 - (T2 ? d * 3e-3 : 0);
+      if (v > m2) {
+        m2 = v;
+        best = { x, z, yaw: r.next() * 6.283 };
+      }
+      if (i > 160 && m2 > -2) break;
+    }
+    return best;
+  }
+  function waysFrom(seed, id2, over, real = (b) => b) {
+    const me = systemOf(seed, id2), g6 = galaxyOf(seed, id2), good = (b) => {
+      const q2 = real(b);
+      return q2.air && q2.land_ok && !over.gone.has(q2.id) ? q2 : null;
+    }, o = [];
+    for (const b of bodies(me)) {
+      const q2 = b.id !== id2 && good(b);
+      if (q2) o.push({ b: q2, cost: 1, star: me.star });
+    }
+    const s2 = me.star, near2 = g6.stars.filter((q2) => q2.id !== s2.id).sort((a, b) => (a.x - s2.x) ** 2 + (a.y - s2.y) ** 2 + (a.z - s2.z) ** 2 - (b.x - s2.x) ** 2 - (b.y - s2.y) ** 2 - (b.z - s2.z) ** 2);
+    let n = 0;
+    for (const q2 of near2) {
+      const l = bodies(systemOf(seed, q2.id)).map(good).filter(Boolean).sort((a, b) => (b.folk !== "none") - (a.folk !== "none") || b.life - a.life)[0];
+      if (l) {
+        o.push({ b: l, cost: 3, star: q2 });
+        if (++n >= 4) break;
+      }
+    }
+    return o;
+  }
+  var LOCAL2 = { ties: {}, law: {}, quests: [], wells: {}, marks: [], pets: [], spouse: null, friend: null, town: 0, key: "" };
+  function leaveWorld(m2, id2) {
+    const o = { ...m2, worlds: { ...m2.worlds || {} } }, w = {};
+    for (const k8 of Object.keys(LOCAL2)) w[k8] = m2[k8];
+    o.worlds[id2] = w;
+    const all = Object.keys(o.worlds);
+    while (all.length > 24) delete o.worlds[all.shift()];
+    return o;
+  }
+  function enterWorld(m2, id2) {
+    const w = m2.worlds && m2.worlds[id2] || {}, o = { ...m2, worlds: { ...m2.worlds || {} } };
+    delete o.worlds[id2];
+    for (const [k8, v] of Object.entries(LOCAL2)) o[k8] = w[k8] !== void 0 ? w[k8] : JSON.parse(JSON.stringify(v));
+    delete o.left;
+    return o;
   }
 
   // src/world/edits.js
@@ -34966,8 +35037,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.busy = true;
       const q2 = this.worldOf(b), flight = as === "hero" ? { yaw: a.rider.yaw, pitch: a.rider.pitch } : null, o = this.space.of(id2), noon = o ? this.space.noon(o) : 0;
       a.mode = "gen";
-      a.ui.busy(as === "back" ? `Back to ${b.name}` : `Falling towards ${b.name}`);
-      if (as !== "back") a.sound.play("gust", 0.9);
+      a.ui.busy(as === "back" ? `Back to ${b.name}` : as === "mortal" ? `Through the gate to ${b.name}` : `Falling towards ${b.name}`);
+      if (as === "god" || as === "hero") a.sound.play("gust", 0.9);
       this.S.at = id2;
       this.falling = as === "hero" ? "hero" : "god";
       this.fallT = 0;
@@ -34984,6 +35055,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           [x, z] = onMap(at3[0], at3[1], side);
           box.time = hourAt(at3[0], noon);
         }
+        if (as === "mortal") box.cam = { ...box.cam, D: 40 };
         if (this.hero) this.settle(true);
         await a.arrive(box, macro, fresh, { x, z, as, flight, mortal, body: b });
         this.box.guests = [];
@@ -35071,6 +35143,58 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (!ok) a.ui.toast("Saving failed. Storage may be full.", 8e3);
       this.save().catch(() => {
       });
+    }
+    // ---- the old gates. Where the one on this world leads, and a mortal going through it.
+    ways() {
+      return this.app.planet ? waysFrom(this.seed, this.app.planet.id, this.over, (b) => this.real(b)) : [];
+    }
+    async gateTo(id2) {
+      const a = this.app, r = a.rider, m2 = r.mortal, b = this.body(id2), from = a.planet;
+      if (!m2 || m2.dead || this.busy || !b || !from) return false;
+      this.busy = true;
+      a.dusk = 1;
+      a.ui.busy(`Through the gate to ${b.name}`);
+      a.sound.play("bless", 1);
+      const S4 = a.living.stead.book, me = r._leave(m2);
+      delete me.left;
+      const next = enterWorld(leaveWorld(me, from.id), id2);
+      try {
+        await Promise.all([this.macro(b), wait(300)]);
+        r.rise(true);
+        a.ui.busy(`Through the gate to ${b.name}`);
+        S4.me = null;
+        if (/^t\d+\./.test(m2.key)) S4.done[m2.key] = a.living.life.year;
+        await a.save(false);
+      } catch (e) {
+        console.error(e);
+        S4.me = { ...me, left: a.living.life.year };
+        a.dusk = 0;
+        this.busy = false;
+        a.ui.play();
+        a.ui.toast("The gate flickers and goes dark. Try again.", 5e3);
+        return false;
+      }
+      a.terrain.clear();
+      a.living.clear();
+      a.world = null;
+      a.planet = null;
+      a.dusk = 0;
+      this.S.level = "system";
+      this.S.star = up3(id2);
+      this.S.gal = up2(id2);
+      this.S.at = id2;
+      this.falling = null;
+      this.dark = 1;
+      this.show();
+      this.busy = false;
+      if (await this.land(id2, null, "mortal", new Mortal(next))) return true;
+      const k8 = this.key(from.id), was = await a.store.get(k8).catch(() => null);
+      if (was) {
+        was.mortal = { ...was.mortal || {}, me };
+        await a.store.put(k8, was).catch(() => {
+        });
+      }
+      return false;
     }
     // The god takes a body here in space, or lets it go.
     embody() {
@@ -46239,6 +46363,25 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     q2.quad([-w, h, z], [w, h, z], [w * 0.45, 0, z * 0.94], [-w * 0.45, 0, z * 0.94], k7(c, 0.8)).quad([w, h, z], [-w, h, z], [-w * 0.45, 0, z * 0.94], [w * 0.45, 0, z * 0.94], k7(c, 0.7));
     return q2;
   };
+  var arch = (q2) => {
+    const n = 15, y = 2.95;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 6.2832 - 1.571, c = Math.cos(a), s2 = Math.sin(a), t = 0.84 + 0.22 * (i * 7 % 5) / 5, col = k7(ROCK2, 0.72 + 0.3 * (i * 3 % 4) / 4), r0 = 2.18, r1 = 2.18 + 0.72 * t, w = 0.5, P2 = (r, u, z) => [c * r - s2 * u, y + s2 * r + c * u, z], D2 = 0.44 * t;
+      const f2 = [P2(r0, -w * 0.9, D2), P2(r1, -w * 1.18, D2), P2(r1, w * 1.18, D2), P2(r0, w * 0.9, D2)], b = f2.map((p) => [p[0], p[1], -p[2]]);
+      q2.quad(...f2, col).quad(b[3], b[2], b[1], b[0], col).quad(f2[0], f2[3], b[3], b[0], k7(col, 0.7)).quad(f2[2], f2[1], b[1], b[2], k7(col, 1.1)).quad(f2[1], f2[0], b[0], b[1], k7(col, 0.82)).quad(f2[3], f2[2], b[2], b[3], k7(col, 0.82));
+      if (i % 2) {
+        const e = D2 + 0.012, m2 = (r0 + r1) / 2, u = 0.11, v = 0.15;
+        for (const z of [e, -e]) {
+          const h = [P2(m2 - v, -u, z), P2(m2 + v, -u * 0.3, z), P2(m2 + v, u, z), P2(m2 - v, u * 0.3, z)];
+          if (z > 0) q2.quad(...h, W9, HUE2);
+          else q2.quad(h[3], h[2], h[1], h[0], W9, HUE2);
+        }
+      }
+    }
+    drum(q2, -0.35, 0.16, 2.9, 2.75, 12, k7(ROCK2, 0.66));
+    cap3(q2, 0.16, 2.75, 12, k7(ROCK2, 0.8));
+    return q2.blob([2.7, 0.2, 1.2], 0.5, k7(ROCK2, 0.8), 0, 0, 0.7, 0.2, 5).blob([-2.9, 0.15, -0.9], 0.4, k7(ROCK2, 0.7), 0, 0, 0.7, 0.2, 2);
+  };
   var THINGS = {
     CHEST: KINDS5.CHEST,
     TORCH: KINDS5.TORCH,
@@ -46280,6 +46423,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const S4 = (x, y, z) => [x, y, z];
       q2.tri(S4(0.02, 3.75, 0.66), S4(0.02, 1.1, 0.62), S4(0.42, 1.12, -1.6), CLOTH2).tri(S4(0.02, 1.1, 0.62), S4(0.02, 3.75, 0.66), S4(0.42, 1.12, -1.6), k7(CLOTH2, 0.82)).tri(S4(0, 3.4, 0.78), S4(-0.22, 1.2, 1), S4(0, 1, 2.6), k7(CLOTH2, 0.94)).tri(S4(-0.22, 1.2, 1), S4(0, 3.4, 0.78), S4(0, 1, 2.6), k7(CLOTH2, 0.8));
       return q2.tri([0, 3.9, 0.7], [0, 4.15, 0.7], [0.05, 4.02, 0.15], RED3).tri([0, 4.15, 0.7], [0, 3.9, 0.7], [0.05, 4.02, 0.15], RED3).box(-0.04, 0.2, -2.72, 0.04, 1, -2.45, DARK4);
+    },
+    // An old gate: a ring of stones as tall as a house, with signs that glow. Awake, something shimmers in it.
+    GATE: () => arch(g5()),
+    GATEWAY: () => {
+      const q2 = arch(g5()), n = 18, R10 = 2.16, y = 2.95;
+      for (let i = 0; i < n; i++) {
+        const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, A2 = [Math.cos(a) * R10, y + Math.sin(a) * R10, 0], B3 = [Math.cos(b) * R10, y + Math.sin(b) * R10, 0];
+        q2.tri([0, y, 0.04], [A2[0], A2[1], 0.04], [B3[0], B3[1], 0.04], W9, HUE2).tri([0, y, -0.04], [B3[0], B3[1], -0.04], [A2[0], A2[1], -0.04], W9, HUE2);
+      }
+      return q2;
     },
     GRAVE: () => {
       const q2 = g5().blob([0, 0.04, 0.35], 0.75, [120, 96, 70], 0, 0, 0.35, 0.1, 4);
@@ -46427,6 +46580,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.book = cleanBook(null);
       this.wells = [];
       this.camps = [];
+      this.gate = null;
       this.season = -1;
       this.world = null;
       this.extra = [];
@@ -46441,6 +46595,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.book = cleanBook(book);
       this.wells = planWells(world, life.towns);
       for (const w of this.wells) w.y = world.sample(w.x, w.z, 1).h;
+      const G7 = this.gate = planGate(world, life.towns);
+      if (G7) {
+        G7.y = world.sample(G7.x, G7.z, 1).h;
+        G7.awake = 0;
+      }
       this.season = -1;
       this.sweep();
       if (world.deep) for (const b of world.deep.all) b.props.forEach((p, i) => {
@@ -46486,6 +46645,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           if (dt > 0 && Math.random() < dt * 5) fx.emit("light", q2.x, q2.y + 0.4, q2.z, 1, { spread: 0.9, up: 0.8, scale: 0.6, col: E.c });
         }
       }
+      const G7 = this.gate;
+      if (G7 && near2(G7, 420)) {
+        G7.awake = Math.max(0, G7.awake - dt * 0.5);
+        l.push({ k: G7.awake > 0.05 ? "GATEWAY" : "GATE", x: G7.x, y: G7.y, z: G7.z, yaw: G7.yaw, c: [120, 210, 255], out: 1 });
+        if (near2(G7, 60)) {
+          this.lights.push([G7.x, G7.y + 3, G7.z, 9 + 8 * G7.awake]);
+          if (dt > 0 && Math.random() < dt * (3 + 26 * G7.awake)) fx.emit("light", G7.x, G7.y + 2.9, G7.z, 1, { spread: 1.8, up: 0.5, scale: 0.6, col: [140, 215, 255] });
+        }
+      }
       for (const q2 of this.camps) if (near2(q2, 170)) {
         l.push({ k: "CAMPFIRE", x: q2.x, y: q2.y === void 0 ? q2.y = this.world.sample(q2.x, q2.z, 1).h : q2.y, z: q2.z, out: 1 });
         for (let i = 0; i < 2; i++) {
@@ -46509,6 +46677,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       };
       for (const q2 of this.book.placed) if (SOLID[q2.k]) put2(q2, ...SOLID[q2.k]);
       for (const q2 of this.wells) put2(q2, 1.45, 0.6);
+      const G7 = this.gate;
+      if (G7) for (const s2 of [2.5, -2.5]) put2({ x: G7.x + Math.cos(G7.yaw) * s2, z: G7.z + Math.sin(G7.yaw) * s2, y: G7.y }, 0.55, 5.6);
     }
     // People who died with the player inside them are not seen in their town again.
     get lost() {
@@ -50983,8 +51153,31 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         r.rise();
       } }, "End this life for good"), el("button", { onclick: () => this.close() }, "Stay")), el("p", { class: "note" }, "If it ends here, a grave with the bag stays behind."));
     }
+    // Where the old gate leads.
+    ways(G7) {
+      const a = this.app, C2 = a.cosmos, m2 = this.m, have = m2.count("crystal"), l = C2.ways(), row = (q2) => el("button", { class: "line", disabled: have < q2.cost, onclick: () => {
+        G7.awake = 1;
+        m2.take("crystal", q2.cost);
+        this.wasLock = false;
+        this.ui.modal.gone = null;
+        this.close();
+        C2.gateTo(q2.b.id);
+      } }, el("span", { class: "grow" }, el("b", {}, q2.b.name), el("small", {}, `${q2.b.given ? "Young world" : KINDS[q2.b.kind].name}, ${climateWord(q2.b).toLowerCase()}. ${lifeWord(q2.b)}${C2.lit(q2.b.id) ? "" : ". Its bulb is out"}`)), el("span", { class: "num" }, `${q2.cost} ${q2.cost === 1 ? "crystal" : "crystals"}`, el("small", {}, q2.cost === 1 ? "Same bulb" : `Under ${q2.star.name}`)));
+      this.sheet("ways", "tall ways", "The old gate", el("p", {}, have ? `You carry ${have} ${have === 1 ? "crystal" : "crystals"}. The gate takes them and lets you through. Your bag goes with you, your animals and friends stay.` : "The signs glow faintly. Crystals would wake it: they grow in caves, and in the open where the land is strange."), el("div", { class: "pages" }, ...l.length ? l.map(row) : [el("p", { class: "none" }, "It leads nowhere.")]));
+    }
+    // Nobody can breathe on a world without air.
+    airless() {
+      const own2 = this.app.world.m.params.planet;
+      if (!own2 || own2.air) return false;
+      this.ui.toast("There is no air here. Only a god can walk on this world.", 5e3);
+      return true;
+    }
     // ---- ways into a body
     come() {
+      if (this.app.mode === "play" && this.app.planet && !this.app.world.m.params.planet.air) {
+        this.ui.descendAs();
+        return;
+      }
       const a = this.app, ui = this.ui, me = this.L.stead.book.me, d = me && lived(me, this.l.year), big = (ic, t, s2, fn, cls = "") => el("button", { class: `way ${cls}`, onclick: fn, html: ICON[ic] }, el("b", {}, t), el("span", {}, s2));
       if (a.mode !== "play" || a.rider.on || a.rider.coming) return;
       ui.dialog("come", "Come down", el("div", { class: "ways" }, big("body", "As a god in a body", "Flight, heat vision, strength. Nothing can hurt you.", () => {
@@ -51048,6 +51241,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return [x, z];
     }
     newLife(o = {}) {
+      if (this.airless()) return;
       const a = this.app, ui = this.ui, look2 = { ...randomLook(), cape: false, head: 0, outfit: 0 }, c = Math.floor(Math.random() * CULTURES.length);
       look2.beard = !look2.body && look2.beard;
       if (o.look) Object.assign(look2, o.look, { cape: false });
@@ -54146,6 +54340,11 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       }
       for (const q2 of this.S.book.graves) if (near2(q2.x, q2.z) < 2.2 && Math.abs(q2.y - h.y) < 4) return { t: `Open the grave of ${q2.name}`, go: () => this._grave(q2) };
       for (const q2 of this.S.wells) if (near2(q2.x, q2.z) < 2.9) return { t: `Drink from the ${q2.name}`, go: () => this._drink(q2) };
+      const G7 = this.S.gate;
+      if (G7 && near2(G7.x, G7.z) < 3.6 && Math.abs(G7.y - h.y) < 3) {
+        G7.awake = Math.min(1, Math.max(G7.awake, m2.has("crystal") ? 0.9 : 0.2));
+        return { t: "Wake the gate", go: () => this.app.ui.mortal.ways(G7) };
+      }
       if (this.r.depth > 1.5 && this.w.deep) {
         let g7 = null, k8 = 2.4;
         for (const o of this.w.deep.near(h.x, h.z, 2)) o.props.forEach((q2, i) => {
@@ -56403,6 +56602,12 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       god.set(low ? box.cam : { x, z, D: A2 * 0.98, yaw: 0, pitch: 1.35 }, true);
       this.terrain.setWorld(world);
       this.living.show(box.sky, box.grove, box.mortal);
+      const G7 = as === "mortal" && this.living.stead.gate;
+      if (G7) {
+        x = G7.x - Math.sin(G7.yaw) * 3.4;
+        z = G7.z + Math.cos(G7.yaw) * 3.4;
+        god.set({ x, z, D: 30, pitch: 0.4 }, true);
+      }
       if (!this.cosmos.lit(body2.id)) {
         const k8 = this.living.sky;
         k8.frost = -0.85;
@@ -56422,8 +56627,19 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.lastSave = performance.now();
       this.ui.play();
       if (as === "hero") this.rider.dropIn(x, z, A2 * 0.5, flight);
-      else if (as === "mortal") this.rider.dropIn(x, z, null, null, mortal);
-      else if (!low) god.set({ D: A2 * 0.3, pitch: 0.75 });
+      else if (as === "mortal") {
+        const S4 = this.living.stead.book;
+        if (S4.me) {
+          const q2 = S4.me;
+          S4.graves.push({ x: q2.x, y: q2.y, z: q2.z, yaw: q2.yaw, name: q2.name, age: Math.floor(q2.age), by: "being forgotten", gold: q2.gold, bag: q2.bag });
+          S4.me = null;
+        }
+        const Y = world.sample(x, z, 1).h;
+        Object.assign(mortal, { x, y: Y, z });
+        this.rider.dropIn(x, z, null, { yaw: G7 ? Math.PI - G7.yaw + Math.PI : 0 }, mortal);
+        if (G7) G7.awake = 1;
+        this.ui.mortal.say(`${body2.name}. ${fresh ? "No footprint but yours." : "You have been here before."}`, true);
+      } else if (!low) god.set({ D: A2 * 0.3, pitch: 0.75 });
       if (came.length) this.ui.toast(`${came.slice(0, 3).join(", ")}${came.length > 3 ? " and others" : ""} came along from the shelf.`, 6e3);
       else if (fresh && as !== "mortal") this.ui.toast(body2.first ? "The first world. Zoom all the way out to leave it again." : `${body2.name}. Nobody has set foot here before you.`, 6e3);
     }

@@ -16,7 +16,7 @@ const hue = (h) => { const f = (n) => { const k = (n + h * 12) % 12; return 0.62
 // Fills in what the kind decides. tint: [r, g, b, how much], for ground and leaves.
 export function dress(b, r) {
   const K = KINDS[b.kind], k = K.bend; b.land = r.range(...K.land); b.hills = r.range(...K.hills); b.rain = r.range(...K.rain); b.odd = b.first ? 0.2 : r.range(...K.odd); if (b.first) { b.land = 0.6; b.hills = 0.55; b.rain = 0.1; }
-  if (b.kind === 'ice') b.heat = Math.min(b.heat, -0.55); if (b.kind === 'jungle') b.heat = Math.max(b.heat, 0.45); if (b.kind === 'desert') b.heat = Math.max(b.heat, 0.1); if (b.kind === 'lava') b.heat = Math.max(b.heat, 0.6); if (b.kind === 'garden') b.heat = clamp(b.heat, -0.25, 0.4);
+  if (b.kind === 'ice') b.heat = Math.min(b.heat, -0.55); if (b.kind === 'jungle') b.heat = Math.max(b.heat, 0.62); if (b.kind === 'desert') b.heat = Math.max(b.heat, 0.1); if (b.kind === 'lava') b.heat = Math.max(b.heat, 0.6); if (b.kind === 'garden') b.heat = clamp(b.heat, -0.25, 0.4);
   b.sky = b.first ? [1, 1, 1] : wob(r.pick(K.sky), r, 0.08); b.sea = b.first ? [1, 1, 1] : wob(r.pick(K.sea), r, 0.08); const g = r.next(), l = r.next(), u = r.next(); b.soil = b.first ? [1, 1, 1, 0] : b.kind === 'rock' ? [...[[1, 1, 1], [1.08, 0.98, 0.88], [0.92, 0.98, 1.08], [1.15, 0.9, 0.8]][Math.floor(g * 4)], 0.94] : [...hue(g).map((v) => v * 1.5), k * (0.35 + 0.65 * u)]; b.leaf = b.first ? [1, 1, 1, 0] : [...hue(l).map((v) => v * 1.5), k * (0.4 + 0.6 * u)]; b.bands = r.next(); return b;
 }
 // The world itself, in the words of a box. Null where there is no ground.

@@ -54,7 +54,12 @@ export class Edits {
   }
   static spacing(r) { let L = 0; while (2 ** (L + 1) * 6 <= r) L++; return L; }
 
+  // On a round world (side set) a stroke over the seam lands on both ends of the map.
+  _images(x, z, r) { const S = this.side, H = S / 2, X = x - S * Math.floor((x + H) / S), Z = z - S * Math.floor((z + H) / S), l = [[X, Z]]; for (const a of [0, -S, S]) for (const b of [0, -S, S]) if ((a || b) && X + a - r < H && X + a + r > -H && Z + b - r < H && Z + b + r > -H) l.push([X + a, Z + b]); return l; }
   stamp(world, tool, x, z, r, strength, ctx) {
+    if (!this.side) return this._stamp(world, tool, x, z, r, strength, ctx); const l = this._images(x, z, r + 5 * 2 ** Edits.spacing(r) + 8), first = this._stamp(world, tool, l[0][0], l[0][1], r, strength, ctx); for (const [X, Z] of l.slice(1)) first.samples += this._stamp(world, tool, X, Z, r, strength, ctx, true).samples; return first;
+  }
+  _stamp(world, tool, x, z, r, strength, ctx, again) {
     const L = Edits.spacing(r), cell = 2 ** L, R = world.m.relief, reach = tool === 'water' ? r + 2 * cell : r, i0 = Math.ceil((x - reach) / cell), i1 = Math.floor((x + reach) / cell), j0 = Math.ceil((z - reach) / cell), j1 = Math.floor((z + reach) / cell);
     const top = R * 2, bottom = world.floor + 5, lift = this._layer(LIFT, L, true), flat = this._layer(FLAT, L, true); let samples = 0;
     const each = (fn) => { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = i * cell - x, dz = j * cell - z, d = Math.sqrt(dx * dx + dz * dz) / r; if (d * r <= reach) { samples++; fn(i, j, d, i * cell, j * cell); } } };
@@ -83,10 +88,14 @@ export class Edits {
       if (any && this.layers[WAT].length) { wipeFiner(WAT); for (const l of this.layers[WAT]) if (l.L === L) each((i, j, d) => { if (d < 0.9 && l.get(i, j) > NOWATER) this._set(l, i, j, NOWATER); }); }
     } else if (tool === 'biome') { const l = this._layer(BIO, L, true); wipeFiner(BIO); each((i, j) => { if (l.get(i, j) !== ctx.biome + 1) this._set(l, i, j, ctx.biome + 1); });
     } else if (tool === 'forest') { const l = this._layer(VEG, L, true); each((i, j, d) => { const f = (1 - smooth(0.6, 1, d)) * (0.15 + 0.4 * strength) * (ctx.clear ? -1 : 1); this._set(l, i, j, clamp(l.get(i, j) + f, -1, 1)); }); }
-    this._refresh(); const e = reach + 3 * cell; return this._grow({ samples, x0: x - e, z0: z - e, x1: x + e, z1: z + e });
+    this._refresh(); const e = reach + 3 * cell, done = (b) => (again ? b : this._grow(b)); return done({ samples, x0: x - e, z0: z - e, x1: x + e, z1: z + e });
   }
   dig(x, y, z, r) {
-    const last = this.ops[this.ops.length - 1]; if (last && last[3] === Math.fround(r)) { const d = Math.sqrt((last[0] - x) ** 2 + (last[1] - y) ** 2 + (last[2] - z) ** 2); if (d < r * 0.3) return null; }
+    if (this.side) { const l = this._images(x, z, r + 40); let a = null; for (const [X, Z] of l) { const b = this._dig(X, y, Z, r, a ? null : this.ops[this.lastDig]); if (!a) { if (!b) return null; a = b; this.lastDig = this.ops.length - 1; } } return a; }
+    return this._dig(x, y, z, r, this.ops[this.ops.length - 1]);
+  }
+  _dig(x, y, z, r, last) {
+    if (last && last[3] === Math.fround(r)) { const d = Math.sqrt((last[0] - x) ** 2 + (last[1] - y) ** 2 + (last[2] - z) ** 2); if (d < r * 0.3) return null; }
     this.ops.push([x, y, z, r].map(Math.fround)); this._indexOne(this.ops.length - 1); this.any = true; return this._grow({ x0: x - r - 2, z0: z - r - 2, x1: x + r + 2, z1: z + r + 2 });
   }
   _indexOne(q) { const [x, , z, r] = this.ops[q], e = r + 2; for (let i = Math.floor((x - e) / 32); i <= Math.floor((x + e) / 32); i++) for (let j = Math.floor((z - e) / 32); j <= Math.floor((z + e) / 32); j++) { const k = keyOf(i, j); let b = this.buckets.get(k); if (!b) this.buckets.set(k, (b = [])); b.push(q); } }

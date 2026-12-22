@@ -3,7 +3,7 @@
 import { veinAt } from '../mortal/ore.js';
 import { growOre } from './oreMesh.js';
 import { hash2, hashInt } from '../core/rng.js';
-import { noise2, clamp, smooth } from '../core/noise.js';
+import { clamp, smooth } from '../core/noise.js';
 import { BIOMES, B } from '../world/biomes.js';
 import { NOWATER } from '../world/world.js';
 import { P, PROP_COUNT } from '../plants/types.js';
@@ -18,7 +18,7 @@ const out = { r: 0, g: 0, b: 0, w0: 0, w1: 0, w2: 0, glow: 0 };
 
 // Surface colour and texture weights for the column in world.S. ny is the upward part of the true normal.
 function paint(world, x, z, c, ny, bio, S) {
-  const b = BIOMES[bio], s = world.s2, l = 13 * Math.max(4, c), v = noise2(s + 31, x / l, z / l) + 0.35 * noise2(s + 32, x / l * 3.3, z / l * 3.3), tone = b.tones[v > 0.2 ? 2 : v < -0.24 ? 1 : 0];
+  const b = BIOMES[bio], s = world.s2, l = 13 * Math.max(4, c), v = world.n2(s + 31, x, z, l) + 0.35 * world.n2(s + 32, x, z, l, 3.3), tone = b.tones[v > 0.2 ? 2 : v < -0.24 ? 1 : 0];
   let [r, g, bl] = tone, w0 = b.tex[0], w1 = b.tex[1], w2 = b.tex[2]; const mix = (q, t, a0, a1, a2) => { r += (q[0] - r) * t; g += (q[1] - g) * t; bl += (q[2] - bl) * t; w0 += (a0 - w0) * t; w1 += (a1 - w1) * t; w2 += (a2 - w2) * t; };
   const hr = S.h / world.m.relief, steep = 1 - ny;
   if (bio === B.ALPINE && hr > 0.62 && world.m.T[S.mi] < 30) mix(BIOMES[B.SNOW].tones[0], smooth(0.3, 0.12, steep), 0, 0, 0);
@@ -50,7 +50,7 @@ function scatter(world, x0, z0, T, step, o) {
   const byType = Array.from({ length: PROP_COUNT }, () => []), seed = world.m.seed, H = world.half; let rk = 0; for (let t = 64; t < T; t *= 2) rk++; if (o.dense && rk) rk--;
   const lattice = (sp, shift, salt, fn) => { // sp: base spacing, shift: coarser by 2^shift
     const st = 1 << shift, i0 = Math.ceil(x0 / sp / st) * st, i1 = Math.ceil((x0 + T) / sp), j0 = Math.ceil(z0 / sp / st) * st, j1 = Math.ceil((z0 + T) / sp);
-    for (let j = j0; j < j1; j += st) for (let i = i0; i < i1; i += st) { const r = Math.min(ctz(i), ctz(j)), jit = sp * (1 << r) * 0.84, x = i * sp + (hash2(seed + salt, i, j) - 0.5) * jit, z = j * sp + (hash2(seed + salt + 1, i, j) - 0.5) * jit; if (Math.abs(x) > H - 0.8 || Math.abs(z) > H - 0.8) continue; fn(x, z, r, hash2(seed + salt + 2, i, j), hash2(seed + salt + 3, i, j), hash2(seed + salt + 4, i, j)); }
+    for (let j = j0; j < j1; j += st) for (let i = i0; i < i1; i += st) { const r = Math.min(ctz(i), ctz(j)), jit = sp * (1 << r) * 0.84, x = i * sp + (hash2(seed + salt, i, j) - 0.5) * jit, z = j * sp + (hash2(seed + salt + 1, i, j) - 0.5) * jit; if (!world.wrap && (Math.abs(x) > H - 0.8 || Math.abs(z) > H - 0.8)) continue; fn(x, z, r, hash2(seed + salt + 2, i, j), hash2(seed + salt + 3, i, j), hash2(seed + salt + 4, i, j)); }
   };
   // Decided on the finest ground so that every level of detail agrees; coarse squares only add their own wide rivers.
   const wetAt = (S) => S.h < S.water + 0.35 || (S.bank > 0.3 && S.h < S.water + 1.6);
@@ -61,17 +61,17 @@ function scatter(world, x0, z0, T, step, o) {
   const taken = (x, z, rank, gap) => world.marks && world.marks.blocks(x, z, rank, gap);
   const add = (type, x, y, z, scale, rot, rank, tint, q) => byType[type].push(x, y, z, scale, rot, rank, tint, q);
   const tintOf = (type, q, b) => { const l = TONES.has(type) ? flora[type].leaf.tint : null; if (!l) return type === P.ROCK ? packRGB(b.side[0] * 0.5 + 62, b.side[1] * 0.5 + 58, b.side[2] * 0.5 + 58) : packRGB(b.tuft[0] * 0.92, b.tuft[1] * 0.92, b.tuft[2] * 0.92); const v = VARY[Math.floor(q * 7.99) % 4], f = 0.92 + ((q * 53) % 1) * 0.16; return packRGB(l[0] * f * v[0], l[1] * f * v[1], l[2] * f * v[2]); }; const flora = world.flora || (world.flora = makeFlora(world.m.params));
-  lattice(8, rk, 500, (x, z, r, q, t, u) => {
+  const own = world.m.params.planet || {}, bare = !!own.dead; if (!bare) lattice(8, rk, 500, (x, z, r, q, t, u) => {
     const g = ground(x, z, 8 << r); if (!g || g.steep > 0.95) return; const b = BIOMES[g.bio], l = Math.max(64, 40 << r); let d = b.density; if (d <= 0) return;
-    d *= smooth(-0.55, 0.25, noise2(world.s2 + 77, x / l, z / l) + (d - 0.35)); d = clamp(d + world.edits.forest(x, z), 0, 1); if (q > d || !b.trees.length || taken(x, z, r, 1.6)) return;
+    d *= smooth(-0.55, 0.25, world.n2(world.s2 + 77, x, z, l) + (d - 0.35)); d = clamp(d + world.edits.forest(x, z), 0, 1); if (q > d || !b.trees.length || taken(x, z, r, 1.6)) return;
     const type = pickType(b.trees, t); add(type, x, g.h - 0.1, z, 0.78 + 0.5 * u, u * 40 + (d > 0.42 ? 100 : 0), r, tintOf(type, u, b), q);
   });
   if (T <= 64) lattice(4, T > 32 ? 1 : 0, 540, (x, z, r, q, t, u) => {
-    const g = ground(x, z, 4 << r); if (!g) return; if (g.steep > 1.25) { if (r < 1 && g.steep < 5 && CLIMB.has(g.bio) && q < 0.62 && !taken(x, z, r, 0.6) && !(world.edits.any && world.edits.opsIn(x - 4, z - 4, x + 4, z + 4).length)) add(P.IVY, x, g.h - 0.5, z, 0.8 + 0.7 * u, Math.atan2(g.hx, -g.hz), -1, tintOf(P.IVY, u, BIOMES[g.bio]), q); return; } const b = BIOMES[g.bio], d = clamp(0.16 + b.density * 0.35 + world.edits.forest(x, z) * 0.4, 0, 0.7); if (q > d || taken(x, z, r - 1, 0.6)) return;
-    const type = g.steep > 0.8 ? P.ROCK : pickType(b.small, t); add(type, x, g.h - 0.05, z, 0.7 + 0.6 * u, u * 40, r - 1, tintOf(type, u, b), q);
+    const g = ground(x, z, 4 << r); if (!g) return; if (g.steep > 1.25) { if (!bare && r < 1 && g.steep < 5 && CLIMB.has(g.bio) && q < 0.62 && !taken(x, z, r, 0.6) && !(world.edits.any && world.edits.opsIn(x - 4, z - 4, x + 4, z + 4).length)) add(P.IVY, x, g.h - 0.5, z, 0.8 + 0.7 * u, Math.atan2(g.hx, -g.hz), -1, tintOf(P.IVY, u, BIOMES[g.bio]), q); return; } const b = BIOMES[g.bio], d = clamp(0.16 + b.density * 0.35 + world.edits.forest(x, z) * 0.4, 0, 0.7); if (q > d || taken(x, z, r - 1, 0.6)) return;
+    const type = g.steep > 0.8 || bare ? P.ROCK : pickType(b.small, t); add(type, x, g.h - 0.05, z, 0.7 + 0.6 * u, u * 40, r - 1, tintOf(type, u, b), q);
   });
-  if (o.grass && T <= 32) lattice(o.grass, 0, 580, (x, z, r, q, t, u) => {
-    const g = ground(x, z, 1); if (!g || g.steep > 0.9) return; const b = BIOMES[g.bio], patch = noise2(world.s2 + 88, x / 9, z / 9); if (q > b.grass * (0.55 + 0.7 * patch) || taken(x, z, 0, 0)) return;
+  if (o.grass && T <= 32 && !bare) lattice(o.grass, 0, 580, (x, z, r, q, t, u) => {
+    const g = ground(x, z, 1); if (!g || g.steep > 0.9) return; const b = BIOMES[g.bio], patch = world.n2(world.s2 + 88, x, z, 9); if (q > b.grass * (0.55 + 0.7 * patch) || taken(x, z, 0, 0)) return;
     const f = 0.8 + 0.35 * t; add(P.GRASS, x, g.h - 0.04, z, 0.65 + 0.8 * u, u * 40, -4, packRGB(b.tuft[0] * f, b.tuft[1] * f, b.tuft[2] * f), q);
   });
   const start = new Uint32Array(PROP_COUNT + 1); let n = 0; for (let i = 0; i < PROP_COUNT; i++) { start[i] = n; n += byType[i].length / 8; } start[PROP_COUNT] = n; const props = new Float32Array(n * 8); let at = 0; for (const l of byType) { props.set(l, at); at += l.length; } return { props, start };
@@ -87,7 +87,7 @@ export function buildTile(world, lvl, ix, iz, opt = {}) {
 
 function heights(world, x0, z0, step) {
   const n = RES + 1, m = n + 2, G = new Float32Array(m * m), W = new Float32Array(n * n), H = new Float32Array(n * n), verts = n * n + 4 * n, o = { pos: new Float32Array(verts * 3), nrm: new Int8Array(verts * 4), col: new Uint8Array(verts * 4), mat: new Uint8Array(verts * 4) };
-  const lim = world.half; for (let j = 0; j < m; j++) { G[j * m] = world.height(clamp(x0 - step, -lim, lim), z0 + (j - 1) * step, step); G[j * m + m - 1] = world.height(x0 + n * step, z0 + (j - 1) * step, step); } for (let i = 1; i < m - 1; i++) { G[i] = world.height(x0 + (i - 1) * step, z0 - step, step); G[(m - 1) * m + i] = world.height(x0 + (i - 1) * step, z0 + n * step, step); }
+  const lim = world.half; for (let j = 0; j < m; j++) { G[j * m] = world.height(world.wrap ? x0 - step : clamp(x0 - step, -lim, lim), z0 + (j - 1) * step, step); G[j * m + m - 1] = world.height(x0 + n * step, z0 + (j - 1) * step, step); } for (let i = 1; i < m - 1; i++) { G[i] = world.height(x0 + (i - 1) * step, z0 - step, step); G[(m - 1) * m + i] = world.height(x0 + (i - 1) * step, z0 + n * step, step); }
   const SS = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const S = world.sample(x0 + i * step, z0 + j * step, step), k = j * n + i; H[k] = S.h; W[k] = S.water; G[(j + 1) * m + i + 1] = S.h; SS.push({ h: S.h, h0: S.h0, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug }); }
   const nr = [0, 1, 0]; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const k = j * n + i, g = (j + 1) * m + i + 1, dx = (G[g + 1] - G[g - 1]) / (2 * step), dz = (G[g + m] - G[g - m]) / (2 * step), l = 1 / Math.sqrt(dx * dx + dz * dz + 1); nr[0] = -dx * l; nr[1] = l; nr[2] = -dz * l;
@@ -152,7 +152,7 @@ function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
     if (tint[q] === undefined) { Object.assign(world.S, c); tint[q] = world.landBiome(wx, wz, 1); }
     if (dep < 1.7 && nr[1] > 0.3) paint(world, wx, wz, 1, nr[1], tint[q], c);
     else {
-      const wob = noise2(world.s2 + 60, wx / 23, wz / 23) * 3, band = STONE[(Math.floor((py + wob) / 3.2) & 3)], f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tint[q]].side, near = smooth(7, 1, dep) * 0.8;
+      const wob = world.n2(world.s2 + 60, wx, wz, 23) * 3, band = STONE[(Math.floor((py + wob) / 3.2) & 3)], f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tint[q]].side, near = smooth(7, 1, dep) * 0.8;
       out.r = (band[0] + (s[0] - band[0]) * near) * f; out.g = (band[1] + (s[1] - band[1]) * near) * f; out.b = (band[2] + (s[2] - band[2]) * near) * f; out.w0 = 0; out.w1 = 1; out.w2 = 0; out.glow = 0; for (const p of deep) if (p.k !== 'mine' && py > p.y0 - 0.8 && py < p.y1 + 0.8 && partDist(p, x0 + px, py, z0 + pz) < 0.7) { const c = p.k === 'crypt' ? (nr[1] > 0.7 ? [150, 142, 136] : [122, 114, 116]) : nr[1] > 0.7 ? [126, 142, 146] : [96, 112, 122], b = 0.84 + 0.24 * hash2(11, Math.round((wx + (Math.round(py) & 1)) / 2), Math.round(py) * 7 + Math.round(wz / 2)); out.r = c[0] * b; out.g = c[1] * b; out.b = c[2] * b; out.w1 = 0.6; break; }
       plain[e] = out.w1 === 1 && dep > 1.5 ? 1 : 0;
       if (py < world.floor + 0.8) { out.r = CARD[0]; out.g = CARD[1]; out.b = CARD[2]; out.w1 = 0.2; }

@@ -21,7 +21,8 @@ export const BIOMES = [
   def('Gloam', ['#3aa79a', '#2f9490', '#55bda6'], '#4a3a63', [1, 0, 0], 0.5, [[P.SPIRE, 0.75], [P.SHROOM, 0.25]], [[P.CRYSTAL, 0.2], [P.FERN, 0.5], [P.CREEPER, 0.2], [P.FLOWER, 0.1]], 0.85, '#4fd0b8', { strange: true }),
   def('Glasswood', ['#c78fb4', '#b87ca8', '#d8a6c4'], '#6d4a78', [0.4, 0, 0.6], 0.4, [[P.CRYSTAL, 0.5], [P.SHROOM, 0.5]], [[P.CRYSTAL, 0.45], [P.BUSH, 0.25], [P.FLOWER, 0.3]], 0.4, '#e6a6cf', { strange: true }),
   def('Lava', ['#5a2418', '#4a1e18', '#6a2c1a'], '#3a2220', [0, 0.7, 0.3], 0, [], [[P.ROCK, 1]], 0, '#5a3a30', { glow: 1 }),
+  def('Dust', ['#9a9490', '#87817e', '#aba5a0'], '#6e6866', [0, 0.45, 0.55], 0, [], [[P.ROCK, 1]], 0, '#8f8a86', { space: true }),
 ];
-export const B = { OCEAN: 0, BEACH: 1, GRASS: 2, FOREST: 3, AUTUMN: 4, JUNGLE: 5, SAVANNA: 6, DESERT: 7, BADLANDS: 8, SWAMP: 9, TAIGA: 10, TUNDRA: 11, SNOW: 12, ALPINE: 13, ASH: 14, GLOAM: 15, GLASS: 16, LAVA: 17 };
+export const B = { OCEAN: 0, BEACH: 1, GRASS: 2, FOREST: 3, AUTUMN: 4, JUNGLE: 5, SAVANNA: 6, DESERT: 7, BADLANDS: 8, SWAMP: 9, TAIGA: 10, TUNDRA: 11, SNOW: 12, ALPINE: 13, ASH: 14, GLOAM: 15, GLASS: 16, LAVA: 17, DUST: 18 };
 // Biome that suits a climate; used for land the player pulls out of the sea. t and w run from -1 to 1.
 export const climateBiome = (t, w) => (t < -0.5 ? B.SNOW : t < -0.22 ? (w > -0.12 ? B.TAIGA : B.TUNDRA) : t < 0.36 ? (w > 0.02 ? B.FOREST : B.GRASS) : w < -0.2 ? B.DESERT : w < 0.18 ? B.SAVANNA : B.JUNGLE);

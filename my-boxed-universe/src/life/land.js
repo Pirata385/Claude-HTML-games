@@ -11,7 +11,7 @@ export class Land {
     const { N, Q, W, H } = world.m, f = N / R; for (let i = 0; i < N * N; i++) if (Q[i] > 0 || (W[i] > NOWATER && H[i] > 0)) this.fresh[Math.min(R - 1, Math.floor((i / N | 0) / f)) * R + Math.min(R - 1, Math.floor((i % N) / f))] = 1;
     this.river = this.fresh.slice(); this.refresh(-1e9, -1e9, 1e9, 1e9);
   }
-  cellOf(x, z) { const R = this.R; return clamp(Math.floor((z + this.half) / this.cell), 0, R - 1) * R + clamp(Math.floor((x + this.half) / this.cell), 0, R - 1); }
+  cellOf(x, z) { const R = this.R; x = this.w.at(x); z = this.w.at(z); return clamp(Math.floor((z + this.half) / this.cell), 0, R - 1) * R + clamp(Math.floor((x + this.half) / this.cell), 0, R - 1); }
   at(i) { return [((i % this.R) + 0.5) * this.cell - this.half, ((i / this.R | 0) + 0.5) * this.cell - this.half]; }
   // Reads the ground again inside a rectangle.
   refresh(x0, z0, x1, z1) {

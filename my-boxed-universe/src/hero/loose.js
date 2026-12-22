@@ -7,6 +7,7 @@ import { Geo } from '../render/geo.js';
 import { clamp } from '../core/noise.js';
 const MAX = 14, rgb = (C) => new THREE.Vector3(Math.floor(C / 65536) / 255, (Math.floor(C / 256) % 256) / 255, (C % 256) / 255);
 export class Loose {
+  shift(dx, dz) { for (const b of this.list) { b.x += dx; b.z += dz; } }
   constructor(app) { this.app = app; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.list = []; this.geos = new Map(); this.depth = groundDepth(); this.houses = null; }
   // Shapes go with their world: the same name means another tree in the next one.
   clear() { for (const o of this.list) this.group.remove(o.mesh); this.list.length = 0; for (const g of this.geos.values()) g.dispose(); this.geos.clear(); }
@@ -22,7 +23,7 @@ export class Loose {
   _drop(b) { const i = this.list.indexOf(b); if (i >= 0) this.list.splice(i, 1); this.group.remove(b.mesh); b.mesh.material.dispose(); b.gone = true; }
   // hit(b, speed): called once when something thrown strikes the ground or a house.
   update(dt, hit) {
-    const w = this.app.world, q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), H = w.half - 1; for (let i = this.list.length - 1; i >= 0; i--) {
+    const w = this.app.world, q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), H = w.edge - 1; for (let i = this.list.length - 1; i >= 0; i--) {
       const b = this.list[i]; b.t += dt; if (b.topple !== undefined && !b.rest) { b.spin = (b.spin || 0.05) + b.spin * dt * 2.6 + dt * 0.1; b.topple += b.spin * dt; if (b.topple >= 1.45) { b.topple = 1.45; b.rest = 0.001; hit(b, 14, false); } } else if (!b.held && !b.rest) {
         const n = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy, b.vz) * dt / 1.2)), h = dt / n; for (let k = 0; k < n && !b.rest && !b.gone; k++) { b.vy -= 20 * h; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h; let wall = false; if (Math.abs(b.x) > H || Math.abs(b.z) > H) { b.x = clamp(b.x, -H, H); b.z = clamp(b.z, -H, H); wall = true; } const g = w.sample(b.x, b.z, 1), y = Math.max(g.h, g.water - 0.5), house = this.solid && Math.hypot(b.vx, b.vz) > 9 && this.solid(b.x, b.y + b.low, b.z, b); if (wall || house || (b.y <= y && w.density(b.x, b.y + 0.1, b.z) > -0.2)) { const v = Math.hypot(b.vx, b.vy, b.vz); if (!wall && !house) b.y = y; b.rest = 0.001; b.vx = b.vy = b.vz = 0; hit(b, v, g.water > g.h + 0.5 && !house); } }
         b.rx += b.sx * dt; b.rz += b.sz * dt;

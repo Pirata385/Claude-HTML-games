@@ -15,7 +15,8 @@ export class World {
     this.s1 = hashInt(s, 101) | 0; this.s2 = hashInt(s, 102) | 0; this.s3 = hashInt(s, 103) | 0; this.s4 = hashInt(s, 104) | 0; this.s5 = hashInt(s, 105) | 0;
     this.S = { h: 0, h0: 0, water: NOWATER, bio: 0, rug: 0, bank: 0 };
     // A round world: walking out of one side leads in at the other. Any x or z is brought back to -half..half.
-    this.wrap = !!macro.wrap; this.dry = !!macro.dry; this.M = this.wrap ? macro.N - 1 : 0; if (this.wrap) this.edits.side = macro.side; this.deep = null; this._rivers(); this.caveCache = new Map();
+    this.wrap = !!macro.wrap; // edge: how far anyone can go. inner: where places that must not lie across the seam may be.
+    this.edge = this.wrap ? 1e9 : this.half; this.inner = this.wrap ? this.half - Math.min(96, macro.side * 0.1) : this.half; this.bend = null; this.dry = !!macro.dry; this.M = this.wrap ? macro.N - 1 : 0; if (this.wrap) this.edits.side = macro.side; this.deep = null; this._rivers(); this.caveCache = new Map();
   }
   // The same place, named within the map; and the shortest way from a to b, which may lead over the seam.
   at(v) { return this.wrap ? v - this.m.side * Math.floor((v + this.half) / this.m.side) : v; }
@@ -133,10 +134,10 @@ export class World {
   footing(x, z) { if (!this.open(x, z)) return this.sample(x, z, 1).h; let y = this.S.h0 - 1.2; for (let i = 0; i < 60 && y > this.floor + 1; i++, y -= 0.7) if (this.density(x, y, z) > 0) break; return y; }
   // First hit of a ray (y already unstretched). Uses real density near the camera, the height field further away.
   pick(ox, oy, oz, dx, dy, dz, far, vex, exact) {
-    const H = this.half; let t = 0, prev = 0, step;
-    const air = (T) => { const x = ox + dx * T, y = (oy + dy * T) / vex, z = oz + dz * T; if (!this.wrap && (x < -H || z < -H || x > H || z > H)) return 1; if (exact) { const d = this.density(x, y, z), w = this.S.water; return Math.min(-d, y - w); } const s = this.sample(x, z, Math.max(1, T * 0.004)); return y - Math.max(s.h, s.water); };
+    const H = this.half, B = this.bend, q = { x: 0, y: 0, z: 0 }; let t = 0, prev = 0, step; const put = (T) => { q.x = ox + dx * T; q.y = oy + dy * T; q.z = oz + dz * T; if (B) B(q); q.y /= vex; };
+    const air = (T) => { put(T); const { x, y, z } = q; if (!this.wrap && (x < -H || z < -H || x > H || z > H)) return 1; if (exact) { const d = this.density(x, y, z), w = this.S.water; return Math.min(-d, y - w); } const s = this.sample(x, z, Math.max(1, T * 0.004)); return y - Math.max(s.h, s.water); };
     while (t < far) {
-      const a = air(t); if (a <= 0) { let lo = prev, hi = t; for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (air(mid) <= 0) hi = mid; else lo = mid; } const x = ox + dx * hi, z = oz + dz * hi; if (!this.wrap && (Math.abs(x) > H || Math.abs(z) > H)) return null; return { x, y: (oy + dy * hi) / vex, z, t: hi }; }
+      const a = air(t); if (a <= 0) { let lo = prev, hi = t; for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (air(mid) <= 0) hi = mid; else lo = mid; } put(hi); const { x, y, z } = q; if (!this.wrap && (Math.abs(x) > H || Math.abs(z) > H)) return null; return { x, y, z, t: hi }; }
       prev = t; step = Math.max(exact ? 0.35 : 0.4, a * vex * 0.45, t * 0.006); if (exact) step = Math.min(step, 6); t += step;
     }
     return null;

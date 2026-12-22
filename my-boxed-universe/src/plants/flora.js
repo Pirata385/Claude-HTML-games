@@ -4,6 +4,7 @@
 import { Rng, hashInt, seedFrom } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 import { P, PROP_COUNT } from './types.js';
+import { lean } from '../cosmos/tint.js';
 export const STAGES = 5; // sapling, young, grown, old, dead wood
 const deg = Math.PI / 180, BARK = [112, 78, 52], GOLDEN = 137.5 * deg;
 // tall, girth: metres. apical: how much the leader keeps for itself. angle: of side branches. up, droop: pull of the ground on
@@ -31,11 +32,12 @@ const FAMILY = {
 function W3(v) { return [255 * Math.min(1, v), 255 * Math.min(1, v), 255 * Math.min(1, v)]; }
 const LOOKS = ['Moss', 'Amber', 'Hollow', 'Twilight', 'Silver', 'Iron', 'Honey', 'Weeping', 'Broad', 'Lantern', 'Crooked', 'Velvet', 'Thunder', 'Sleeping', 'River', 'Salt', 'Dusk', 'Copper', 'Giant', 'Whisper', 'Grey', 'Sun', 'Fen', 'Hill', 'Old', 'Queen’s', 'Fox', 'Raven', 'Smoke', 'Pearl', 'Bitter', 'Painted'];
 export const cleanSeed = (s) => (typeof s === 'number' ? s | 0 : seedFrom(String(s)));
-export function makeFlora({ seed = 'cardboard', heat = 0, rain = 0, strange = 0.2 } = {}) {
+export function makeFlora({ seed = 'cardboard', heat = 0, rain = 0, strange = 0.2, planet = null } = {}) {
   const base = hashInt(cleanSeed(seed), 4141), used = new Set(), out = []; for (let k = 0; k < PROP_COUNT; k++) {
     const F = FAMILY[k]; if (!F) { out.push(null); continue; } const r = new Rng(hashInt(base, k)), v = (x, q) => x * (1 + r.range(-q, q)), odd = strange > 0.5 && r.next() < (strange - 0.35), d = { slot: k, kind: F.kind, tall: v(F.tall, 0.14), girth: v(F.girth, 0.18), life: Math.round(v(Math.min(F.life, 1e6), 0.25)), fall: F.fall ? clamp(F.fall + r.range(-0.15, 0.15) - heat * 0.35, 0, 1) : 0, bark: F.bark.map((c) => clamp(c * r.range(0.9, 1.1), 0, 255)), snow: !!F.snow, vine: F.vine || 0, roots: F.roots || 0, scars: F.scars || null, bareAll: !!F.bareAll, variants: F.kind === 'tree' ? 4 : ['palm', 'cactus', 'spire', 'shroom', 'shrub'].includes(F.kind) ? 2 : 1, seed: hashInt(base, k, 77) >>> 0 };
     if (F.kind === 'tree') Object.assign(d, { apical: clamp(v(F.apical, 0.07) - heat * 0.07, 0.3, 0.9), relax: F.relax || 0, angle: clamp(v(F.angle, 0.14) + heat * 0.08, 0.4, 1.8), roll: r.next() < 0.82 ? GOLDEN : 100 * deg, up: F.up + r.range(-0.05, 0.05) - (heat < -0.3 ? 0.04 : 0), droop: Math.max(0, (F.droop || 0) + r.range(-0.03, 0.05)), seek: v(F.seek, 0.2), flat: F.flat || 0, shed: clamp(v(F.shed, 0.12) + (rain < -0.2 ? 0.04 : 0), 0.1, 0.5), vigor: v(F.vigor, 0.06), limb: v(F.limb, 0.1), climb: F.climb, stretch: F.stretch || 3, wild: r.range(0.08, 0.2) + (odd ? 0.14 : 0), twist: odd ? r.range(0.5, 1.6) * (r.next() < 0.5 ? 1 : -1) : 0, bare: (F.bare || 1) + r.int(2) });
     if (rain > 0.25 && F.kind === 'tree' && F.apical < 0.75) d.vine = Math.max(d.vine, r.next() < rain ? 0.7 : 0); const L = F.leaf, hue = r.range(-1, 1), warm = r.range(-1, 1); d.leaf = { ...L, size: L.size ? v(L.size, 0.14) * (1 + rain * 0.1) : undefined, squash: L.squash ? clamp(v(L.squash, 0.15) - heat * 0.05, 0.25, 1.4) : undefined, n: L.n ? Math.max(3, L.n + r.int(3) - 1) : undefined, tint: L.tint.map((c, i) => Math.round(clamp(c * (1 + [0.16, 0.03, -0.14][i] * hue + warm * 0.05), 12, 245))) }; if (odd && !['rock', 'crystal'].includes(F.kind)) { const t = d.leaf.tint; d.leaf.tint = r.pick([[t[2] + 40, t[0], t[1] + 20], [t[1], t[2], t[0] + 60], [t[0] * 0.6, t[1] * 0.8, t[2] + 110]]).map((c) => Math.round(clamp(c, 20, 245))); }
+    if (planet && planet.leaf && !['rock', 'crystal'].includes(F.kind)) d.leaf.tint = lean(d.leaf.tint, planet.leaf).map((c) => Math.round(clamp(c, 12, 245)));
     if (F.kind === 'flower') d.bark = r.pick([[236, 110, 130], [244, 206, 90], [150, 120, 230], [246, 240, 230], [240, 140, 70], [110, 170, 240]]); let name; for (let i = 0; i < 40; i++) { name = `${r.pick(LOOKS)} ${r.pick(F.nouns)}`; if (!used.has(name)) break; } if (F.kind === 'rock' || F.kind === 'log') name = F.nouns[0][0].toUpperCase() + F.nouns[0].slice(1); used.add(name); d.name = name; out.push(d);
   } return out;
 }

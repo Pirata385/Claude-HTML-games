@@ -9,6 +9,7 @@ import { NOWATER } from '../world/world.js';
 import { P, PROP_COUNT } from '../plants/types.js';
 import { makeFlora } from '../plants/flora.js';
 import { partDist, carveParts } from '../world/deep.js';
+import { tinter, lean } from '../cosmos/tint.js';
 
 export const RES = 32, LEAF_SIZE = 32;
 export const leafLevel = (side) => { let l = 0; while (side > LEAF_SIZE) { side /= 2; l++; } return l; };
@@ -30,7 +31,8 @@ function paint(world, x, z, c, ny, bio, S) {
   if (c > 6 && b.density > 0.4 && bio !== B.OCEAN) { r *= 0.93; g *= 0.95; bl *= 0.93; }
   out.r = r; out.g = g; out.b = bl; out.glow = b.glow && !(S.water > S.h) ? 1 : 0; out.w0 = w0; out.w1 = w1; out.w2 = w2;
 }
-const put = (o, i, n, sky) => { const k = i * 4; o.col[k] = clamp(out.r, 0, 255); o.col[k + 1] = clamp(out.g, 0, 255); o.col[k + 2] = clamp(out.b, 0, 255); o.col[k + 3] = 255 - out.glow * 255; o.nrm[k] = Math.round(n[0] * 127); o.nrm[k + 1] = Math.round(n[1] * 127); o.nrm[k + 2] = Math.round(n[2] * 127); o.mat[k] = out.w0 * 255; o.mat[k + 1] = out.w1 * 255; o.mat[k + 2] = out.w2 * 255; o.mat[k + 3] = sky; };
+let tint = (c) => c; // colours of the planet this square lies on
+const put = (o, i, n, sky) => { const k = i * 4; { const c = tint([out.r, out.g, out.b], out.glow ? 0 : out.w0); out.r = c[0]; out.g = c[1]; out.b = c[2]; } o.col[k] = clamp(out.r, 0, 255); o.col[k + 1] = clamp(out.g, 0, 255); o.col[k + 2] = clamp(out.b, 0, 255); o.col[k + 3] = 255 - out.glow * 255; o.nrm[k] = Math.round(n[0] * 127); o.nrm[k + 1] = Math.round(n[1] * 127); o.nrm[k + 2] = Math.round(n[2] * 127); o.mat[k] = out.w0 * 255; o.mat[k + 1] = out.w1 * 255; o.mat[k + 2] = out.w2 * 255; o.mat[k + 3] = sky; };
 
 function waterMesh(x0, step, H, W, n, g) { // H, W: (RES+1)^2 grids; emits only cells that touch water
   let any = false, flat = true, lv = null; for (let i = 0; i < n * n; i++) if (W[i] > H[i]) { any = true; if (lv === null) lv = W[i]; else if (Math.abs(lv - W[i]) > 0.02) flat = false; } else flat = false; if (!any) return null;
@@ -60,7 +62,7 @@ function scatter(world, x0, z0, T, step, o) {
   };
   const taken = (x, z, rank, gap) => world.marks && world.marks.blocks(x, z, rank, gap);
   const add = (type, x, y, z, scale, rot, rank, tint, q) => byType[type].push(x, y, z, scale, rot, rank, tint, q);
-  const tintOf = (type, q, b) => { const l = TONES.has(type) ? flora[type].leaf.tint : null; if (!l) return type === P.ROCK ? packRGB(b.side[0] * 0.5 + 62, b.side[1] * 0.5 + 58, b.side[2] * 0.5 + 58) : packRGB(b.tuft[0] * 0.92, b.tuft[1] * 0.92, b.tuft[2] * 0.92); const v = VARY[Math.floor(q * 7.99) % 4], f = 0.92 + ((q * 53) % 1) * 0.16; return packRGB(l[0] * f * v[0], l[1] * f * v[1], l[2] * f * v[2]); }; const flora = world.flora || (world.flora = makeFlora(world.m.params));
+  const tintOf = (type, q, b) => { const l = TONES.has(type) ? flora[type].leaf.tint : null; if (!l) return type === P.ROCK ? packRGB(...lean([b.side[0] * 0.5 + 62, b.side[1] * 0.5 + 58, b.side[2] * 0.5 + 58], own.soil)) : packRGB(...lean(b.tuft, own.leaf).map((v) => v * 0.92)); const v = VARY[Math.floor(q * 7.99) % 4], f = 0.92 + ((q * 53) % 1) * 0.16; return packRGB(l[0] * f * v[0], l[1] * f * v[1], l[2] * f * v[2]); }; const flora = world.flora || (world.flora = makeFlora(world.m.params));
   const own = world.m.params.planet || {}, bare = !!own.dead; if (!bare) lattice(8, rk, 500, (x, z, r, q, t, u) => {
     const g = ground(x, z, 8 << r); if (!g || g.steep > 0.95) return; const b = BIOMES[g.bio], l = Math.max(64, 40 << r); let d = b.density; if (d <= 0) return;
     d *= smooth(-0.55, 0.25, world.n2(world.s2 + 77, x, z, l) + (d - 0.35)); d = clamp(d + world.edits.forest(x, z), 0, 1); if (q > d || !b.trees.length || taken(x, z, r, 1.6)) return;
@@ -72,12 +74,13 @@ function scatter(world, x0, z0, T, step, o) {
   });
   if (o.grass && T <= 32 && !bare) lattice(o.grass, 0, 580, (x, z, r, q, t, u) => {
     const g = ground(x, z, 1); if (!g || g.steep > 0.9) return; const b = BIOMES[g.bio], patch = world.n2(world.s2 + 88, x, z, 9); if (q > b.grass * (0.55 + 0.7 * patch) || taken(x, z, 0, 0)) return;
-    const f = 0.8 + 0.35 * t; add(P.GRASS, x, g.h - 0.04, z, 0.65 + 0.8 * u, u * 40, -4, packRGB(b.tuft[0] * f, b.tuft[1] * f, b.tuft[2] * f), q);
+    const f = 0.8 + 0.35 * t; add(P.GRASS, x, g.h - 0.04, z, 0.65 + 0.8 * u, u * 40, -4, packRGB(...lean(b.tuft, own.leaf).map((v) => v * f)), q);
   });
   const start = new Uint32Array(PROP_COUNT + 1); let n = 0; for (let i = 0; i < PROP_COUNT; i++) { start[i] = n; n += byType[i].length / 8; } start[PROP_COUNT] = n; const props = new Float32Array(n * 8); let at = 0; for (const l of byType) { props.set(l, at); at += l.length; } return { props, start };
 }
 
 export function buildTile(world, lvl, ix, iz, opt = {}) {
+  const own = world.m.params && world.m.params.planet; tint = tinter(own);
   const side = world.m.side, T = side / 2 ** lvl, step = T / RES, x0 = -side / 2 + ix * T, z0 = -side / 2 + iz * T, n = RES + 1;
   const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep, opt.ore === false ? 0 : opt.dense === false ? 1 : 2)) || heights(world, x0, z0, step);
   t.water = waterMesh(x0, step, t.H, t.W, n); delete t.H; delete t.W;
@@ -144,15 +147,15 @@ function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
     q = p + N * ny; if (D[q] > 0 !== s) quad(i, j, k, 1, !s, seen[s ? q : p]);
     q = p + 1; if (D[q] > 0 !== s) quad(i, j, k, 2, !s, seen[s ? q : p]);
   }
-  const vn = pos.length / 3, o = { nrm: new Int8Array(vn * 4), col: new Uint8Array(vn * 4), mat: new Uint8Array(vn * 4) }, nr = [0, 0, 0], tint = new Array(N * N), plain = new Uint8Array(vn);
+  const vn = pos.length / 3, o = { nrm: new Int8Array(vn * 4), col: new Uint8Array(vn * 4), mat: new Uint8Array(vn * 4) }, nr = [0, 0, 0], tones = new Array(N * N), plain = new Uint8Array(vn);
   for (let e = 0; e < vn; e++) {
     const px = pos[e * 3], py = pos[e * 3 + 1], pz = pos[e * 3 + 2], i = clamp(Math.round(px + 1), 0, N - 1), k = clamp(Math.round(pz + 1), 0, N - 1), q = k * N + i, c = cols[q]; nr[0] = nor[e * 3]; nr[1] = nor[e * 3 + 1]; nr[2] = nor[e * 3 + 2];
     let open = c.h; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = i + a, Y = k + b; if (X >= 0 && Y >= 0 && X < N && Y < N) open = Math.min(open, cols[Y * N + X].h); }
     const dep = c.h0 - py, sky = py >= open - 1.6 ? 1 : 1 / (1 + 0.3 * (open - 1.6 - py)); const wx = x0 + i - 1, wz = z0 + k - 1;
-    if (tint[q] === undefined) { Object.assign(world.S, c); tint[q] = world.landBiome(wx, wz, 1); }
-    if (dep < 1.7 && nr[1] > 0.3) paint(world, wx, wz, 1, nr[1], tint[q], c);
+    if (tones[q] === undefined) { Object.assign(world.S, c); tones[q] = world.landBiome(wx, wz, 1); }
+    if (dep < 1.7 && nr[1] > 0.3) paint(world, wx, wz, 1, nr[1], tones[q], c);
     else {
-      const wob = world.n2(world.s2 + 60, wx, wz, 23) * 3, band = STONE[(Math.floor((py + wob) / 3.2) & 3)], f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tint[q]].side, near = smooth(7, 1, dep) * 0.8;
+      const wob = world.n2(world.s2 + 60, wx, wz, 23) * 3, band = STONE[(Math.floor((py + wob) / 3.2) & 3)], f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tones[q]].side, near = smooth(7, 1, dep) * 0.8;
       out.r = (band[0] + (s[0] - band[0]) * near) * f; out.g = (band[1] + (s[1] - band[1]) * near) * f; out.b = (band[2] + (s[2] - band[2]) * near) * f; out.w0 = 0; out.w1 = 1; out.w2 = 0; out.glow = 0; for (const p of deep) if (p.k !== 'mine' && py > p.y0 - 0.8 && py < p.y1 + 0.8 && partDist(p, x0 + px, py, z0 + pz) < 0.7) { const c = p.k === 'crypt' ? (nr[1] > 0.7 ? [150, 142, 136] : [122, 114, 116]) : nr[1] > 0.7 ? [126, 142, 146] : [96, 112, 122], b = 0.84 + 0.24 * hash2(11, Math.round((wx + (Math.round(py) & 1)) / 2), Math.round(py) * 7 + Math.round(wz / 2)); out.r = c[0] * b; out.g = c[1] * b; out.b = c[2] * b; out.w1 = 0.6; break; }
       plain[e] = out.w1 === 1 && dep > 1.5 ? 1 : 0;
       if (py < world.floor + 0.8) { out.r = CARD[0]; out.g = CARD[1]; out.b = CARD[2]; out.w1 = 0.2; }

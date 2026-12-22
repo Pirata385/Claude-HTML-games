@@ -5,10 +5,12 @@ import { skeleton, stepOf, unitOf } from './mesh.js';
 const MOST = 700, CUTS = 9;
 export const keyAt = (x, z) => (Math.round(x * 8) + 262144) * 524288 + Math.round(z * 8) + 262144;
 export class Grove {
-  constructor(flora) { this.flora = flora; this.trees = new Map(); this.v = 0; }
+  constructor(flora, world = null) { this.w = world; this.flora = flora; this.trees = new Map(); this.v = 0; }
   get size() { return this.trees.size; }
-  at(x, z) { return this.trees.get(keyAt(x, z)); }
-  _note(p, year) { const k = keyAt(p.x, p.z); let t = this.trees.get(k); const d = this.flora[p.type], life = lifeOf(d, year, p.q, luckOf(p.scale)); if (!t) { t = { key: k, type: p.type, q: p.q, u: luckOf(p.scale), life, cuts: [], year }; this.trees.set(k, t); if (this.trees.size > MOST) this.trees.delete(this.trees.keys().next().value); } t.year = year; this.v++; return t; }
+  // On a round world the same tree may be met from either side of the seam.
+  _key(x, z) { return this.w && this.w.wrap ? keyAt(this.w.at(x), this.w.at(z)) : keyAt(x, z); }
+  at(x, z) { return this.trees.get(this._key(x, z)); }
+  _note(p, year) { const k = this._key(p.x, p.z); let t = this.trees.get(k); const d = this.flora[p.type], life = lifeOf(d, year, p.q, luckOf(p.scale)); if (!t) { t = { key: k, type: p.type, q: p.q, u: luckOf(p.scale), life, cuts: [], year }; this.trees.set(k, t); if (this.trees.size > MOST) this.trees.delete(this.trees.keys().next().value); } t.year = year; this.v++; return t; }
   // Stage of the tree that stands there now; -1 for a gap.
   stage(p, year) { const d = this.flora[p.type], t = this.at(p.x, p.z); if (t && t.fell !== undefined) { const a = (year - t.fell) / d.life; return a < 0.012 ? -1 : stageAt(Math.min(0.99, a))[0]; } return ageOf(d, year, p.q, luckOf(p.scale))[0]; }
   tree(p, year) { const d = this.flora[p.type], s = this.stage(p, year); if (d.kind !== 'tree' || s < 0) return null; const t = this.at(p.x, p.z); return { d, s, t: skeleton(d, variantOf(d, p.rot, luckOf(p.scale)), t && t.cuts.length ? t.cuts : null, stepOf(s)) }; }
@@ -21,5 +23,5 @@ export class Grove {
   // Forgets trees whose life is over.
   age(year) { for (const [k, t] of this.trees) { const d = this.flora[t.type]; if (t.fell !== undefined ? year - t.fell > d.life * 0.94 : lifeOf(d, year, t.q, t.u) !== t.life) { this.trees.delete(k); this.v++; } } }
   serialize() { return [...this.trees.values()].map((t) => [t.key, t.type, +t.q.toFixed(4), +t.u.toFixed(4), t.life, t.fell === undefined ? -1 : t.fell, t.cuts.flat()]); }
-  static parse(flora, l) { const g = new Grove(flora); if (Array.isArray(l)) for (const t of l.slice(-MOST)) { if (!Array.isArray(t) || t.length !== 7 || !t.slice(0, 6).every(Number.isFinite) || !Array.isArray(t[6]) || !t[6].every(Number.isInteger) || !flora[t[1]]) continue; const cuts = []; for (let i = 0; i + 1 < t[6].length && cuts.length < CUTS; i += 2) cuts.push([t[6][i], t[6][i + 1]]); g.trees.set(t[0], { key: t[0], type: t[1], q: t[2], u: t[3], life: t[4], cuts, year: 0, ...(t[5] >= 0 ? { fell: t[5] } : {}) }); } return g; }
+  static parse(flora, l, world) { const g = new Grove(flora, world); if (Array.isArray(l)) for (const t of l.slice(-MOST)) { if (!Array.isArray(t) || t.length !== 7 || !t.slice(0, 6).every(Number.isFinite) || !Array.isArray(t[6]) || !t[6].every(Number.isInteger) || !flora[t[1]]) continue; const cuts = []; for (let i = 0; i + 1 < t[6].length && cuts.length < CUTS; i += 2) cuts.push([t[6][i], t[6][i + 1]]); g.trees.set(t[0], { key: t[0], type: t[1], q: t[2], u: t[3], life: t[4], cuts, year: 0, ...(t[5] >= 0 ? { fell: t[5] } : {}) }); } return g; }
 }

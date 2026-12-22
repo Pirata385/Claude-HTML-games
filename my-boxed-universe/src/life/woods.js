@@ -7,12 +7,13 @@ import { Geo } from '../render/geo.js';
 import { P } from '../plants/types.js';
 import { clamp } from '../core/noise.js';
 import * as THREE from 'three';
+import { bent } from '../render/bend.js';
 const R = Math.random, W = [255, 255, 255], WOODY = new Set(['tree', 'palm', 'spire', 'cactus', 'shroom']);
 // A branch on its own: forked wood, with a tuft while it is green.
 const branch = (bark, dry) => () => { const c = dry ? [138, 126, 112] : bark, q = new Geo().tube([0, 0, -1], [0, 0.12, 0.2], 0.09, 0.055, 4, c).tube([0, 0.1, 0.1], [0.42, 0.3, 0.9], 0.05, 0.015, 3, c).tube([0, 0.12, 0.15], [-0.3, 0.24, 0.95], 0.05, 0.015, 3, c).tube([0, 0.06, -0.4], [0.35, 0.2, -0.1], 0.04, 0.012, 3, c); return dry ? q : q.blob([0.3, 0.36, 0.8], 0.5, W, 1, 0, 0.7, 0.2, 3).blob([-0.25, 0.3, 0.75], 0.42, [232, 232, 232], 1, 0, 0.7, 0.2, 4); };
 export class Woods {
   constructor(living) { this.L = living; this.app = living.app; this.grove = null; this.wait = 1; this.old = 0; }
-  show(saved) { const w = this.L.world; this.flora = w.flora; this.grove = this.app.terrain.grove = Grove.parse(w.flora, saved); this.wait = 1; }
+  show(saved) { const w = this.L.world; this.flora = w.flora; this.grove = this.app.terrain.grove = Grove.parse(w.flora, saved, w); this.wait = 1; }
   clear() { this.grove = this.app.terrain.grove = null; this.app.terrain.extra = []; this.ivySig = ''; }
   get year() { return this.L.life.year; }
   // The mesh of one tree as it stands, for when it leaves the ground.
@@ -42,7 +43,7 @@ export class Woods {
   }
   // The tree under the finger, if any: the one whose trunk or crown comes closest on the screen.
   under(nx, ny, p, cam) {
-    const c = cam.position, vex = this.app.god.vexNow(), W = window.innerWidth / 2, H = window.innerHeight / 2, v = new THREE.Vector3(), at = (x, y, z) => { v.set(x, y * vex, z).project(cam); return v.z > 1 ? null : [(v.x - nx) * W, (v.y - ny) * H]; }, D = Math.hypot(p.x - c.x, p.z - c.z); let best = null, m = 14; if (D > 260) return null;
+    const c = cam.position, vex = this.app.god.vexNow(), W = window.innerWidth / 2, H = window.innerHeight / 2, v = new THREE.Vector3(), at = (x, y, z) => { bent(v.set(x, y * vex, z)).project(cam); return v.z > 1 ? null : [(v.x - nx) * W, (v.y - ny) * H]; }, D = Math.hypot(p.x - c.x, p.z - c.z); let best = null, m = 14; if (D > 260) return null;
     for (const q of this.app.terrain.treesNear((p.x * 3 + c.x) / 4, (p.z * 3 + c.z) / 4, Math.min(90, D * 0.4 + 14))) { const t = this.app.terrain.propAt(q[0], q[1]); if (!t) continue; const d = this.flora[t.type], h = d.tall * t.scale * 0.8, a = at(t.x, t.y, t.z), b = at(t.x, t.y + h, t.z); if (!a || !b) continue; const L = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, k = clamp(-(a[0] * (b[0] - a[0]) + a[1] * (b[1] - a[1])) / L, 0, 1), e = Math.hypot(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k) - Math.sqrt(L) * 0.2 * k; if (e < m) { m = e; best = t; } } return best;
   }
   // Words for the card. p: the prop that was tapped.

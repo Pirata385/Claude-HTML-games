@@ -39,6 +39,7 @@ export function buildBody(G, detail = 1) {
   // ---- parts, by name. at: offsets from the joint of the bone they hang on
   const pivot = (b) => [0, bones[b].y, bones[b].z], both = (f) => { f(1); f(-1); }, topAt = (t) => { const i = Math.round(t * (body.length - 1)), r = body[i]; return { z: r.o[2], y: r.o[1] + r.v[1], b: r.b, w: r.u[0], h: r.v[1], cy: r.o[1] }; };
   const cx = { s, rig, C, G, detail, add, pivot, both, topAt, hp, hb, end, body, tailRings, bodyRings, k, mix }; for (const p of G.parts || []) { const f = PARTS[p.k]; if (!f) throw new Error(`unknown part ${p.k}`); if (detail || !p.fine) f(cx, p); }
+  s.seal();
   // ---- facts the animation needs
   let hi = 0, lo = 1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < s.p.length; i += 3) { hi = Math.max(hi, s.p[i + 1]); lo = Math.min(lo, s.p[i + 1]); z0 = Math.min(z0, s.p[i + 2]); z1 = Math.max(z1, s.p[i + 2]); } const m = H.st[H.st.length - 1]; Object.assign(rig, { high: hi, low: lo, long: z1 - z0, mouth: hp(m[0], m[1]).slice(1), leg: rig.legs.length ? Math.max(...rig.legs.filter((l) => !l.arm).map((l) => l.P[0][1]), 0.05) : 0.5, graze: 0, bow: 0, dip: 0 });
   // How far the neck must bend for the mouth to reach the ground.

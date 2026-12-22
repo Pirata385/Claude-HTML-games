@@ -27,5 +27,17 @@ export class Skin {
     let f = F.map((q) => q.map((i) => unit(V[i]))); for (let i = 0; i < detail; i++) f = f.flatMap(([a, b, c]) => { const x = mid(a, b), y = mid(b, c), z = mid(c, a); return [[a, x, z], [x, b, y], [z, y, c], [x, y, z]]; });
     const R = Array.isArray(r) ? r : [r, r, r], B = Array.isArray(bone) ? bone : [bone, bone, 1], at = (v) => { const k = 1 + bump * Math.sin(v[0] * 7 + v[1] * 11 + v[2] * 5); return [o[0] + v[0] * R[0] * k, o[1] + v[1] * R[1] * k, o[2] + v[2] * R[2] * k, ...B]; }; for (const q of f) { if (keep && !keep([(q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3, (q[0][2] + q[1][2] + q[2][2]) / 3])) continue; this.tri(at(q[0]), at(q[1]), at(q[2]), typeof col === 'function' ? col(q[0]) : col, slot); } return this;
   }
+  // Closes every open edge with a dark lid, group by group, so that nobody can look into an empty body. Rims are found by
+  // themselves: an edge that no neighbour uses the other way round.
+  seal(shade = 0.55) {
+    const rims = edges(this), keep = this.group; for (const [g, next] of rims) { this.group = g; while (next.size) { const first = next.keys().next().value, loop = []; let k = first; while (next.has(k)) { const l = next.get(k), v = l.pop(); if (!l.length) next.delete(k); loop.push(v[0]); k = v[1]; if (k === first) break; } if (loop.length < 3) continue; const V = loop.map((i) => [this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2], this.b[i * 4], this.b[i * 4 + 1], this.b[i * 4 + 2] / 255]), votes = new Map(), c = [0, 0, 0], col = [0, 0, 0]; for (const [j, v] of V.entries()) { const b = v[5] >= 0.5 ? v[3] : v[4]; votes.set(b, (votes.get(b) || 0) + 1); for (let e = 0; e < 3; e++) { c[e] += v[e] / V.length; col[e] += this.c[loop[j] * 4 + e] * shade / V.length; } } const b = [...votes].sort((p, q) => q[1] - p[1])[0][0], slot = this.c[loop[0] * 4 + 3], mid = [...c, b, b, 1]; for (let j = 0; j < V.length; j++) this.tri(V[(j + 1) % V.length], V[j], mid, col, slot); } } this.group = keep; return this;
+  }
   build(g = new THREE.BufferGeometry()) { g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(this.p), 3)); g.setAttribute('aN', new THREE.BufferAttribute(Int8Array.from(this.n), 4, false)); g.setAttribute('aC', new THREE.BufferAttribute(Uint8Array.from(this.c), 4, false)); g.setAttribute('aB', new THREE.BufferAttribute(Uint8Array.from(this.b), 4, false)); return g; }
 }
+
+// Directed edges without a partner, per group: start point -> [[corner index, end point], ...].
+function edges(s) {
+  const all = new Map(), key = (i) => `${Math.round(s.p[i * 3] * 2e4)},${Math.round(s.p[i * 3 + 1] * 2e4)},${Math.round(s.p[i * 3 + 2] * 2e4)}`; for (let i = 0; i < s.count; i += 3) { const g = s.n[i * 4 + 3], k = [key(i), key(i + 1), key(i + 2)]; let m = all.get(g); if (!m) all.set(g, m = new Map()); for (let e = 0; e < 3; e++) { const a = k[e], b = k[(e + 1) % 3]; if (a === b) continue; const back = m.get(`${b}>${a}`); if (back && back.length) { back.pop(); if (!back.length) m.delete(`${b}>${a}`); continue; } const f = `${a}>${b}`; if (!m.has(f)) m.set(f, []); m.get(f).push(i + e); } }
+  const out = new Map(); for (const [g, m] of all) { const next = new Map(); for (const [f, l] of m) { const [a, b] = f.split('>'); for (const i of l) { if (!next.has(a)) next.set(a, []); next.get(a).push([i, b]); } } if (next.size) out.set(g, next); } return out;
+}
+export const gaps = (s) => { let n = 0; for (const next of edges(s).values()) for (const l of next.values()) n += l.length; return n; };

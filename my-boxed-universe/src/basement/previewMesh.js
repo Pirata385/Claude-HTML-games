@@ -5,7 +5,8 @@ import { roomMaterial } from '../render/shaders.js';
 import { shapes } from '../plants/shapes.js';
 import { PN } from '../terrain/preview.js';
 import { PROP_COUNT, P } from '../plants/types.js';
-let models = null; const SCALE = 0.0094;
+import { buildings } from '../build/models.js';
+let models = null, houses = null; const SCALE = 0.0094;
 export class PreviewMesh {
   constructor(roomU) {
     this.u = { ...roomU, uMorph: { value: 1 } }; this.mat = roomMaterial(this.u); this.mat.vertexShader = this.mat.vertexShader.replace('in vec4 aN,aC;', 'in vec4 aN,aC,aO; uniform float uMorph;').replace('vec4 w=modelMatrix*vec4(position,1.);', 'vec4 w=modelMatrix*vec4(position.x,mix(aO.w,position.y,uMorph),position.z,1.);').replace('vC=aC;', 'vC=vec4(mix(aO.rgb,aC.rgb,uMorph),1.);');
@@ -20,7 +21,7 @@ export class PreviewMesh {
   _swap(k, m) { if (this[k]) { this[k].geometry.dispose(); this[k].removeFromParent(); } this[k] = m; if (m) { m.frustumCulled = false; this.group.add(m); } }
   _trees(p) {
     models = models || shapes(); const g = new Geo(); for (let t = 0; t < PROP_COUNT; t++) { const m = models[t][1]; if (!m || t === P.GRASS) continue; for (let i = p.start[t]; i < p.start[t + 1]; i++) { const o = i * 8, s = p.props[o + 3] * SCALE, c = Math.cos(p.props[o + 4]), k = Math.sin(p.props[o + 4]), T = p.props[o + 6], tint = [Math.floor(T / 65536), Math.floor(T / 256) % 256, T % 256]; for (let v = 0; v < m.count; v++) { const x = m.p[v * 3], y = m.p[v * 3 + 1], z = m.p[v * 3 + 2], nx = m.n[v * 4], nz = m.n[v * 4 + 2], leaf = m.c[v * 4 + 3] > 80; g.p.push(p.props[o] + (x * c - z * k) * s, p.props[o + 1] + y * s, p.props[o + 2] + (x * k + z * c) * s); g.n.push(nx * c - nz * k, m.n[v * 4 + 1], nx * k + nz * c, 0); for (let e = 0; e < 3; e++) g.c.push(leaf ? Math.min(255, tint[e] * m.c[v * 4 + e] / 255 * 1.12) : m.c[v * 4 + e]); g.c.push(255); } } }
-    return new THREE.Mesh(g.build(), this.treeMat);
+    if (p.homes && p.homes.length) { houses = houses || buildings(); const rgb = (T) => [Math.floor(T / 65536), Math.floor(T / 256) % 256, T % 256], H = p.homes; for (let i = 0; i + 7 < H.length; i += 8) { const m = (houses[H[i + 5]] || [])[1]; if (!m) continue; const s = H[i + 3], c = Math.cos(H[i + 4]), k = Math.sin(H[i + 4]), roof = rgb(H[i + 6]), flag = rgb(H[i + 7]); for (let v = 0; v < m.count; v++) { const x = m.p[v * 3], y = m.p[v * 3 + 1], z = m.p[v * 3 + 2], nx = m.n[v * 4], nz = m.n[v * 4 + 2], a = m.c[v * 4 + 3], t = a > 40 && a < 70 ? roof : a > 90 && a < 120 ? flag : null; g.p.push(H[i] + (x * c - z * k) * s, H[i + 1] + y * s, H[i + 2] + (x * k + z * c) * s); g.n.push(nx * c - nz * k, m.n[v * 4 + 1], nx * k + nz * c, 0); for (let e = 0; e < 3; e++) g.c.push(t ? t[e] * m.c[v * 4 + e] / 255 : m.c[v * 4 + e]); g.c.push(255); } } } return new THREE.Mesh(g.build(), this.treeMat);
   }
   update(dt) { if (this.morphing) { this.u.uMorph.value = Math.min(1, this.u.uMorph.value + dt * 1.7); if (this.u.uMorph.value >= 1) this.morphing = false; } }
   dispose() { this._swap('ground', null); this._swap('trees', null); }

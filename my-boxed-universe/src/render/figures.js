@@ -21,7 +21,7 @@ export class Figures {
     const A = this.actors, c = cam.position, vex = U.uVex.value, Z = U.uZoom.value; A.begin(); this.t += dt; this.drawn = 0; if (!life) { A.end(); return; }
     const see = (x, y, z, r) => { this.sphere.center.set(x, y * vex, z); this.sphere.radius = r; return frustum.intersectsSphere(this.sphere); };
     for (const a of crowd.list) {
-      if (a.hide) continue; const s = a.fade * (1 - a.gone), beast = a.type === 'b', big = beast ? SPECIES[a.spec].big : 1.8; if (s < 0.05 || !see(a.x, a.y + big * 0.5, a.z, big * 1.6)) continue; const d = Math.hypot(a.x - c.x, a.y * vex - c.y, a.z - c.z), px = big * focal / d; if (px < 2.2) continue; this.drawn++;
+      if (a.hide) continue; const s = a.fade * (1 - a.gone), beast = a.type === 'b', big = beast ? SPECIES[a.spec].big : 1.8; if (s < 0.05 || !see(a.x, a.y + big * 0.5, a.z, big * 1.6)) continue; const d = Math.hypot(a.x - c.x, a.y * vex - c.y, a.z - c.z), px = big * focal / d; if (px < q.speck) continue; this.drawn++;
       if (beast) this._drawBeast(a, d, big, s, q); else this._drawPerson(a, d, s, q, life);
     }
     if (Z > 1.25) this._icons(life, crowd, see, Z, c, focal, q); A.end();

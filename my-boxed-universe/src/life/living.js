@@ -6,7 +6,8 @@ import { Crowd } from './crowd.js';
 import { Sky, FN } from './sky.js';
 import { townMarks, roadMarks } from './marks.js';
 import { HOURS_PER_YEAR, AGES } from './eras.js';
-import { BANNERS } from './names.js';
+import { BANNERS, CULTURES } from './names.js';
+import { look } from '../build/kinds.js';
 import { SPECIES } from '../creatures/species.js';
 import { Builds } from '../render/builds.js';
 import { Figures } from '../render/figures.js';
@@ -76,7 +77,13 @@ export class Living {
   pick(nx, ny, p) {
     const cam = this.app.gfx.cam, W = window.innerWidth / 2, H = window.innerHeight / 2, vex = U.uVex.value, v = new THREE.Vector3(), l = this.life; let best = null, m = 34; const test = (x, y, z, o, r = 0) => { v.set(x, y * vex, z).project(cam); if (v.z > 1) return; const d = Math.hypot((v.x - nx) * W, (v.y - ny) * H) - r; if (d < m) { m = d; best = o; } }; for (const a of this.crowd.list) if (!a.hide && !a.gone && !a.dead) test(a.x, a.y + (a.type === 'b' ? SPECIES[a.spec].big * 0.5 : 0.95), a.z, { a }); if (best) return best; m = 40; for (const u of l.units) { const s = this.world.sample(u.x, u.z, 1); test(u.x, Math.max(s.h, s.water) + 2 * U.uZoom.value, u.z, { u }); } if (U.uZoom.value > 1.25) for (const h of l.herds) { const s = this.world.sample(h.x, h.z, 1); test(h.x, Math.max(s.h, s.water), h.z, { h }); } if (best) return best; if (!p) return null; const t = l.near(p.x, p.z, 58 + 14 * U.uZoom.value)[0]; return t ? { t } : null;
   }
-  shadow(r, cam) { this.builds.shadow(r, cam); this.figures.shadow(r, cam); }
+  // Houses for the little world on the table: eight numbers each, in units of the box.
+  previewHomes() { const l = this.life, S = l.side, vex = this.app.god.vexMax, o = [], used = [], st = S / 95; for (const t of l.towns.slice().sort((a, b) => b.pop - a.pop)) { const x = t.x / S, z = t.z / S; if (used.some((u) => Math.hypot(u[0] - x, u[1] - z) < 0.075) || used.length > 26) continue; used.push([x, z]); const k = l.realm(t.k), e = k.era, style = CULTURES[t.cul].style, n = t.pop > 90 ? 3 : t.pop > 35 ? 2 : 1; for (let i = 0; i < n; i++) { const a = i * 2.2 + (t.seed % 6), X = x + (i ? Math.cos(a) * 0.045 : 0), Z = z + (i ? Math.sin(a) * 0.045 : 0), s = this.world.sample(X * S, Z * S, st); if (s.water > s.h || Math.abs(X) > 0.47 || Math.abs(Z) > 0.47) continue; const b = { t: !i && e > 1 && k.capital === t.id ? 'keep' : 'home', l: e }, [kind, roof] = look(b, style, (t.seed % 97) / 97), f = BANNERS[k.color]; o.push(X, s.h / S * vex - 0.002, Z, b.t === 'keep' ? 0.0062 : 0.0078, a, kind, (roof[0] << 16) + (roof[1] << 8) + roof[2], (f[0] << 16) + (f[1] << 8) + f[2]); } } return Float32Array.from(o); }
+  // What can be heard here: rain, fire, the bustle of a town, the call of a beast.
+  noise() {
+    const c = this.app.gfx.cam.position, low = clamp(1.2 - this.app.god.alt / 160, 0, 1); let town = 0, beast = null, best = 1e9, fire = 0; if (this.flow) for (const a of this.crowd.list) { if (a.hide || a.dead) continue; const d = Math.hypot(a.x - c.x, a.z - c.z); if (a.type === 'p') town += Math.max(0, 1 - d / 75) * 0.09; else { const s = SPECIES[a.spec], q = d / (18 + s.big * 14); if (q < 1.4 && q + ((a.seed * 7) % 1) * 0.5 < best) { best = q; beast = { big: s.big, fang: s.diet === 'plant' ? 0 : s.fang, realm: s.realm, near: clamp(1.3 - q, 0, 1), pan: clamp((a.x - c.x) / 40, -0.8, 0.8) }; } } } for (const f of this.sky.fires.values()) fire += Math.max(0, 1 - Math.hypot(f.x - c.x, f.z - c.z) / 110) * 0.12; for (const f of this.builds.fires) fire += Math.max(0, 1 - Math.hypot(f[0] - c.x, f[2] - c.z) / 24) * 0.35; const h = this.here; return { rain: h.rain * low, town: Math.min(1, town) * low, fire: Math.min(1, fire), gale: (h.bolts * 0.6 + h.snow * 0.4) * low, calls: beast };
+  }
+  shadow(r, cam, ext) { this.builds.shadow(r, cam, ext, this.app.q.houseNear * U.uZoom.value); this.figures.shadow(r, cam); }
   render(r, cam) { this.builds.render(r, cam); this.figures.render(r, cam); }
   late(r, cam) { if (this.life) this.fx.render(r, cam); }
 }

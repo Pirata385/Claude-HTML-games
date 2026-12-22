@@ -54,7 +54,8 @@ export class Builds {
     for (const t of MOVING) for (const k of this.kinds[t]) if (k) this._send(k); void target;
   }
   _send(k) { k.geo.instanceCount = k.n; k.mesh.visible = k.n > 0; if (k.n) { k.buf.clearUpdateRanges(); k.buf.addUpdateRange(0, k.n * N); k.buf.needsUpdate = true; } }
-  shadow(r, cam) { if (!this.life) return; for (const p of this.kinds) for (const k of p) if (k) k.mesh.material = this.depth; r.render(this.group, cam); for (const p of this.kinds) for (const k of p) if (k) k.mesh.material = this.mat; }
+  // ext: half width of the shadow map. Houses drawn in their far shape stand outside it when it is small; crops cast nothing.
+  shadow(r, cam, ext, near) { if (!this.life) return; const all = ext * 1.2 > near; this.kinds.forEach((p, t) => p.forEach((k, far) => { if (!k) return; k.vis = k.mesh.visible; if ((far && !all) || t === K.WHEAT || t === K.GREENS) k.mesh.visible = false; k.mesh.material = this.depth; })); r.render(this.group, cam); for (const p of this.kinds) for (const k of p) if (k) { k.mesh.material = this.mat; k.mesh.visible = k.vis; } }
   render(r, cam) { if (this.life) r.render(this.group, cam); }
 }
 void KIND_COUNT;

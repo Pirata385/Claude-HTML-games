@@ -42,7 +42,7 @@ export class Powers {
     if (id === 'heatray') { if (this.line) this._edge(this.aim(), this._look()); for (const c of this.blade.end()) this._slice(c); this.line = null; }
     if (id === 'fist') { this.act = { id: this.h.ground && this.r.pitch < -0.75 ? 'slam' : 'punch', a: 0, k: this.charge }; } else if (id === 'stagger') this.act = { id: 'clap', a: 0, k: this.charge }; else if (id === 'mind' && this.grip && !this.fresh) { const d = this.aim().dir, v = 34 + 70 * this.charge; this.act = { id: 'throw', a: 0 }; this._letGo([d[0] * v, d[1] * v + 3, d[2] * v]); this._sound('throw', this.h.x, this.h.z, 0.6 + this.charge); } this.charge = 0; if (id === 'heatray' || id === 'sky' || id === 'earth') this.act = { ...CALM };
   }
-  alt() { if (this.grip) this._letGo([0, 0, 0]); }
+  alt(on = true) { if (on && this.grip) this._letGo([0, 0, 0]); }
   // ---- frame
   update(dt) {
     const id = this.id, s = this.act; s.a += dt; this.tick -= dt; this.boreT += dt; if (this.held && (id === 'fist' || id === 'stagger' || (id === 'mind' && this.grip && !this.fresh))) { this.charge = Math.min(1, this.charge + dt / (id === 'mind' ? 0.8 : 1.1)); if (id !== 'mind') { if (s.id !== 'charge') this.act = { id: 'charge', a: 0 }; if (this.charge > 0.3 && R() < dt * 30 * this.charge) this.fx.emit('light', this.h.x, this.h.y + 1.1, this.h.z, 1, { spread: 0.7, up: 1.5, scale: 0.45 }); } }

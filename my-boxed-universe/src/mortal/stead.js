@@ -1,0 +1,29 @@
+// What mortals leave behind in a box: the living one, those who died, what they built, what they opened and cleared. Also
+// the wells of magic and the bandits of the season. Belongs to the box, whoever is looking at it.
+import { Things } from '../render/things.js';
+import { planWells, ELEMENTS } from './magic.js';
+import { planCamps } from './lairs.js';
+import { cleanBook, PLACED } from './book.js';
+const SOLID = { tent: [1.05, 1.5], workbench: [0.8, 0.95], furnace: [0.8, 1.6], chest: [0.45, 0.7] };
+export class Stead {
+  constructor(living) { this.L = living; this.things = new Things(); this.extra = []; this.lights = []; this.clear(); }
+  clear() { this.book = cleanBook(null); this.wells = []; this.camps = []; this.season = -1; this.world = null; this.extra = []; this.lights = []; this.v = (this.v || 0) + 1; this.things.show([]); }
+  set(world, life, book) { this.v++; this.world = world; this.life = life; this.book = cleanBook(book); this.wells = planWells(world, life.towns); for (const w of this.wells) w.y = world.sample(w.x, w.z, 1).h; this.season = -1; this.sweep(); if (world.deep) for (const b of world.deep.all) b.props.forEach((p, i) => { if (this.book.opened[`${b.d.seed}:${i}`] && p.k !== 'CHEST' && p.k !== 'SARCO') p.gone = true; }); for (const d of world.deep ? world.deep.list : []) d.empty = this.book.empty[d.seed] !== undefined; }
+  // Bandits come and go with the years.
+  sweep() { const s = Math.floor(this.life.year / 3); if (s === this.season) return; this.season = s; this.camps = planCamps(this.life, this.world).filter((c) => this.book.done[c.id] === undefined); for (const k of Object.keys(this.book.done)) if (/^c\d+-/.test(k) && !k.startsWith(`c${s}-`)) delete this.book.done[k]; }
+  serialize(me) { if (me) this.book.me = me; return this.book; }
+  // The things near the eye. extra: arrows, floats and sparks of this moment.
+  update(cam, dt, fx) {
+    if (!this.world) return; const c = cam.position, near = (q, r) => Math.abs(q.x - c.x) < r && Math.abs(q.z - c.z) < r, l = [], S = this.book; this.lights = []; for (const q of S.placed) { if (!near(q, 170)) continue; l.push({ k: PLACED[q.k], x: q.x, y: q.y, z: q.z, yaw: q.yaw, tilt: q.tilt || 0, out: this._out(q) }); if (q.k === 'campfire' || q.k === 'furnace') { this.lights.push([q.x, q.y + 0.9, q.z, 13]); if (dt > 0 && near(q, 70)) { if (q.k === 'campfire' && Math.random() < dt * 14) fx.emit('flame', q.x, q.y + 0.35, q.z, 1, { spread: 0.22, scale: 0.8, up: 1.3 }); if (Math.random() < dt * 3) fx.emit('ember', q.x, q.y + 0.7, q.z, 1, { spread: 0.2, up: 1.4 }); if (Math.random() < dt * 1.6) fx.emit('smoke', q.x, q.y + 1.2, q.z, 1, { spread: 0.15, up: 0.9, scale: 0.8 }); } } }
+    for (const q of S.graves) if (near(q, 110)) l.push({ k: 'GRAVE', x: q.x, y: q.y, z: q.z, yaw: q.yaw, out: this._out(q) }); for (const q of this.wells) if (near(q, 260)) { const E = ELEMENTS[q.el]; l.push({ k: 'WELL', x: q.x, y: q.y, z: q.z, yaw: q.x % 6, c: E.c, out: 1 }); if (near(q, 60)) { this.lights.push([q.x, q.y + 1, q.z, 11]); if (dt > 0 && Math.random() < dt * 5) fx.emit('light', q.x, q.y + 0.4, q.z, 1, { spread: 0.9, up: 0.8, scale: 0.6, col: E.c }); } } for (const q of this.camps) if (near(q, 170)) { l.push({ k: 'CAMPFIRE', x: q.x, y: q.y === undefined ? (q.y = this.world.sample(q.x, q.z, 1).h) : q.y, z: q.z, out: 1 }); for (let i = 0; i < 2; i++) { const a = q.x + i * 2.4, X = q.x + Math.cos(a) * 5.2, Z = q.z + Math.sin(a) * 5.2; l.push({ k: 'TENT', x: X, y: this.world.sample(X, Z, 1).h, z: Z, yaw: Math.atan2(q.x - X, q.z - Z), out: 1 }); } this.lights.push([q.x, q.y + 0.9, q.z, 13]); if (dt > 0 && Math.random() < dt * 12) fx.emit('flame', q.x, q.y + 0.35, q.z, 1, { spread: 0.22, scale: 0.8, up: 1.3 }); } for (const q of this.extra) l.push(q); this.things.show(l);
+  }
+  // Under the open sky, where the bulb lights it?
+  _out(q) { return this.world.sample(q.x, q.z, 1).h0 - q.y < 2 ? 1 : 0; }
+  // Round things to walk around.
+  blocks(x, z, o) { const put = (q, r, h) => { if (Math.hypot(q.x - x, q.z - z) < 14) o.push({ x: q.x, z: q.z, r, top: q.y + h, low: q.y - 1, id: q, flat: h < 2 }); }; for (const q of this.book.placed) if (SOLID[q.k]) put(q, ...SOLID[q.k]); for (const q of this.wells) put(q, 1.45, 0.6); }
+  // People who died with the player inside them are not seen in their town again.
+  get lost() { const o = [], y = this.life ? this.life.year : 0; for (const [k, v] of Object.entries(this.book.done)) if (/^t\d+\.\d+$/.test(k) && y - v < 60) o.push(k); return o; }
+  // f: what lies this way counts as nearer
+  near(x, z, r, kinds, f, y) { let best = null, m = 1e9; for (const q of this.book.placed) { if ((kinds && !kinds.includes(q.k)) || (y !== undefined && Math.abs(q.y - y) > 3)) continue; const l = Math.hypot(q.x - x, q.z - z), d = f ? l - 1.6 * ((q.x - x) * f[0] + (q.z - z) * f[1]) / (l || 1) : l; if (l < r && d < m) { m = d; best = q; } } return best; }
+  shadow(r, cam) { this.things.shadow(r, cam); } render(r, cam) { this.things.render(r, cam); }
+}

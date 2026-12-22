@@ -76,7 +76,7 @@ export class Hero {
   // Houses and trunks: a walk goes around them or lands on their roofs, a fast flight goes through.
   _stand(ev) {
     const l = this.env.near ? this.env.near(this.x, this.z) : null; if (!l) return; const v = Math.hypot(this.vx, this.vy, this.vz); for (const o of l) {
-      const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz) || 1e-6, r = o.r + WIDE; if (d > r || this.y > o.top) continue; if (v > (o.tree ? 22 : 32) && (this.mode === 'fly' || this.rushing)) { if (!(this.hitAt.get(o.id) > this.t - 1.5)) { this.hitAt.set(o.id, this.t); ev.push({ k: 'smash', o, v }); } continue; }
+      const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz) || 1e-6, r = o.r + WIDE; if (d > r || this.y > o.top || this.y < o.low) continue; if (v > (o.tree ? 22 : 32) && (this.mode === 'fly' || this.rushing)) { if (!(this.hitAt.get(o.id) > this.t - 1.5)) { this.hitAt.set(o.id, this.t); ev.push({ k: 'smash', o, v }); } continue; }
       if (this.y > o.top - 0.9 - Math.max(0, -this.vy) * 0.05 && this.vy <= 0 && o.flat) { this.y = o.top; if (this.mode === 'walk') { if (!this.ground && this.vy < -4) ev.push({ k: 'land', v: -this.vy, roof: o }); this.ground = true; this.vy = 0; } continue; }
       this.x = o.x + dx / d * r; this.z = o.z + dz / d * r; const q = (this.vx * dx + this.vz * dz) / d; if (q < 0) { this.vx -= dx / d * q; this.vz -= dz / d * q; }
     }

@@ -14,7 +14,7 @@ export class World {
     this.m = macro; this.edits = edits; this.half = macro.side / 2; this.floor = macro.floor; const s = macro.seed;
     this.s1 = hashInt(s, 101) | 0; this.s2 = hashInt(s, 102) | 0; this.s3 = hashInt(s, 103) | 0; this.s4 = hashInt(s, 104) | 0; this.s5 = hashInt(s, 105) | 0;
     this.S = { h: 0, h0: 0, water: NOWATER, bio: 0, rug: 0, bank: 0 };
-    this._rivers(); this.caveCache = new Map();
+    this.deep = null; this._rivers(); this.caveCache = new Map();
   }
   // River segments indexed by macro cell, plus coarser and coarser summaries for distant views.
   _rivers() {
@@ -110,11 +110,11 @@ export class World {
   density(x, y, z) {
     const S = this.sample(x, z, 1), h0 = S.h0, dep = h0 - y; let d = dep;
     if (dep > -2) { const cv = Math.min(this.cave(x, y, z), dep - this.roof(x, z, S), y - this.floor - 3); if (-cv < d) d = -cv; }
-    if (this.edits.any) d = this.edits.solid(x, y, z, d);
+    if (this.deep) d = this.deep.solid(x, y, z, d, dep); if (this.edits.any) d = this.edits.solid(x, y, z, d);
     const bed = this.floor - y; return bed > d ? bed : d;
   }
   // Is this spot the mouth of a cave, so that the ground of the height field is not really there?
-  open(x, z) { const S = this.sample(x, z, 1), h = S.h0; if (S.h < h - 0.01 || S.water > h || this.roof(x, z, S) > 0.8) return false; return this.density(x, h - 0.8, z) < 0; }
+  open(x, z) { const S = this.sample(x, z, 1), h = S.h0; if (S.h < h - 0.01 || S.water > h || (this.roof(x, z, S) > 0.8 && !(this.deep && this.deep.under(x, z)))) return false; return this.density(x, h - 0.8, z) < 0; }
   // Where feet come to rest: the surface, or the floor below a cave mouth.
   footing(x, z) { if (!this.open(x, z)) return this.sample(x, z, 1).h; let y = this.S.h0 - 1.2; for (let i = 0; i < 60 && y > this.floor + 1; i++, y -= 0.7) if (this.density(x, y, z) > 0) break; return y; }
   // First hit of a ray (y already unstretched). Uses real density near the camera, the height field further away.

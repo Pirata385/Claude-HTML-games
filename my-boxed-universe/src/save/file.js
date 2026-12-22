@@ -2,6 +2,8 @@
 import { sizeOf, SIZES, defaultParams } from '../world/worldgen.js';
 import { clamp } from '../core/noise.js';
 import { BEASTS } from '../creatures/species.js';
+import { cleanLook } from '../hero/look.js';
+import { cleanDeep } from '../world/deep.js';
 const MAGIC = [77, 66, 85, 49];
 function crc(b) { let c = ~0; for (let i = 0; i < b.length; i++) { c ^= b[i]; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; }
 async function pipe(bytes, stream) { const r = new Response(new Blob([bytes]).stream().pipeThrough(stream)); return new Uint8Array(await r.arrayBuffer()); }
@@ -9,7 +11,7 @@ const num = (v, a, b, d) => (Number.isFinite(+v) ? clamp(+v, a, b) : d);
 export function cleanParams(p = {}) { const d = defaultParams(); return { seed: String(p.seed ?? d.seed).slice(0, 60), size: SIZES.some((s) => s.id === p.size) ? p.size : sizeOf().id, land: num(p.land, 0.1, 0.92, d.land), mountains: num(p.mountains, 0, 1, d.mountains), heat: num(p.heat, -1, 1, 0), rain: num(p.rain, -1, 1, 0), strange: num(p.strange, 0, 1, d.strange) }; }
 export function cleanBox(b) {
   const params = cleanParams(b.params), half = sizeOf(params.size).side / 2, c = b.cam || {};
-  return { v: 1, gen: num(b.gen, 1, 1e6, 1), name: String(b.name || 'Unnamed box').trim().slice(0, 40) || 'Unnamed box', params, time: num(b.time, 0, 23.999, 9), cycle: b.cycle !== false, bright: num(b.bright, 0.2, 2, 1), cam: { x: num(c.x, -half, half, 0), z: num(c.z, -half, half, 0), D: num(c.D, 3, half * 8, half * 4), yaw: num(c.yaw, -1e4, 1e4, 0.785), pitch: num(c.pitch, 0.05, 1.55, 0.7) }, edits: b.edits, preview: b.preview, created: num(b.created, 0, 1e15, Date.now()), played: num(b.played, 0, 1e15, Date.now()), minutes: num(b.minutes, 0, 1e9, 0), peoples: ['none', 'few', 'many'].includes(b.peoples) ? b.peoples : 'few', beasts: BEASTS[b.beasts] ? b.beasts : 'all', past: num(b.past, 0, 300, 120), life: b.life && typeof b.life === 'object' ? b.life : null, sky: b.sky && typeof b.sky === 'object' ? b.sky : null };
+  return { v: 1, gen: num(b.gen, 1, 1e6, 1), name: String(b.name || 'Unnamed box').trim().slice(0, 40) || 'Unnamed box', params, time: num(b.time, 0, 23.999, 9), cycle: b.cycle !== false, bright: num(b.bright, 0.2, 2, 1), cam: { x: num(c.x, -half, half, 0), z: num(c.z, -half, half, 0), D: num(c.D, 3, half * 8, half * 4), yaw: num(c.yaw, -1e4, 1e4, 0.785), pitch: num(c.pitch, 0.05, 1.55, 0.7) }, edits: b.edits, preview: b.preview, created: num(b.created, 0, 1e15, Date.now()), played: num(b.played, 0, 1e15, Date.now()), minutes: num(b.minutes, 0, 1e9, 0), peoples: ['none', 'few', 'many'].includes(b.peoples) ? b.peoples : 'few', beasts: BEASTS[b.beasts] ? b.beasts : 'all', past: num(b.past, 0, 300, 120), life: b.life && typeof b.life === 'object' ? b.life : null, sky: b.sky && typeof b.sky === 'object' ? b.sky : null, deep: cleanDeep(b.deep), hero: b.hero && typeof b.hero === 'object' ? { look: cleanLook(b.hero.look) } : null };
 }
 export async function packBox(b) {
   const p = b.preview, h = Int16Array.from(p ? p.h : [], (v) => Math.round(v * 30000)), parts = [b.edits, h, p ? p.c : new Uint8Array(0), p ? p.props : new Float32Array(0), p && p.start ? p.start : new Uint32Array(0), p && p.homes ? p.homes : new Float32Array(0)].map((a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength)), { edits, preview, ...meta } = b; void edits; void preview;

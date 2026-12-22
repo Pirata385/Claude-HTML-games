@@ -5,6 +5,7 @@ import { noise2, clamp, smooth } from '../core/noise.js';
 import { BIOMES, B } from '../world/biomes.js';
 import { NOWATER } from '../world/world.js';
 import { P, PROP_COUNT } from '../plants/types.js';
+import { partDist, carveParts } from '../world/deep.js';
 
 export const RES = 32, LEAF_SIZE = 32;
 export const leafLevel = (side) => { let l = 0; while (side > LEAF_SIZE) { side /= 2; l++; } return l; };
@@ -100,7 +101,7 @@ function heights(world, x0, z0, step) {
 function volume(world, x0, z0, depth, enclosed) {
   const N = 34, n = RES + 1, cols = [], H = new Float32Array(n * n), W = new Float32Array(n * n), ed = world.edits; let lo = 1e9, hi = -1e9; const ops = ed.any ? ed.opsIn(x0 - 2, z0 - 2, x0 + 34, z0 + 34) : [];
   for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const x = x0 + i - 1, z = z0 + k - 1, S = world.sample(x, z, 1); cols.push({ h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: world.roof(x, z, S) }); if (S.h < lo) lo = S.h; if (S.h0 > hi) hi = S.h0; if (i && k) { H[(k - 1) * n + i - 1] = S.water > S.h ? S.h : S.h0; W[(k - 1) * n + i - 1] = S.water; } }
-  for (const o of ops) lo = Math.min(lo, o[1] - o[3]); const y0 = Math.max(Math.floor(world.floor) - 2, Math.floor(lo - depth)), y1 = Math.ceil(hi) + 2, ny = y1 - y0 + 1, D = new Float32Array(N * N * ny), at = (i, j, k) => (k * N + i) * ny + j;
+  const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : []; for (const p of deep) lo = Math.min(lo, p.y0 + depth - 6); for (const o of ops) lo = Math.min(lo, o[1] - o[3]); const y0 = Math.max(Math.floor(world.floor) - 2, Math.floor(lo - depth)), y1 = Math.ceil(hi) + 2, ny = y1 - y0 + 1, D = new Float32Array(N * N * ny), at = (i, j, k) => (k * N + i) * ny + j;
   // cave lattice
   const cx = Math.floor((x0 - 1) / 4), cz = Math.floor((z0 - 1) / 4), cy = Math.floor(y0 / 4), cn = 11, cm = Math.ceil(ny / 4) + 3, C = new Float32Array(cn * cn * cm); for (let k = 0; k < cn; k++) for (let i = 0; i < cn; i++) for (let j = 0; j < cm; j++) C[(k * cn + i) * cm + j] = world._caveNode(cx + i, cy + j, cz + k);
   for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
@@ -108,6 +109,7 @@ function volume(world, x0, z0, depth, enclosed) {
     for (let j = 0; j < ny; j++) {
       const y = y0 + j, dep = c.h0 - y; let d = dep;
       if (dep > -2) { const v = y / 4 - cy, e = Math.floor(v), fy = v - e, f = (q) => C[q + e] * (1 - fy) + C[q + e + 1] * fy, cv = Math.min((f(A) * (1 - fx) + f(Bq) * fx) * (1 - fz) + (f(Cq) * (1 - fx) + f(Dq) * fx) * fz, dep - c.roof, y - world.floor - 3); if (-cv < d) d = -cv; }
+      if (deep.length) d = carveParts(deep, x, y, z, d, dep);
       if (ops.length && dep > -40) for (const o of ops) { const dx = x - o[0], dy = y - o[1], dz = z - o[2], s = Math.sqrt(dx * dx + dy * dy + dz * dz) - o[3]; if (s < d && s < 2) d = s; }
       const bed = world.floor - y; if (bed > d) d = bed; if (j < 2) d = Math.max(d, 1); if (d === 0) d = 1e-4; D[at(i, j, k)] = d;
     }
@@ -147,7 +149,7 @@ function volume(world, x0, z0, depth, enclosed) {
     if (dep < 1.7 && nr[1] > 0.3) paint(world, wx, wz, 1, nr[1], tint[q], c);
     else {
       const wob = noise2(world.s2 + 60, wx / 23, wz / 23) * 3, band = STONE[(Math.floor((py + wob) / 3.2) & 3)], f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tint[q]].side, near = smooth(7, 1, dep) * 0.8;
-      out.r = (band[0] + (s[0] - band[0]) * near) * f; out.g = (band[1] + (s[1] - band[1]) * near) * f; out.b = (band[2] + (s[2] - band[2]) * near) * f; out.w0 = 0; out.w1 = 1; out.w2 = 0; out.glow = 0;
+      out.r = (band[0] + (s[0] - band[0]) * near) * f; out.g = (band[1] + (s[1] - band[1]) * near) * f; out.b = (band[2] + (s[2] - band[2]) * near) * f; out.w0 = 0; out.w1 = 1; out.w2 = 0; out.glow = 0; for (const p of deep) if (p.k !== 'mine' && py > p.y0 - 0.8 && py < p.y1 + 0.8 && partDist(p, x0 + px, py, z0 + pz) < 0.7) { const c = p.k === 'crypt' ? (nr[1] > 0.7 ? [150, 142, 136] : [122, 114, 116]) : nr[1] > 0.7 ? [126, 142, 146] : [96, 112, 122], b = 0.84 + 0.24 * hash2(11, Math.round((wx + (Math.round(py) & 1)) / 2), Math.round(py) * 7 + Math.round(wz / 2)); out.r = c[0] * b; out.g = c[1] * b; out.b = c[2] * b; out.w1 = 0.6; break; }
       if (py < world.floor + 0.8) { out.r = CARD[0]; out.g = CARD[1]; out.b = CARD[2]; out.w1 = 0.2; }
     } put(o, e, nr, clamp(sky * 255, 26, 255));
   }

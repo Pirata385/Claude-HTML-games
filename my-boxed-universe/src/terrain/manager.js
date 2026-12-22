@@ -5,6 +5,7 @@ import { groundMaterial, groundDepth, waterMaterial, propMaterial, propDepth, U 
 import { shapes } from '../plants/shapes.js';
 import { P, PROP_COUNT } from '../plants/types.js';
 import { leafLevel, RES } from './tile.js';
+import { BIOMES } from '../world/biomes.js';
 const id = (l, x, z) => `${l}/${x}/${z}`;
 const COARSE = (() => { const n = RES + 1, q = []; for (let j = 0; j < RES; j += 2) for (let i = 0; i < RES; i += 2) { const a = j * n + i, b = a + 2, c = a + 2 * n, d = c + 2; q.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(q), 1); })();
 const SHEET = (() => { const n = RES / 2 + 1, q = []; for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; q.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(q), 1); })();
@@ -16,8 +17,8 @@ export class Terrain {
     for (const g of [this.group, this.waterGroup, this.propGroup, this.castGroup]) g.matrixAutoUpdate = false;
   }
   _grow(k, n) { k.cap = Math.ceil(n * 1.5); const old = k.data; k.data = new Float32Array(k.cap * 8); if (old) k.data.set(old); if (k.buf) k.geo.dispose(); k.buf = new THREE.InstancedInterleavedBuffer(k.data, 8, 1); k.buf.setUsage(THREE.DynamicDrawUsage); k.geo.setAttribute('a0', new THREE.InterleavedBufferAttribute(k.buf, 4, 0)); k.geo.setAttribute('a1', new THREE.InterleavedBufferAttribute(k.buf, 4, 4)); }
-  setWorld(world) { this.clear(); this.marks.clear(); this.world = world; this.epoch++; this.leaf = leafLevel(world.m.side); this.pool.all({ t: 'world', macro: world.m, patch: world.edits.full(), epoch: this.epoch }); }
-  resend() { if (!this.world) return; this.epoch++; for (const n of this.nodes.values()) n.pending = false; this.pool.all({ t: 'world', macro: this.world.m, patch: this.world.edits.full(), marks: [...this.marks], epoch: this.epoch }); }
+  setWorld(world) { this.clear(); this.marks.clear(); this.world = world; this.epoch++; this.leaf = leafLevel(world.m.side); this.under = false; this.pool.all({ t: 'world', macro: world.m, patch: world.edits.full(), deep: world.deep && world.deep.list, epoch: this.epoch }); }
+  resend() { if (!this.world) return; this.epoch++; for (const n of this.nodes.values()) n.pending = false; this.pool.all({ t: 'world', macro: this.world.m, patch: this.world.edits.full(), deep: this.world.deep && this.world.deep.list, marks: [...this.marks], epoch: this.epoch }); }
   clear() { for (const n of this.nodes.values()) this._free(n); this.nodes.clear(); this.draw = []; this.prev.clear(); this.sig = 0; this.world = null; for (const pair of this.kinds) for (const k of pair) if (k) { k.mesh.visible = false; k.n = 0; } }
   _free(n) { if (n.cast && n.cast.geometry !== n.mesh.geometry) n.cast.geometry.dispose(); if (n.cast) n.cast.removeFromParent(); n.cast = null; for (const m of [n.mesh, n.water]) if (m) { m.geometry.dispose(); m.removeFromParent(); } n.mesh = n.water = null; n.tile = null; }
   node(l, x, z) { const k = id(l, x, z); let n = this.nodes.get(k); if (!n) { const T = this.world.m.side / 2 ** l; n = { key: k, l, x, z, T, x0: x * T - this.world.half, z0: z * T - this.world.half, tile: null, mesh: null, water: null, fade: 1, leave: 0, used: 0, pending: false, dirty: 0, opt: '' }; this.nodes.set(k, n); } return n; }
@@ -40,7 +41,7 @@ export class Terrain {
   update(cam, focal, dt, near) { // near: metres of real volume around the camera, 0 when far above
     if (!this.world) return; this.frame++; const c = cam.position, vex = U.uVex.value, zoom = U.uZoom.value, q = this.q; this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.m4); const want = [], list = [];
     const ask = (n, d, seen) => {
-      const leaf = n.l === this.leaf, mid = Math.hypot(n.x0 + n.T / 2 - c.x, n.z0 + n.T / 2 - c.z), vol = leaf && mid < (n.tile && n.tile.vol ? near + 24 : near), inside = vol && (mid < q.encl || this.world.edits.opsIn(n.x0, n.z0, n.x0 + n.T, n.z0 + n.T).length > 0), grass = leaf && q.grass && zoom < 1.5 && mid < q.grassFar + 32 ? q.grass : 0, sig = `${vol ? 1 : 0}${inside ? 1 : 0}${grass}`;
+      const leaf = n.l === this.leaf, mid = Math.hypot(n.x0 + n.T / 2 - c.x, n.z0 + n.T / 2 - c.z), vol = leaf && mid < (n.tile && n.tile.vol ? near + 24 : near), inside = vol && (mid < q.encl || this.world.edits.opsIn(n.x0, n.z0, n.x0 + n.T, n.z0 + n.T).length > 0 || (this.under && this.world.deep && this.world.deep.partsIn(n.x0, n.z0, n.x0 + n.T, n.z0 + n.T).length > 0)), grass = leaf && q.grass && zoom < 1.5 && mid < q.grassFar + 32 ? q.grass : 0, sig = `${vol ? 1 : 0}${inside ? 1 : 0}${grass}`;
       const stale = !n.tile || n.dirty || (n.opt !== sig && leaf && (vol !== n.tile.vol || (inside && n.opt[1] === '0') || (grass && n.opt.slice(2) === '0'))); if (!stale || n.pending) return; want.push([n, (n.tile ? (n.dirty ? 60 : 3) : 10) * (seen ? 1 : 0.15) * n.T / (d + n.T * 0.2), { vol, enclosed: inside, grass, dense: q.dense }, sig]);
     };
     const visit = (n) => {
@@ -62,6 +63,11 @@ export class Terrain {
   }
   // Trees now drawn around a point, for those who want to cut one.
   treesNear(x, z, r) { const o = []; for (const n of this.nodes.values()) { const t = n.tile; if (!t || n.l !== this.leaf || !t.start || n.x0 > x + r || n.x0 + n.T < x - r || n.z0 > z + r || n.z0 + n.T < z - r) continue; for (let i = 0; i < t.start[P.BUSH]; i++) { const X = t.props[i * 8], Z = t.props[i * 8 + 2]; if ((X - x) ** 2 + (Z - z) ** 2 < r * r) o.push([X, Z]); } } return o.sort((a, b) => (a[0] - x) ** 2 + (a[1] - z) ** 2 - (b[0] - x) ** 2 - (b[1] - z) ** 2); }
+  // The plant that stands on a spot, as numbers, and its removal from what is drawn until the worker catches up.
+  _leafAt(x, z, fn) { for (const n of this.nodes.values()) { const t = n.tile; if (!t || n.l !== this.leaf || !t.start || x < n.x0 - 1 || x > n.x0 + n.T + 1 || z < n.z0 - 1 || z > n.z0 + n.T + 1) continue; for (let k = 0; k <= P.ROCK; k++) for (let i = t.start[k]; i < t.start[k + 1]; i++) { const o = i * 8; if (Math.abs(t.props[o] - x) < 0.02 && Math.abs(t.props[o + 2] - z) < 0.02) { const r = fn(t.props, o, k); if (r) return r; } } } return null; }
+  propAt(x, z) { return this._leafAt(x, z, (p, o, type) => (p[o + 3] > 0 ? { x: p[o], z: p[o + 2], type, scale: p[o + 3], rot: p[o + 4], tint: p[o + 6] } : null)); }
+  unplant(x, z) { this._leafAt(x, z, (p, o) => { p[o + 3] = 0; return null; }); this.sig = -1; }
+  toneAt(x, z) { const w = this.world; w.sample(x, z, 1); return BIOMES[w.landBiome(x, z, 1)].tones[0]; }
   shadowPass(r, cam, focus, extent) {
     for (const m of this.castGroup.children) m.visible = false; const e = extent * 1.25; for (const n of this.draw) n.cast.visible = n.x0 < focus.x + e && n.x0 + n.T > focus.x - e && n.z0 < focus.z + e && n.z0 + n.T > focus.z - e; r.render(this.castGroup, cam);
     for (const pair of this.kinds) for (const k of pair) if (k) { k.vis = k.mesh.visible; if (k.grass) k.mesh.visible = false; k.mesh.material = this.mats.pdepth; } r.render(this.propGroup, cam); for (const pair of this.kinds) for (const k of pair) if (k) { k.mesh.visible = k.vis; k.mesh.material = k.grass ? this.mats.grass : this.mats.prop; }

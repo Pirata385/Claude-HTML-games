@@ -12,7 +12,7 @@ import { planTown, flatness } from './layout.js';
 
 const MONTH = 1 / 12, KEEP = 500;
 const LIMITS = { small: [10, 26], medium: [15, 40], large: [30, 60], massive: [56, 80], immense: [90, 100], titanic: [130, 120], colossal: [180, 140] }; // towns, herds
-const CAUSE = { meteor: 'A falling star strikes', lightning: 'Lightning strikes', fire: 'Fire sweeps through', quake: 'The ground shakes under', volcano: 'Burning rock rains on', tornado: 'A whirlwind tears through', wave: 'A great wave drowns', beast: 'Beasts ravage', war: 'War burns' };
+const CAUSE = { meteor: 'A falling star strikes', lightning: 'Lightning strikes', fire: 'Fire sweeps through', quake: 'The ground shakes under', volcano: 'Burning rock rains on', tornado: 'A whirlwind tears through', wave: 'A great wave drowns', beast: 'Beasts ravage', war: 'War burns', hero: 'A god in a body strikes' };
 const pair = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`), num = (n) => (n === 1 ? 'One dies' : `${n} die`);
 
 export class Life {
@@ -205,6 +205,8 @@ export class Life {
     for (const u of this.units.slice()) { const d = Math.hypot(u.x - x, u.z - z); if (d < r) { const dead = Math.min(u.n, Math.ceil(u.n * power * people * (1 - 0.5 * d / r))); u.n -= dead; out.dead += dead; if (u.n < 1.5) this._drop(u); } } for (const h of this.herds.slice()) { const d = Math.hypot(h.x - x, h.z - z); if (d < r) { const dead = Math.min(h.n, h.n * power * (1 - 0.5 * d / r)); h.n -= dead; out.beasts += Math.ceil(dead); if (h.n < 1) { this.herds.splice(this.herds.indexOf(h), 1); if (!this.herds.some((q) => q.s === h.s)) this.tell('beast', `The last ${SPECIES[h.s].name.toLowerCase()} of this world is gone.`, h.x, h.z, true); } } }
     this._sweep(); return out;
   }
+  // One life lost by the avatar's hand: a person of a town, a soldier or a beast.
+  lose(a) { const t = a.town, u = a.unit, h = a.herd; if (t) { t.pop = Math.max(0, t.pop - 1); t.fear = Math.min(1, t.fear + 0.09); t.faith = Math.max(0, t.faith - 0.06); if (t.pop < 5 && this.towns.includes(t)) { this._ruin(t, `The last people of ${t.name} are gone.`); this._sweep(); } } else if (u) { u.n -= 1; if (u.n < 1.5 && this.units.includes(u)) this._drop(u); } else if (h) { h.n -= 1; if (h.n < 0.8 && this.herds.includes(h)) { this.herds.splice(this.herds.indexOf(h), 1); if (!this.herds.some((q) => q.s === h.s)) this.tell('beast', `The last ${SPECIES[h.s].name.toLowerCase()} of this world is gone.`, h.x, h.z, true); } } }
   bless(x, z, r) { const l = this.towns.filter((t) => Math.hypot(t.x - x, t.z - z) < r + 40); for (const t of l) { t.sick = 0; t.blessed = this.year + 6; t.faith = Math.min(1, t.faith + 0.3); t.fear *= 0.4; t.loyal = Math.min(1, t.loyal + 0.2); if (!(t.told > this.year - 1)) { t.told = this.year; this.tell('bless', `Warm light falls on ${t.name}. The sick rise and the fields swell.`, t.x, t.z, true); } } for (const h of this.herds) if (Math.hypot(h.x - x, h.z - z) < r) h.n = Math.min(SPECIES[h.s].group * 1.7, h.n * 1.15 + 0.3); return l.length; }
   realmAt(x, z) { const c = this.land.cellOf(x, z), t = this.owner[c] ? this.town(this.owner[c]) : null; return t ? this.realm(t.k) : null; }
 

@@ -2,6 +2,7 @@
 import { generateMacro } from '../world/worldgen.js';
 import { World } from '../world/world.js';
 import { Edits } from '../world/edits.js';
+import { Deep } from '../world/deep.js';
 import { Marks } from '../life/marks.js';
 import { buildTile } from '../terrain/tile.js';
 import { previewFrom, previewOf } from '../terrain/preview.js';
@@ -12,7 +13,7 @@ export function makeHandler(post) {
     if (m.t === 'gen') {
       const N = 0; const macro = generateMacro(m.params, (name, H, bio) => { const n = Math.round(Math.sqrt(H.length)), z = m.size, p = previewFrom(H, n, z.side, z.relief, bio); post({ t: 'stage', name, preview: p, epoch: m.epoch }, buffers(p)); });
       post({ t: 'macro', macro, epoch: m.epoch }, []); void N;
-    } else if (m.t === 'world') { const e = new Edits(); e.apply(m.patch); world = new World(m.macro, e); world.marks = marks = new Marks(); if (m.marks) marks.setAll(m.marks); epoch = m.epoch;
+    } else if (m.t === 'world') { const e = new Edits(); e.apply(m.patch); world = new World(m.macro, e); if (m.deep) world.deep = new Deep(m.deep); world.marks = marks = new Marks(); if (m.marks) marks.setAll(m.marks); epoch = m.epoch;
     } else if (m.t === 'patch') { if (world) { world.edits.apply(m.patch); } 
     } else if (m.t === 'marks') { marks.setAll(m.list);
     } else if (m.t === 'preview') { const p = previewOf(world); post({ t: 'preview', preview: p, epoch }, buffers(p));

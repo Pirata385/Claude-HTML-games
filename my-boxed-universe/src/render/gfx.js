@@ -27,6 +27,8 @@ export class Gfx {
     this.w = w; this.h = h; this.cssW = W; this.rt.setSize(w, h); this.r.setSize(w, h, false); this.canvas.style.width = `${w * px / dpr}px`; this.canvas.style.height = `${h * px / dpr}px`; this.postU.uSize.value.set(w, h);
     this.cam.aspect = w / h; this.cam.fov = w < h ? 54 : 42; this.cam.updateProjectionMatrix(); this.focal = h / (2 * Math.tan(this.cam.fov * Math.PI / 360)); U.uFocal.value = this.focal; this.lod = this.focal * this.ratio;
   }
+  // Another angle of view for a while; 0 goes back to the god's.
+  lens(fov) { const c = this.cam; c.fov = fov || (this.w < this.h ? 54 : 42); this.focal = this.h / (2 * Math.tan(c.fov * Math.PI / 360)); U.uFocal.value = this.focal; this.lod = this.focal * this.ratio; c.updateProjectionMatrix(); }
   // focus: point looked at, extent: half width covered. draw(cam) must render casters with depth materials.
   shadows(focus, extent, low, high, draw, every) {
     if (!this.sm) return; const L = new THREE.Vector3().copy(U.uBulb.value).sub(focus).normalize(); if (L.y < 0.2) { L.y = 0.2; L.normalize(); }

@@ -1,14 +1,14 @@
 // Everything that flickers: sparks, smoke, dust, rain, snow, lightning, the tornado's funnel, the great wave.
 // Places are in drawn space (heights already stretched). One draw call per kind of thing.
 import * as THREE from 'three';
-import { moteMaterial, rainMaterial, funnelMaterial, waveMaterial, boltMaterial, U } from './shaders.js';
+import { moteMaterial, rainMaterial, funnelMaterial, waveMaterial, boltMaterial, beamMaterial, U } from './shaders.js';
 import { hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 // life s, size from-to, colours from-to, strength, rise (m/s2), drag, glow, round
 const KIND = {
   flame: { life: [0.4, 0.85], size: [0.42, 0.05], c0: [255, 196, 70], c1: [222, 52, 18], a: 1, up: 2.2, drag: 1, glow: 1.5, round: 0 }, ember: { life: [0.8, 1.8], size: [0.05, 0.02], c0: [255, 200, 90], c1: [220, 70, 30], a: 1, up: 1.4, drag: 0.6, glow: 1.8, round: 0 }, smoke: { life: [1.8, 3.6], size: [0.28, 1.1], c0: [112, 108, 108], c1: [168, 166, 166], a: 0.42, up: 0.5, drag: 0.8, glow: 0, round: 1 }, soot: { life: [2.5, 5], size: [0.8, 3], c0: [52, 46, 46], c1: [104, 98, 98], a: 0.6, up: 0.9, drag: 0.7, glow: 0, round: 1 },
   dust: { life: [0.7, 1.7], size: [0.35, 1.3], c0: [176, 146, 108], c1: [196, 172, 138], a: 0.6, up: 0.15, drag: 2.2, glow: 0, round: 1 }, rock: { life: [0.8, 1.6], size: [0.16, 0.12], c0: [112, 94, 82], c1: [90, 76, 68], a: 1, up: -9.8, drag: 0.1, glow: 0, round: 0 }, magma: { life: [0.9, 2], size: [0.22, 0.1], c0: [255, 190, 70], c1: [180, 40, 18], a: 1, up: -9.8, drag: 0.1, glow: 1.9, round: 0 }, spark: { life: [0.2, 0.5], size: [0.07, 0.02], c0: [255, 246, 200], c1: [255, 170, 70], a: 1, up: -6, drag: 0.4, glow: 2, round: 0 },
-  splash: { life: [0.4, 0.9], size: [0.12, 0.05], c0: [210, 238, 250], c1: [150, 210, 236], a: 0.85, up: -9, drag: 0.2, glow: 0, round: 0 }, light: { life: [1.4, 3], size: [0.09, 0.03], c0: [255, 240, 170], c1: [255, 200, 90], a: 1, up: 0.55, drag: 0.8, glow: 2, round: 0 }, ill: { life: [1.4, 2.8], size: [0.16, 0.4], c0: [130, 170, 60], c1: [70, 92, 44], a: 0.55, up: 0.3, drag: 1, glow: 0, round: 1 }, leaf: { life: [1, 2.4], size: [0.1, 0.08], c0: [120, 160, 60], c1: [150, 120, 50], a: 1, up: -1.6, drag: 1.4, glow: 0, round: 0 }, chip: { life: [0.4, 0.8], size: [0.05, 0.04], c0: [226, 186, 130], c1: [200, 160, 110], a: 1, up: -9, drag: 0.3, glow: 0, round: 0 }, head: { life: [0.06, 0.06], size: [1, 1], c0: [255, 240, 190], c1: [255, 200, 110], a: 1, up: 0, drag: 0, glow: 2, round: 1 }, note: { life: [1.2, 2], size: [0.1, 0.1], c0: [255, 226, 140], c1: [255, 170, 90], a: 1, up: 0.8, drag: 0.9, glow: 1.4, round: 0 },
+  splash: { life: [0.4, 0.9], size: [0.12, 0.05], c0: [210, 238, 250], c1: [150, 210, 236], a: 0.85, up: -9, drag: 0.2, glow: 0, round: 0 }, light: { life: [1.4, 3], size: [0.09, 0.03], c0: [255, 240, 170], c1: [255, 200, 90], a: 1, up: 0.55, drag: 0.8, glow: 2, round: 0 }, ill: { life: [1.4, 2.8], size: [0.16, 0.4], c0: [130, 170, 60], c1: [70, 92, 44], a: 0.55, up: 0.3, drag: 1, glow: 0, round: 1 }, leaf: { life: [1, 2.4], size: [0.1, 0.08], c0: [120, 160, 60], c1: [150, 120, 50], a: 1, up: -1.6, drag: 1.4, glow: 0, round: 0 }, chip: { life: [0.4, 0.8], size: [0.05, 0.04], c0: [226, 186, 130], c1: [200, 160, 110], a: 1, up: -9, drag: 0.3, glow: 0, round: 0 }, head: { life: [0.06, 0.06], size: [1, 1], c0: [255, 240, 190], c1: [255, 200, 110], a: 1, up: 0, drag: 0, glow: 2, round: 1 }, air: { life: [0.12, 0.25], size: [0.03, 0.02], c0: [240, 246, 255], c1: [220, 232, 250], a: 0.8, up: 0, drag: 0, glow: 0.8, round: 0 }, vapour: { life: [0.35, 0.7], size: [0.4, 1.3], c0: [236, 242, 250], c1: [236, 242, 250], a: 0.7, up: 0, drag: 2.4, glow: 0, round: 1 }, note: { life: [1.2, 2], size: [0.1, 0.1], c0: [255, 226, 140], c1: [255, 170, 90], a: 1, up: 0.8, drag: 0.9, glow: 1.4, round: 0 },
 };
 const MAX = 1600;
 export class Effects {
@@ -20,6 +20,7 @@ export class Effects {
     const w = new THREE.BufferGeometry(), q = []; for (let j = 0; j < 7; j++) for (let i = 0; i < 90; i++) { const a = [i / 90, j / 7, 0], b = [(i + 1) / 90, j / 7, 0], c = [(i + 1) / 90, (j + 1) / 7, 0], d = [i / 90, (j + 1) / 7, 0]; q.push(...a, ...b, ...c, ...a, ...c, ...d); } w.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(q), 3)); this.waveU = { uAt: { value: new THREE.Vector4() }, uBig: { value: new THREE.Vector3(1, 1, 1) } }; this.wave = mesh(w, waveMaterial(this.waveU));
     this.boltU = { uPow: { value: 0 } }; this.bolt = mesh(new THREE.BufferGeometry(), boltMaterial(this.boltU)); this.boltT = 0;
   }
+  beamMat() { return beamMaterial(); }
   clear() { this.p.length = 0; for (const m of this.group.children) m.visible = false; this.boltT = 0; U.uFlash.value = 0; }
   // n motes of a kind around a point. o: spread, speed, push [x, y, z], scale, up (extra upward speed), ring (start on a circle)
   emit(kind, x, y, z, n = 1, o = {}) {

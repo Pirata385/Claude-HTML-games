@@ -1,10 +1,10 @@
 // One instanced mesh per kind of body, near and far. Everybody's bones share one float texture, refilled every frame.
 import * as THREE from 'three';
-import { actorMaterial, actorDepth } from './shaders.js';
+import { actorMaterial, actorDepth, senseMaterial } from './shaders.js';
 const N = 16, WIDE = 1024;
 export class Actors {
   constructor(rows = 24) {
-    this.rows = rows; this.bones = new Float32Array(WIDE * rows * 4); this.tex = new THREE.DataTexture(this.bones, WIDE, rows, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true; this.u = { uBones: { value: this.tex } }; this.mat = actorMaterial(this.u); this.depth = actorDepth(this.u); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.kinds = new Map(); this.at = 0;
+    this.rows = rows; this.bones = new Float32Array(WIDE * rows * 4); this.tex = new THREE.DataTexture(this.bones, WIDE, rows, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true; this.u = { uBones: { value: this.tex } }; this.mat = actorMaterial(this.u); this.depth = actorDepth(this.u); this.warm = senseMaterial(this.u); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.kinds = new Map(); this.at = 0;
   }
   // make: function that returns [near skin, far skin]; called once, when the kind is first seen.
   kind(id, make) {
@@ -18,4 +18,5 @@ export class Actors {
   end() { if (this.at) this.tex.needsUpdate = true; for (const k of this.kinds.values()) for (const e of k) if (e) { e.geo.instanceCount = e.n; e.mesh.visible = e.n > 0; if (e.n) { e.buf.clearUpdateRanges(); e.buf.addUpdateRange(0, e.n * N); e.buf.needsUpdate = true; } } }
   shadow(r, cam) { for (const k of this.kinds.values()) for (const e of k) if (e) e.mesh.material = this.depth; r.render(this.group, cam); for (const k of this.kinds.values()) for (const e of k) if (e) e.mesh.material = this.mat; }
   render(r, cam) { r.render(this.group, cam); }
+  sense(r, cam) { const me = this.kinds.get('hero'), was = me && me[0].mesh.visible; if (me) me[0].mesh.visible = false; for (const k of this.kinds.values()) for (const e of k) if (e) e.mesh.material = this.warm; r.render(this.group, cam); if (me) me[0].mesh.visible = was; for (const k of this.kinds.values()) for (const e of k) if (e) e.mesh.material = this.mat; }
 }

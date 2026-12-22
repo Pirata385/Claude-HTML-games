@@ -7,14 +7,14 @@ import { SPECIES } from '../creatures/species.js';
 import { GENOMES } from '../creatures/genomes.js';
 import { buildBody } from '../creatures/body.js';
 import { poseBody } from '../creatures/pose.js';
-import { buildHuman, poseHuman, dress, only, G } from '../creatures/human.js';
+import { buildHuman, poseHuman, poseHero, dress, only, G } from '../creatures/human.js';
 import { BANNERS } from '../life/names.js';
 import { hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 const IDLE_HANDS = new Set(['talk', 'sit', 'pray', 'cheer', 'dance', 'panic', 'carry', 'gather', 'sleep', 'dead', 'fall', 'point']), KEEP = only(G.SPEAR, G.SHIELD, G.STAFF, G.SWORD, G.MUSKET, G.BOW), LOAD = only(G.BUNDLE), WHITE = [0xffffff, 0xffffff, 0xffffff, 0xffffff];
 const FAR_ACT = { graze: 1, eat: 1 };
 export class Figures {
-  constructor() { this.actors = new Actors(16); this.rigs = new Map(); this.sphere = new THREE.Sphere(); this.v = new THREE.Vector3(); this.t = 0; this.drawn = 0; }
+  constructor() { this.actors = new Actors(16); this.rigs = new Map(); this.sphere = new THREE.Sphere(); this.v = new THREE.Vector3(); this.t = 0; this.drawn = 0; this.hero = null; }
   _body(id) { let r = this.rigs.get(id); if (r) return r; const b = [buildBody(GENOMES[id], 1), buildBody(GENOMES[id], 0)]; r = { rig: b.map((q) => q.rig), kind: this.actors.kind(id, () => b.map((q) => q.skin)), wave: GENOMES[id].wave }; this.rigs.set(id, r); return r; }
   _people() { return this.actors.kind('human', () => [buildHuman(1), buildHuman(0)]); }
   update(dt, crowd, life, cam, frustum, D, q, focal) {
@@ -24,6 +24,7 @@ export class Figures {
       if (a.hide) continue; const s = a.fade * (1 - a.gone), beast = a.type === 'b', big = beast ? SPECIES[a.spec].big : 1.8; if (s < 0.05 || !see(a.x, a.y + big * 0.5, a.z, big * 1.6)) continue; const d = Math.hypot(a.x - c.x, a.y * vex - c.y, a.z - c.z), px = big * focal / d; if (px < q.speck) continue; this.drawn++;
       if (beast) this._drawBeast(a, d, big, s, q); else this._drawPerson(a, d, s, q, life);
     }
+    const h = this.hero; if (h && h.show) { const at = A.room(16); if (at >= 0) { poseHero(h.st, A.bones, at * 4); A.put(this.actors.kind('hero', () => [buildHuman(1), null]), 0, h.x, h.y, h.z, h.dress.scale, h.yaw, at, 1.5, h.dress.tints, h.dress.mask, h.dress.hold); } }
     if (Z > 1.25) this._icons(life, crowd, see, Z, c, focal, q); A.end();
   }
   _drawBeast(a, d, big, s, q) {

@@ -126,6 +126,37 @@ A Etapa 1 foi testada e aprovada no celular ("rodando lisinho"). Esta etapa põe
 
 **Fica para depois:** complexos subterrâneos (3), cadeia alimentar completa e crescimento orgânico (4), barcos pilotáveis, quests e comércio do jogador (6).
 
+# Etapa 3 — Demigod
+
+A Etapa 2 foi aprovada ("gostei de tudo"). Junto vieram dois pedidos, feitos antes desta etapa: pixels mais nítidos (**Fine** refeito e **Ultra** novo) e um layout folgado para o celular deitado.
+
+**O que você poderá fazer**
+1. **Descer** da visão de deus para um corpo, em qualquer ponto do mundo, e **subir** de volta quando quiser.
+2. **Criar a sua forma:** corpo, pele, cabelo, roupa, cores, capa, coroa. Fica salva na caixa e pode mudar a qualquer hora.
+3. **Andar, correr, pular, nadar e voar**, em 3ª ou 1ª pessoa. O voo acelera até passar a barreira do som e fura montanhas: o túnel fica.
+4. **Usar os poderes no corpo a corpo com o mundo:**
+   - *Strength:* soco que arremessa gente, bichos, árvores e casas. Segurar carrega o golpe e abre uma cratera.
+   - *Heat vision:* raios dos olhos que queimam, derretem e cavam.
+   - *Mind:* telecinese. Pega pessoa, animal, árvore, pedaço de chão ou casa inteira, carrega e arremessa.
+   - *Stagger:* stagger absoluto. Ninguém fica de pé, nem quem voa; exércitos perdem a formação.
+   - *Sky* e *Earth:* clima e geologia no ponto mirado, com as mesmas regras dos poderes de deus.
+   - *Senses:* super sentidos. O mundo escurece e os vivos brilham através da pedra, com nomes e distâncias; lugares escondidos aparecem.
+   - *Time:* parar o tempo e andar por ele.
+5. **Ser invulnerável:** quedas viram crateras, armas não ferem. O povo reage: ajoelha, foge ou, se você matou gente dele, ataca em vão.
+6. **Explorar os subterrâneos:** minas, criptas e salões perdidos, com entrada na superfície, corredores, salas, luz de tochas e cristais. A crônica ganha a aba **Depths** com a lista deles.
+
+**Como funciona**
+- **Corpo** (`src/hero/hero.js`): JavaScript puro, testável fora do navegador. Anda sobre a mesma função de densidade que gera a malha, então cavernas, túneis e buracos valem para os pés e para os olhos. Acima de 50 m/s a rocha não segura: cada trecho vira uma escavação, e o voo inteiro é um único Undo.
+- **Escala:** no corpo, a escala vertical é 1. Ao ganhar altura, árvores e casas seguem a mesma regra de zoom do deus, então o custo não cresce.
+- **Subterrâneos** (`src/world/deep.js`): cada complexo é uma lista de salas e corredores somada à densidade. São planejados uma vez, longe de vilas e água, e gravados na caixa. Caixas antigas ganham os seus ao serem abertas, sem mover nada do que já existe na superfície.
+- **Tempo:** no corpo, só Stop ou Live. Estações e anos continuam sendo coisa de deus.
+- **Vidas:** quem morre pela mão do avatar sai da população de verdade, e a fé da vila cai.
+- **Toque:** alavanca na esquerda, arrastar na direita olha, botões de ação sob o polegar. **Teclado e mouse:** W A S D, mouse preso à mira (ou arrastar, se o navegador recusar).
+
+**Limites do preset Low:** os mesmos da Etapa 2 (200 draw calls, 220 mil triângulos), também debaixo da terra e em voo.
+
+**Fica para depois:** habitantes e tesouros dos subterrâneos, diálogos e missões (6); criaturas geradas (4).
+
 # Lista final (Etapa 8)
 
 Acertos pequenos, combinados para o fim:

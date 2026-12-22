@@ -112,7 +112,7 @@ A Etapa 1 foi testada e aprovada no celular ("rodando lisinho"). Esta etapa põe
 6. Usar poderes em quatro grupos: **Land** (Etapa 1), **Life** (povos, animais, bênção, inspiração, guerra, paz), **Sky** (chuva, neve, tempestade, neblina, céu limpo) e **Wrath** (raio, fogo, meteoro, terremoto, vulcão, tornado, maremoto, praga).
 
 **Como funciona**
-- **Calendário:** 1 dia = 1 estação, 4 dias = 1 ano. Em Years, um ano leva cerca de 5 s e a luz fica parada.
+- **Calendário:** 1 dia = 1 estação, 4 dias = 1 ano. Em Years, um ano leva 2,5 s (um século em cerca de 4 min) e a luz fica parada.
 - **Macro** (`src/life/`): vilas, reinos, exércitos, rebanhos, clima e eras do mundo, em passos de um mês. Custa menos de 1 ms por quadro, então roda na página, sem worker. É JavaScript puro, testável fora do navegador.
 - **Micro** (`src/life/crowd.js`): perto da câmera, a população da vila, do exército e do rebanho vira indivíduos com corpo e comportamento.
 - **Eras dos povos:** Stone, Bronze, Iron, Castles, Sails. Mudam casas, roupas, armas, muros e barcos.

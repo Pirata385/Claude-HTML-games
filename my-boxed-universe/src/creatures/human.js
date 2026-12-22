@@ -73,7 +73,6 @@ export function dress({ roll, cul, era, job, sex, old = 0, banner = [160, 60, 50
   else if (job === 'farmer') { g.push(G.HOE); if (era > 0 && r(8) < 0.55) g.push(G.STRAW); } else if (job === 'woodcutter') g.push(G.AXE); else if (job === 'builder' || job === 'smith') { g.push(G.HAMMER); if (r(8) < 0.4) g.push(G.CAP); } else if (job === 'fisher') { g.push(G.ROD); if (r(8) < 0.4) g.push(G.STRAW); } else if (job === 'trader') { g.push(G.PACK); if (era > 1) g.push(G.CAP); } else if (job === 'gatherer') g.push(r(8) < 0.5 ? G.PACK : 0); if (!fight && era > 0 && c.warm < 0 && r(10) < 0.45 && job !== 'ruler') g.push(G.HOOD);
   const [a, b] = bits(...g); return { mask: a, hold: b, tints: [pack(skin), pack(A, 0.92 + r(11) * 0.16), pack(Bc), pack(hair)], scale: (job === 'child' ? 0.58 + r(12) * 0.14 : (sex ? 0.94 : 1) * (0.96 + r(12) * 0.08)) };
 }
-export const free = (hold) => hold & 0; // empty hands
 export const only = (...g) => bits(...g)[1];
 
 // ---- how somebody moves

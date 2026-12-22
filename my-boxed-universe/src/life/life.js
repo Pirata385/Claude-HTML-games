@@ -13,7 +13,7 @@ import { planTown, flatness } from './layout.js';
 const MONTH = 1 / 12, KEEP = 500;
 const LIMITS = { small: [10, 26], medium: [15, 40], large: [30, 60], massive: [56, 80], immense: [90, 100], titanic: [130, 120], colossal: [180, 140] }; // towns, herds
 const CAUSE = { meteor: 'A falling star strikes', lightning: 'Lightning strikes', fire: 'Fire sweeps through', quake: 'The ground shakes under', volcano: 'Burning rock rains on', tornado: 'A whirlwind tears through', wave: 'A great wave drowns', beast: 'Beasts ravage', war: 'War burns' };
-const pair = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`), num = (n) => (n === 1 ? 'One dies' : `${n} die`), herd = (s, n) => (n > 1 ? `${SPECIES[s].plural.toLowerCase()}` : SPECIES[s].name.toLowerCase());
+const pair = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`), num = (n) => (n === 1 ? 'One dies' : `${n} die`);
 
 export class Life {
   constructor(world) {
@@ -193,7 +193,7 @@ export class Life {
   _break(t, b) { b.p = -0.5; t.v++; if (this.onBreak) this.onBreak(b, t); }
   // Rebuilds plans after the land under a town was changed; houses left hanging or drowned are lost.
   shaken(x0, z0, x1, z1, read = false) {
-    if (!read) this.land.refresh(x0, z0, x1, z1); let lost = 0; for (const t of this.towns.slice()) { if (t.x < x0 - 90 || t.x > x1 + 90 || t.z < z0 - 90 || t.z > z1 + 90) continue; const s = this.w.sample(t.x, t.z, 1); if (t.b) { for (const b of t.b) if (b.p >= 0 && b.t !== 'dock' && b.t !== 'fire') { const q = this.w.sample(b.x, b.z, 1); if (q.water > q.h + 0.2 || q.h < q.h0 - 1) { this._break(t, b); lost++; } } t.plan = planTown(this.w, t.x, t.z, t.seed); const free = new Set(t.b.map((b) => b.s)); void free; t.v++; } if (s.water > s.h + 0.5) { this.tell('wrath', `The waters close over ${t.name}.`, t.x, t.z, true); t.pop *= 0.2; const n = this.near(t.x, t.z, this.minDist * 3).find((q) => q !== t); if (n) n.pop += t.pop; this._ruin(t, ''); this._sweep(); lost++; } } return lost;
+    if (!read) this.land.refresh(x0, z0, x1, z1); let lost = 0; for (const t of this.towns.slice()) { if (t.x < x0 - 90 || t.x > x1 + 90 || t.z < z0 - 90 || t.z > z1 + 90) continue; const s = this.w.sample(t.x, t.z, 1); if (t.b) { for (const b of t.b) if (b.p >= 0 && b.t !== 'dock' && b.t !== 'fire') { const q = this.w.sample(b.x, b.z, 1); if (q.water > q.h + 0.2 || q.h < q.h0 - 1) { this._break(t, b); lost++; } } t.plan = planTown(this.w, t.x, t.z, t.seed); t.v++; } if (s.water > s.h + 0.5) { this.tell('wrath', `The waters close over ${t.name}.`, t.x, t.z, true); t.pop *= 0.2; const n = this.near(t.x, t.z, this.minDist * 3).find((q) => q !== t); if (n) n.pop += t.pop; this._ruin(t, ''); this._sweep(); lost++; } } return lost;
   }
 
   // ---- the hand of the god
@@ -224,4 +224,3 @@ export class Life {
     } catch (e) { return null; }
   }
 }
-void herd;

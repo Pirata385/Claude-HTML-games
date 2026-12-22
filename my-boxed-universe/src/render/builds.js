@@ -2,7 +2,7 @@
 // into one instanced mesh per kind, near and far. From afar only the most important houses stay, grown larger.
 import * as THREE from 'three';
 import { buildings } from '../build/models.js';
-import { K, KIND_COUNT, HIGH, look } from '../build/kinds.js';
+import { K, HIGH, look } from '../build/kinds.js';
 import { buildMaterial, buildDepth, U } from './shaders.js';
 import { CULTURES, BANNERS } from '../life/names.js';
 import { bridges } from '../life/marks.js';
@@ -19,7 +19,7 @@ export class Builds {
   _put(kind, far, a) { let k = this.kinds[kind][far] || (far ? null : this.kinds[kind][0]); if (!k) return; if (k.n >= k.cap) this._grow(k, k.n + 8); k.data.set(a, k.n * N); k.n++; }
   // How far a town can be zoomed out before a more important one takes its place.
   _rank() {
-    const l = this.life, list = l.towns.map((t) => ({ t, v: t.pop * (l.realm(t.k).capital === t.id ? 2.2 : 1) })).sort((a, b) => b.v - a.v); this.ranks = new Map(); this.rankOf = list.length; list.forEach((a, i) => { let d = l.side * 1.6; for (let j = 0; j < i; j++) d = Math.min(d, Math.hypot(a.t.x - list[j].t.x, a.t.z - list[j].t.z)); this.ranks.set(a.t.id, Math.log2(d / 19) / 0.84); });
+    const l = this.life, list = l.towns.map((t) => ({ t, v: t.pop * (l.realm(t.k).capital === t.id ? 2.2 : 1) })).sort((a, b) => b.v - a.v); this.ranks = new Map(); this.rankOf = list.length; if (this.cache.size > list.length) { const live = new Set(l.towns.map((t) => t.id)); for (const id of [...this.cache.keys()]) if (!live.has(id)) this.cache.delete(id); } list.forEach((a, i) => { let d = l.side * 1.6; for (let j = 0; j < i; j++) d = Math.min(d, Math.hypot(a.t.x - list[j].t.x, a.t.z - list[j].t.z)); this.ranks.set(a.t.id, Math.log2(d / 19) / 0.84); });
   }
   _entry(kind, x, z, rot, rank, roof, ph, flag, clip = 99, soot = 0, scale = 1, y = null) { const w = this.life.w; if (y === null) { const c = w.sample(x, z, 1).h, a = w.height(x + 2, z, 1), b = w.height(x, z + 2, 1); y = Math.min(c, (c + a + b) / 3); } return { k: kind, a: Float32Array.of(x, y, z, scale, rot, rank, roof, ph, flag, clip, 0.1 + ph * 0.8, soot) }; }
   _town(t) {
@@ -38,11 +38,11 @@ export class Builds {
   }
   // A town nobody has looked at yet: a few houses are enough from far away.
   _sketch(t, realm) { const o = [{ t: realm.capital === t.id && realm.era > 1 ? 'keep' : 'shrine', l: realm.era, x: t.x, z: t.z, r: 0, p: 1 }], n = clamp(Math.round(t.pop / 14), 2, 12); for (let i = 0; i < n; i++) { const a = i * 2.4 + (t.seed % 7), d = 15 + Math.sqrt(i) * 11; o.push({ t: 'home', l: realm.era, x: t.x + Math.cos(a) * d, z: t.z + Math.sin(a) * d, r: a, p: 1 }); } return o; }
-  update(dt, cam, frustum, D, q, target) {
+  update(dt, cam, frustum, D, q) {
     const l = this.life; if (!l) return; this.tick = (this.tick || 0) + dt * 5; const vex = U.uVex.value, Z = U.uZoom.value, c = cam.position; this.age += dt; this.rankAge = (this.rankAge || 0) + dt; if (!this.ranks || this.rankOf !== l.towns.length || this.rankAge > 6) { this._rank(); this.rankAge = 0; }
     if (this.age > 0.2 || this.force) {
       this.age = 0; this.force = false; for (const p of this.kinds) for (const k of p) if (k) k.n = 0; this.shown = []; this.fires = []; this.smoke = []; let made = 0; const season = l.year % 1, grown = season < 0.12 ? 0.12 + season * 2 : season < 0.62 ? 0.36 + (season - 0.12) * 1.35 : season < 0.75 ? 0.16 : 0.05, gold = clamp((season - 0.36) / 0.16, 0, 1), wheat = pack([128 + 100 * gold, 172 + 14 * gold, 66 + 16 * gold]), need = Math.log2(Math.max(Z, 1)) - 1.7;
-      const seen = l.towns.map((t) => { const y = l.w.m.H ? 0 : 0; void y; return [Math.hypot(t.x - c.x, t.z - c.z), t]; }).sort((a, b) => a[0] - b[0]);
+      const seen = l.towns.map((t) => { return [Math.hypot(t.x - c.x, t.z - c.z), t]; }).sort((a, b) => a[0] - b[0]);
       for (const [d, t] of seen) { this.box.center.set(t.x, 20 * vex, t.z); this.box.radius = 80 + 30 * Z + l.w.m.relief * vex * 0.7; if (!frustum.intersectsSphere(this.box) && d > 120) continue; if (this.ranks.get(t.id) < need) continue; if (!t.b && d < 900 && D < 1500 && made < 1) { l.ensure(t); made++; } const e = this._town(t); this.shown.push([t, e, d]); for (const b of e.list) { const a = b.a; if (a[5] + 0.3 < need) continue; const dd = Math.hypot(a[0] - c.x, a[1] * vex - c.y, a[2] - c.z); if (SMALL.has(b.k) && (Z > 1.8 || dd > 170)) continue; this._put(b.k, dd / Z > q.houseNear ? 1 : 0, a); }
         if (Z < 1.6 && e.crops) for (const b of e.crops) { const a = b.a, dd = Math.hypot(a[0] - c.x, a[1] * vex - c.y, a[2] - c.z); if (dd > q.cropFar) continue; a[6] = b.k === K.WHEAT ? wheat : 0x5f9a3c; a[9] = grown * 1.3 + 0.02; this._put(b.k, 0, a); } if (d < 420 && Z < 2.5) { if (e.fire) this.fires.push([...e.fire, t]); for (const s of e.chim) this.smoke.push(s); } }
       for (const r of l.ruins) { if (Math.hypot(r.x - c.x, r.z - c.z) > 260 * Z) continue; if (!r.e) Object.defineProperty(r, 'e', { value: r.b.map((b, i) => this._entry(K.RUIN, b[0], b[1], b[2], i ? 0 : 2, 0, 0.5, 0, 99, clamp(0.8 - (l.year - r.y) * 0.01, 0.1, 0.8))), enumerable: false }); for (const b of r.e) this._put(b.k, 0, b.a); }
@@ -51,11 +51,10 @@ export class Builds {
     }
     // Banners, carts and boats move every frame.
     for (const t of MOVING) for (const k of this.kinds[t]) if (k) k.n = k.still; for (const u of l.units) { const far = Math.hypot(u.x - c.x, u.z - c.z), r = l.realm(u.k); if (!r || far > 60 * D + 900) continue; const flag = pack(BANNERS[r.color]), p = u.path, i = Math.min(u.leg * 2, p.length - 4), dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], rot = Math.atan2(-dx, dz), s = l.w.sample(u.x, u.z, 1), sea = s.water > s.h + 0.7, y = sea ? s.water : s.h, near = far / Z < q.houseNear ? 0 : 1, scale = 1 + clamp(Math.log2(Z), 0, 6) * 0.18; u.sea = sea; if (sea) this._put(u.kind === 'army' || r.era > 2 ? K.SHIP : K.BOAT, near, this._entry(0, u.x, u.z, rot, 12, 0, 0.5, flag, 99, 0, scale, y - 0.1).a); else if (u.kind === 'caravan' && r.era) this._put(K.CART, near, this._entry(0, u.x, u.z, rot, 12, 0, 0.5, flag, 99, 0, 1, y).a); else if (u.kind !== 'caravan') this._put(K.BANNER, near, this._entry(0, u.x, u.z, cam.rotation.y || rot, 12, 0, 0.5, flag, 99, 0, (u.kind === 'army' ? 1 : 0.7) * scale, y).a); if (u.state === 'siege' && !sea && Z < 4) for (let q = 0; q < 4; q++) { const a = q * 0.7 + rot + 2.1, x = u.x + Math.cos(a) * 60, z = u.z + Math.sin(a) * 60, e = l.w.sample(x, z, 1); if (e.h > e.water) this._put(K.CAMP, near, this._entry(0, x, z, a, 0.5, 0, 0.5, flag, 99, 0, 1, e.h).a); } }
-    for (const t of MOVING) for (const k of this.kinds[t]) if (k) this._send(k); void target;
+    for (const t of MOVING) for (const k of this.kinds[t]) if (k) this._send(k);
   }
   _send(k) { k.geo.instanceCount = k.n; k.mesh.visible = k.n > 0; if (k.n) { k.buf.clearUpdateRanges(); k.buf.addUpdateRange(0, k.n * N); k.buf.needsUpdate = true; } }
   // ext: half width of the shadow map. Houses drawn in their far shape stand outside it when it is small; crops cast nothing.
   shadow(r, cam, ext, near) { if (!this.life) return; const all = ext * 1.2 > near; this.kinds.forEach((p, t) => p.forEach((k, far) => { if (!k) return; k.vis = k.mesh.visible; if ((far && !all) || t === K.WHEAT || t === K.GREENS) k.mesh.visible = false; k.mesh.material = this.depth; })); r.render(this.group, cam); for (const p of this.kinds) for (const k of p) if (k) { k.mesh.material = this.mat; k.mesh.visible = k.vis; } }
   render(r, cam) { if (this.life) r.render(this.group, cam); }
 }
-void KIND_COUNT;

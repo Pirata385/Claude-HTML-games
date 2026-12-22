@@ -161,7 +161,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 }
 @media(max-height:460px){
  .menu h1{font-size:26px}.foot{align-items:flex-end;right:70px;left:auto;bottom:8px}.label{width:320px;padding:0 14px 8px}.label h2{font-size:22px;margin-bottom:4px}.label p{margin-bottom:6px}.label dl{margin-bottom:6px}.stub{margin:0 -14px 6px;padding:4px 14px}.main{min-height:44px}
- .groups{position:absolute;bottom:calc(100% + 2px);left:max(64px,env(safe-area-inset-left))}.groups button{min-height:38px;padding:2px 12px}.dock .panel{margin-bottom:42px}.lit .panel{display:none}.left{top:50%}.panel .hint.keep{display:block!important}.panel .hint{display:none}.panel{padding:4px 12px}.tools button{padding:4px;min-width:54px}.side{top:44%}.side .icon{height:38px;min-height:38px;padding:7px 10px}
+ .groups button{min-height:38px;padding:2px 14px}.dock{gap:3px}.dock .panel{max-width:calc(100vw - 150px)}.beasts{max-width:calc(100vw - 180px)}.lit .panel{display:none}.left{top:50%}.panel .hint.keep{display:block!important}.panel .hint{display:none}.panel{padding:4px 12px}.tools button{padding:4px;min-width:54px}.side{top:44%}.side .icon{height:38px;min-height:38px;padding:7px 10px}
  .dots{position:absolute;right:340px;bottom:0}
 }
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}

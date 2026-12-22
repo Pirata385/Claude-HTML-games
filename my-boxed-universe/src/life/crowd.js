@@ -3,9 +3,8 @@
 import { hash2, Rng } from '../core/rng.js';
 import { clamp, lerp } from '../core/noise.js';
 import { SPECIES } from '../creatures/species.js';
-import { personName, BANNERS } from './names.js';
+import { personName } from './names.js';
 import { YARD } from './marks.js';
-import { ERAS } from './eras.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), TAU = Math.PI * 2, face = (dx, dz) => Math.atan2(-dx, dz);
 const WORK = { farmer: 5, gatherer: 3, woodcutter: 2, builder: 2, fisher: 1.4, trader: 1.2, guard: 1.6, priest: 0.6, smith: 0.6 };
 const LIFE = 66; // years a slot in a town is held by one person
@@ -93,4 +92,3 @@ export class Crowd {
   _swim(a, s, dt) { const H = this.life.w.half - 4; let d = Math.hypot(a.tx - a.x, a.tz - a.z); if (d < 2 + s.big || (a.late = (a.late || 0) + dt) > 14) { a.late = 0; this._wander(a); d = Math.hypot(a.tx - a.x, a.tz - a.z); } const v = a.fear > 0 ? s.run : s.walk; if (a.fear > 0) a.fear -= dt; let yaw = face((a.tx - a.x) / (d || 1), (a.tz - a.z) / (d || 1)); if ((a.probe = (a.probe || 0) - dt) < 0) { a.probe = 0.4; const nx = a.x - Math.sin(a.yaw) * (2 + v), nz = a.z + Math.cos(a.yaw) * (2 + v), g = this.env.ground(nx, nz); a.block = g.water - g.h < (s.deep || 1) * 0.8 || Math.abs(nx) > H || Math.abs(nz) > H; const q = this.env.ground(a.x, a.z); a.top = q.water; a.bed = q.h; } if (a.block) yaw = a.yaw + 1.2; const turn = clamp(wrap(yaw - a.yaw), -1, 1); a.yaw += turn * Math.min(1, dt * 1.4); a.roll = -turn * 0.3; a.sp += (v - a.sp) * Math.min(1, dt); a.x -= Math.sin(a.yaw) * a.sp * dt; a.z += Math.cos(a.yaw) * a.sp * dt; const top = a.top || 0, bed = a.bed === undefined ? top - 3 : a.bed; let y; if (s.floor) y = bed + 0.02; else { const lp = a.spec === 'dolphin' || a.spec === 'ichthyosaur' ? (this.t * 0.16 + a.seed) % 1 : 1; if (lp < 0.16) { const q = lp / 0.16; y = top - 0.4 + Math.sin(q * Math.PI) * 2.3; a.pitch = -Math.cos(q * Math.PI) * 0.75; } else { y = Math.max(bed + s.big * 0.3, top - s.big * (0.16 + 0.16 * Math.sin(this.t * 0.35 + a.seed))); a.pitch = 0; } } a.y += (y - a.y) * Math.min(1, dt * 5); a.ph = (a.ph + dt * 0.6) % 1; }
 }
 const u2 = (u, limit) => (u.kind === 'army' ? Math.min(Math.round(u.n), Math.ceil(limit * 0.5)) : u.kind === 'settlers' ? Math.min(Math.round(u.n), 9) : 3);
-void ERAS; void BANNERS;

@@ -1,13 +1,13 @@
 // Weather: systems that drift over the box, the snow and wet they leave, and fire on the ground. Hours are game hours.
 import { clamp, smooth } from '../core/noise.js';
-import { BIOMES, B } from '../world/biomes.js';
+import { BIOMES } from '../world/biomes.js';
 import { AGES, seasonHeat } from './eras.js';
 export const FN = 128;
 const KINDS = { rain: { rain: 1, dark: 0.45, life: 5 }, storm: { rain: 1, dark: 0.8, life: 4, bolts: 1 }, snow: { snow: 1, dark: 0.3, life: 6 }, fog: { fog: 1, dark: 0.12, life: 4 }, heat: { heat: 1, dark: 0, life: 8 }, ash: { ash: 1, dark: 0.85, life: 9 } };
 const NONE = { rain: 0, snow: 0, fog: 0, heat: 0, ash: 0, dark: 0, bolts: 0 };
 export class Sky {
   constructor(life, saved) {
-    this.life = life; this.w = life.w; this.side = life.side; const n = FN * FN; this.snow = new Float32Array(n); this.wet = new Float32Array(n); this.soot = new Float32Array(n); this.data = new Uint8Array(n * 4); this.systems = []; this.row = 0; this.lag = new Float32Array(FN); this.wind = [1, 0.3]; this.fires = new Map(); this.scars = []; this.cell = clamp(this.side / 256, 5, 9); this.next = 1; this.rnd = life.rng ? () => Math.random() : Math.random; this.t = 0; this.fireT = 0; this.batch = []; this.v = 0;
+    this.life = life; this.w = life.w; this.side = life.side; const n = FN * FN; this.snow = new Float32Array(n); this.wet = new Float32Array(n); this.soot = new Float32Array(n); this.data = new Uint8Array(n * 4); this.systems = []; this.row = 0; this.lag = new Float32Array(FN); this.wind = [1, 0.3]; this.fires = new Map(); this.scars = []; this.cell = clamp(this.side / 256, 5, 9); this.next = 1; this.rnd = Math.random; this.t = 0; this.fireT = 0; this.batch = []; this.v = 0;
     try { if (saved) { if (Array.isArray(saved.systems)) this.systems = saved.systems.filter((s) => KINDS[s.kind] && [s.x, s.z, s.r, s.p, s.t, s.life].every(Number.isFinite)).slice(0, 8); if (Array.isArray(saved.scars)) this.scars = saved.scars.filter((s) => Array.isArray(s) && s.length === 5 && s.every(Number.isFinite)); if (Array.isArray(saved.snow) && saved.snow.length === n / 16) for (let i = 0; i < n; i++) this.snow[i] = saved.snow[Math.floor((i / FN | 0) / 4) * (FN / 4) + Math.floor((i % FN) / 4)] / 20; } } catch (e) { this.systems = []; }
     if (!saved || !saved.snow) for (let i = 0; i < 30; i++) this._ground(FN, 2);
   }
@@ -47,4 +47,3 @@ export class Sky {
     if (this.batch.length && ((this.batchT = (this.batchT || 0) + (real || dt)) > 0.9 || this.batch.length > 24)) { this.batchT = 0; const e = this.w.edits, box = { x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }; e.quiet(() => { for (const f of this.batch) { for (let i = 0; i < 3; i++) e.stamp(this.w, 'forest', f.x, f.z, this.cell * 0.9, 1, { clear: true }); const r = this.cell * 1.6; box.x0 = Math.min(box.x0, f.x - r); box.z0 = Math.min(box.z0, f.z - r); box.x1 = Math.max(box.x1, f.x + r); box.z1 = Math.max(box.z1, f.z + r); } }); this.batch = []; if (this.onBurn) this.onBurn(box); }
   }
 }
-void B;

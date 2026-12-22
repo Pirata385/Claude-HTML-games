@@ -1,7 +1,7 @@
 // The modelled creatures, by era. These are the facts the world simulation needs; bodies live in genomes.js.
 // group: usual herd. big: metres, how tall it looks from afar. walk, run: m/s. fang: how dangerous it is (0 = harmless).
 import { B } from '../world/biomes.js';
-const { BEACH, GRASS, FOREST, AUTUMN, JUNGLE, SAVANNA, DESERT, BADLANDS, SWAMP, TAIGA, TUNDRA, SNOW, ALPINE, ASH, GLOAM, GLASS, OCEAN } = B, WOODS = [FOREST, AUTUMN, TAIGA, GLOAM], OPEN = [GRASS, SAVANNA], SEA = [OCEAN], COLD = [TUNDRA, SNOW, TAIGA], HOT = [SAVANNA, DESERT, BADLANDS], LUSH = [JUNGLE, SWAMP, FOREST, GLOAM];
+const { BEACH, GRASS, FOREST, AUTUMN, JUNGLE, SAVANNA, DESERT, BADLANDS, SWAMP, TAIGA, TUNDRA, SNOW, ALPINE, ASH, GLOAM, GLASS, OCEAN } = B, WOODS = [FOREST, AUTUMN, TAIGA, GLOAM], OPEN = [GRASS, SAVANNA], SEA = [OCEAN], COLD = [TUNDRA, SNOW, TAIGA];
 const S = {}, add = (id, name, era, realm, home, group, diet, big, walk, run, fang, extra = {}) => { S[id] = { id, name, plural: `${name}s`, era, realm, home, group, diet, big, walk, run, fang, ...extra }; };
 // ---- today
 add('rabbit', 'Rabbit', 'Today', 'land', [GRASS, FOREST, AUTUMN, TUNDRA, GLASS], 6, 'plant', 0.35, 0.7, 6, 0);
@@ -56,7 +56,6 @@ add('trilobite', 'Trilobite', 'Cambrian', 'sea', SEA, 12, 'plant', 0.35, 0.2, 0.
 add('anomalocaris', 'Anomalocaris', 'Cambrian', 'sea', SEA, 3, 'meat', 0.9, 1, 3, 1, { plural: 'Anomalocaris' });
 // ---- kept by people, never wild
 add('cow', 'Cow', 'Today', 'land', [], 4, 'plant', 1.6, 0.8, 5, 0, { tame: true }); add('sheep', 'Sheep', 'Today', 'land', [], 6, 'plant', 1, 0.7, 4, 0, { tame: true, plural: 'Sheep' }); add('chicken', 'Chicken', 'Today', 'land', [], 5, 'plant', 0.45, 0.5, 3, 0, { tame: true });
-void OPEN; void HOT; void LUSH;
 export const SPECIES = S;
 export const ERA_ORDER = ['Cambrian', 'Devonian', 'Carboniferous', 'Permian', 'Triassic', 'Jurassic', 'Cretaceous', 'Ice Age', 'Today'];
 // Which creatures a new box may hold.

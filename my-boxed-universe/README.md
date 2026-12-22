@@ -91,7 +91,7 @@ In a body:
 | Choose a power, its kind | 1 to 7, R | Tap it |
 | Super senses, stop time | Q, T | Buttons at the top |
 | First or third person, distance | V, wheel | Camera button |
-| Top speed of flight | [ and ], Shift + wheel, or click the speed | Tap the speed |
+| Top speed of flight and of super speed | Dial beside the hourglass; [ and ] or Shift + wheel | Dial beside the hourglass |
 
 In the workshop:
 

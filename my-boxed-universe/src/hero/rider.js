@@ -21,7 +21,7 @@ export class Rider {
     const a = this.app, g = a.god; if (this.on || this.coming || a.mode !== 'play') return; a.tools.end(); a.living.follow = null; a.living.showMap && a.ui.map(); const l = a.world.half - 3; x = clamp(x, -l, l); z = clamp(z, -l, l); this.flowWas = a.living.flow; if (a.living.flow > 1) a.living.setFlow(1); this.coming = { x, z, t: 0 }; g.set({ x, z, D: 6, pitch: 0.24 }); a.ui.descending(); a.sound.play('bless', 0.6);
   }
   _begin() {
-    const a = this.app, { x, z } = this.coming, g = a.god; this.coming = null; this.hero = new Hero(a.world, { near: (X, Z) => this._near(X, Z) }); this.hero.place(x, z); this.setLimit(a.settings.flight, true); this.on = true; this.yaw = g.cur.yaw; this.pitch = -0.1; this.dist = g.cur.D; this.eye = this.hero.y; this.fov = a.gfx.cam.fov; this.powers.reset(); this.pad.reset(); this.body.show = true; this.body.yaw = face(-Math.sin(this.yaw), -Math.cos(this.yaw)); a.living.figures.hero = this.body; a.ui.hero(); this.under = this.cover = this.sunk = 0;
+    const a = this.app, { x, z } = this.coming, g = a.god; this.coming = null; this.hero = new Hero(a.world, { near: (X, Z) => this._near(X, Z) }); this.hero.place(x, z); this.setLimit(a.settings.flight, true); this.setPace(a.settings.rush, true); this.on = true; this.yaw = g.cur.yaw; this.pitch = -0.1; this.dist = g.cur.D; this.eye = this.hero.y; this.fov = a.gfx.cam.fov; this.powers.reset(); this.pad.reset(); this.body.show = true; this.body.yaw = face(-Math.sin(this.yaw), -Math.cos(this.yaw)); a.living.figures.hero = this.body; a.ui.hero(); this.under = this.cover = this.sunk = 0;
     a.living.fx.emit('light', x, this.hero.y + 1, z, 30, { spread: 1.2, up: 2, scale: 1.4 }); a.living.fx.emit('dust', x, this.hero.y + 0.1, z, 14, { ring: 1, speed: 4, flat: true, scale: 0.8 }); a.living.crowd.stir(x, z, 60, 'awe', 8); this.greet = 0;
   }
   rise(now) {
@@ -44,6 +44,10 @@ export class Rider {
   // Jump to the gate of a place under the ground.
   visit(d) { const h = this.hero, s = d.k === 'mine' ? 9 : 7; this.powers.alt(); h.fly(false); h.place(d.x - Math.sin(d.yaw) * s, d.z - Math.cos(d.yaw) * s); this.eye = h.y; this.yaw = Math.atan2(-Math.sin(d.yaw), -Math.cos(d.yaw)); this.pitch = -0.1; this.app.living.crowd.jump = true; this.app.living.fx.emit('light', h.x, h.y + 1, h.z, 24, { spread: 1, up: 2, scale: 0.8 }); this.app.sound.play('gust', 0.8); }
   // f: 0..1 on a scale where every step feels alike, from a stroll to all this box has room for.
+  // The same for super speed.
+  setPace(f, quiet) { const a = this.app, [lo, hi] = Hero.sprint; f = clamp(f, 0, 1); this.hero.pace = lo * Math.pow(hi / lo, f); if (quiet) return; a.settings.rush = f; saveSettings(a.settings); a.ui.hud.limited(true); }
+  // The brackets and the wheel change whichever of the two is in use.
+  faster(d) { if (this.powers.id === 'speed' && this.hero.mode !== 'fly') this.setPace(this.app.settings.rush + d); else this.setLimit(this.app.settings.flight + d); }
   setLimit(f, quiet) { const a = this.app, top = Hero.fastest(a.world.m.side); f = clamp(f, 0, 1); this.hero.limit = 6 * Math.pow(top / 6, f); if (quiet) return; a.settings.flight = f; saveSettings(a.settings); a.ui.hud.limited(); }
   toggleFly() { const h = this.hero; if (!this.on) return; if (h.mode === 'fly') { h.fly(false); this.pad.boost = false; } else { h.fly(true); if (h.vy < 5) h.vy = 5; this.app.sound.play('gust', 0.6); } this.app.ui.hud.sync(); }
   _pose(dt, i) {

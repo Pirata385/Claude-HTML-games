@@ -8,7 +8,8 @@ import { clamp } from '../core/noise.js';
 const MAX = 14, rgb = (C) => new THREE.Vector3(Math.floor(C / 65536) / 255, (Math.floor(C / 256) % 256) / 255, (C % 256) / 255);
 export class Loose {
   constructor(app) { this.app = app; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.list = []; this.geos = new Map(); this.depth = groundDepth(); this.houses = null; }
-  clear() { for (const o of this.list) this.group.remove(o.mesh); this.list.length = 0; }
+  // Shapes go with their world: the same name means another tree in the next one.
+  clear() { for (const o of this.list) this.group.remove(o.mesh); this.list.length = 0; for (const g of this.geos.values()) g.dispose(); this.geos.clear(); }
   _geo(kind, type, make) {
     const k = `${kind}${type}`; let g = this.geos.get(k); if (g) return g; if (make) { g = make().build(); if (this.geos.size > 60) for (const [q, o] of this.geos) if (!this.list.some((b) => b.mesh.geometry === o)) { o.dispose(); this.geos.delete(q); break; } } else if (kind === 'house') { this.houses = this.houses || buildings(); g = this.houses[type][0].build(); } else g = new Geo().blob([0, 0, 0], 1, [128, 102, 84], 0, 1, 0.8, 0.16, 7).blob([0, 0.42, 0], 0.8, [255, 255, 255], 1, 0, 0.55, 0.1, 9).build(); this.geos.set(k, g); return g;
   }

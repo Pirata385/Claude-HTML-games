@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles", and 3, "Demigod", are done.** The full plan (generated creatures and growing plants, a creature workshop, a mortal RPG, an infinite universe) is in [`docs/design.md`](docs/design.md), in Portuguese.
+The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles", 3, "Demigod", and 4, "Living Nature", are done.** The full plan (a creature workshop, a mortal RPG, an infinite universe) is in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do now
 
@@ -17,8 +17,16 @@ The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles
 - Go down to a town and people have a day of their own: they till, cut wood, build, fish, trade, pray, sit by the fire and sleep. Tap one to see who it is, and follow them.
 - The **Chronicle** keeps the realms, the history with dates and places, the beasts and the age of the world.
 
+**Nature**
+- Trees grow branch by branch. Every branch competes for light: the favoured ones fork, the shaded ones dry out, hang bare for a while and fall. A tree on its own spreads; in a wood it climbs. It is a sapling, young, grown, old and at last dead wood, and then another one takes its place. Speed time up to Years and watch.
+- Leaves turn in autumn, fall in winter and come back. Every world has its own flora with its own names: trees, bushes, ferns, flowers, creepers, climbers on cliffs and on abandoned houses.
+- What breaks a tree leaves its mark: tall beasts tear off branches, woodcutters fell trunks, and so do storms, lightning and your own hands. The box remembers it.
+- **Native creatures.** Every world breeds its own, in 17 orders (hoofkin, highnecks, thornbacks, titans, burrowers, fangrunners, stalkers, striders, hoppers, mirelurks, serpents, skitterers, featherwings, skinwings, gleamwings, finfolk, leviathans). Each order has its own rules for body, size, diet, defence, colours and gait, and the climate changes the result. Strange worlds have beasts with six legs.
+- **A whole food web.** Grass and leaves are eaten and grow back; herds follow the green, go hungry, are hunted, and the dead feed the scavengers. Kinds die out, and now and then a herd that lives apart becomes a new species.
+- Tap a tree or a beast to read about it. The Chronicle has a page for every species with a moving portrait, what it eats and who eats it.
+
 **Beasts**
-- 47 wild kinds, from trilobites and Dunkleosteus to dinosaurs, mammoths and today's animals, each with a body, a gait and habits. Herds graze, flee, hunt and can die out.
+- Besides the natives, 47 wild kinds from Earth's past, from trilobites and Dunkleosteus to dinosaurs, mammoths and today's animals, each with a body, a gait and habits. Herds graze, flee, hunt and can die out.
 
 **Powers**
 - **Life:** call a people, set down herds, bless, inspire a realm into its next era, start and end wars.
@@ -37,7 +45,7 @@ The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles
 
 **Time** runs at five speeds, from standing still to a year every 2.5 seconds. At Live, one hour lasts one real minute, so a day is 24 minutes. A day is a season and four days are a year. A closed box stands still.
 
-The game saves by itself every minute, when you leave the tab and when you close the box. Saves live in the browser (IndexedDB): export a box before clearing browser data. Boxes from stage 1 come to life when you open them.
+The game saves by itself every minute, when you leave the tab and when you close the box. Saves live in the browser (IndexedDB): export a box before clearing browser data. Boxes from earlier stages come to life, and get their natives, when you open them.
 
 ## Controls
 
@@ -74,6 +82,7 @@ In a body:
 | Choose a power, its kind | 1 to 6, R | Tap it |
 | Super senses, stop time | Q, T | Buttons at the top |
 | First or third person, distance | V, wheel | Camera button |
+| Top speed of flight | [ and ], Shift + wheel, or click the speed | Tap the speed |
 
 Where a page is not allowed to capture the mouse, the pointer aims and a right drag looks around.
 
@@ -94,10 +103,12 @@ src/world      generation (plates, erosion, rivers, climate, biomes), sampling a
 src/terrain    squares of land: a height mesh far away, a volume with caves near the camera
 src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
-               near the camera (crowd), marks on the ground, and living.js, which ties it to the picture
-src/creatures  species facts, genomes, the genome-to-body builder, gaits, and the hand-made people
+               near the camera (crowd), who eats whom and what grows back (web), what happens to trees (woods), marks
+               on the ground, and living.js, which ties it to the picture
+src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
+               hand-made people
 src/build      models of houses and everything else people build
-src/plants     plant and rock models
+src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
 src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles
 src/basement   room, boxes, the small worlds on the table
 src/god        camera, tools and powers, disasters, input
@@ -112,7 +123,8 @@ dist           the built game (committed: the menu opens it without a build step
 ```
 npm install      once
 npm run build    src/ -> dist/ (add -- --dev for a readable bundle)
-npm test         world, edits, meshes, life, crowds, weather, bodies, the avatar, the depths and the save file
+npm test         world, edits, meshes, plants, life, food web, crowds, weather, bodies, natives, the avatar, the depths and
+                 the save file
 npm run e2e      the whole game in a real browser (needs Playwright); add names to run only some scenarios
 ```
 
@@ -120,6 +132,8 @@ A save keeps the seed, the edits and the state of life, not the world. If genera
 
 A box stores only the gate and the seed of each underground place. If `buildDeep` in `src/world/deep.js` changes the shape of a seed, places in existing boxes change with it.
 
-A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet.
+A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet. A new order goes into `src/creatures/orders.js`. Natives are saved whole (facts and genome), so changing an order changes only new boxes. What a creature may eat is never written down: `eats` in `src/life/web.js` works it out from the bodies.
+
+A hurt tree is saved as a list of cut branches, counted in the order they grew. If `src/plants/grow.js` or `flora.js` changes how trees grow, old cuts land on other branches; nothing breaks.
 
 Libraries and fonts, with their licences in [`licenses/`](licenses/): three.js (MIT), Saira Stencil One and Barlow Semi Condensed (SIL OFL).

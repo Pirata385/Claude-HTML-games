@@ -10,6 +10,7 @@ export class Actors {
   kind(id, make) {
     let k = this.kinds.get(id); if (k) return k; k = make().map((skin) => { if (!skin) return null; const g = skin.build(new THREE.InstancedBufferGeometry()), e = { geo: g, tris: skin.count / 3, cap: 0, n: 0, data: null, buf: null }; this._grow(e, 8); e.mesh = new THREE.Mesh(g, this.mat); e.mesh.frustumCulled = false; e.mesh.visible = false; this.group.add(e.mesh); return e; }); this.kinds.set(id, k); return k;
   }
+  drop(id) { const k = this.kinds.get(id); if (!k) return; this.kinds.delete(id); for (const e of k) if (e) { e.geo.dispose(); e.mesh.removeFromParent(); } }
   _grow(e, n) { e.cap = Math.ceil(n * 1.5); const old = e.data; e.data = new Float32Array(e.cap * N); if (old) e.data.set(old.subarray(0, e.n * N)); if (e.buf) e.geo.dispose(); e.buf = new THREE.InstancedInterleavedBuffer(e.data, N, 1); e.buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 4; i++) e.geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(e.buf, 4, i * 4)); }
   begin() { this.at = 0; for (const k of this.kinds.values()) for (const e of k) if (e) e.n = 0; }
   // Room for some bones: where to write the matrices, or -1 when the texture is full.

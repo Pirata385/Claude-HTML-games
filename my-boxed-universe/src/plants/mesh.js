@@ -11,6 +11,7 @@ function puff(q, o, r, shade, seed, leaf = LEAF, bump = 0.16) { const v = ICO.V.
 const both = (q, a, b, c, col, leaf, under = 0.74) => { q.tri(a, b, c, col, leaf); q.tri(c, b, a, k(col, under), leaf); };
 // ---- trees that were grown
 const memo = new Map();
+export const forgetTrees = () => memo.clear();
 export function skeleton(d, variant, cuts = null, step = STEPS) { const key = `${d.seed}|${variant}|${step}`; if (!cuts && memo.has(key)) return memo.get(key); const t = new Tree(d, { seed: (d.seed + variant * 7919) | 0, crowd: variant > 1 ? 0.75 + 0.2 * (variant & 1) : 0, cuts: cuts || [] }).grow(step); if (!cuts) { if (memo.size > 700) memo.clear(); memo.set(key, t); } return t; }
 // Metres per internode: every variant of a species shares it, so a tree squeezed by its neighbours really is taller or shorter.
 export function unitOf(d) { if (d.unit) return d.unit; const t = skeleton(d, 0); let h = 0, w = 0; for (let i = 0; i < t.n; i++) if (!t.dead[i]) h = Math.max(h, t.y[i]); w = Math.sqrt(t.wood[0]); Object.defineProperty(d, 'unit', { value: d.tall * (d.leaf.type === 'clump' ? 0.86 : 0.93) / h, enumerable: false }); Object.defineProperty(d, 'thick', { value: d.girth / w, enumerable: false }); return d.unit; }

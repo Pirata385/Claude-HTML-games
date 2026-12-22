@@ -2,14 +2,14 @@
 // So hundreds of shapes (species, variants, ages, near and far) need only one draw call per size class.
 import * as THREE from 'three';
 import { plantMaterial, plantDepth } from './shaders.js';
-import { plantMesh, treeMesh, skeleton, stepOf } from '../plants/mesh.js';
+import { plantMesh, treeMesh, skeleton, stepOf, forgetTrees } from '../plants/mesh.js';
 const WIDE = 2048, N = 12, SIZE = [36, 54, 78, 108, 150, 204, 270, 360, 480, 630, 840, 1152, 1536];
 export class Plants {
   constructor() {
     this.group = new THREE.Group(); this.dark = new THREE.Group(); this.u = { uForm: { value: null }, uPaint: { value: null } }; this.mat = plantMaterial(this.u); this.depth = plantDepth(this.u); const make = (group, mat) => SIZE.map((size) => { const geo = new THREE.InstancedBufferGeometry(); geo.setDrawRange(0, size); const k = { size, geo, cap: 0, n: 0, data: null, buf: null }; k.mesh = new THREE.Mesh(geo, mat); k.mesh.frustumCulled = false; k.mesh.visible = false; group.add(k.mesh); this._grow(k, 32); return k; }); this.sets = make(this.group, this.mat); this.casts = make(this.dark, this.depth); this.shade = new Float32Array(N * 256); this.shades = 0; this.flora = null; this.forms = new Map(); this.at = 0; this.rows = 0; this.fresh = [];
   }
   _grow(k, n) { k.cap = Math.ceil(n * 1.5); const old = k.data; k.data = new Float32Array(k.cap * N); if (old) k.data.set(old.subarray(0, k.n * N)); if (k.buf) k.geo.dispose(); k.buf = new THREE.InstancedInterleavedBuffer(k.data, N, 1); k.buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 3; i++) k.geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(k.buf, 4, i * 4)); }
-  setFlora(flora) { this.flora = flora; this.forms.clear(); this.at = 0; this.fresh = []; this._room(96); }
+  setFlora(flora) { forgetTrees(); this.flora = flora; this.forms.clear(); this.at = 0; this.fresh = []; this._room(96); }
   _room(rows) { const old = this.rows ? [this.u.uForm.value, this.u.uPaint.value] : null, a = new Float32Array(WIDE * rows * 4), b = new Uint8Array(WIDE * rows * 4); if (old && this.at) { a.set(old[0].image.data.subarray(0, this.at * 4)); b.set(old[1].image.data.subarray(0, this.at * 4)); } if (old) old.forEach((t) => t.dispose()); const T = (d, type) => { const t = new THREE.DataTexture(d, WIDE, rows, THREE.RGBAFormat, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }; this.u.uForm.value = T(a, THREE.FloatType); this.u.uPaint.value = T(b, THREE.UnsignedByteType); this.rows = rows; this.whole = true; }
   // Copies a shape into the textures; returns where it starts and how many corners it has.
   _store(g) {

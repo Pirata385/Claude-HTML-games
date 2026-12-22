@@ -166,7 +166,7 @@ A Etapa 3 foi aprovada ("ficou bom"). Dois ajustes vieram antes: o **Fine** fico
 2. **Uma vida inteira:** muda, jovem, adulta, velha, tronco seco, e outra muda no lugar. Em Years dá para assistir. As folhas mudam de cor no outono, caem no inverno e voltam na primavera.
 3. **Flora própria de cada mundo:** as espécies de árvore, arbusto, trepadeira e planta rasteira nascem da semente do mundo e do clima, com nome.
 4. **Árvores que sofrem:** animais altos comem as folhas e quebram galhos, lenhadores derrubam, vento, raio e os seus poderes arrancam pedaços. O que foi quebrado fica quebrado, e a árvore se refaz em volta.
-5. **Criaturas nativas:** cada mundo gera as suas, em 16 ordens. Cada ordem tem regras próprias de corpo, tamanho, dieta, defesa, cor e andar, e o clima muda o resultado.
+5. **Criaturas nativas:** cada mundo gera as suas, em 17 ordens. Cada ordem tem regras próprias de corpo, tamanho, dieta, defesa, cor e andar, e o clima muda o resultado.
 6. **Cadeia alimentar completa:** plantas, herbívoros, predadores e carniceiros. Rebanhos seguem o verde, passam fome, são caçados, se extinguem, e de tempos em tempos surge uma espécie nova a partir de outra.
 7. **Fichas:** toque numa planta ou bicho para saber a espécie, a idade e o que está fazendo. A crônica mostra o retrato de cada espécie, o que ela come e quem a come.
 
@@ -178,7 +178,7 @@ A Etapa 3 foi aprovada ("ficou bom"). Dois ajustes vieram antes: o **Fine** fico
 - **Ordens** (`src/creatures/orders.js`): cada ordem é um conjunto de regras que gera um genoma no mesmo formato dos animais modelados. O Workshop (Etapa 5) usará o mesmo formato, então o genoma inteiro fica gravado na caixa.
 - **Ecossistema** (`src/life/web.js`): cada célula do mundo guarda quanto verde e quanta carniça há. As regras de quem come quem vêm do corpo: tamanho, velocidade, defesa, bando, hábitat.
 
-**Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos).
+**Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos). Medido numa cidade grande no meio da mata: 146 e 211 mil.
 
 **Fica para depois:** oficina de criaturas (5); domar, caçar e colher como mortal (6).
 

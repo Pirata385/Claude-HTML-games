@@ -6,11 +6,11 @@ export const U = {
   uTime: f(0), uCam: v3(), uBulb: v3(0, 1, 0), uSun: v3(1, 1, 1), uSky: v3(0.4, 0.5, 0.6), uGnd: v3(0.3, 0.25, 0.2), uFog: v4(0, 0, 0, 0), uFogMax: f(0), uGlow: v3(),
   uVex: f(1), uZoom: f(1), uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowInfo: v4(1, 1, 1, 0), uTex: { value: null }, uBrush: v4(0, 0, 1, 0), uBrushCol: v3(1, 1, 1), uDetail: f(1), uFocal: f(400), uWind: f(1), uGrass: f(40), uFlash: f(0),
   // uFate: what the sky and the god did to each part of the world (snow, wet, scorched, glow). uFires: near flames, xyz + reach. uLamps: how lit the windows are.
-  uFate: { value: blank() }, uSide: f(1), uFires: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -1e5, 0, 1)) }, uLamps: f(0), uCrisp: f(0), uUnder: f(0), uSense: f(0), uRealm: { value: blank() }, uBorders: f(0),
+  uFate: { value: blank() }, uSide: f(1), uFires: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -1e5, 0, 1)) }, uLamps: f(0), uCrisp: f(0), uUnder: f(0), uSense: f(0), uSeason: v3(0, 0, 0), uRealm: { value: blank() }, uBorders: f(0),
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex,uFate,uRealm; uniform float uSide,uLamps,uBorders,uFlash,uCrisp,uUnder,uSense; uniform vec4 uFires[4];
+uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex,uFate,uRealm; uniform float uSide,uLamps,uBorders,uFlash,uCrisp,uUnder,uSense; uniform vec3 uSeason; uniform vec4 uFires[4];
 vec4 fateAt(vec2 p){ return textureLod(uFate,p/uSide+.5,0.); }
 float warmth(vec3 w){ float s=0.; for(int i=0;i<4;i++){ vec3 d=uFires[i].xyz-w; float k=max(0.,1.-length(d)/uFires[i].w); s+=k*k; } return s; }
 `;
@@ -75,6 +75,18 @@ export const propMaterial = (grass) => { const m = mat({ name: 'prop', side: gra
   vec4 t=texel(vL,n,vNear/max(uZoom,1.),bayer());
 #endif
   float w=vLeaf>.6?t.a:t.g; vec3 alb=vC*vC*(1.+(w-.5)*(vLeaf>.6?1.5:.7)*uDetail); alb=weathered(alb,n,vF,w); vec3 c=lit(alb,n,vW,1.)+alb*FIRELIGHT*vH; if(vLeaf>.6) c+=alb*uSun*.1; o_=done(haze(c,vW)); }` }); if (grass) m.defines = { GRASS: 1 }; return m; };
+// Plants read their corners from the textures of plants.js. a2: first texel, number of corners, how much it sheds in autumn.
+// uSeason: how far the leaves have turned, how far they have fallen, how fresh the green is.
+const PLANT_V = (depth) => `in vec4 a0,a1,a2; uniform highp sampler2D uForm; uniform sampler2D uPaint; ${depth ? '' : 'out vec3 vW,vN,vC,vL; out float vLeaf,vNear,vH; out vec4 vF;'} void main(){
+  int n=int(a2.y); float need=log2(max(uZoom,1.))-1., vis=smoothstep(-.35,.35,a1.y+a1.w*.5-.25-need+(uZoom<1.02?9.:0.)); if(gl_VertexID>=n||vis<.02){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  int i=int(a2.x)+gl_VertexID; ivec2 t=ivec2(i&2047,i>>11); vec4 A=texelFetch(uForm,t,0),C=texelFetch(uPaint,t,0); float leaf=C.a,own=fract(a1.w*37.7),late=own*.55; vec3 p=A.xyz;
+  if(leaf>.8&&a2.z>0.){ float gone=smoothstep(late,late+.45,uSeason.y)*a2.z, h=fract(sin(float(gl_VertexID/3)*12.9898+a1.w*78.233)*43758.5453); if(h<gone){ gl_Position=vec4(2.,2.,2.,1.); return; } }
+  vec3 base=vec3(a0.x,a0.y*uVex,a0.z); float s=a0.w*uZoom*vis,c=cos(a1.x),k=sin(a1.x),sw=uWind*sin(uTime*1.7+a1.w*20.+base.x*.05)*.035*p.y*step(.3,leaf); vec3 q=vec3(p.x*c-p.z*k+sw,p.y,p.x*k+p.z*c)*s;
+  ${depth ? '' : `float K=a1.z; vec3 tint=vec3(floor(K/65536.),mod(floor(K/256.),256.),mod(K,256.))/255.; if(leaf>.8){ float turn=smoothstep(late,late+.45,uSeason.x)*min(1.,a2.z*1.4); vec3 au=own<.34?vec3(.86,.55,.14):own<.72?vec3(.82,.33,.12):vec3(.62,.36,.18); tint=mix(tint,au,turn*.88); tint=mix(tint,tint*vec3(1.08,1.12,.8)+vec3(.05,.07,0.),uSeason.z*a2.z); } vC=mix(C.rgb,tint*C.rgb*1.25,step(.3,leaf));
+  vec3 nr=vec3(floor(A.w/65536.),mod(floor(A.w/256.),256.),mod(A.w,256.))/127.-1.; vN=vec3(nr.x*c-nr.z*k,nr.y,nr.x*k+nr.z*c); vW=base+q; vL=p*a0.w; vLeaf=leaf; vNear=length(base-uCam); vF=fateAt(base.xz); vH=warmth(vW);`}
+  gl_Position=projectionMatrix*viewMatrix*vec4(base+q,1.); }`;
+export const plantMaterial = (u) => mat({ name: 'plant', u, v: PLANT_V(false), f: `in vec3 vW,vN,vC,vL; in float vLeaf,vNear,vH; in vec4 vF; void main(){ vec3 n=normalize(vN); vec4 t=texel(vL,n,vNear/max(uZoom,1.),bayer()); float w=vLeaf>.6?t.a:t.g; vec3 alb=vC*vC*(1.+(w-.5)*(vLeaf>.6?1.5:.7)*uDetail); alb=weathered(alb,n,vF,w); vec3 c=lit(alb,n,vW,1.)+alb*FIRELIGHT*vH; if(vLeaf>.6) c+=alb*uSun*.1; o_=done(haze(c,vW)); }` });
+export const plantDepth = (u) => mat({ name: 'plantDepth', u, v: PLANT_V(true), f: 'void main(){ o_=vec4(1.); }', side: THREE.DoubleSide });
 export const propDepth = () => mat({ name: 'propDepth', v: PROP_V(true), f: 'void main(){ o_=vec4(1.); }', side: THREE.DoubleSide });
 
 // Houses, walls, crops, boats. a2 = banner colour, height reached while building, window phase, soot.

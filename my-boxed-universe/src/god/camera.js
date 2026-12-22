@@ -14,6 +14,7 @@ export class GodCamera {
   set(c, snap) { Object.assign(this.goal, c); this._limit(); if (snap) { Object.assign(this.cur, this.goal); this.ground = this._height(this.cur.x, this.cur.z); } }
   _limit() { const g = this.goal, h = this.S / 2; g.x = clamp(g.x, -h, h); g.z = clamp(g.z, -h, h); g.D = clamp(g.D, 3.2, this.maxD); const lo = lerp(0.03, 0.42, smooth(0.08, 0.7, g.D / this.S)); g.pitch = clamp(g.pitch, lo, 1.5); }
   vex(D = this.cur.D) { const t = smooth(0, 1, (Math.log2(D / this.S) + 4.2) / 4.2); return lerp(1, this.vexMax, t); }
+  vexNow() { return U.uVex.value; }
   _height(x, z) { const s = this.world.sample(x, z, Math.max(1, this.cur.D * 0.012)); return Math.max(s.h, s.water); }
   // Slide the ground under the cursor by a screen distance, in low-res-independent CSS pixels.
   pan(dx, dy, viewH) { const g = this.goal, k = 2 * Math.tan(this.cam.fov * Math.PI / 360) * g.D / viewH, s = Math.sin(g.yaw), c = Math.cos(g.yaw), f = Math.min(3, 1 / Math.max(0.3, Math.sin(g.pitch))); g.x += (-dx * c - dy * s * f) * k; g.z += (dx * s - dy * c * f) * k; this._limit(); }

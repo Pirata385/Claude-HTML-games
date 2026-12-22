@@ -5,6 +5,7 @@ import { noise2, clamp, smooth } from '../core/noise.js';
 import { BIOMES, B } from '../world/biomes.js';
 import { NOWATER } from '../world/world.js';
 import { P, PROP_COUNT } from '../plants/types.js';
+import { makeFlora } from '../plants/flora.js';
 import { partDist, carveParts } from '../world/deep.js';
 
 export const RES = 32, LEAF_SIZE = 32;
@@ -40,7 +41,7 @@ function waterMesh(x0, step, H, W, n, g) { // H, W: (RES+1)^2 grids; emits only 
 // Plants sit on nested jittered lattices. Points of a coarse lattice belong to every finer one, so zooming never moves a tree.
 const ctz = (v) => { v = Math.abs(v); if (!v) return 12; let k = 0; while (!(v & 1) && k < 12) { v >>= 1; k++; } return k; };
 export const packRGB = (r, g, b) => (clamp(r, 0, 255) & 255) * 65536 + (clamp(g, 0, 255) & 255) * 256 + (clamp(b, 0, 255) & 255);
-const LEAVES = { [P.OAK]: [[94, 148, 52], [74, 128, 48], [118, 164, 60]], [P.BIRCH]: [[150, 178, 62], [128, 164, 58], [176, 188, 74]], [P.PINE]: [[38, 98, 66], [30, 84, 60], [50, 112, 70]], [P.SPRUCE]: [[86, 128, 118], [70, 112, 108], [196, 214, 214]], [P.PALM]: [[96, 160, 62], [78, 142, 58]], [P.ACACIA]: [[132, 142, 58], [152, 152, 62]], [P.KAPOK]: [[34, 120, 58], [26, 102, 54], [52, 138, 62]], [P.MAPLE]: [[206, 74, 44], [222, 128, 40], [178, 48, 52], [224, 172, 54]], [P.DEAD]: [[120, 104, 92]], [P.CACTUS]: [[84, 140, 74], [98, 152, 78]], [P.WILLOW]: [[104, 128, 66], [86, 112, 62]], [P.SPIRE]: [[112, 62, 168], [92, 48, 148], [140, 78, 188]], [P.SHROOM]: [[206, 84, 120], [228, 158, 76], [112, 170, 206]], [P.CRYSTAL]: [[122, 214, 224], [198, 138, 228], [236, 190, 220]], [P.REED]: [[148, 150, 74], [126, 138, 66]], [P.FERN]: [[70, 142, 62], [56, 122, 60]] };
+const TONES = new Set([P.OAK, P.BIRCH, P.PINE, P.SPRUCE, P.PALM, P.ACACIA, P.KAPOK, P.MAPLE, P.DEAD, P.CACTUS, P.WILLOW, P.SPIRE, P.SHROOM, P.CRYSTAL, P.REED, P.FERN, P.CREEPER, P.LOG, P.IVY]), CLIMB = new Set([B.FOREST, B.AUTUMN, B.JUNGLE, B.SWAMP, B.GLOAM, B.GRASS, B.TAIGA]), VARY = [[1, 1, 1], [0.84, 0.9, 0.88], [1.16, 1.08, 1.06], [0.95, 1.04, 0.86]];
 function pickType(list, h) { let s = 0; for (const q of list) s += q[1]; h *= s; for (const q of list) { h -= q[1]; if (h <= 0) return q[0]; } return list[0][0]; }
 
 function scatter(world, x0, z0, T, step, o) {
@@ -52,19 +53,19 @@ function scatter(world, x0, z0, T, step, o) {
   // Decided on the finest ground so that every level of detail agrees; coarse squares only add their own wide rivers.
   const wetAt = (S) => S.h < S.water + 0.35 || (S.bank > 0.3 && S.h < S.water + 1.6);
   const ground = (x, z, sp) => {
-    let S = world.sample(x, z, 1); if (wetAt(S) || world.open(x, z) || (world.deep && world.deep.gate(x, z, 8))) return null; S = world.sample(x, z, 1); const h = S.h, bio = world.landBiome(x, z, 1), e = Math.max(1, Math.min(4, sp * 0.12)), hx = world.height(x + e, z, 1) - h, hz = world.height(x, z + e, 1) - h, g = { h, bio, steep: Math.sqrt(hx * hx + hz * hz) / e };
+    let S = world.sample(x, z, 1); if (wetAt(S) || world.open(x, z) || (world.deep && world.deep.gate(x, z, 8))) return null; S = world.sample(x, z, 1); const h = S.h, bio = world.landBiome(x, z, 1), e = Math.max(1, Math.min(4, sp * 0.12)), hx = world.height(x + e, z, 1) - h, hz = world.height(x, z + e, 1) - h, g = { h, bio, steep: Math.sqrt(hx * hx + hz * hz) / e, hx, hz };
     if (step > 1) { S = world.sample(x, z, step); if (wetAt(S)) return null; g.h = S.h; } return g;
   };
   const taken = (x, z, rank, gap) => world.marks && world.marks.blocks(x, z, rank, gap);
   const add = (type, x, y, z, scale, rot, rank, tint, q) => byType[type].push(x, y, z, scale, rot, rank, tint, q);
-  const tintOf = (type, q, b) => { const l = LEAVES[type]; if (!l) return type === P.ROCK ? packRGB(b.side[0] * 0.5 + 62, b.side[1] * 0.5 + 58, b.side[2] * 0.5 + 58) : packRGB(b.tuft[0] * 0.92, b.tuft[1] * 0.92, b.tuft[2] * 0.92); const c = l[Math.floor(q * 7.99) % l.length], f = 0.92 + ((q * 53) % 1) * 0.16; return packRGB(c[0] * f, c[1] * f, c[2] * f); };
+  const tintOf = (type, q, b) => { const l = TONES.has(type) ? flora[type].leaf.tint : null; if (!l) return type === P.ROCK ? packRGB(b.side[0] * 0.5 + 62, b.side[1] * 0.5 + 58, b.side[2] * 0.5 + 58) : packRGB(b.tuft[0] * 0.92, b.tuft[1] * 0.92, b.tuft[2] * 0.92); const v = VARY[Math.floor(q * 7.99) % 4], f = 0.92 + ((q * 53) % 1) * 0.16; return packRGB(l[0] * f * v[0], l[1] * f * v[1], l[2] * f * v[2]); }; const flora = world.flora || (world.flora = makeFlora(world.m.params));
   lattice(8, rk, 500, (x, z, r, q, t, u) => {
     const g = ground(x, z, 8 << r); if (!g || g.steep > 0.95) return; const b = BIOMES[g.bio], l = Math.max(64, 40 << r); let d = b.density; if (d <= 0) return;
     d *= smooth(-0.55, 0.25, noise2(world.s2 + 77, x / l, z / l) + (d - 0.35)); d = clamp(d + world.edits.forest(x, z), 0, 1); if (q > d || !b.trees.length || taken(x, z, r, 1.6)) return;
-    const type = pickType(b.trees, t); add(type, x, g.h - 0.1, z, 0.78 + 0.5 * u, u * 40, r, tintOf(type, u, b), q);
+    const type = pickType(b.trees, t); add(type, x, g.h - 0.1, z, 0.78 + 0.5 * u, u * 40 + (d > 0.42 ? 100 : 0), r, tintOf(type, u, b), q);
   });
   if (T <= 64) lattice(4, T > 32 ? 1 : 0, 540, (x, z, r, q, t, u) => {
-    const g = ground(x, z, 4 << r); if (!g || g.steep > 1.4) return; const b = BIOMES[g.bio], d = clamp(0.16 + b.density * 0.35 + world.edits.forest(x, z) * 0.4, 0, 0.7); if (q > d || taken(x, z, r - 1, 0.6)) return;
+    const g = ground(x, z, 4 << r); if (!g) return; if (g.steep > 1.25) { if (r < 1 && g.steep < 5 && CLIMB.has(g.bio) && q < 0.62) add(P.IVY, x, g.h - 0.5, z, 0.8 + 0.7 * u, Math.atan2(g.hx, -g.hz), -1, tintOf(P.IVY, u, BIOMES[g.bio]), q); return; } const b = BIOMES[g.bio], d = clamp(0.16 + b.density * 0.35 + world.edits.forest(x, z) * 0.4, 0, 0.7); if (q > d || taken(x, z, r - 1, 0.6)) return;
     const type = g.steep > 0.8 ? P.ROCK : pickType(b.small, t); add(type, x, g.h - 0.05, z, 0.7 + 0.6 * u, u * 40, r - 1, tintOf(type, u, b), q);
   });
   if (o.grass && T <= 32) lattice(o.grass, 0, 580, (x, z, r, q, t, u) => {

@@ -5,7 +5,7 @@ import { el, icon } from './dom.js';
 import { glyph, spellGlyph } from './glyphs.js';
 import { ITEMS, RECIPES, SKILLS } from '../mortal/items.js';
 import { SPELLS, ELEMENTS } from '../mortal/magic.js';
-import { stockOf, purseOf, buyPrice, sellPrice, TRADERS } from '../mortal/trade.js';
+import { stockOf, purseOf, buyPrice, sellPrice } from '../mortal/trade.js';
 import { greet, gossip, court, giftOf, wayTo } from '../mortal/talk.js';
 import { offer, progress, ready, goalOf, wordsOf } from '../mortal/quests.js';
 import { Mortal } from '../mortal/self.js';
@@ -65,7 +65,7 @@ export class MortalUi {
     for (const n of this.marks) { const q = n.q; if (!q) continue; const b = q.b !== undefined ? q.b : Math.atan2(q.x - h.x, -(q.z - h.z)); let X = x(b); const out = Math.abs(X) > W / 2 - 8; if (out && !q.main) { n.style.opacity = 0; continue; } X = clamp(X, -W / 2 + 8, W / 2 - 8); n.style.opacity = ''; n.style.transform = `translateX(${Math.round(X)}px)`; }
   }
   // ---- sheets. mine: which one, so that its key closes it
-  sheet(mine, cls, title, ...kids) { const p = this.r.pad, locked = p.locked; if (locked) document.exitPointerLock(); if (this.H.held) this.H.use(false); this.H.alt(false); const b = this.ui.dialog(cls, title, ...kids); this.ui.modal.mine = mine; if (locked || (this.ui.modal.lock = this.wasLock)) { this.wasLock = true; this.ui.modal.gone = () => setTimeout(() => { if (!this.ui.modal && this.r.on && this.r.mortal) { this.wasLock = false; p.grab(); } }, 30); } return b; }
+  sheet(mine, cls, title, ...kids) { const p = this.r.pad, locked = p.locked; if (locked) document.exitPointerLock(); if (this.H.held) this.H.use(false); this.H.alt(false); const b = this.ui.dialog(cls, title, ...kids); this.ui.modal.mine = mine; if (locked || (this.ui.modal.lock = this.wasLock)) { this.wasLock = true; this.ui.modal.gone = () => setTimeout(() => { if (!this.ui.modal && this.r.on && this.r.mortal) { this.wasLock = false; p.grab(true); } }, 30); } return b; }
   close() { this.ui.closeModal(); }
   slot(id, n, on, o = {}) { const I = ITEMS[id]; return el('button', { class: `item${o.sel ? ' sel' : ''}${o.worn ? ' worn' : ''}`, onclick: on, title: I.n, 'aria-label': `${I.n}${n > 1 ? `, ${n}` : ''}${o.price !== undefined ? `, ${o.price} coins` : ''}`, html: glyph(id) }, n > 1 ? el('small', {}, String(n)) : null, o.price !== undefined ? el('em', {}, String(o.price)) : null); }
   about(id) {
@@ -154,4 +154,4 @@ export class MortalUi {
   // Slipping into somebody who already lives here.
   live(o) { const a = this.app, w = o.who, age = Math.floor(o.age || w.age); this.ui.dialog('small', `Live as ${w.name}?`, el('p', {}, `${w.sex ? 'Woman' : 'Man'} of ${age}, ${job(o.job)} in ${o.town.name}. You get this body, the trade it knows and the little it owns. No powers. When it dies, you are the god again.`), this._warn(), el('div', { class: 'end' }, el('button', { class: 'main', onclick: () => { const m = Mortal.born({ name: w.name, sex: w.sex, age, cul: o.town.cul, job: o.job, key: o.key, town: o.town.id, roll: w.roll }); this.ui.closeModal(); const x = o.x, z = o.z, t = o.town; o.gone = 0.99; for (let i = 0; i < Math.min(22, t.pop * 0.5); i++) { const key = `t${t.id}.${i}`, q = this.L.crowd.who(t, i); if (key !== o.key) m.bond(key, Math.round(6 + ((w.roll * 97 + i * 13) % 1) * 22), { who: { name: q.name, sex: q.sex, age: q.age, roll: q.roll, job: q.job, town: t.id } }); } this._begin(m, x, z); } }, 'Live this life'), el('button', { onclick: () => this.ui.closeModal() }, 'Leave them be'))); void a; }
 }
-const pickOf = (l, r) => l[Math.min(l.length - 1, Math.floor(r * l.length))]; void TRADERS;
+const pickOf = (l, r) => l[Math.min(l.length - 1, Math.floor(r * l.length))];

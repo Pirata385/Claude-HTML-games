@@ -9,7 +9,8 @@ export class Pad {
   get touch() { return this.app.ui.root.classList.contains('touch'); }
   reset() { this.keys.clear(); this.looks.clear(); this.btn.clear(); this.stick = null; this.boost = false; this.jumped = false; this.at = null; this.bits = 0; if (this.locked) document.exitPointerLock(); }
   // Browsers may refuse to capture the mouse, inside another page above all. Then the pointer aims and a drag looks around.
-  grab() { if (this.free || this.locked || !this.el.requestPointerLock) { this.free = this.free || !this.el.requestPointerLock; return; } try { const p = this.el.requestPointerLock(); if (p && p.catch) p.catch(() => { this.free = true; }); } catch (e) { this.free = true; } setTimeout(() => { if (!this.locked && this.r.on) this.free = true; }, 700); }
+  // soft: after a sheet is closed. A refusal then means nothing; the next click asks again.
+  grab(soft) { if (this.free || this.locked || !this.el.requestPointerLock) { this.free = this.free || !this.el.requestPointerLock; return; } try { const p = this.el.requestPointerLock(); if (p && p.catch) p.catch(() => { this.free = this.free || !soft; }); } catch (e) { this.free = this.free || !soft; } if (!soft) setTimeout(() => { if (!this.locked && this.r.on) this.free = true; }, 700); }
   turn(dx, dy, k = 0.0042) { const s = this.app.settings; this.r.turn(-dx * k * s.speed, -dy * k * s.speed * (s.invert ? -1 : 1)); }
   // Buttons pressed while another is held arrive as moves, so the state of all of them is read each time.
   _mouse(e) { const b = e.buttons || 0, was = this.bits || 0; this.bits = b; if ((b ^ was) & 1) this.r.use(!!(b & 1)); if ((b ^ was) & 2) this.r.alt(!!(b & 2)); }

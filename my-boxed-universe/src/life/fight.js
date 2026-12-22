@@ -1,7 +1,6 @@
 // Blood and teeth: how much a body can take, who strikes back, who runs, who stalks a mortal at night, and who stands by a
 // friend. Works on the agents of the crowd; the mortal itself is only a point with a few properties (me).
 import { SPECIES } from '../creatures/species.js';
-import { clamp } from '../core/noise.js';
 const face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), ARMED = new Set(['guard', 'soldier', 'archer', 'captain']);
 export class Fight {
   // me: { x, y, z, loud (0 creeping, 1 walking, 1.6 running), hide (nobody sees it) } or null. wanted: realms whose guards attack

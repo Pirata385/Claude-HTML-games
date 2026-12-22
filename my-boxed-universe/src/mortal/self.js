@@ -1,9 +1,9 @@
 // One mortal life: a body with needs, a bag, what it wears, what it has learnt and whom it knows. No drawing, no input.
-import { ITEMS, RECIPES, SKILLS, TRADES } from './items.js';
+import { ITEMS, SKILLS, TRADES } from './items.js';
 import { clamp } from '../core/noise.js';
 import { cleanLook } from '../hero/look.js';
 export const levelOf = (xp) => Math.min(50, Math.floor(Math.pow(Math.max(0, xp) / 9, 0.6))), xpFor = (l) => 9 * Math.pow(l, 1 / 0.6);
-const MOST = 99, SLOT = { hand: 'hand', off: 'off', body: 'body', charm: 'charm' };
+const BELT = new Set(['hand', 'off', 'food', 'potion', 'place']), MOST = 99, SLOT = { hand: 'hand', off: 'off', body: 'body', charm: 'charm' };
 export class Mortal {
   constructor(o = {}) {
     this.name = o.name || 'Nameless'; this.sex = o.sex ? 1 : 0; this.age = o.age || 20; this.roll = o.roll === undefined ? 0.5 : o.roll; this.cul = o.cul || 0; this.job = o.job || 'stranger'; this.look = o.look ? cleanLook(o.look) : null; this.key = o.key || ''; this.town = o.town || 0; this.born = o.born === undefined ? 0 : o.born; this.x = o.x || 0; this.y = o.y || 0; this.z = o.z || 0; this.yaw = o.yaw || 0;
@@ -13,7 +13,7 @@ export class Mortal {
   // ---- the bag: [id, how many]
   get room() { return 36; }
   count(id) { let n = 0; for (const e of this.bag) if (e[0] === id) n += e[1]; return n; } has(id, n = 1) { return this.count(id) >= n; }
-  add(id, n = 1) { if (!ITEMS[id] || !(n > 0)) return 0; let left = Math.floor(n); for (const e of this.bag) if (e[0] === id && e[1] < MOST && left) { const k = Math.min(left, MOST - e[1]); e[1] += k; left -= k; } while (left > 0 && this.bag.length < this.room) { const k = Math.min(left, MOST); this.bag.push([id, k]); left -= k; } return Math.floor(n) - left; }
+  add(id, n = 1) { if (!ITEMS[id] || !(n > 0)) return 0; let left = Math.floor(n); for (const e of this.bag) if (e[0] === id && e[1] < MOST && left) { const k = Math.min(left, MOST - e[1]); e[1] += k; left -= k; } while (left > 0 && this.bag.length < this.room) { const k = Math.min(left, MOST); this.bag.push([id, k]); left -= k; } const got = Math.floor(n) - left, free = this.quick.indexOf(null); if (got && free >= 0 && BELT.has(ITEMS[id].k) && !this.quick.includes(id)) this.quick[free] = id; return got; }
   take(id, n = 1) { if (!this.has(id, n)) return false; for (let i = this.bag.length - 1; i >= 0 && n > 0; i--) { const e = this.bag[i]; if (e[0] !== id) continue; const k = Math.min(n, e[1]); e[1] -= k; n -= k; if (!e[1]) this.bag.splice(i, 1); } if (!this.has(id)) { for (const s of Object.keys(this.gear)) if (this.gear[s] === id) this.gear[s] = null; } return true; }
   // ---- what is worn. Wearing it again takes it off.
   wear(id) { const I = ITEMS[id], s = I && SLOT[I.k]; if (!s || !this.has(id)) return false; const g = this.gear; if (g[s] === id) { g[s] = null; return true; } g[s] = id; if (s === 'hand' && I.two) g.off = g.off && ITEMS[g.off].light ? g.off : null; if (s === 'off' && !I.light && g.hand && ITEMS[g.hand].two) g.hand = null; if (I.two && g.off) g.off = null; return true; }
@@ -53,4 +53,3 @@ export function cleanMortal(q) {
   o.bag = (Array.isArray(q.bag) ? q.bag : []).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 36).map(([k, n]) => [k, Math.floor(Math.min(MOST, n))]); const own = new Set(o.bag.map((e) => e[0])), g = obj(q.gear); o.gear = {}; for (const s of ['hand', 'off', 'body', 'charm']) o.gear[s] = own.has(g[s]) && ITEMS[g[s]].k === s ? g[s] : null; o.quick = (Array.isArray(q.quick) ? q.quick : []).slice(0, 5).map((k) => (ITEMS[k] ? k : null)); o.xp = {}; for (const k of Object.keys(SKILLS)) if (Number.isFinite(obj(q.xp)[k])) o.xp[k] = clamp(q.xp[k], 0, 1e6);
   o.ties = {}; for (const [k, t] of Object.entries(obj(q.ties)).slice(0, 200)) if (t && Number.isFinite(t.v)) o.ties[k.slice(0, 40)] = { ...t, v: clamp(t.v, -100, 100) }; o.law = {}; for (const [k, v] of Object.entries(obj(q.law))) if (Number.isFinite(v) && v > 0) o.law[k] = Math.min(1e5, v); o.wells = obj(q.wells); o.spells = (Array.isArray(q.spells) ? q.spells : []).filter((s) => typeof s === 'string').slice(0, 20); o.spell = o.spells.includes(q.spell) ? q.spell : null; o.quests = (Array.isArray(q.quests) ? q.quests : []).filter((e) => e && typeof e.k === 'string').slice(0, 12); o.pets = (Array.isArray(q.pets) ? q.pets : []).filter((e) => e && typeof e.s === 'string').slice(0, 6); o.marks = (Array.isArray(q.marks) ? q.marks : []).filter((e) => e && Number.isFinite(e.x) && Number.isFinite(e.z) && typeof e.n === 'string').slice(0, 6).map((e) => ({ x: e.x, z: e.z, n: e.n.slice(0, 40) })); o.spouse = str(q.spouse) || null; o.friend = str(q.friend) || null; return o;
 }
-void RECIPES;

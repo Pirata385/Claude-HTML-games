@@ -1,5 +1,4 @@
 // Pictures of things, 24 x 24: flat cut-outs with a dark rim, coloured by what they are made of.
-import { ITEMS } from '../mortal/items.js';
 const TIER = { stone: '#a39a90', bronze: '#c98544', iron: '#a9aebb', steel: '#d9e4f2' }, WOOD = '#a8743f', DARK = '#6b4527', p = (d, f = 'none', x = '') => `<path d="${d}" fill="${f}" ${x}/>`, l = (d, c = WOOD, w = 2.6) => `<path d="${d}" fill="none" stroke="#24160d" stroke-width="${w + 2}"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
 const bar = (c) => p('M3 16l4-7h10l4 7z', c) + p('M7 9h10', 'none'), lump = (c, d) => p('M4 16l2-7 6-4 6 3 2 7-5 4H8z', '#8d857c') + p('M8 10l3-1 1 3-3 1zM14 9l2 2-2 2-1-2zM10 15l3-1 1 2-3 1z', c) + (d || ''), coat = (c, t = '') => p('M8 4l4 2 4-2 5 4-3 4-1-1v9H7v-9l-1 1-3-4z', c) + t, flask = (c) => p('M10 3h4v5l4 9-2 4H8l-2-4 4-9z', '#dfe9ea') + p('M8.200 13h7.600L18 17l-2 4H8l-2-4z', c), sword = (c, h = DARK) => p('M19 3l2 2-10 12-4-4z', c) + l('M6 11l7 7', h, 1.6) + l('M8 16l-4 4', WOOD, 2);
 const TOOL = { axe: (c) => l('M6 21L17 6') + p('M12 4l4-2 6 6-2 5c-2-3-5-5-8-5z', c), pick: (c) => l('M6 21L15 8') + p('M5 6c6-4 13-1 16 7-4-4-9-5-16-7z', c), spear: (c) => l('M3 21L16 8') + p('M21 3l-2 7-5-5z', c), sword: (c) => sword(c), armour: (c) => coat(c, p('M12 7v12M8 12h8', 'none')) };
@@ -15,4 +14,4 @@ const G = {
 export const glyph = (id) => { let b = G[id]; if (!b) { const [k, t] = id.split('_'); b = TOOL[k] && TIER[t] ? TOOL[k](TIER[t]) : p('M5 5h14v14H5z', '#c99a60'); } return `<svg viewBox="0 0 24 24" class="glyph" aria-hidden="true" stroke="#24160d" stroke-width="1.4" stroke-linejoin="round">${b}</svg>`; };
 export const EL = { ember: p('M12 2c1 6 6 7 6 13a6 6 0 0 1-12 0c0-6 5-7 6-13z', '#ff8f3a'), frost: p('M12 2v20M3.500 7l17 10M20.500 7l-17 10', 'none', 'stroke="#96d6ff" stroke-width="2.600"'), root: G.herb, storm: p('M14 2L5 13h6l-2 9 10-12h-7z', '#c6b2ff'), tide: p('M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z', '#46c8d6'), star: G.charm_star };
 export const spellGlyph = (el) => `<svg viewBox="0 0 24 24" class="glyph" aria-hidden="true" stroke="#24160d" stroke-width="1.4" stroke-linejoin="round">${EL[el]}</svg>`;
-export const hasGlyph = (id) => !!(G[id] || (TOOL[id.split('_')[0]] && TIER[id.split('_')[1]])); void ITEMS;
+export const hasGlyph = (id) => !!(G[id] || (TOOL[id.split('_')[0]] && TIER[id.split('_')[1]]));

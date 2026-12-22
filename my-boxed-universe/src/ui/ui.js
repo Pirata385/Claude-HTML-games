@@ -71,7 +71,7 @@ export class Ui {
   // A phone on its side has little height; the browser's own bars take a third of it.
   turned() { const low = window.innerHeight < 420 && window.innerWidth > window.innerHeight; if (low && !this.wasLow && !this.askedFull && this.root.classList.contains('touch') && canFull() && !document.fullscreenElement) { this.askedFull = true; this.toast('Tap here for fullscreen. There is more room that way.', 7000, () => { this.note.classList.remove('on'); this.full(); }); } this.wasLow = low; }
   leftSide() {
-    const L = this.app.living; this.flowName = el('span', { class: 'flowname' }); this.mapBtn = icon('map', 'Show the realms (M)', () => this.map()); return el('div', { class: 'side left' }, icon('body', 'Come down in a body (G)', () => this.descend(), { class: 'icon descend' }), icon('book', 'Chronicle (C)', () => worldPanel(this)), this.mapBtn, el('div', { class: 'flow' }, icon('fast', 'Faster (.)', () => L.setFlow(L.flow + 1)), this.flowName, icon('slow', 'Slower (,)', () => L.setFlow(L.flow - 1))));
+    const L = this.app.living; this.flowName = el('span', { class: 'flowname' }); this.mapBtn = icon('map', 'Show the realms (M)', () => this.map()); return el('div', { class: 'side left' }, icon('body', 'Come down (G, B)', () => this.descend(), { class: 'icon descend' }), icon('book', 'Chronicle (C)', () => worldPanel(this)), this.mapBtn, el('div', { class: 'flow' }, icon('fast', 'Faster (.)', () => L.setFlow(L.flow + 1)), this.flowName, icon('slow', 'Slower (,)', () => L.setFlow(L.flow - 1))));
   }
   chronicle(tab) { if (this.app.mode === 'play') worldPanel(this, tab); }
   map() { const L = this.app.living; L.showMap = !L.showMap; this.mapBtn.setAttribute('aria-pressed', L.showMap ? 'true' : 'false'); this.labels.clock = 0; }

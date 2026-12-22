@@ -158,7 +158,7 @@ function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
       const wob = world.n2(world.s2 + 60, wx, wz, 23) * 3, band = STONE[(Math.floor((py + wob) / 3.2) & 3)], f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tones[q]].side, near = smooth(7, 1, dep) * 0.8;
       out.r = (band[0] + (s[0] - band[0]) * near) * f; out.g = (band[1] + (s[1] - band[1]) * near) * f; out.b = (band[2] + (s[2] - band[2]) * near) * f; out.w0 = 0; out.w1 = 1; out.w2 = 0; out.glow = 0; for (const p of deep) if (p.k !== 'mine' && py > p.y0 - 0.8 && py < p.y1 + 0.8 && partDist(p, x0 + px, py, z0 + pz) < 0.7) { const c = p.k === 'crypt' ? (nr[1] > 0.7 ? [150, 142, 136] : [122, 114, 116]) : nr[1] > 0.7 ? [126, 142, 146] : [96, 112, 122], b = 0.84 + 0.24 * hash2(11, Math.round((wx + (Math.round(py) & 1)) / 2), Math.round(py) * 7 + Math.round(wz / 2)); out.r = c[0] * b; out.g = c[1] * b; out.b = c[2] * b; out.w1 = 0.6; break; }
       plain[e] = out.w1 === 1 && dep > 1.5 ? 1 : 0;
-      if (py < world.floor + 0.8) { out.r = CARD[0]; out.g = CARD[1]; out.b = CARD[2]; out.w1 = 0.2; }
+      if (py < world.floor + 0.8) { const F = world.wrap ? [92, 40, 26] : CARD; out.r = F[0]; out.g = F[1]; out.b = F[2]; out.w1 = 0.2; if (world.wrap) out.glow = 1; }
     } put(o, e, nr, clamp(sky * 255, 26, 255));
   }
   // Ore grows out of the bare rock. It goes last, where nothing casts a shadow.

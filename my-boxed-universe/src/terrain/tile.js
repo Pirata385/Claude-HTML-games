@@ -72,7 +72,7 @@ function scatter(world, x0, z0, T, step, o) {
 
 export function buildTile(world, lvl, ix, iz, opt = {}) {
   const side = world.m.side, T = side / 2 ** lvl, step = T / RES, x0 = -side / 2 + ix * T, z0 = -side / 2 + iz * T, n = RES + 1;
-  const t = opt.vol && T === LEAF_SIZE ? volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false) : heights(world, x0, z0, step);
+  const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false)) || heights(world, x0, z0, step);
   t.water = waterMesh(x0, step, t.H, t.W, n); delete t.H; delete t.W;
   const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE);
   let min = 1e9, max = -1e9; for (let i = 1; i < t.pos.length; i += 3) { const v = t.pos[i]; if (v < min) min = v; if (v > max) max = v; } t.min = min; t.max = Math.max(max, t.water ? 0 : max); return t;
@@ -89,13 +89,14 @@ function heights(world, x0, z0, step) {
   const idx = new Uint16Array((RES * RES + 4 * RES) * 6); let q = 0; for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; if ((i + j) & 1) { idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; } else { idx[q++] = a; idx[q++] = c; idx[q++] = d; idx[q++] = a; idx[q++] = d; idx[q++] = b; } }
   let v = n * n; const drop = step * 1.6 + 0.4; const skirt = (at, flip) => { const s = v; for (let i = 0; i < n; i++) { const k = at(i); o.pos[v * 3] = o.pos[k * 3]; o.pos[v * 3 + 1] = o.pos[k * 3 + 1] - drop; o.pos[v * 3 + 2] = o.pos[k * 3 + 2]; for (let e = 0; e < 4; e++) { o.nrm[v * 4 + e] = o.nrm[k * 4 + e]; o.col[v * 4 + e] = o.col[k * 4 + e]; o.mat[v * 4 + e] = o.mat[k * 4 + e]; } v++; } for (let i = 0; i < RES; i++) { const a = at(i), b = at(i + 1), c = s + i, d = c + 1; if (flip) { idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = d; idx[q++] = c; } else { idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; } } };
   skirt((i) => i, true); skirt((i) => RES * n + i, false); skirt((i) => i * n, false); skirt((i) => i * n + RES, true);
-  return { pos: o.pos, nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: idx.length, H, W, bottom: 0 };
+  for (let k = 0; k < n * n; k++) if (!(W[k] > H[k])) H[k] = SS[k].h0; // depth for the water: a dry hole counts as its old ground
+  return { plain: true, pos: o.pos, nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: idx.length, H, W, bottom: 0 };
 }
 
 // Surface nets over a 34 x 34 column of 1 m samples. Enclosed caves go to the end of the index list (from `hidden`).
 function volume(world, x0, z0, depth, enclosed) {
   const N = 34, n = RES + 1, cols = [], H = new Float32Array(n * n), W = new Float32Array(n * n), ed = world.edits; let lo = 1e9, hi = -1e9; const ops = ed.any ? ed.opsIn(x0 - 2, z0 - 2, x0 + 34, z0 + 34) : [];
-  for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const x = x0 + i - 1, z = z0 + k - 1, S = world.sample(x, z, 1); cols.push({ h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: world.roof(x, z, S) }); if (S.h < lo) lo = S.h; if (S.h0 > hi) hi = S.h0; if (i && k) { H[(k - 1) * n + i - 1] = S.h; W[(k - 1) * n + i - 1] = S.water; } }
+  for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const x = x0 + i - 1, z = z0 + k - 1, S = world.sample(x, z, 1); cols.push({ h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: world.roof(x, z, S) }); if (S.h < lo) lo = S.h; if (S.h0 > hi) hi = S.h0; if (i && k) { H[(k - 1) * n + i - 1] = S.water > S.h ? S.h : S.h0; W[(k - 1) * n + i - 1] = S.water; } }
   for (const o of ops) lo = Math.min(lo, o[1] - o[3]); const y0 = Math.max(Math.floor(world.floor) - 2, Math.floor(lo - depth)), y1 = Math.ceil(hi) + 2, ny = y1 - y0 + 1, D = new Float32Array(N * N * ny), at = (i, j, k) => (k * N + i) * ny + j;
   // cave lattice
   const cx = Math.floor((x0 - 1) / 4), cz = Math.floor((z0 - 1) / 4), cy = Math.floor(y0 / 4), cn = 11, cm = Math.ceil(ny / 4) + 3, C = new Float32Array(cn * cn * cm); for (let k = 0; k < cn; k++) for (let i = 0; i < cn; i++) for (let j = 0; j < cm; j++) C[(k * cn + i) * cm + j] = world._caveNode(cx + i, cy + j, cz + k);
@@ -111,12 +112,18 @@ function volume(world, x0, z0, depth, enclosed) {
   // Which air reaches the sky from inside this column
   const seen = new Uint8Array(D.length), stack = []; for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const q = at(i, ny - 1, k); seen[q] = 1; stack.push(q); }
   while (stack.length) { const q = stack.pop(), j = q % ny, r = (q - j) / ny, i = r % N, k = (r - i) / N, go = (p) => { if (!seen[p] && D[p] < 0) { seen[p] = 1; stack.push(p); } }; if (j) go(q - 1); if (j < ny - 1) go(q + 1); if (i) go(q - ny); if (i < N - 1) go(q + ny); if (k) go(q - N * ny); if (k < N - 1) go(q + N * ny); }
+  // Nothing opens to the sky here: the plain height mesh shows the same ground with fewer triangles.
+  if (!enclosed && !ops.length) { let open = false; for (let k = 0; k < N && !open; k++) for (let i = 0; i < N && !open; i++) { const h = cols[k * N + i].h0; for (let j = Math.min(ny - 1, Math.floor(h - 0.75 - y0)), q = at(i, 0, k); j > 1; j--) if (seen[q + j]) { open = true; break; } } if (!open) return null; }
+  const ground = (x, z) => { const a = Math.min(N - 2, Math.floor(x + 1)), b = Math.min(N - 2, Math.floor(z + 1)), u = x + 1 - a, v = z + 1 - b, q = b * N + a; return (cols[q].h0 * (1 - u) + cols[q + 1].h0 * u) * (1 - v) + (cols[q + N].h0 * (1 - u) + cols[q + N + 1].h0 * u) * v; };
   const map = new Int32Array(D.length).fill(-1), pos = [], nor = [], shown = [], hid = [];
   const vert = (i, j, k) => {
     const id = at(i, j, k); if (map[id] >= 0) return map[id]; let sx = 0, sy = 0, sz = 0, cnt = 0; const v = [D[id], D[id + ny], D[id + 1], D[id + ny + 1], D[id + N * ny], D[id + N * ny + ny], D[id + N * ny + 1], D[id + N * ny + ny + 1]];
     for (const [a, b, X, Y, Z, dx, dy, dz] of EDGES) if ((v[a] > 0) !== (v[b] > 0)) { const t = v[a] / (v[a] - v[b]); sx += X + dx * t; sy += Y + dy * t; sz += Z + dz * t; cnt++; }
     const gx = v[1] + v[3] + v[5] + v[7] - v[0] - v[2] - v[4] - v[6], gy = v[2] + v[3] + v[6] + v[7] - v[0] - v[1] - v[4] - v[5], gz = v[4] + v[5] + v[6] + v[7] - v[0] - v[1] - v[2] - v[3], l = 1 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1);
-    map[id] = pos.length / 3; pos.push(i - 1 + sx / cnt, y0 + j + sy / cnt, k - 1 + sz / cnt); nor.push(-gx * l, -gy * l, -gz * l); return map[id];
+    let X = i - 1 + sx / cnt, Y = y0 + j + sy / cnt, Z = k - 1 + sz / cnt;
+    // Cells on the border move onto it, along the slope, so the column meets plain squares without a gap.
+    if (i === 0 || i === RES || k === 0 || k === RES) { const bx = i === 0 ? 0 : i === RES ? RES : X, bz = k === 0 ? 0 : k === RES ? RES : Z, a = ground(X, Z); if (Math.abs(Y - a) < 1.5) Y += ground(bx, bz) - a; X = bx; Z = bz; }
+    map[id] = pos.length / 3; pos.push(X, Y, Z); nor.push(-gx * l, -gy * l, -gz * l); return map[id];
   };
   const quad = (i, j, k, axis, flip, vis) => {
     if (!vis && !enclosed) return; const L = vis ? shown : hid, a = axis === 0 ? vert(i, j - 1, k - 1) : axis === 1 ? vert(i - 1, j - 1, k) : vert(i - 1, j, k - 1), b = axis === 0 ? vert(i, j, k - 1) : axis === 1 ? vert(i, j - 1, k) : vert(i - 1, j, k), c = vert(i, j, k), d = axis === 0 ? vert(i, j - 1, k) : axis === 1 ? vert(i - 1, j, k) : vert(i, j, k - 1);

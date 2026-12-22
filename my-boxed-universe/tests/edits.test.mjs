@@ -61,3 +61,10 @@ test('land raised out of the sea gets a land biome', () => {
   const w = fresh(); let p; for (let i = 0; i < 4000 && !p; i++) { const x = -200 + (i * 37) % 400, z = -200 + (i * 91) % 400; if (w.height(x, z) < -5 && w.biome(x, z) === B.OCEAN) p = [x, z]; }
   for (let i = 0; i < 40 && w.height(...p) < 6; i++) stroke(w, 'raise', ...p, 30, 4); assert.ok(w.height(...p) >= 6); w.sample(...p, 1); assert.notEqual(w.landBiome(...p, 1), B.OCEAN);
 });
+test('a hole dug on dry ground stays dry, though a river runs beside it', () => {
+  const w = fresh(), d = w.m.riv.data; let tried = 0;
+  for (let k = 0; k < d.length; k += 8) {
+    const x = d[k], z = d[k + 1], r = w.sample(x, z, 1); if (r.water < r.h + 0.4 || r.water < 6) continue; for (let a = 0; a < 6.28; a += 0.5) for (const f of [9, 13]) {
+      const X = x + Math.cos(a) * f, Z = z + Math.sin(a) * f, s = w.sample(X, Z, 1); if (s.water <= s.h && s.water > -9000 && s.h < s.water + 1.5) { const v = fresh(); v.edits.begin(); v.edits.dig(X, s.h, Z, 5); v.edits.commit(); const t = v.sample(X, Z, 1); assert.ok(t.h < s.h - 4); assert.ok(t.water <= Math.max(t.h, 0), `water ${t.water} over a floor at ${t.h}`); tried++; } } if (tried > 5) break;
+  } assert.ok(tried > 0, 'found a bank');
+});

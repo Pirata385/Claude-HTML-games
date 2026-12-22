@@ -77,7 +77,8 @@ export class World {
     }
     if (this.edits.any) { h += this.edits.lift(x, z, c); const w = this.edits.water(x, z); if (w > NOWATER) water = w; }
     if (water <= NOWATER && h < 1.5 + c * 0.2) water = 0;
-    S.h0 = h; if (this.edits.any) h = this.edits.carve(x, z, h, c); if (h < this.floor) h = this.floor; if (h < 0 && water <= NOWATER) water = 0;
+    S.h0 = h; if (this.edits.any) { h = this.edits.carve(x, z, h, c); if (h < S.h0 && S.h0 >= water) water = NOWATER; } // a hole beside a river stays dry, below sea level it floods
+    if (h < this.floor) h = this.floor; if (h < 0 && water <= NOWATER) water = 0;
     S.h = h; S.water = water; S.rug = rug; S.bank = bank; S.mi = i; return S;
   }
   height(x, z, c = 1) { return this.sample(x, z, c).h; }

@@ -5,7 +5,7 @@ const def = (name, tones, side, tex, density, trees, small, grass, tuft, extra =
 export const BIOMES = [
   def('Ocean', ['#c9a86a', '#b89a62', '#8f9a78'], '#7f6a4c', [0, 0, 1], 0, [], [[P.ROCK, 1]], 0, '#4f8a5a'),
   def('Beach', ['#ecd08c', '#e3c27a', '#f3dca0'], '#b98f56', [0, 0, 1], 0.08, [[P.PALM, 1]], [[P.ROCK, 0.6], [P.BUSH, 0.4]], 0.03, '#a8b257'),
-  def('Grassland', ['#8fb63b', '#7ba636', '#a6c449'], '#8a6236', [1, 0, 0], 0.1, [[P.OAK, 0.6], [P.BIRCH, 0.4]], [[P.BUSH, 0.7], [P.ROCK, 0.3]], 0.75, '#9cc545'),
+  def('Grassland', ['#84a83f', '#719a3b', '#9ab84c'], '#8a6236', [1, 0, 0], 0.1, [[P.OAK, 0.6], [P.BIRCH, 0.4]], [[P.BUSH, 0.7], [P.ROCK, 0.3]], 0.75, '#8fb648'),
   def('Forest', ['#5e9a3a', '#4d8a37', '#73ab41'], '#7a5634', [1, 0, 0], 0.72, [[P.OAK, 0.55], [P.PINE, 0.25], [P.BIRCH, 0.2]], [[P.BUSH, 0.45], [P.FERN, 0.45], [P.ROCK, 0.1]], 0.6, '#6fae40'),
   def('Autumn grove', ['#b08c36', '#9d7a30', '#c29a3e'], '#7a4f2c', [1, 0, 0], 0.66, [[P.MAPLE, 0.75], [P.BIRCH, 0.25]], [[P.BUSH, 0.6], [P.FERN, 0.3], [P.ROCK, 0.1]], 0.5, '#d0a040'),
   def('Jungle', ['#2f8a3f', '#25773a', '#46a046'], '#6a4a2c', [1, 0, 0], 0.92, [[P.KAPOK, 0.5], [P.PALM, 0.3], [P.OAK, 0.2]], [[P.FERN, 0.7], [P.BUSH, 0.3]], 0.85, '#3fae4c'),

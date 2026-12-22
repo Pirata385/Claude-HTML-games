@@ -11,7 +11,7 @@ const V = (t, i) => [t.x0 + t.pos[i * 3], t.pos[i * 3 + 1], t.z0 + t.pos[i * 3 +
 test('leaf tiles are 32 m wide at every world size', () => { assert.equal(LEAF, 4); assert.equal(leafLevel(32768), 10); });
 test('a height tile covers its square and has no broken numbers', () => {
   const t = buildTile(w, 2, 1, 3, {}); assert.equal(t.size, 128); for (const v of t.pos) assert.ok(Number.isFinite(v)); for (const i of t.idx) assert.ok(i < t.pos.length / 3);
-  assert.equal(Math.max(...t.pos.filter((_, i) => i % 3 === 0)), 128); assert.ok(t.max >= t.min);
+  assert.equal(Math.max(...t.pos.slice(0, (RES + 1) ** 2 * 3).filter((_, i) => i % 3 === 0)), 128); assert.ok(t.max >= t.min);
 });
 test('neighbouring tiles agree on their shared edge', () => {
   const a = buildTile(w, 3, 2, 2, {}), b = buildTile(w, 3, 3, 2, {}), n = RES + 1;
@@ -25,12 +25,12 @@ test('volume columns are closed: open edges exist only on the column border', ()
   for (const world of [w, dug]) {
     const t = buildTile(world, LEAF, hi, hj, { vol: true }); assert.ok(t.idx.length > 1000); const edges = new Map();
     for (let q = 0; q < t.idx.length; q += 3) for (let e = 0; e < 3; e++) { const a = t.idx[q + e], b = t.idx[q + (e + 1) % 3], k = a < b ? a * 1e6 + b : b * 1e6 + a; edges.set(k, (edges.get(k) || 0) + 1); }
-    let bad = 0; for (const [k, c] of edges) if (c % 2) { const a = Math.floor(k / 1e6), b = k % 1e6, on = (i) => t.pos[i * 3] <= 0.001 || t.pos[i * 3] >= 30.999 || t.pos[i * 3 + 2] <= 0.001 || t.pos[i * 3 + 2] >= 30.999; if (!on(a) || !on(b)) bad++; } assert.equal(bad, 0);
+    let bad = 0; for (const [k, c] of edges) if (c % 2) { const a = Math.floor(k / 1e6), b = k % 1e6, on = (i) => t.pos[i * 3] <= 0.001 || t.pos[i * 3] >= 31.999 || t.pos[i * 3 + 2] <= 0.001 || t.pos[i * 3 + 2] >= 31.999; if (!on(a) || !on(b)) bad++; } assert.equal(bad, 0);
   }
 });
 test('volume columns meet their neighbour exactly, through a dug tunnel too', () => {
   const a = buildTile(dug, LEAF, hi, hj, { vol: true }), b = buildTile(dug, LEAF, hi + 1, hj, { vol: true }), set = new Set(), X = a.x0 + 32; for (let i = 0; i < a.pos.length / 3; i++) set.add(quant(V(a, i)));
-  const y0 = Math.max(a.bottom, b.bottom) + 3; let shared = 0, miss = 0; for (let i = 0; i < b.pos.length / 3; i++) { const p = V(b, i); if (p[0] < X && p[1] > y0 && p[2] > b.z0 + 1 && p[2] < b.z0 + 31) { if (set.has(quant(p))) shared++; else miss++; } }
+  const y0 = Math.max(a.bottom, b.bottom) + 3; let shared = 0, miss = 0; for (let i = 0; i < b.pos.length / 3; i++) { const p = V(b, i); if (p[0] <= X && p[1] > y0 && p[2] > b.z0 + 1 && p[2] < b.z0 + 31) { if (set.has(quant(p))) shared++; else miss++; } }
   assert.ok(shared > 25, `shared ${shared}`); assert.equal(miss, 0);
 });
 test('the volume surface follows the height field', () => {
@@ -49,4 +49,19 @@ test('faces look the same way as their normals', () => {
     assert.ok(good / all > 0.95, `${t.vol} ${good}/${all}`);
   }
   const t = buildTile(w, 0, 0, 0, {}); assert.ok(t.water, 'sea'); const g = t.water, a = g.idx[0] * 4, b = g.idx[1] * 4, c = g.idx[2] * 4; assert.ok((g.pos[b + 2] - g.pos[a + 2]) * (g.pos[c] - g.pos[a]) - (g.pos[b] - g.pos[a]) * (g.pos[c + 2] - g.pos[a + 2]) > 0, 'water faces up');
+});
+test('a near square with no open cave costs no more than a plain one', () => {
+  const L = LEAF, n = 2 ** L; let plain = 0, open = 0;
+  for (let k = 0; k < 60; k++) {
+    const ix = (k * 5) % n, iz = (k * 11) % n, a = buildTile(w, L, ix, iz, {}), b = buildTile(w, L, ix, iz, { vol: true, enclosed: false }), c = buildTile(w, L, ix, iz, { vol: true, enclosed: true });
+    assert.equal(b.vol, true); assert.equal(c.vol, true); if (b.idx.length === a.idx.length) plain++; else { open++; assert.ok(b.idx.length <= c.idx.length); }
+  }
+  assert.ok(plain > 20, `only ${plain} plain`); assert.ok(open > 0, 'caves still open somewhere');
+});
+test('a volume square ends exactly where its plain neighbour begins, at the same height', () => {
+  const [i, j] = findHill(), a = buildTile(w, LEAF, i, j, { vol: true, enclosed: true }), n = RES + 1; let shown = 0, worst = 0;
+  for (const [di, dj, ax] of [[1, 0, 0], [-1, 0, 0], [0, 1, 2], [0, -1, 2]]) {
+    const b = buildTile(w, LEAF, i + di, j + dj, {}), line = ax === 0 ? a.x0 + (di > 0 ? 32 : 0) : a.z0 + (dj > 0 ? 32 : 0), used = new Set(a.idx.slice(0, a.hidden)); let edge = 0;
+    for (const q of used) { const p = V(a, q); if (Math.abs(p[ax] - line) > 1e-3) continue; const t = Math.min(31.999, Math.max(0, ax === 0 ? p[2] - b.z0 : p[0] - b.x0)), k = Math.floor(t), at = (m) => (ax === 0 ? b.pos[(m * n + (di > 0 ? 0 : RES)) * 3 + 1] : b.pos[((dj > 0 ? 0 : RES) * n + m) * 3 + 1]), h = at(k) * (1 - t + k) + at(k + 1) * (t - k); if (Math.abs(p[1] - h) < 2) { edge++; worst = Math.max(worst, Math.abs(p[1] - h)); } } assert.ok(edge >= 24, `${edge} points on side ${di},${dj}`); shown += edge;
+  } assert.ok(worst < 0.3, `step of ${worst}`); assert.ok(shown > 100);
 });

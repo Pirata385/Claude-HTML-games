@@ -65,8 +65,10 @@ export class Edits {
       const w = i1 - i0 + 5, H = new Float32Array(w * (j1 - j0 + 5)); for (let j = j0 - 2; j <= j1 + 2; j++) for (let i = i0 - 2; i <= i1 + 2; i++) H[(j - j0 + 2) * w + i - i0 + 2] = world.sample(i * cell, j * cell, cell).h0;
       each((i, j, d) => { const f = 1 - smooth(0.5, 1, d), q = (j - j0 + 2) * w + i - i0 + 2, avg = (H[q - 1] + H[q + 1] + H[q - w] + H[q + w] + 0.7 * (H[q - 2] + H[q + 2] + H[q - 2 * w] + H[q + 2 * w])) / 6.8; this._set(lift, i, j, lift.get(i, j) + (avg - H[q]) * f * (0.3 + 0.6 * strength)); this._set(flat, i, j, Math.min(1, flat.get(i, j) + f * 0.06)); });
     } else if (tool === 'water') {
-      let rim = 1e9; const out = (reach + 1.6 * cell) / r; for (let a = 0; a < 32; a++) for (const q of [1.02, (1 + out) / 2, out]) { const c = Math.cos(a / 32 * 6.2832) * r * q, s = Math.sin(a / 32 * 6.2832) * r * q, S = world.sample(x + c, z + s, cell); rim = Math.min(rim, Math.max(S.h0, S.water)); }
-      rim -= 0.2; const jump = Math.max(2, 0.2 * r); ctx.level = ctx.level === undefined || rim < ctx.level || rim - ctx.level > jump ? rim : ctx.level;
+      // The pool may rise to its lowest dry bank. If it touches water already there, it takes that water's level.
+      let rim = 1e9, wet = 1e9; const out = (reach + 1.6 * cell) / r;
+      for (let a = 0; a < 32; a++) for (const q of [0.5, 1.02, (1 + out) / 2, out]) { const S = world.sample(x + Math.cos(a / 32 * 6.2832) * r * q, z + Math.sin(a / 32 * 6.2832) * r * q, cell); if (S.water > S.h0) wet = Math.min(wet, S.water); else if (q > 1) rim = Math.min(rim, S.h0); }
+      rim = Math.min(rim - 0.2, wet); const jump = Math.max(2, 0.2 * r); ctx.level = ctx.level === undefined || rim < ctx.level || rim - ctx.level > jump ? rim : ctx.level;
       const dep = Math.min(1.2 + 0.14 * r * (0.5 + strength), R * 0.25), wat = this._layer(WAT, L, true); wipeFiner(WAT);
       const plan = []; each((i, j, d, X, Z) => { if (d < 1) { const h = world.sample(X, Z, cell).h0, bed = Math.max(bottom, ctx.level - dep * (1 - d * d)); if (h > bed) plan.push(i, j, bed - h); } });
       for (let q = 0; q < plan.length; q += 3) this._set(lift, plan[q], plan[q + 1], lift.get(plan[q], plan[q + 1]) + plan[q + 2]); each((i, j) => this._set(wat, i, j, ctx.level));

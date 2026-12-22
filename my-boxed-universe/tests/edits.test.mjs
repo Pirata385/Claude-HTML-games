@@ -6,7 +6,8 @@ import { Edits } from '../src/world/edits.js';
 import { BIOMES, B } from '../src/world/biomes.js';
 const macro = generateMacro({ ...defaultParams(), seed: 'lamp', size: 'small' });
 const fresh = () => new World(macro, new Edits());
-const dry = (w) => { for (let i = 0; i < 4000; i++) { const x = -200 + (i * 37) % 400, z = -200 + (i * 91) % 400, s = w.sample(x, z, 1); if (s.h > 8 && s.h < 25 && s.water < s.h - 5 && s.rug < 0.2) return [x, z]; } throw new Error('no dry spot'); };
+const dryAround = (w, x, z) => { for (let r = 6; r <= 36; r += 6) for (let a = 0; a < 6.28; a += 0.4) { const s = w.sample(x + Math.cos(a) * r, z + Math.sin(a) * r, 1); if (s.water > s.h - 1) return false; } return true; };
+const dry = (w) => { for (let i = 0; i < 4000; i++) { const x = -200 + (i * 37) % 400, z = -200 + (i * 91) % 400, s = w.sample(x, z, 1); if (s.h > 8 && s.h < 25 && s.water < s.h - 5 && s.rug < 0.2 && dryAround(w, x, z)) return [x, z]; } throw new Error('no dry spot'); };
 const stroke = (w, tool, x, z, r, n = 1, opt = {}) => { w.edits.begin(); const ctx = { ...opt }; for (let i = 0; i < n; i++) w.edits.stamp(w, tool, x, z, r, 0.6, ctx); w.edits.commit(); };
 const grid = (w) => { const o = []; for (let z = -250; z < 250; z += 13) for (let x = -250; x < 250; x += 13) { const s = w.sample(x, z, 1); o.push(s.h, s.water, w.biome(x, z)); } return o; };
 
@@ -27,6 +28,10 @@ test('a stamp costs about the same at 4 m and at 2 km', () => {
 test('water makes a pool on dry land that is held in by its banks', () => {
   const w = fresh(), [x, z] = dry(w); stroke(w, 'water', x, z, 14, 3); const s = { ...w.sample(x, z, 1) }; assert.ok(s.water > s.h + 0.5, 'deep in the middle');
   for (let a = 0; a < 6.28; a += 0.2) { const q = w.sample(x + Math.cos(a) * 19, z + Math.sin(a) * 19, 1); assert.ok(q.h >= s.water - 0.35 || q.water <= NOWATER, 'leaks'); }
+});
+test('a pool dug beside a river joins it at the same level', () => {
+  const w = fresh(), d = w.m.riv.data, k = 8 * 40, x = d[k], z = d[k + 1], s0 = w.sample(x, z, 1).water; stroke(w, 'water', x + 9, z, 12, 2); const s = w.sample(x + 9, z, 1);
+  assert.ok(s.water > s.h); assert.ok(Math.abs(s.water - s0) < 0.8, `${s.water} vs ${s0}`);
 });
 test('drain turns water into land', () => { const w = fresh(), [x, z] = dry(w); stroke(w, 'water', x, z, 14, 3); stroke(w, 'drain', x, z, 20, 4); const s = w.sample(x, z, 1); assert.ok(s.water <= s.h, `${s.water} ${s.h}`); });
 test('biome paint wins over the climate and a later large stroke wins over a small one', () => {

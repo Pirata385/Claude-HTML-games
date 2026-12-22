@@ -1,6 +1,7 @@
 // Builds everything one square of the world needs for drawing: ground, water and plants.
 // Far squares use the height field. Leaf squares near the camera can use real volume (caves, holes, overhangs).
-import { oreAt, ORES } from '../mortal/ore.js';
+import { veinAt } from '../mortal/ore.js';
+import { growOre } from './oreMesh.js';
 import { hash2, hashInt } from '../core/rng.js';
 import { noise2, clamp, smooth } from '../core/noise.js';
 import { BIOMES, B } from '../world/biomes.js';
@@ -78,7 +79,7 @@ function scatter(world, x0, z0, T, step, o) {
 
 export function buildTile(world, lvl, ix, iz, opt = {}) {
   const side = world.m.side, T = side / 2 ** lvl, step = T / RES, x0 = -side / 2 + ix * T, z0 = -side / 2 + iz * T, n = RES + 1;
-  const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep)) || heights(world, x0, z0, step);
+  const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep, opt.ore === false ? 0 : opt.dense === false ? 1 : 2)) || heights(world, x0, z0, step);
   t.water = waterMesh(x0, step, t.H, t.W, n); delete t.H; delete t.W;
   const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE);
   let min = 1e9, max = -1e9; for (let i = 1; i < t.pos.length; i += 3) { const v = t.pos[i]; if (v < min) min = v; if (v > max) max = v; } t.min = min; t.max = Math.max(max, t.water ? 0 : max); return t;
@@ -101,7 +102,7 @@ function heights(world, x0, z0, step) {
 
 // Surface nets over a 34 x 34 column of 1 m samples. Enclosed caves go to the end of the index list (from `hidden`).
 // span: [low, high] when the camera is under the ground: the rock is needed between these heights, wherever the surface is.
-function volume(world, x0, z0, depth, enclosed, span) {
+function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
   const N = 34, n = RES + 1, cols = [], H = new Float32Array(n * n), W = new Float32Array(n * n), ed = world.edits; let lo = 1e9, hi = -1e9; const ops = ed.any ? ed.opsIn(x0 - 2, z0 - 2, x0 + 34, z0 + 34) : [];
   for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const x = x0 + i - 1, z = z0 + k - 1, S = world.sample(x, z, 1); cols.push({ h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: world.roof(x, z, S) }); if (S.h < lo) lo = S.h; if (S.h0 > hi) hi = S.h0; if (i && k) { H[(k - 1) * n + i - 1] = S.water > S.h ? S.h : S.h0; W[(k - 1) * n + i - 1] = S.water; } }
   const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : []; for (const p of deep) lo = Math.min(lo, p.y0 + depth - 6); for (const o of ops) lo = Math.min(lo, o[1] - o[3]); const y0 = Math.max(Math.floor(world.floor) - 2, Math.floor(span ? Math.min(lo - 8, span[0]) : lo - depth)), y1 = span && lo - 8 > span[1] ? Math.ceil(span[1]) : Math.ceil(hi) + 2, ny = y1 - y0 + 1, D = new Float32Array(N * N * ny), at = (i, j, k) => (k * N + i) * ny + j;
@@ -143,7 +144,7 @@ function volume(world, x0, z0, depth, enclosed, span) {
     q = p + N * ny; if (D[q] > 0 !== s) quad(i, j, k, 1, !s, seen[s ? q : p]);
     q = p + 1; if (D[q] > 0 !== s) quad(i, j, k, 2, !s, seen[s ? q : p]);
   }
-  const vn = pos.length / 3, o = { nrm: new Int8Array(vn * 4), col: new Uint8Array(vn * 4), mat: new Uint8Array(vn * 4) }, nr = [0, 0, 0], tint = new Array(N * N);
+  const vn = pos.length / 3, o = { nrm: new Int8Array(vn * 4), col: new Uint8Array(vn * 4), mat: new Uint8Array(vn * 4) }, nr = [0, 0, 0], tint = new Array(N * N), plain = new Uint8Array(vn);
   for (let e = 0; e < vn; e++) {
     const px = pos[e * 3], py = pos[e * 3 + 1], pz = pos[e * 3 + 2], i = clamp(Math.round(px + 1), 0, N - 1), k = clamp(Math.round(pz + 1), 0, N - 1), q = k * N + i, c = cols[q]; nr[0] = nor[e * 3]; nr[1] = nor[e * 3 + 1]; nr[2] = nor[e * 3 + 2];
     let open = c.h; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = i + a, Y = k + b; if (X >= 0 && Y >= 0 && X < N && Y < N) open = Math.min(open, cols[Y * N + X].h); }
@@ -153,14 +154,16 @@ function volume(world, x0, z0, depth, enclosed, span) {
     else {
       const wob = noise2(world.s2 + 60, wx / 23, wz / 23) * 3, band = STONE[(Math.floor((py + wob) / 3.2) & 3)], f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tint[q]].side, near = smooth(7, 1, dep) * 0.8;
       out.r = (band[0] + (s[0] - band[0]) * near) * f; out.g = (band[1] + (s[1] - band[1]) * near) * f; out.b = (band[2] + (s[2] - band[2]) * near) * f; out.w0 = 0; out.w1 = 1; out.w2 = 0; out.glow = 0; for (const p of deep) if (p.k !== 'mine' && py > p.y0 - 0.8 && py < p.y1 + 0.8 && partDist(p, x0 + px, py, z0 + pz) < 0.7) { const c = p.k === 'crypt' ? (nr[1] > 0.7 ? [150, 142, 136] : [122, 114, 116]) : nr[1] > 0.7 ? [126, 142, 146] : [96, 112, 122], b = 0.84 + 0.24 * hash2(11, Math.round((wx + (Math.round(py) & 1)) / 2), Math.round(py) * 7 + Math.round(wz / 2)); out.r = c[0] * b; out.g = c[1] * b; out.b = c[2] * b; out.w1 = 0.6; break; }
-      if (dep > 1.5 && out.w1 === 1) { const k = oreAt(world.m.seed, x0 + px, py, z0 + pz, dep); if (k) { const c = ORES[k].c, m = 0.72 + 0.28 * hash2(5, Math.round((x0 + px) * 2) + Math.round(py) * 31, Math.round((z0 + pz) * 2)); out.r += (c[0] - out.r) * m; out.g += (c[1] - out.g) * m; out.b += (c[2] - out.b) * m; out.w1 = 0.45; if (k === 'gem') out.glow = 0.35; } }
+      plain[e] = out.w1 === 1 && dep > 1.5 ? 1 : 0;
       if (py < world.floor + 0.8) { out.r = CARD[0]; out.g = CARD[1]; out.b = CARD[2]; out.w1 = 0.2; }
     } put(o, e, nr, clamp(sky * 255, 26, 255));
   }
-  const Big = vn > 65535 ? Uint32Array : Uint16Array, idx = new Big(shown.length + hid.length); idx.set(shown); idx.set(hid, shown.length);
+  // Ore grows out of the bare rock. It goes last, where nothing casts a shadow.
+  let any = false; if (enclosed && fine) for (let e = 0; e < vn && !any; e++) any = plain[e] === 1; const all = any ? shown.concat(hid) : null, dep = (x, y, z) => { const i = clamp(Math.round(x + 1), 0, N - 1), k = clamp(Math.round(z + 1), 0, N - 1); return cols[k * N + i].h0 - y; }, near = new Set(); if (any) for (let e = 0; e < vn; e++) if (plain[e]) near.add(e); const rock = any ? all.filter((_, i) => { const t = i - (i % 3); return near.has(all[t]) && near.has(all[t + 1]) && near.has(all[t + 2]); }) : null, G = rock && rock.length ? growOre({ fine, pos, nor, idx: rock, x0, z0, seed: world.m.seed, dep, sky: (e) => o.mat[e * 4 + 3], vein: (x, y, z, d) => veinAt(world.m.seed, x, y, z, d) }) : null, gn = G ? G.pos.length / 3 : 0; let P = pos; if (G) { P = pos.concat(G.pos); for (const [k, L] of [['nrm', Int8Array], ['col', Uint8Array], ['mat', Uint8Array]]) { const b = new L((vn + gn) * 4); b.set(o[k]); o[k] = b; } for (let e = 0; e < gn; e++) { const q = (vn + e) * 4, a = e * 3; for (let c = 0; c < 3; c++) { o.nrm[q + c] = Math.round(G.nor[a + c] * 127); o.col[q + c] = clamp(G.col[a + c], 0, 255); } o.col[q + 3] = 255 - G.glow[e] * 255; o.mat[q] = o.mat[q + 1] = o.mat[q + 2] = 204; o.mat[q + 3] = G.sky[e]; } for (const i of G.idx) hid.push(vn + i); }
+  const Big = vn + gn > 65535 ? Uint32Array : Uint16Array, idx = new Big(shown.length + hid.length); idx.set(shown); idx.set(hid, shown.length);
   // From afar its shadow is cast by a coarse sheet over the ground.
   let cast = null; if (!enclosed) { const g = RES / 2 + 1; cast = new Float32Array(g * g * 3); for (let k = 0; k < g; k++) for (let i = 0; i < g; i++) { const e = (k * g + i) * 3; cast[e] = i * 2; cast[e + 1] = cols[(k * 2 + 1) * N + i * 2 + 1].h - 0.35; cast[e + 2] = k * 2; } }
-  return { pos: Float32Array.from(pos), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, bottom: y0, cast };
+  return { ore: G ? G.idx.length / 3 : 0, pos: Float32Array.from(P), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, bottom: y0, cast };
 }
 // cube edges: corner a, corner b, start xyz, direction xyz. Corner bits: 1 = x, 2 = y, 4 = z
 const EDGES = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) EDGES.push([a, a | b, a & 1, (a >> 1) & 1, (a >> 2) & 1, b === 1 ? 1 : 0, b === 2 ? 1 : 0, b === 4 ? 1 : 0]);

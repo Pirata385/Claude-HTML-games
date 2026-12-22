@@ -24,7 +24,7 @@ const quant = (p) => p.map((v) => Math.round(v * 1000)).join(',');
 test('volume columns are closed: open edges exist only on the column border', () => {
   for (const world of [w, dug]) {
     const t = buildTile(world, LEAF, hi, hj, { vol: true }); assert.ok(t.idx.length > 1000); const edges = new Map();
-    for (let q = 0; q < t.idx.length; q += 3) for (let e = 0; e < 3; e++) { const a = t.idx[q + e], b = t.idx[q + (e + 1) % 3], k = a < b ? a * 1e6 + b : b * 1e6 + a; edges.set(k, (edges.get(k) || 0) + 1); }
+    for (let q = 0; q < t.idx.length - (t.ore || 0) * 3; q += 3) for (let e = 0; e < 3; e++) { const a = t.idx[q + e], b = t.idx[q + (e + 1) % 3], k = a < b ? a * 1e6 + b : b * 1e6 + a; edges.set(k, (edges.get(k) || 0) + 1); }
     let bad = 0; for (const [k, c] of edges) if (c % 2) { const a = Math.floor(k / 1e6), b = k % 1e6, on = (i) => t.pos[i * 3] <= 0.001 || t.pos[i * 3] >= 31.999 || t.pos[i * 3 + 2] <= 0.001 || t.pos[i * 3 + 2] >= 31.999; if (!on(a) || !on(b)) bad++; } assert.equal(bad, 0);
   }
 });

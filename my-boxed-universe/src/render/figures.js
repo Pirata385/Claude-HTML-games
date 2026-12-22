@@ -23,7 +23,7 @@ export class Figures {
     const A = this.actors, c = cam.position, vex = U.uVex.value, Z = U.uZoom.value; A.begin(); this.t += dt; this.drawn = 0; if (!life) { A.end(); return; }
     const see = (x, y, z, r) => { this.sphere.center.set(x, y * vex, z); this.sphere.radius = r; return frustum.intersectsSphere(this.sphere); };
     for (const a of crowd.list) {
-      if (a.hide) continue; const s = a.fade * (1 - a.gone), beast = a.type === 'b', big = beast ? SPECIES[a.spec].big : 1.8; if (s < 0.05 || !see(a.x, a.y + big * 0.5, a.z, big * 1.6)) continue; const d = Math.hypot(a.x - c.x, a.y * vex - c.y, a.z - c.z); if (d < this.clear) continue; const px = big * focal / d; if (px < q.speck) continue; this.drawn++;
+      a.unseen = true; if (a.hide) continue; const s = a.fade * (1 - a.gone), beast = a.type === 'b', big = beast ? SPECIES[a.spec].big : 1.8; if (s < 0.05 || !see(a.x, a.y + big * 0.5, a.z, big * 1.6)) continue; const d = Math.hypot(a.x - c.x, a.y * vex - c.y, a.z - c.z); if (d < this.clear) continue; const px = big * focal / d; if (px < q.speck) continue; this.drawn++; a.unseen = false;
       if (beast) this._drawBeast(a, d, big, s, q); else this._drawPerson(a, d, s, q, life);
     }
     const h = this.hero; if (h && h.show) { const at = A.room(16); if (at >= 0) { poseHero(h.st, A.bones, at * 4); A.put(this.actors.kind('hero', () => [buildHuman(1), null]), 0, h.x, h.y, h.z, h.dress.scale, h.yaw, at, 1.5, h.dress.tints, h.dress.mask, h.dress.hold); } }

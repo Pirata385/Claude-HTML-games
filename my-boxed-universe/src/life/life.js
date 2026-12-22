@@ -11,6 +11,7 @@ import { GENOMES } from '../creatures/genomes.js';
 import { natives, ORDERS } from '../creatures/orders.js';
 import { sound } from '../creatures/check.js';
 import { buildBody } from '../creatures/body.js';
+import { Wilds } from './wilds.js';
 import { Web } from './web.js';
 import { Land } from './land.js';
 import { findPath, pathLength } from './path.js';
@@ -27,7 +28,7 @@ export class Life {
   constructor(world) {
     this.w = world; this.side = world.m.side; this.land = new Land(world); this.rng = new Rng(hashInt(world.m.seed, 4242)); const [t, h] = LIMITS[world.m.params.size] || LIMITS.medium; let hab = 0; for (const f of this.land.fert) if (f > 0.15) hab++;
     this.cap = Math.max(3, Math.round(t * clamp(hab / this.land.fert.length * 1.5, 0.12, 1))); this.herdCap = h; this.minDist = Math.max(96, 0.6 * this.side / Math.sqrt(t)); this.land.enrich(Math.min(this.minDist * 0.5, 420));
-    this.year = 0; this.months = 0; this.acc = 0; this.next = 1; this.towns = []; this.realms = []; this.units = []; this.herds = []; this.roads = []; this.ruins = []; this.log = []; this.rel = {}; this.lost = []; this.age = { id: 'calm', until: 60, hold: false }; this.opt = { peoples: 'none', beasts: 'all', past: 0 }; this.owner = new Int32Array(this.land.fert.length); this.touching = new Set(); this.mapStale = true; this.hear = null; this.fallen = 0; this.natives = []; this.fossils = []; this.kinds = 0; this.tag = `n${(world.m.seed >>> 0).toString(36)}`; this.web = new Web(this);
+    this.year = 0; this.months = 0; this.acc = 0; this.next = 1; this.towns = []; this.realms = []; this.units = []; this.herds = []; this.roads = []; this.ruins = []; this.log = []; this.rel = {}; this.lost = []; this.age = { id: 'calm', until: 60, hold: false }; this.opt = { peoples: 'none', beasts: 'all', past: 0 }; this.owner = new Int32Array(this.land.fert.length); this.touching = new Set(); this.mapStale = true; this.hear = null; this.fallen = 0; this.natives = []; this.fossils = []; this.kinds = 0; this.tag = `n${(world.m.seed >>> 0).toString(36)}`; this.web = new Web(this); Object.defineProperty(this, 'wilds', { value: new Wilds(this), enumerable: false });
   }
   id() { return this.next++; }
   town(id) { for (const t of this.towns) if (t.id === id) return t; return null; }
@@ -223,7 +224,7 @@ export class Life {
     this._sweep(); return out;
   }
   // One life lost by the avatar's hand: a person of a town, a soldier or a beast.
-  lose(a) { if (a.role) return; const t = a.town, u = a.unit, h = a.herd; if (t) { t.pop = Math.max(0, t.pop - 1); t.fear = Math.min(1, t.fear + 0.09); t.faith = Math.max(0, t.faith - 0.06); if (t.pop < 5 && this.towns.includes(t)) { this._ruin(t, `The last people of ${t.name} are gone.`); this._sweep(); } } else if (u) { u.n -= 1; if (u.n < 1.5 && this.units.includes(u)) this._drop(u); } else if (h) { h.n -= 1; if (h.n < 0.8 && this.herds.includes(h)) this.gone(h); } }
+  lose(a) { if (a.role) return; const t = a.town, u = a.unit, h = a.herd; if (t) { t.pop = Math.max(0, t.pop - 1); t.fear = Math.min(1, t.fear + 0.09); t.faith = Math.max(0, t.faith - 0.06); if (t.pop < 5 && this.towns.includes(t)) { this._ruin(t, `The last people of ${t.name} are gone.`); this._sweep(); } } else if (u) { u.n -= 1; if (u.n < 1.5 && this.units.includes(u)) this._drop(u); } else if (h && h.wild) this.wilds.lose(h); else if (h) { h.n -= 1; if (h.n < 0.8 && this.herds.includes(h)) this.gone(h); } }
   bless(x, z, r) { const l = this.towns.filter((t) => Math.hypot(t.x - x, t.z - z) < r + 40); for (const t of l) { t.sick = 0; t.blessed = this.year + 6; t.faith = Math.min(1, t.faith + 0.3); t.fear *= 0.4; t.loyal = Math.min(1, t.loyal + 0.2); if (!(t.told > this.year - 1)) { t.told = this.year; this.tell('bless', `Warm light falls on ${t.name}. The sick rise and the fields swell.`, t.x, t.z, true); } } for (const h of this.herds) if (Math.hypot(h.x - x, h.z - z) < r) h.n = Math.min(SPECIES[h.s].group * 1.7, h.n * 1.15 + 0.3); return l.length; }
   realmAt(x, z) { const c = this.land.cellOf(x, z), t = this.owner[c] ? this.town(this.owner[c]) : null; return t ? this.realm(t.k) : null; }
 

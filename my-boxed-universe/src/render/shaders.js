@@ -39,9 +39,10 @@ const GROUND_V = `in vec4 aN,aC,aM; out vec3 vW,vN,vC,vM; out float vS,vG,vH; ou
 export const groundMaterial = (fade) => mat({ name: 'ground', u: fade ? { uFade: fade } : {}, v: GROUND_V, f: `in vec3 vW,vN,vC,vM; in float vS,vG,vH; in vec4 vF; ${fade ? 'uniform float uFade;' : ''}
 vec4 realm(vec2 p){ return textureLod(uRealm,p/uSide+.5,0.); }
 void main(){
-  float b=bayer(); ${fade ? 'if(uFade<b) discard;' : ''} vec3 n=normalize(vN); float d=length(vW-uCam); vec4 t=texel(vW,n,d,b); float w=dot(t.rgb,vM)+.5*(1.-clamp(vM.r+vM.g+vM.b,0.,1.));
+  float b=bayer(); ${fade ? 'if(uFade<b) discard;' : ''} vec3 n=normalize(vN); float d=length(vW-uCam); vec4 t=texel(vW,n,d,b); float O=step(1.5,vM.r+vM.g+vM.b), w=mix(dot(t.rgb,vM)+.5*(1.-clamp(vM.r+vM.g+vM.b,0.,1.)),.5+(t.g-.5)*.3,O);
   float k=(w-.5)*uDetail; vec3 alb=vC*vC; alb*=1.+k*vec3(1.05,.85,.55); alb=weathered(alb,n,vF*vS,w); vec3 c=lit(alb,n,vW,vS)+alb*FIRELIGHT*vH;
-  if(vG>.02){ float t1=texture(uTex,floor(vW.xz*2.)/90.+uTime*.004).g, t2=texture(uTex,floor(vW.xz*3.)/64.-uTime*.007).r; float hot=smoothstep(.25,.75,t1*.6+t2*.6+.25*sin(uTime*.7+vW.x*.2)); c+=vG*mix(vec3(.5,.05,.01),vec3(2.4,.95,.18),hot); }
+  // Ore says so with weights no ground has. It keeps some of its own colour in any light and glints towards the eye.
+  if(O>.5){ float f=pow(max(dot(n,normalize(uCam-vW)),0.),9.); c+=vC*vC*vG*(.34+1.5*f*min(vH,1.2)); } else if(vG>.02){ float t1=texture(uTex,floor(vW.xz*2.)/90.+uTime*.004).g, t2=texture(uTex,floor(vW.xz*3.)/64.-uTime*.007).r; float hot=smoothstep(.25,.75,t1*.6+t2*.6+.25*sin(uTime*.7+vW.x*.2)); c+=vG*mix(vec3(.5,.05,.01),vec3(2.4,.95,.18),hot); }
   if(uBorders>.01){ vec2 q=vW.xz+(vec2(t.r,t.b)-.5)*uSide*.004; vec4 A=realm(q); float e=max(uSide/260.,d/uFocal*2.6); vec4 X=realm(q+vec2(e,0.)),Y=realm(q+vec2(0.,e)),Z=realm(q-vec2(e,0.)),V2=realm(q-vec2(0.,e)); float edge=step(.02,max(max(distance(A,X),distance(A,Y)),max(distance(A,Z),distance(A,V2)))); vec3 rc=A.rgb*A.rgb*1.1; c=mix(c,rc*(uSun*.6+uSky+.12),A.a*uBorders*max(edge,.34*step(b,.7))); }
   if(uBrush.w>.5){ float r=length(vW.xz-uBrush.xy)/uBrush.z; float px=d/uFocal/uBrush.z; float ring=smoothstep(px*2.2,px*1.,abs(r-1.)); float fill=step(r,1.)*.13*step(b,.5); c=mix(c,uBrushCol,max(ring,fill)); }
   o_=done(haze(c,vW)); }` });

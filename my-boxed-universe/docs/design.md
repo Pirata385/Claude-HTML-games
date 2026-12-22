@@ -261,6 +261,42 @@ A Etapa 5 foi aprovada ("ficou ótimo"). Junto veio um pedido, feito antes: a **
 - A cada três anos os bandidos mudam de lugar.
 - Raios, meteoros e tornados ferem o mortal como ferem todo mundo.
 
+# Etapa 7 — Infinite
+
+A Etapa 6 foi aprovada ("ficou ótimo"). Quatro ajustes vieram antes: minérios em 3D com forma própria, ícones em pixel art, pássaros só a céu aberto e longe do mar, e bichos em volta de quem anda.
+
+**Ideia central.** O tamanho *Infinite* não é um mapa maior, é um universo dentro da caixa. Ele é feito de quatro escalas, uma dentro da outra: **universo → galáxia → sistema → planeta**. Nada é guardado além do que você tocou: tudo sai da semente e de um endereço curto (galáxia, estrela, planeta, lua), então o universo não acaba e o mesmo endereço dá sempre o mesmo mundo. O planeta em que você pousa é um mundo completo, com tudo que as caixas finitas já têm.
+
+**O que você poderá fazer**
+1. Criar uma caixa *Infinite*. Na mesa, ela guarda uma galáxia de lampadinhas.
+2. Afastar o zoom de um planeta até o sistema, a galáxia e as outras galáxias, e mergulhar em qualquer outra. Cada estrela é uma lâmpada pendurada no vazio.
+3. Ver na ficha o que há em cada mundo antes de descer: ar, água, frio ou calor, vida, gente, ruínas.
+4. Pousar. Visto da órbita ele é uma esfera; ao descer, o mapa se desenrola, e quem anda sempre em frente volta ao ponto de partida.
+5. **Como avatar:** voar para fora da atmosfera, cruzar o sistema, sair dele, atravessar a galáxia e pousar em outro lugar, sem menu.
+6. **Como mortal:** cada mundo com ar tem um **portão** antigo. Cristais o acendem e ele leva a outros mundos. A bolsa e as habilidades vão junto; o que foi construído fica.
+7. **Como deus do espaço:** puxar a cordinha de uma estrela (apaga e acende), quebrar um planeta em pedaços, dar vida a um mundo morto.
+
+**Mundos**
+- Tipos: jardim, oceano, selva, deserto, gelo, vulcânico, estranho, rocha morta (sem ar, crateras, céu preto de dia) e gigante gasoso (sem chão, só luas).
+- Cada planeta tem a sua cor de céu, de água, de solo e de folhas, a cor da sua estrela, a sua flora e a sua própria fauna nativa. Nenhuma espécie se repete entre planetas. Animais da Terra só no primeiro mundo.
+- Civilização: alguns têm vilas e reinos, outros só bichos, outros só ruínas de quem já se foi.
+
+**Como funciona**
+- **Universo** (`src/cosmos/universe.js`, puro): galáxias numa grade sem fim, estrelas, planetas e luas a partir de `semente + endereço`.
+- **Planeta** (`src/cosmos/planet.js`, puro): transforma o endereço nos parâmetros do gerador que já existe. O gerador ganha um modo *toro*: placas, ruído, erosão, rios e clima dão a volta, e os dois polos são frios.
+- **Dar a volta.** O terreno desenha cópias além da borda. Ao cruzá-la, quem anda e tudo em volta são deslocados de uma vez, sem que nada mude na tela. Vilas e subterrâneos ficam longe da emenda.
+- **Curvatura.** Um passo no desenho dobra o mapa em volta de quem olha: pouco no chão, uma bola inteira do alto. A física continua plana.
+- **Espaço** (`src/cosmos/space.js`): uma cena por escala. As esferas usam o mapa real do planeta quando você chega perto, e um esboço com os mesmos continentes de longe.
+- **Saves:** a caixa guarda onde você está e o que mudou no espaço. Cada planeta visitado tem o seu próprio registro, no mesmo formato de uma caixa. Exportar leva todos juntos.
+
+**Regras que escolhi**
+- Um mundo descansa enquanto ninguém está nele, como uma caixa fechada.
+- O dia tem 24 minutos em todos.
+- Mortais não descem em mundos sem ar.
+- Criaturas da oficina enviadas a uma caixa infinita chegam no próximo mundo em que você pousar.
+
+**Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos), também no espaço.
+
 # Lista final (Etapa 8)
 
 Acertos pequenos, combinados para o fim:

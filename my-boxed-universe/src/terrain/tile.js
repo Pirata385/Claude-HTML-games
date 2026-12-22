@@ -77,7 +77,7 @@ function scatter(world, x0, z0, T, step, o) {
 
 export function buildTile(world, lvl, ix, iz, opt = {}) {
   const side = world.m.side, T = side / 2 ** lvl, step = T / RES, x0 = -side / 2 + ix * T, z0 = -side / 2 + iz * T, n = RES + 1;
-  const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false)) || heights(world, x0, z0, step);
+  const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep)) || heights(world, x0, z0, step);
   t.water = waterMesh(x0, step, t.H, t.W, n); delete t.H; delete t.W;
   const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE);
   let min = 1e9, max = -1e9; for (let i = 1; i < t.pos.length; i += 3) { const v = t.pos[i]; if (v < min) min = v; if (v > max) max = v; } t.min = min; t.max = Math.max(max, t.water ? 0 : max); return t;
@@ -99,10 +99,11 @@ function heights(world, x0, z0, step) {
 }
 
 // Surface nets over a 34 x 34 column of 1 m samples. Enclosed caves go to the end of the index list (from `hidden`).
-function volume(world, x0, z0, depth, enclosed) {
+// span: [low, high] when the camera is under the ground: the rock is needed between these heights, wherever the surface is.
+function volume(world, x0, z0, depth, enclosed, span) {
   const N = 34, n = RES + 1, cols = [], H = new Float32Array(n * n), W = new Float32Array(n * n), ed = world.edits; let lo = 1e9, hi = -1e9; const ops = ed.any ? ed.opsIn(x0 - 2, z0 - 2, x0 + 34, z0 + 34) : [];
   for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const x = x0 + i - 1, z = z0 + k - 1, S = world.sample(x, z, 1); cols.push({ h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: world.roof(x, z, S) }); if (S.h < lo) lo = S.h; if (S.h0 > hi) hi = S.h0; if (i && k) { H[(k - 1) * n + i - 1] = S.water > S.h ? S.h : S.h0; W[(k - 1) * n + i - 1] = S.water; } }
-  const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : []; for (const p of deep) lo = Math.min(lo, p.y0 + depth - 6); for (const o of ops) lo = Math.min(lo, o[1] - o[3]); const y0 = Math.max(Math.floor(world.floor) - 2, Math.floor(lo - depth)), y1 = Math.ceil(hi) + 2, ny = y1 - y0 + 1, D = new Float32Array(N * N * ny), at = (i, j, k) => (k * N + i) * ny + j;
+  const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : []; for (const p of deep) lo = Math.min(lo, p.y0 + depth - 6); for (const o of ops) lo = Math.min(lo, o[1] - o[3]); const y0 = Math.max(Math.floor(world.floor) - 2, Math.floor(span ? Math.min(lo - 8, span[0]) : lo - depth)), y1 = span && lo - 8 > span[1] ? Math.ceil(span[1]) : Math.ceil(hi) + 2, ny = y1 - y0 + 1, D = new Float32Array(N * N * ny), at = (i, j, k) => (k * N + i) * ny + j;
   // cave lattice
   const cx = Math.floor((x0 - 1) / 4), cz = Math.floor((z0 - 1) / 4), cy = Math.floor(y0 / 4), cn = 11, cm = Math.ceil(ny / 4) + 3, C = new Float32Array(cn * cn * cm); for (let k = 0; k < cn; k++) for (let i = 0; i < cn; i++) for (let j = 0; j < cm; j++) C[(k * cn + i) * cm + j] = world._caveNode(cx + i, cy + j, cz + k);
   for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {

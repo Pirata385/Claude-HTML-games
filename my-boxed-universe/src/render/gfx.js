@@ -23,8 +23,8 @@ export class Gfx {
   }
   resize() {
     const dpr = window.devicePixelRatio || 1, W = Math.max(1, Math.round(window.innerWidth * dpr)), H = Math.max(1, Math.round(window.innerHeight * dpr)), short = Math.min(W, H);
-    const base = pixelSize('normal', short, this.lines), px = Math.max(1, Math.round(pixelSize(this.pixels, short, this.lines) * this.scaleDown)), w = Math.max(2, Math.ceil(W / px)), h = Math.max(2, Math.ceil(H / px)); this.px = px; const crisp = this.pixels === 'ultra' ? 1 : this.pixels === 'fine' ? 0.45 : 0, samples = this.pixels === 'ultra' && px === 1 ? (this.touch ? 2 : 4) : 0; U.uCrisp.value = crisp; if (samples !== this.rt.samples) { this.rt.dispose(); this.rt.samples = samples; } this.ratio = Math.pow(Math.min(1, px / base), 0.72); if (w === this.w && h === this.h && this.cssW === W) { this.lod = this.focal * this.ratio; return; }
-    this.w = w; this.h = h; this.cssW = W; this.rt.setSize(w, h); this.r.setSize(w, h, false); this.canvas.style.width = `${w * px / dpr}px`; this.canvas.style.height = `${h * px / dpr}px`; this.postU.uSize.value.set(w, h);
+    const base = pixelSize('normal', short, this.lines), want = pixelSize(this.pixels, short, this.lines) * this.scaleDown, px = Math.max(1, want < 3.2 ? Math.round(want * 2) / 2 : Math.round(want)), w = Math.max(2, Math.ceil(W / px)), h = Math.max(2, Math.ceil(H / px)); this.px = px; const crisp = this.pixels === 'ultra' ? 1 : this.pixels === 'fine' ? 0.45 : 0, samples = this.pixels === 'ultra' && px === 1 ? (this.touch ? 2 : 4) : 0; U.uCrisp.value = crisp; if (samples !== this.rt.samples) { this.rt.dispose(); this.rt.samples = samples; } this.ratio = Math.pow(Math.min(1, px / base), 0.72); if (w === this.w && h === this.h && this.cssW === W) { this.lod = this.focal * this.ratio; return; }
+    this.w = w; this.h = h; this.cssW = W; this.rt.setSize(w, h); this.r.setSize(w, h, false); this.canvas.style.imageRendering = px % 1 ? 'auto' : ''; this.canvas.style.width = `${w * px / dpr}px`; this.canvas.style.height = `${h * px / dpr}px`; this.postU.uSize.value.set(w, h);
     this.cam.aspect = w / h; this.cam.fov = w < h ? 54 : 42; this.cam.updateProjectionMatrix(); this.focal = h / (2 * Math.tan(this.cam.fov * Math.PI / 360)); U.uFocal.value = this.focal; this.lod = this.focal * this.ratio;
   }
   // Another angle of view for a while; 0 goes back to the god's.
@@ -37,8 +37,9 @@ export class Gfx {
     const texel = 2 * extent / this.shadowSize, inv = c.matrixWorldInverse, p = new THREE.Vector3(0, 0, 0).applyMatrix4(inv), sx = p.x - Math.round(p.x / texel) * texel, sy = p.y - Math.round(p.y / texel) * texel; c.position.add(new THREE.Vector3(sx, sy, 0).applyQuaternion(c.quaternion)); c.updateMatrixWorld();
     U.uShadowM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); U.uShadowInfo.value.set(texel * 1.6, 1 / this.shadowSize, texel * 1.5 / (reach * 2), 1); this.r.setRenderTarget(this.sm); this.r.clear(true, true, false); draw(c);
   }
+  // draw(cam, sky): sky() fills what is still empty, so its shader never runs behind the ground.
   frame(draw) {
     const r = this.r; this.cam.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(this.cam.matrixWorld); this.skyU.uInv.value.multiplyMatrices(this.cam.matrixWorld, this.cam.projectionMatrixInverse);
-    r.setRenderTarget(this.rt); r.clear(false, true, false); r.render(this.sky, this.flat); draw(this.cam); r.setRenderTarget(null); r.render(this.post, this.flat);
+    r.setRenderTarget(this.rt); r.clear(false, true, false); draw(this.cam, () => r.render(this.sky, this.flat)); r.setRenderTarget(null); r.render(this.post, this.flat);
   }
 }

@@ -18,7 +18,7 @@ import { Tools } from './god/tools.js';
 import { Input } from './god/input.js';
 import { Store } from './save/store.js';
 import { packBox, unpackBox, cleanBox } from './save/file.js';
-import { loadSettings, saveSettings, PRESETS } from './save/settings.js';
+import { loadSettings, saveSettings, PRESETS, Pace } from './save/settings.js';
 import { Living } from './life/living.js';
 import { Sound } from './audio/sound.js';
 import { Ui } from './ui/ui.js';
@@ -29,7 +29,7 @@ const TURN = Math.PI / 4, wait = (ms) => new Promise((r) => setTimeout(r, ms)), 
 
 class App {
   constructor() {
-    this.settings = loadSettings(); this.gfx = new Gfx(document.getElementById('view')); this.q = { ...PRESETS[this.settings.quality] };
+    this.settings = loadSettings(); this.pace = new Pace(); this.gfx = new Gfx(document.getElementById('view')); this.q = { ...PRESETS[this.settings.quality] };
     this.pool = new Pool(clamp((navigator.hardwareConcurrency || 4) - 1, 1, this.q.workers), (m) => this.message(m)); this.terrain = new Terrain(this.pool, this.q); this.pool.onRestart = () => { if (this.genJob) this.pool.units[0].send(this.genJob); else this.terrain.resend(); };
     this.roomU = roomUniforms(); this.root = new THREE.Group(); this.root.matrixAutoUpdate = false; this.shellGroup = new THREE.Group(); this.root.add(this.shellGroup); this.room = buildRoom(this.roomU); this.root.add(this.room); this.slots = [];
     for (let i = 0; i < 3; i++) { const g = new THREE.Group(); g.position.x = slotX(i); g.rotation.y = -TURN; const box = new Box(this.roomU), mark = buildSlot(this.roomU), prev = new PreviewMesh(this.roomU); g.add(box.group, mark, prev.group); this.shellGroup.add(g); this.slots.push({ g, box, mark, prev, open: 0, want: 0, data: null }); }
@@ -41,7 +41,7 @@ class App {
   }
   _dress(i) { const s = this.slots[i], d = s.data; s.prev.dispose(); s.box.group.visible = !!d || s.temp; s.mark.visible = !d; s.want = d ? 1 : 0; if (d) { s.open = 1; if (d.preview) s.prev.show(d.preview); } }
   applySettings() {
-    const s = this.settings; Object.assign(this.q, PRESETS[s.quality]); this.gfx.lines = this.q.lines; this.gfx.pixels = s.pixels; if (!s.auto) this.gfx.scaleDown = 1; this.gfx.resize(); const sh = s.shadows ? Math.max(this.q.shadow, s.pixels === 'ultra' ? 2048 : s.pixels === 'fine' ? 1536 : 0) : 0; if (this.gfx.shadowSize !== sh) this.gfx.setShadow(sh); U.uGrass.value = this.q.grassFar; this.sound.setVolume(s.volume); this.terrain.sig = -1; saveSettings(s);
+    const s = this.settings; Object.assign(this.q, PRESETS[s.quality]); this.gfx.lines = this.q.lines; if (!s.auto || this.gfx.pixels !== s.pixels) { this.pace.reset(); this.gfx.scaleDown = 1; } this.gfx.pixels = s.pixels; this.gfx.resize(); const sh = s.shadows ? Math.max(this.q.shadow, s.pixels === 'ultra' ? 1536 : 0) : 0; if (this.gfx.shadowSize !== sh) this.gfx.setShadow(sh); U.uGrass.value = this.q.grassFar; this.sound.setVolume(s.volume); this.terrain.sig = -1; saveSettings(s);
   }
 
   // ---- basement
@@ -86,7 +86,7 @@ class App {
   // ---- frame
   loop(t) { requestAnimationFrame((q) => this.loop(q)); if (document.hidden) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const s = performance.now(); this.tick(Math.min(raw, 0.1)); this.cpu = (this.cpu || 0) * 0.93 + (performance.now() - s) * 0.07; this._pace(raw * 1000); }
   _pace(ms) {
-    if (!(ms > 0 && ms < 500)) return; this.times.push(ms); if (this.times.length < 45) return; const avg = this.times.reduce((a, b) => a + b, 0) / this.times.length; this.fps = 1000 / avg; this.times.length = 0; if (this.settings.auto && this.mode === 'play') { const g = this.gfx, was = g.scaleDown; if (avg > 40) g.scaleDown = Math.min(1.9, was * 1.18); else if (avg < 21 && was > 1) g.scaleDown = Math.max(1, was / 1.1); if (g.scaleDown !== was) g.resize(); } this.ui.stats();
+    if (!(ms > 0 && ms < 500)) return; this.times.push(ms); if (this.times.length < 45) return; const avg = this.times.reduce((a, b) => a + b, 0) / this.times.length; this.fps = 1000 / avg; this.times.length = 0; if (this.settings.auto && this.mode === 'play') { if (this.pace.feel(avg, performance.now() / 1000)) { this.gfx.scaleDown = this.pace.scale; this.gfx.resize(); } } this.ui.stats();
   }
   tick(dt) {
     U.uTime.value = (U.uTime.value + dt) % 3600; const play = this.mode === 'play' || this.mode === 'leave', S = play ? this.world.m.side : 1; if (this.mode === 'play') { const dh = this.living.tick(dt); if (this.cycle && this.living.flow < 4) this.time = (this.time + dh) % 24; else if (this.cycle && this.living.flow === 4) { let d = 10.5 - this.time; if (d < -12) d += 24; this.time = (this.time + d * Math.min(1, dt * 1.6) + 24) % 24; } this.input.update(dt); this.tools.update(dt); }
@@ -100,7 +100,7 @@ class App {
     });
     for (const s of this.slots) { s.box.group.visible = true; s.box.shell.visible = !!s.data || !!s.temp || (play && s === this.slots[this.slot]); s.box.cone.visible = s.box.cone.visible && s.box.shell.visible; }
     const g = this.gfx; this.room.visible = inside < 0.98; this.slots.forEach((s, i) => { s.g.visible = !(play && i !== this.slot && inside > 0.7); }); ru.uRoomFog.value = inside * lerp(0.62, 1, smooth(1000, 8000, S));
-    if (play) this._drawWorld(dt, sun, inside, S); else { g.skyU.uInside.value = 0; g.skyU.uNight.value = 0; U.uGlow.value.set(0, 0, 0); if (this.warm) { this._menuWarm(dt); } g.r.info.reset(); g.postU.uVig.value = 0.75; g.frame((cam) => { g.r.render(this.root, cam); }); }
+    if (play) this._drawWorld(dt, sun, inside, S); else { g.skyU.uInside.value = 0; g.skyU.uNight.value = 0; U.uGlow.value.set(0, 0, 0); if (this.warm) { this._menuWarm(dt); } g.r.info.reset(); g.postU.uVig.value = 0.75; g.frame((cam, sky) => { sky(); g.r.render(this.root, cam); }); }
     this.sound.update({ inside, day: play ? sun.on : 0.4, sea: this.near ? this.near.sea : 0, green: this.near ? this.near.green : 0, high: this.near ? this.near.high : 0, cold: this.near ? this.near.cold : 0, ...(play ? this.living.noise() : {}) }); if (play) this.ui.frame(dt); if (this.mode === 'play' && performance.now() - this.lastSave > 60000 && !this.tools.down) { this.save(false).catch(() => this.ui.toast('Autosave failed. Storage may be full.', 6000)); }
   }
   // The label card covers part of the screen, so the box is framed in what is left of it.
@@ -116,7 +116,7 @@ class App {
     const bulb = this.slots[this.slot].box; if (day < 0.02) { su.uInside.value = inside; } void bulb; const near = c.D < 150 ? this.q.vol : 0; this.terrain.update(g.cam, g.lod, dt, near); if (this.rider.on) this.rider.mood(sun, su); this.clouds.update(this.living.flow ? dt : 0, this.god, sun, this.q, this.living.sky); this.living.frame(dt, g.cam); U.uLamps.value = clamp((1 - day) * 1.15 - (this.time > 0.5 && this.time < 4.5 ? 0.62 : 0), 0, 1);
     if (!this.rider.on && this.input.hover && this.tools.id !== 'hand' && (this.input.mode === '' || this.input.mode === 'tool') && !this.ui.modal) { const p = this.input.pick(...this.input.hover); this.tools.ring(p); if (this.tools.down && p) this.tools.move(p); } else this.tools.ring(null);
     const ext = clamp(c.D * 0.8, 42, S * 0.72), relief = w.m.relief * vex; g.r.info.reset(); if (!this.terrain.buried) g.shadows(this.god.target, ext, -relief * 0.2, Math.min(relief * 1.3, ext * 1.2 + relief * 0.4), (cam) => { this.terrain.shadowPass(g.r, cam, this.god.target, ext); this.living.shadow(g.r, cam, ext); }, this.shadowKick ? 0 : this.q.every); this.shadowKick = false; this.shadowCalls = g.r.info.render.calls; g.postU.uVig.value = lerp(0.7, 0.35, inside);
-    g.frame((cam) => { g.r.render(this.root, cam); this.terrain.render(g.r, cam); this.living.render(g.r, cam); g.r.render(this.clouds.mesh, cam); this.living.late(g.r, cam); }); this.calls = g.r.info.render.calls; this.tris = g.r.info.render.triangles;
+    g.frame((cam, sky) => { const far = inside < 0.9; if (far) { sky(); g.r.render(this.root, cam); } this.living.render(g.r, cam); this.terrain.render(g.r, cam); if (!far) { sky(); g.r.render(this.root, cam); } this.terrain.water(g.r, cam); g.r.render(this.clouds.mesh, cam); this.living.late(g.r, cam); }); this.calls = g.r.info.render.calls; this.tris = g.r.info.render.triangles;
     if ((this.senseAt = (this.senseAt || 0) - dt) < 0) { this.senseAt = 0.5; const s = w.sample(c.x, c.z, 4), b = BIOMES[w.landBiome(c.x, c.z, 4)]; let sea = 0; for (let a = 0; a < 8; a++) { const q = w.sample(c.x + Math.cos(a * 0.785) * (20 + c.D * 0.3), c.z + Math.sin(a * 0.785) * (20 + c.D * 0.3), 4); if (q.water > q.h) sea += 0.125; } const k = 1 - smooth(60, 700, this.god.alt); this.near = { sea: sea * k, green: Math.min(1, b.density * 1.2 + b.grass * 0.3) * k, high: smooth(20, 400, this.god.alt) * 0.6 + smooth(0.3, 0.9, s.h / w.m.relief) * 0.4, cold: w.m.T[s.mi] < -30 ? 1 : 0 }; }
   }
 }

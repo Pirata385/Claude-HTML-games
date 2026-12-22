@@ -12,7 +12,7 @@ const SHEET = (() => { const n = RES / 2 + 1, q = []; for (let j = 0; j < n - 1;
 export class Terrain {
   constructor(pool, q) {
     this.pool = pool; this.q = q; this.group = new THREE.Group(); this.waterGroup = new THREE.Group(); this.propGroup = new THREE.Group(); this.castGroup = new THREE.Group(); this.nodes = new Map(); this.epoch = 0; this.marks = new Map(); this.frame = 0; this.stamp = 0; this.world = null; this.draw = []; this.prev = new Set(); this.sig = 0; this.frustum = new THREE.Frustum(); this.box = new THREE.Box3(); this.m4 = new THREE.Matrix4();
-    this.fadeG = { value: 1 }; this.fadeW = { value: 1 }; this.mats = { ground: groundMaterial(this.fadeG), gdepth: groundDepth(), water: waterMaterial(this.fadeW), prop: propMaterial(false), grass: propMaterial(true), pdepth: propDepth() };
+    this.fadeG = { value: 1 }; this.fadeW = { value: 1 }; this.mats = { ground: groundMaterial(null), arriving: groundMaterial(this.fadeG), gdepth: groundDepth(), water: waterMaterial(this.fadeW), prop: propMaterial(false), grass: propMaterial(true), pdepth: propDepth() };
     this.kinds = shapes().map((pair, t) => pair.map((geo) => { if (!geo) return null; const g = geo.build(new THREE.InstancedBufferGeometry()), k = { geo: g, cap: 0, n: 0, data: null, buf: null, tris: geo.count / 3 }; this._grow(k, 64); k.mesh = new THREE.Mesh(g, t === P.GRASS ? this.mats.grass : this.mats.prop); k.mesh.frustumCulled = false; k.mesh.visible = false; k.grass = t === P.GRASS; this.propGroup.add(k.mesh); return k; }));
     for (const g of [this.group, this.waterGroup, this.propGroup, this.castGroup]) g.matrixAutoUpdate = false;
   }
@@ -30,12 +30,12 @@ export class Terrain {
   receive(m) {
     if (m.epoch !== this.epoch || !this.world) return; const n = this.nodes.get(m.key); if (!n) return; n.pending = false; const t = m.tile; if (!t) return; const had = !!n.mesh, fade = n.fade; this._free(n); n.tile = t; n.stamp = t.stamp; if (n.dirty <= t.stamp) n.dirty = 0; n.opt = n.asked;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(t.pos, 3)); g.setAttribute('aN', new THREE.BufferAttribute(t.nrm, 4, true)); g.setAttribute('aC', new THREE.BufferAttribute(t.col, 4, true)); g.setAttribute('aM', new THREE.BufferAttribute(t.mat, 4, true)); g.setIndex(new THREE.BufferAttribute(t.idx, 1));
-    n.mesh = this._mesh(g, this.mats.ground, n, this.fadeG, this.group);
+    n.mesh = this._mesh(g, this.mats.arriving, n, this.fadeG, this.group);
     // Plain squares cast their shadow from every second vertex, sunk a little so that they never shade themselves.
     let sg = g; if (t.plain) { sg = new THREE.BufferGeometry(); sg.setAttribute('position', g.getAttribute('position')); sg.setIndex(COARSE); } else if (t.cast) { sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(t.cast, 3)); sg.setIndex(SHEET); t.cast = null; } else if (t.hidden < t.idx.length) { sg = new THREE.BufferGeometry(); sg.setAttribute('position', g.getAttribute('position')); sg.setIndex(g.index); sg.setDrawRange(0, t.hidden); } n.cast = this._mesh(sg, this.mats.gdepth, n, null, this.castGroup); if (t.plain) { n.cast.matrix.makeTranslation(n.x0, -0.3 * n.T / RES, n.z0); n.cast.matrixWorld.copy(n.cast.matrix); } if (t.water) { const w = new THREE.BufferGeometry(); w.setAttribute('aP', new THREE.BufferAttribute(t.water.pos, 4)); w.setAttribute('position', new THREE.BufferAttribute(t.water.pos, 4)); w.setIndex(new THREE.BufferAttribute(t.water.idx, 1)); n.water = this._mesh(w, this.mats.water, n, this.fadeW, this.waterGroup); }
     n.fade = had ? fade : 0; n.tris = t.idx.length / 3 + (t.water ? t.water.idx.length / 3 : 0); t.pos = t.nrm = t.col = t.mat = t.idx = null; t.water = null; this.sig = -1; this.fresh = true;
   }
-  _mesh(g, mat, n, fade, group) { const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrix.makeTranslation(n.x0, 0, n.z0); m.matrixWorld.copy(m.matrix); m.matrixWorldAutoUpdate = false; m.visible = false; if (fade) m.onBeforeRender = () => { if (mat.uniforms.uFade) { fade.value = n.fade; mat.uniformsNeedUpdate = true; } }; group.add(m); return m; }
+  _mesh(g, mat, n, fade, group) { const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrix.makeTranslation(n.x0, 0, n.z0); m.matrixWorld.copy(m.matrix); m.matrixWorldAutoUpdate = false; m.visible = false; if (fade) m.onBeforeRender = (a, b, c, d, now) => { if (now.uniforms.uFade) { fade.value = n.fade; now.uniformsNeedUpdate = true; } }; group.add(m); return m; }
   _dist(n, c, vex) { const t = n.tile, lo = (t ? t.min : 0) * vex, hi = (t ? t.max : 0) * vex, dx = Math.max(n.x0 - c.x, 0, c.x - n.x0 - n.T), dz = Math.max(n.z0 - c.z, 0, c.z - n.z0 - n.T), dy = Math.max(lo - c.y, 0, c.y - hi); return Math.sqrt(dx * dx + dy * dy + dz * dz); }
   _seen(n, vex, zoom) { const t = n.tile; this.box.min.set(n.x0 - 6 * zoom, (t ? t.min : -50) * vex - 1, n.z0 - 6 * zoom); this.box.max.set(n.x0 + n.T + 6 * zoom, (t ? t.max : 100) * vex + 11 * zoom, n.z0 + n.T + 6 * zoom); return this.frustum.intersectsBox(this.box); }
   update(cam, focal, dt, near) { // near: metres of real volume around the camera, 0 when far above
@@ -54,7 +54,7 @@ export class Terrain {
     // Cross-fade: arrivals dissolve in while the squares they replace stay underneath for a moment.
     const now = new Set(list); for (const n of this.prev) if (!now.has(n) && n.mesh && !(n.leave > 0)) n.leave = 0.26; for (const n of list) if (!this.prev.has(n) && n.leave <= 0) n.fade = Math.min(n.fade, this.prev.size ? 0 : 1); this.prev = now;
     const drawn = []; for (const n of list) { n.fade = Math.min(1, n.fade + dt * 4.5); n.leave = 0; drawn.push(n); } for (const n of this.nodes.values()) if (n.leave > 0 && n.mesh) { n.leave -= dt; if (n.leave > 0) { n.fade = 1; n.used = this.frame; drawn.push(n); } }
-    for (const m of this.group.children) m.visible = false; for (const m of this.waterGroup.children) m.visible = false; for (const n of drawn) { const s = this._seen(n, vex, zoom) && !(this.buried && (n.dist > 80 || !n.tile.vol)); n.mesh.visible = s; if (n.water) n.water.visible = s && !this.buried; } this.draw = list; this._props(list, zoom);
+    for (const m of this.group.children) m.visible = false; for (const m of this.waterGroup.children) m.visible = false; for (const n of drawn) { const s = this._seen(n, vex, zoom) && !(this.buried && (n.dist > 80 || !n.tile.vol)); n.mesh.visible = s; n.mesh.material = n.fade < 1 ? this.mats.arriving : this.mats.ground; if (n.water) n.water.visible = s && !this.buried; } this.draw = list; this._props(list, zoom);
     if (this.nodes.size > q.keep && this.frame % 20 === 0) { const old = [...this.nodes.values()].filter((n) => n.used < this.frame - 30 && !n.pending).sort((a, b) => a.used - b.used); for (const n of old.slice(0, this.nodes.size - q.keep)) { this._free(n); this.nodes.delete(n.key); } }
   }
   _props(list, zoom) {
@@ -72,6 +72,8 @@ export class Terrain {
     for (const m of this.castGroup.children) m.visible = false; const e = extent * 1.25; for (const n of this.draw) n.cast.visible = n.x0 < focus.x + e && n.x0 + n.T > focus.x - e && n.z0 < focus.z + e && n.z0 + n.T > focus.z - e; r.render(this.castGroup, cam);
     for (const pair of this.kinds) for (const k of pair) if (k) { k.vis = k.mesh.visible; if (k.grass) k.mesh.visible = false; k.mesh.material = this.mats.pdepth; } r.render(this.propGroup, cam); for (const pair of this.kinds) for (const k of pair) if (k) { k.mesh.visible = k.vis; k.mesh.material = k.grass ? this.mats.grass : this.mats.prop; }
   }
-  render(r, cam) { r.render(this.group, cam); if (this.buried) return; r.render(this.propGroup, cam); r.render(this.waterGroup, cam); }
+  // Near things first: the ground behind them is then never shaded.
+  render(r, cam) { if (!this.buried) r.render(this.propGroup, cam); r.render(this.group, cam); }
+  water(r, cam) { if (!this.buried) r.render(this.waterGroup, cam); }
   get ready() { return !!(this.world && this.waiting === 0 && this.draw.length); }
 }

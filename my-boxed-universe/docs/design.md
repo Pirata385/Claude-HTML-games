@@ -157,6 +157,31 @@ A Etapa 2 foi aprovada ("gostei de tudo"). Junto vieram dois pedidos, feitos ant
 
 **Fica para depois:** habitantes e tesouros dos subterrâneos, diálogos e missões (6); criaturas geradas (4).
 
+# Etapa 4 — Living Nature
+
+A Etapa 3 foi aprovada ("ficou bom"). Dois ajustes vieram antes: o **Fine** ficou leve (desenhava até 4 vezes os pontos do Normal) e o jogador passou a definir a **velocidade máxima de voo**.
+
+**O que você poderá ver e fazer**
+1. **Árvores que crescem galho a galho.** Cada galho disputa luz. O favorecido ramifica, o sombreado seca, fica nu na árvore e cai. Uma árvore sozinha abre a copa; dentro da mata ela sobe com o tronco limpo.
+2. **Uma vida inteira:** muda, jovem, adulta, velha, tronco seco, e outra muda no lugar. Em Years dá para assistir. As folhas mudam de cor no outono, caem no inverno e voltam na primavera.
+3. **Flora própria de cada mundo:** as espécies de árvore, arbusto, trepadeira e planta rasteira nascem da semente do mundo e do clima, com nome.
+4. **Árvores que sofrem:** animais altos comem as folhas e quebram galhos, lenhadores derrubam, vento, raio e os seus poderes arrancam pedaços. O que foi quebrado fica quebrado, e a árvore se refaz em volta.
+5. **Criaturas nativas:** cada mundo gera as suas, em 16 ordens. Cada ordem tem regras próprias de corpo, tamanho, dieta, defesa, cor e andar, e o clima muda o resultado.
+6. **Cadeia alimentar completa:** plantas, herbívoros, predadores e carniceiros. Rebanhos seguem o verde, passam fome, são caçados, se extinguem, e de tempos em tempos surge uma espécie nova a partir de outra.
+7. **Fichas:** toque numa planta ou bicho para saber a espécie, a idade e o que está fazendo. A crônica mostra o retrato de cada espécie, o que ela come e quem a come.
+
+**Como funciona**
+- **Crescimento** (`src/plants/grow.js`): um modelo de competição por luz. Uma grade de sombra diz quanta luz chega a cada gema, a árvore reparte a energia entre os galhos, e os que não se pagam morrem. É determinístico: a mesma semente e os mesmos cortes dão a mesma árvore. Por isso uma árvore ferida cabe em poucos números no save.
+- **Flora** (`src/plants/flora.js`): cada tipo de planta do mapa vira uma espécie daquele mundo, com parâmetros sorteados dentro das regras do clima.
+- **Desenho:** todas as formas ficam numa só textura e saem em poucas chamadas de desenho, quantas espécies houver. É isso que permite centenas de formas no preset Low.
+- **Indivíduos** (`src/plants/grove.js`): só as árvores que sofreram algo guardam estado próprio.
+- **Ordens** (`src/creatures/orders.js`): cada ordem é um conjunto de regras que gera um genoma no mesmo formato dos animais modelados. O Workshop (Etapa 5) usará o mesmo formato, então o genoma inteiro fica gravado na caixa.
+- **Ecossistema** (`src/life/web.js`): cada célula do mundo guarda quanto verde e quanta carniça há. As regras de quem come quem vêm do corpo: tamanho, velocidade, defesa, bando, hábitat.
+
+**Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos).
+
+**Fica para depois:** oficina de criaturas (5); domar, caçar e colher como mortal (6).
+
 # Lista final (Etapa 8)
 
 Acertos pequenos, combinados para o fim:

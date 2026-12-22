@@ -35,10 +35,11 @@ vec4 texel(vec3 p, vec3 n, float dist, float b){ float l=log2(max(dist*16./uFoca
 const mat = (o) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, ...(o.u || {}) }, vertexShader: COMMON + o.v, fragmentShader: COMMON + 'out vec4 o_;\n' + FRAG + o.f, side: o.side === undefined ? THREE.FrontSide : o.side, depthWrite: o.depthWrite !== false, depthTest: o.depthTest !== false, transparent: !!o.blend, blending: o.blend || THREE.NoBlending, toneMapped: false, name: o.name || '' });
 
 const GROUND_V = `in vec4 aN,aC,aM; out vec3 vW,vN,vC,vM; out float vS,vG,vH; out vec4 vF; void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y*=uVex; vW=w.xyz; vN=vec3(aN.x*uVex,aN.y,aN.z*uVex); vC=aC.rgb; vM=aM.rgb; vS=aM.a; vG=1.-aC.a; vF=fateAt(w.xz); vH=warmth(w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }`;
-export const groundMaterial = (fade) => mat({ name: 'ground', u: { uFade: fade }, v: GROUND_V, f: `in vec3 vW,vN,vC,vM; in float vS,vG,vH; in vec4 vF; uniform float uFade;
+// With `fade` the square dissolves in; settled squares use the plain version, which lets the graphics chip skip what is hidden.
+export const groundMaterial = (fade) => mat({ name: 'ground', u: fade ? { uFade: fade } : {}, v: GROUND_V, f: `in vec3 vW,vN,vC,vM; in float vS,vG,vH; in vec4 vF; ${fade ? 'uniform float uFade;' : ''}
 vec4 realm(vec2 p){ return textureLod(uRealm,p/uSide+.5,0.); }
 void main(){
-  float b=bayer(); if(uFade<b) discard; vec3 n=normalize(vN); float d=length(vW-uCam); vec4 t=texel(vW,n,d,b); float w=dot(t.rgb,vM)+.5*(1.-clamp(vM.r+vM.g+vM.b,0.,1.));
+  float b=bayer(); ${fade ? 'if(uFade<b) discard;' : ''} vec3 n=normalize(vN); float d=length(vW-uCam); vec4 t=texel(vW,n,d,b); float w=dot(t.rgb,vM)+.5*(1.-clamp(vM.r+vM.g+vM.b,0.,1.));
   float k=(w-.5)*uDetail; vec3 alb=vC*vC; alb*=1.+k*vec3(1.05,.85,.55); alb=weathered(alb,n,vF*vS,w); vec3 c=lit(alb,n,vW,vS)+alb*FIRELIGHT*vH;
   if(vG>.02){ float t1=texture(uTex,floor(vW.xz*2.)/90.+uTime*.004).g, t2=texture(uTex,floor(vW.xz*3.)/64.-uTime*.007).r; float hot=smoothstep(.25,.75,t1*.6+t2*.6+.25*sin(uTime*.7+vW.x*.2)); c+=vG*mix(vec3(.5,.05,.01),vec3(2.4,.95,.18),hot); }
   if(uBorders>.01){ vec2 q=vW.xz+(vec2(t.r,t.b)-.5)*uSide*.004; vec4 A=realm(q); float e=max(uSide/260.,d/uFocal*2.6); vec4 X=realm(q+vec2(e,0.)),Y=realm(q+vec2(0.,e)),Z=realm(q-vec2(e,0.)),V2=realm(q-vec2(0.,e)); float edge=step(.02,max(max(distance(A,X),distance(A,Y)),max(distance(A,Z),distance(A,V2)))); vec3 rc=A.rgb*A.rgb*1.1; c=mix(c,rc*(uSun*.6+uSky+.12),A.a*uBorders*max(edge,.34*step(b,.7))); }
@@ -87,7 +88,7 @@ const BUILD_V = (depth) => `in vec4 aN,aC,a0,a1,a2; ${depth ? '' : 'out vec3 vW,
 export const buildMaterial = () => mat({ name: 'build', v: BUILD_V(false), f: `in vec3 vW,vN,vC,vL; in float vNear,vH,vLit,vKind; in vec4 vF; void main(){ vec3 n=normalize(vN); vec4 t=texel(vL*1.4,n,vNear/max(uZoom,1.),bayer()); float w=vKind>.1&&vKind<.3?t.a:t.r; vec3 alb=vC*vC*(1.+(w-.5)*.75*uDetail); alb=weathered(alb,n,vF,w); vec3 c=lit(alb,n,vW,1.)+alb*FIRELIGHT*vH; c=mix(c,vec3(1.75,.95,.34)*(.75+.35*t.b),vLit); o_=done(haze(c,vW)); }` });
 export const buildDepth = () => mat({ name: 'buildDepth', v: BUILD_V(true), f: 'void main(){ o_=vec4(1.); }', side: THREE.DoubleSide });
 
-export const skyMaterial = (u) => mat({ name: 'sky', depthTest: false, depthWrite: false, u, v: `out vec3 vD; uniform mat4 uInv; void main(){ vec4 a=uInv*vec4(position.xy,1.,1.); vD=a.xyz/a.w-uCam; gl_Position=vec4(position.xy,1.,1.); }`, f: `in vec3 vD; uniform vec3 uZen,uHor; uniform float uInside,uNight; 
+export const skyMaterial = (u) => mat({ name: 'sky', depthWrite: false, u, v: `out vec3 vD; uniform mat4 uInv; void main(){ vec4 a=uInv*vec4(position.xy,1.,1.); vD=a.xyz/a.w-uCam; gl_Position=vec4(position.xy,1.,1.); }`, f: `in vec3 vD; uniform vec3 uZen,uHor; uniform float uInside,uNight; 
   float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
   void main(){ vec3 d=normalize(vD); float up=clamp(d.y,0.,1.); vec3 L=normalize(uBulb-uCam); float g=max(dot(d,L),0.);
   vec3 inn=mix(uHor,uZen,pow(up,.55)); inn+=uGlow*(pow(g,6.)*.9+pow(g,60.)*1.2);

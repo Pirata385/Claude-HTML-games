@@ -39,7 +39,7 @@ export class Rider {
   // ---- frame
   update(dt) {
     const a = this.app; if (this.coming) { this.coming.t += dt; a.god.update(dt); if (a.god.cur.D < 7.2 || this.coming.t > 3) this._begin(); return; }
-    const h = this.hero, i = this.pad.read(), p = this.powers; if (a.ui.modal) { i.mx = i.mz = i.up = 0; i.run = i.jump = i.hold = false; } i.yaw = this.yaw; i.pitch = this.pitch; const left = Math.min(dt, 0.1); for (const e of h.step(left, i)) p.felt(e); p.update(dt); this._pose(dt, i); this._camera(dt); this._world(dt); a.ui.hud.frame(dt);
+    const h = this.hero, i = this.pad.read(), p = this.powers; if (a.ui.modal) { i.mx = i.mz = i.up = 0; i.run = i.jump = i.hold = false; } i.yaw = this.yaw; i.pitch = this.pitch; i.rush = p.held && p.id === 'speed'; const left = Math.min(dt, 0.1); for (const e of h.step(left, i)) p.felt(e); p.update(dt); this._pose(dt, i); this._camera(dt); this._world(dt); a.ui.hud.frame(dt);
   }
   // Jump to the gate of a place under the ground.
   visit(d) { const h = this.hero, s = d.k === 'mine' ? 9 : 7; this.powers.alt(); h.fly(false); h.place(d.x - Math.sin(d.yaw) * s, d.z - Math.cos(d.yaw) * s); this.eye = h.y; this.yaw = Math.atan2(-Math.sin(d.yaw), -Math.cos(d.yaw)); this.pitch = -0.1; this.app.living.crowd.jump = true; this.app.living.fx.emit('light', h.x, h.y + 1, h.z, 24, { spread: 1, up: 2, scale: 0.8 }); this.app.sound.play('gust', 0.8); }

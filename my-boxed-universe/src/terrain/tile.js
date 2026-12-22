@@ -65,7 +65,7 @@ function scatter(world, x0, z0, T, step, o) {
     const type = pickType(b.trees, t); add(type, x, g.h - 0.1, z, 0.78 + 0.5 * u, u * 40 + (d > 0.42 ? 100 : 0), r, tintOf(type, u, b), q);
   });
   if (T <= 64) lattice(4, T > 32 ? 1 : 0, 540, (x, z, r, q, t, u) => {
-    const g = ground(x, z, 4 << r); if (!g) return; if (g.steep > 1.25) { if (r < 1 && g.steep < 5 && CLIMB.has(g.bio) && q < 0.62) add(P.IVY, x, g.h - 0.5, z, 0.8 + 0.7 * u, Math.atan2(g.hx, -g.hz), -1, tintOf(P.IVY, u, BIOMES[g.bio]), q); return; } const b = BIOMES[g.bio], d = clamp(0.16 + b.density * 0.35 + world.edits.forest(x, z) * 0.4, 0, 0.7); if (q > d || taken(x, z, r - 1, 0.6)) return;
+    const g = ground(x, z, 4 << r); if (!g) return; if (g.steep > 1.25) { if (r < 1 && g.steep < 5 && CLIMB.has(g.bio) && q < 0.62 && !taken(x, z, r, 0.6) && !(world.edits.any && world.edits.opsIn(x - 4, z - 4, x + 4, z + 4).length)) add(P.IVY, x, g.h - 0.5, z, 0.8 + 0.7 * u, Math.atan2(g.hx, -g.hz), -1, tintOf(P.IVY, u, BIOMES[g.bio]), q); return; } const b = BIOMES[g.bio], d = clamp(0.16 + b.density * 0.35 + world.edits.forest(x, z) * 0.4, 0, 0.7); if (q > d || taken(x, z, r - 1, 0.6)) return;
     const type = g.steep > 0.8 ? P.ROCK : pickType(b.small, t); add(type, x, g.h - 0.05, z, 0.7 + 0.6 * u, u * 40, r - 1, tintOf(type, u, b), q);
   });
   if (o.grass && T <= 32) lattice(o.grass, 0, 580, (x, z, r, q, t, u) => {

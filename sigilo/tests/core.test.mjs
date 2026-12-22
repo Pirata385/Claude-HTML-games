@@ -45,6 +45,27 @@ test('wrong password is rejected by both layers', async () => {
   }
 });
 
+test('the zip does not open with the plain password, only with the hardened one', async () => {
+  const { zip } = await Sigilo.lock(bytes('oi'), 'a.txt', 'p');
+  const at = 30 + 7 + 11, salt = zip.slice(at, at + 16), check = zip.slice(at + 16, at + 18);
+  const derive = async (pw) => {
+    const key = await crypto.subtle.importKey('raw', bytes(pw), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-1', salt, iterations: 1000 }, key, 528)).slice(64);
+  };
+  const hardened = await Sigilo.harden('p', salt);
+  assert.match(hardened, /^[0-9a-f]{64}$/);
+  same(await derive(hardened), check);
+  assert.notEqual(hardened, await Sigilo.harden('p', crypto.getRandomValues(new Uint8Array(16))));
+});
+
+test('files made by the first version still open', async () => {
+  const old = Uint8Array.from(Buffer.from('UEsDBDMAAQBjAAAAIQAAAAAA1gAAACIBAAAHAAsAY2V1LnR4dAGZBwACAEFFAwgALAxs5lz70KtNEW6Y99u1yBD3ei6SBmsftKU5fxEZmLPQDdQDODJtfdDwvVkNHJ8hUWZQkywcMbK6Qh413t10uM7nlTzVQX8u+jfcidnsieKZtG2baJod3j7SfRQd7yJcYQMXvyLPtCrEXFchHD/73vC4HcIeww8Y5yiy/3hsWSV/JxqAwwcYgd8cXSV0+/fqZIVdORFyK0SMt8HrdWYvsE0dg/s0RCB2BSD+lMowycX9+XTXOc+b3yo5IgVgE9XlYmJoYzFszFUK0frVtzb/pYTeFvcj0FBLAQIzADMAAQBjAAAAIQAAAAAA1gAAACIBAAAHAAsAAAAAAAAAAAAAAAAAAABjZXUudHh0AZkHAAIAQUUDCABQSwUGAAAAAAEAAQBAAAAABgEAAAAA', 'base64'));
+  const out = await Sigilo.unlock(old, 'senha antiga');
+  same(out.bytes, bytes('versão antiga'));
+  assert.equal(out.name, 'velho.txt');
+  await assert.rejects(Sigilo.unlock(old, 'errada'), Sigilo.SigiloError);
+});
+
 test('damaged, truncated and foreign files give a friendly error', async () => {
   const { zip } = await Sigilo.lock(bytes('segredo '.repeat(50)), 'a.txt', 'p');
   const flipped = zip.slice(); flipped[120] ^= 1;

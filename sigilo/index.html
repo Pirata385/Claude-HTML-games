@@ -145,6 +145,7 @@
       <li><b>Céu.</b> O que sobra vira um mapa de estrelas, guardado num .zip com senha (AES-256).</li>
     </ol>
     <p>Tudo acontece neste aparelho; nada é enviado. A Cifra do Planetário foi inventada para este app e nunca foi auditada: quem garante a proteção é o AES-256 do .zip, que vale tanto quanto a sua senha. Prefira uma frase longa. Se você a esquecer, não há como recuperar o texto.</p>
+    <p>O .zip só abre aqui. O Sigilo reforça a senha antes de usá-la, então outros programas vão dizer que ela está errada.</p>
   </details>
 </main>
 
@@ -337,8 +338,14 @@ const Sigilo = (() => {
     return out;
   }
 
-  /* ---------- .zip with one AES-256 (AE-2) entry; opens in 7-Zip, WinRAR, Keka… ---------- */
-  const ENTRY = 'ceu.txt';
+  /* ---------- .zip with one AES-256 (AE-2) entry ---------- */
+  const ENTRY = 'ceu.txt', HARDENING = 600000;
+  /* The zip standard only stretches passwords with 1000 rounds of SHA-1, which makes guessing cheap.
+     So the zip's real password is this slow derivation of the user's password. */
+  async function harden(pw, salt) {
+    const key = await pbkdf2(pw, concat(enc.encode('sigilo/zip/'), salt), HARDENING, 'SHA-256', 32);
+    return Array.from(key, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
   async function zipKeys(pw, salt) {
     const k = await pbkdf2(pw, salt, 1000, 'SHA-1', 66); // 1000 rounds of SHA-1 is fixed by the zip standard
     return { aes: k.slice(0, 32), mac: await crypto.subtle.importKey('raw', k.slice(32, 64), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']), check: k.slice(64) };
@@ -360,7 +367,7 @@ const Sigilo = (() => {
     if (typeof CompressionStream !== 'undefined') {
       try { packed = await pump(content, new CompressionStream('deflate-raw'), Infinity); method = 8; } catch { packed = content; }
     }
-    const salt = random(16), keys = await zipKeys(pw, salt), cipher = aesCtr(packed, keys.aes);
+    const salt = random(16), keys = await zipKeys(await harden(pw, salt), salt), cipher = aesCtr(packed, keys.aes);
     const payload = concat(salt, keys.check, cipher, await sign(keys.mac, cipher)), name = enc.encode(ENTRY);
     const u16 = (n) => [n & 255, n >>> 8 & 255], u32 = (n) => [...u16(n), ...u16(n >>> 16)];
     // Fields shared by the local and central headers. Fixed date (1980-01-01) and CRC 0 (AE-2) leak nothing.
@@ -387,12 +394,18 @@ const Sigilo = (() => {
     if (method !== 0 && method !== 8) fail(NOT_OURS);
     const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
     if (size < 28 || from + size > file.length) fail(DAMAGED);
-    const data = file.slice(from, from + size), keys = await zipKeys(pw, data.slice(0, 16));
-    if (data[16] !== keys.check[0] || data[17] !== keys.check[1]) fail(WRONG);
-    const cipher = data.slice(18, -10), mac = await sign(keys.mac, cipher);
-    if (mac.some((b, i) => b !== data[size - 10 + i])) fail('Senha incorreta ou arquivo danificado.');
-    const packed = aesCtr(cipher, keys.aes);
-    return method === 0 ? packed : pump(packed, new DecompressionStream('deflate-raw'), MAX_SKY);
+    const data = file.slice(from, from + size), salt = data.slice(0, 16), cipher = data.slice(18, -10);
+    let message = WRONG;
+    // Files from the first version used the password directly, so it is tried second.
+    for (const secret of [await harden(pw, salt), pw]) {
+      const keys = await zipKeys(secret, salt);
+      if (data[16] !== keys.check[0] || data[17] !== keys.check[1]) continue;
+      const mac = await sign(keys.mac, cipher);
+      if (mac.some((b, i) => b !== data[size - 10 + i])) { message = 'Senha incorreta ou arquivo danificado.'; continue; }
+      const packed = aesCtr(cipher, keys.aes);
+      return method === 0 ? packed : pump(packed, new DecompressionStream('deflate-raw'), MAX_SKY);
+    }
+    fail(message);
   }
 
   /* ---------- Public API ---------- */
@@ -413,7 +426,7 @@ const Sigilo = (() => {
       throw e;
     }
   }
-  return { lock, unlock, isZip, isSky, encryptText, decryptText, zip, unzip, toStars, fromStars, SigiloError, MAX_TEXT };
+  return { lock, unlock, isZip, isSky, encryptText, decryptText, harden, toStars, fromStars, SigiloError, MAX_TEXT };
 })();
 </script>
 

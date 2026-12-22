@@ -1,6 +1,8 @@
 // Everything the player changes. Brush strokes go into sparse grids whose spacing follows the brush size, so a 4 m
 // and a 2 km stroke touch about the same number of points. Holes are kept as spheres and stay truly three-dimensional.
 import { noise2, clamp, smooth } from '../core/noise.js';
+// BOILED: ground that stays dry although it lies below the sea, as the bed of a cut that is still hot.
+export const BOILED = -9000;
 const NOWATER = -1e4, CH = 32, LIFT = 0, FLAT = 1, BIO = 2, WAT = 3, VEG = 4;
 const DEFAULT = [0, 0, 0, NOWATER, 0], TYPES = [Float32Array, Float32Array, Uint8Array, Float32Array, Float32Array];
 const keyOf = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
@@ -60,13 +62,16 @@ export class Edits {
     if (!this.side) return this._stamp(world, tool, x, z, r, strength, ctx); const l = this._images(x, z, r + 5 * 2 ** Edits.spacing(r) + 8), first = this._stamp(world, tool, l[0][0], l[0][1], r, strength, ctx); for (const [X, Z] of l.slice(1)) first.samples += this._stamp(world, tool, X, Z, r, strength, ctx, true).samples; return first;
   }
   _stamp(world, tool, x, z, r, strength, ctx, again) {
-    const L = Edits.spacing(r), cell = 2 ** L, R = world.m.relief, reach = tool === 'water' ? r + 2 * cell : r, i0 = Math.ceil((x - reach) / cell), i1 = Math.floor((x + reach) / cell), j0 = Math.ceil((z - reach) / cell), j1 = Math.floor((z + reach) / cell);
+    const L = Edits.spacing(r), cell = 2 ** L, R = world.m.relief, reach = tool === 'water' || (tool === 'gash' && ctx.dry) ? r + 2 * cell : r, i0 = Math.ceil((x - reach) / cell), i1 = Math.floor((x + reach) / cell), j0 = Math.ceil((z - reach) / cell), j1 = Math.floor((z + reach) / cell);
     const top = R * 2, bottom = world.floor + 5, lift = this._layer(LIFT, L, true), flat = this._layer(FLAT, L, true); let samples = 0;
     const each = (fn) => { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = i * cell - x, dz = j * cell - z, d = Math.sqrt(dx * dx + dz * dz) / r; if (d * r <= reach) { samples++; fn(i, j, d, i * cell, j * cell); } } };
-    const wipeFiner = (kind) => { for (const l of this.layers[kind]) if (l.L < L) for (const [k, c] of [...l.map]) { const cx = Math.floor(k / 65536) - 32768, cz = (k % 65536) - 32768, s = l.cell; if ((cx + 1) * 32 * s < x - reach || cx * 32 * s > x + reach || (cz + 1) * 32 * s < z - reach || cz * 32 * s > z + reach) continue; for (let q = 0; q < 1024; q++) if (c[q] !== DEFAULT[kind]) { const i = cx * 32 + (q & 31), j = cz * 32 + (q >> 5), dx = i * s - x, dz = j * s - z; if (dx * dx + dz * dz <= reach * reach) this._set(l, i, j, DEFAULT[kind]); } } };
+    const wipeFiner = (kind) => { for (const l of this.layers[kind]) if (l.L < L) for (const [k, c] of [...l.map]) { const cx = Math.floor(k / 65536) - 32768, cz = (k % 65536) - 32768, s = l.cell; if ((cx + 1) * 32 * s < x - reach || cx * 32 * s > x + reach || (cz + 1) * 32 * s < z - reach || cz * 32 * s > z + reach) continue; for (let q = 0; q < 1024; q++) if (c[q] !== DEFAULT[kind] && !(kind === BIO && c[q] === ctx.keep + 1)) { const i = cx * 32 + (q & 31), j = cz * 32 + (q >> 5), dx = i * s - x, dz = j * s - z; if (dx * dx + dz * dz <= reach * reach) this._set(l, i, j, DEFAULT[kind]); } } };
     if (tool === 'raise' || tool === 'lower') {
       const amt = Math.min(r * 0.09, R * 0.045) * strength * (tool === 'raise' ? 1 : -1);
       each((i, j, d, X, Z) => { const f = 1 - d * d, h = world.sample(X, Z, cell).h0, a = clamp(amt * f * f, bottom - h, Math.max(0, top - h)); this._set(lift, i, j, lift.get(i, j) + a); });
+    // Straight down from ctx.top to ctx.depth below it, with steep sides. The same place never gets deeper by cutting twice.
+    } else if (tool === 'gash') {
+      const bed = Math.max(world.floor + 2, ctx.top - ctx.depth), rim = ctx.top - bed, wat = ctx.dry ? this._layer(WAT, L, true) : null, plan = []; each((i, j, d, X, Z) => { const S = world.sample(X, Z, cell), h = S.h0, to = bed + rim * smooth(0.5, 1, d); if (h > to) plan.push(i, j, to - h); if (wat && S.water <= h && bed < 2) this._set(wat, i, j, BOILED); }); for (let q = 0; q < plan.length; q += 3) this._set(lift, plan[q], plan[q + 1], lift.get(plan[q], plan[q + 1]) + plan[q + 2]);
     } else if (tool === 'flatten') {
       if (ctx.level === undefined) { const s = world.sample(x, z, cell); ctx.level = Math.max(s.h0, s.water > s.h0 ? s.water + 0.6 : -1e9); }
       const plan = []; each((i, j, d, X, Z) => { const f = 1 - smooth(0.55, 1, d), h = world.sample(X, Z, cell).h0; plan.push(i, j, (ctx.level - h) * f * (0.2 + 0.5 * strength), f * 0.3); });
@@ -86,7 +91,7 @@ export class Edits {
       const plan = []; let any = false; each((i, j, d, X, Z) => { const S = world.sample(X, Z, cell); if (S.water > S.h0 - 0.4) { any = true; plan.push(i, j, (S.water + 0.9 - S.h0) * (d < 0.75 ? 1 : 1 - smooth(0.75, 1, d))); } });
       for (let q = 0; q < plan.length; q += 3) this._set(lift, plan[q], plan[q + 1], lift.get(plan[q], plan[q + 1]) + plan[q + 2]);
       if (any && this.layers[WAT].length) { wipeFiner(WAT); for (const l of this.layers[WAT]) if (l.L === L) each((i, j, d) => { if (d < 0.9 && l.get(i, j) > NOWATER) this._set(l, i, j, NOWATER); }); }
-    } else if (tool === 'biome') { const l = this._layer(BIO, L, true); wipeFiner(BIO); each((i, j) => { if (l.get(i, j) !== ctx.biome + 1) this._set(l, i, j, ctx.biome + 1); });
+    } else if (tool === 'biome') { const l = this._layer(BIO, L, true); wipeFiner(BIO); each((i, j) => { const was = l.get(i, j); if (was !== ctx.biome + 1 && was !== ctx.keep + 1) this._set(l, i, j, ctx.biome + 1); });
     } else if (tool === 'forest') { const l = this._layer(VEG, L, true); each((i, j, d) => { const f = (1 - smooth(0.6, 1, d)) * (0.15 + 0.4 * strength) * (ctx.clear ? -1 : 1); this._set(l, i, j, clamp(l.get(i, j) + f, -1, 1)); }); }
     this._refresh(); const e = reach + 3 * cell, done = (b) => (again ? b : this._grow(b)); return done({ samples, x0: x - e, z0: z - e, x1: x + e, z1: z + e });
   }

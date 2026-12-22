@@ -6,6 +6,7 @@ import { hash2, hashInt } from '../core/rng.js';
 import { clamp, smooth } from '../core/noise.js';
 import { BIOMES, B } from '../world/biomes.js';
 import { NOWATER } from '../world/world.js';
+import { BOILED } from '../world/edits.js';
 import { P, PROP_COUNT } from '../plants/types.js';
 import { makeFlora } from '../plants/flora.js';
 import { partDist, carveParts } from '../world/deep.js';
@@ -37,7 +38,7 @@ const put = (o, i, n, sky) => { const k = i * 4; { const c = tint([out.r, out.g,
 function waterMesh(x0, step, H, W, n, g) { // H, W: (RES+1)^2 grids; emits only cells that touch water
   let any = false, flat = true, lv = null; for (let i = 0; i < n * n; i++) if (W[i] > H[i]) { any = true; if (lv === null) lv = W[i]; else if (Math.abs(lv - W[i]) > 0.02) flat = false; } else flat = false; if (!any) return null;
   const st = flat ? 8 : 1, map = new Int32Array(n * n).fill(-1), pos = [], idx = []; const near = (i, j) => { let best = NOWATER; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = i + a, Y = j + b; if (X >= 0 && Y >= 0 && X < n && Y < n) best = Math.max(best, W[Y * n + X]); } return best; };
-  const vert = (i, j) => { const k = j * n + i; if (map[k] < 0) { const w = W[k] > NOWATER ? W[k] : near(i, j); map[k] = pos.length / 4; pos.push(i * step, w, j * step, w - H[k]); } return map[k]; };
+  const vert = (i, j) => { const k = j * n + i; if (map[k] < 0) { const w = W[k] > BOILED ? W[k] : near(i, j); map[k] = pos.length / 4; pos.push(i * step, w, j * step, w - H[k]); } return map[k]; };
   for (let j = 0; j < RES; j += st) for (let i = 0; i < RES; i += st) { const a = j * n + i, b = a + st, c = a + st * n, d = c + st; if (!(W[a] > H[a] || W[b] > H[b] || W[c] > H[c] || W[d] > H[d])) continue; const A = vert(i, j), Bv = vert(i + st, j), C = vert(i, j + st), D = vert(i + st, j + st); idx.push(A, C, Bv, Bv, C, D); }
   return { pos: Float32Array.from(pos), idx: Uint16Array.from(idx) };
 }

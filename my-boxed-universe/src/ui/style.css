@@ -328,5 +328,5 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 .space~.toast{top:72px}.flying~.toast{top:116px}.flying .num1{top:calc(max(10px,env(safe-area-inset-top)) + 50px)}.flying .path{display:none!important}
 @media(max-height:460px) and (min-aspect-ratio:1/1){.flying .num1{top:max(8px,env(safe-area-inset-top))}.flying~.toast{top:58px}.space~.toast{top:58px}}
 .compass .gateway::before{content:'';width:12px;height:12px;border:3px solid #8fd8ff;border-radius:50%}
-.flying .thumbs{grid-template-columns:62px 62px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 34px)}.flying .thumb{width:62px;height:62px}
-@media(max-height:460px) and (min-aspect-ratio:1/1){.flying .thumbs{grid-template-columns:56px 56px;bottom:max(10px,env(safe-area-inset-bottom))}.flying .thumb{width:56px;height:56px}}
+.flying .thumbs{grid-template-columns:62px 62px 82px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 34px)}.flying .thumb:not(.use){width:62px;height:62px}
+@media(max-height:460px) and (min-aspect-ratio:1/1){.flying .thumbs{grid-template-columns:56px 56px 76px;bottom:max(10px,env(safe-area-inset-bottom))}.flying .thumb:not(.use){width:56px;height:56px}}

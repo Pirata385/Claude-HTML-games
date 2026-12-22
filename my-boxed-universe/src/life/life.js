@@ -21,7 +21,7 @@ const MONTH = 1 / 12, KEEP = 500;
 const LIMITS = { small: [10, 26], medium: [15, 40], large: [30, 60], massive: [56, 80], immense: [90, 100], titanic: [130, 120], colossal: [180, 140] }; // towns, herds
 const KINDS = { small: 12, medium: 16, large: 20, massive: 24, immense: 28, titanic: 32, colossal: 36 }; // native species at the start
 // Is a saved native fit to walk? A damaged one is left out rather than breaking the box.
-const CAUSE = { meteor: 'A falling star strikes', lightning: 'Lightning strikes', fire: 'Fire sweeps through', quake: 'The ground shakes under', volcano: 'Burning rock rains on', tornado: 'A whirlwind tears through', wave: 'A great wave drowns', beast: 'Beasts ravage', war: 'War burns', hero: 'A god in a body strikes' };
+const CAUSE = { meteor: 'A falling star strikes', lightning: 'Lightning strikes', fire: 'Fire sweeps through', quake: 'The ground shakes under', volcano: 'Burning rock rains on', tornado: 'A whirlwind tears through', wave: 'A great wave drowns', beast: 'Beasts ravage', war: 'War burns', hero: 'A god in a body strikes', heat: 'A burning gaze falls on' };
 const pair = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`), num = (n) => (n === 1 ? 'One dies' : `${n} die`);
 
 export class Life {

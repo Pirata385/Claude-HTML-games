@@ -3,7 +3,7 @@
 import { hashInt } from '../core/rng.js';
 import { noise2, noise3, clamp, smooth } from '../core/noise.js';
 import { NOWATER } from './worldgen.js';
-import { Edits } from './edits.js';
+import { Edits, BOILED } from './edits.js';
 import { B, climateBiome } from './biomes.js';
 export { NOWATER };
 
@@ -89,7 +89,7 @@ export class World {
     }
     if (this.edits.any) { h += this.edits.lift(x, z, c); const w = this.edits.water(x, z); if (w > NOWATER) water = w; }
     if (water <= NOWATER && h < 1.5 + c * 0.2 && !this.dry) water = 0;
-    S.h0 = h; if (this.edits.any) { h = this.edits.carve(x, z, h, c); if (h < S.h0 && S.h0 >= water) water = NOWATER; } // a hole beside a river stays dry, below sea level it floods
+    S.h0 = h; if (this.edits.any) { h = this.edits.carve(x, z, h, c); if (h < S.h0 && S.h0 >= water && water !== BOILED) water = NOWATER; } // a hole beside a river stays dry, below sea level it floods
     if (h < this.floor) h = this.floor; if (h < 0 && water <= NOWATER && !this.dry) water = 0;
     S.h = h; S.water = water; S.rug = rug; S.bank = bank; S.mi = i; return S;
   }

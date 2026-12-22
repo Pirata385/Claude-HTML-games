@@ -49,7 +49,7 @@ export class Rider {
   turn(dy, dp) { this.yaw += dy; this.pitch = clamp(this.pitch + dp, -1.45, 1.45); }
   zoomBy(f) { if (this.first) { if (f > 1.02) { this.first = false; this.zoom = 2.6; } } else { this.zoom = clamp(this.zoom * f, 1.8, 16); if (this.zoom <= 1.85 && f < 1) this.first = true; } this.app.ui.hud.sync(); }
   view() { this.first = !this.first; if (!this.first && this.zoom < 3) this.zoom = 5; this.app.ui.hud.sync(); }
-  use(on) { if (this.on) this.powers.use(on); } alt(on) { if (this.on) this.powers.alt(on); }
+  use(on) { if (this.on) this.powers.use(on); else if (this.app.cosmos.hero || !on) this.app.cosmos.voyage.use(on && this.app.mode === 'space'); } alt(on) { if (this.on) this.powers.alt(on); }
   // Houses and trunks around the avatar; asked for again after every few metres.
   _near(x, z) {
     if (this.app.living.stead.v !== this.near.v) { this.near.v = this.app.living.stead.v; this.near.x = undefined; }

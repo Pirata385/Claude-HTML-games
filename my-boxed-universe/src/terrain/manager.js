@@ -1,7 +1,7 @@
 // Chooses which squares to show, asks the workers for them and keeps their meshes. Also gathers all visible plants
 // into one instanced mesh per kind, so the number of draw calls stays flat however many trees there are.
 import * as THREE from 'three';
-import { groundMaterial, groundDepth, waterMaterial, propMaterial, propDepth, U } from '../render/shaders.js';
+import { groundMaterial, groundDepth, bedMaterial, waterMaterial, propMaterial, propDepth, U } from '../render/shaders.js';
 import { shapes } from '../plants/shapes.js';
 import { Plants } from '../render/plants.js';
 import { ageOf, stageAt, variantOf, luckOf } from '../plants/age.js';
@@ -96,7 +96,9 @@ export class Terrain {
     for (const pair of this.kinds) for (const k of pair) if (k) { k.vis = k.mesh.visible; if (k.grass) k.mesh.visible = false; k.mesh.material = this.mats.pdepth; } this.plants.shadow(r, cam, focus, extent); for (const pair of this.kinds) for (const k of pair) if (k) { k.mesh.visible = k.vis; k.mesh.material = k.grass ? this.mats.grass : this.mats.prop; }
   }
   // Near things first: the ground behind them is then never shaded.
-  render(r, cam) { if (!this.buried) { this.plants.render(r, cam); r.render(this.propGroup, cam); } r.render(this.group, cam); }
+  // A dark disc under the floor of the world, seen only where the ground has a hole that is not filled in yet.
+  _bed() { const g = new THREE.BufferGeometry(), v = [], N = 28, R = [0, 60, 140, 280, 560, 1200, 2600], at = (r, i) => [Math.cos(i / N * 6.28319) * r, 0, Math.sin(i / N * 6.28319) * r]; for (let k = 0; k < R.length - 1; k++) for (let i = 0; i < N; i++) { const a = at(R[k], i), b = at(R[k], i + 1), c = at(R[k + 1], i + 1), d = at(R[k + 1], i); v.push(...a, ...b, ...c, ...a, ...c, ...d); } g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(v), 3)); this.bedU = { uBed: { value: new THREE.Vector2(0, 0) } }; const m = new THREE.Mesh(g, bedMaterial(this.bedU)); m.frustumCulled = false; m.matrixAutoUpdate = false; return m; }
+  render(r, cam) { if (this.world && cam.position.y < this.world.m.relief * 3) { this.bed = this.bed || this._bed(); this.bedU.uBed.value.set(this.world.floor - 4, this.world.wrap ? 0 : this.world.half); r.render(this.bed, cam); } if (!this.buried) { this.plants.render(r, cam); r.render(this.propGroup, cam); } r.render(this.group, cam); }
   water(r, cam) { if (!this.buried) r.render(this.waterGroup, cam); }
   get ready() { return !!(this.world && this.waiting === 0 && this.draw.length); }
 }

@@ -1,7 +1,7 @@
 // Everything that flickers: sparks, smoke, dust, rain, snow, lightning, the tornado's funnel, the great wave.
 // Places are in drawn space (heights already stretched). One draw call per kind of thing.
 import * as THREE from 'three';
-import { moteMaterial, rainMaterial, funnelMaterial, waveMaterial, boltMaterial, beamMaterial, U } from './shaders.js';
+import { moteMaterial, rainMaterial, funnelMaterial, waveMaterial, boltMaterial, U } from './shaders.js';
 import { hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 // life s, size from-to, colours from-to, strength, rise (m/s2), drag, glow, round
@@ -21,7 +21,6 @@ export class Effects {
     const w = new THREE.BufferGeometry(), q = []; for (let j = 0; j < 7; j++) for (let i = 0; i < 90; i++) { const a = [i / 90, j / 7, 0], b = [(i + 1) / 90, j / 7, 0], c = [(i + 1) / 90, (j + 1) / 7, 0], d = [i / 90, (j + 1) / 7, 0]; q.push(...a, ...b, ...c, ...a, ...c, ...d); } w.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(q), 3)); this.waveU = { uAt: { value: new THREE.Vector4() }, uBig: { value: new THREE.Vector3(1, 1, 1) } }; this.wave = mesh(w, waveMaterial(this.waveU));
     this.boltU = { uPow: { value: 0 } }; this.bolt = mesh(new THREE.BufferGeometry(), boltMaterial(this.boltU)); this.boltT = 0;
   }
-  beamMat() { return beamMaterial(); }
   clear() { this.p.length = 0; for (const m of this.group.children) m.visible = false; this.boltT = 0; U.uFlash.value = 0; }
   // n motes of a kind around a point. o: spread, speed, push [x, y, z], scale, up (extra upward speed), ring (start on a circle)
   emit(kind, x, y, z, n = 1, o = {}) {

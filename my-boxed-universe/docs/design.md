@@ -178,7 +178,7 @@ A Etapa 3 foi aprovada ("ficou bom"). Dois ajustes vieram antes: o **Fine** fico
 - **Ordens** (`src/creatures/orders.js`): cada ordem é um conjunto de regras que gera um genoma no mesmo formato dos animais modelados. O Workshop (Etapa 5) usará o mesmo formato, então o genoma inteiro fica gravado na caixa.
 - **Ecossistema** (`src/life/web.js`): cada célula do mundo guarda quanto verde e quanta carniça há. As regras de quem come quem vêm do corpo: tamanho, velocidade, defesa, bando, hábitat.
 
-**Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos). Medido numa cidade grande no meio da mata: 146 e 211 mil.
+**Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos). Medido numa cidade grande: 146 e 199 mil.
 
 **Fica para depois:** oficina de criaturas (5); domar, caçar e colher como mortal (6).
 

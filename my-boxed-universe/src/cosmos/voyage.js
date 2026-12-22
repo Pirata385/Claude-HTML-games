@@ -5,7 +5,7 @@ import { SYS, GAL, UNI } from './space.js';
 const face = (dx, dz) => Math.atan2(-dx, dz), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class Voyage {
   constructor(cosmos) { this.c = cosmos; this.app = cosmos.app; this.p = [0, 0, 0]; this.v = [0, 0, 0]; this.dist = 6; this.goal = null; }
-  begin(p, v) { this.p = p.slice(); this.v = v.slice(); const r = this.app.rider; r.pad.reset(); r.hero = r.hero && r.hero.mode ? r.hero : { mode: 'fly' }; r.hero.mode = 'fly'; const s = r.body.st; s.air = 'fly'; s.act = ''; s.whole = ''; s.hold = 0; r.body.show = true; }
+  begin(p, v, on) { this.p = p.slice(); this.v = v.slice(); const r = this.app.rider; r.pad.reset(on ? 'all' : undefined); r.hero = r.hero && r.hero.mode ? r.hero : { mode: 'fly' }; r.hero.mode = 'fly'; const s = r.body.st; s.air = 'fly'; s.act = ''; s.whole = ''; s.hold = 0; r.body.show = true; }
   get speed() { return Math.hypot(...this.v); }
   // How far from the skin of the nearest thing, and what that is.
   nearest() { const C = this.c, S = C.space, p = this.p; let best = null, m = 1e18; const look = (id, x, y, z, r, kind) => { const d = Math.hypot(p[0] - x, p[1] - y, p[2] - z) - r; if (d < m) { m = d; best = { id, x, y, z, r, kind, d }; } }; if (C.S.level === 'system') { for (const o of S.list) look(o.b.id, o.pos.x, o.pos.y, o.pos.z, o.gone ? o.r * 0.4 : o.r, 'body'); look(C.S.star, 0, 0, 0, S.s.star.r * SYS, 'star'); } else if (C.S.level === 'galaxy') for (const s of S.g.stars) look(s.id, s.x * GAL, s.y * GAL, s.z * GAL, 120, 'star'); else for (const g of S.near) look(g.id, g.x * UNI, g.y * UNI, g.z * UNI, g.r * UNI, 'galaxy'); return best; }

@@ -297,6 +297,16 @@ A Etapa 6 foi aprovada ("ficou ótimo"). Quatro ajustes vieram antes: minérios 
 
 **Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos), também no espaço.
 
+**Decisões tomadas ao construir**
+- Planetas têm mapas de 1, 2 ou 4 km de lado. A altura do ar é de 80% disso (entre 700 e 1700 m); acima começa o espaço.
+- A curvatura cresce com a altura para que nunca apareça mais do que existe no mapa.
+- No espaço, distâncias e velocidades são mostradas 100 vezes maiores do que são desenhadas.
+- Apagar uma estrela congela os seus mundos; acender de novo derrete a neve aos poucos.
+- Dar vida a uma rocha morta traz ar, chuva e uma fauna própria, e as crateras ficam.
+- Um planeta quebrado perde o registro para sempre. As luas dele continuam girando em volta dos pedaços.
+- O portão fica perto de uma vila, se houver. Mesma estrela custa 1 cristal; as quatro estrelas mais próximas, 3.
+- Quem atravessa leva bolsa, habilidades e feitiços. Laços, dívidas, tarefas e animais ficam naquele mundo e estão lá na volta.
+
 # Lista final (Etapa 8)
 
 Acertos pequenos, combinados para o fim:

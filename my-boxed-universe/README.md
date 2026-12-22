@@ -2,14 +2,23 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles", 3, "Demigod", 4, "Living Nature", 5, "Workshop", and 6, "Mortal", are done.** The full plan (an infinite universe comes next) is in [`docs/design.md`](docs/design.md), in Portuguese.
+The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles", 3, "Demigod", 4, "Living Nature", 5, "Workshop", 6, "Mortal", and 7, "Infinite", are done.** The full plan (balance, music and a tutorial come last) is in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do now
 
 **The box**
-- Three boxes, three worlds. Each has a name, a seed, a size (512 m to 32 km wide) and its own hour. Rename, export to a file, import, or throw away.
+- Three boxes, three worlds. Each has a name, a seed, a size (512 m to 32 km wide, or infinite) and its own hour. Rename, export to a file, import, or throw away.
 - Fly from the whole box down to eye height in the grass.
 - Shape the land: raise, lower, smooth, flatten, dig real holes that open caves, paint water, biomes and forests. Undo goes back 24 steps.
+
+**The infinite**
+- The size *Infinite* holds a universe instead of a map. Zoom out of a planet to its system, its galaxy and the galaxies around it, and into any other. There is no edge: galaxies go on in every direction, and the same seed always gives the same ones.
+- Every star is a light bulb that hangs in the dark. There are five kinds, from ember to blue, and each colours the days of its worlds.
+- Planets and moons of nine kinds: garden, ocean, jungle, desert, ice, volcanic with rivers of lava, strange, dead rock without air (craters, a black sky at noon), and gas giants with no ground at all. Each has its own colours, plants and beasts. Some have realms of people, some only beasts, some only the ruins of whoever lived there.
+- From space a planet is a ball. Go down and its map unrolls: the ground curves away around you, and whoever keeps walking comes back to where they started. A planet can do everything the other boxes can.
+- **As the avatar,** fly up until the air ends, cross to another world and dive into it, or leave the system and pick another bulb.
+- **As a mortal,** find the old gate that every world with air has. Crystals wake it, and it leads to other worlds. Bag and skills go along; friends, debts and animals wait where they are.
+- **As a god in space,** pull the cord of a star and its worlds freeze, shatter a planet, or give life to a dead one.
 
 **The workshop**
 - A bench in the basement where you make creatures of your own. Start from any species, from a body nobody has heard of, or from chance.
@@ -53,7 +62,7 @@ The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles
 - Come down without powers, as a wanderer with a name and a face, or tap anybody of 18 or more and live their life: their trade, their tools, the people they know. The avatar can also give up its powers on the spot.
 - The body has health, breath and food. Falls, cold, fire and drowning hurt. Skills grow by use.
 - **Fight** with quick and heavy blows, a shield raised at the right moment, a step aside, a bow. Beasts and people have as much life as their bodies suggest; some run, some come back with the pack. At night predators grow bold, and a fire keeps them off.
-- **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore lie in the rock in veins you can see, each at its own depth. Fifty things to make, by hand, at a fire, a bench or a forge. Set up a camp: fire, tent, workbench, furnace, chest.
+- **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore grow out of the rock, each at its own depth and in its own shape: gold, copper and silver in raised veins, iron in rough lumps, coal in slabs, crystals and gems in clusters. Fifty things to make, by hand, at a fire, a bench or a forge. Set up a camp: fire, tent, workbench, furnace, chest.
 - **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them.
 - **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
 - **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
@@ -124,6 +133,21 @@ As a mortal:
 | Climb and sink on a flying beast | Space, C | Up and down arrows |
 | Come down as a mortal, leave this life | B, G | Figure button, arrow at the top |
 
+In space:
+
+| | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Turn the view (among galaxies: move) | Drag, or W A S D | One finger |
+| Closer, further out | Wheel, or + and − | Pinch |
+| See what it is, go there | Click it, Enter or click again | Tap it, tap again |
+| Next world of this bulb | Left and right arrows | Tap it |
+| One size up | Backspace, or the path at the top | The path at the top |
+| Take a body and fly, let it go | G | Figure button, Rise |
+| Fly, faster, up, down | W A S D and the mouse, Shift, Space, C | Left thumb, double arrow, arrows |
+| Worlds you have seen | C | Book button |
+
+On a planet, zoom out as far as it goes, or press the button with its name, to get back into space.
+
 In the workshop:
 
 | | Mouse and keyboard | Touch |
@@ -140,7 +164,7 @@ The fullscreen button is in the main menu, in the box view and in the settings.
 
 ## Running on weak devices
 
-Settings has three presets. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and 220 thousand triangles in a frame, shadows included, and 44 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
+Settings has three presets. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and 220 thousand triangles in a frame, shadows included, and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
 
 It needs WebGL 2. Opening `index.html` straight from disk works.
 
@@ -162,11 +186,14 @@ src/plants     growth (grow), the species of each world (flora), their meshes, a
 src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles
 src/basement   room, boxes, the small worlds on the table
 src/god        camera, tools and powers, disasters, input
+src/cosmos     the infinite: galaxies, stars and planets from an address (universe, planet), balls seen from space
+               (globe), the four sizes on screen (space), flying between them (voyage), the sky over a planet
+               (heavens), landing, leaving and what is remembered (cosmos, log)
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, things
                torn loose, looks
 src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
                (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
-               road (lairs), what a box remembers of its mortals (book), what they do (hands) and built (stead)
+               road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead)
 src/save       IndexedDB, the .mbu file, settings
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
                the collection (shelf), and the bench they are shaped on
@@ -179,13 +206,17 @@ dist           the built game (committed: the menu opens it without a build step
 npm install      once
 npm run build    src/ -> dist/ (add -- --dev for a readable bundle)
 npm test         world, edits, meshes, plants, life, food web, crowds, weather, bodies, natives, the workshop, the avatar, the
-                 depths, mortal life and the save file
+                 depths, mortal life, the infinite, worlds that go round and the save file
 npm run e2e      the whole game in a real browser (needs Playwright); add names to run only some scenarios
 ```
 
 A save keeps the seed, the edits and the state of life, not the world. If generation changes in a way that moves land, raise `GEN_VERSION` in `src/world/worldgen.js` and keep the old path working for old boxes. `src/life/life.js`, `crowd.js`, `sky.js`, `src/hero/hero.js` and `src/world/deep.js` never touch the page, so they run in plain Node.
 
 A box stores only the gate and the seed of each underground place. If `buildDeep` in `src/world/deep.js` changes the shape of a seed, places in existing boxes change with it.
+
+Nothing of an infinite box is stored but what was touched: the box remembers where the player is and what was changed in space, and every planet somebody stood on has a record of its own, in the form of a box. `src/cosmos/universe.js` and `planet.js` turn an address into the orders for the same generator the finite boxes use. Changing them, or the `wrap` paths in `worldgen.js`, moves land on planets that already exist.
+
+A planet is a flat map that meets itself. `World.at` brings any place back into the map and `World.way` gives the shortest way; whoever crosses the seam is shifted by one map together with everything near (`App._seam`). The curve is only drawn: `roll()` in the shaders bends every point around the viewer, and `src/render/bend.js` does the same sums for aiming and labels. Physics stays flat.
 
 A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet. A new order goes into `src/creatures/orders.js`. Natives are saved whole (facts and genome), so changing an order changes only new boxes. What a creature may eat is never written down: `eats` in `src/life/web.js` works it out from the bodies.
 

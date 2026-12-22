@@ -223,7 +223,7 @@ export class Life {
     this._sweep(); return out;
   }
   // One life lost by the avatar's hand: a person of a town, a soldier or a beast.
-  lose(a) { const t = a.town, u = a.unit, h = a.herd; if (t) { t.pop = Math.max(0, t.pop - 1); t.fear = Math.min(1, t.fear + 0.09); t.faith = Math.max(0, t.faith - 0.06); if (t.pop < 5 && this.towns.includes(t)) { this._ruin(t, `The last people of ${t.name} are gone.`); this._sweep(); } } else if (u) { u.n -= 1; if (u.n < 1.5 && this.units.includes(u)) this._drop(u); } else if (h) { h.n -= 1; if (h.n < 0.8 && this.herds.includes(h)) this.gone(h); } }
+  lose(a) { if (a.role) return; const t = a.town, u = a.unit, h = a.herd; if (t) { t.pop = Math.max(0, t.pop - 1); t.fear = Math.min(1, t.fear + 0.09); t.faith = Math.max(0, t.faith - 0.06); if (t.pop < 5 && this.towns.includes(t)) { this._ruin(t, `The last people of ${t.name} are gone.`); this._sweep(); } } else if (u) { u.n -= 1; if (u.n < 1.5 && this.units.includes(u)) this._drop(u); } else if (h) { h.n -= 1; if (h.n < 0.8 && this.herds.includes(h)) this.gone(h); } }
   bless(x, z, r) { const l = this.towns.filter((t) => Math.hypot(t.x - x, t.z - z) < r + 40); for (const t of l) { t.sick = 0; t.blessed = this.year + 6; t.faith = Math.min(1, t.faith + 0.3); t.fear *= 0.4; t.loyal = Math.min(1, t.loyal + 0.2); if (!(t.told > this.year - 1)) { t.told = this.year; this.tell('bless', `Warm light falls on ${t.name}. The sick rise and the fields swell.`, t.x, t.z, true); } } for (const h of this.herds) if (Math.hypot(h.x - x, h.z - z) < r) h.n = Math.min(SPECIES[h.s].group * 1.7, h.n * 1.15 + 0.3); return l.length; }
   realmAt(x, z) { const c = this.land.cellOf(x, z), t = this.owner[c] ? this.town(this.owner[c]) : null; return t ? this.realm(t.k) : null; }
 

@@ -211,6 +211,46 @@ A Etapa 3 foi aprovada ("ficou bom"). Dois ajustes vieram antes: o **Fine** fico
 - A espécie solta é copiada para o save da caixa. Mudar o plano depois não altera quem já vive lá.
 - Uma espécie nativa pode ser levada para a oficina pela página dela.
 
+# Etapa 6 — Mortal
+
+A Etapa 5 foi aprovada ("ficou ótimo"). Junto veio um pedido, feito antes: a **velocidade máxima** do voo e a da super velocidade ficam num mostrador ao lado da ampulheta, cada uma com seu limite.
+
+**Ideia central.** O mundo não ganha uma cópia "de RPG". O mortal vive no mesmo mundo do deus: as vilas, reinos, guerras, manadas, árvores e subterrâneos que já existem viram comércio, trabalho, perigo e lugar para explorar. O que ele faz fica: quem morre sai da população, árvore derrubada continua no chão, túnel cavado continua aberto.
+
+**Começar e terminar uma vida**
+- Descer oferece dois caminhos: como deus num corpo ou como mortal. O avatar também pode abrir mão dos poderes onde estiver.
+- Uma vida nova é a de um **estranho** (nome e aparência à escolha) ou a de **alguém que já mora ali** (tocar na pessoa e escolher "Live this life"): você herda nome, idade, ofício, ferramentas e conhecidos.
+- Dá para largar a vida e voltar a ser deus a qualquer hora; ela espera onde parou.
+- Morrer devolve a divindade. O corpo fica no lugar com tudo que carregava, e outra vida pode ir buscar.
+
+**O corpo**
+- Vida, fôlego e fome. Cair machuca, nadar cansa, frio e fogo ferem. Dormir passa a noite.
+- Sem voo e sem poderes. Habilidades crescem com o uso: lâminas, arco, mineração, madeira, caça, fala, ofício, magia e navegação.
+
+**Fazer**
+- **Combate:** golpe leve e pesado, bloqueio, esquiva, arco. Cada bicho e pessoa tem vida tirada do corpo e do ofício, foge ou revida conforme o temperamento.
+- **Minerar:** a picareta cava o terreno de verdade. Veios de carvão, cobre, estanho, ferro, prata, ouro e gemas aparecem na rocha conforme a profundidade.
+- **Colher, derrubar, pescar, esfolar**, e fabricar na mão, na fogueira, na bancada ou na forja. Acampamento próprio: fogueira, tenda, bancada, fornalha, baú.
+- **Montar e domar:** quem alimenta um animal pode conquistá-lo. Vale para nativos e para criaturas da oficina; as que voam levam o mortal pelo ar.
+- **Barcos:** jangada e veleiro, comprados no cais ou construídos.
+
+**Gente**
+- Conversar, negociar, presentear, cortejar (só entre adultos), casar, chamar para andar junto. Cada pessoa lembra de você.
+- **Trabalho:** missões nascem do estado do mundo: lobos perto da vila, falta de ferro, carta para outro reino, relíquia numa cripta, bandidos na estrada, tratado de paz entre reinos em guerra.
+- **Lei:** crime vira recompensa pela sua cabeça naquele reino. Guardas cobram multa ou prendem; caçadores vêm atrás de quem foge.
+- Feras caçam o mortal como caçam qualquer presa, e à noite são mais ousadas.
+
+**Magia do mundo.** Poderes de mortal vêm de **fontes** espalhadas pela caixa, de seis elementos ligados ao lugar (brasa, gelo, raiz, tempestade, maré, estrela). Beber de uma fonte ensina feitiços, e a energia volta mais rápido na terra daquele elemento. Mundos estranhos e a Era das Maravilhas fortalecem a magia.
+
+**Subterrâneos habitados.** Criptas têm mortos que andam, minas têm ninhos, salões têm guardiões de pedra. Cada lugar tem um chefe e um tesouro, e fica vazio depois de vencido.
+
+**Como funciona**
+- `src/mortal/`: JavaScript puro, testável fora do navegador: itens e receitas (`items`), a pessoa (`self`), veios (`ore`), preços (`trade`), conversas (`talk`), missões (`quests`), feitiços e fontes (`magic`), inimigos (`foes`). `hands` liga tudo ao corpo, no lugar dos poderes do avatar.
+- Inimigos e companheiros entram na mesma multidão das pessoas e bichos, então desenho, física e poderes de deus valem para eles.
+- Tudo cabe no save da caixa: a pessoa, o que construiu, o que limpou, quem conhece.
+
+**Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos).
+
 # Lista final (Etapa 8)
 
 Acertos pequenos, combinados para o fim:

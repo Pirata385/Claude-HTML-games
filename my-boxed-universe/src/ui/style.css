@@ -320,7 +320,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 .sizes{grid-template-columns:repeat(8,1fr)}.sizes .endless b{border:0;width:34px;height:34px}.sizes .endless svg{width:34px;height:34px}
 @media(max-width:640px){.sizes{grid-template-columns:repeat(4,1fr)}}
 .path{display:flex!important;justify-self:center!important;gap:0!important;max-width:100%;overflow:hidden;background:rgba(16,14,16,.62)}.path button{color:var(--paper);font-weight:700;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:.8}.path button:disabled{opacity:.8}.path [aria-current]{color:var(--glow);opacity:1!important}.path button+button::before{content:'\203a';margin-right:10px;opacity:.6}
-.space .foot{pointer-events:none}.found{position:relative;pointer-events:auto}.found .shut{position:absolute;right:0;top:0;width:40px;height:36px;min-height:36px;padding:7px 8px;background:var(--ink);z-index:1}.found .stub{padding-right:50px}.found dl{flex-wrap:wrap;gap:6px 20px}
+.space .foot{pointer-events:none}.found{position:relative;pointer-events:auto}.found .shut{position:absolute;right:0;top:0;width:44px;height:44px;padding:10px;background:var(--ink);z-index:1}.found .stub{padding-right:54px;min-height:44px;align-items:center}.found dl{flex-wrap:wrap;gap:6px 20px}
 .star{background:none;color:#b9c0d4;font-weight:500;text-shadow:0 0 4px #000,0 0 2px #000;padding:2px 4px}.star.known{color:var(--glow);font-weight:700}
 .flying .num1{left:50%;transform:translateX(-50%);max-width:92vw}
 @media(min-width:900px) and (min-height:461px){.space:not(.flying) .foot{inset:auto auto 24px 24px;align-items:flex-start}.space .side.left{top:40%}}
@@ -328,3 +328,5 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 .space~.toast{top:72px}.flying~.toast{top:116px}.flying .num1{top:calc(max(10px,env(safe-area-inset-top)) + 50px)}.flying .path{display:none!important}
 @media(max-height:460px) and (min-aspect-ratio:1/1){.flying .num1{top:max(8px,env(safe-area-inset-top))}.flying~.toast{top:58px}.space~.toast{top:58px}}
 .compass .gateway::before{content:'';width:12px;height:12px;border:3px solid #8fd8ff;border-radius:50%}
+.flying .thumbs{grid-template-columns:62px 62px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 34px)}.flying .thumb{width:62px;height:62px}
+@media(max-height:460px) and (min-aspect-ratio:1/1){.flying .thumbs{grid-template-columns:56px 56px;bottom:max(10px,env(safe-area-inset-bottom))}.flying .thumb{width:56px;height:56px}}

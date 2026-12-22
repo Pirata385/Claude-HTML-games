@@ -108,6 +108,7 @@ const polar = (P, y) => { const lat = Math.abs(y - 0.5) * 2; return P.heat * 0.9
 // Land that only some planets have: bare dust without air, ash and lava on volcanic ones, stone where nothing lives.
 function foreign(b, own, t, w, odd, hr, vent) {
   if (b === B.OCEAN) return b; if (own.air === false) return B.DUST; if (own.kind === 'lava') return vent > 0.45 + 0.3 * odd || (odd > 0.36 && hr < 0.3) ? B.LAVA : odd < -0.2 ? B.BADLANDS : hr > 0.62 ? B.ALPINE : B.ASH;
+  if (own.kind === 'desert' && !own.dead && [B.GRASS, B.FOREST, B.AUTUMN, B.SWAMP, B.JUNGLE, B.TAIGA, B.SAVANNA].includes(b)) return w > -0.25 && odd < 0.1 ? B.SAVANNA : odd > 0.14 ? B.BADLANDS : B.DESERT;
   if (own.kind === 'strange' && odd > -0.1 && b !== B.SNOW && b !== B.ALPINE && b !== B.BEACH) return t > 0.22 ? B.GLASS : B.GLOAM;
   if (!own.dead || b === B.SNOW || b === B.ALPINE || b === B.ASH || b === B.BEACH || b === B.DESERT || b === B.BADLANDS) return b; return t > 0.25 ? (odd > 0.1 ? B.BADLANDS : B.DESERT) : t < -0.4 ? B.SNOW : odd > 0.22 ? B.ALPINE : B.DUST;
 }
@@ -170,7 +171,7 @@ export function generateMacro(params, onStage = () => {}) {
   // Rivers: water gathers downhill, weighted by rain.
   for (let i = 0; i < n; i++) A[i] = 0.35 + 0.65 * (M[i] + 1);
   for (let q = cnt - 1; q >= 0; q--) { const i = order[q]; if (rcv[i] !== i) A[rcv[i]] += A[i]; }
-  const qMin = dry && !own.molten ? 1e12 : 130 * Math.sqrt(N / 192) * (1 - 0.35 * P.rain), lev = new Float32Array(n), Q = new Float32Array(n);
+  const qMin = dry && !own.molten ? 1e12 : (own.kind === 'desert' ? 7 : 1) * 130 * Math.sqrt(N / 192) * (1 - 0.35 * P.rain), lev = new Float32Array(n), Q = new Float32Array(n);
   const wide = (i) => 0.8 * Math.sqrt(Math.sqrt(A[i] * m * m)) + 0.8;
   for (let q = 0; q < cnt; q++) {
     const i = order[q]; if (H[i] <= 0) { lev[i] = 0; continue; } if (isLake(i)) { lev[i] = L[i]; continue; }

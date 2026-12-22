@@ -1,0 +1,10 @@
+const KEY = 'mbu-settings';
+export const PRESETS = {
+  low: { px: 9.5, queue: 2, keep: 260, vol: 96, dense: false, grass: 1.6, grassFar: 34, treeNear: 48, shadow: 1024, every: 4, lines: 360, workers: 2 },
+  medium: { px: 7, queue: 2, keep: 420, vol: 128, dense: true, grass: 1.25, grassFar: 52, treeNear: 80, shadow: 1536, every: 2, lines: 432, workers: 3 },
+  high: { px: 5, queue: 3, keep: 700, vol: 192, dense: true, grass: 1, grassFar: 80, treeNear: 130, shadow: 2048, every: 1, lines: 540, workers: 4 },
+};
+export const PIXELS = { fine: 1.35, normal: 1, chunky: 0.62 };
+export const guess = () => { const phone = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4; return phone ? (cores >= 8 && mem >= 8 ? 'medium' : 'low') : cores >= 8 && mem >= 8 ? 'medium' : cores <= 2 || mem <= 2 ? 'low' : 'medium'; };
+export function loadSettings() { const d = { quality: guess(), pixels: 'normal', auto: true, shadows: true, volume: 0.7, stats: false, invert: false, speed: 1 }; try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k in d) if (typeof s[k] === typeof d[k]) d[k] = s[k]; } catch (e) { /* storage blocked */ } if (!PRESETS[d.quality]) d.quality = guess(); if (!PIXELS[d.pixels]) d.pixels = 'normal'; return d; }
+export function saveSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* storage blocked */ } }

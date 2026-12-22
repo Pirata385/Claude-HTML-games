@@ -1,0 +1,84 @@
+import * as THREE from 'three';
+const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) }), f = (v) => ({ value: v });
+// Uniforms shared by every material of the world.
+export const U = {
+  uTime: f(0), uCam: v3(), uBulb: v3(0, 1, 0), uSun: v3(1, 1, 1), uSky: v3(0.4, 0.5, 0.6), uGnd: v3(0.3, 0.25, 0.2), uFog: v4(0, 0, 0, 0), uFogMax: f(0), uGlow: v3(),
+  uVex: f(1), uZoom: f(1), uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowInfo: v4(1, 1, 1, 0), uTex: { value: null }, uBrush: v4(0, 0, 1, 0), uBrushCol: v3(1, 1, 1), uDetail: f(1), uFocal: f(400), uWind: f(1), uGrass: f(40), uFlash: f(0),
+};
+export const COMMON = /* glsl */`
+precision highp float; precision highp int; precision highp sampler2D;
+uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex;
+`;
+const FRAG = /* glsl */`
+float bayer(){ ivec2 p=ivec2(gl_FragCoord.xy)&3; int i=p.x+p.y*4; const float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (m[i]+.5)/16.; }
+float shadowAt(vec3 wp, vec3 n, float b){
+  if(uShadowInfo.w<.5) return 1.;
+  vec3 q=wp+n*uShadowInfo.x; vec4 s=uShadowM*vec4(q,1.); vec3 c=s.xyz*.5+.5; if(c.x<.002||c.y<.002||c.x>.998||c.y>.998||c.z>1.) return 1.;
+  vec2 o=(vec2(b,fract(b*4.+.25))-.5)*uShadowInfo.y*1.7; float d=texture(uShadow,c.xy+o).r; float e=max(abs(c.x-.5),abs(c.y-.5))*2.; return max(step(c.z-uShadowInfo.z,d),step(1.-b*.2,e));
+}
+vec3 lit(vec3 alb, vec3 n, vec3 wp, float sky){
+  float b=bayer(); vec3 L=normalize(uBulb-wp); float q=clamp(dot(n,L)*1.12,0.,1.); if(q>0.) q*=shadowAt(wp,n,b)*smoothstep(.15,.7,sky);
+  q=clamp(floor(q*5.+b)/5.,0.,1.); return alb*(mix(uGnd,uSky,n.y*.5+.5)*(.12+.88*sky)+uSun*q);
+}
+vec3 haze(vec3 c, vec3 wp){ vec3 v=wp-uCam; float d=length(v); float k=d*uFog.w; float a=(1.-exp(-k*sqrt(k)))*uFogMax; vec3 fc=uFog.rgb+uGlow*pow(max(dot(v/d,normalize(uBulb-uCam)),0.),6.); return mix(c,fc,a); }
+vec4 done(vec3 c){ c=c*1.2*(1.+c*.1)/(1.+c*.72); return vec4(sqrt(clamp(c,0.,1.)),1.); }
+vec4 texel(vec3 p, vec3 n, float dist, float b){ float l=log2(max(dist*16./uFocal,1.)); l=floor(l+smoothstep(.75,1.,fract(l))*step(b,fract(l)*4.-3.)); float s=exp2(l)*8.; vec3 a=abs(n); vec2 uv=a.y>max(a.x,a.z)*.8?p.xz:a.x>a.z?p.zy:p.xy; return textureLod(uTex,uv/s,0.); }
+`;
+const mat = (o) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, ...(o.u || {}) }, vertexShader: COMMON + o.v, fragmentShader: COMMON + 'out vec4 o_;\n' + FRAG + o.f, side: o.side === undefined ? THREE.FrontSide : o.side, depthWrite: o.depthWrite !== false, depthTest: o.depthTest !== false, transparent: !!o.blend, blending: o.blend || THREE.NoBlending, toneMapped: false, name: o.name || '' });
+
+const GROUND_V = `in vec4 aN,aC,aM; out vec3 vW,vN,vC,vM; out float vS; void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y*=uVex; vW=w.xyz; vN=vec3(aN.x*uVex,aN.y,aN.z*uVex); vC=aC.rgb; vM=aM.rgb; vS=aM.a; gl_Position=projectionMatrix*viewMatrix*w; }`;
+export const groundMaterial = (fade) => mat({ name: 'ground', u: { uFade: fade }, v: GROUND_V, f: `in vec3 vW,vN,vC,vM; in float vS; uniform float uFade; void main(){
+  float b=bayer(); if(uFade<b) discard; vec3 n=normalize(vN); float d=length(vW-uCam); vec4 t=texel(vW,n,d,b); float w=dot(t.rgb,vM)+.5*(1.-clamp(vM.r+vM.g+vM.b,0.,1.));
+  float k=(w-.5)*uDetail; vec3 alb=vC*vC; alb*=1.+k*vec3(1.05,.85,.55); vec3 c=lit(alb,n,vW,vS);
+  if(uBrush.w>.5){ float r=length(vW.xz-uBrush.xy)/uBrush.z; float px=d/uFocal/uBrush.z; float ring=smoothstep(px*2.2,px*1.,abs(r-1.)); float fill=step(r,1.)*.13*step(b,.5); c=mix(c,uBrushCol,max(ring,fill)); }
+  o_=done(haze(c,vW)); }` });
+export const groundDepth = () => mat({ name: 'groundDepth', v: `void main(){ vec4 w=modelMatrix*vec4(position,1.); w.y*=uVex; gl_Position=projectionMatrix*viewMatrix*w; }`, f: 'void main(){ o_=vec4(1.); }', side: THREE.DoubleSide });
+export const waterMaterial = (fade) => mat({ name: 'water', u: { uFade: fade }, v: `in vec4 aP; out vec3 vW; out float vD; void main(){ vec4 w=modelMatrix*vec4(aP.xyz,1.); vD=aP.w; w.y*=uVex; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`, f: `in vec3 vW; in float vD; uniform float uFade; void main(){
+  float b=bayer(); if(uFade<b) discard; float dist=length(vW-uCam); float px=dist/uFocal; float ds=max(1.,px*3.);
+  float a=smoothstep(0.,.9*ds,vD)*.36+.62+smoothstep(1.,5.,vD/ds)*.3; vec3 V=(uCam-vW)/dist; a=max(max(a,1.-V.y),smoothstep(1.2,3.5,px)*step(0.,vD)); if(vD<-.6*ds||a<b*.96+.02) discard;
+  float s=exp2(floor(log2(max(dist*24./uFocal,1.)))); vec2 q=vW.xz/s; float t=uTime; vec2 g=floor(q*3.)/3.;
+  float w1=texture(uTex,(g+vec2(t*.35,t*.21))/19.).r, w2=texture(uTex,(g.yx-vec2(t*.27,-t*.18))/23.).b; float w=w1*.6+w2*.4;
+  vec3 deep=vec3(.016,.105,.30), shal=vec3(.045,.42,.60); float m=clamp(vD/(9.+px*5.),0.,1.); m=floor(m*4.+b)/4.; vec3 alb=mix(shal,deep,m); alb*=.86+.4*step(.55,w)*uDetail;
+  vec3 n=normalize(vec3((w1-.5)*.5*uDetail,1.,(w2-.5)*.5*uDetail)); vec3 c=lit(alb*1.15,n,vW,1.);
+  float fr=pow(1.-max(V.y,0.),4.); c=mix(c,uFog.rgb+uSky*.25,fr*.55*step(.001,uFogMax)); vec3 R=reflect(-V,n); float sp=pow(max(dot(R,normalize(uBulb-vW)),0.),90.); c+=uSun*step(.35+.4*b,sp*(.6+w))*.4;
+  float foam=step(vD,(.22+.2*sin(t*1.3+w*7.))*min(ds,3.))*step(.42,w); c=mix(c,(uSky+uSun)*.7,foam*.8*uDetail*(1.-smoothstep(1.,2.5,px)));
+  if(uBrush.w>.5){ float r=length(vW.xz-uBrush.xy)/uBrush.z, p2=px/uBrush.z; c=mix(c,uBrushCol,max(smoothstep(p2*2.2,p2,abs(r-1.)),step(r,1.)*.13*step(b,.5))); }
+  o_=done(haze(c,vW)); }` });
+
+// Plants and rocks: one instanced mesh per kind. a0 = position + scale, a1 = turn, rank, colour, phase.
+const PROP_V = (depth) => `in vec4 aN,aC,a0,a1; ${depth ? '' : 'out vec3 vW,vN,vC,vL; out float vLeaf,vNear;'} void main(){
+  float need=log2(max(uZoom,1.))-1., vis=smoothstep(-.35,.35,a1.y+a1.w*.5-.25-need+(uZoom<1.02?9.:0.)); vec3 base=vec3(a0.x,a0.y*uVex,a0.z); float dist=length(base-uCam);
+#ifdef GRASS
+  vis=1.-smoothstep(uGrass*.65,uGrass,dist+a1.w*uGrass*.2); vis*=step(uZoom,1.6);
+#endif
+  float s=a0.w*uZoom*vis; float c=cos(a1.x),k=sin(a1.x); vec3 p=position; float leaf=aC.a; float sw=uWind*sin(uTime*1.7+a1.w*20.+base.x*.05)*.035*p.y*step(.3,leaf); vec3 q=vec3(p.x*c-p.z*k+sw,p.y,p.x*k+p.z*c)*s;
+  ${depth ? '' : `float C=a1.z; vec3 tint=vec3(floor(C/65536.),mod(floor(C/256.),256.),mod(C,256.))/255.; vC=mix(aC.rgb,tint*aC.rgb*1.25,step(.3,leaf)); vN=vec3(aN.x*c-aN.z*k,aN.y,aN.x*k+aN.z*c); vW=base+q; vL=p*a0.w; vLeaf=leaf; vNear=dist;`}
+  gl_Position=vis<.02?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(base+q,1.); }`;
+export const propMaterial = (grass) => { const m = mat({ name: 'prop', side: grass ? THREE.DoubleSide : THREE.FrontSide, v: PROP_V(false), f: `in vec3 vW,vN,vC,vL; in float vLeaf,vNear; void main(){
+  vec3 n=normalize(vN);
+#ifdef GRASS
+  n=normalize(vec3(n.x*.25,1.,n.z*.25)); vec4 t=vec4(.5);
+#else
+  vec4 t=texel(vL,n,vNear/max(uZoom,1.),bayer());
+#endif
+  float w=vLeaf>.6?t.a:t.g; vec3 alb=vC*vC*(1.+(w-.5)*(vLeaf>.6?1.5:.7)*uDetail); vec3 c=lit(alb,n,vW,1.); if(vLeaf>.6) c+=alb*uSun*.1; o_=done(haze(c,vW)); }` }); if (grass) m.defines = { GRASS: 1 }; return m; };
+export const propDepth = () => mat({ name: 'propDepth', v: PROP_V(true), f: 'void main(){ o_=vec4(1.); }', side: THREE.DoubleSide });
+
+export const skyMaterial = (u) => mat({ name: 'sky', depthTest: false, depthWrite: false, u, v: `out vec3 vD; uniform mat4 uInv; void main(){ vec4 a=uInv*vec4(position.xy,1.,1.); vD=a.xyz/a.w-uCam; gl_Position=vec4(position.xy,1.,1.); }`, f: `in vec3 vD; uniform vec3 uZen,uHor; uniform float uInside,uNight; 
+  float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  void main(){ vec3 d=normalize(vD); float up=clamp(d.y,0.,1.); vec3 L=normalize(uBulb-uCam); float g=max(dot(d,L),0.);
+  vec3 inn=mix(uHor,uZen,pow(up,.55)); inn+=uGlow*(pow(g,6.)*.9+pow(g,60.)*1.2);
+  if(uNight>.01){ vec3 q=d*70.; vec3 id=floor(q); float s=h3(id); vec3 o=fract(q)-.5; float tw=.6+.4*sin(uTime*2.+s*90.); inn+=vec3(.9,.86,.7)*step(.985,s)*step(length(o),.22)*uNight*tw*smoothstep(.02,.25,up); }
+  vec3 outn=vec3(.0012,.0035,.0075)+uGlow*vec3(.55,.5,.4)*(pow(g,5.)*.10+pow(g,24.)*.16); o_=done(mix(outn,inn,uInside)); }` });
+
+// Cardboard, table and other plain things in the basement. Three bulbs, no world shadows.
+export const roomMaterial = (u) => mat({ name: 'room', u, side: THREE.DoubleSide, v: `in vec4 aN,aC; out vec3 vW,vN,vL; out vec4 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*aN.xyz); vC=aC; vL=position; gl_Position=projectionMatrix*viewMatrix*w; }`, f: `in vec3 vW,vN,vL; in vec4 vC; uniform vec4 uLamp[3]; uniform vec3 uLampCol[3]; uniform vec3 uMoon; uniform float uUnit,uRoomFog; void main(){
+  vec3 n=normalize(vN); vec3 V=uCam-vW; if(dot(n,V)<0.) n=-n; float b=bayer(); vec3 L=vec3(0.); for(int i=0;i<3;i++){ vec3 d=uLamp[i].xyz-vW; float l=length(d)/uUnit; float q=max(dot(n,d/(l*uUnit)),0.)*.9+.1; q=floor(q*11.+b)/11.; L+=uLampCol[i]*q/(.95+l*l*.5); } L+=uMoon*(max(dot(n,normalize(vec3(-.6,.55,.35))),0.)+.35);
+  float s=vL.y*0.+1.; vec3 a=abs(n); vec2 uv=a.y>max(a.x,a.z)*.8?vL.xz:a.x>a.z?vL.zy:vL.xy; float t=vC.a>.5?textureLod(uTex,uv*vec2(.9,3.4),0.).b:textureLod(uTex,uv*vec2(.6,3.),0.).g; vec3 alb=vC.rgb*vC.rgb*(1.+(t-.5)*(vC.a>.5?.13:.35)*s);
+  vec3 c=alb*L; if(uRoomFog>0.){ vec3 h=haze(c,vW); c=mix(c,h,uRoomFog); } o_=done(c); }` });
+export const glowMaterial = (u) => mat({ name: 'glow', u, blend: THREE.AdditiveBlending, depthWrite: false, v: `out vec2 vP; uniform float uSize; void main(){ vP=position.xy; vec4 c=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.); c.xy+=position.xy*uSize; gl_Position=projectionMatrix*c; }`, f: `in vec2 vP; uniform vec3 uCol; void main(){ float r=length(vP); if(r>1.) discard; float a=pow(1.-r,3.)*.75; a=floor(a*24.+bayer())/24.; o_=vec4(uCol*a,1.); }` });
+export const coneMaterial = (u) => mat({ name: 'cone', u, blend: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, v: `out float vH; out vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vH=position.y; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`, f: `in float vH; in vec3 vW; uniform vec3 uCol; void main(){ float a=.13*smoothstep(.05,.8,vH); a=floor(a*40.+bayer())/40.; o_=vec4(uCol*a,1.); }` });
+export const bulbMaterial = (u) => mat({ name: 'bulb', u, v: `in vec4 aN; out vec3 vN,vV; out float vY; void main(){ vec4 w=modelMatrix*vec4(position,1.); vN=normalize(mat3(modelMatrix)*aN.xyz); vV=uCam-w.xyz; vY=position.y; gl_Position=projectionMatrix*viewMatrix*w; }`, f: `in vec3 vN,vV; in float vY; uniform vec3 uCol; uniform float uOn; void main(){ vec3 n=normalize(vN),v=normalize(vV); float c=max(dot(n,v),0.); vec3 glass=mix(vec3(.16,.17,.19),vec3(.05,.055,.065),c); vec3 hot=mix(uCol*.75,vec3(1.35,1.2,.86)*max(uCol.r,.2),smoothstep(.2,.9,c)); float hl=step(.93,dot(n,normalize(v+vec3(.55,.5,0.)))); vec3 k=mix(glass,hot,uOn)+hl*vec3(.5); o_=done(k); }` });
+
+export const postMaterial = (u) => mat({ name: 'post', u, depthTest: false, depthWrite: false, v: `out vec2 vP; void main(){ vP=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`, f: `in vec2 vP; uniform sampler2D uSrc; uniform vec2 uSize; uniform float uVig,uFadeOut; void main(){ ivec2 p=ivec2(vP*uSize); vec3 c=texelFetch(uSrc,p,0).rgb; ivec2 q=p&3; const float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); float b=(m[q.x+q.y*4]+.5)/16.-.5;
+  vec2 e=vP-.5; c*=1.-dot(e,e)*uVig; float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,1.12); c=floor(c*26.+.5+b*.9)/26.; o_=vec4(c*uFadeOut,1.); }` });

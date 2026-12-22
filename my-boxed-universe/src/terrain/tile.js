@@ -1,0 +1,146 @@
+// Builds everything one square of the world needs for drawing: ground, water and plants.
+// Far squares use the height field. Leaf squares near the camera can use real volume (caves, holes, overhangs).
+import { hash2, hashInt } from '../core/rng.js';
+import { noise2, clamp, smooth } from '../core/noise.js';
+import { BIOMES, B } from '../world/biomes.js';
+import { NOWATER } from '../world/world.js';
+import { P, PROP_COUNT } from '../plants/types.js';
+
+export const RES = 32, LEAF_SIZE = 32;
+export const leafLevel = (side) => { let l = 0; while (side > LEAF_SIZE) { side /= 2; l++; } return l; };
+const SAND = [222, 186, 118], CARD = [201, 150, 92], STONE = [[116, 98, 88], [98, 84, 80], [131, 112, 96], [86, 76, 78]];
+const out = { r: 0, g: 0, b: 0, w0: 0, w1: 0, w2: 0 };
+
+// Surface colour and texture weights for the column in world.S. ny is the upward part of the true normal.
+function paint(world, x, z, c, ny, bio, S) {
+  const b = BIOMES[bio], s = world.s2, l = 13 * Math.max(4, c), v = noise2(s + 31, x / l, z / l) + 0.35 * noise2(s + 32, x / l * 3.3, z / l * 3.3), tone = b.tones[v > 0.2 ? 2 : v < -0.24 ? 1 : 0];
+  let [r, g, bl] = tone, w0 = b.tex[0], w1 = b.tex[1], w2 = b.tex[2]; const mix = (q, t, a0, a1, a2) => { r += (q[0] - r) * t; g += (q[1] - g) * t; bl += (q[2] - bl) * t; w0 += (a0 - w0) * t; w1 += (a1 - w1) * t; w2 += (a2 - w2) * t; };
+  const hr = S.h / world.m.relief, steep = 1 - ny;
+  if (bio === B.ALPINE && hr > 0.62 && world.m.T[S.mi] < 30) mix(BIOMES[B.SNOW].tones[0], smooth(0.3, 0.12, steep), 0, 0, 0);
+  if (bio !== B.OCEAN) mix(b.side, smooth(0.16, 0.3, steep) * 0.9, 0, 1, 0);
+  const above = S.h - S.water; if (S.water > NOWATER) {
+    if (above < 0) mix(SAND, 0.7, 0, 0, 1); else if (S.bank > 0.35 && above < 1.1 + 0.1 * c) mix(b.side, 0.75 * smooth(1.2 + 0.1 * c, 0.3, above), 0, 0.3, 0.7); else if (above < 0.7) mix(SAND, 0.6, 0, 0, 1);
+  }
+  if (c > 6 && b.density > 0.4 && bio !== B.OCEAN) { r *= 0.93; g *= 0.95; bl *= 0.93; }
+  out.r = r; out.g = g; out.b = bl; out.w0 = w0; out.w1 = w1; out.w2 = w2;
+}
+const put = (o, i, n, sky) => { const k = i * 4; o.col[k] = clamp(out.r, 0, 255); o.col[k + 1] = clamp(out.g, 0, 255); o.col[k + 2] = clamp(out.b, 0, 255); o.col[k + 3] = 255; o.nrm[k] = Math.round(n[0] * 127); o.nrm[k + 1] = Math.round(n[1] * 127); o.nrm[k + 2] = Math.round(n[2] * 127); o.mat[k] = out.w0 * 255; o.mat[k + 1] = out.w1 * 255; o.mat[k + 2] = out.w2 * 255; o.mat[k + 3] = sky; };
+
+function waterMesh(x0, step, H, W, n, g) { // H, W: (RES+1)^2 grids; emits only cells that touch water
+  let any = false, flat = true, lv = null; for (let i = 0; i < n * n; i++) if (W[i] > H[i]) { any = true; if (lv === null) lv = W[i]; else if (Math.abs(lv - W[i]) > 0.02) flat = false; } else flat = false; if (!any) return null;
+  const st = flat ? 8 : 1, map = new Int32Array(n * n).fill(-1), pos = [], idx = []; const near = (i, j) => { let best = NOWATER; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = i + a, Y = j + b; if (X >= 0 && Y >= 0 && X < n && Y < n) best = Math.max(best, W[Y * n + X]); } return best; };
+  const vert = (i, j) => { const k = j * n + i; if (map[k] < 0) { const w = W[k] > NOWATER ? W[k] : near(i, j); map[k] = pos.length / 4; pos.push(i * step, w, j * step, w - H[k]); } return map[k]; };
+  for (let j = 0; j < RES; j += st) for (let i = 0; i < RES; i += st) { const a = j * n + i, b = a + st, c = a + st * n, d = c + st; if (!(W[a] > H[a] || W[b] > H[b] || W[c] > H[c] || W[d] > H[d])) continue; const A = vert(i, j), Bv = vert(i + st, j), C = vert(i, j + st), D = vert(i + st, j + st); idx.push(A, C, Bv, Bv, C, D); }
+  return { pos: Float32Array.from(pos), idx: Uint16Array.from(idx) };
+}
+
+// Plants sit on nested jittered lattices. Points of a coarse lattice belong to every finer one, so zooming never moves a tree.
+const ctz = (v) => { v = Math.abs(v); if (!v) return 12; let k = 0; while (!(v & 1) && k < 12) { v >>= 1; k++; } return k; };
+export const packRGB = (r, g, b) => (clamp(r, 0, 255) & 255) * 65536 + (clamp(g, 0, 255) & 255) * 256 + (clamp(b, 0, 255) & 255);
+const LEAVES = { [P.OAK]: [[94, 148, 52], [74, 128, 48], [118, 164, 60]], [P.BIRCH]: [[150, 178, 62], [128, 164, 58], [176, 188, 74]], [P.PINE]: [[38, 98, 66], [30, 84, 60], [50, 112, 70]], [P.SPRUCE]: [[86, 128, 118], [70, 112, 108], [196, 214, 214]], [P.PALM]: [[96, 160, 62], [78, 142, 58]], [P.ACACIA]: [[132, 142, 58], [152, 152, 62]], [P.KAPOK]: [[34, 120, 58], [26, 102, 54], [52, 138, 62]], [P.MAPLE]: [[206, 74, 44], [222, 128, 40], [178, 48, 52], [224, 172, 54]], [P.DEAD]: [[120, 104, 92]], [P.CACTUS]: [[84, 140, 74], [98, 152, 78]], [P.WILLOW]: [[104, 128, 66], [86, 112, 62]], [P.SPIRE]: [[112, 62, 168], [92, 48, 148], [140, 78, 188]], [P.SHROOM]: [[206, 84, 120], [228, 158, 76], [112, 170, 206]], [P.CRYSTAL]: [[122, 214, 224], [198, 138, 228], [236, 190, 220]], [P.REED]: [[148, 150, 74], [126, 138, 66]], [P.FERN]: [[70, 142, 62], [56, 122, 60]] };
+function pickType(list, h) { let s = 0; for (const q of list) s += q[1]; h *= s; for (const q of list) { h -= q[1]; if (h <= 0) return q[0]; } return list[0][0]; }
+
+function scatter(world, x0, z0, T, step, o) {
+  const byType = Array.from({ length: PROP_COUNT }, () => []), seed = world.m.seed, H = world.half; let rk = 0; for (let t = 64; t < T; t *= 2) rk++; if (o.dense && rk) rk--;
+  const lattice = (sp, shift, salt, fn) => { // sp: base spacing, shift: coarser by 2^shift
+    const st = 1 << shift, i0 = Math.ceil(x0 / sp / st) * st, i1 = Math.ceil((x0 + T) / sp), j0 = Math.ceil(z0 / sp / st) * st, j1 = Math.ceil((z0 + T) / sp);
+    for (let j = j0; j < j1; j += st) for (let i = i0; i < i1; i += st) { const r = Math.min(ctz(i), ctz(j)), jit = sp * (1 << r) * 0.84, x = i * sp + (hash2(seed + salt, i, j) - 0.5) * jit, z = j * sp + (hash2(seed + salt + 1, i, j) - 0.5) * jit; if (Math.abs(x) > H - 0.8 || Math.abs(z) > H - 0.8) continue; fn(x, z, r, hash2(seed + salt + 2, i, j), hash2(seed + salt + 3, i, j), hash2(seed + salt + 4, i, j)); }
+  };
+  // Decided on the finest ground so that every level of detail agrees; coarse squares only add their own wide rivers.
+  const wetAt = (S) => S.h < S.water + 0.35 || (S.bank > 0.3 && S.h < S.water + 1.6);
+  const ground = (x, z, sp) => {
+    let S = world.sample(x, z, 1); if (wetAt(S)) return null; const h = S.h, bio = world.landBiome(x, z, 1), e = Math.max(1, Math.min(4, sp * 0.12)), hx = world.height(x + e, z, 1) - h, hz = world.height(x, z + e, 1) - h, g = { h, bio, steep: Math.sqrt(hx * hx + hz * hz) / e };
+    if (step > 1) { S = world.sample(x, z, step); if (wetAt(S)) return null; g.h = S.h; } return g;
+  };
+  const add = (type, x, y, z, scale, rot, rank, tint, q) => byType[type].push(x, y, z, scale, rot, rank, tint, q);
+  const tintOf = (type, q, b) => { const l = LEAVES[type]; if (!l) return type === P.ROCK ? packRGB(b.side[0] * 0.5 + 62, b.side[1] * 0.5 + 58, b.side[2] * 0.5 + 58) : packRGB(b.tuft[0] * 0.92, b.tuft[1] * 0.92, b.tuft[2] * 0.92); const c = l[Math.floor(q * 7.99) % l.length], f = 0.92 + ((q * 53) % 1) * 0.16; return packRGB(c[0] * f, c[1] * f, c[2] * f); };
+  lattice(8, rk, 500, (x, z, r, q, t, u) => {
+    const g = ground(x, z, 8 << r); if (!g || g.steep > 0.95) return; const b = BIOMES[g.bio], l = Math.max(64, 40 << r); let d = b.density; if (d <= 0) return;
+    d *= smooth(-0.55, 0.25, noise2(world.s2 + 77, x / l, z / l) + (d - 0.35)); d = clamp(d + world.edits.forest(x, z), 0, 1); if (q > d || !b.trees.length) return;
+    const type = pickType(b.trees, t); add(type, x, g.h - 0.1, z, 0.78 + 0.5 * u, u * 40, r, tintOf(type, u, b), q);
+  });
+  if (T <= 64) lattice(4, T > 32 ? 1 : 0, 540, (x, z, r, q, t, u) => {
+    const g = ground(x, z, 4 << r); if (!g || g.steep > 1.4) return; const b = BIOMES[g.bio], d = clamp(0.16 + b.density * 0.35 + world.edits.forest(x, z) * 0.4, 0, 0.7); if (q > d) return;
+    const type = g.steep > 0.8 ? P.ROCK : pickType(b.small, t); add(type, x, g.h - 0.05, z, 0.7 + 0.6 * u, u * 40, r - 1, tintOf(type, u, b), q);
+  });
+  if (o.grass && T <= 32) lattice(o.grass, 0, 580, (x, z, r, q, t, u) => {
+    const g = ground(x, z, 1); if (!g || g.steep > 0.9) return; const b = BIOMES[g.bio], patch = noise2(world.s2 + 88, x / 9, z / 9); if (q > b.grass * (0.55 + 0.7 * patch)) return;
+    const f = 0.8 + 0.35 * t; add(P.GRASS, x, g.h - 0.04, z, 0.65 + 0.8 * u, u * 40, -4, packRGB(b.tuft[0] * f, b.tuft[1] * f, b.tuft[2] * f), q);
+  });
+  const start = new Uint32Array(PROP_COUNT + 1); let n = 0; for (let i = 0; i < PROP_COUNT; i++) { start[i] = n; n += byType[i].length / 8; } start[PROP_COUNT] = n; const props = new Float32Array(n * 8); let at = 0; for (const l of byType) { props.set(l, at); at += l.length; } return { props, start };
+}
+
+export function buildTile(world, lvl, ix, iz, opt = {}) {
+  const side = world.m.side, T = side / 2 ** lvl, step = T / RES, x0 = -side / 2 + ix * T, z0 = -side / 2 + iz * T, n = RES + 1;
+  const t = opt.vol && T === LEAF_SIZE ? volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false) : heights(world, x0, z0, step);
+  t.water = waterMesh(x0, step, t.H, t.W, n); delete t.H; delete t.W;
+  const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE);
+  let min = 1e9, max = -1e9; for (let i = 1; i < t.pos.length; i += 3) { const v = t.pos[i]; if (v < min) min = v; if (v > max) max = v; } t.min = min; t.max = Math.max(max, t.water ? 0 : max); return t;
+}
+
+function heights(world, x0, z0, step) {
+  const n = RES + 1, m = n + 2, G = new Float32Array(m * m), W = new Float32Array(n * n), H = new Float32Array(n * n), verts = n * n + 4 * n, o = { pos: new Float32Array(verts * 3), nrm: new Int8Array(verts * 4), col: new Uint8Array(verts * 4), mat: new Uint8Array(verts * 4) };
+  const lim = world.half; for (let j = 0; j < m; j++) { G[j * m] = world.height(clamp(x0 - step, -lim, lim), z0 + (j - 1) * step, step); G[j * m + m - 1] = world.height(x0 + n * step, z0 + (j - 1) * step, step); } for (let i = 1; i < m - 1; i++) { G[i] = world.height(x0 + (i - 1) * step, z0 - step, step); G[(m - 1) * m + i] = world.height(x0 + (i - 1) * step, z0 + n * step, step); }
+  const SS = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const S = world.sample(x0 + i * step, z0 + j * step, step), k = j * n + i; H[k] = S.h; W[k] = S.water; G[(j + 1) * m + i + 1] = S.h; SS.push({ h: S.h, h0: S.h0, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug }); }
+  const nr = [0, 1, 0]; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const k = j * n + i, g = (j + 1) * m + i + 1, dx = (G[g + 1] - G[g - 1]) / (2 * step), dz = (G[g + m] - G[g - m]) / (2 * step), l = 1 / Math.sqrt(dx * dx + dz * dz + 1); nr[0] = -dx * l; nr[1] = l; nr[2] = -dz * l;
+    const x = x0 + i * step, z = z0 + j * step; Object.assign(world.S, SS[k]); paint(world, x, z, step, l, world.landBiome(x, z, step), SS[k]); o.pos[k * 3] = i * step; o.pos[k * 3 + 1] = H[k]; o.pos[k * 3 + 2] = j * step; put(o, k, nr, 255);
+  }
+  const idx = new Uint16Array((RES * RES + 4 * RES) * 6); let q = 0; for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; if ((i + j) & 1) { idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; } else { idx[q++] = a; idx[q++] = c; idx[q++] = d; idx[q++] = a; idx[q++] = d; idx[q++] = b; } }
+  let v = n * n; const drop = step * 1.6 + 0.4; const skirt = (at, flip) => { const s = v; for (let i = 0; i < n; i++) { const k = at(i); o.pos[v * 3] = o.pos[k * 3]; o.pos[v * 3 + 1] = o.pos[k * 3 + 1] - drop; o.pos[v * 3 + 2] = o.pos[k * 3 + 2]; for (let e = 0; e < 4; e++) { o.nrm[v * 4 + e] = o.nrm[k * 4 + e]; o.col[v * 4 + e] = o.col[k * 4 + e]; o.mat[v * 4 + e] = o.mat[k * 4 + e]; } v++; } for (let i = 0; i < RES; i++) { const a = at(i), b = at(i + 1), c = s + i, d = c + 1; if (flip) { idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = d; idx[q++] = c; } else { idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; } } };
+  skirt((i) => i, true); skirt((i) => RES * n + i, false); skirt((i) => i * n, false); skirt((i) => i * n + RES, true);
+  return { pos: o.pos, nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: idx.length, H, W, bottom: 0 };
+}
+
+// Surface nets over a 34 x 34 column of 1 m samples. Enclosed caves go to the end of the index list (from `hidden`).
+function volume(world, x0, z0, depth, enclosed) {
+  const N = 34, n = RES + 1, cols = [], H = new Float32Array(n * n), W = new Float32Array(n * n), ed = world.edits; let lo = 1e9, hi = -1e9; const ops = ed.any ? ed.opsIn(x0 - 2, z0 - 2, x0 + 34, z0 + 34) : [];
+  for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const x = x0 + i - 1, z = z0 + k - 1, S = world.sample(x, z, 1); cols.push({ h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: world.roof(x, z, S) }); if (S.h < lo) lo = S.h; if (S.h0 > hi) hi = S.h0; if (i && k) { H[(k - 1) * n + i - 1] = S.h; W[(k - 1) * n + i - 1] = S.water; } }
+  for (const o of ops) lo = Math.min(lo, o[1] - o[3]); const y0 = Math.max(Math.floor(world.floor) - 2, Math.floor(lo - depth)), y1 = Math.ceil(hi) + 2, ny = y1 - y0 + 1, D = new Float32Array(N * N * ny), at = (i, j, k) => (k * N + i) * ny + j;
+  // cave lattice
+  const cx = Math.floor((x0 - 1) / 4), cz = Math.floor((z0 - 1) / 4), cy = Math.floor(y0 / 4), cn = 11, cm = Math.ceil(ny / 4) + 3, C = new Float32Array(cn * cn * cm); for (let k = 0; k < cn; k++) for (let i = 0; i < cn; i++) for (let j = 0; j < cm; j++) C[(k * cn + i) * cm + j] = world._caveNode(cx + i, cy + j, cz + k);
+  for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
+    const c = cols[k * N + i], x = x0 + i - 1, z = z0 + k - 1, u = x / 4 - cx, w = z / 4 - cz, a = Math.floor(u), b = Math.floor(w), fx = u - a, fz = w - b, A = (b * cn + a) * cm, Bq = A + cm, Cq = A + cn * cm, Dq = Cq + cm;
+    for (let j = 0; j < ny; j++) {
+      const y = y0 + j, dep = c.h0 - y; let d = dep;
+      if (dep > -2) { const v = y / 4 - cy, e = Math.floor(v), fy = v - e, f = (q) => C[q + e] * (1 - fy) + C[q + e + 1] * fy, cv = Math.min((f(A) * (1 - fx) + f(Bq) * fx) * (1 - fz) + (f(Cq) * (1 - fx) + f(Dq) * fx) * fz, dep - c.roof, y - world.floor - 3); if (-cv < d) d = -cv; }
+      if (ops.length && dep > -40) for (const o of ops) { const dx = x - o[0], dy = y - o[1], dz = z - o[2], s = Math.sqrt(dx * dx + dy * dy + dz * dz) - o[3]; if (s < d && s < 2) d = s; }
+      const bed = world.floor - y; if (bed > d) d = bed; if (j < 2) d = Math.max(d, 1); if (d === 0) d = 1e-4; D[at(i, j, k)] = d;
+    }
+  }
+  // Which air reaches the sky from inside this column
+  const seen = new Uint8Array(D.length), stack = []; for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const q = at(i, ny - 1, k); seen[q] = 1; stack.push(q); }
+  while (stack.length) { const q = stack.pop(), j = q % ny, r = (q - j) / ny, i = r % N, k = (r - i) / N, go = (p) => { if (!seen[p] && D[p] < 0) { seen[p] = 1; stack.push(p); } }; if (j) go(q - 1); if (j < ny - 1) go(q + 1); if (i) go(q - ny); if (i < N - 1) go(q + ny); if (k) go(q - N * ny); if (k < N - 1) go(q + N * ny); }
+  const map = new Int32Array(D.length).fill(-1), pos = [], nor = [], shown = [], hid = [];
+  const vert = (i, j, k) => {
+    const id = at(i, j, k); if (map[id] >= 0) return map[id]; let sx = 0, sy = 0, sz = 0, cnt = 0; const v = [D[id], D[id + ny], D[id + 1], D[id + ny + 1], D[id + N * ny], D[id + N * ny + ny], D[id + N * ny + 1], D[id + N * ny + ny + 1]];
+    for (const [a, b, X, Y, Z, dx, dy, dz] of EDGES) if ((v[a] > 0) !== (v[b] > 0)) { const t = v[a] / (v[a] - v[b]); sx += X + dx * t; sy += Y + dy * t; sz += Z + dz * t; cnt++; }
+    const gx = v[1] + v[3] + v[5] + v[7] - v[0] - v[2] - v[4] - v[6], gy = v[2] + v[3] + v[6] + v[7] - v[0] - v[1] - v[4] - v[5], gz = v[4] + v[5] + v[6] + v[7] - v[0] - v[1] - v[2] - v[3], l = 1 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1);
+    map[id] = pos.length / 3; pos.push(i - 1 + sx / cnt, y0 + j + sy / cnt, k - 1 + sz / cnt); nor.push(-gx * l, -gy * l, -gz * l); return map[id];
+  };
+  const quad = (i, j, k, axis, flip, vis) => {
+    if (!vis && !enclosed) return; const L = vis ? shown : hid, a = axis === 0 ? vert(i, j - 1, k - 1) : axis === 1 ? vert(i - 1, j - 1, k) : vert(i - 1, j, k - 1), b = axis === 0 ? vert(i, j, k - 1) : axis === 1 ? vert(i, j - 1, k) : vert(i - 1, j, k), c = vert(i, j, k), d = axis === 0 ? vert(i, j - 1, k) : axis === 1 ? vert(i - 1, j, k) : vert(i, j, k - 1);
+    if (flip) L.push(a, c, b, a, d, c); else L.push(a, b, c, a, c, d); };
+  for (let k = 1; k <= RES; k++) for (let i = 1; i <= RES; i++) for (let j = 1; j < ny - 1; j++) {
+    const p = at(i, j, k), s = D[p] > 0; let q = p + ny; if (D[q] > 0 !== s) quad(i, j, k, 0, !s, seen[s ? q : p]);
+    q = p + N * ny; if (D[q] > 0 !== s) quad(i, j, k, 1, !s, seen[s ? q : p]);
+    q = p + 1; if (D[q] > 0 !== s) quad(i, j, k, 2, !s, seen[s ? q : p]);
+  }
+  const vn = pos.length / 3, o = { nrm: new Int8Array(vn * 4), col: new Uint8Array(vn * 4), mat: new Uint8Array(vn * 4) }, nr = [0, 0, 0], tint = new Array(N * N);
+  for (let e = 0; e < vn; e++) {
+    const px = pos[e * 3], py = pos[e * 3 + 1], pz = pos[e * 3 + 2], i = clamp(Math.round(px + 1), 0, N - 1), k = clamp(Math.round(pz + 1), 0, N - 1), q = k * N + i, c = cols[q]; nr[0] = nor[e * 3]; nr[1] = nor[e * 3 + 1]; nr[2] = nor[e * 3 + 2];
+    let open = c.h; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = i + a, Y = k + b; if (X >= 0 && Y >= 0 && X < N && Y < N) open = Math.min(open, cols[Y * N + X].h); }
+    const dep = c.h0 - py, sky = py >= open - 1.6 ? 1 : 1 / (1 + 0.3 * (open - 1.6 - py)); const wx = x0 + i - 1, wz = z0 + k - 1;
+    if (tint[q] === undefined) { Object.assign(world.S, c); tint[q] = world.landBiome(wx, wz, 1); }
+    if (dep < 1.7 && nr[1] > 0.3) paint(world, wx, wz, 1, nr[1], tint[q], c);
+    else {
+      const wob = noise2(world.s2 + 60, wx / 23, wz / 23) * 3, band = STONE[(Math.floor((py + wob) / 3.2) & 3)], f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tint[q]].side, near = smooth(7, 1, dep) * 0.8;
+      out.r = (band[0] + (s[0] - band[0]) * near) * f; out.g = (band[1] + (s[1] - band[1]) * near) * f; out.b = (band[2] + (s[2] - band[2]) * near) * f; out.w0 = 0; out.w1 = 1; out.w2 = 0;
+      if (py < world.floor + 0.8) { out.r = CARD[0]; out.g = CARD[1]; out.b = CARD[2]; out.w1 = 0.2; }
+    } put(o, e, nr, clamp(sky * 255, 26, 255));
+  }
+  const Big = vn > 65535 ? Uint32Array : Uint16Array, idx = new Big(shown.length + hid.length); idx.set(shown); idx.set(hid, shown.length);
+  return { pos: Float32Array.from(pos), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, bottom: y0 };
+}
+// cube edges: corner a, corner b, start xyz, direction xyz. Corner bits: 1 = x, 2 = y, 4 = z
+const EDGES = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) EDGES.push([a, a | b, a & 1, (a >> 1) & 1, (a >> 2) & 1, b === 1 ? 1 : 0, b === 2 ? 1 : 0, b === 4 ? 1 : 0]);

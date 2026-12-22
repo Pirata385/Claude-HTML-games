@@ -37,7 +37,7 @@ export class Edits {
   _near(x, z) { return this.buckets.get(keyOf(Math.floor(x / 32), Math.floor(z / 32))); }
   opsIn(x0, z0, x1, z1) { const s = new Set(); if (this.ops.length) for (let i = Math.floor(x0 / 32); i <= Math.floor(x1 / 32); i++) for (let j = Math.floor(z0 / 32); j <= Math.floor(z1 / 32); j++) { const b = this.buckets.get(keyOf(i, j)); if (b) for (const q of b) s.add(q); } return [...s].sort((a, b) => a - b).map((i) => this.ops[i]); }
   carve(x, z, h, c = 1) { const b = this.ops.length ? this._near(x, z) : null; if (b) for (const q of b) { const o = this.ops[q]; if (o[3] < 0.6 * c) continue; const dx = x - o[0], dz = z - o[2], d = o[3] * o[3] - dx * dx - dz * dz; if (d > 0) { const s = Math.sqrt(d); if (Math.abs(h - o[1]) < s) h = o[1] - s; } } return h; }
-  solid(x, y, z, d) { const b = this.ops.length ? this._near(x, z) : null; if (b) for (const q of b) { const o = this.ops[q], dx = x - o[0], dy = y - o[1], dz = z - o[2], s = Math.sqrt(dx * dx + dy * dy + dz * dz) - o[3]; if (s < d) d = s; } return d; }
+  solid(x, y, z, d) { const b = this.ops.length ? this._near(x, z) : null; if (b) for (const q of b) { const o = this.ops[q], dx = x - o[0], dy = y - o[1], dz = z - o[2], s = Math.sqrt(dx * dx + dy * dy + dz * dz) - o[3]; if (s < d && s < 2) d = s; } return d; }
 
   // ---- strokes
   begin() { this.stroke = { chunks: new Map(), ops: this.ops.length }; }

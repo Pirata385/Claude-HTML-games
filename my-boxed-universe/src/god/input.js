@@ -1,0 +1,32 @@
+// Pointer, wheel and keyboard for the god view.
+export class Input {
+  constructor(app, el) {
+    this.app = app; this.el = el; this.pts = new Map(); this.keys = new Set(); this.mode = ''; this.hover = null; this.lastTap = 0; this.tapAt = [0, 0]; el.style.touchAction = 'none';
+    el.addEventListener('pointerdown', (e) => this.down(e)); el.addEventListener('pointermove', (e) => this.move(e)); for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, (e) => this.up(e)); el.addEventListener('pointerleave', () => { this.hover = null; }); el.addEventListener('contextmenu', (e) => e.preventDefault()); el.addEventListener('wheel', (e) => this.wheel(e), { passive: false });
+    window.addEventListener('keydown', (e) => this.key(e, true)); window.addEventListener('keyup', (e) => this.key(e, false)); window.addEventListener('blur', () => { this.keys.clear(); this.release(); });
+  }
+  release() { this.pts.clear(); this.mode = ''; clearTimeout(this.timer); if (this.app.mode === 'play') this.app.tools.end(); }
+  ndc(x, y) { return [x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2]; }
+  pick(x, y) { return this.app.world ? this.app.god.pick(...this.ndc(x, y)) : null; }
+  down(e) {
+    this.app.sound.start(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); try { this.el.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ } const p = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }; this.pts.set(e.pointerId, p); if (this.app.mode !== 'play') { this.mode = 'menu'; this.turned = 0; return; } const tools = this.app.tools;
+    if (this.pts.size === 2) { clearTimeout(this.timer); if (tools.down) tools.cancel(); this.mode = 'two'; const [a, b] = [...this.pts.values()]; this.g = this._pair(a, b); this.anchor = this.pick(this.g.x, this.g.y); return; } if (this.pts.size > 2) return;
+    if (e.pointerType === 'mouse' && e.button === 2) this.mode = 'turn'; else if (e.pointerType === 'mouse' && e.button === 1) { this.mode = 'pan'; e.preventDefault(); } else if (tools.id === 'hand') { this.mode = 'pan'; if (p.t - this.lastTap < 330 && Math.hypot(p.x - this.tapAt[0], p.y - this.tapAt[1]) < 24) { const q = this.pick(p.x, p.y); if (q) this.app.god.set({ x: q.x, z: q.z, D: this.app.god.goal.D * 0.36 }); this.lastTap = 0; } else { this.lastTap = p.t; this.tapAt = [p.x, p.y]; } }
+    else { this.mode = 'tool'; const go = () => { if (this.mode === 'tool' && !tools.down) { this.hover = [p.x, p.y]; tools.begin(this.pick(p.x, p.y)); } }; if (e.pointerType === 'mouse') go(); else this.timer = setTimeout(go, 95); this.go = go; }
+  }
+  _pair(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), a: Math.atan2(b.y - a.y, b.x - a.x) }; }
+  move(e) {
+    const p = this.pts.get(e.pointerId), app = this.app, god = app.god; if (e.pointerType === 'mouse' || p) this.hover = [e.clientX, e.clientY]; if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const sp = app.settings.speed;
+    if (this.mode === 'menu') { app.menuDrag(dx, dy); this.turned += Math.abs(dx); return; } if (app.mode !== 'play') return;
+    if (this.mode === 'pan') god.pan(dx, dy, window.innerHeight); else if (this.mode === 'turn') god.turn(-dx * 0.006 * sp, dy * 0.005 * sp * (app.settings.invert ? -1 : 1)); else if (this.mode === 'tool') { if (!app.tools.down && Math.hypot(p.x - p.sx, p.y - p.sy) > 7) { clearTimeout(this.timer); this.go(); } app.tools.move(this.pick(p.x, p.y)); }
+    else if (this.mode === 'two' && this.pts.size >= 2) { const [a, b] = [...this.pts.values()], g = this._pair(a, b), o = this.g; let da = g.a - o.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; god.zoom(o.d / g.d, this.anchor); god.turn(da * sp, 0); god.pan(g.x - o.x, g.y - o.y, window.innerHeight); this.g = g; }
+  }
+  up(e) { if (!this.pts.delete(e.pointerId)) return; const app = this.app; if (this.mode === 'menu') { if (this.turned < 8) app.menuTap(...this.ndc(e.clientX, e.clientY)); this.mode = ''; return; } if (this.mode === 'tool') { clearTimeout(this.timer); if (!app.tools.down && e.type === 'pointerup') { this.go(); app.tools.update(1); } app.tools.end(); if (e.pointerType !== 'mouse') this.hover = null; } if (this.pts.size === 1 && this.mode === 'two') { this.mode = 'rest'; } if (!this.pts.size) { this.mode = ''; } }
+  wheel(e) { e.preventDefault(); const app = this.app; if (app.mode !== 'play') return; const d = Math.max(-120, Math.min(120, e.deltaMode ? e.deltaY * 30 : e.deltaY)); if (e.ctrlKey && app.tools.id !== 'hand') { app.ui.setSize(app.tools.size + (d < 0 ? 0.04 : -0.04)); return; } app.god.zoom(Math.exp(d * 0.0021), d < 0 ? this.pick(e.clientX, e.clientY) : null); }
+  key(e, on) {
+    const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'range') return; const app = this.app, k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (!on) { this.keys.delete(k); return; } if (e.repeat) return; if (k === 'Escape') { app.ui.escape(); return; } if (app.ui.modal) return;
+    if (app.mode === 'menu') { if (k === 'ArrowLeft') app.select(app.sel - 1); if (k === 'ArrowRight') app.select(app.sel + 1); return; } if (app.mode !== 'play') return; if ((e.ctrlKey || e.metaKey) && k === 'z') { app.tools.undo(); e.preventDefault(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^[0-9]$/.test(k)) app.ui.pickTool(+k); else if (k === '[') app.ui.setSize(app.tools.size - 0.06); else if (k === ']') app.ui.setSize(app.tools.size + 0.06); else if (k === 'z') app.tools.undo(); else if (k === 'h') app.ui.hide(); else if (k === 'p') app.ui.setCycle(!app.cycle); else if (k === 'Home') app.goHome(); else { this.keys.add(k); if (/^Arrow| /.test(k)) e.preventDefault(); }
+  }
+  update(dt) { const K = this.keys, app = this.app, sp = app.settings.speed; if (!K.size || app.mode !== 'play') return; const h = (a, b) => (K.has(a) ? 1 : 0) - (K.has(b) ? 1 : 0), v = window.innerHeight * dt * 0.75 * sp; const x = h('d', 'a') + h('ArrowRight', 'ArrowLeft'), y = h('s', 'w') + h('ArrowDown', 'ArrowUp'); if (x || y) app.god.pan(-x * v, -y * v, window.innerHeight); const q = h('q', 'e'), r = h('r', 'f'); if (q || r) app.god.turn(q * dt * 1.5 * sp, r * dt * 0.9 * sp); const z = h('-', '=') + h('PageDown', 'PageUp'); if (z) app.god.zoom(Math.exp(z * dt * 1.6)); }
+}

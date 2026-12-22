@@ -10,7 +10,7 @@ export const RES = 32, LEAF_SIZE = 32;
 export const leafLevel = (side) => { let l = 0; while (side > LEAF_SIZE) { side /= 2; l++; } return l; };
 const SAND = [222, 186, 118], CARD = [201, 150, 92], STONE = [[116, 98, 88], [98, 84, 80], [131, 112, 96], [86, 76, 78]];
 const EARTH = [156, 120, 78], TILLED = [118, 82, 50];
-const out = { r: 0, g: 0, b: 0, w0: 0, w1: 0, w2: 0 };
+const out = { r: 0, g: 0, b: 0, w0: 0, w1: 0, w2: 0, glow: 0 };
 
 // Surface colour and texture weights for the column in world.S. ny is the upward part of the true normal.
 function paint(world, x, z, c, ny, bio, S) {
@@ -22,11 +22,11 @@ function paint(world, x, z, c, ny, bio, S) {
   const above = S.h - S.water; if (S.water > NOWATER) {
     if (above < 0) mix(SAND, 0.7, 0, 0, 1); else if (S.bank > 0.35 && above < 1.1 + 0.1 * c) mix(b.side, 0.75 * smooth(1.2 + 0.1 * c, 0.3, above), 0, 0.3, 0.7); else if (above < 0.7) mix(SAND, 0.6, 0, 0, 1);
   }
-  if (world.marks && above >= 0) { const m = world.marks.paint(x, z, c); if (m) { if (m[0] === 2) mix(TILLED, 0.85, 0.2, 0, 0.8); else mix(EARTH, m[1] * 0.85, 0, 0, 1); } }
+  if (world.marks && above >= 0) { const m = world.marks.paint(x, z, c); if (m) { if (m[0] === 2) mix(TILLED, 0.85, 0.2, 0, 0.8); else if (m[0] === 3) mix([44, 38, 38], m[1], 0.3, 0, 0.7); else mix(EARTH, m[1] * 0.85, 0, 0, 1); } }
   if (c > 6 && b.density > 0.4 && bio !== B.OCEAN) { r *= 0.93; g *= 0.95; bl *= 0.93; }
-  out.r = r; out.g = g; out.b = bl; out.w0 = w0; out.w1 = w1; out.w2 = w2;
+  out.r = r; out.g = g; out.b = bl; out.glow = b.glow && !(S.water > S.h) ? 1 : 0; out.w0 = w0; out.w1 = w1; out.w2 = w2;
 }
-const put = (o, i, n, sky) => { const k = i * 4; o.col[k] = clamp(out.r, 0, 255); o.col[k + 1] = clamp(out.g, 0, 255); o.col[k + 2] = clamp(out.b, 0, 255); o.col[k + 3] = 255; o.nrm[k] = Math.round(n[0] * 127); o.nrm[k + 1] = Math.round(n[1] * 127); o.nrm[k + 2] = Math.round(n[2] * 127); o.mat[k] = out.w0 * 255; o.mat[k + 1] = out.w1 * 255; o.mat[k + 2] = out.w2 * 255; o.mat[k + 3] = sky; };
+const put = (o, i, n, sky) => { const k = i * 4; o.col[k] = clamp(out.r, 0, 255); o.col[k + 1] = clamp(out.g, 0, 255); o.col[k + 2] = clamp(out.b, 0, 255); o.col[k + 3] = 255 - out.glow * 255; o.nrm[k] = Math.round(n[0] * 127); o.nrm[k + 1] = Math.round(n[1] * 127); o.nrm[k + 2] = Math.round(n[2] * 127); o.mat[k] = out.w0 * 255; o.mat[k + 1] = out.w1 * 255; o.mat[k + 2] = out.w2 * 255; o.mat[k + 3] = sky; };
 
 function waterMesh(x0, step, H, W, n, g) { // H, W: (RES+1)^2 grids; emits only cells that touch water
   let any = false, flat = true, lv = null; for (let i = 0; i < n * n; i++) if (W[i] > H[i]) { any = true; if (lv === null) lv = W[i]; else if (Math.abs(lv - W[i]) > 0.02) flat = false; } else flat = false; if (!any) return null;
@@ -145,7 +145,7 @@ function volume(world, x0, z0, depth, enclosed) {
     if (dep < 1.7 && nr[1] > 0.3) paint(world, wx, wz, 1, nr[1], tint[q], c);
     else {
       const wob = noise2(world.s2 + 60, wx / 23, wz / 23) * 3, band = STONE[(Math.floor((py + wob) / 3.2) & 3)], f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tint[q]].side, near = smooth(7, 1, dep) * 0.8;
-      out.r = (band[0] + (s[0] - band[0]) * near) * f; out.g = (band[1] + (s[1] - band[1]) * near) * f; out.b = (band[2] + (s[2] - band[2]) * near) * f; out.w0 = 0; out.w1 = 1; out.w2 = 0;
+      out.r = (band[0] + (s[0] - band[0]) * near) * f; out.g = (band[1] + (s[1] - band[1]) * near) * f; out.b = (band[2] + (s[2] - band[2]) * near) * f; out.w0 = 0; out.w1 = 1; out.w2 = 0; out.glow = 0;
       if (py < world.floor + 0.8) { out.r = CARD[0]; out.g = CARD[1]; out.b = CARD[2]; out.w1 = 0.2; }
     } put(o, e, nr, clamp(sky * 255, 26, 255));
   }

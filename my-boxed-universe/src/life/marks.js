@@ -1,6 +1,6 @@
 // What people do to the ground: streets, yards, fields, roads. The page sends these to the workers, which paint the
 // earth and leave the trees out. Six numbers each: [0 town, x, z, radius, 0, 0], [1 path, x0, z0, x1, z1, width],
-// [2 field, x, z, turn, half width, half depth], [3 yard, x, z, radius, 0, 0].
+// [2 field, x, z, turn, half width, half depth], [3 yard, x, z, radius, 0, 0], [4 burnt, x, z, radius, 0, 0].
 import { noise2, smooth } from '../core/noise.js';
 const G = 32, key = (i, j) => (i + 32768) * 65536 + (j + 32768);
 export class Marks {
@@ -15,14 +15,14 @@ export class Marks {
   }
   // Signed distance to the edge of a mark: negative inside.
   static dist(m, x, z) {
-    if (m[0] === 3) return Math.hypot(x - m[1], z - m[2]) - m[3]; if (m[0] === 1) { const ex = m[3] - m[1], ez = m[4] - m[2], t = Math.max(0, Math.min(1, ((x - m[1]) * ex + (z - m[2]) * ez) / (ex * ex + ez * ez + 1e-6))); return Math.hypot(x - m[1] - ex * t, z - m[2] - ez * t) - m[5] / 2; } const dx = x - m[1], dz = z - m[2]; return Math.max(Math.abs(dx * m.c + dz * m.s) - m[4], Math.abs(-dx * m.s + dz * m.c) - m[5]);
+    if (m[0] >= 3) return Math.hypot(x - m[1], z - m[2]) - m[3]; if (m[0] === 1) { const ex = m[3] - m[1], ez = m[4] - m[2], t = Math.max(0, Math.min(1, ((x - m[1]) * ex + (z - m[2]) * ez) / (ex * ex + ez * ez + 1e-6))); return Math.hypot(x - m[1] - ex * t, z - m[2] - ez * t) - m[5] / 2; } const dx = x - m[1], dz = z - m[2]; return Math.max(Math.abs(dx * m.c + dz * m.s) - m[4], Math.abs(-dx * m.s + dz * m.c) - m[5]);
   }
   // Must a plant of this rank stay away? Higher ranks are drawn larger from afar and need more room.
-  blocks(x, z, rank = 0, gap = 1.3) { if (rank >= 2) for (const t of this.towns) if (Math.hypot(x - t[1], z - t[2]) < t[3] * 0.8 + 3.2 * 2 ** rank) return true; const b = this.grid.get(key(Math.floor(x / G), Math.floor(z / G))); if (b) for (const m of b) if (Marks.dist(m, x, z) < gap) return true; return false; }
+  blocks(x, z, rank = 0, gap = 1.3) { if (rank >= 2) for (const t of this.towns) if (Math.hypot(x - t[1], z - t[2]) < t[3] * 0.8 + 3.2 * 2 ** rank) return true; const b = this.grid.get(key(Math.floor(x / G), Math.floor(z / G))); if (b) for (const m of b) if (m[0] !== 4 && Marks.dist(m, x, z) < gap) return true; return false; }
   // Kind and strength of the paint at a point: [kind, 0..1] or null.
   paint(x, z, c) {
     if (c > 5) { for (const t of this.towns) { const d = Math.hypot(x - t[1], z - t[2]); if (d < t[3]) return [1, 0.4 * smooth(t[3], t[3] * 0.5, d)]; } return null; }
-    const b = this.grid.get(key(Math.floor(x / G), Math.floor(z / G))); if (!b) return null; let best = null; const w = noise2(77, x / 5, z / 5) * 0.7; for (const m of b) { const d = Marks.dist(m, x, z) + (m[0] === 2 ? 0 : w); if (m[0] === 2) { if (d < 0.3) return [2, 1]; continue; } const v = m[0] === 1 ? smooth(1, -0.5, d) : smooth(1.6, -2.6, d) * 0.8; if (v > 0.02 && (!best || v > best[1])) best = [1, v]; } return best;
+    const b = this.grid.get(key(Math.floor(x / G), Math.floor(z / G))); if (!b) return null; let best = null; const w = noise2(77, x / 5, z / 5) * 0.7; for (const m of b) { const d = Marks.dist(m, x, z) + (m[0] === 2 ? 0 : w); if (m[0] === 2) { if (d < 0.3) return [2, 1]; continue; } if (m[0] === 4) { const v = smooth(2.5, -2.5, d) * 0.9; if (!best || v > best[1]) best = [3, v]; continue; } const v = m[0] === 1 ? smooth(1, -0.5, d) : smooth(1.6, -2.6, d) * 0.8; if (v > 0.02 && (!best || v > best[1])) best = [1, v]; } return best;
   }
 }
 export const YARD = { home: 4.4, fire: 7, shrine: 7.5, keep: 9.5, hall: 8, market: 5.5, store: 4.6, forge: 4.8, mill: 5, well: 3, idol: 3.2 };

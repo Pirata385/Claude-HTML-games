@@ -16,7 +16,7 @@ export class Edits {
   _layer(kind, L, make) { const list = this.layers[kind]; let l = list.find((q) => q.L === L); if (!l && make) { l = new Layer(kind, L); list.push(l); list.sort((a, b) => a.L - b.L); } return l; }
   _set(l, i, j, v) {
     const cx = i >> 5, cz = j >> 5, k = keyOf(cx, cz); let c = l.map.get(k);
-    if (this.stroke) { const id = `${l.kind}|${l.L}|${k}`; if (!this.stroke.chunks.has(id)) this.stroke.chunks.set(id, c ? c.slice() : null); this.dirty.add(id); }
+    if (this.stroke) { const id = `${l.kind}|${l.L}|${k}`; if (!this.stroke.chunks.has(id)) this.stroke.chunks.set(id, c ? c.slice() : null); this.dirty.add(id); } else this.dirty.add(`${l.kind}|${l.L}|${k}`);
     if (!c) { c = new TYPES[l.kind](CH * CH).fill(DEFAULT[l.kind]); l.map.set(k, c); l.lk = -1; } c[(j & 31) * CH + (i & 31)] = v; this.any = true;
   }
   _put(kind, L, k, arr) { const l = this._layer(kind, L, true); if (arr) l.map.set(k, arr); else l.map.delete(k); l.lk = -1; }
@@ -40,12 +40,17 @@ export class Edits {
   solid(x, y, z, d) { const b = this.ops.length ? this._near(x, z) : null; if (b) for (const q of b) { const o = this.ops[q], dx = x - o[0], dy = y - o[1], dz = z - o[2], s = Math.sqrt(dx * dx + dy * dy + dz * dz) - o[3]; if (s < d && s < 2) d = s; } return d; }
 
   // ---- strokes
-  begin() { this.stroke = { chunks: new Map(), ops: this.ops.length }; }
+  begin() { this.stroke = { chunks: new Map(), ops: this.ops.length, area: null }; }
+  // One act of the god: may come in several parts (same tag) and may happen while a brush stroke is under way.
+  act(tag, fn) { const keep = this.stroke, last = this.history[this.history.length - 1]; if (last && last.tag === tag) { this.stroke = last; fn(); this.stroke = keep; return; } this.begin(); this.stroke.tag = tag; fn(); this.commit(); this.stroke = keep; }
+  // Changes nobody asked for, such as woods burning down: they cannot be undone.
+  quiet(fn) { const keep = this.stroke; this.stroke = null; fn(); this.stroke = keep; }
+  _grow(b) { const s = this.stroke; if (s) s.area = s.area ? { x0: Math.min(s.area.x0, b.x0), z0: Math.min(s.area.z0, b.z0), x1: Math.max(s.area.x1, b.x1), z1: Math.max(s.area.z1, b.z1) } : { x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 }; return b; }
   commit() { const s = this.stroke; this.stroke = null; if (!s || (!s.chunks.size && s.ops === this.ops.length)) return false; this.history.push(s); if (this.history.length > 24) this.history.shift(); return true; }
   undo() {
-    const s = this.history.pop(); if (!s) return false;
+    const s = this.history.pop(); if (!s) return null;
     for (const [id, arr] of s.chunks) { const [k, L, key] = id.split('|').map(Number); this._put(k, L, key, arr); this.dirty.add(id); }
-    if (this.ops.length > s.ops) { this.ops.length = s.ops; this.opsReset = true; this._index(); } this._refresh(); return true;
+    if (this.ops.length > s.ops) { this.ops.length = s.ops; this.opsReset = true; this._index(); } this._refresh(); return s.area || true;
   }
   static spacing(r) { let L = 0; while (2 ** (L + 1) * 6 <= r) L++; return L; }
 
@@ -78,11 +83,11 @@ export class Edits {
       if (any && this.layers[WAT].length) { wipeFiner(WAT); for (const l of this.layers[WAT]) if (l.L === L) each((i, j, d) => { if (d < 0.9 && l.get(i, j) > NOWATER) this._set(l, i, j, NOWATER); }); }
     } else if (tool === 'biome') { const l = this._layer(BIO, L, true); wipeFiner(BIO); each((i, j) => { if (l.get(i, j) !== ctx.biome + 1) this._set(l, i, j, ctx.biome + 1); });
     } else if (tool === 'forest') { const l = this._layer(VEG, L, true); each((i, j, d) => { const f = (1 - smooth(0.6, 1, d)) * (0.15 + 0.4 * strength) * (ctx.clear ? -1 : 1); this._set(l, i, j, clamp(l.get(i, j) + f, -1, 1)); }); }
-    this._refresh(); const e = reach + 3 * cell; return { samples, x0: x - e, z0: z - e, x1: x + e, z1: z + e };
+    this._refresh(); const e = reach + 3 * cell; return this._grow({ samples, x0: x - e, z0: z - e, x1: x + e, z1: z + e });
   }
   dig(x, y, z, r) {
     const last = this.ops[this.ops.length - 1]; if (last && last[3] === Math.fround(r)) { const d = Math.sqrt((last[0] - x) ** 2 + (last[1] - y) ** 2 + (last[2] - z) ** 2); if (d < r * 0.3) return null; }
-    this.ops.push([x, y, z, r].map(Math.fround)); this._indexOne(this.ops.length - 1); this.any = true; return { x0: x - r - 2, z0: z - r - 2, x1: x + r + 2, z1: z + r + 2 };
+    this.ops.push([x, y, z, r].map(Math.fround)); this._indexOne(this.ops.length - 1); this.any = true; return this._grow({ x0: x - r - 2, z0: z - r - 2, x1: x + r + 2, z1: z + r + 2 });
   }
   _indexOne(q) { const [x, , z, r] = this.ops[q], e = r + 2; for (let i = Math.floor((x - e) / 32); i <= Math.floor((x + e) / 32); i++) for (let j = Math.floor((z - e) / 32); j <= Math.floor((z + e) / 32); j++) { const k = keyOf(i, j); let b = this.buckets.get(k); if (!b) this.buckets.set(k, (b = [])); b.push(q); } }
   _index() { this.buckets.clear(); for (let q = 0; q < this.ops.length; q++) this._indexOne(q); }

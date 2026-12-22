@@ -25,4 +25,4 @@ const S = {
   [P.GRASS]: [() => { const q = g(); for (let i = 0; i < 6; i++) { const a = i * 1.9 + 0.3, r = 0.1 + (i % 3) * 0.09, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.32 + (i % 3) * 0.14, w = 0.055, c = Math.cos(a + 1.3) * w, s = Math.sin(a + 1.3) * w; q.tri([x - c, 0, z - s], [x + c, 0, z + s], [x * 1.7, h, z * 1.7], shade(255 - (i % 3) * 16), 1); } return q; }, null],
 };
 export function shapes() { const out = []; for (let t = 0; t < 19; t++) out.push(S[t].map((f) => (f ? f() : null))); return out; }
-export function cloudShape() { const c = [255, 255, 255]; return g().blob([0, 1.4, 0], 7, c, 0, 1, 0.72, 0.05, 31).blob([8, 0, 1.4], 5.2, c, 0, 1, 0.66, 0.05, 32).blob([-7.6, 0, -1], 5.4, c, 0, 1, 0.64, 0.05, 33).blob([-14.2, -1, 0.6], 3.2, c, 0, 0, 0.7, 0.04, 35); }
+export function cloudShape() { const c = [204, 204, 204]; return g().blob([0, 1.4, 0], 7, c, 0.5, 1, 0.72, 0.05, 31).blob([8, 0, 1.4], 5.2, c, 0.5, 1, 0.66, 0.05, 32).blob([-7.6, 0, -1], 5.4, c, 0.5, 1, 0.64, 0.05, 33).blob([-14.2, -1, 0.6], 3.2, c, 0.5, 0, 0.7, 0.04, 35); }

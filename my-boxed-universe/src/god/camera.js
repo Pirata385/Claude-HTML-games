@@ -7,7 +7,7 @@ export const zoomScale = (D) => Math.max(1, D / 270);
 // Distance, in box widths, from which the box and its bulb fit the screen.
 export const homeD = (cam, fw = 1, fh = 1) => { const t = Math.tan(cam.fov * Math.PI / 360); return clamp(Math.max(0.72 / (t * fh), 0.78 / (t * cam.aspect * fw)) * 1.1, 1.55, 4.4); };
 export class GodCamera {
-  constructor(cam) { this.cam = cam; this.goal = { x: 0, z: 0, D: 100, yaw: 0.785, pitch: 0.7 }; this.cur = { ...this.goal }; this.ground = 0; this.dir = new THREE.Vector3(); this.target = new THREE.Vector3(); this.inside = 0; this.alt = 100; }
+  constructor(cam) { this.cam = cam; this.goal = { x: 0, z: 0, D: 100, yaw: 0.785, pitch: 0.7 }; this.cur = { ...this.goal }; this.ground = 0; this.dir = new THREE.Vector3(); this.target = new THREE.Vector3(); this.inside = 0; this.alt = 100; this.shake = 0; }
   setWorld(world) { this.world = world; this.S = world.m.side; this.vexMax = previewVex(this.S, world.m.relief); }
   home() { return homeD(this.cam) * this.S; }
   get maxD() { return this.home() * 1.25; }
@@ -21,7 +21,7 @@ export class GodCamera {
   // Zoom by a factor; `at` (a ground point) stays where it is on screen.
   zoom(f, at) { const g = this.goal, was = g.D; g.D = clamp(g.D * f, 3.2, this.maxD); const k = 1 - g.D / was; if (at && k > 0) { g.x += (at.x - g.x) * k; g.z += (at.z - g.z) * k; } else if (k < 0) { const t = smooth(0.5, 1.1, g.D / this.S) * Math.min(1, -k * 2); g.x *= 1 - t; g.z *= 1 - t; } const nat = lerp(0.42, 0.72, smooth(0.02, 0.6, g.D / this.S)); g.pitch += (nat - g.pitch) * Math.min(0.35, Math.abs(k) * 0.5); this._limit(); }
   update(dt) {
-    const c = this.cur, g = this.goal, k = 1 - Math.exp(-dt * 11); c.x += (g.x - c.x) * k; c.z += (g.z - c.z) * k; c.D *= Math.pow(g.D / c.D, k); c.yaw += (g.yaw - c.yaw) * k; c.pitch += (g.pitch - c.pitch) * k; this.place();
+    const c = this.cur, g = this.goal, k = 1 - Math.exp(-dt * 11); c.x += (g.x - c.x) * k; c.z += (g.z - c.z) * k; c.D *= Math.pow(g.D / c.D, k); c.yaw += (g.yaw - c.yaw) * k; c.pitch += (g.pitch - c.pitch) * k; this.place(); if (this.shake > 0.004) { this.shake *= Math.exp(-dt * 2.6); const a = this.shake * Math.min(3 + c.D * 0.02, c.D * 0.06), p = this.cam.position; p.x += (Math.random() - 0.5) * a; p.y += (Math.random() - 0.5) * a; p.z += (Math.random() - 0.5) * a; this.cam.updateMatrixWorld(); } else this.shake = 0;
   }
   place() {
     const c = this.cur, S = this.S, vex = this.vex(), Z = zoomScale(c.D); U.uVex.value = vex; U.uZoom.value = Z; const far = smooth(0.5, 1.2, c.D / S), gh = this._height(c.x, c.z) * (1 - far) + 0.05 * S / vex * far; this.ground += (gh - this.ground) * 0.25;

@@ -47,7 +47,7 @@ test('dig opens a real hole: air inside, roof untouched when dug sideways', () =
 test('nothing digs through the cardboard floor', () => { const w = fresh(); w.edits.begin(); w.edits.dig(0, w.floor, 0, 12); w.edits.commit(); assert.ok(w.density(0, w.floor - 1, 0) > 0); });
 test('undo restores the exact terrain, stroke by stroke', () => {
   const w = fresh(), [x, z] = dry(w), a = grid(w); stroke(w, 'raise', x, z, 30, 3); const b = grid(w); stroke(w, 'water', x, z, 12, 2); w.edits.begin(); w.edits.dig(x, w.height(x, z), z, 6); w.edits.commit();
-  assert.ok(w.edits.undo()); assert.ok(w.edits.undo()); assert.deepEqual(grid(w), b); assert.ok(w.edits.undo()); assert.deepEqual(grid(w), a); assert.equal(w.edits.undo(), false);
+  assert.ok(w.edits.undo()); assert.ok(w.edits.undo()); assert.deepEqual(grid(w), b); assert.ok(w.edits.undo()); assert.deepEqual(grid(w), a); assert.equal(w.edits.undo(), null);
 });
 test('saving and loading gives back the same terrain', () => {
   const w = fresh(), [x, z] = dry(w); stroke(w, 'raise', x, z, 30, 3); stroke(w, 'biome', x, z, 25, 1, { biome: B.SNOW }); stroke(w, 'forest', x, z, 10, 2); w.edits.begin(); w.edits.dig(x, w.height(x, z), z, 6); w.edits.commit();

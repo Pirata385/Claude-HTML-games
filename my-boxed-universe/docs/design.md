@@ -96,3 +96,40 @@ Som sintetizado, toque, mouse, teclado e tela cheia entram desde a Etapa 1 e cre
 - **Visual:** capturas do porão, da caixa inteira, do meio do zoom e do chão, de dia e de noite, comparadas com as suas imagens.
 - **Desempenho:** medir os limites acima com CPU reduzida. Este ambiente não tem GPU, então **quadros por segundo reais só no seu aparelho**. O jogo terá um painel opcional com FPS e memória para você me mandar os números.
 - **Entrega:** commits e push na branch `claude/sweet-shannon-n6ox1u` e um link privado para testar no celular (nele, exportar arquivo pode ser bloqueado). PR só se você pedir. Depois eu paro e espero seu retorno.
+
+---
+
+# Etapa 2 — Peoples & Miracles
+
+A Etapa 1 foi testada e aprovada no celular ("rodando lisinho"). Esta etapa põe vida na caixa e fecha o "deus de cima".
+
+**O que você poderá fazer**
+1. Abrir uma caixa que já tem passado: tribos, vilas, reinos em eras diferentes e animais de todas as eras da Terra. A criação ganha três escolhas: povos, criaturas e quantos anos passam antes de você chegar. Caixas da Etapa 1 ganham vida ao serem abertas.
+2. Controlar o tempo: Stop, Live (dia de 24 min), Hours, Seasons e Years.
+3. Descer até uma vila e ver pessoas com rotina: plantar, cortar lenha, construir, pescar, conversar, rezar, dormir, fugir e lutar.
+4. Tocar em uma pessoa, animal, vila ou exército e ver quem é.
+5. Abrir a crônica: reinos, história com data e lugar (tocar leva até lá), espécies e a era do mundo.
+6. Usar poderes em quatro grupos: **Land** (Etapa 1), **Life** (povos, animais, bênção, inspiração, guerra, paz), **Sky** (chuva, neve, tempestade, neblina, céu limpo) e **Wrath** (raio, fogo, meteoro, terremoto, vulcão, tornado, maremoto, praga).
+
+**Como funciona**
+- **Calendário:** 1 dia = 1 estação, 4 dias = 1 ano. Em Years, um ano leva cerca de 5 s e a luz fica parada.
+- **Macro** (`src/life/`): vilas, reinos, exércitos, rebanhos, clima e eras do mundo, em passos de um mês. Custa menos de 1 ms por quadro, então roda na página, sem worker. É JavaScript puro, testável fora do navegador.
+- **Micro** (`src/life/crowd.js`): perto da câmera, a população da vila, do exército e do rebanho vira indivíduos com corpo e comportamento.
+- **Eras dos povos:** Stone, Bronze, Iron, Castles, Sails. Mudam casas, roupas, armas, muros e barcos.
+- **Eras do mundo:** Calm, Sun, Rain, Ice, Ash, Wonder, Beasts. Mudam temperatura, colheita, clima e bichos. Alternam sozinhas ou ficam na que você escolher.
+- **Criaturas** (`src/creatures/`): um genoma (coluna, cabeça, cauda, pernas, asas, nadadeiras, enfeites, cores, dieta, habitat) vira malha com ossos e animação procedural. É o mesmo formato que o gerador (Etapa 4) e o Workshop (Etapa 5) usarão.
+- **Pessoas:** modelo próprio, fora do genoma, com rosto, cabelo, roupa e ferramentas por era e ofício.
+- **Escala por zoom:** casas, rebanhos e exércitos seguem a regra das árvores: de longe, poucos e grandes.
+- **Desastres** alteram o relevo de verdade. Undo devolve a terra, não as vidas.
+
+**Limites do preset Low nesta etapa:** até 200 draw calls e 220 mil triângulos num quadro com sombras.
+
+**Fica para depois:** complexos subterrâneos (3), cadeia alimentar completa e crescimento orgânico (4), barcos pilotáveis, quests e comércio do jogador (6).
+
+# Lista final (Etapa 8)
+
+Acertos pequenos, combinados para o fim:
+- Grama e arbustos nascem no ar sobre ravinas e bocas de caverna.
+- Pontinhos de sombra quando a luz está muito rasante.
+- A mesma caixa aberta em duas abas fica com o último save.
+

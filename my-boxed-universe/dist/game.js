@@ -329,7 +329,7 @@
       if (listenerArray !== void 0) {
         event.target = this;
         const array = listenerArray.slice(0);
-        for (let i = 0, l2 = array.length; i < l2; i++) {
+        for (let i = 0, l = array.length; i < l; i++) {
           array[i].call(this, event);
         }
         event.target = null;
@@ -1422,18 +1422,18 @@
      * @return {Quaternion} A reference to this quaternion.
      */
     normalize() {
-      let l2 = this.length();
-      if (l2 === 0) {
+      let l = this.length();
+      if (l === 0) {
         this._x = 0;
         this._y = 0;
         this._z = 0;
         this._w = 1;
       } else {
-        l2 = 1 / l2;
-        this._x = this._x * l2;
-        this._y = this._y * l2;
-        this._z = this._z * l2;
-        this._w = this._w * l2;
+        l = 1 / l;
+        this._x = this._x * l;
+        this._y = this._y * l;
+        this._z = this._z * l;
+        this._w = this._w * l;
       }
       this._onChangeCallback();
       return this;
@@ -3280,7 +3280,7 @@
         let url;
         if (Array.isArray(data)) {
           url = [];
-          for (let i = 0, l2 = data.length; i < l2; i++) {
+          for (let i = 0, l = data.length; i < l; i++) {
             if (data[i].isDataTexture) {
               url.push(serializeImage(data[i].image));
             } else {
@@ -6741,7 +6741,7 @@
      */
     getObjectByProperty(name, value) {
       if (this[name] === value) return this;
-      for (let i = 0, l2 = this.children.length; i < l2; i++) {
+      for (let i = 0, l = this.children.length; i < l; i++) {
         const child = this.children[i];
         const object = child.getObjectByProperty(name, value);
         if (object !== void 0) {
@@ -6762,7 +6762,7 @@
     getObjectsByProperty(name, value, result = []) {
       if (this[name] === value) result.push(this);
       const children = this.children;
-      for (let i = 0, l2 = children.length; i < l2; i++) {
+      for (let i = 0, l = children.length; i < l; i++) {
         children[i].getObjectsByProperty(name, value, result);
       }
       return result;
@@ -6842,7 +6842,7 @@
     traverse(callback) {
       callback(this);
       const children = this.children;
-      for (let i = 0, l2 = children.length; i < l2; i++) {
+      for (let i = 0, l = children.length; i < l; i++) {
         children[i].traverse(callback);
       }
     }
@@ -6858,7 +6858,7 @@
       if (this.visible === false) return;
       callback(this);
       const children = this.children;
-      for (let i = 0, l2 = children.length; i < l2; i++) {
+      for (let i = 0, l = children.length; i < l; i++) {
         children[i].traverseVisible(callback);
       }
     }
@@ -6917,7 +6917,7 @@
         force = true;
       }
       const children = this.children;
-      for (let i = 0, l2 = children.length; i < l2; i++) {
+      for (let i = 0, l = children.length; i < l; i++) {
         const child = children[i];
         child.updateMatrixWorld(force);
       }
@@ -6951,7 +6951,7 @@
       }
       if (updateChildren === true) {
         const children = this.children;
-        for (let i = 0, l2 = children.length; i < l2; i++) {
+        for (let i = 0, l = children.length; i < l; i++) {
           const child = children[i];
           child.updateWorldMatrix(false, true, force);
         }
@@ -7067,7 +7067,7 @@
         if (parameters !== void 0 && parameters.shapes !== void 0) {
           const shapes2 = parameters.shapes;
           if (Array.isArray(shapes2)) {
-            for (let i = 0, l2 = shapes2.length; i < l2; i++) {
+            for (let i = 0, l = shapes2.length; i < l; i++) {
               const shape2 = shapes2[i];
               serialize(meta.shapes, shape2);
             }
@@ -7087,7 +7087,7 @@
       if (this.material !== void 0) {
         if (Array.isArray(this.material)) {
           const uuids = [];
-          for (let i = 0, l2 = this.material.length; i < l2; i++) {
+          for (let i = 0, l = this.material.length; i < l; i++) {
             uuids.push(serialize(meta.materials, this.material[i]));
           }
           object.material = uuids;
@@ -7642,13 +7642,13 @@
   };
   var _hslA = { h: 0, s: 0, l: 0 };
   var _hslB = { h: 0, s: 0, l: 0 };
-  function hue2rgb(p2, q2, t) {
+  function hue2rgb(p, q2, t) {
     if (t < 0) t += 1;
     if (t > 1) t -= 1;
-    if (t < 1 / 6) return p2 + (q2 - p2) * 6 * t;
+    if (t < 1 / 6) return p + (q2 - p) * 6 * t;
     if (t < 1 / 2) return q2;
-    if (t < 2 / 3) return p2 + (q2 - p2) * 6 * (2 / 3 - t);
-    return p2;
+    if (t < 2 / 3) return p + (q2 - p) * 6 * (2 / 3 - t);
+    return p;
   }
   var Color = class {
     /**
@@ -7745,18 +7745,18 @@
      * @param {string} [colorSpace=ColorManagement.workingColorSpace] - The color space.
      * @return {Color} A reference to this color.
      */
-    setHSL(h, s2, l2, colorSpace = ColorManagement.workingColorSpace) {
+    setHSL(h, s2, l, colorSpace = ColorManagement.workingColorSpace) {
       h = euclideanModulo(h, 1);
       s2 = clamp(s2, 0, 1);
-      l2 = clamp(l2, 0, 1);
+      l = clamp(l, 0, 1);
       if (s2 === 0) {
-        this.r = this.g = this.b = l2;
+        this.r = this.g = this.b = l;
       } else {
-        const p2 = l2 <= 0.5 ? l2 * (1 + s2) : l2 + s2 - l2 * s2;
-        const q2 = 2 * l2 - p2;
-        this.r = hue2rgb(q2, p2, h + 1 / 3);
-        this.g = hue2rgb(q2, p2, h);
-        this.b = hue2rgb(q2, p2, h - 1 / 3);
+        const p = l <= 0.5 ? l * (1 + s2) : l + s2 - l * s2;
+        const q2 = 2 * l - p;
+        this.r = hue2rgb(q2, p, h + 1 / 3);
+        this.g = hue2rgb(q2, p, h);
+        this.b = hue2rgb(q2, p, h - 1 / 3);
       }
       ColorManagement.colorSpaceToWorking(this, colorSpace);
       return this;
@@ -8022,9 +8022,9 @@
      * @param {number} l - Lightness value between `0.0` and `1.0`.
      * @return {Color} A reference to this color.
      */
-    offsetHSL(h, s2, l2) {
+    offsetHSL(h, s2, l) {
       this.getHSL(_hslA);
-      return this.setHSL(_hslA.h + h, _hslA.s + s2, _hslA.l + l2);
+      return this.setHSL(_hslA.h + h, _hslA.s + s2, _hslA.l + l);
     }
     /**
      * Adds the RGB values of the given color to the RGB values of this color.
@@ -8149,8 +8149,8 @@
       if (_hslB.s === 0) _hslB.h = _hslA.h;
       const h = lerp(_hslA.h, _hslB.h, alpha);
       const s2 = lerp(_hslA.s, _hslB.s, alpha);
-      const l2 = lerp(_hslA.l, _hslB.l, alpha);
-      this.setHSL(h, s2, l2);
+      const l = lerp(_hslA.l, _hslB.l, alpha);
+      this.setHSL(h, s2, l);
       return this;
     }
     /**
@@ -8567,18 +8567,18 @@
      * @param {Vector3} target - The target vector that is used to store the method's result.
      * @return {Vector3} The closest point on the triangle.
      */
-    closestPointToPoint(p2, target) {
+    closestPointToPoint(p, target) {
       const a = this.a, b = this.b, c = this.c;
       let v, w;
       _vab.subVectors(b, a);
       _vac.subVectors(c, a);
-      _vap.subVectors(p2, a);
+      _vap.subVectors(p, a);
       const d1 = _vab.dot(_vap);
       const d2 = _vac.dot(_vap);
       if (d1 <= 0 && d2 <= 0) {
         return target.copy(a);
       }
-      _vbp.subVectors(p2, b);
+      _vbp.subVectors(p, b);
       const d3 = _vab.dot(_vbp);
       const d4 = _vac.dot(_vbp);
       if (d3 >= 0 && d4 <= d3) {
@@ -8589,7 +8589,7 @@
         v = d1 / (d1 - d3);
         return target.copy(a).addScaledVector(_vab, v);
       }
-      _vcp.subVectors(p2, c);
+      _vcp.subVectors(p, c);
       const d5 = _vab.dot(_vcp);
       const d6 = _vac.dot(_vcp);
       if (d6 >= 0 && d5 <= d6) {
@@ -8833,7 +8833,7 @@
       if (geometry !== void 0) {
         const positionAttribute = geometry.getAttribute("position");
         if (precise === true && positionAttribute !== void 0 && object.isInstancedMesh !== true && object.isBatchedMesh !== true) {
-          for (let i = 0, l2 = positionAttribute.count; i < l2; i++) {
+          for (let i = 0, l = positionAttribute.count; i < l; i++) {
             if (object.isMesh === true) {
               object.getVertexPosition(i, _vector$b);
             } else {
@@ -8859,7 +8859,7 @@
         }
       }
       const children = object.children;
-      for (let i = 0, l2 = children.length; i < l2; i++) {
+      for (let i = 0, l = children.length; i < l; i++) {
         this.expandByObject(children[i], precise);
       }
       return this;
@@ -9269,7 +9269,7 @@
     copyAt(index1, attribute, index2) {
       index1 *= this.itemSize;
       index2 *= attribute.itemSize;
-      for (let i = 0, l2 = this.itemSize; i < l2; i++) {
+      for (let i = 0, l = this.itemSize; i < l; i++) {
         this.array[index1 + i] = attribute.array[index2 + i];
       }
       return this;
@@ -9293,13 +9293,13 @@
      */
     applyMatrix3(m2) {
       if (this.itemSize === 2) {
-        for (let i = 0, l2 = this.count; i < l2; i++) {
+        for (let i = 0, l = this.count; i < l; i++) {
           _vector2$1.fromBufferAttribute(this, i);
           _vector2$1.applyMatrix3(m2);
           this.setXY(i, _vector2$1.x, _vector2$1.y);
         }
       } else if (this.itemSize === 3) {
-        for (let i = 0, l2 = this.count; i < l2; i++) {
+        for (let i = 0, l = this.count; i < l; i++) {
           _vector$a.fromBufferAttribute(this, i);
           _vector$a.applyMatrix3(m2);
           this.setXYZ(i, _vector$a.x, _vector$a.y, _vector$a.z);
@@ -9315,7 +9315,7 @@
      * @return {BufferAttribute} A reference to this instance.
      */
     applyMatrix4(m2) {
-      for (let i = 0, l2 = this.count; i < l2; i++) {
+      for (let i = 0, l = this.count; i < l; i++) {
         _vector$a.fromBufferAttribute(this, i);
         _vector$a.applyMatrix4(m2);
         this.setXYZ(i, _vector$a.x, _vector$a.y, _vector$a.z);
@@ -9330,7 +9330,7 @@
      * @return {BufferAttribute} A reference to this instance.
      */
     applyNormalMatrix(m2) {
-      for (let i = 0, l2 = this.count; i < l2; i++) {
+      for (let i = 0, l = this.count; i < l; i++) {
         _vector$a.fromBufferAttribute(this, i);
         _vector$a.applyNormalMatrix(m2);
         this.setXYZ(i, _vector$a.x, _vector$a.y, _vector$a.z);
@@ -9345,7 +9345,7 @@
      * @return {BufferAttribute} A reference to this instance.
      */
     transformDirection(m2) {
-      for (let i = 0, l2 = this.count; i < l2; i++) {
+      for (let i = 0, l = this.count; i < l; i++) {
         _vector$a.fromBufferAttribute(this, i);
         _vector$a.transformDirection(m2);
         this.setXYZ(i, _vector$a.x, _vector$a.y, _vector$a.z);
@@ -10214,14 +10214,14 @@
       const positionAttribute = this.getAttribute("position");
       if (positionAttribute === void 0) {
         const position = [];
-        for (let i = 0, l2 = points.length; i < l2; i++) {
+        for (let i = 0, l = points.length; i < l; i++) {
           const point = points[i];
           position.push(point.x, point.y, point.z || 0);
         }
         this.setAttribute("position", new Float32BufferAttribute(position, 3));
       } else {
-        const l2 = Math.min(points.length, positionAttribute.count);
-        for (let i = 0; i < l2; i++) {
+        const l = Math.min(points.length, positionAttribute.count);
+        for (let i = 0; i < l; i++) {
           const point = points[i];
           positionAttribute.setXYZ(i, point.x, point.y, point.z || 0);
         }
@@ -10517,7 +10517,7 @@
         const normalized = attribute.normalized;
         const array2 = new array.constructor(indices2.length * itemSize);
         let index = 0, index2 = 0;
-        for (let i = 0, l2 = indices2.length; i < l2; i++) {
+        for (let i = 0, l = indices2.length; i < l; i++) {
           if (attribute.isInterleavedBufferAttribute) {
             index = indices2[i] * attribute.data.stride + attribute.offset;
           } else {
@@ -10554,7 +10554,7 @@
       }
       geometry2.morphTargetsRelative = this.morphTargetsRelative;
       const groups = this.groups;
-      for (let i = 0, l2 = groups.length; i < l2; i++) {
+      for (let i = 0, l = groups.length; i < l; i++) {
         const group = groups[i];
         geometry2.addGroup(group.start, group.count, group.materialIndex);
       }
@@ -10661,14 +10661,14 @@
       for (const name in morphAttributes) {
         const array = [];
         const morphAttribute = morphAttributes[name];
-        for (let i = 0, l2 = morphAttribute.length; i < l2; i++) {
+        for (let i = 0, l = morphAttribute.length; i < l; i++) {
           array.push(morphAttribute[i].clone(data));
         }
         this.morphAttributes[name] = array;
       }
       this.morphTargetsRelative = source.morphTargetsRelative;
       const groups = source.groups;
-      for (let i = 0, l2 = groups.length; i < l2; i++) {
+      for (let i = 0, l = groups.length; i < l; i++) {
         const group = groups[i];
         this.addGroup(group.start, group.count, group.materialIndex);
       }
@@ -10782,7 +10782,7 @@
     copyAt(index1, interleavedBuffer, index2) {
       index1 *= this.stride;
       index2 *= interleavedBuffer.stride;
-      for (let i = 0, l2 = this.stride; i < l2; i++) {
+      for (let i = 0, l = this.stride; i < l; i++) {
         this.array[index1 + i] = interleavedBuffer.array[index2 + i];
       }
       return this;
@@ -10915,7 +10915,7 @@
      * @return {InterleavedBufferAttribute} A reference to this instance.
      */
     applyMatrix4(m2) {
-      for (let i = 0, l2 = this.data.count; i < l2; i++) {
+      for (let i = 0, l = this.data.count; i < l; i++) {
         _vector$8.fromBufferAttribute(this, i);
         _vector$8.applyMatrix4(m2);
         this.setXYZ(i, _vector$8.x, _vector$8.y, _vector$8.z);
@@ -10930,7 +10930,7 @@
      * @return {InterleavedBufferAttribute} A reference to this instance.
      */
     applyNormalMatrix(m2) {
-      for (let i = 0, l2 = this.count; i < l2; i++) {
+      for (let i = 0, l = this.count; i < l; i++) {
         _vector$8.fromBufferAttribute(this, i);
         _vector$8.applyNormalMatrix(m2);
         this.setXYZ(i, _vector$8.x, _vector$8.y, _vector$8.z);
@@ -10945,7 +10945,7 @@
      * @return {InterleavedBufferAttribute} A reference to this instance.
      */
     transformDirection(m2) {
-      for (let i = 0, l2 = this.count; i < l2; i++) {
+      for (let i = 0, l = this.count; i < l; i++) {
         _vector$8.fromBufferAttribute(this, i);
         _vector$8.transformDirection(m2);
         this.setXYZ(i, _vector$8.x, _vector$8.y, _vector$8.z);
@@ -13551,27 +13551,27 @@
     const dst = {};
     for (const u in src) {
       dst[u] = {};
-      for (const p2 in src[u]) {
-        const property = src[u][p2];
+      for (const p in src[u]) {
+        const property = src[u][p];
         if (isThreeObject(property)) {
           if (property.isRenderTargetTexture) {
             warn("UniformsUtils: Textures of render targets cannot be cloned via cloneUniforms() or mergeUniforms().");
-            dst[u][p2] = null;
+            dst[u][p] = null;
           } else {
-            dst[u][p2] = property.clone();
+            dst[u][p] = property.clone();
           }
         } else if (Array.isArray(property)) {
           if (isThreeObject(property[0])) {
             const clonedProperty = [];
-            for (let i = 0, l2 = property.length; i < l2; i++) {
+            for (let i = 0, l = property.length; i < l; i++) {
               clonedProperty[i] = property[i].clone();
             }
-            dst[u][p2] = clonedProperty;
+            dst[u][p] = clonedProperty;
           } else {
-            dst[u][p2] = property.slice();
+            dst[u][p] = property.slice();
           }
         } else {
-          dst[u][p2] = property;
+          dst[u][p] = property;
         }
       }
     }
@@ -13581,8 +13581,8 @@
     const merged = {};
     for (let u = 0; u < uniforms.length; u++) {
       const tmp = cloneUniforms(uniforms[u]);
-      for (const p2 in tmp) {
-        merged[p2] = tmp[p2];
+      for (const p in tmp) {
+        merged[p] = tmp[p];
       }
     }
     return merged;
@@ -14085,10 +14085,10 @@
       this._offsetNext = iNext * stride;
     }
     interpolate_(i1, t0, t, t1) {
-      const result = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, o1 = i1 * stride, o0 = o1 - stride, oP = this._offsetPrev, oN = this._offsetNext, wP = this._weightPrev, wN = this._weightNext, p2 = (t - t0) / (t1 - t0), pp = p2 * p2, ppp = pp * p2;
-      const sP = -wP * ppp + 2 * wP * pp - wP * p2;
-      const s0 = (1 + wP) * ppp + (-1.5 - 2 * wP) * pp + (-0.5 + wP) * p2 + 1;
-      const s1 = (-1 - wN) * ppp + (1.5 + wN) * pp + 0.5 * p2;
+      const result = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, o1 = i1 * stride, o0 = o1 - stride, oP = this._offsetPrev, oN = this._offsetNext, wP = this._weightPrev, wN = this._weightNext, p = (t - t0) / (t1 - t0), pp = p * p, ppp = pp * p;
+      const sP = -wP * ppp + 2 * wP * pp - wP * p;
+      const s0 = (1 + wP) * ppp + (-1.5 - 2 * wP) * pp + (-0.5 + wP) * p + 1;
+      const s1 = (-1 - wN) * ppp + (1.5 + wN) * pp + 0.5 * p;
       const sN = wN * ppp - wN * pp;
       for (let i = 0; i !== stride; ++i) {
         result[i] = sP * values[oP + i] + s0 * values[o0 + i] + s1 * values[o1 + i] + sN * values[oN + i];
@@ -14747,7 +14747,7 @@
         return this;
       };
       this.getHandler = function(file) {
-        for (let i = 0, l2 = handlers.length; i < l2; i += 2) {
+        for (let i = 0, l = handlers.length; i < l; i += 2) {
           const regex = handlers[i];
           const loader = handlers[i + 1];
           if (regex.global) regex.lastIndex = 0;
@@ -16253,7 +16253,7 @@
           }
         }
         updateRanges.length = mergeIndex + 1;
-        for (let i = 0, l2 = updateRanges.length; i < l2; i++) {
+        for (let i = 0, l = updateRanges.length; i < l; i++) {
           const range2 = updateRanges[i];
           gl.bufferSubData(
             bufferType,
@@ -16285,8 +16285,8 @@
     function update(attribute, bufferType) {
       if (attribute.isInterleavedBufferAttribute) attribute = attribute.data;
       if (attribute.isGLBufferAttribute) {
-        const cached = buffers2.get(attribute);
-        if (!cached || cached.version < attribute.version) {
+        const cached2 = buffers2.get(attribute);
+        if (!cached2 || cached2.version < attribute.version) {
           buffers2.set(attribute, {
             buffer: attribute.buffer,
             type: attribute.type,
@@ -19470,13 +19470,13 @@
   }
   function arraysEqual(a, b) {
     if (a.length !== b.length) return false;
-    for (let i = 0, l2 = a.length; i < l2; i++) {
+    for (let i = 0, l = a.length; i < l; i++) {
       if (a[i] !== b[i]) return false;
     }
     return true;
   }
   function copyArray(a, b) {
-    for (let i = 0, l2 = b.length; i < l2; i++) {
+    for (let i = 0, l = b.length; i < l; i++) {
       a[i] = b[i];
     }
   }
@@ -21618,7 +21618,7 @@
       let numSpotMaps = 0;
       let numSpotShadowsWithMaps = 0;
       lights.sort(shadowCastingAndTexturingLightsFirst);
-      for (let i = 0, l2 = lights.length; i < l2; i++) {
+      for (let i = 0, l = lights.length; i < l; i++) {
         const light = lights[i];
         const color = light.color;
         const intensity = light.intensity;
@@ -21799,7 +21799,7 @@
       let rectAreaLength = 0;
       let hemiLength = 0;
       const viewMatrix = camera.matrixWorldInverse;
-      for (let i = 0, l2 = lights.length; i < l2; i++) {
+      for (let i = 0, l = lights.length; i < l; i++) {
         const light = lights[i];
         if (light.isSunLight) {
           const uniforms = state.sun[sunLength];
@@ -22248,7 +22248,7 @@
         }
       }
       const children = object.children;
-      for (let i = 0, l2 = children.length; i < l2; i++) {
+      for (let i = 0, l = children.length; i < l; i++) {
         renderObject(children[i], camera, shadowCamera, light, layers, type);
       }
     }
@@ -23545,7 +23545,7 @@
         const currentUnpackSkipPixels = state.getParameter(_gl.UNPACK_SKIP_PIXELS);
         const currentUnpackSkipRows = state.getParameter(_gl.UNPACK_SKIP_ROWS);
         state.pixelStorei(_gl.UNPACK_ROW_LENGTH, image.width);
-        for (let i = 0, l2 = updateRanges.length; i < l2; i++) {
+        for (let i = 0, l = updateRanges.length; i < l; i++) {
           const range2 = updateRanges[i];
           const pixelStart = Math.floor(range2.start / componentStride);
           const pixelCount = Math.ceil(range2.count / componentStride);
@@ -24400,122 +24400,122 @@
     this.dispose = dispose;
   }
   function WebGLUtils(gl, extensions) {
-    function convert(p2, colorSpace = NoColorSpace) {
+    function convert(p, colorSpace = NoColorSpace) {
       let extension;
       const transfer = ColorManagement.getTransfer(colorSpace);
-      if (p2 === UnsignedByteType) return gl.UNSIGNED_BYTE;
-      if (p2 === UnsignedShort4444Type) return gl.UNSIGNED_SHORT_4_4_4_4;
-      if (p2 === UnsignedShort5551Type) return gl.UNSIGNED_SHORT_5_5_5_1;
-      if (p2 === UnsignedInt5999Type) return gl.UNSIGNED_INT_5_9_9_9_REV;
-      if (p2 === UnsignedInt101111Type) return gl.UNSIGNED_INT_10F_11F_11F_REV;
-      if (p2 === ByteType) return gl.BYTE;
-      if (p2 === ShortType) return gl.SHORT;
-      if (p2 === UnsignedShortType) return gl.UNSIGNED_SHORT;
-      if (p2 === IntType) return gl.INT;
-      if (p2 === UnsignedIntType) return gl.UNSIGNED_INT;
-      if (p2 === FloatType) return gl.FLOAT;
-      if (p2 === HalfFloatType) return gl.HALF_FLOAT;
-      if (p2 === AlphaFormat) return gl.ALPHA;
-      if (p2 === RGBFormat) return gl.RGB;
-      if (p2 === RGBAFormat) return gl.RGBA;
-      if (p2 === DepthFormat) return gl.DEPTH_COMPONENT;
-      if (p2 === DepthStencilFormat) return gl.DEPTH_STENCIL;
-      if (p2 === RedFormat) return gl.RED;
-      if (p2 === RedIntegerFormat) return gl.RED_INTEGER;
-      if (p2 === RGFormat) return gl.RG;
-      if (p2 === RGIntegerFormat) return gl.RG_INTEGER;
-      if (p2 === RGBAIntegerFormat) return gl.RGBA_INTEGER;
-      if (p2 === RGB_S3TC_DXT1_Format || p2 === RGBA_S3TC_DXT1_Format || p2 === RGBA_S3TC_DXT3_Format || p2 === RGBA_S3TC_DXT5_Format) {
+      if (p === UnsignedByteType) return gl.UNSIGNED_BYTE;
+      if (p === UnsignedShort4444Type) return gl.UNSIGNED_SHORT_4_4_4_4;
+      if (p === UnsignedShort5551Type) return gl.UNSIGNED_SHORT_5_5_5_1;
+      if (p === UnsignedInt5999Type) return gl.UNSIGNED_INT_5_9_9_9_REV;
+      if (p === UnsignedInt101111Type) return gl.UNSIGNED_INT_10F_11F_11F_REV;
+      if (p === ByteType) return gl.BYTE;
+      if (p === ShortType) return gl.SHORT;
+      if (p === UnsignedShortType) return gl.UNSIGNED_SHORT;
+      if (p === IntType) return gl.INT;
+      if (p === UnsignedIntType) return gl.UNSIGNED_INT;
+      if (p === FloatType) return gl.FLOAT;
+      if (p === HalfFloatType) return gl.HALF_FLOAT;
+      if (p === AlphaFormat) return gl.ALPHA;
+      if (p === RGBFormat) return gl.RGB;
+      if (p === RGBAFormat) return gl.RGBA;
+      if (p === DepthFormat) return gl.DEPTH_COMPONENT;
+      if (p === DepthStencilFormat) return gl.DEPTH_STENCIL;
+      if (p === RedFormat) return gl.RED;
+      if (p === RedIntegerFormat) return gl.RED_INTEGER;
+      if (p === RGFormat) return gl.RG;
+      if (p === RGIntegerFormat) return gl.RG_INTEGER;
+      if (p === RGBAIntegerFormat) return gl.RGBA_INTEGER;
+      if (p === RGB_S3TC_DXT1_Format || p === RGBA_S3TC_DXT1_Format || p === RGBA_S3TC_DXT3_Format || p === RGBA_S3TC_DXT5_Format) {
         if (transfer === SRGBTransfer) {
           extension = extensions.get("WEBGL_compressed_texture_s3tc_srgb");
           if (extension !== null) {
-            if (p2 === RGB_S3TC_DXT1_Format) return extension.COMPRESSED_SRGB_S3TC_DXT1_EXT;
-            if (p2 === RGBA_S3TC_DXT1_Format) return extension.COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT;
-            if (p2 === RGBA_S3TC_DXT3_Format) return extension.COMPRESSED_SRGB_ALPHA_S3TC_DXT3_EXT;
-            if (p2 === RGBA_S3TC_DXT5_Format) return extension.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT;
+            if (p === RGB_S3TC_DXT1_Format) return extension.COMPRESSED_SRGB_S3TC_DXT1_EXT;
+            if (p === RGBA_S3TC_DXT1_Format) return extension.COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT;
+            if (p === RGBA_S3TC_DXT3_Format) return extension.COMPRESSED_SRGB_ALPHA_S3TC_DXT3_EXT;
+            if (p === RGBA_S3TC_DXT5_Format) return extension.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT;
           } else {
             return null;
           }
         } else {
           extension = extensions.get("WEBGL_compressed_texture_s3tc");
           if (extension !== null) {
-            if (p2 === RGB_S3TC_DXT1_Format) return extension.COMPRESSED_RGB_S3TC_DXT1_EXT;
-            if (p2 === RGBA_S3TC_DXT1_Format) return extension.COMPRESSED_RGBA_S3TC_DXT1_EXT;
-            if (p2 === RGBA_S3TC_DXT3_Format) return extension.COMPRESSED_RGBA_S3TC_DXT3_EXT;
-            if (p2 === RGBA_S3TC_DXT5_Format) return extension.COMPRESSED_RGBA_S3TC_DXT5_EXT;
+            if (p === RGB_S3TC_DXT1_Format) return extension.COMPRESSED_RGB_S3TC_DXT1_EXT;
+            if (p === RGBA_S3TC_DXT1_Format) return extension.COMPRESSED_RGBA_S3TC_DXT1_EXT;
+            if (p === RGBA_S3TC_DXT3_Format) return extension.COMPRESSED_RGBA_S3TC_DXT3_EXT;
+            if (p === RGBA_S3TC_DXT5_Format) return extension.COMPRESSED_RGBA_S3TC_DXT5_EXT;
           } else {
             return null;
           }
         }
       }
-      if (p2 === RGB_PVRTC_4BPPV1_Format || p2 === RGB_PVRTC_2BPPV1_Format || p2 === RGBA_PVRTC_4BPPV1_Format || p2 === RGBA_PVRTC_2BPPV1_Format) {
+      if (p === RGB_PVRTC_4BPPV1_Format || p === RGB_PVRTC_2BPPV1_Format || p === RGBA_PVRTC_4BPPV1_Format || p === RGBA_PVRTC_2BPPV1_Format) {
         extension = extensions.get("WEBGL_compressed_texture_pvrtc");
         if (extension !== null) {
-          if (p2 === RGB_PVRTC_4BPPV1_Format) return extension.COMPRESSED_RGB_PVRTC_4BPPV1_IMG;
-          if (p2 === RGB_PVRTC_2BPPV1_Format) return extension.COMPRESSED_RGB_PVRTC_2BPPV1_IMG;
-          if (p2 === RGBA_PVRTC_4BPPV1_Format) return extension.COMPRESSED_RGBA_PVRTC_4BPPV1_IMG;
-          if (p2 === RGBA_PVRTC_2BPPV1_Format) return extension.COMPRESSED_RGBA_PVRTC_2BPPV1_IMG;
+          if (p === RGB_PVRTC_4BPPV1_Format) return extension.COMPRESSED_RGB_PVRTC_4BPPV1_IMG;
+          if (p === RGB_PVRTC_2BPPV1_Format) return extension.COMPRESSED_RGB_PVRTC_2BPPV1_IMG;
+          if (p === RGBA_PVRTC_4BPPV1_Format) return extension.COMPRESSED_RGBA_PVRTC_4BPPV1_IMG;
+          if (p === RGBA_PVRTC_2BPPV1_Format) return extension.COMPRESSED_RGBA_PVRTC_2BPPV1_IMG;
         } else {
           return null;
         }
       }
-      if (p2 === RGB_ETC1_Format || p2 === RGB_ETC2_Format || p2 === RGBA_ETC2_EAC_Format || p2 === R11_EAC_Format || p2 === SIGNED_R11_EAC_Format || p2 === RG11_EAC_Format || p2 === SIGNED_RG11_EAC_Format) {
+      if (p === RGB_ETC1_Format || p === RGB_ETC2_Format || p === RGBA_ETC2_EAC_Format || p === R11_EAC_Format || p === SIGNED_R11_EAC_Format || p === RG11_EAC_Format || p === SIGNED_RG11_EAC_Format) {
         extension = extensions.get("WEBGL_compressed_texture_etc");
         if (extension !== null) {
-          if (p2 === RGB_ETC1_Format || p2 === RGB_ETC2_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ETC2 : extension.COMPRESSED_RGB8_ETC2;
-          if (p2 === RGBA_ETC2_EAC_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC : extension.COMPRESSED_RGBA8_ETC2_EAC;
-          if (p2 === R11_EAC_Format) return extension.COMPRESSED_R11_EAC;
-          if (p2 === SIGNED_R11_EAC_Format) return extension.COMPRESSED_SIGNED_R11_EAC;
-          if (p2 === RG11_EAC_Format) return extension.COMPRESSED_RG11_EAC;
-          if (p2 === SIGNED_RG11_EAC_Format) return extension.COMPRESSED_SIGNED_RG11_EAC;
+          if (p === RGB_ETC1_Format || p === RGB_ETC2_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ETC2 : extension.COMPRESSED_RGB8_ETC2;
+          if (p === RGBA_ETC2_EAC_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC : extension.COMPRESSED_RGBA8_ETC2_EAC;
+          if (p === R11_EAC_Format) return extension.COMPRESSED_R11_EAC;
+          if (p === SIGNED_R11_EAC_Format) return extension.COMPRESSED_SIGNED_R11_EAC;
+          if (p === RG11_EAC_Format) return extension.COMPRESSED_RG11_EAC;
+          if (p === SIGNED_RG11_EAC_Format) return extension.COMPRESSED_SIGNED_RG11_EAC;
         } else {
           return null;
         }
       }
-      if (p2 === RGBA_ASTC_4x4_Format || p2 === RGBA_ASTC_5x4_Format || p2 === RGBA_ASTC_5x5_Format || p2 === RGBA_ASTC_6x5_Format || p2 === RGBA_ASTC_6x6_Format || p2 === RGBA_ASTC_8x5_Format || p2 === RGBA_ASTC_8x6_Format || p2 === RGBA_ASTC_8x8_Format || p2 === RGBA_ASTC_10x5_Format || p2 === RGBA_ASTC_10x6_Format || p2 === RGBA_ASTC_10x8_Format || p2 === RGBA_ASTC_10x10_Format || p2 === RGBA_ASTC_12x10_Format || p2 === RGBA_ASTC_12x12_Format) {
+      if (p === RGBA_ASTC_4x4_Format || p === RGBA_ASTC_5x4_Format || p === RGBA_ASTC_5x5_Format || p === RGBA_ASTC_6x5_Format || p === RGBA_ASTC_6x6_Format || p === RGBA_ASTC_8x5_Format || p === RGBA_ASTC_8x6_Format || p === RGBA_ASTC_8x8_Format || p === RGBA_ASTC_10x5_Format || p === RGBA_ASTC_10x6_Format || p === RGBA_ASTC_10x8_Format || p === RGBA_ASTC_10x10_Format || p === RGBA_ASTC_12x10_Format || p === RGBA_ASTC_12x12_Format) {
         extension = extensions.get("WEBGL_compressed_texture_astc");
         if (extension !== null) {
-          if (p2 === RGBA_ASTC_4x4_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR : extension.COMPRESSED_RGBA_ASTC_4x4_KHR;
-          if (p2 === RGBA_ASTC_5x4_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_5x4_KHR : extension.COMPRESSED_RGBA_ASTC_5x4_KHR;
-          if (p2 === RGBA_ASTC_5x5_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_5x5_KHR : extension.COMPRESSED_RGBA_ASTC_5x5_KHR;
-          if (p2 === RGBA_ASTC_6x5_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_6x5_KHR : extension.COMPRESSED_RGBA_ASTC_6x5_KHR;
-          if (p2 === RGBA_ASTC_6x6_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_6x6_KHR : extension.COMPRESSED_RGBA_ASTC_6x6_KHR;
-          if (p2 === RGBA_ASTC_8x5_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x5_KHR : extension.COMPRESSED_RGBA_ASTC_8x5_KHR;
-          if (p2 === RGBA_ASTC_8x6_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x6_KHR : extension.COMPRESSED_RGBA_ASTC_8x6_KHR;
-          if (p2 === RGBA_ASTC_8x8_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x8_KHR : extension.COMPRESSED_RGBA_ASTC_8x8_KHR;
-          if (p2 === RGBA_ASTC_10x5_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x5_KHR : extension.COMPRESSED_RGBA_ASTC_10x5_KHR;
-          if (p2 === RGBA_ASTC_10x6_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x6_KHR : extension.COMPRESSED_RGBA_ASTC_10x6_KHR;
-          if (p2 === RGBA_ASTC_10x8_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x8_KHR : extension.COMPRESSED_RGBA_ASTC_10x8_KHR;
-          if (p2 === RGBA_ASTC_10x10_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x10_KHR : extension.COMPRESSED_RGBA_ASTC_10x10_KHR;
-          if (p2 === RGBA_ASTC_12x10_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_12x10_KHR : extension.COMPRESSED_RGBA_ASTC_12x10_KHR;
-          if (p2 === RGBA_ASTC_12x12_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_12x12_KHR : extension.COMPRESSED_RGBA_ASTC_12x12_KHR;
+          if (p === RGBA_ASTC_4x4_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR : extension.COMPRESSED_RGBA_ASTC_4x4_KHR;
+          if (p === RGBA_ASTC_5x4_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_5x4_KHR : extension.COMPRESSED_RGBA_ASTC_5x4_KHR;
+          if (p === RGBA_ASTC_5x5_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_5x5_KHR : extension.COMPRESSED_RGBA_ASTC_5x5_KHR;
+          if (p === RGBA_ASTC_6x5_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_6x5_KHR : extension.COMPRESSED_RGBA_ASTC_6x5_KHR;
+          if (p === RGBA_ASTC_6x6_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_6x6_KHR : extension.COMPRESSED_RGBA_ASTC_6x6_KHR;
+          if (p === RGBA_ASTC_8x5_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x5_KHR : extension.COMPRESSED_RGBA_ASTC_8x5_KHR;
+          if (p === RGBA_ASTC_8x6_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x6_KHR : extension.COMPRESSED_RGBA_ASTC_8x6_KHR;
+          if (p === RGBA_ASTC_8x8_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_8x8_KHR : extension.COMPRESSED_RGBA_ASTC_8x8_KHR;
+          if (p === RGBA_ASTC_10x5_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x5_KHR : extension.COMPRESSED_RGBA_ASTC_10x5_KHR;
+          if (p === RGBA_ASTC_10x6_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x6_KHR : extension.COMPRESSED_RGBA_ASTC_10x6_KHR;
+          if (p === RGBA_ASTC_10x8_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x8_KHR : extension.COMPRESSED_RGBA_ASTC_10x8_KHR;
+          if (p === RGBA_ASTC_10x10_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_10x10_KHR : extension.COMPRESSED_RGBA_ASTC_10x10_KHR;
+          if (p === RGBA_ASTC_12x10_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_12x10_KHR : extension.COMPRESSED_RGBA_ASTC_12x10_KHR;
+          if (p === RGBA_ASTC_12x12_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB8_ALPHA8_ASTC_12x12_KHR : extension.COMPRESSED_RGBA_ASTC_12x12_KHR;
         } else {
           return null;
         }
       }
-      if (p2 === RGBA_BPTC_Format || p2 === RGB_BPTC_SIGNED_Format || p2 === RGB_BPTC_UNSIGNED_Format) {
+      if (p === RGBA_BPTC_Format || p === RGB_BPTC_SIGNED_Format || p === RGB_BPTC_UNSIGNED_Format) {
         extension = extensions.get("EXT_texture_compression_bptc");
         if (extension !== null) {
-          if (p2 === RGBA_BPTC_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : extension.COMPRESSED_RGBA_BPTC_UNORM_EXT;
-          if (p2 === RGB_BPTC_SIGNED_Format) return extension.COMPRESSED_RGB_BPTC_SIGNED_FLOAT_EXT;
-          if (p2 === RGB_BPTC_UNSIGNED_Format) return extension.COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT_EXT;
+          if (p === RGBA_BPTC_Format) return transfer === SRGBTransfer ? extension.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : extension.COMPRESSED_RGBA_BPTC_UNORM_EXT;
+          if (p === RGB_BPTC_SIGNED_Format) return extension.COMPRESSED_RGB_BPTC_SIGNED_FLOAT_EXT;
+          if (p === RGB_BPTC_UNSIGNED_Format) return extension.COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT_EXT;
         } else {
           return null;
         }
       }
-      if (p2 === RED_RGTC1_Format || p2 === SIGNED_RED_RGTC1_Format || p2 === RED_GREEN_RGTC2_Format || p2 === SIGNED_RED_GREEN_RGTC2_Format) {
+      if (p === RED_RGTC1_Format || p === SIGNED_RED_RGTC1_Format || p === RED_GREEN_RGTC2_Format || p === SIGNED_RED_GREEN_RGTC2_Format) {
         extension = extensions.get("EXT_texture_compression_rgtc");
         if (extension !== null) {
-          if (p2 === RED_RGTC1_Format) return extension.COMPRESSED_RED_RGTC1_EXT;
-          if (p2 === SIGNED_RED_RGTC1_Format) return extension.COMPRESSED_SIGNED_RED_RGTC1_EXT;
-          if (p2 === RED_GREEN_RGTC2_Format) return extension.COMPRESSED_RED_GREEN_RGTC2_EXT;
-          if (p2 === SIGNED_RED_GREEN_RGTC2_Format) return extension.COMPRESSED_SIGNED_RED_GREEN_RGTC2_EXT;
+          if (p === RED_RGTC1_Format) return extension.COMPRESSED_RED_RGTC1_EXT;
+          if (p === SIGNED_RED_RGTC1_Format) return extension.COMPRESSED_SIGNED_RED_RGTC1_EXT;
+          if (p === RED_GREEN_RGTC2_Format) return extension.COMPRESSED_RED_GREEN_RGTC2_EXT;
+          if (p === SIGNED_RED_GREEN_RGTC2_Format) return extension.COMPRESSED_SIGNED_RED_GREEN_RGTC2_EXT;
         } else {
           return null;
         }
       }
-      if (p2 === UnsignedInt248Type) return gl.UNSIGNED_INT_24_8;
-      return gl[p2] !== void 0 ? gl[p2] : null;
+      if (p === UnsignedInt248Type) return gl.UNSIGNED_INT_24_8;
+      return gl[p] !== void 0 ? gl[p] : null;
     }
     return { convert };
   }
@@ -25539,7 +25539,7 @@ void main() {
       const uniforms = uniformsGroup.uniforms;
       let offset = 0;
       const chunkSize = 16;
-      for (let i = 0, l2 = uniforms.length; i < l2; i++) {
+      for (let i = 0, l = uniforms.length; i < l; i++) {
         const uniformArray = Array.isArray(uniforms[i]) ? uniforms[i] : [uniforms[i]];
         for (let j = 0, jl = uniformArray.length; j < jl; j++) {
           const uniform = uniformArray[j];
@@ -26868,13 +26868,13 @@ void main() {
           if (camera.isArrayCamera) {
             const cameras = camera.cameras;
             if (transmissiveObjects.length > 0) {
-              for (let i = 0, l2 = cameras.length; i < l2; i++) {
+              for (let i = 0, l = cameras.length; i < l; i++) {
                 const camera2 = cameras[i];
                 renderTransmissionPass(opaqueObjects, transmissiveObjects, scene, camera2);
               }
             }
             if (_renderBackground) background.render(scene);
-            for (let i = 0, l2 = cameras.length; i < l2; i++) {
+            for (let i = 0, l = cameras.length; i < l; i++) {
               const camera2 = cameras[i];
               renderScene(currentRenderList, scene, camera2, camera2.viewport);
             }
@@ -26955,7 +26955,7 @@ void main() {
               }
               if (Array.isArray(material)) {
                 const groups = geometry.groups;
-                for (let i = 0, l2 = groups.length; i < l2; i++) {
+                for (let i = 0, l = groups.length; i < l; i++) {
                   const group = groups[i];
                   const groupMaterial = material[group.materialIndex];
                   if (groupMaterial && groupMaterial.visible) {
@@ -26969,7 +26969,7 @@ void main() {
           }
         }
         const children = object.children;
-        for (let i = 0, l2 = children.length; i < l2; i++) {
+        for (let i = 0, l = children.length; i < l; i++) {
           projectObject(children[i], camera, groupOrder, sortObjects);
         }
       }
@@ -27030,7 +27030,7 @@ void main() {
         textures.updateRenderTargetMipmap(transmissionRenderTarget);
         if (extensions.has("WEBGL_multisampled_render_to_texture") === false) {
           let renderTargetNeedsUpdate = false;
-          for (let i = 0, l2 = transmissiveObjects.length; i < l2; i++) {
+          for (let i = 0, l = transmissiveObjects.length; i < l; i++) {
             const renderItem = transmissiveObjects[i];
             const { object, geometry, material, group } = renderItem;
             if (material.side === DoubleSide && object.layers.test(camera.layers)) {
@@ -27055,7 +27055,7 @@ void main() {
       }
       function renderObjects(renderList, scene, camera) {
         const overrideMaterial = scene.isScene === true ? scene.overrideMaterial : null;
-        for (let i = 0, l2 = renderList.length; i < l2; i++) {
+        for (let i = 0, l = renderList.length; i < l; i++) {
           const renderItem = renderList[i];
           const { object, geometry, group } = renderItem;
           let material = renderItem.material;
@@ -27423,7 +27423,7 @@ void main() {
         p_uniforms.setValue(_gl, "modelMatrix", object.matrixWorld);
         if (material.uniformsGroups !== void 0) {
           const groups = material.uniformsGroups;
-          for (let i = 0, l2 = groups.length; i < l2; i++) {
+          for (let i = 0, l = groups.length; i < l; i++) {
             const group = groups[i];
             uniformsGroups.update(group, program);
             uniformsGroups.bind(group, program);
@@ -28098,12 +28098,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const i = (y * n + x) * 4, g6 = 0.45 * tileNoise(1, x, y, 8) + 0.3 * hash2(2, x >> 1, y >> 1) + 0.25 * hash2(3, x, y);
       let a = 1e9, b = 1e9, id2 = 0;
-      for (const p2 of pts) {
-        const dx = Math.abs(w(x - p2[0] + n / 2) - n / 2), dy = Math.abs(w(y - p2[1] + n / 2) - n / 2), q2 = Math.max(dx, dy) + 0.35 * Math.min(dx, dy);
+      for (const p of pts) {
+        const dx = Math.abs(w(x - p[0] + n / 2) - n / 2), dy = Math.abs(w(y - p[1] + n / 2) - n / 2), q2 = Math.max(dx, dy) + 0.35 * Math.min(dx, dy);
         if (q2 < a) {
           b = a;
           a = q2;
-          id2 = p2[2];
+          id2 = p[2];
         } else if (q2 < b) b = q2;
       }
       const rock = b - a < 1.1 ? 0.12 : 0.36 + id2 * 0.36 + (hash2(4, x, y) - 0.5) * 0.14, sand = 0.5 + 0.14 * Math.sin(y / n * 6.2832 * 5 + 2.2 * Math.sin(x / n * 6.2832)) + (hash2(5, x, y) - 0.5) * 0.24;
@@ -28287,7 +28287,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       c.updateProjectionMatrix();
     }
     // focus: point looked at, extent: half width covered. draw(cam) must render casters with depth materials.
-    shadows(focus, extent, low, high, draw, every) {
+    shadows(focus, extent, low, high, draw2, every) {
       if (!this.sm) return;
       const L = new Vector3().copy(U.uBulb.value).sub(focus).normalize();
       if (L.y < 0.2) {
@@ -28312,24 +28312,24 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (Math.abs(L.z) > 0.95) c.up.set(0, 1, 0);
       c.lookAt(focus);
       c.updateMatrixWorld();
-      const texel = 2 * extent / this.shadowSize, inv = c.matrixWorldInverse, p2 = new Vector3(0, 0, 0).applyMatrix4(inv), sx = p2.x - Math.round(p2.x / texel) * texel, sy = p2.y - Math.round(p2.y / texel) * texel;
+      const texel = 2 * extent / this.shadowSize, inv = c.matrixWorldInverse, p = new Vector3(0, 0, 0).applyMatrix4(inv), sx = p.x - Math.round(p.x / texel) * texel, sy = p.y - Math.round(p.y / texel) * texel;
       c.position.add(new Vector3(sx, sy, 0).applyQuaternion(c.quaternion));
       c.updateMatrixWorld();
       U.uShadowM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
       U.uShadowInfo.value.set(texel * 1.6, 1 / this.shadowSize, texel * 1.5 / (reach2 * 2), 1);
       this.r.setRenderTarget(this.sm);
       this.r.clear(true, true, false);
-      draw(c);
+      draw2(c);
     }
     // draw(cam, sky): sky() fills what is still empty, so its shader never runs behind the ground.
-    frame(draw) {
+    frame(draw2) {
       const r = this.r;
       this.cam.updateMatrixWorld();
       U.uCam.value.setFromMatrixPosition(this.cam.matrixWorld);
       this.skyU.uInv.value.multiplyMatrices(this.cam.matrixWorld, this.cam.projectionMatrixInverse);
       r.setRenderTarget(this.rt);
       r.clear(false, true, false);
-      draw(this.cam, () => r.render(this.sky, this.flat));
+      draw2(this.cam, () => r.render(this.sky, this.flat));
       r.setRenderTarget(null);
       r.render(this.post, this.flat);
     }
@@ -28485,10 +28485,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     tri(a, b, c, col, leaf = 0) {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
-      const l2 = Math.hypot(x, y, z) || 1;
-      x /= l2;
-      y /= l2;
-      z /= l2;
+      const l = Math.hypot(x, y, z) || 1;
+      x /= l;
+      y /= l;
+      z /= l;
       for (const v of [a, b, c]) {
         this.p.push(v[0], v[1], v[2]);
         this.n.push(x * 127, y * 127, z * 127, 0);
@@ -28502,7 +28502,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Tapered tube between two points
     tube(a, b, ra, rb, sides, col, leaf = 0, cap5 = false) {
-      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = Math.hypot(...d) || 1, w = d.map((v2) => v2 / l2), up = Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, w = d.map((v2) => v2 / l), up = Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
       let u = [up[1] * w[2] - up[2] * w[1], up[2] * w[0] - up[0] * w[2], up[0] * w[1] - up[1] * w[0]];
       const ul = Math.hypot(...u);
       u = u.map((v2) => v2 / ul);
@@ -28512,9 +28512,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return [o[0] + u[0] * c + v[0] * s2, o[1] + u[1] * c + v[1] * s2, o[2] + u[2] * c + v[2] * s2];
       };
       for (let i = 0; i < sides; i++) {
-        const p2 = ring2(a, ra, i), q2 = ring2(a, ra, i + 1), r = ring2(b, rb, i + 1), s2 = ring2(b, rb, i);
-        if (rb < 1e-3) this.tri(p2, q2, b, col, leaf);
-        else this.quad(p2, q2, r, s2, col, leaf);
+        const p = ring2(a, ra, i), q2 = ring2(a, ra, i + 1), r = ring2(b, rb, i + 1), s2 = ring2(b, rb, i);
+        if (rb < 1e-3) this.tri(p, q2, b, col, leaf);
+        else this.quad(p, q2, r, s2, col, leaf);
         if (cap5) this.tri(s2, r, b, col, leaf);
       }
       return this;
@@ -28523,8 +28523,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     blob(o, r, col, leaf = 1, detail = 0, squash = 0.85, bump = 0.12, seed = 1) {
       const t = 1.618, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]], F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
       const unit = (v) => {
-        const l2 = Math.hypot(...v);
-        return v.map((q2) => q2 / l2);
+        const l = Math.hypot(...v);
+        return v.map((q2) => q2 / l);
       }, mid = (a, b) => unit([a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
       let f2 = F.map((q2) => q2.map((i) => unit(V[i])));
       for (let i = 0; i < detail; i++) f2 = f2.flatMap(([a, b, c]) => {
@@ -28594,8 +28594,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const q2 = g().tube([0, 0, 0], [0.5, 2.6, 0], 0.26, 0.2, 5, [150, 118, 78]).tube([0.5, 2.6, 0], [1.3, 5.2, 0], 0.2, 0.15, 5, [160, 126, 84]);
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * 6.283 + 0.2, c = Math.cos(a), s2 = Math.sin(a), t = [1.3, 5.25, 0], m2 = [1.3 + c * 1.5, 5.9, s2 * 1.5], e = [1.3 + c * 2.9, 4.8 - i % 2 * 0.4, s2 * 2.9], w = 0.42;
-        const l2 = [m2[0] - s2 * w, m2[1] - 0.12, m2[2] + c * w], r = [m2[0] + s2 * w, m2[1] - 0.12, m2[2] - c * w];
-        for (const f2 of [[t, l2, m2], [t, m2, r], [l2, e, m2], [m2, e, r]]) {
+        const l = [m2[0] - s2 * w, m2[1] - 0.12, m2[2] + c * w], r = [m2[0] + s2 * w, m2[1] - 0.12, m2[2] - c * w];
+        for (const f2 of [[t, l, m2], [t, m2, r], [l, e, m2], [m2, e, r]]) {
           q2.tri(f2[0], f2[1], f2[2], W, 1);
           q2.tri(f2[2], f2[1], f2[0], shade(180), 1);
         }
@@ -28604,10 +28604,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }, () => {
       const q2 = g().tube([0, 0, 0], [1.2, 5, 0], 0.26, 0.17, 3, [156, 122, 82]);
       for (let i = 0; i < 6; i++) {
-        const a = i / 6 * 6.283, c = Math.cos(a), s2 = Math.sin(a), t = [1.2, 5.4, 0], e = [1.2 + c * 2.8, 4.7, s2 * 2.8], l2 = [1.2 + c * 1.4 - s2 * 0.55, 5.6, s2 * 1.4 + c * 0.55], r = [1.2 + c * 1.4 + s2 * 0.55, 5.6, s2 * 1.4 - c * 0.55];
-        q2.tri(t, l2, e, W, 1);
+        const a = i / 6 * 6.283, c = Math.cos(a), s2 = Math.sin(a), t = [1.2, 5.4, 0], e = [1.2 + c * 2.8, 4.7, s2 * 2.8], l = [1.2 + c * 1.4 - s2 * 0.55, 5.6, s2 * 1.4 + c * 0.55], r = [1.2 + c * 1.4 + s2 * 0.55, 5.6, s2 * 1.4 - c * 0.55];
+        q2.tri(t, l, e, W, 1);
         q2.tri(t, e, r, W, 1);
-        q2.tri(e, l2, t, shade(180), 1);
+        q2.tri(e, l, t, shade(180), 1);
         q2.tri(r, e, t, shade(180), 1);
       }
       return q2;
@@ -28660,18 +28660,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     [P.REED]: [() => {
       const q2 = g();
       for (let i = 0; i < 9; i++) {
-        const a = i * 2.4, r = 0.12 + i % 4 * 0.12, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1.1 + i % 3 * 0.35, l2 = 0.18 * Math.cos(a), m2 = 0.18 * Math.sin(a);
-        q2.tri([x - 0.05, 0, z], [x + 0.05, 0, z], [x + l2, h, z + m2], W, 1);
-        q2.tri([x + 0.05, 0, z], [x - 0.05, 0, z], [x + l2, h, z + m2], shade(200), 1);
-        if (i % 3 === 0) q2.tube([x + l2 * 0.85, h * 0.85, z + m2 * 0.85], [x + l2, h + 0.12, z + m2], 0.06, 0.05, 4, [104, 70, 44], 0, true);
+        const a = i * 2.4, r = 0.12 + i % 4 * 0.12, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1.1 + i % 3 * 0.35, l = 0.18 * Math.cos(a), m2 = 0.18 * Math.sin(a);
+        q2.tri([x - 0.05, 0, z], [x + 0.05, 0, z], [x + l, h, z + m2], W, 1);
+        q2.tri([x + 0.05, 0, z], [x - 0.05, 0, z], [x + l, h, z + m2], shade(200), 1);
+        if (i % 3 === 0) q2.tube([x + l * 0.85, h * 0.85, z + m2 * 0.85], [x + l, h + 0.12, z + m2], 0.06, 0.05, 4, [104, 70, 44], 0, true);
       }
       return q2;
     }, () => g().cone([0, 0, 0], 0.4, 1.3, 3, W)],
     [P.FERN]: [() => {
       const q2 = g();
       for (let i = 0; i < 7; i++) {
-        const a = i / 7 * 6.283, c = Math.cos(a), s2 = Math.sin(a), m2 = [c * 0.5, 0.62, s2 * 0.5], e = [c * 1.05, 0.28, s2 * 1.05], l2 = [m2[0] - s2 * 0.2, m2[1] - 0.05, m2[2] + c * 0.2], r = [m2[0] + s2 * 0.2, m2[1] - 0.05, m2[2] - c * 0.2];
-        for (const f2 of [[[0, 0.05, 0], l2, m2], [[0, 0.05, 0], m2, r], [l2, e, m2], [m2, e, r]]) {
+        const a = i / 7 * 6.283, c = Math.cos(a), s2 = Math.sin(a), m2 = [c * 0.5, 0.62, s2 * 0.5], e = [c * 1.05, 0.28, s2 * 1.05], l = [m2[0] - s2 * 0.2, m2[1] - 0.05, m2[2] + c * 0.2], r = [m2[0] + s2 * 0.2, m2[1] - 0.05, m2[2] - c * 0.2];
+        for (const f2 of [[[0, 0.05, 0], l, m2], [[0, 0.05, 0], m2, r], [l, e, m2], [m2, e, r]]) {
           q2.tri(f2[0], f2[1], f2[2], W, 1);
           q2.tri(f2[2], f2[1], f2[0], shade(190), 1);
         }
@@ -28823,11 +28823,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const push = (k8, i) => {
       let c = ++size2;
       while (c > 1) {
-        const p2 = c >> 1;
-        if (heapK[p2] <= k8) break;
-        heapK[c] = heapK[p2];
-        heapI[c] = heapI[p2];
-        c = p2;
+        const p = c >> 1;
+        if (heapK[p] <= k8) break;
+        heapK[c] = heapK[p];
+        heapI[c] = heapI[p];
+        c = p;
       }
       heapK[c] = k8;
       heapI[c] = i;
@@ -28918,7 +28918,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
   function blur(a, N5, passes) {
     const t = new Float32Array(a.length);
-    for (let p2 = 0; p2 < passes; p2++) {
+    for (let p = 0; p < passes; p++) {
       for (let y = 0; y < N5; y++) for (let x = 0; x < N5; x++) {
         const i = y * N5 + x;
         t[i] = (a[y * N5 + Math.max(0, x - 1)] + 2 * a[i] + a[y * N5 + Math.min(N5 - 1, x + 1)]) / 4;
@@ -28928,7 +28928,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
   function settle(H2, N5, passes) {
     const t = new Float32Array(H2.length);
-    for (let p2 = 0; p2 < passes; p2++) {
+    for (let p = 0; p < passes; p++) {
       t.set(H2);
       for (let y = 1; y < N5 - 1; y++) for (let x = 1; x < N5 - 1; x++) {
         const i = y * N5 + x;
@@ -29100,7 +29100,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (main[j] < 0 || A2[main[j]] < A2[i]) main[j] = i;
       }
     }
-    for (let p2 = 0; p2 < 3; p2++) for (let q2 = 0; q2 < cnt; q2++) {
+    for (let p = 0; p < 3; p++) for (let q2 = 0; q2 < cnt; q2++) {
       const i = order[q2];
       if (!Q2[i]) continue;
       const j = rcv[i], k22 = main[i];
@@ -29161,8 +29161,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         for (let d = 0; d < 8; d++) {
           const X = x + DX[d], Y = y + DY[d];
           if (X < 0 || Y < 0 || X >= N5 || Y >= N5) continue;
-          const l2 = cp[Y * N5 + X];
-          if (l2 > NOWATER && l2 > Wd[i]) Wd[i] = l2;
+          const l = cp[Y * N5 + X];
+          if (l > NOWATER && l > Wd[i]) Wd[i] = l;
         }
       }
     }
@@ -29222,54 +29222,54 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     _layer(kind, L, make) {
       const list3 = this.layers[kind];
-      let l2 = list3.find((q2) => q2.L === L);
-      if (!l2 && make) {
-        l2 = new Layer(kind, L);
-        list3.push(l2);
+      let l = list3.find((q2) => q2.L === L);
+      if (!l && make) {
+        l = new Layer(kind, L);
+        list3.push(l);
         list3.sort((a, b) => a.L - b.L);
       }
-      return l2;
+      return l;
     }
-    _set(l2, i, j, v) {
+    _set(l, i, j, v) {
       const cx = i >> 5, cz = j >> 5, k8 = keyOf(cx, cz);
-      let c = l2.map.get(k8);
+      let c = l.map.get(k8);
       if (this.stroke) {
-        const id2 = `${l2.kind}|${l2.L}|${k8}`;
+        const id2 = `${l.kind}|${l.L}|${k8}`;
         if (!this.stroke.chunks.has(id2)) this.stroke.chunks.set(id2, c ? c.slice() : null);
         this.dirty.add(id2);
-      } else this.dirty.add(`${l2.kind}|${l2.L}|${k8}`);
+      } else this.dirty.add(`${l.kind}|${l.L}|${k8}`);
       if (!c) {
-        c = new TYPES[l2.kind](CH * CH).fill(DEFAULT[l2.kind]);
-        l2.map.set(k8, c);
-        l2.lk = -1;
+        c = new TYPES[l.kind](CH * CH).fill(DEFAULT[l.kind]);
+        l.map.set(k8, c);
+        l.lk = -1;
       }
       c[(j & 31) * CH + (i & 31)] = v;
       this.any = true;
     }
     _put(kind, L, k8, arr) {
-      const l2 = this._layer(kind, L, true);
-      if (arr) l2.map.set(k8, arr);
-      else l2.map.delete(k8);
-      l2.lk = -1;
+      const l = this._layer(kind, L, true);
+      if (arr) l.map.set(k8, arr);
+      else l.map.delete(k8);
+      l.lk = -1;
     }
     _refresh() {
-      for (let k8 = 0; k8 < 5; k8++) this.layers[k8] = this.layers[k8].filter((l2) => l2.map.size);
-      this.any = this.ops.length > 0 || this.layers.some((l2) => l2.length > 0);
+      for (let k8 = 0; k8 < 5; k8++) this.layers[k8] = this.layers[k8].filter((l) => l.map.size);
+      this.any = this.ops.length > 0 || this.layers.some((l) => l.length > 0);
     }
     // ---- queries
     _sum(kind, x, z) {
       let s2 = 0;
-      for (const l2 of this.layers[kind]) {
-        const u = x / l2.cell, v = z / l2.cell, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
-        s2 += (l2.get(i, j) * (1 - a) + l2.get(i + 1, j) * a) * (1 - b) + (l2.get(i, j + 1) * (1 - a) + l2.get(i + 1, j + 1) * a) * b;
+      for (const l of this.layers[kind]) {
+        const u = x / l.cell, v = z / l.cell, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
+        s2 += (l.get(i, j) * (1 - a) + l.get(i + 1, j) * a) * (1 - b) + (l.get(i, j + 1) * (1 - a) + l.get(i + 1, j + 1) * a) * b;
       }
       return s2;
     }
     lift(x, z) {
       let s2 = 0;
-      for (const l2 of this.layers[LIFT]) {
-        const u = x / l2.cell + 0.5, v = z / l2.cell + 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, wx0 = 0.5 * (1 - a) * (1 - a), wx2 = 0.5 * a * a, wx1 = 1 - wx0 - wx2, wy0 = 0.5 * (1 - b) * (1 - b), wy2 = 0.5 * b * b, wy1 = 1 - wy0 - wy2;
-        s2 += wy0 * (wx0 * l2.get(i - 1, j - 1) + wx1 * l2.get(i, j - 1) + wx2 * l2.get(i + 1, j - 1)) + wy1 * (wx0 * l2.get(i - 1, j) + wx1 * l2.get(i, j) + wx2 * l2.get(i + 1, j)) + wy2 * (wx0 * l2.get(i - 1, j + 1) + wx1 * l2.get(i, j + 1) + wx2 * l2.get(i + 1, j + 1));
+      for (const l of this.layers[LIFT]) {
+        const u = x / l.cell + 0.5, v = z / l.cell + 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, wx0 = 0.5 * (1 - a) * (1 - a), wx2 = 0.5 * a * a, wx1 = 1 - wx0 - wx2, wy0 = 0.5 * (1 - b) * (1 - b), wy2 = 0.5 * b * b, wy1 = 1 - wy0 - wy2;
+        s2 += wy0 * (wx0 * l.get(i - 1, j - 1) + wx1 * l.get(i, j - 1) + wx2 * l.get(i + 1, j - 1)) + wy1 * (wx0 * l.get(i - 1, j) + wx1 * l.get(i, j) + wx2 * l.get(i + 1, j)) + wy2 * (wx0 * l.get(i - 1, j + 1) + wx1 * l.get(i, j + 1) + wx2 * l.get(i + 1, j + 1));
       }
       return s2;
     }
@@ -29280,15 +29280,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return this.layers[VEG].length ? clamp2(this._sum(VEG, x, z), -1, 1) : 0;
     }
     water(x, z) {
-      for (const l2 of this.layers[WAT]) {
-        const i = Math.floor(x / l2.cell), j = Math.floor(z / l2.cell), w = Math.max(l2.get(i, j), l2.get(i + 1, j), l2.get(i, j + 1), l2.get(i + 1, j + 1));
+      for (const l of this.layers[WAT]) {
+        const i = Math.floor(x / l.cell), j = Math.floor(z / l.cell), w = Math.max(l.get(i, j), l.get(i + 1, j), l.get(i, j + 1), l.get(i + 1, j + 1));
         if (w > NOWATER2) return w;
       }
       return NOWATER2;
     }
     biome(x, z) {
-      for (const l2 of this.layers[BIO]) {
-        const w = l2.cell * 5, i = Math.round(x / l2.cell + noise2(901, x / w, z / w) * 1.1), j = Math.round(z / l2.cell + noise2(902, x / w, z / w) * 1.1), b = l2.get(i, j);
+      for (const l of this.layers[BIO]) {
+        const w = l.cell * 5, i = Math.round(x / l.cell + noise2(901, x / w, z / w) * 1.1), j = Math.round(z / l.cell + noise2(902, x / w, z / w) * 1.1), b = l.get(i, j);
         if (b) return b;
       }
       return 0;
@@ -29399,12 +29399,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       };
       const wipeFiner = (kind) => {
-        for (const l2 of this.layers[kind]) if (l2.L < L) for (const [k8, c] of [...l2.map]) {
-          const cx = Math.floor(k8 / 65536) - 32768, cz = k8 % 65536 - 32768, s2 = l2.cell;
+        for (const l of this.layers[kind]) if (l.L < L) for (const [k8, c] of [...l.map]) {
+          const cx = Math.floor(k8 / 65536) - 32768, cz = k8 % 65536 - 32768, s2 = l.cell;
           if ((cx + 1) * 32 * s2 < x - reach2 || cx * 32 * s2 > x + reach2 || (cz + 1) * 32 * s2 < z - reach2 || cz * 32 * s2 > z + reach2) continue;
           for (let q2 = 0; q2 < 1024; q2++) if (c[q2] !== DEFAULT[kind]) {
             const i = cx * 32 + (q2 & 31), j = cz * 32 + (q2 >> 5), dx = i * s2 - x, dz = j * s2 - z;
-            if (dx * dx + dz * dz <= reach2 * reach2) this._set(l2, i, j, DEFAULT[kind]);
+            if (dx * dx + dz * dz <= reach2 * reach2) this._set(l, i, j, DEFAULT[kind]);
           }
         }
       };
@@ -29471,21 +29471,21 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         for (let q2 = 0; q2 < plan.length; q2 += 3) this._set(lift, plan[q2], plan[q2 + 1], lift.get(plan[q2], plan[q2 + 1]) + plan[q2 + 2]);
         if (any && this.layers[WAT].length) {
           wipeFiner(WAT);
-          for (const l2 of this.layers[WAT]) if (l2.L === L) each((i, j, d) => {
-            if (d < 0.9 && l2.get(i, j) > NOWATER2) this._set(l2, i, j, NOWATER2);
+          for (const l of this.layers[WAT]) if (l.L === L) each((i, j, d) => {
+            if (d < 0.9 && l.get(i, j) > NOWATER2) this._set(l, i, j, NOWATER2);
           });
         }
       } else if (tool === "biome") {
-        const l2 = this._layer(BIO, L, true);
+        const l = this._layer(BIO, L, true);
         wipeFiner(BIO);
         each((i, j) => {
-          if (l2.get(i, j) !== ctx.biome + 1) this._set(l2, i, j, ctx.biome + 1);
+          if (l.get(i, j) !== ctx.biome + 1) this._set(l, i, j, ctx.biome + 1);
         });
       } else if (tool === "forest") {
-        const l2 = this._layer(VEG, L, true);
+        const l = this._layer(VEG, L, true);
         each((i, j, d) => {
           const f2 = (1 - smooth(0.6, 1, d)) * (0.15 + 0.4 * strength) * (ctx.clear ? -1 : 1);
-          this._set(l2, i, j, clamp2(l2.get(i, j) + f2, -1, 1));
+          this._set(l, i, j, clamp2(l.get(i, j) + f2, -1, 1));
         });
       }
       this._refresh();
@@ -29520,21 +29520,21 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     drain() {
       const chunks = [];
       for (const id2 of this.dirty) {
-        const [k8, L, key3] = id2.split("|").map(Number), l2 = this._layer(k8, L);
-        chunks.push([k8, L, key3, l2 && l2.map.get(key3) || null]);
+        const [k8, L, key3] = id2.split("|").map(Number), l = this._layer(k8, L);
+        chunks.push([k8, L, key3, l && l.map.get(key3) || null]);
       }
       this.dirty.clear();
-      const p2 = { chunks, reset: this.opsReset, ops: this.opsReset ? this.ops : this.ops.slice(this.opsSent) };
+      const p = { chunks, reset: this.opsReset, ops: this.opsReset ? this.ops : this.ops.slice(this.opsSent) };
       this.opsReset = false;
       this.opsSent = this.ops.length;
-      return p2;
+      return p;
     }
-    apply(p2) {
-      for (const [k8, L, key3, arr] of p2.chunks) this._put(k8, L, key3, arr);
-      if (p2.reset) {
-        this.ops = p2.ops.slice();
+    apply(p) {
+      for (const [k8, L, key3, arr] of p.chunks) this._put(k8, L, key3, arr);
+      if (p.reset) {
+        this.ops = p.ops.slice();
         this._index();
-      } else for (const o of p2.ops) {
+      } else for (const o of p.ops) {
         this.ops.push(o);
         this._indexOne(this.ops.length - 1);
       }
@@ -29544,15 +29544,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     serialize() {
       const list3 = [];
       let size2 = 0;
-      for (const kind of this.layers) for (const l2 of kind) for (const [k8, c] of l2.map) {
-        list3.push([l2.kind, l2.L, k8]);
+      for (const kind of this.layers) for (const l of kind) for (const [k8, c] of l.map) {
+        list3.push([l.kind, l.L, k8]);
         size2 += c.byteLength;
       }
       const head = new TextEncoder().encode(JSON.stringify({ v: 1, list: list3, ops: this.ops.length })), out2 = new Uint8Array(4 + head.length + size2 + this.ops.length * 16), dv = new DataView(out2.buffer);
       dv.setUint32(0, head.length, true);
       out2.set(head, 4);
       let at3 = 4 + head.length;
-      for (const kind of this.layers) for (const l2 of kind) for (const c of l2.map.values()) {
+      for (const kind of this.layers) for (const l of kind) for (const c of l.map.values()) {
         out2.set(new Uint8Array(c.buffer, c.byteOffset, c.byteLength), at3);
         at3 += c.byteLength;
       }
@@ -29585,7 +29585,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // Everything as one patch, for a worker that starts from nothing.
     full() {
       const chunks = [];
-      for (const kind of this.layers) for (const l2 of kind) for (const [k8, c] of l2.map) chunks.push([l2.kind, l2.L, k8, c]);
+      for (const kind of this.layers) for (const l of kind) for (const [k8, c] of l.map) chunks.push([l.kind, l.L, k8, c]);
       this.dirty.clear();
       this.opsReset = false;
       this.opsSent = this.ops.length;
@@ -29628,22 +29628,22 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.rs = cnt;
       this.rl = list3;
       this.mips = [];
-      let q2 = this.m.Q, l2 = this.m.lev, n = N5;
+      let q2 = this.m.Q, l = this.m.lev, n = N5;
       for (let k8 = 1; k8 < 9 && n > 2; k8++) {
-        const nn = Math.ceil(n / 2), q22 = new Float32Array(nn * nn), l22 = new Float32Array(nn * nn);
+        const nn = Math.ceil(n / 2), q22 = new Float32Array(nn * nn), l2 = new Float32Array(nn * nn);
         for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
           const v = q2[y * n + x];
           if (v > 0) {
             const j = (y >> 1) * nn + (x >> 1);
             if (v > q22[j]) {
               q22[j] = v;
-              l22[j] = l2[y * n + x];
+              l2[j] = l[y * n + x];
             }
           }
         }
-        this.mips.push({ n: nn, q: q22, l: l22 });
+        this.mips.push({ n: nn, q: q22, l: l2 });
         q2 = q22;
-        l2 = l22;
+        l = l2;
         n = nn;
       }
     }
@@ -29863,8 +29863,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var cap = (s2) => s2[0].toUpperCase() + s2.slice(1);
   var syl = (c, r, end) => r.pick(c.on) + r.pick(c.v) + (end || r.next() < 0.45 ? r.pick(c.co) : "");
   var join = (a, b) => {
-    const l2 = a[a.length - 1];
-    if (l2 === b[0]) return a + b.slice(1);
+    const l = a[a.length - 1];
+    if (l === b[0]) return a + b.slice(1);
     return /[aeiouy]$/.test(a) && /^[aeiouy]/.test(b) ? a.slice(0, -1) + b : a + b;
   };
   var tidy = (s2) => s2.replace(/(.)\1\1+/g, "$1$1").replace(/[^a-z]{4,}/g, (q2) => q2.slice(0, 3)).slice(0, 12);
@@ -29907,13 +29907,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   function buildDeep(d) {
     const r = new Rng(d.seed), S4 = Math.sin(d.yaw), C2 = Math.cos(d.yaw), at3 = (u, v) => [d.x + u * C2 + v * S4, d.z - u * S4 + v * C2], parts = [], rooms = [], props = [], lights = [], way = [];
     const run = (u0, v0, y02, u1, v1, y1, w, h) => {
-      const [ax, az] = at3(u0, v0), [bx, bz] = at3(u1, v1), l2 = Math.hypot(bx - ax, bz - az) || 1;
-      parts.push({ t: 1, ax, az, ay: y02, by: y1, dx: (bx - ax) / l2, dz: (bz - az) / l2, l: l2, w: w / 2, h, x0: Math.min(ax, bx) - w - 1, x1: Math.max(ax, bx) + w + 1, z0: Math.min(az, bz) - w - 1, z1: Math.max(az, bz) + w + 1, y0: Math.min(y02, y1), y1: Math.max(y02, y1) + h });
+      const [ax, az] = at3(u0, v0), [bx, bz] = at3(u1, v1), l = Math.hypot(bx - ax, bz - az) || 1;
+      parts.push({ t: 1, ax, az, ay: y02, by: y1, dx: (bx - ax) / l, dz: (bz - az) / l, l, w: w / 2, h, x0: Math.min(ax, bx) - w - 1, x1: Math.max(ax, bx) + w + 1, z0: Math.min(az, bz) - w - 1, z1: Math.max(az, bz) + w + 1, y0: Math.min(y02, y1), y1: Math.max(y02, y1) + h });
     };
-    const room = (u, v, y, w, l2, h, round4 = 0) => {
-      const [x, z] = at3(u, v), e = Math.hypot(w, l2) / 2;
-      parts.push({ t: round4 ? 2 : 0, x, z, y, c: C2, s: S4, w: w / 2, l: l2 / 2, h, x0: x - e, x1: x + e, z0: z - e, z1: z + e, y0: y, y1: y + h });
-      const o = { x, y, z, u, v, w, l: l2, h };
+    const room = (u, v, y, w, l, h, round4 = 0) => {
+      const [x, z] = at3(u, v), e = Math.hypot(w, l) / 2;
+      parts.push({ t: round4 ? 2 : 0, x, z, y, c: C2, s: S4, w: w / 2, l: l / 2, h, x0: x - e, x1: x + e, z0: z - e, z1: z + e, y0: y, y1: y + h });
+      const o = { x, y, z, u, v, w, l, h };
       rooms.push(o);
       return o;
     };
@@ -29950,8 +29950,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       let side = r.next() < 0.5 ? 1 : -1;
       const n = 2 + r.int(3);
       for (let i = 0; i < n; i++) {
-        const v = 9 + i * (L - 12) / Math.max(1, n - 1), l2 = 11 + r.next() * 9, drop = 1.5 + r.next() * 3.5, y2 = yv(v) - drop, u = side * (l2 + 4), vv = v + (r.next() - 0.3) * 6;
-        run(0, v, yv(v), side * (l2 + 1), vv, y2, 3.4, 3.2);
+        const v = 9 + i * (L - 12) / Math.max(1, n - 1), l = 11 + r.next() * 9, drop = 1.5 + r.next() * 3.5, y2 = yv(v) - drop, u = side * (l + 4), vv = v + (r.next() - 0.3) * 6;
+        run(0, v, yv(v), side * (l + 1), vv, y2, 3.4, 3.2);
         const q2 = room(u, vv, y2, 9 + r.next() * 4, 9 + r.next() * 4, 4 + r.next() * 1.5, 1);
         torch(side * 2, v + 1.9, yv(v), side > 0 ? -1.57 : 1.57);
         for (let k8 = 0; k8 < 3; k8++) {
@@ -30072,34 +30072,34 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-    for (const p2 of parts) {
-      x0 = Math.min(x0, p2.x0);
-      x1 = Math.max(x1, p2.x1);
-      z0 = Math.min(z0, p2.z0);
-      z1 = Math.max(z1, p2.z1);
-      p2.k = d.k;
+    for (const p of parts) {
+      x0 = Math.min(x0, p.x0);
+      x1 = Math.max(x1, p.x1);
+      z0 = Math.min(z0, p.z0);
+      z1 = Math.max(z1, p.z1);
+      p.k = d.k;
     }
     return { d, parts, rooms, props, lights, way, x0, x1, z0, z1 };
   }
-  function partDist(p2, x, y, z) {
-    if (p2.t === 1) {
-      const X2 = x - p2.ax, Z2 = z - p2.az, s2 = X2 * p2.dx + Z2 * p2.dz, l2 = Math.abs(X2 * p2.dz - Z2 * p2.dx), f2 = p2.ay + (p2.by - p2.ay) * clamp2(s2 / p2.l, 0, 1);
-      return Math.max(l2 - p2.w, f2 - y, y - f2 - p2.h + l2 * l2 * 0.2, -s2 - 1.2, s2 - p2.l - 1.2);
+  function partDist(p, x, y, z) {
+    if (p.t === 1) {
+      const X2 = x - p.ax, Z2 = z - p.az, s2 = X2 * p.dx + Z2 * p.dz, l = Math.abs(X2 * p.dz - Z2 * p.dx), f2 = p.ay + (p.by - p.ay) * clamp2(s2 / p.l, 0, 1);
+      return Math.max(l - p.w, f2 - y, y - f2 - p.h + l * l * 0.2, -s2 - 1.2, s2 - p.l - 1.2);
     }
-    const X = x - p2.x, Z = z - p2.z, u = Math.abs(X * p2.c - Z * p2.s), v = Math.abs(X * p2.s + Z * p2.c);
-    if (p2.t === 2) {
-      const q2 = Math.hypot(u / p2.w, v / p2.l), e = (q2 - 1) * Math.min(p2.w, p2.l) + 0.5 * Math.sin(X * 1.3) * Math.cos(Z * 1.1 + y);
-      return Math.max(e, p2.y - y, y - p2.y - p2.h * (1 - 0.45 * q2 * q2));
+    const X = x - p.x, Z = z - p.z, u = Math.abs(X * p.c - Z * p.s), v = Math.abs(X * p.s + Z * p.c);
+    if (p.t === 2) {
+      const q2 = Math.hypot(u / p.w, v / p.l), e = (q2 - 1) * Math.min(p.w, p.l) + 0.5 * Math.sin(X * 1.3) * Math.cos(Z * 1.1 + y);
+      return Math.max(e, p.y - y, y - p.y - p.h * (1 - 0.45 * q2 * q2));
     }
-    const k8 = Math.min(p2.w - u, p2.l - v);
-    return Math.max(-k8, p2.y - y, y - p2.y - p2.h + Math.max(0, 1.6 - k8) * 0.6);
+    const k8 = Math.min(p.w - u, p.l - v);
+    return Math.max(-k8, p.y - y, y - p.y - p.h + Math.max(0, 1.6 - k8) * 0.6);
   }
   var WALL = 2.4;
-  function carveParts(l2, x, y, z, d, dep) {
+  function carveParts(l, x, y, z, d, dep) {
     let m2 = 9;
-    for (const p2 of l2) {
-      if (y < p2.y0 - WALL || y > p2.y1 + WALL || x < p2.x0 - WALL || x > p2.x1 + WALL || z < p2.z0 - WALL || z > p2.z1 + WALL) continue;
-      const s2 = partDist(p2, x, y, z);
+    for (const p of l) {
+      if (y < p.y0 - WALL || y > p.y1 + WALL || x < p.x0 - WALL || x > p.x1 + WALL || z < p.z0 - WALL || z > p.z1 + WALL) continue;
+      const s2 = partDist(p, x, y, z);
       if (s2 < m2) m2 = s2;
     }
     if (m2 >= WALL) return m2 < d ? m2 : d;
@@ -30111,11 +30111,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.list = list3;
       this.all = list3.map(buildDeep);
       this.grid = /* @__PURE__ */ new Map();
-      for (const b of this.all) for (const p2 of b.parts) for (let i = Math.floor((p2.x0 - 3) / CELL); i <= Math.floor((p2.x1 + 3) / CELL); i++) for (let j = Math.floor((p2.z0 - 3) / CELL); j <= Math.floor((p2.z1 + 3) / CELL); j++) {
+      for (const b of this.all) for (const p of b.parts) for (let i = Math.floor((p.x0 - 3) / CELL); i <= Math.floor((p.x1 + 3) / CELL); i++) for (let j = Math.floor((p.z0 - 3) / CELL); j <= Math.floor((p.z1 + 3) / CELL); j++) {
         const k8 = key(i, j);
-        let l2 = this.grid.get(k8);
-        if (!l2) this.grid.set(k8, l2 = []);
-        l2.push(p2);
+        let l = this.grid.get(k8);
+        if (!l) this.grid.set(k8, l = []);
+        l.push(p);
       }
     }
     _at(x, z) {
@@ -30123,23 +30123,23 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Is there any part over or under this spot?
     under(x, z) {
-      const l2 = this._at(x, z);
-      if (l2) {
-        for (const p2 of l2) if (x > p2.x0 && x < p2.x1 && z > p2.z0 && z < p2.z1) return true;
+      const l = this._at(x, z);
+      if (l) {
+        for (const p of l) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return true;
       }
       return false;
     }
     // Masonry keeps natural caves out of its walls. dep: metres under the surface.
     solid(x, y, z, d, dep) {
-      const l2 = this._at(x, z);
-      return l2 ? carveParts(l2, x, y, z, d, dep) : d;
+      const l = this._at(x, z);
+      return l ? carveParts(l, x, y, z, d, dep) : d;
     }
     partsIn(x0, z0, x1, z1) {
       const s2 = /* @__PURE__ */ new Set();
       for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
-        const l2 = this.grid.get(key(i, j));
-        if (l2) {
-          for (const p2 of l2) if (p2.x0 < x1 && p2.x1 > x0 && p2.z0 < z1 && p2.z1 > z0) s2.add(p2);
+        const l = this.grid.get(key(i, j));
+        if (l) {
+          for (const p of l) if (p.x0 < x1 && p.x1 > x0 && p.z0 < z1 && p.z1 > z0) s2.add(p);
         }
       }
       return [...s2];
@@ -30206,8 +30206,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const w = Math.max(q2.w, q2.l) * 0.42;
       for (const [a, c] of [[0, 0], [w, 0], [-w, 0], [0, w], [0, -w]]) if (!cover(q2.x + a, q2.z + c, q2.y + q2.h, 2.5)) return null;
     }
-    for (const p2 of b.parts) if (p2.t === 1 && Math.hypot(p2.ax - d.x, p2.az - d.z) > 9) {
-      for (const t of [0, 0.5, 1]) if (!cover(p2.ax + p2.dx * p2.l * t, p2.az + p2.dz * p2.l * t, p2.ay + (p2.by - p2.ay) * t + p2.h, 1.2)) return null;
+    for (const p of b.parts) if (p.t === 1 && Math.hypot(p.ax - d.x, p.az - d.z) > 9) {
+      for (const t of [0, 0.5, 1]) if (!cover(p.ax + p.dx * p.l * t, p.az + p.dz * p.l * t, p.ay + (p.by - p.ay) * t + p.h, 1.2)) return null;
     }
     if (d.k === "mine") {
       const X = d.x + Math.sin(d.yaw) * 9, Z = d.z + Math.cos(d.yaw) * 9;
@@ -30220,8 +30220,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     return avoid.some((t) => t.x > b.x0 - 45 && t.x < b.x1 + 45 && t.z > b.z0 - 45 && t.z < b.z1 + 45) ? null : b;
   }
-  function cleanDeep(l2) {
-    return Array.isArray(l2) ? l2.filter((d) => d && DEEP_KINDS[d.k] && [d.x, d.y, d.z, d.yaw, d.seed].every(Number.isFinite)).slice(0, 80).map((d) => ({ k: d.k, x: d.x, y: d.y, z: d.z, yaw: d.yaw, seed: d.seed, name: String(d.name || DEEP_KINDS[d.k].name).slice(0, 40), ...d.found ? { found: 1 } : {} })) : null;
+  function cleanDeep(l) {
+    return Array.isArray(l) ? l.filter((d) => d && DEEP_KINDS[d.k] && [d.x, d.y, d.z, d.yaw, d.seed].every(Number.isFinite)).slice(0, 80).map((d) => ({ k: d.k, x: d.x, y: d.y, z: d.z, yaw: d.yaw, seed: d.seed, name: String(d.name || DEEP_KINDS[d.k].name).slice(0, 40), ...d.found ? { found: 1 } : {} })) : null;
   }
 
   // src/life/marks.js
@@ -30239,15 +30239,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this._index();
     }
     setAll(list3) {
-      for (const [id2, l2] of list3) if (l2 && l2.length) this.items.set(id2, l2);
+      for (const [id2, l] of list3) if (l && l.length) this.items.set(id2, l);
       else this.items.delete(id2);
       this._index();
     }
     _index() {
       this.grid.clear();
       this.towns = [];
-      for (const l2 of this.items.values()) for (let q2 = 0; q2 < l2.length; q2 += 6) {
-        const m2 = [l2[q2], l2[q2 + 1], l2[q2 + 2], l2[q2 + 3], l2[q2 + 4], l2[q2 + 5]];
+      for (const l of this.items.values()) for (let q2 = 0; q2 < l.length; q2 += 6) {
+        const m2 = [l[q2], l[q2 + 1], l[q2 + 2], l[q2 + 3], l[q2 + 4], l[q2 + 5]];
         if (m2[0] === 0) {
           this.towns.push(m2);
           continue;
@@ -30325,32 +30325,32 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       o.push(3, f2(b.x), f2(b.z), YARD[b.t] || 4, 0, 0);
       far3 = Math.max(far3, Math.hypot(b.x - t.x, b.z - t.z));
     }
-    for (const l2 of t.plan.streets) for (let i = 0; i < l2.length - 2; i += 2) {
-      if (Math.hypot(l2[i], l2[i + 1]) > far3 + 2) break;
-      o.push(1, t.x + l2[i], t.z + l2[i + 1], t.x + l2[i + 2], t.z + l2[i + 3], 3);
+    for (const l of t.plan.streets) for (let i = 0; i < l.length - 2; i += 2) {
+      if (Math.hypot(l[i], l[i + 1]) > far3 + 2) break;
+      o.push(1, t.x + l[i], t.z + l[i + 1], t.x + l[i + 2], t.z + l[i + 3], 3);
     }
-    for (const l2 of t.plan.streets) o.push(1, t.x, t.z, t.x + l2[0], t.z + l2[1], 3.4);
+    for (const l of t.plan.streets) o.push(1, t.x, t.z, t.x + l[0], t.z + l[1], 3.4);
     const n = life.fields(t);
     for (let i = 0; i < n; i++) {
-      const p2 = t.plan.plots[i];
-      o.push(2, t.x + p2[0], t.z + p2[1], p2[2], 7.5, 5.5);
-      far3 = Math.max(far3, Math.hypot(p2[0], p2[1]) * 0.8);
+      const p = t.plan.plots[i];
+      o.push(2, t.x + p[0], t.z + p[1], p[2], 7.5, 5.5);
+      far3 = Math.max(far3, Math.hypot(p[0], p[1]) * 0.8);
     }
     o.push(0, t.x, t.z, Math.round(Math.min(far3 + 6, 64)), 0, 0);
     return o;
   }
   function roadMarks(life, r) {
-    const o = [], w = life.w, p2 = r.p, seed = r.a * 31 + r.b, big = Math.min(5, 1.5 + life.land.cell * 0.02), pts = [];
+    const o = [], w = life.w, p = r.p, seed = r.a * 31 + r.b, big = Math.min(5, 1.5 + life.land.cell * 0.02), pts = [];
     let s2 = 0;
-    for (let i = 0; i < p2.length - 2; i += 2) {
-      const l2 = Math.hypot(p2[i + 2] - p2[i], p2[i + 3] - p2[i + 1]), n = Math.max(1, Math.ceil(l2 / 9)), nx = -(p2[i + 3] - p2[i + 1]) / (l2 || 1), nz = (p2[i + 2] - p2[i]) / (l2 || 1);
+    for (let i = 0; i < p.length - 2; i += 2) {
+      const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.max(1, Math.ceil(l / 9)), nx = -(p[i + 3] - p[i + 1]) / (l || 1), nz = (p[i + 2] - p[i]) / (l || 1);
       for (let k8 = 0; k8 < n; k8++) {
-        const t = k8 / n, off = noise2(seed, (s2 + l2 * t) / 42, 0.5) * big * (i || k8 ? 1 : 0);
-        pts.push([p2[i] + (p2[i + 2] - p2[i]) * t + nx * off, p2[i + 1] + (p2[i + 3] - p2[i + 1]) * t + nz * off]);
+        const t = k8 / n, off = noise2(seed, (s2 + l * t) / 42, 0.5) * big * (i || k8 ? 1 : 0);
+        pts.push([p[i] + (p[i + 2] - p[i]) * t + nx * off, p[i + 1] + (p[i + 3] - p[i + 1]) * t + nz * off]);
       }
-      s2 += l2;
+      s2 += l;
     }
-    pts.push([p2[p2.length - 2], p2[p2.length - 1]]);
+    pts.push([p[p.length - 2], p[p.length - 1]]);
     const wet = pts.map(([x, z]) => {
       const q2 = w.sample(x, z, 1);
       return q2.water > q2.h + 0.3;
@@ -30361,10 +30361,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   function bridges(life, r) {
     const m2 = roadMarks(life, r), o = [], w = life.w;
     for (let i = 0; i < m2.length - 6; i += 6) {
-      const x = m2[i + 3], z = m2[i + 4], X = m2[i + 7], Z = m2[i + 8], l2 = Math.hypot(X - x, Z - z);
-      if (l2 > 2 && l2 < 60) {
+      const x = m2[i + 3], z = m2[i + 4], X = m2[i + 7], Z = m2[i + 8], l = Math.hypot(X - x, Z - z);
+      if (l > 2 && l < 60) {
         const a = w.sample(x, z, 1).h, b = w.sample(X, Z, 1).h;
-        o.push([(x + X) / 2, (z + Z) / 2, Math.atan2(-(X - x), Z - z), l2 + 3, Math.max(a, b)]);
+        o.push([(x + X) / 2, (z + Z) / 2, Math.atan2(-(X - x), Z - z), l + 3, Math.max(a, b)]);
       }
     }
     return o;
@@ -30392,7 +30392,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const i = Math.floor(x / CELL2), j = Math.floor(y / CELL2), k8 = Math.floor(z / CELL2), h = hashInt(seed ^ 20907, i, j, k8);
     if ((h & 255) > 104) return null;
     const u = (n) => (hashInt(seed + n, i, j, k8) & 65535) / 65536, r = 2 + u(1) * 1.5, m2 = r + 0.6, cx = i * CELL2 + m2 + u(2) * (CELL2 - 2 * m2), cy = j * CELL2 + m2 + u(3) * (CELL2 - 2 * m2), cz = k8 * CELL2 + m2 + u(4) * (CELL2 - 2 * m2);
-    const a = u(5) * 3.1416, c = Math.cos(a), s2 = Math.sin(a), dx = x - cx, dy = y - cy, dz = z - cz, p2 = (dx * c + dz * s2) / (r * 1.15), q2 = (-dx * s2 + dz * c) / (r * 0.72), v = (dy + dx * 0.3) / (r * 0.65), e = 0.2 * Math.sin(x * 2.3 + y * 1.7) * Math.sin(z * 2.1 - y * 1.3), f2 = (p2 * p2 + q2 * q2 + v * v) / (1 + e);
+    const a = u(5) * 3.1416, c = Math.cos(a), s2 = Math.sin(a), dx = x - cx, dy = y - cy, dz = z - cz, p = (dx * c + dz * s2) / (r * 1.15), q2 = (-dx * s2 + dz * c) / (r * 0.72), v = (dy + dx * 0.3) / (r * 0.65), e = 0.2 * Math.sin(x * 2.3 + y * 1.7) * Math.sin(z * 2.1 - y * 1.3), f2 = (p * p + q2 * q2 + v * v) / (1 + e);
     if (f2 > 1) return null;
     const mid = Math.max(1.6, dep + (y - cy));
     let sum = 0;
@@ -30423,8 +30423,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var mul = (c, f2) => [c[0] * f2, c[1] * f2, c[2] * f2];
   var mix2 = (a, b, t) => [lerp2(a[0], b[0], t), lerp2(a[1], b[1], t), lerp2(a[2], b[2], t)];
   var norm = (v) => {
-    const l2 = Math.hypot(v[0], v[1], v[2]) || 1;
-    return [v[0] / l2, v[1] / l2, v[2] / l2];
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
   };
   var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   var SHAPES = {
@@ -30452,8 +30452,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     if (!any) return null;
     const o = { pos: [], nor: [], col: [], glow: [], sky: [], idx: [] };
     let light = 1, shine = 0;
-    const put2 = (p2, q2, c) => {
-      o.pos.push(p2[0], p2[1], p2[2]);
+    const put2 = (p, q2, c) => {
+      o.pos.push(p[0], p[1], p[2]);
       o.nor.push(q2[0], q2[1], q2[2]);
       o.col.push(c[0], c[1], c[2]);
       o.glow.push(shine);
@@ -30465,25 +30465,25 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         q2 = q2.map((v) => -v);
         P2 = P2.slice().reverse();
       }
-      const b = P2.map((p2) => put2(p2, q2, c));
+      const b = P2.map((p) => put2(p, q2, c));
       for (let i = 2; i < b.length; i++) o.idx.push(b[0], b[i - 1], b[i]);
     };
     const cut = (P2, N5, S4, k8, L) => {
-      const M2 = SHAPES[k8], a = L.f * 1.37 + S4 % 997 * 0.013, g6 = P2.map((p2) => sheet(x0 + p2[0], p2[1], z0 + p2[2], L.f, a)), X = [];
+      const M2 = SHAPES[k8], a = L.f * 1.37 + S4 % 997 * 0.013, g6 = P2.map((p) => sheet(x0 + p[0], p[1], z0 + p[2], L.f, a)), X = [];
       for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) if (g6[i] > 0 !== g6[j] > 0) {
-        const t = g6[i] / (g6[i] - g6[j]), p2 = [0, 1, 2].map((e) => lerp2(P2[i][e], P2[j][e], t)), q2 = norm([0, 1, 2].map((e) => lerp2(N5[i][e], N5[j][e], t)));
-        X.push([p2, q2]);
+        const t = g6[i] / (g6[i] - g6[j]), p = [0, 1, 2].map((e) => lerp2(P2[i][e], P2[j][e], t)), q2 = norm([0, 1, 2].map((e) => lerp2(N5[i][e], N5[j][e], t)));
+        X.push([p, q2]);
       }
       if (X.length < 2) return;
-      const E = X.slice(0, 2).map(([p2, q2]) => {
-        const v = at3(...p2), s2 = v && v.k === k8 ? clamp2((v.s - L.from) / 0.25, 0, 1) : 0, x = x0 + p2[0], y = p2[1], z = z0 + p2[2], e = 0.05, w0 = sheet(x, y, z, L.f, a), d = [sheet(x + e, y, z, L.f, a) - w0, sheet(x, y + e, z, L.f, a) - w0, sheet(x, y, z + e, L.f, a) - w0], u = d[0] * q2[0] + d[1] * q2[1] + d[2] * q2[2], t = norm([d[0] - q2[0] * u, d[1] - q2[1] * u, d[2] - q2[2] * u]), r = 0.72 + 0.5 * noise3(seed + 5, x * 1.9, y * 1.9, z * 1.9);
-        return { p: p2, q: q2, t, s: s2, w: L.w * s2 * r, h: L.h * (0.35 + 0.65 * s2) * r * (s2 > 0 ? 1 : 0), m: M2.patina ? clamp2(0.5 + 1.6 * noise3(seed + 9, x * 0.9, y * 0.9, z * 0.9), 0, 1) : 0 };
+      const E = X.slice(0, 2).map(([p, q2]) => {
+        const v = at3(...p), s2 = v && v.k === k8 ? clamp2((v.s - L.from) / 0.25, 0, 1) : 0, x = x0 + p[0], y = p[1], z = z0 + p[2], e = 0.05, w0 = sheet(x, y, z, L.f, a), d = [sheet(x + e, y, z, L.f, a) - w0, sheet(x, y + e, z, L.f, a) - w0, sheet(x, y, z + e, L.f, a) - w0], u = d[0] * q2[0] + d[1] * q2[1] + d[2] * q2[2], t = norm([d[0] - q2[0] * u, d[1] - q2[1] * u, d[2] - q2[2] * u]), r = 0.72 + 0.5 * noise3(seed + 5, x * 1.9, y * 1.9, z * 1.9);
+        return { p, q: q2, t, s: s2, w: L.w * s2 * r, h: L.h * (0.35 + 0.65 * s2) * r * (s2 > 0 ? 1 : 0), m: M2.patina ? clamp2(0.5 + 1.6 * noise3(seed + 9, x * 0.9, y * 0.9, z * 0.9), 0, 1) : 0 };
       });
       const [A2, B3] = E;
       if (A2.s <= 0 && B3.s <= 0) return;
       const put4 = (e) => {
-        const c = M2.patina ? mix2(M2.c, M2.c2, e.m * 0.85) : M2.c, dark = M2.patina ? mul(c, 0.78) : M2.c2, l2 = (f2, r) => [0, 1, 2].map((i) => e.p[i] + e.t[i] * f2 + e.q[i] * r), sl = norm([0, 1, 2].map((i) => e.q[i] * 0.55 - e.t[i])), sr = norm([0, 1, 2].map((i) => e.q[i] * 0.55 + e.t[i]));
-        return [put2(l2(-e.w, -0.012), sl, dark), put2(l2(0, e.h), norm([0, 1, 2].map((i) => sl[i] + e.q[i])), c), put2(l2(0, e.h), norm([0, 1, 2].map((i) => sr[i] + e.q[i])), c), put2(l2(e.w, -0.012), sr, dark)];
+        const c = M2.patina ? mix2(M2.c, M2.c2, e.m * 0.85) : M2.c, dark = M2.patina ? mul(c, 0.78) : M2.c2, l = (f2, r) => [0, 1, 2].map((i) => e.p[i] + e.t[i] * f2 + e.q[i] * r), sl = norm([0, 1, 2].map((i) => e.q[i] * 0.55 - e.t[i])), sr = norm([0, 1, 2].map((i) => e.q[i] * 0.55 + e.t[i]));
+        return [put2(l(-e.w, -0.012), sl, dark), put2(l(0, e.h), norm([0, 1, 2].map((i) => sl[i] + e.q[i])), c), put2(l(0, e.h), norm([0, 1, 2].map((i) => sr[i] + e.q[i])), c), put2(l(e.w, -0.012), sr, dark)];
       }, a4 = put4(A2), b4 = put4(B3), quad2 = (a2, b, c, d, out2) => {
         const Q2 = (i) => [o.pos[i * 3], o.pos[i * 3 + 1], o.pos[i * 3 + 2]], q2 = cross(Q2(b).map((v, i) => v - Q2(a2)[i]), Q2(c).map((v, i) => v - Q2(a2)[i]));
         if (q2[0] * out2[0] + q2[1] * out2[1] + q2[2] * out2[2] > 0) o.idx.push(a2, b, c, a2, c, d);
@@ -30500,27 +30500,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const u0 = norm(cross(q2, Math.abs(q2[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), v0 = cross(q2, u0), c = Math.cos(a), s2 = Math.sin(a);
       return [u0.map((e, i) => e * c + v0[i] * s2), u0.map((e, i) => -e * s2 + v0[i] * c)];
     };
-    const hump = (p2, q2, sides, rings, tip, turn4, rag, paint3) => {
+    const hump = (p, q2, sides, rings, tip, turn4, rag, paint4) => {
       const [u, v] = frame(q2, turn4), P2 = (r, h, i, k8) => {
         const a = i / sides * TAU, f2 = r * (1 + rag(i % sides, k8));
-        return [0, 1, 2].map((e) => p2[e] + u[e] * Math.cos(a) * f2 + v[e] * Math.sin(a) * f2 + q2[e] * h);
-      }, top = [0, 1, 2].map((e) => p2[e] + u[e] * tip[1] + v[e] * tip[2] + q2[e] * tip[0]);
+        return [0, 1, 2].map((e) => p[e] + u[e] * Math.cos(a) * f2 + v[e] * Math.sin(a) * f2 + q2[e] * h);
+      }, top = [0, 1, 2].map((e) => p[e] + u[e] * tip[1] + v[e] * tip[2] + q2[e] * tip[0]);
       for (let i = 0; i < sides; i++) {
         const m2 = (i + 0.5) / sides * TAU, out2 = [0, 1, 2].map((e) => u[e] * Math.cos(m2) + v[e] * Math.sin(m2) + q2[e] * 0.35);
-        for (let k8 = 0; k8 + 1 < rings.length; k8++) face6([P2(rings[k8][0], rings[k8][1], i, k8), P2(rings[k8][0], rings[k8][1], i + 1, k8), P2(rings[k8 + 1][0], rings[k8 + 1][1], i + 1, k8 + 1), P2(rings[k8 + 1][0], rings[k8 + 1][1], i, k8 + 1)], paint3(i, k8), out2);
-        const l2 = rings.length - 1;
-        face6([P2(rings[l2][0], rings[l2][1], i, l2), P2(rings[l2][0], rings[l2][1], i + 1, l2), top], paint3(i, l2), [0, 1, 2].map((e) => out2[e] * 0.4 + q2[e]));
+        for (let k8 = 0; k8 + 1 < rings.length; k8++) face6([P2(rings[k8][0], rings[k8][1], i, k8), P2(rings[k8][0], rings[k8][1], i + 1, k8), P2(rings[k8 + 1][0], rings[k8 + 1][1], i + 1, k8 + 1), P2(rings[k8 + 1][0], rings[k8 + 1][1], i, k8 + 1)], paint4(i, k8), out2);
+        const l = rings.length - 1;
+        face6([P2(rings[l][0], rings[l][1], i, l), P2(rings[l][0], rings[l][1], i + 1, l), top], paint4(i, l), [0, 1, 2].map((e) => out2[e] * 0.4 + q2[e]));
       }
     };
     const few = (v, low) => fine > 1 ? v : Math.min(v, low);
     const lumpOf = {
-      bead: (p2, q2, r, S4, c) => hump(p2, q2, 5, [[r, -0.01], [r * 0.95, r * 0.5]], [r * 1.15, 0, 0], S4 % 7, () => 0, (i) => mul(c, 0.86 + 0.14 * (i & 1))),
+      bead: (p, q2, r, S4, c) => hump(p, q2, 5, [[r, -0.01], [r * 0.95, r * 0.5]], [r * 1.15, 0, 0], S4 % 7, () => 0, (i) => mul(c, 0.86 + 0.14 * (i & 1))),
       // Iron: grey-brown rocks that push out of the wall, rust in their cracks.
-      boulder: (p2, q2, s2, S4) => {
+      boulder: (p, q2, s2, S4) => {
         shine = 0.3;
         const h = (i) => hash2(S4, i, 1), many = few(1 + Math.floor(h(0) * 2.4 * s2 + 0.4), 1), [u, v] = frame(q2, h(9) * TAU);
         for (let m2 = 0; m2 < many; m2++) {
-          const a = m2 * 2.3 + h(m2 + 20), d = m2 ? 0.34 + 0.14 * h(m2 + 30) : 0, r = (m2 ? 0.2 : 0.31) + 0.14 * h(m2 + 40) * (0.5 + s2), t = r * (0.95 + 0.6 * h(m2 + 50)), P2 = [0, 1, 2].map((e) => p2[e] + u[e] * Math.cos(a) * d + v[e] * Math.sin(a) * d);
+          const a = m2 * 2.3 + h(m2 + 20), d = m2 ? 0.34 + 0.14 * h(m2 + 30) : 0, r = (m2 ? 0.2 : 0.31) + 0.14 * h(m2 + 40) * (0.5 + s2), t = r * (0.95 + 0.6 * h(m2 + 50)), P2 = [0, 1, 2].map((e) => p[e] + u[e] * Math.cos(a) * d + v[e] * Math.sin(a) * d);
           hump(P2, q2, 6, [[r, -0.06], [r * 0.98, t * 0.42], [r * 0.62, t * 0.84]], [t, r * 0.2 * (h(m2 + 60) - 0.5), r * 0.2 * (h(m2 + 61) - 0.5)], h(m2 + 70) * 6, (i, k8) => 0.34 * (hash2(S4 + m2, i * 7 + k8, 5) - 0.5), (i, k8) => {
             const g6 = hash2(S4 + m2 * 3, i, k8 + 9);
             return g6 > 0.88 ? [136, 108, 92] : mul([124, 118, 114], 0.7 + 0.5 * g6);
@@ -30529,14 +30529,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         shine = 0;
       },
       // Coal: black slabs, broken in layers.
-      slab: (p2, q2, s2, S4) => {
+      slab: (p, q2, s2, S4) => {
         const h = (i) => hash2(S4, i, 2), [u, v] = frame(q2, h(1) * TAU);
         let y = -0.05;
         const L = few(2 + Math.floor(h(2) * 2), 2);
         for (let m2 = 0; m2 < L; m2++) {
           const a = 0.42 * (1 - m2 * 0.24) * (0.8 + 0.5 * h(m2 + 3)), b = 0.29 * (1 - m2 * 0.2) * (0.8 + 0.5 * h(m2 + 6)), t = 0.08 + 0.08 * h(m2 + 9), ox = 0.1 * (h(m2 + 12) - 0.5), oz = 0.1 * (h(m2 + 15) - 0.5), w = 0.5 * (h(m2 + 18) - 0.5), c = Math.cos(w), n03 = Math.sin(w), C2 = (i, j, e) => {
             const X = i * a * (e ? 0.9 : 1), Z = j * b * (e ? 0.9 : 1), U2 = X * c - Z * n03 + ox, W11 = X * n03 + Z * c + oz;
-            return [0, 1, 2].map((f2) => p2[f2] + u[f2] * U2 + v[f2] * W11 + q2[f2] * (y + (e ? t : 0)));
+            return [0, 1, 2].map((f2) => p[f2] + u[f2] * U2 + v[f2] * W11 + q2[f2] * (y + (e ? t : 0)));
           }, sh = [[34, 34, 42], [18, 17, 22], [27, 26, 33], [14, 14, 18]];
           [[[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]], [[-1, -1], [1, -1]]].forEach(([A2, B3], i) => {
             const d = [0, 1, 2].map((f2) => u[f2] * (A2[0] + B3[0]) + v[f2] * (A2[1] + B3[1]));
@@ -30548,44 +30548,44 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         void s2;
       },
       // Tin: a crust of pale cubes with bright edges, standing at all angles.
-      cubes: (p2, q2, s2, S4) => {
+      cubes: (p, q2, s2, S4) => {
         shine = 0.42;
         const h = (i) => hash2(S4, i, 3), [u, v] = frame(q2, h(1) * TAU), L = few(3 + Math.floor(h(2) * 3 * s2 + 0.5), 3);
         for (let m2 = 0; m2 < L; m2++) {
-          const a = m2 * 2.4 + h(m2 + 4), d = m2 ? 0.1 + 0.05 * m2 : 0, r = 0.075 + 0.075 * h(m2 + 10), P2 = [0, 1, 2].map((e) => p2[e] + u[e] * Math.cos(a) * d + v[e] * Math.sin(a) * d), t = [h(m2 + 20) - 0.5, h(m2 + 30) - 0.5], Q2 = norm([0, 1, 2].map((e) => q2[e] + u[e] * t[0] * 0.9 + v[e] * t[1] * 0.9));
+          const a = m2 * 2.4 + h(m2 + 4), d = m2 ? 0.1 + 0.05 * m2 : 0, r = 0.075 + 0.075 * h(m2 + 10), P2 = [0, 1, 2].map((e) => p[e] + u[e] * Math.cos(a) * d + v[e] * Math.sin(a) * d), t = [h(m2 + 20) - 0.5, h(m2 + 30) - 0.5], Q2 = norm([0, 1, 2].map((e) => q2[e] + u[e] * t[0] * 0.9 + v[e] * t[1] * 0.9));
           hump(P2, Q2, 4, [[r * 1.3, -0.05], [r * 1.3, r * 1.5]], [r * 1.52, 0, 0], h(m2 + 40) * 6, () => 0, (i, k8) => k8 ? [206, 212, 216] : mul([150, 156, 160], 0.8 + 0.1 * i));
         }
         shine = 0;
       },
       // Gems: a dark shell broken open, cut stones inside.
-      geode: (p2, q2, s2, S4) => {
+      geode: (p, q2, s2, S4) => {
         const h = (i) => hash2(S4, i, 4), c = GEMS[S4 % GEMS.length], r = 0.24 + 0.1 * h(1), [u, v] = frame(q2, h(2) * TAU), sides = 7;
         const R10 = (i, f2, y) => {
           const a = i / sides * TAU, k8 = r * f2 * (1 + 0.16 * (hash2(S4, i % sides, 8) - 0.5));
-          return [0, 1, 2].map((e) => p2[e] + u[e] * Math.cos(a) * k8 + v[e] * Math.sin(a) * k8 + q2[e] * y);
+          return [0, 1, 2].map((e) => p[e] + u[e] * Math.cos(a) * k8 + v[e] * Math.sin(a) * k8 + q2[e] * y);
         };
         for (let i = 0; i < sides; i++) {
           const m2 = (i + 0.5) / sides * TAU, out2 = [0, 1, 2].map((e) => u[e] * Math.cos(m2) + v[e] * Math.sin(m2) + q2[e] * 0.3);
           face6([R10(i, 1.25, -0.12), R10(i + 1, 1.25, -0.12), R10(i + 1, 1, 0.19), R10(i, 1, 0.19)], mul([92, 82, 84], 0.85 + 0.2 * (i & 1)), out2);
           face6([R10(i, 1, 0.19), R10(i + 1, 1, 0.19), R10(i + 1, 0.72, 0.1), R10(i, 0.72, 0.1)], [214, 208, 206], q2);
-          face6([R10(i, 0.72, 0.1), R10(i + 1, 0.72, 0.1), [0, 1, 2].map((e) => p2[e] + q2[e] * 0.07)], mul(c, 0.42), q2);
+          face6([R10(i, 0.72, 0.1), R10(i + 1, 0.72, 0.1), [0, 1, 2].map((e) => p[e] + q2[e] * 0.07)], mul(c, 0.42), q2);
         }
         shine = 0.85;
         const L = few(3 + Math.floor(h(3) * 3), 3);
         for (let m2 = 0; m2 < L; m2++) {
-          const a = m2 / L * TAU + h(4), d = m2 ? r * 0.42 : 0, z = 0.055 + 0.04 * h(m2 + 10), P2 = [0, 1, 2].map((e) => p2[e] + u[e] * Math.cos(a) * d + v[e] * Math.sin(a) * d), Q2 = norm([0, 1, 2].map((e) => q2[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * 0.35 * (m2 ? 1 : 0)));
+          const a = m2 / L * TAU + h(4), d = m2 ? r * 0.42 : 0, z = 0.055 + 0.04 * h(m2 + 10), P2 = [0, 1, 2].map((e) => p[e] + u[e] * Math.cos(a) * d + v[e] * Math.sin(a) * d), Q2 = norm([0, 1, 2].map((e) => q2[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * 0.35 * (m2 ? 1 : 0)));
           hump(P2, Q2, 6, [[z, 0.06], [z * 1.15, 0.08 + z * 1.4]], [0.08 + z * 2.7, 0, 0], h(m2 + 20) * 6, () => 0, (i, k8) => mix2(mul(c, 0.72 + 0.1 * (i % 3)), [255, 255, 255], k8 ? 0.22 + 0.12 * (i & 1) : 0));
         }
         shine = 0;
         void s2;
       },
       // Crystal: a fan of tall six-sided needles.
-      shards: (p2, q2, s2, S4) => {
+      shards: (p, q2, s2, S4) => {
         const h = (i) => hash2(S4, i, 6), [u, v] = frame(q2, h(1) * TAU), L = few(3 + Math.floor(h(2) * 3), 3);
         shine = 0.8;
         for (let m2 = 0; m2 < L; m2++) {
-          const a = m2 * 2.2 + h(m2 + 3), lean = m2 ? 0.45 + 0.35 * h(m2 + 6) : 0.1, l2 = (m2 ? 0.26 : 0.46) + 0.3 * h(m2 + 9) * (0.4 + s2), r = 0.045 + 0.035 * h(m2 + 12), Q2 = norm([0, 1, 2].map((e) => q2[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * lean)), P2 = [0, 1, 2].map((e) => p2[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * (m2 ? 0.07 : 0)), c = [[176, 122, 246], [146, 104, 232], [206, 168, 255]][m2 % 3];
-          hump(P2, Q2, 6, [[r * 0.8, -0.05], [r, l2 * 0.72]], [l2, 0, 0], h(m2 + 15) * 6, () => 0, (i, k8) => mul(c, k8 ? 1.08 : 0.74 + 0.1 * (i % 3)));
+          const a = m2 * 2.2 + h(m2 + 3), lean = m2 ? 0.45 + 0.35 * h(m2 + 6) : 0.1, l = (m2 ? 0.26 : 0.46) + 0.3 * h(m2 + 9) * (0.4 + s2), r = 0.045 + 0.035 * h(m2 + 12), Q2 = norm([0, 1, 2].map((e) => q2[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * lean)), P2 = [0, 1, 2].map((e) => p[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * (m2 ? 0.07 : 0)), c = [[176, 122, 246], [146, 104, 232], [206, 168, 255]][m2 % 3];
+          hump(P2, Q2, 6, [[r * 0.8, -0.05], [r, l * 0.72]], [l, 0, 0], h(m2 + 15) * 6, () => 0, (i, k8) => mul(c, k8 ? 1.08 : 0.74 + 0.1 * (i % 3)));
         }
         shine = 0;
       }
@@ -30599,8 +30599,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       shine = M2.glow;
       let L = [[T2.map(P3), T2.map(N32)]];
       for (let k8 = 0; k8 < fine; k8++) L = L.flatMap(([P2, N5]) => {
-        const p2 = [half(P2[0], P2[1]), half(P2[1], P2[2]), half(P2[2], P2[0])], q2 = [norm(half(N5[0], N5[1])), norm(half(N5[1], N5[2])), norm(half(N5[2], N5[0]))];
-        return [[[P2[0], p2[0], p2[2]], [N5[0], q2[0], q2[2]]], [[p2[0], P2[1], p2[1]], [q2[0], N5[1], q2[1]]], [[p2[2], p2[1], P2[2]], [q2[2], q2[1], N5[2]]], [[p2[0], p2[1], p2[2]], [q2[0], q2[1], q2[2]]]];
+        const p = [half(P2[0], P2[1]), half(P2[1], P2[2]), half(P2[2], P2[0])], q2 = [norm(half(N5[0], N5[1])), norm(half(N5[1], N5[2])), norm(half(N5[2], N5[0]))];
+        return [[[P2[0], p[0], p[2]], [N5[0], q2[0], q2[2]]], [[p[0], P2[1], p[1]], [q2[0], N5[1], q2[1]]], [[p[2], p[1], P2[2]], [q2[2], q2[1], N5[2]]], [[p[0], p[1], p[2]], [q2[0], q2[1], q2[2]]]];
       });
       for (const net of fine > 1 ? M2.line : M2.line.slice(0, 1)) for (const [P2, N5] of L) cut(P2, N5, v.id, v.k, net);
     }
@@ -30609,13 +30609,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     for (let e = 0; e < n; e++) {
       const v = V[e], M2 = v && SHAPES[v.k];
       if (!M2 || !M2.lump) continue;
-      const p2 = P3(e);
-      if (p2[0] < 0 || p2[0] >= 32 || p2[2] < 0 || p2[2] >= 32) continue;
-      const S4 = hashInt(seed + 41, Math.round((x0 + p2[0]) * 2), Math.round(p2[1] * 2), Math.round((z0 + p2[2]) * 2));
-      if ((S4 & 255) / 255 > 0.55 + v.s * 0.8 || taken.some((q2) => Math.hypot(q2[0] - p2[0], q2[1] - p2[1], q2[2] - p2[2]) < M2.every * (fine > 1 ? 1 : 1.3))) continue;
-      taken.push(p2);
+      const p = P3(e);
+      if (p[0] < 0 || p[0] >= 32 || p[2] < 0 || p[2] >= 32) continue;
+      const S4 = hashInt(seed + 41, Math.round((x0 + p[0]) * 2), Math.round(p[1] * 2), Math.round((z0 + p[2]) * 2));
+      if ((S4 & 255) / 255 > 0.55 + v.s * 0.8 || taken.some((q2) => Math.hypot(q2[0] - p[0], q2[1] - p[1], q2[2] - p[2]) < M2.every * (fine > 1 ? 1 : 1.3))) continue;
+      taken.push(p);
       light = sky(e);
-      lumpOf[M2.lump](p2, N32(e), v.s, M2.lump === "geode" ? ((S4 & ~3) >>> 0) + (v.id >>> 4 & 3) : S4);
+      lumpOf[M2.lump](p, N32(e), v.s, M2.lump === "geode" ? ((S4 & ~3) >>> 0) + (v.id >>> 4 & 3) : S4);
     }
     return o.idx.length ? o : null;
   }
@@ -30688,12 +30688,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var RES = 32;
   var LEAF_SIZE = 32;
   var leafLevel = (side) => {
-    let l2 = 0;
+    let l = 0;
     while (side > LEAF_SIZE) {
       side /= 2;
-      l2++;
+      l++;
     }
-    return l2;
+    return l;
   };
   var SAND = [222, 186, 118];
   var CARD = [201, 150, 92];
@@ -30702,7 +30702,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var TILLED = [118, 82, 50];
   var out = { r: 0, g: 0, b: 0, w0: 0, w1: 0, w2: 0, glow: 0 };
   function paint(world, x, z, c, ny, bio, S4) {
-    const b = BIOMES[bio], s2 = world.s2, l2 = 13 * Math.max(4, c), v = noise2(s2 + 31, x / l2, z / l2) + 0.35 * noise2(s2 + 32, x / l2 * 3.3, z / l2 * 3.3), tone3 = b.tones[v > 0.2 ? 2 : v < -0.24 ? 1 : 0];
+    const b = BIOMES[bio], s2 = world.s2, l = 13 * Math.max(4, c), v = noise2(s2 + 31, x / l, z / l) + 0.35 * noise2(s2 + 32, x / l * 3.3, z / l * 3.3), tone3 = b.tones[v > 0.2 ? 2 : v < -0.24 ? 1 : 0];
     let [r, g6, bl] = tone3, w0 = b.tex[0], w1 = b.tex[1], w2 = b.tex[2];
     const mix5 = (q2, t, a0, a1, a2) => {
       r += (q2[0] - r) * t;
@@ -30843,19 +30843,19 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const taken = (x, z, rank, gap) => world.marks && world.marks.blocks(x, z, rank, gap);
     const add3 = (type, x, y, z, scale, rot2, rank, tint, q2) => byType[type].push(x, y, z, scale, rot2, rank, tint, q2);
     const tintOf = (type, q2, b) => {
-      const l2 = TONES.has(type) ? flora[type].leaf.tint : null;
-      if (!l2) return type === P.ROCK ? packRGB(b.side[0] * 0.5 + 62, b.side[1] * 0.5 + 58, b.side[2] * 0.5 + 58) : packRGB(b.tuft[0] * 0.92, b.tuft[1] * 0.92, b.tuft[2] * 0.92);
+      const l = TONES.has(type) ? flora[type].leaf.tint : null;
+      if (!l) return type === P.ROCK ? packRGB(b.side[0] * 0.5 + 62, b.side[1] * 0.5 + 58, b.side[2] * 0.5 + 58) : packRGB(b.tuft[0] * 0.92, b.tuft[1] * 0.92, b.tuft[2] * 0.92);
       const v = VARY[Math.floor(q2 * 7.99) % 4], f2 = 0.92 + q2 * 53 % 1 * 0.16;
-      return packRGB(l2[0] * f2 * v[0], l2[1] * f2 * v[1], l2[2] * f2 * v[2]);
+      return packRGB(l[0] * f2 * v[0], l[1] * f2 * v[1], l[2] * f2 * v[2]);
     };
     const flora = world.flora || (world.flora = makeFlora(world.m.params));
     lattice(8, rk, 500, (x, z, r, q2, t, u) => {
       const g6 = ground(x, z, 8 << r);
       if (!g6 || g6.steep > 0.95) return;
-      const b = BIOMES[g6.bio], l2 = Math.max(64, 40 << r);
+      const b = BIOMES[g6.bio], l = Math.max(64, 40 << r);
       let d = b.density;
       if (d <= 0) return;
-      d *= smooth(-0.55, 0.25, noise2(world.s2 + 77, x / l2, z / l2) + (d - 0.35));
+      d *= smooth(-0.55, 0.25, noise2(world.s2 + 77, x / l, z / l) + (d - 0.35));
       d = clamp2(d + world.edits.forest(x, z), 0, 1);
       if (q2 > d || !b.trees.length || taken(x, z, r, 1.6)) return;
       const type = pickType(b.trees, t);
@@ -30890,9 +30890,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     start2[PROP_COUNT] = n;
     const props = new Float32Array(n * 8);
     let at3 = 0;
-    for (const l2 of byType) {
-      props.set(l2, at3);
-      at3 += l2.length;
+    for (const l of byType) {
+      props.set(l, at3);
+      at3 += l.length;
     }
     return { props, start: start2 };
   }
@@ -30923,33 +30923,33 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return t;
   }
   function heights(world, x0, z0, step) {
-    const n = RES + 1, m2 = n + 2, G8 = new Float32Array(m2 * m2), W11 = new Float32Array(n * n), H2 = new Float32Array(n * n), verts = n * n + 4 * n, o = { pos: new Float32Array(verts * 3), nrm: new Int8Array(verts * 4), col: new Uint8Array(verts * 4), mat: new Uint8Array(verts * 4) };
+    const n = RES + 1, m2 = n + 2, G7 = new Float32Array(m2 * m2), W11 = new Float32Array(n * n), H2 = new Float32Array(n * n), verts = n * n + 4 * n, o = { pos: new Float32Array(verts * 3), nrm: new Int8Array(verts * 4), col: new Uint8Array(verts * 4), mat: new Uint8Array(verts * 4) };
     const lim = world.half;
     for (let j = 0; j < m2; j++) {
-      G8[j * m2] = world.height(clamp2(x0 - step, -lim, lim), z0 + (j - 1) * step, step);
-      G8[j * m2 + m2 - 1] = world.height(x0 + n * step, z0 + (j - 1) * step, step);
+      G7[j * m2] = world.height(clamp2(x0 - step, -lim, lim), z0 + (j - 1) * step, step);
+      G7[j * m2 + m2 - 1] = world.height(x0 + n * step, z0 + (j - 1) * step, step);
     }
     for (let i = 1; i < m2 - 1; i++) {
-      G8[i] = world.height(x0 + (i - 1) * step, z0 - step, step);
-      G8[(m2 - 1) * m2 + i] = world.height(x0 + (i - 1) * step, z0 + n * step, step);
+      G7[i] = world.height(x0 + (i - 1) * step, z0 - step, step);
+      G7[(m2 - 1) * m2 + i] = world.height(x0 + (i - 1) * step, z0 + n * step, step);
     }
     const SS = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const S4 = world.sample(x0 + i * step, z0 + j * step, step), k8 = j * n + i;
       H2[k8] = S4.h;
       W11[k8] = S4.water;
-      G8[(j + 1) * m2 + i + 1] = S4.h;
+      G7[(j + 1) * m2 + i + 1] = S4.h;
       SS.push({ h: S4.h, h0: S4.h0, water: S4.water, bank: S4.bank, mi: S4.mi, rug: S4.rug });
     }
     const nr = [0, 1, 0];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const k8 = j * n + i, g6 = (j + 1) * m2 + i + 1, dx = (G8[g6 + 1] - G8[g6 - 1]) / (2 * step), dz = (G8[g6 + m2] - G8[g6 - m2]) / (2 * step), l2 = 1 / Math.sqrt(dx * dx + dz * dz + 1);
-      nr[0] = -dx * l2;
-      nr[1] = l2;
-      nr[2] = -dz * l2;
+      const k8 = j * n + i, g6 = (j + 1) * m2 + i + 1, dx = (G7[g6 + 1] - G7[g6 - 1]) / (2 * step), dz = (G7[g6 + m2] - G7[g6 - m2]) / (2 * step), l = 1 / Math.sqrt(dx * dx + dz * dz + 1);
+      nr[0] = -dx * l;
+      nr[1] = l;
+      nr[2] = -dz * l;
       const x = x0 + i * step, z = z0 + j * step;
       Object.assign(world.S, SS[k8]);
-      paint(world, x, z, step, l2, world.landBiome(x, z, step), SS[k8]);
+      paint(world, x, z, step, l, world.landBiome(x, z, step), SS[k8]);
       o.pos[k8 * 3] = i * step;
       o.pos[k8 * 3 + 1] = H2[k8];
       o.pos[k8 * 3 + 2] = j * step;
@@ -31032,7 +31032,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : [];
-    for (const p2 of deep) lo = Math.min(lo, p2.y0 + depth - 6);
+    for (const p of deep) lo = Math.min(lo, p.y0 + depth - 6);
     for (const o2 of ops) lo = Math.min(lo, o2[1] - o2[3]);
     const y0 = Math.max(Math.floor(world.floor) - 2, Math.floor(span ? Math.min(lo - 8, span[0]) : lo - depth)), y1 = span && lo - 8 > span[1] ? Math.ceil(span[1]) : Math.ceil(hi) + 2, ny = y1 - y0 + 1, D2 = new Float32Array(N5 * N5 * ny), at3 = (i, j, k8) => (k8 * N5 + i) * ny + j;
     const cx = Math.floor((x0 - 1) / 4), cz = Math.floor((z0 - 1) / 4), cy = Math.floor(y0 / 4), cn = 11, cm = Math.ceil(ny / 4) + 3, C2 = new Float32Array(cn * cn * cm);
@@ -31065,10 +31065,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       ring2.push(q2 + j);
     }
     for (let step = 0; ring2.length && step < deepest; step++) {
-      const next = [], go = (p2) => {
-        if (!seen2[p2] && D2[p2] < 0) {
-          seen2[p2] = 1;
-          next.push(p2);
+      const next = [], go = (p) => {
+        if (!seen2[p] && D2[p] < 0) {
+          seen2[p] = 1;
+          next.push(p);
         }
       };
       for (const q2 of ring2) {
@@ -31113,7 +31113,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         sz += Z2 + dz * t;
         cnt++;
       }
-      const gx = v[1] + v[3] + v[5] + v[7] - v[0] - v[2] - v[4] - v[6], gy = v[2] + v[3] + v[6] + v[7] - v[0] - v[1] - v[4] - v[5], gz = v[4] + v[5] + v[6] + v[7] - v[0] - v[1] - v[2] - v[3], l2 = 1 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1);
+      const gx = v[1] + v[3] + v[5] + v[7] - v[0] - v[2] - v[4] - v[6], gy = v[2] + v[3] + v[6] + v[7] - v[0] - v[1] - v[4] - v[5], gz = v[4] + v[5] + v[6] + v[7] - v[0] - v[1] - v[2] - v[3], l = 1 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1);
       let X = i - 1 + sx / cnt, Y = y0 + j + sy / cnt, Z = k8 - 1 + sz / cnt;
       if (i === 0 || i === RES || k8 === 0 || k8 === RES) {
         const bx = i === 0 ? 0 : i === RES ? RES : X, bz = k8 === 0 ? 0 : k8 === RES ? RES : Z, a = ground(X, Z);
@@ -31123,7 +31123,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       map[id2] = pos.length / 3;
       pos.push(X, Y, Z);
-      nor.push(-gx * l2, -gy * l2, -gz * l2);
+      nor.push(-gx * l, -gy * l, -gz * l);
       return map[id2];
     };
     const quad2 = (i, j, k8, axis, flip, vis) => {
@@ -31133,13 +31133,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       else L.push(a, b, c, a, c, d);
     };
     for (let k8 = 1; k8 <= RES; k8++) for (let i = 1; i <= RES; i++) for (let j = 1; j < ny - 1; j++) {
-      const p2 = at3(i, j, k8), s2 = D2[p2] > 0;
-      let q2 = p2 + ny;
-      if (D2[q2] > 0 !== s2) quad2(i, j, k8, 0, !s2, seen2[s2 ? q2 : p2]);
-      q2 = p2 + N5 * ny;
-      if (D2[q2] > 0 !== s2) quad2(i, j, k8, 1, !s2, seen2[s2 ? q2 : p2]);
-      q2 = p2 + 1;
-      if (D2[q2] > 0 !== s2) quad2(i, j, k8, 2, !s2, seen2[s2 ? q2 : p2]);
+      const p = at3(i, j, k8), s2 = D2[p] > 0;
+      let q2 = p + ny;
+      if (D2[q2] > 0 !== s2) quad2(i, j, k8, 0, !s2, seen2[s2 ? q2 : p]);
+      q2 = p + N5 * ny;
+      if (D2[q2] > 0 !== s2) quad2(i, j, k8, 1, !s2, seen2[s2 ? q2 : p]);
+      q2 = p + 1;
+      if (D2[q2] > 0 !== s2) quad2(i, j, k8, 2, !s2, seen2[s2 ? q2 : p]);
     }
     const vn = pos.length / 3, o = { nrm: new Int8Array(vn * 4), col: new Uint8Array(vn * 4), mat: new Uint8Array(vn * 4) }, nr = [0, 0, 0], tint = new Array(N5 * N5), plain = new Uint8Array(vn);
     for (let e = 0; e < vn; e++) {
@@ -31168,8 +31168,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         out.w1 = 1;
         out.w2 = 0;
         out.glow = 0;
-        for (const p2 of deep) if (p2.k !== "mine" && py > p2.y0 - 0.8 && py < p2.y1 + 0.8 && partDist(p2, x0 + px, py, z0 + pz) < 0.7) {
-          const c2 = p2.k === "crypt" ? nr[1] > 0.7 ? [150, 142, 136] : [122, 114, 116] : nr[1] > 0.7 ? [126, 142, 146] : [96, 112, 122], b = 0.84 + 0.24 * hash2(11, Math.round((wx + (Math.round(py) & 1)) / 2), Math.round(py) * 7 + Math.round(wz / 2));
+        for (const p of deep) if (p.k !== "mine" && py > p.y0 - 0.8 && py < p.y1 + 0.8 && partDist(p, x0 + px, py, z0 + pz) < 0.7) {
+          const c2 = p.k === "crypt" ? nr[1] > 0.7 ? [150, 142, 136] : [122, 114, 116] : nr[1] > 0.7 ? [126, 142, 146] : [96, 112, 122], b = 0.84 + 0.24 * hash2(11, Math.round((wx + (Math.round(py) & 1)) / 2), Math.round(py) * 7 + Math.round(wz / 2));
           out.r = c2[0] * b;
           out.g = c2[1] * b;
           out.b = c2[2] * b;
@@ -31198,10 +31198,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const rock = any ? all.filter((_, i) => {
       const t = i - i % 3;
       return near2.has(all[t]) && near2.has(all[t + 1]) && near2.has(all[t + 2]);
-    }) : null, G8 = rock && rock.length ? growOre({ fine, pos, nor, idx: rock, x0, z0, seed: world.m.seed, dep, sky: (e) => o.mat[e * 4 + 3], vein: (x, y, z, d) => veinAt(world.m.seed, x, y, z, d) }) : null, gn = G8 ? G8.pos.length / 3 : 0;
+    }) : null, G7 = rock && rock.length ? growOre({ fine, pos, nor, idx: rock, x0, z0, seed: world.m.seed, dep, sky: (e) => o.mat[e * 4 + 3], vein: (x, y, z, d) => veinAt(world.m.seed, x, y, z, d) }) : null, gn = G7 ? G7.pos.length / 3 : 0;
     let P2 = pos;
-    if (G8) {
-      P2 = pos.concat(G8.pos);
+    if (G7) {
+      P2 = pos.concat(G7.pos);
       for (const [k8, L] of [["nrm", Int8Array], ["col", Uint8Array], ["mat", Uint8Array]]) {
         const b = new L((vn + gn) * 4);
         b.set(o[k8]);
@@ -31210,14 +31210,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (let e = 0; e < gn; e++) {
         const q2 = (vn + e) * 4, a = e * 3;
         for (let c = 0; c < 3; c++) {
-          o.nrm[q2 + c] = Math.round(G8.nor[a + c] * 127);
-          o.col[q2 + c] = clamp2(G8.col[a + c], 0, 255);
+          o.nrm[q2 + c] = Math.round(G7.nor[a + c] * 127);
+          o.col[q2 + c] = clamp2(G7.col[a + c], 0, 255);
         }
-        o.col[q2 + 3] = 255 - G8.glow[e] * 255;
+        o.col[q2 + 3] = 255 - G7.glow[e] * 255;
         o.mat[q2] = o.mat[q2 + 1] = o.mat[q2 + 2] = 204;
-        o.mat[q2 + 3] = G8.sky[e];
+        o.mat[q2 + 3] = G7.sky[e];
       }
-      for (const i of G8.idx) hid.push(vn + i);
+      for (const i of G7.idx) hid.push(vn + i);
     }
     const Big = vn + gn > 65535 ? Uint32Array : Uint16Array, idx = new Big(shown.length + hid.length);
     idx.set(shown);
@@ -31233,7 +31233,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         cast[e + 2] = k8 * 2;
       }
     }
-    return { ore: G8 ? G8.idx.length / 3 : 0, pos: Float32Array.from(P2), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H: H2, W: W11, bottom: y0, cast };
+    return { ore: G7 ? G7.idx.length / 3 : 0, pos: Float32Array.from(P2), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H: H2, W: W11, bottom: y0, cast };
   }
   var EDGES = [];
   for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) EDGES.push([a, a | b, a & 1, a >> 1 & 1, a >> 2 & 1, b === 1 ? 1 : 0, b === 2 ? 1 : 0, b === 4 ? 1 : 0]);
@@ -31281,20 +31281,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       c[k8 * 3 + 1] = q2[1];
       c[k8 * 3 + 2] = q2[2];
     }
-    const t = buildTile(world, 0, 0, 0, { dense: true }), p2 = t.props.slice();
-    for (let i = 0; i < p2.length; i += 8) {
-      p2[i] /= side;
-      p2[i + 1] = p2[i + 1] / side * vex;
-      p2[i + 2] /= side;
+    const t = buildTile(world, 0, 0, 0, { dense: true }), p = t.props.slice();
+    for (let i = 0; i < p.length; i += 8) {
+      p[i] /= side;
+      p[i + 1] = p[i + 1] / side * vex;
+      p[i + 2] /= side;
     }
-    return { h, c, props: p2, start: t.start };
+    return { h, c, props: p, start: t.start };
   }
 
   // src/worker/jobs.js
   var buffers = (o) => {
-    const l2 = [];
-    for (const v of Object.values(o)) if (v && v.buffer instanceof ArrayBuffer) l2.push(v.buffer);
-    return l2;
+    const l = [];
+    for (const v of Object.values(o)) if (v && v.buffer instanceof ArrayBuffer) l.push(v.buffer);
+    return l;
   };
   function makeHandler(post2) {
     let world = null, epoch = 0, marks = new Marks();
@@ -31302,8 +31302,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (m2.t === "gen") {
         const N5 = 0;
         const macro = generateMacro(m2.params, (name, H2, bio) => {
-          const n = Math.round(Math.sqrt(H2.length)), z = m2.size, p2 = previewFrom(H2, n, z.side, z.relief, bio);
-          post2({ t: "stage", name, preview: p2, epoch: m2.epoch }, buffers(p2));
+          const n = Math.round(Math.sqrt(H2.length)), z = m2.size, p = previewFrom(H2, n, z.side, z.relief, bio);
+          post2({ t: "stage", name, preview: p, epoch: m2.epoch }, buffers(p));
         });
         post2({ t: "macro", macro, epoch: m2.epoch }, []);
         void N5;
@@ -31322,18 +31322,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       } else if (m2.t === "marks") {
         marks.setAll(m2.list);
       } else if (m2.t === "preview") {
-        const p2 = previewOf(world);
-        post2({ t: "preview", preview: p2, epoch }, buffers(p2));
+        const p = previewOf(world);
+        post2({ t: "preview", preview: p, epoch }, buffers(p));
       } else if (m2.t === "tile") {
         if (!world || m2.epoch !== epoch) {
           post2({ t: "tile", key: m2.key, tile: null, epoch: m2.epoch }, []);
           return;
         }
-        const t = buildTile(world, m2.lvl, m2.ix, m2.iz, m2.opt), l2 = buffers(t);
-        if (t.water) l2.push(t.water.pos.buffer, t.water.idx.buffer);
+        const t = buildTile(world, m2.lvl, m2.ix, m2.iz, m2.opt), l = buffers(t);
+        if (t.water) l.push(t.water.pos.buffer, t.water.idx.buffer);
         t.stamp = m2.stamp;
         t.opt = m2.opt;
-        post2({ t: "tile", key: m2.key, tile: t, epoch }, l2);
+        post2({ t: "tile", key: m2.key, tile: t, epoch }, l);
       } else if (m2.t === "drop") world = null;
     };
   }
@@ -31451,15 +31451,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this._add(-1, 0, 0, 0, lean, 1, l2, 0);
       void stems;
     }
-    _add(p2, x, y, z, dx, dy, dz, order) {
-      const i = this.n++, l2 = Math.hypot(dx, dy, dz) || 1;
+    _add(p, x, y, z, dx, dy, dz, order) {
+      const i = this.n++, l = Math.hypot(dx, dy, dz) || 1;
       this.x[i] = x;
       this.y[i] = y;
       this.z[i] = z;
-      this.dx[i] = dx / l2;
-      this.dy[i] = dy / l2;
-      this.dz[i] = dz / l2;
-      this.parent[i] = p2;
+      this.dx[i] = dx / l;
+      this.dy[i] = dy / l;
+      this.dz[i] = dz / l;
+      this.parent[i] = p;
       this.order[i] = order;
       this.born[i] = this.step;
       return i;
@@ -31527,8 +31527,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         ay += h * s2 * 0.7;
         az += v * s2;
       }
-      const l2 = Math.hypot(ax, ay, az) || 1;
-      return [ax / l2, ay / l2, az / l2];
+      const l = Math.hypot(ax, ay, az) || 1;
+      return [ax / l, ay / l, az / l];
     }
     grow(times = 1) {
       for (let t = 0; t < times; t++) this._year();
@@ -31580,12 +31580,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     _hangs(i) {
-      const p2 = this.parent[i];
-      return this.dead[p2] && !this.gone[p2] && this.dead[p2] === this.dead[i] && this.side[p2] !== i;
+      const p = this.parent[i];
+      return this.dead[p] && !this.gone[p] && this.dead[p] === this.dead[i] && this.side[p] !== i;
     }
     _shoot(i, side, q2) {
       const D2 = this.dna, len = clamp2(q2, 0.75, 1.2) * (side ? D2.limb || 1 : 1), n = Math.min(side || this.order[i] ? D2.stretch || 3 : D2.climb || 2, Math.max(1, Math.floor(q2)));
-      let o = this.order[i] + side, x = this.x[i], y = this.y[i], z = this.z[i], dx = this.dx[i], dy = this.dy[i], dz = this.dz[i], p2 = i;
+      let o = this.order[i] + side, x = this.x[i], y = this.y[i], z = this.z[i], dx = this.dx[i], dy = this.dy[i], dz = this.dz[i], p = i;
       if (side) {
         const roll = i * D2.roll + hash2(this.seed, i, 3) * 0.7, a = D2.angle * (0.85 + 0.3 * hash2(this.seed, i, 4));
         let ux = -dz, uy = 0, uz = dx;
@@ -31593,36 +31593,36 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           ux = 1;
           uz = 0;
         }
-        let l2 = Math.hypot(ux, uz);
-        ux /= l2;
-        uz /= l2;
+        let l = Math.hypot(ux, uz);
+        ux /= l;
+        uz /= l;
         const wx = dy * uz - dz * uy, wy = dz * ux - dx * uz, wz = dx * uy - dy * ux, c = Math.cos(roll), s2 = Math.sin(roll), ca = Math.cos(a), sa = Math.sin(a);
         const px = ux * c + wx * s2, py = uy * c + wy * s2, pz = uz * c + wz * s2;
         dx = dx * ca + px * sa;
         dy = dy * ca + py * sa;
         dz = dz * ca + pz * sa;
-        l2 = 0;
-        void l2;
+        l = 0;
+        void l;
       }
       for (let k8 = 0; k8 < n && this.n < MOST; k8++) {
         const [lx, ly, lz] = this._seek(x, y, z), j = D2.wild || 0.12, seek = D2.seek * (o ? 1 : 0.35), tw = (D2.twist || 0) * (o ? 1 : 0.3), up = o ? D2.up - (D2.droop || 0) * Math.min(1, Math.hypot(x, z) / 4) : D2.stand === void 0 ? 0.35 : D2.stand;
         let ax = dx + lx * seek + (hash2(this.seed, this.n, 5) - 0.5) * j * 2 - z * tw * 0.12, ay = dy + ly * seek + up, az = dz + lz * seek + (hash2(this.seed, this.n, 6) - 0.5) * j * 2 + x * tw * 0.12;
         if (o && D2.flat) ay *= 1 - D2.flat;
-        const l2 = Math.hypot(ax, ay, az) || 1;
-        ax /= l2;
-        ay /= l2;
-        az /= l2;
+        const l = Math.hypot(ax, ay, az) || 1;
+        ax /= l;
+        ay /= l;
+        az /= l;
         if (y + ay * len < 0.4) ay = Math.abs(ay);
         x += ax * len;
         y += ay * len;
         z += az * len;
-        const e = this._add(p2, x, y, z, ax, ay, az, o);
-        if (k8 === 0 && side) this.side[p2] = e;
-        else this.main[p2] = e;
+        const e = this._add(p, x, y, z, ax, ay, az, o);
+        if (k8 === 0 && side) this.side[p] = e;
+        else this.main[p] = e;
         dx = ax;
         dy = ay;
         dz = az;
-        p2 = e;
+        p = e;
       }
     }
   };
@@ -31636,8 +31636,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var LEAF = 1;
   var ICO = (() => {
     const t = 1.618, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map((v) => {
-      const l2 = Math.hypot(...v);
-      return v.map((q2) => q2 / l2);
+      const l = Math.hypot(...v);
+      return v.map((q2) => q2 / l);
     }), F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
     return { V, F };
   })();
@@ -31681,13 +31681,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const o = [];
     for (let i = 0; i < t.n; i++) {
       if (t.gone[i] || i && t.side[t.parent[i]] !== i) continue;
-      const l2 = i ? [t.parent[i]] : [];
+      const l = i ? [t.parent[i]] : [];
       let j = i, dry = t.dead[i];
       while (j >= 0 && !t.gone[j]) {
-        l2.push(j);
+        l.push(j);
         j = t.main[j];
       }
-      o.push({ l: l2, dry: !!dry, w: t.wood[i] * Math.sqrt(l2.length), base: i });
+      o.push({ l, dry: !!dry, w: t.wood[i] * Math.sqrt(l.length), base: i });
     }
     return o.sort((a, b) => b.w - a.w);
   }
@@ -31695,17 +31695,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const u = unitOf(d), R10 = d.thick * Math.sqrt(clamp2(t.step / STEPS, 0.4, 1)), rad = (i) => Math.max(0.018, Math.sqrt(t.wood[i]) * R10), list3 = axes(t), live = list3.filter((a) => !a.dry), dry = list3.filter((a) => a.dry), out2 = [...live.slice(0, lod ? dead ? 4 : 2 : dead ? 12 : 9), ...lod ? [] : dry.slice(0, 5)], col = dead ? DRY : d.bark;
     for (const a of out2) {
       const trunk = a.base === 0, n = a.l.length - 1, most = trunk ? lod ? 2 : 4 : lod ? 1 : a === live[1] || a === live[2] || a === live[3] ? 2 : 1, st = Math.max(1, Math.ceil(n / most)), sides = trunk ? lod ? 4 : 6 : lod ? 3 : 4, c = a.dry ? DRY : col;
-      let p2 = 0;
-      while (p2 < n) {
-        const e = Math.min(n, p2 + st), i = a.l[p2], j = a.l[e], r0 = trunk ? rad(i) * (p2 ? 1 : 1.25) : Math.min(rad(a.l[Math.min(p2 + 1, n)]) * 1.05, rad(i)), r1 = e === n ? dead || a.dry ? 0.012 : 0.03 : rad(a.l[e]);
+      let p = 0;
+      while (p < n) {
+        const e = Math.min(n, p + st), i = a.l[p], j = a.l[e], r0 = trunk ? rad(i) * (p ? 1 : 1.25) : Math.min(rad(a.l[Math.min(p + 1, n)]) * 1.05, rad(i)), r1 = e === n ? dead || a.dry ? 0.012 : 0.03 : rad(a.l[e]);
         let y1 = t.y[j] * u;
-        if (dead && trunk && e === n && p2) y1 = lerp2(t.y[i], t.y[j], 0.55) * u;
-        q2.tube([t.x[i] * u, trunk && !p2 ? -0.12 : t.y[i] * u, t.z[i] * u], [t.x[j] * u, y1, t.z[j] * u], r0, r1, sides, k(c, trunk ? 1 : 0.92));
+        if (dead && trunk && e === n && p) y1 = lerp2(t.y[i], t.y[j], 0.55) * u;
+        q2.tube([t.x[i] * u, trunk && !p ? -0.12 : t.y[i] * u, t.z[i] * u], [t.x[j] * u, y1, t.z[j] * u], r0, r1, sides, k(c, trunk ? 1 : 0.92));
         if (trunk && d.scars && !lod && !dead) {
           const m2 = [(t.x[i] + t.x[j]) / 2 * u, (t.y[i] + t.y[j]) / 2 * u, (t.z[i] + t.z[j]) / 2 * u], rr = (r0 + r1) / 2 * 1.06;
           q2.tube([m2[0], m2[1] - 0.09, m2[2]], [m2[0], m2[1] + 0.09, m2[2]], rr, rr, 5, d.scars);
         }
-        p2 = e;
+        p = e;
       }
     }
     if (d.roots && !lod) {
@@ -31724,12 +31724,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const c = [pts.reduce((a, b) => b[1] > a[1] ? b : a).slice(0, 3)];
     while (c.length < n) {
       let far3 = null, m2 = -1;
-      for (const p2 of pts) {
+      for (const p of pts) {
         let e = 1e9;
-        for (const o of c) e = Math.min(e, (p2[0] - o[0]) ** 2 + (p2[1] - o[1]) ** 2 * 1.3 + (p2[2] - o[2]) ** 2);
+        for (const o of c) e = Math.min(e, (p[0] - o[0]) ** 2 + (p[1] - o[1]) ** 2 * 1.3 + (p[2] - o[2]) ** 2);
         if (e > m2) {
           m2 = e;
-          far3 = p2;
+          far3 = p;
         }
       }
       if (m2 < 0.05) break;
@@ -31738,27 +31738,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     let of = null;
     for (let k22 = 0; k22 < 3; k22++) {
       of = c.map(() => []);
-      for (const p2 of pts) {
+      for (const p of pts) {
         let b = 0, m2 = 1e9;
         c.forEach((o, i) => {
-          const e = (p2[0] - o[0]) ** 2 + (p2[1] - o[1]) ** 2 * 1.3 + (p2[2] - o[2]) ** 2;
+          const e = (p[0] - o[0]) ** 2 + (p[1] - o[1]) ** 2 * 1.3 + (p[2] - o[2]) ** 2;
           if (e < m2) {
             m2 = e;
             b = i;
           }
         });
-        of[b].push(p2);
+        of[b].push(p);
       }
-      of.forEach((l2, i) => {
-        if (l2.length) c[i] = [0, 1, 2].map((a) => l2.reduce((s2, p2) => s2 + p2[a], 0) / l2.length);
+      of.forEach((l, i) => {
+        if (l.length) c[i] = [0, 1, 2].map((a) => l.reduce((s2, p) => s2 + p[a], 0) / l.length);
       });
     }
     const size2 = d.leaf.size * clamp2(0.45 + t.step / STEPS * 0.6, 0.5, 1);
     return c.map((o, i) => {
-      const l2 = of[i];
-      if (!l2.length) return null;
-      const wide = d.leaf.type === "disc" ? 1.3 : 1, e = [0, 1, 2].map((a) => Math.sqrt(l2.reduce((s2, p2) => s2 + (p2[a] - o[a]) ** 2, 0) / l2.length) * 1.35), sq = d.leaf.squash;
-      return { o, r: [(size2 * 0.72 + e[0]) * wide, (size2 * 0.72 + e[1]) * sq, (size2 * 0.72 + e[2]) * wide], light: l2.reduce((s2, p2) => s2 + p2[3], 0) / l2.length, n: l2.length };
+      const l = of[i];
+      if (!l.length) return null;
+      const wide = d.leaf.type === "disc" ? 1.3 : 1, e = [0, 1, 2].map((a) => Math.sqrt(l.reduce((s2, p) => s2 + (p[a] - o[a]) ** 2, 0) / l.length) * 1.35), sq = d.leaf.squash;
+      return { o, r: [(size2 * 0.72 + e[0]) * wide, (size2 * 0.72 + e[1]) * sq, (size2 * 0.72 + e[2]) * wide], light: l.reduce((s2, p) => s2 + p[3], 0) / l.length, n: l.length };
     }).filter(Boolean).sort((a, b) => b.n - a.n);
   }
   function crown(q2, t, d, lod, stage) {
@@ -31776,8 +31776,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const y0 = low + h * j, y1 = y0 + h * 1.15, reach2 = new Float32Array(S4).fill(0.32);
         for (let i = 1; i < t.n; i++) {
           if (t.dead[i] || t.y[i] < y0 - 0.4 || t.y[i] > y1) continue;
-          const a = Math.atan2(t.z[i], t.x[i]) + 6.2832, l3 = Math.hypot(t.x[i], t.z[i]), b = a / 6.2832 * S4;
-          for (const e of [Math.floor(b) % S4, Math.ceil(b) % S4]) reach2[e] = Math.max(reach2[e], l3);
+          const a = Math.atan2(t.z[i], t.x[i]) + 6.2832, l2 = Math.hypot(t.x[i], t.z[i]), b = a / 6.2832 * S4;
+          for (const e of [Math.floor(b) % S4, Math.ceil(b) % S4]) reach2[e] = Math.max(reach2[e], l2);
         }
         const max = Math.max(...reach2), at3 = (i) => {
           const e = (i % S4 + S4) % S4, r = (lerp2(reach2[e], max, 0.42) + 0.28) * (1 - 0.1 * j / n), a = e / S4 * 6.2832 + j * 0.35;
@@ -31787,15 +31787,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           q2.tri(at3(i + 1), at3(i), tip, g2(sh * (0.95 + 0.05 * (i & 1))), LEAF);
           q2.tri(at3(i), at3(i + 1), c, g2(sh * 0.6), LEAF);
           if (d.snow && !lod && j > 0) {
-            const m2 = (p2, f2) => p2.map((v, e) => lerp2(tip[e], v, f2) * (e === 1 ? 1 : 1.03) + (e === 1 ? 0.03 : 0));
+            const m2 = (p, f2) => p.map((v, e) => lerp2(tip[e], v, f2) * (e === 1 ? 1 : 1.03) + (e === 1 ? 0.03 : 0));
             q2.tri(m2(at3(i + 1), 0.45), m2(at3(i), 0.45), m2(tip, 1), [240, 245, 248], 0);
           }
         }
       }
       return;
     }
-    const l2 = tufts(t, d, lod ? L.type === "disc" || L.type === "drape" ? 2 : 3 : Math.max(2, stage < 2 ? Math.ceil(L.n * 0.6) : L.n));
-    l2.forEach((c, i) => {
+    const l = tufts(t, d, lod ? L.type === "disc" || L.type === "drape" ? 2 : 3 : Math.max(2, stage < 2 ? Math.ceil(L.n * 0.6) : L.n));
+    l.forEach((c, i) => {
       if (lod) c.r = c.r.map((v) => v * 1.12);
       if (L.type === "disc") c.r[1] = Math.max(0.28, c.r[1]);
       puff(q2, c.o, c.r, 212 + 43 * clamp2(c.light * 0.7 + c.o[1] / d.tall * 0.4, 0, 1), d.seed + i * 13);
@@ -31812,16 +31812,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
   function vine(q2, t, d) {
     const u = unitOf(d), trunk = axes(t)[0].l, n = trunk.length, R10 = d.thick, turns = 2.2, col = [84, 66, 46], leaf = [58, 128, 54];
-    let p2 = null;
+    let p = null;
     const m2 = Math.min(9, n * 2);
     for (let i = 0; i <= m2; i++) {
       const f2 = i / m2 * 0.8, e = f2 * (n - 1), a = Math.floor(e), b = Math.min(n - 1, a + 1), x = lerp2(t.x[trunk[a]], t.x[trunk[b]], e - a) * u, y = lerp2(t.y[trunk[a]], t.y[trunk[b]], e - a) * u, z = lerp2(t.z[trunk[a]], t.z[trunk[b]], e - a) * u, r = Math.sqrt(t.wood[trunk[a]]) * R10 * 1.1 + 0.05, w = f2 * turns * 6.2832 + d.seed % 6, c = [x + Math.cos(w) * r, y, z + Math.sin(w) * r];
-      if (p2) q2.tube(p2, c, 0.05, 0.045, 3, col);
+      if (p) q2.tube(p, c, 0.05, 0.045, 3, col);
       if (i > 1) {
         const o = 0.34;
         both(q2, [c[0], c[1] + 0.12, c[2]], [c[0] + Math.cos(w + 0.6) * o, c[1] - 0.05, c[2] + Math.sin(w + 0.6) * o], [c[0] + Math.cos(w) * o * 0.8, c[1] - 0.34, c[2] + Math.sin(w) * o * 0.8], k(leaf, 0.9 + 0.2 * (i & 1)), 0);
       }
-      p2 = c;
+      p = c;
     }
     for (const a of axes(t).filter((v) => !v.dry && v.base).slice(0, 3)) {
       const e = a.l[a.l.length - 1], x = t.x[e] * u, y = t.y[e] * u, z = t.z[e] * u, h = y * 0.45;
@@ -31852,9 +31852,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       q2.tube([0, -0.1, 0], [0, H2, 0], r * 1.05, r * 0.88, n, col, leaf, true);
       const arms = s2 < 1 ? 0 : Math.min(lod ? 2 : 4, 1 + s2 + (v & 1) - (s2 === 4 ? 1 : 0));
       for (let i = 0; i < arms; i++) {
-        const a = i * 2.4 + v, x = Math.cos(a), z = Math.sin(a), y = H2 * (0.3 + 0.14 * i), l2 = r * 2.6, h = H2 * (0.24 + 0.16 * hash2(d.seed + v, i, 2)) * (0.6 + 0.2 * s2), c = s2 === 4 ? DRY : g2(238 - 8 * i);
-        if (!lod) q2.tube([0, y, 0], [x * l2, y + 0.15, z * l2], r * 0.6, r * 0.62, 5, c, leaf);
-        q2.tube([x * l2, y, z * l2], [x * l2 * 1.04, y + h, z * l2 * 1.04], r * 0.62, r * 0.5, lod ? 3 : 6, c, leaf, true);
+        const a = i * 2.4 + v, x = Math.cos(a), z = Math.sin(a), y = H2 * (0.3 + 0.14 * i), l = r * 2.6, h = H2 * (0.24 + 0.16 * hash2(d.seed + v, i, 2)) * (0.6 + 0.2 * s2), c = s2 === 4 ? DRY : g2(238 - 8 * i);
+        if (!lod) q2.tube([0, y, 0], [x * l, y + 0.15, z * l], r * 0.6, r * 0.62, 5, c, leaf);
+        q2.tube([x * l, y, z * l], [x * l * 1.04, y + h, z * l * 1.04], r * 0.62, r * 0.5, lod ? 3 : 6, c, leaf, true);
       }
       return q2;
     },
@@ -31896,8 +31896,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     shrub(d, v, s2, lod) {
       const q2 = new Geo(), f2 = [0.4, 0.7, 1, 1.15, 0.9][s2], H2 = d.tall * f2, n = lod ? 1 : s2 === 4 ? 0 : Math.max(2, d.leaf.n - (s2 < 2 ? 2 : 0) + (v & 1));
       if (!lod) for (let i = 0; i < (s2 === 4 ? 6 : 3); i++) {
-        const a = i * 2.1 + v, l2 = H2 * 0.55;
-        q2.tube([0, -0.05, 0], [Math.cos(a) * l2 * 0.7, H2 * (0.5 + 0.35 * hash2(d.seed, i, v)), Math.sin(a) * l2 * 0.7], 0.05 * f2, 0.02, 3, s2 === 4 ? DRY : d.bark);
+        const a = i * 2.1 + v, l = H2 * 0.55;
+        q2.tube([0, -0.05, 0], [Math.cos(a) * l * 0.7, H2 * (0.5 + 0.35 * hash2(d.seed, i, v)), Math.sin(a) * l * 0.7], 0.05 * f2, 0.02, 3, s2 === 4 ? DRY : d.bark);
       }
       if (lod && s2 === 4) return q2.cone([0, 0, 0], H2 * 0.4, H2 * 0.7, 3, DRY, 0);
       if (lod) {
@@ -31905,8 +31905,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return q2;
       }
       for (let i = 0; i < n; i++) {
-        const a = i * 2.399 + v * 1.3, l2 = i ? H2 * (0.36 + 0.12 * hash2(d.seed + v, i, 3)) : 0, r = H2 * (i ? 0.34 : 0.5) * (0.85 + 0.3 * hash2(d.seed + v, i, 4));
-        puff(q2, [Math.cos(a) * l2, r * 0.72 + (i ? 0 : H2 * 0.08), Math.sin(a) * l2], [r, r * 0.82, r], 255 - i * 9, d.seed + i * 3 + v, LEAF, 0.2);
+        const a = i * 2.399 + v * 1.3, l = i ? H2 * (0.36 + 0.12 * hash2(d.seed + v, i, 3)) : 0, r = H2 * (i ? 0.34 : 0.5) * (0.85 + 0.3 * hash2(d.seed + v, i, 4));
+        puff(q2, [Math.cos(a) * l, r * 0.72 + (i ? 0 : H2 * 0.08), Math.sin(a) * l], [r, r * 0.82, r], 255 - i * 9, d.seed + i * 3 + v, LEAF, 0.2);
       }
       return q2;
     },
@@ -31926,9 +31926,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const q2 = new Geo(), f2 = [0.5, 0.8, 1, 1, 0.8][s2];
       if (lod) return q2.cone([0, 0, 0], 0.4 * f2, d.tall * 0.75 * f2, 3, s2 === 4 ? DRY : W4, s2 === 4 ? 0 : LEAF);
       for (let i = 0; i < d.leaf.n; i++) {
-        const a = i * 2.4, r = 0.12 + i % 4 * 0.12, x = Math.cos(a) * r, z = Math.sin(a) * r, h = d.tall * (0.62 + i % 3 * 0.2) * f2, l2 = 0.2 * Math.cos(a), m2 = 0.2 * Math.sin(a), c = s2 === 4 ? DRY : W4;
-        both(q2, [x - 0.05, 0, z], [x + 0.05, 0, z], [x + l2, h, z + m2], c, s2 === 4 ? 0 : LEAF);
-        if (i % 3 === 0 && s2 > 1) q2.tube([x + l2 * 0.85, h * 0.85, z + m2 * 0.85], [x + l2, h + 0.12, z + m2], 0.06, 0.05, 4, d.bark, 0, true);
+        const a = i * 2.4, r = 0.12 + i % 4 * 0.12, x = Math.cos(a) * r, z = Math.sin(a) * r, h = d.tall * (0.62 + i % 3 * 0.2) * f2, l = 0.2 * Math.cos(a), m2 = 0.2 * Math.sin(a), c = s2 === 4 ? DRY : W4;
+        both(q2, [x - 0.05, 0, z], [x + 0.05, 0, z], [x + l, h, z + m2], c, s2 === 4 ? 0 : LEAF);
+        if (i % 3 === 0 && s2 > 1) q2.tube([x + l * 0.85, h * 0.85, z + m2 * 0.85], [x + l, h + 0.12, z + m2], 0.06, 0.05, 4, d.bark, 0, true);
       }
       return q2;
     },
@@ -31936,10 +31936,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const q2 = new Geo(), f2 = [0.45, 0.75, 1, 1.1, 0.8][s2], dry = s2 === 4;
       if (lod) return q2.cone([0, 0, 0], 0.85 * f2, d.tall * 0.8 * f2, 5, dry ? DRY : W4, dry ? 0 : LEAF);
       for (let i = 0; i < d.leaf.n; i++) {
-        const a = i / d.leaf.n * 6.2832 + (i & 1) * 0.2, c = Math.cos(a) * f2, z = Math.sin(a) * f2, y = d.tall / 0.75 * f2, m2 = [c * 0.5, 0.62 * y, z * 0.5], e = [c * 1.05, 0.26 * y, z * 1.05], l2 = [m2[0] - z * 0.2, m2[1] - 0.05, m2[2] + c * 0.2], r = [m2[0] + z * 0.2, m2[1] - 0.05, m2[2] - c * 0.2], C2 = dry ? DRY : g2(255 - 18 * (i % 3)), L = dry ? 0 : LEAF;
-        both(q2, [0, 0.03, 0], l2, m2, C2, L);
+        const a = i / d.leaf.n * 6.2832 + (i & 1) * 0.2, c = Math.cos(a) * f2, z = Math.sin(a) * f2, y = d.tall / 0.75 * f2, m2 = [c * 0.5, 0.62 * y, z * 0.5], e = [c * 1.05, 0.26 * y, z * 1.05], l = [m2[0] - z * 0.2, m2[1] - 0.05, m2[2] + c * 0.2], r = [m2[0] + z * 0.2, m2[1] - 0.05, m2[2] - c * 0.2], C2 = dry ? DRY : g2(255 - 18 * (i % 3)), L = dry ? 0 : LEAF;
+        both(q2, [0, 0.03, 0], l, m2, C2, L);
         both(q2, [0, 0.03, 0], m2, r, C2, L);
-        both(q2, l2, e, m2, C2, L);
+        both(q2, l, e, m2, C2, L);
         both(q2, m2, e, r, C2, L);
       }
       return q2;
@@ -31964,12 +31964,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return q2;
     },
     log(d, v, s2, lod) {
-      const q2 = new Geo(), r = d.girth, l2 = 1.9;
-      q2.tube([-l2, r * 0.7, 0], [l2, r * 0.8, 0.3], r, r * 0.72, lod ? 4 : 6, d.bark, 0, true);
+      const q2 = new Geo(), r = d.girth, l = 1.9;
+      q2.tube([-l, r * 0.7, 0], [l, r * 0.8, 0.3], r, r * 0.72, lod ? 4 : 6, d.bark, 0, true);
       if (lod) return q2;
-      q2.tri([-l2, r * 1.65, 0.1], [-l2, r * 0.2, 0.8 * r], [-l2, r * 0.2, -0.8 * r], [186, 156, 116], 0);
+      q2.tri([-l, r * 1.65, 0.1], [-l, r * 0.2, 0.8 * r], [-l, r * 0.2, -0.8 * r], [186, 156, 116], 0);
       q2.tube([0.4, r, 0], [0.9, r * 2.6, -0.5], 0.09, 0.03, 4, k(d.bark, 0.9));
-      for (let i = 0; i < 4; i++) puff(q2, [-l2 * 0.7 + i * 0.9, r * 1.5, 0.05 * i], [0.4, 0.1, 0.24], 235, i, LEAF, 0.2);
+      for (let i = 0; i < 4; i++) puff(q2, [-l * 0.7 + i * 0.9, r * 1.5, 0.05 * i], [0.4, 0.1, 0.24], 235, i, LEAF, 0.2);
       return q2;
     },
     ivy(d, v, s2, lod) {
@@ -32229,12 +32229,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     at(x, z) {
       return this.trees.get(keyAt(x, z));
     }
-    _note(p2, year) {
-      const k8 = keyAt(p2.x, p2.z);
+    _note(p, year) {
+      const k8 = keyAt(p.x, p.z);
       let t = this.trees.get(k8);
-      const d = this.flora[p2.type], life = lifeOf(d, year, p2.q, luckOf(p2.scale));
+      const d = this.flora[p.type], life = lifeOf(d, year, p.q, luckOf(p.scale));
       if (!t) {
-        t = { key: k8, type: p2.type, q: p2.q, u: luckOf(p2.scale), life, cuts: [], year };
+        t = { key: k8, type: p.type, q: p.q, u: luckOf(p.scale), life, cuts: [], year };
         this.trees.set(k8, t);
         if (this.trees.size > MOST2) this.trees.delete(this.trees.keys().next().value);
       }
@@ -32243,37 +32243,37 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return t;
     }
     // Stage of the tree that stands there now; -1 for a gap.
-    stage(p2, year) {
-      const d = this.flora[p2.type], t = this.at(p2.x, p2.z);
+    stage(p, year) {
+      const d = this.flora[p.type], t = this.at(p.x, p.z);
       if (t && t.fell !== void 0) {
         const a = (year - t.fell) / d.life;
         return a < 0.012 ? -1 : stageAt(Math.min(0.99, a))[0];
       }
-      return ageOf(d, year, p2.q, luckOf(p2.scale))[0];
+      return ageOf(d, year, p.q, luckOf(p.scale))[0];
     }
-    tree(p2, year) {
-      const d = this.flora[p2.type], s2 = this.stage(p2, year);
+    tree(p, year) {
+      const d = this.flora[p.type], s2 = this.stage(p, year);
       if (d.kind !== "tree" || s2 < 0) return null;
-      const t = this.at(p2.x, p2.z);
-      return { d, s: s2, t: skeleton(d, variantOf(d, p2.rot, luckOf(p2.scale)), t && t.cuts.length ? t.cuts : null, stepOf(s2)) };
+      const t = this.at(p.x, p.z);
+      return { d, s: s2, t: skeleton(d, variantOf(d, p.rot, luckOf(p.scale)), t && t.cuts.length ? t.cuts : null, stepOf(s2)) };
     }
-    _cut(p2, year, i, q2) {
-      const { d, s: s2, t } = q2, n = this._note(p2, year);
+    _cut(p, year, i, q2) {
+      const { d, s: s2, t } = q2, n = this._note(p, year);
       let top = i, size2 = 0;
       t._each(i, (k8) => {
         if (t.gone[k8]) return;
         size2++;
         if (t.y[k8] > t.y[top]) top = k8;
       });
-      const u = unitOf(d) * p2.scale, c = Math.cos(p2.rot), e = Math.sin(p2.rot), x = t.x[i] * u, z = t.z[i] * u, dry = !!t.dead[i];
+      const u = unitOf(d) * p.scale, c = Math.cos(p.rot), e = Math.sin(p.rot), x = t.x[i] * u, z = t.z[i] * u, dry = !!t.dead[i];
       n.cuts.push([i, stepOf(s2)]);
-      return { x: p2.x + x * c - z * e, y: t.y[i] * u, z: p2.z + x * e + z * c, size: size2, dry, long: Math.hypot(t.x[top] - t.x[i], t.y[top] - t.y[i], t.z[top] - t.z[i]) * u + 0.5, d };
+      return { x: p.x + x * c - z * e, y: t.y[i] * u, z: p.z + x * e + z * c, size: size2, dry, long: Math.hypot(t.x[top] - t.x[i], t.y[top] - t.y[i], t.z[top] - t.z[i]) * u + 0.5, d };
     }
     // Breaks the living branch nearest to a height (metres over the ground). Null when there is nothing left to take.
-    snap(p2, year, height = 3, most = 0.4) {
-      const q2 = this.tree(p2, year), o = this.at(p2.x, p2.z);
+    snap(p, year, height = 3, most = 0.4) {
+      const q2 = this.tree(p, year), o = this.at(p.x, p.z);
       if (!q2 || o && o.cuts.length >= CUTS) return null;
-      const u = unitOf(q2.d) * p2.scale, all = q2.t.count(0);
+      const u = unitOf(q2.d) * p.scale, all = q2.t.count(0);
       let best = -1, m2 = 1e9;
       for (const i of q2.t.limbs()) {
         const e = Math.abs(q2.t.y[i] * u - height);
@@ -32282,18 +32282,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           best = i;
         }
       }
-      return best < 0 ? null : this._cut(p2, year, best, q2);
+      return best < 0 ? null : this._cut(p, year, best, q2);
     }
     // Lets a branch go that has already dried. Null when none has.
-    shed(p2, year) {
-      const q2 = this.tree(p2, year), o = this.at(p2.x, p2.z);
+    shed(p, year) {
+      const q2 = this.tree(p, year), o = this.at(p.x, p.z);
       if (!q2 || q2.s === 4 || q2.d.bareAll || o && o.cuts.length >= CUTS) return null;
       const t = q2.t;
-      for (let i = 1; i < t.n; i++) if (t.dead[i] && !t.gone[i] && t.side[t.parent[i]] === i && !t.dead[t.parent[i]]) return this._cut(p2, year, i, q2);
+      for (let i = 1; i < t.n; i++) if (t.dead[i] && !t.gone[i] && t.side[t.parent[i]] === i && !t.dead[t.parent[i]]) return this._cut(p, year, i, q2);
       return null;
     }
-    fell(p2, year) {
-      const n = this._note(p2, year);
+    fell(p, year) {
+      const n = this._note(p, year);
       n.fell = Math.round(year * 100) / 100;
       n.cuts = [];
     }
@@ -32310,9 +32310,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     serialize() {
       return [...this.trees.values()].map((t) => [t.key, t.type, +t.q.toFixed(4), +t.u.toFixed(4), t.life, t.fell === void 0 ? -1 : t.fell, t.cuts.flat()]);
     }
-    static parse(flora, l2) {
+    static parse(flora, l) {
       const g6 = new _Grove(flora);
-      if (Array.isArray(l2)) for (const t of l2.slice(-MOST2)) {
+      if (Array.isArray(l)) for (const t of l.slice(-MOST2)) {
         if (!Array.isArray(t) || t.length !== 7 || !t.slice(0, 6).every(Number.isFinite) || !Array.isArray(t[6]) || !t[6].every(Number.isInteger) || !flora[t[1]]) continue;
         const cuts = [];
         for (let i = 0; i + 1 < t[6].length && cuts.length < CUTS; i += 2) cuts.push([t[6][i], t[6][i + 1]]);
@@ -32323,7 +32323,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
 
   // src/terrain/manager.js
-  var id = (l2, x, z) => `${l2}/${x}/${z}`;
+  var id = (l, x, z) => `${l}/${x}/${z}`;
   var COARSE = (() => {
     const n = RES + 1, q2 = [];
     for (let j = 0; j < RES; j += 2) for (let i = 0; i < RES; i += 2) {
@@ -32435,21 +32435,21 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       n.mesh = n.water = null;
       n.tile = null;
     }
-    node(l2, x, z) {
-      const k8 = id(l2, x, z);
+    node(l, x, z) {
+      const k8 = id(l, x, z);
       let n = this.nodes.get(k8);
       if (!n) {
-        const T2 = this.world.m.side / 2 ** l2;
-        n = { key: k8, l: l2, x, z, T: T2, x0: x * T2 - this.world.half, z0: z * T2 - this.world.half, tile: null, mesh: null, water: null, fade: 1, leave: 0, used: 0, pending: false, dirty: 0, opt: { air: 0, lev: 0, grass: 0 } };
+        const T2 = this.world.m.side / 2 ** l;
+        n = { key: k8, l, x, z, T: T2, x0: x * T2 - this.world.half, z0: z * T2 - this.world.half, tile: null, mesh: null, water: null, fade: 1, leave: 0, used: 0, pending: false, dirty: 0, opt: { air: 0, lev: 0, grass: 0 } };
         this.nodes.set(k8, n);
       }
       return n;
     }
     // The player changed something inside this rectangle.
     touch(b) {
-      const w = this.world, p2 = w.edits.drain();
+      const w = this.world, p = w.edits.drain();
       this.stamp++;
-      this.pool.all({ t: "patch", patch: p2 });
+      this.pool.all({ t: "patch", patch: p });
       for (const n of this.nodes.values()) {
         const e = n.T / RES * 2 + 1;
         if (n.x0 - e < b.x1 && n.x0 + n.T + e > b.x0 && n.z0 - e < b.z1 && n.z0 + n.T + e > b.z0) n.dirty = this.stamp;
@@ -32649,10 +32649,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (const [t, lod] of [[P.GRASS, 0]]) {
         const k8 = this.kinds[t][lod];
         let need = 0;
-        for (const [n, l2] of pick2) if (l2 === lod) need += n.tile.start[t + 1] - n.tile.start[t];
+        for (const [n, l] of pick2) if (l === lod) need += n.tile.start[t + 1] - n.tile.start[t];
         if (need > k8.cap) this._grow(k8, need);
         let at3 = 0;
-        for (const [n, l2] of pick2) if (l2 === lod) {
+        for (const [n, l] of pick2) if (l === lod) {
           const a = n.tile.start[t], b = n.tile.start[t + 1];
           if (b > a) {
             k8.data.set(n.tile.props.subarray(a * 8, b * 8), at3 * 8);
@@ -32736,16 +32736,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       return null;
     }
-    _gap(p2, o, x, z) {
+    _gap(p, o, x, z) {
       const w = this.grove.at(x, z);
       return !!w && w.fell !== void 0 && (this.year - w.fell) / this.world.flora[w.type].life < 0.03;
     }
     propAt(x, z) {
-      return this._leafAt(x, z, (p2, o, type) => p2[o + 3] > 0 ? { x: p2[o], z: p2[o + 2], type, scale: p2[o + 3], rot: p2[o + 4], tint: p2[o + 6], q: p2[o + 7], y: p2[o + 1] } : null);
+      return this._leafAt(x, z, (p, o, type) => p[o + 3] > 0 ? { x: p[o], z: p[o + 2], type, scale: p[o + 3], rot: p[o + 4], tint: p[o + 6], q: p[o + 7], y: p[o + 1] } : null);
     }
     unplant(x, z) {
-      this._leafAt(x, z, (p2, o) => {
-        p2[o + 3] = 0;
+      this._leafAt(x, z, (p, o) => {
+        p[o + 3] = 0;
         return null;
       });
       this.sig = -1;
@@ -32854,7 +32854,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         g6.quad(pt(a, HALF2, lerp2(F, h[i], m2)), pt(a, HALF2, F), pt(b, HALF2, F), pt(b, HALF2, lerp2(F, h[j], m2)), n2, 1);
         g6.quad(pt(a, HALF2, h[i]), pt(b, HALF2, h[j]), pt(b, ro, h[j]), pt(a, ro, h[i]), EDGE, 1);
         const pair2 = i % 2, t = Math.min(1, Math.max(0, open * 1.7 - (pair2 ? 0 : 0.55))), e = t * t * (3 - 2 * t), ang = lerp2(Math.PI * 0.997 - (pair2 ? 4e-3 : 0), -0.13, e), nx = (a[0] + b[0]) / 2, nz = (a[1] + b[1]) / 2, dx = Math.cos(ang), dy = Math.sin(ang), k8 = FLAP + (pair2 ? 0.03 : 0.028), up = [-dy * nx, dx, -dy * nz], inset = lerp2(4e-3, 0.07, e);
-        const base = [pt(a, ro, h[i]), pt(b, ro, h[j])], along = [b[0] - a[0], b[1] - a[1]].map((v) => v / 2), far3 = base.map((p2, q2) => [p2[0] + nx * dx * k8 + along[0] * inset * (q2 ? -1 : 1), p2[1] + dy * k8, p2[2] + nz * dx * k8 + along[1] * inset * (q2 ? -1 : 1)]), T2 = TH * 0.8, lift = (p2) => [p2[0] + up[0] * T2, p2[1] + up[1] * T2, p2[2] + up[2] * T2];
+        const base = [pt(a, ro, h[i]), pt(b, ro, h[j])], along = [b[0] - a[0], b[1] - a[1]].map((v) => v / 2), far3 = base.map((p, q2) => [p[0] + nx * dx * k8 + along[0] * inset * (q2 ? -1 : 1), p[1] + dy * k8, p[2] + nz * dx * k8 + along[1] * inset * (q2 ? -1 : 1)]), T2 = TH * 0.8, lift = (p) => [p[0] + up[0] * T2, p[1] + up[1] * T2, p[2] + up[2] * T2];
         const top = OUT.map((v) => Math.min(255, v * 1.08)), A2 = lift(base[0]), Bq = lift(base[1]), Cq = lift(far3[1]), D2 = lift(far3[0]);
         g6.quad(A2, D2, Cq, Bq, top, 1);
         g6.quad(base[0], base[1], far3[1], far3[0], o, 1);
@@ -32879,12 +32879,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const len = Math.hypot(x, piv - y), tilt = Math.atan2(x, piv - y);
       this.lamp.rotation.set(0, Math.PI / 4, tilt);
       this.cap.scale.set(1, 1, 1);
-      const p2 = this.cap.geometry.getAttribute("position");
+      const p = this.cap.geometry.getAttribute("position");
       const L = len;
       if (Math.abs((this.cord || 0) - L) > 1e-3) {
         this.cord = L;
-        for (let i = this.cordAt / 3; i < p2.count; i++) if (p2.getY(i) > 0.5) p2.setY(i, L);
-        p2.needsUpdate = true;
+        for (let i = this.cordAt / 3; i < p.count; i++) if (p.getY(i) > 0.5) p.setY(i, L);
+        p.needsUpdate = true;
       }
       this.bulbU.uCol.value.set(...sun.glass);
       this.bulbU.uOn.value = Math.max(sun.on, sun.ember * 0.8);
@@ -32914,13 +32914,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const t = i2 / n * Math.PI * 2;
         return [Math.cos(t) * prof[q2][0], prof[q2][1], Math.sin(t) * prof[q2][0]];
       }, nor = (q2, i2) => {
-        const t = i2 / n * Math.PI * 2, a = prof[Math.max(0, q2 - 1)], b = prof[Math.min(prof.length - 1, q2 + 1)], dr = b[0] - a[0], dy = b[1] - a[1], l2 = Math.hypot(dr, dy) || 1;
-        return [Math.cos(t) * dy / l2, -dr / l2, Math.sin(t) * dy / l2];
+        const t = i2 / n * Math.PI * 2, a = prof[Math.max(0, q2 - 1)], b = prof[Math.min(prof.length - 1, q2 + 1)], dr = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dr, dy) || 1;
+        return [Math.cos(t) * dy / l, -dr / l, Math.sin(t) * dy / l];
       };
       const v = [[k8, i], [k8 + 1, i], [k8 + 1, i + 1], [k8, i], [k8 + 1, i + 1], [k8, i + 1]];
       for (const [q2, j] of v) {
-        const p2 = at3(q2, j), m2 = nor(q2, j);
-        g6.p.push(...p2);
+        const p = at3(q2, j), m2 = nor(q2, j);
+        g6.p.push(...p);
         g6.n.push(m2[0] * 127, m2[1] * 127, m2[2] * 127, 0);
         g6.c.push(...col, 0);
       }
@@ -33006,13 +33006,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var ROOFS = { timber: [[HIDE, [196, 164, 128]], [THATCH, [190, 150, 84]], [THATCH, SHINGLE], [SHINGLE, TILE, [150, 74, 56]], [TILE, SLATE]], adobe: [[[122, 88, 74], [206, 182, 146]], [[206, 162, 110]], [[206, 162, 110]], [BLUE, [208, 178, 120], [86, 142, 146]], [TILE, [204, 112, 70]]], reed: [[THATCH], [THATCH, [170, 150, 80]], [[178, 140, 76], THATCH], [[150, 92, 60], [120, 100, 66]], [JADE, [64, 84, 112], [150, 62, 50]]] };
   var HIGH = { [K.CASTLE]: 18, [K.CHURCH]: 18, [K.MILL]: 12, [K.FORT]: 11, [K.HALL]: 10, [K.TOWER]: 11 };
   function look(b, style, roll) {
-    const l2 = Math.min(4, b.l || 0), roof2 = (n) => {
+    const l = Math.min(4, b.l || 0), roof2 = (n) => {
       const r = ROOFS[style][n];
       return r[Math.floor(roll * 7.99) % r.length];
     };
-    if (b.t === "home") return [HOMES[style][l2], roof2(l2)];
-    const k8 = { fire: K.FIRE, well: K.WELL, store: K.STORE, market: K.MARKET, forge: K.FORGE, mill: K.MILL, hall: K.HALL, idol: K.IDOL, dock: K.DOCK, shrine: l2 < 2 ? K.STONES : l2 < 3 ? K.TEMPLE : K.CHURCH, keep: l2 < 3 ? K.FORT : K.CASTLE }[b.t];
-    return [k8 === void 0 ? K.SITE : k8, style === "timber" && l2 > 2 ? roll < 0.5 ? SLATE : TILE : roof2(Math.max(1, l2))];
+    if (b.t === "home") return [HOMES[style][l], roof2(l)];
+    const k8 = { fire: K.FIRE, well: K.WELL, store: K.STORE, market: K.MARKET, forge: K.FORGE, mill: K.MILL, hall: K.HALL, idol: K.IDOL, dock: K.DOCK, shrine: l < 2 ? K.STONES : l < 3 ? K.TEMPLE : K.CHURCH, keep: l < 3 ? K.FORT : K.CASTLE }[b.t];
+    return [k8 === void 0 ? K.SITE : k8, style === "timber" && l > 2 ? roll < 0.5 ? SLATE : TILE : roof2(Math.max(1, l))];
   }
 
   // src/build/models.js
@@ -33633,10 +33633,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     for (const x of [-0.5, 0.5]) q2.tube([x, 0.8, 1.1], [x * 0.8, 0.9, 2.8], 0.05, 0.05, 3, BEAM);
     return q2;
   }, () => slab(g3(), -0.9, -1.4, 0.9, 1.2, 0.2, 2, CLOTH)];
-  var hull = (q2, l2, w, h, c) => {
-    const p2 = [[-l2, 0.5, 1.15], [-l2 * 0.55, 0.92, 1], [0, 1, 0.92], [l2 * 0.55, 0.8, 1], [l2, 0, 1.4]];
+  var hull = (q2, l, w, h, c) => {
+    const p = [[-l, 0.5, 1.15], [-l * 0.55, 0.92, 1], [0, 1, 0.92], [l * 0.55, 0.8, 1], [l, 0, 1.4]];
     for (let i = 0; i < 4; i++) {
-      const [a, wa, ha] = p2[i], [b, wb, hb] = p2[i + 1];
+      const [a, wa, ha] = p[i], [b, wb, hb] = p[i + 1];
       for (const s2 of [1, -1]) {
         const A2 = [s2 * wa * w, ha * h, a], B3 = [s2 * wb * w, hb * h, b], C2 = [s2 * wb * w * 0.4, -0.35 * h, b * 0.86], D2 = [s2 * wa * w * 0.4, -0.35 * h, a * 0.86];
         if (s2 > 0) q2.quad(D2, A2, B3, C2, i % 2 ? c : k2(c, 0.93));
@@ -33647,8 +33647,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       q2.quad([-wa * w * 0.8, ha * h * 0.45, a], [wa * w * 0.8, ha * h * 0.45, a], [wb * w * 0.8, hb * h * 0.45, b], [-wb * w * 0.8, hb * h * 0.45, b], k2(c, 0.75));
       q2.quad([-wb * w * 0.8, hb * h * 0.45, b], [wb * w * 0.8, hb * h * 0.45, b], [wa * w * 0.8, ha * h * 0.45, a], [-wa * w * 0.8, ha * h * 0.45, a], k2(c, 0.75));
     }
-    q2.quad([-0.5 * w, 1.15 * h, -l2], [0.5 * w, 1.15 * h, -l2], [0.2 * w, -0.35 * h, -l2 * 0.86], [-0.2 * w, -0.35 * h, -l2 * 0.86], c);
-    q2.quad([0.2 * w, -0.35 * h, -l2 * 0.86], [0.5 * w, 1.15 * h, -l2], [-0.5 * w, 1.15 * h, -l2], [-0.2 * w, -0.35 * h, -l2 * 0.86], c);
+    q2.quad([-0.5 * w, 1.15 * h, -l], [0.5 * w, 1.15 * h, -l], [0.2 * w, -0.35 * h, -l * 0.86], [-0.2 * w, -0.35 * h, -l * 0.86], c);
+    q2.quad([0.2 * w, -0.35 * h, -l * 0.86], [0.5 * w, 1.15 * h, -l], [-0.5 * w, 1.15 * h, -l], [-0.2 * w, -0.35 * h, -l * 0.86], c);
     return q2;
   };
   var sail = (q2, z, y0, y1, w, belly, s2 = FLAG) => {
@@ -33704,16 +33704,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.u.uMorph.value = 1;
       this.treeMat = roomMaterial(roomU);
     }
-    show(p2, morph) {
+    show(p, morph) {
       const n = PN, tris = (n - 1) * (n - 1) * 2, pos = new Float32Array(tris * 9), nor = new Int8Array(tris * 12), col = new Uint8Array(tris * 12), old = new Float32Array(tris * 12), from = morph && this.last;
       let q2 = 0;
       const vert = (i, j) => {
         const k8 = j * n + i;
         pos[q2 * 3] = i / (n - 1) - 0.5;
-        pos[q2 * 3 + 1] = p2.h[k8];
+        pos[q2 * 3 + 1] = p.h[k8];
         pos[q2 * 3 + 2] = j / (n - 1) - 0.5;
         for (let e = 0; e < 3; e++) {
-          col[q2 * 4 + e] = p2.c[k8 * 3 + e];
+          col[q2 * 4 + e] = p.c[k8 * 3 + e];
           old[q2 * 4 + e] = (from ? this.last.c[k8 * 3 + e] : 128) / 255;
         }
         col[q2 * 4 + 3] = 255;
@@ -33724,11 +33724,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const s2 = q2;
         for (const [a2, b2] of t) vert(a2, b2);
         const a = s2 * 3, b = a + 3, c = a + 6, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
-        const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l2 = 127 / (Math.hypot(x, y, z) || 1);
+        const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = 127 / (Math.hypot(x, y, z) || 1);
         for (let e = 0; e < 3; e++) {
-          nor[(s2 + e) * 4] = x * l2;
-          nor[(s2 + e) * 4 + 1] = y * l2;
-          nor[(s2 + e) * 4 + 2] = z * l2;
+          nor[(s2 + e) * 4] = x * l;
+          nor[(s2 + e) * 4 + 1] = y * l;
+          nor[(s2 + e) * 4 + 2] = z * l;
         }
       }
       const g6 = new BufferGeometry();
@@ -33737,10 +33737,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       g6.setAttribute("aC", new BufferAttribute(col, 4, true));
       g6.setAttribute("aO", new BufferAttribute(old, 4));
       this._swap("ground", new Mesh(g6, this.mat));
-      this.last = p2;
+      this.last = p;
       this.u.uMorph.value = morph ? 0 : 1;
       this.morphing = !!morph;
-      this._swap("trees", p2.start ? this._trees(p2) : null);
+      this._swap("trees", p.start ? this._trees(p) : null);
     }
     _swap(k8, m2) {
       if (this[k8]) {
@@ -33753,26 +33753,26 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.group.add(m2);
       }
     }
-    _trees(p2) {
+    _trees(p) {
       models = models || shapes();
       const g6 = new Geo();
       for (let t = 0; t < PROP_COUNT; t++) {
         const m2 = models[t] && models[t][1];
         if (!m2 || t === P.GRASS) continue;
-        for (let i = p2.start[t]; i < p2.start[t + 1]; i++) {
-          const o = i * 8, s2 = p2.props[o + 3] * SCALE, c = Math.cos(p2.props[o + 4]), k8 = Math.sin(p2.props[o + 4]), T2 = p2.props[o + 6], tint = [Math.floor(T2 / 65536), Math.floor(T2 / 256) % 256, T2 % 256];
+        for (let i = p.start[t]; i < p.start[t + 1]; i++) {
+          const o = i * 8, s2 = p.props[o + 3] * SCALE, c = Math.cos(p.props[o + 4]), k8 = Math.sin(p.props[o + 4]), T2 = p.props[o + 6], tint = [Math.floor(T2 / 65536), Math.floor(T2 / 256) % 256, T2 % 256];
           for (let v = 0; v < m2.count; v++) {
             const x = m2.p[v * 3], y = m2.p[v * 3 + 1], z = m2.p[v * 3 + 2], nx = m2.n[v * 4], nz = m2.n[v * 4 + 2], leaf = m2.c[v * 4 + 3] > 80;
-            g6.p.push(p2.props[o] + (x * c - z * k8) * s2, p2.props[o + 1] + y * s2, p2.props[o + 2] + (x * k8 + z * c) * s2);
+            g6.p.push(p.props[o] + (x * c - z * k8) * s2, p.props[o + 1] + y * s2, p.props[o + 2] + (x * k8 + z * c) * s2);
             g6.n.push(nx * c - nz * k8, m2.n[v * 4 + 1], nx * k8 + nz * c, 0);
             for (let e = 0; e < 3; e++) g6.c.push(leaf ? Math.min(255, tint[e] * m2.c[v * 4 + e] / 255 * 1.12) : m2.c[v * 4 + e]);
             g6.c.push(255);
           }
         }
       }
-      if (p2.homes && p2.homes.length) {
+      if (p.homes && p.homes.length) {
         houses = houses || buildings();
-        const rgb5 = (T2) => [Math.floor(T2 / 65536), Math.floor(T2 / 256) % 256, T2 % 256], H2 = p2.homes;
+        const rgb5 = (T2) => [Math.floor(T2 / 65536), Math.floor(T2 / 256) % 256, T2 % 256], H2 = p.homes;
         for (let i = 0; i + 7 < H2.length; i += 8) {
           const m2 = (houses[H2[i + 5]] || [])[1];
           if (!m2) continue;
@@ -33895,10 +33895,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.place();
       if (this.shake > 4e-3) {
         this.shake *= Math.exp(-dt * 2.6);
-        const a = this.shake * Math.min(3 + c.D * 0.02, c.D * 0.06), p2 = this.cam.position;
-        p2.x += (Math.random() - 0.5) * a;
-        p2.y += (Math.random() - 0.5) * a;
-        p2.z += (Math.random() - 0.5) * a;
+        const a = this.shake * Math.min(3 + c.D * 0.02, c.D * 0.06), p = this.cam.position;
+        p.x += (Math.random() - 0.5) * a;
+        p.y += (Math.random() - 0.5) * a;
+        p.z += (Math.random() - 0.5) * a;
         this.cam.updateMatrixWorld();
       } else this.shake = 0;
     }
@@ -33912,20 +33912,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.target.set(c.x, ty, c.z);
       const cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
       this.dir.set(Math.sin(c.yaw) * cp, sp, Math.cos(c.yaw) * cp);
-      const p2 = this.cam.position.copy(this.target).addScaledVector(this.dir, c.D), h = S4 / 2;
-      if (Math.abs(p2.x) < h && Math.abs(p2.z) < h) {
-        const s2 = this.world.sample(p2.x, p2.z, 1), low = Math.max(s2.h, s2.water) * vex + Math.min(1.5 + c.D * 0.02, 12);
-        if (p2.y < low) p2.y = low;
-        this.alt = p2.y - Math.max(s2.h, s2.water) * vex;
+      const p = this.cam.position.copy(this.target).addScaledVector(this.dir, c.D), h = S4 / 2;
+      if (Math.abs(p.x) < h && Math.abs(p.z) < h) {
+        const s2 = this.world.sample(p.x, p.z, 1), low = Math.max(s2.h, s2.water) * vex + Math.min(1.5 + c.D * 0.02, 12);
+        if (p.y < low) p.y = low;
+        this.alt = p.y - Math.max(s2.h, s2.water) * vex;
       } else {
-        this.alt = p2.y;
+        this.alt = p.y;
         const e = h * 1;
         if (c.D < S4 * 0.5) {
-          p2.x = clamp2(p2.x, -e + 1, e - 1);
-          p2.z = clamp2(p2.z, -e + 1, e - 1);
-          const s2 = this.world.sample(p2.x, p2.z, 1);
-          p2.y = Math.max(p2.y, Math.max(s2.h, s2.water) * vex + 1.6);
-          this.alt = p2.y - Math.max(s2.h, s2.water) * vex;
+          p.x = clamp2(p.x, -e + 1, e - 1);
+          p.z = clamp2(p.z, -e + 1, e - 1);
+          const s2 = this.world.sample(p.x, p.z, 1);
+          p.y = Math.max(p.y, Math.max(s2.h, s2.water) * vex + 1.6);
+          this.alt = p.y - Math.max(s2.h, s2.water) * vex;
         }
       }
       this.cam.lookAt(this.target);
@@ -33938,11 +33938,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Ray from a screen point (-1..1). Returns the ground point in world metres, or null.
     pick(nx, ny) {
-      const v = new Vector3(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position).normalize(), p2 = this.cam.position, c = this.cur;
+      const v = new Vector3(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position).normalize(), p = this.cam.position, c = this.cur;
       let t0 = 0;
       const top = Math.max(this.world.m.relief * 2.2, 60) * U.uVex.value;
-      if (p2.y > top && v.y < 0) t0 = (top - p2.y) / v.y;
-      const h = this.world.pick(p2.x + v.x * t0, p2.y + v.y * t0, p2.z + v.z * t0, v.x, v.y, v.z, this.S * 4 + c.D * 2, U.uVex.value, c.D < 140);
+      if (p.y > top && v.y < 0) t0 = (top - p.y) / v.y;
+      const h = this.world.pick(p.x + v.x * t0, p.y + v.y * t0, p.z + v.z * t0, v.x, v.y, v.z, this.S * 4 + c.D * 2, U.uVex.value, c.D < 140);
       return h;
     }
   };
@@ -33986,20 +33986,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const k8 = this.size * this.size * 0.55 + 0.012;
       return this.id === "dig" ? clamp2(k8 * D2, 1.4, 22) : clamp2(k8 * D2, 3, S4 * 0.3);
     }
-    begin(p2) {
-      if (!p2 || this.id === "hand") return false;
+    begin(p) {
+      if (!p || this.id === "hand") return false;
       this.down = true;
       this.wait = 0;
       this.casts = 0;
-      this.at = p2;
+      this.at = p;
       if (this.land) {
         this.ctx = { biome: this.biome, clear: this.clear };
         this.app.world.edits.begin();
       }
       return true;
     }
-    move(p2) {
-      if (p2) this.at = p2;
+    move(p) {
+      if (p) this.at = p;
     }
     end() {
       if (!this.down) return;
@@ -34041,20 +34041,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.wait -= dt;
       if (this.wait > 0 || !this.at) return;
       this.wait = RATE[this.id] || 0.075;
-      const w = this.app.world, r = this.radius(), p2 = this.at;
+      const w = this.app.world, r = this.radius(), p = this.at;
       let box;
       if (!this.land) {
-        this._cast(p2, r);
+        this._cast(p, r);
         return;
       }
       if (this.id === "dig") {
-        const c = this.app.gfx.cam.position, k8 = r * 0.45 / Math.max(1, Math.hypot(c.x - p2.x, c.y - p2.y, c.z - p2.z));
-        box = w.edits.dig(p2.x + (c.x - p2.x) * k8, p2.y + (c.y - p2.y) * k8, p2.z + (c.z - p2.z) * k8, r);
-        if (p2.y < w.floor + 1.5 && !this.told) {
+        const c = this.app.gfx.cam.position, k8 = r * 0.45 / Math.max(1, Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z));
+        box = w.edits.dig(p.x + (c.x - p.x) * k8, p.y + (c.y - p.y) * k8, p.z + (c.z - p.z) * k8, r);
+        if (p.y < w.floor + 1.5 && !this.told) {
           this.told = true;
           this.app.ui.toast("You reached the cardboard floor.");
         }
-      } else box = w.edits.stamp(w, this.id, p2.x, p2.z, r, this.strength, this.ctx);
+      } else box = w.edits.stamp(w, this.id, p.x, p.z, r, this.strength, this.ctx);
       if (box) {
         this.app.terrain.touch(box);
         if ((this.beat = (this.beat || 0) + 1) % 3 === 1) this.app.sound.play(SOUND[this.id], this.strength);
@@ -34062,24 +34062,24 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       this.repick = true;
     }
-    _cast(p2, r) {
+    _cast(p, r) {
       if (TOOL[this.id].once && this.casts) return;
-      let q2 = p2;
+      let q2 = p;
       if (this.id === "meteor" && this.casts) {
         const a = Math.random() * 6.28, d = r * (0.8 + Math.random() * 2.4), h = this.app.world.half - 2;
-        q2 = { x: clamp2(p2.x + Math.cos(a) * d, -h, h), y: p2.y, z: clamp2(p2.z + Math.sin(a) * d, -h, h) };
+        q2 = { x: clamp2(p.x + Math.cos(a) * d, -h, h), y: p.y, z: clamp2(p.z + Math.sin(a) * d, -h, h) };
       }
       const say = this.app.living.wrath.cast(this.id, q2, r, this.strength);
       this.casts++;
       if (this.casts === 1 && (say || !this.app.living.flow)) this.app.ui.toast(say || "Time stands still. Let it run to see this happen.");
     }
-    ring(p2) {
+    ring(p) {
       const u = U.uBrush.value;
-      if (!p2 || this.id === "hand") {
+      if (!p || this.id === "hand") {
         u.w = 0;
         return;
       }
-      u.set(p2.x, p2.z, this.radius(), 1);
+      u.set(p.x, p.z, this.radius(), 1);
       U.uBrushCol.value.set(...COL[this.id] || [1, 0.4, 0.25]);
     }
   };
@@ -34141,8 +34141,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return;
       }
       if (this.app.rider.coming) return;
-      const p2 = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() };
-      this.pts.set(e.pointerId, p2);
+      const p = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() };
+      this.pts.set(e.pointerId, p);
       if (this.app.mode === "bench") {
         this.mode = "bench";
         if (this.pts.size === 2) this.g = this._pair(...this.pts.values());
@@ -34170,20 +34170,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         e.preventDefault();
       } else if (tools.id === "hand") {
         this.mode = "pan";
-        if (p2.t - this.lastTap < 330 && Math.hypot(p2.x - this.tapAt[0], p2.y - this.tapAt[1]) < 24) {
-          const q2 = this.pick(p2.x, p2.y);
+        if (p.t - this.lastTap < 330 && Math.hypot(p.x - this.tapAt[0], p.y - this.tapAt[1]) < 24) {
+          const q2 = this.pick(p.x, p.y);
           if (q2) this.app.god.set({ x: q2.x, z: q2.z, D: this.app.god.goal.D * 0.36 });
           this.lastTap = 0;
         } else {
-          this.lastTap = p2.t;
-          this.tapAt = [p2.x, p2.y];
+          this.lastTap = p.t;
+          this.tapAt = [p.x, p.y];
         }
       } else {
         this.mode = "tool";
         const go = () => {
           if (this.mode === "tool" && !tools.down) {
-            this.hover = [p2.x, p2.y];
-            tools.begin(this.pick(p2.x, p2.y));
+            this.hover = [p.x, p.y];
+            tools.begin(this.pick(p.x, p.y));
           }
         };
         if (e.pointerType === "mouse") go();
@@ -34199,12 +34199,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.app.rider.pad.move(e);
         return;
       }
-      const p2 = this.pts.get(e.pointerId), app = this.app, god = app.god;
-      if (e.pointerType === "mouse" || p2) this.hover = [e.clientX, e.clientY];
-      if (!p2) return;
-      const dx = e.clientX - p2.x, dy = e.clientY - p2.y;
-      p2.x = e.clientX;
-      p2.y = e.clientY;
+      const p = this.pts.get(e.pointerId), app = this.app, god = app.god;
+      if (e.pointerType === "mouse" || p) this.hover = [e.clientX, e.clientY];
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX;
+      p.y = e.clientY;
       const sp = app.settings.speed;
       if (this.mode === "bench") {
         if (this.pts.size >= 2) {
@@ -34222,18 +34222,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       if (app.mode !== "play") return;
       if (this.mode === "pan") {
-        if (Math.hypot(p2.x - p2.sx, p2.y - p2.sy) > 6 || p2.moved) {
-          p2.moved = true;
+        if (Math.hypot(p.x - p.sx, p.y - p.sy) > 6 || p.moved) {
+          p.moved = true;
           app.living.follow = null;
           god.pan(dx, dy, window.innerHeight);
         }
       } else if (this.mode === "turn") god.turn(-dx * 6e-3 * sp, dy * 5e-3 * sp * (app.settings.invert ? -1 : 1));
       else if (this.mode === "tool") {
-        if (!app.tools.down && Math.hypot(p2.x - p2.sx, p2.y - p2.sy) > 7) {
+        if (!app.tools.down && Math.hypot(p.x - p.sx, p.y - p.sy) > 7) {
           clearTimeout(this.timer);
           this.go();
         }
-        app.tools.move(this.pick(p2.x, p2.y));
+        app.tools.move(this.pick(p.x, p.y));
       } else if (this.mode === "two" && this.pts.size >= 2) {
         const [a, b] = [...this.pts.values()], g6 = this._pair(a, b), o = this.g;
         let da = g6.a - o.a;
@@ -34452,30 +34452,30 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   // src/creatures/genomes.js
   var D = (a) => [Math.cos(a), Math.sin(a)];
   var skull = (h) => {
-    const { l: l2, w, g: g6, drop = 0, m: m2 = [0.7, 0.72], n = [0.42, 0.42], tilt = 0.25, up = 0 } = h;
-    return { tilt, teeth: h.teeth, fang: h.fang, sides: h.sides, st: [[-0.12 * l2, 0, w * 0.7, g6 * 0.78], [0.14 * l2, up * 0.6 + g6 * 0.05, w, g6], [0.42 * l2, up * 0.3 - drop * 0.35, w * m2[0], g6 * m2[1]], [0.78 * l2, -drop * 0.8, w * (m2[0] * 0.35 + n[0] * 0.65), g6 * (m2[1] * 0.3 + n[1] * 0.7)], [l2, -drop, w * n[0] * 0.8, g6 * n[1] * 0.72]], jaw: h.jaw === false ? null : [[0.1 * l2, -g6 * 0.55, w * 0.62, g6 * 0.34], [0.5 * l2, -drop * 0.5 - g6 * m2[1] * 0.62, w * m2[0] * 0.78, g6 * 0.24], [0.93 * l2, -drop - g6 * n[1] * 0.62, w * n[0] * 0.66, g6 * 0.13]], eye: h.eye === false ? null : [0.28 * l2, up * 0.45 + g6 * (h.eyeUp || 0.36), w * 0.86, h.er || Math.max(0.018, l2 * 0.06)] };
+    const { l, w, g: g6, drop = 0, m: m2 = [0.7, 0.72], n = [0.42, 0.42], tilt = 0.25, up = 0 } = h;
+    return { tilt, teeth: h.teeth, fang: h.fang, sides: h.sides, st: [[-0.12 * l, 0, w * 0.7, g6 * 0.78], [0.14 * l, up * 0.6 + g6 * 0.05, w, g6], [0.42 * l, up * 0.3 - drop * 0.35, w * m2[0], g6 * m2[1]], [0.78 * l, -drop * 0.8, w * (m2[0] * 0.35 + n[0] * 0.65), g6 * (m2[1] * 0.3 + n[1] * 0.7)], [l, -drop, w * n[0] * 0.8, g6 * n[1] * 0.72]], jaw: h.jaw === false ? null : [[0.1 * l, -g6 * 0.55, w * 0.62, g6 * 0.34], [0.5 * l, -drop * 0.5 - g6 * m2[1] * 0.62, w * m2[0] * 0.78, g6 * 0.24], [0.93 * l, -drop - g6 * n[1] * 0.62, w * n[0] * 0.66, g6 * 0.13]], eye: h.eye === false ? null : [0.28 * l, up * 0.45 + g6 * (h.eyeUp || 0.36), w * 0.86, h.er || Math.max(0.018, l * 0.06)] };
   };
   var neckOf = (z, y, n) => {
-    let a = n.a - (n.curve || 0), p2 = [z, y];
+    let a = n.a - (n.curve || 0), p = [z, y];
     const o = [], st = n.n || 3;
     for (let i = 1; i <= st; i++) {
       a += (n.curve || 0) * 2 / st;
-      const [c, s2] = D(a), l2 = n.l / st, t = i / st;
-      p2 = [p2[0] + c * l2, p2[1] + s2 * l2];
+      const [c, s2] = D(a), l = n.l / st, t = i / st;
+      p = [p[0] + c * l, p[1] + s2 * l];
       const r = n.r0 + (n.r1 - n.r0) * Math.pow(t, 0.8);
-      o.push([p2[0], p2[1], r * (n.w || 0.72), r]);
+      o.push([p[0], p[1], r * (n.w || 0.72), r]);
     }
     return o;
   };
   var tailOf = (z, y, t) => {
-    let a = t.a, p2 = [z, y];
+    let a = t.a, p = [z, y];
     const o = [], st = t.n || 4;
     for (let i = 1; i <= st; i++) {
-      const [c, s2] = D(a), l2 = t.l / st, f2 = 1 - i / st;
-      p2 = [p2[0] - c * l2, p2[1] - s2 * l2];
+      const [c, s2] = D(a), l = t.l / st, f2 = 1 - i / st;
+      p = [p[0] - c * l, p[1] - s2 * l];
       a += (t.curve || 0) / st;
       const r = Math.max(t.end || 6e-3, t.r * (f2 * 0.92 + (t.fat || 0) * 0.3 * f2));
-      o.push([p2[0], p2[1], r * (t.w || 0.9), r]);
+      o.push([p[0], p[1], r * (t.w || 0.9), r]);
     }
     return o;
   };
@@ -34653,11 +34653,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     tri(a, b, c, col, slot = 0) {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
-      const l2 = Math.hypot(x, y, z);
-      if (l2 < 1e-9) return this;
-      x /= l2;
-      y /= l2;
-      z /= l2;
+      const l = Math.hypot(x, y, z);
+      if (l < 1e-9) return this;
+      x /= l;
+      y /= l;
+      z /= l;
       for (const v of [a, b, c]) {
         this.p.push(v[0], v[1], v[2]);
         this.n.push(x * 127, y * 127, z * 127, this.group);
@@ -34694,11 +34694,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // Tube through points; r may be a number per point. bones: one [a, b, w] or one per point.
     tube(pts, r, sides, col, bones, slot = 0, caps = 3) {
       const n = pts.length, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = (v) => {
-        const l2 = Math.hypot(...v) || 1;
-        return v.map((q2) => q2 / l2);
+        const l = Math.hypot(...v) || 1;
+        return v.map((q2) => q2 / l);
       }, cross2 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
       let u = null;
-      const rings = pts.map((p2, i) => {
+      const rings = pts.map((p, i) => {
         const t = unit(sub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]));
         if (!u) u = unit(cross2(Math.abs(t[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0], t));
         else {
@@ -34706,15 +34706,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           u = unit([u[0] - t[0] * d, u[1] - t[1] * d, u[2] - t[2] * d]);
         }
         const v = cross2(t, u), R10 = Array.isArray(r) ? r[i] : r;
-        return { o: p2, u: u.map((q2) => q2 * R10), v: v.map((q2) => q2 * R10), b: Array.isArray(bones[0]) ? bones[i] : bones };
+        return { o: p, u: u.map((q2) => q2 * R10), v: v.map((q2) => q2 * R10), b: Array.isArray(bones[0]) ? bones[i] : bones };
       });
       return this.loft(rings, sides, typeof col === "function" ? col : () => col, slot, caps);
     }
     // Ellipsoid. detail 0 = 20 facets, 1 = 80.
     blob(o, r, col, bone, detail = 0, slot = 0, bump = 0, keep = null) {
       const t = 1.618, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]], F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]], unit = (v) => {
-        const l2 = Math.hypot(...v);
-        return v.map((q2) => q2 / l2);
+        const l = Math.hypot(...v);
+        return v.map((q2) => q2 / l);
       }, mid = (a, b) => unit([a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
       let f2 = F.map((q2) => q2.map((i) => unit(V[i])));
       for (let i = 0; i < detail; i++) f2 = f2.flatMap(([a, b, c]) => {
@@ -34743,8 +34743,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           const first = next.keys().next().value, loop = [];
           let k8 = first;
           while (next.has(k8)) {
-            const l2 = next.get(k8), v = l2.pop();
-            if (!l2.length) next.delete(k8);
+            const l = next.get(k8), v = l.pop();
+            if (!l.length) next.delete(k8);
             loop.push(v[0]);
             k8 = v[1];
             if (k8 === first) break;
@@ -34759,7 +34759,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
               col[e] += this.c[loop[j] * 4 + e] * shade2 / V.length;
             }
           }
-          const b = [...votes].sort((p2, q2) => q2[1] - p2[1])[0][0], slot = o.col ? 0 : this.c[loop[0] * 4 + 3], mid = [...c, b, b, 1], n = [0, 0, 0];
+          const b = [...votes].sort((p, q2) => q2[1] - p[1])[0][0], slot = o.col ? 0 : this.c[loop[0] * 4 + 3], mid = [...c, b, b, 1], n = [0, 0, 0];
           for (let j = 0; j < V.length; j++) {
             const A2 = V[(j + 1) % V.length], B3 = V[j];
             this.tri(A2, B3, mid, o.col ? o.col(j, g6) : col, slot);
@@ -34772,8 +34772,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           }
           count++;
           if (o.lids) {
-            const l2 = Math.hypot(...n) || 1;
-            o.lids.push({ c, n: n.map((v) => v / l2), r: Math.sqrt(l2 / 2 / Math.PI), bone: b, group: g6 });
+            const l = Math.hypot(...n) || 1;
+            o.lids.push({ c, n: n.map((v) => v / l), r: Math.sqrt(l / 2 / Math.PI), bone: b, group: g6 });
           }
         }
       }
@@ -34812,9 +34812,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const out2 = /* @__PURE__ */ new Map();
     for (const [g6, m2] of all) {
       const next = /* @__PURE__ */ new Map();
-      for (const [f2, l2] of m2) {
+      for (const [f2, l] of m2) {
         const [a, b] = f2.split(">");
-        for (const i of l2) {
+        for (const i of l) {
           if (!next.has(a)) next.set(a, []);
           next.get(a).push([i, b]);
         }
@@ -34849,13 +34849,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         W6[o + 11] = tz;
         continue;
       }
-      const p2 = b.p * 12;
+      const p = b.p * 12;
       for (let e = 0; e < 12; e += 4) {
-        const a = W6[p2 + e], c = W6[p2 + e + 1], d = W6[p2 + e + 2];
+        const a = W6[p + e], c = W6[p + e + 1], d = W6[p + e + 2];
         W6[o + e] = a * r0 + c * r3 + d * r6;
         W6[o + e + 1] = a * r1 + c * r4 + d * r7;
         W6[o + e + 2] = a * r22 + c * r5 + d * r8;
-        W6[o + e + 3] = a * tx + c * ty + d * tz + W6[p2 + e + 3];
+        W6[o + e + 3] = a * tx + c * ty + d * tz + W6[p + e + 3];
       }
     }
     out2.set(W6.subarray(0, B3.length * 12), at3);
@@ -34911,8 +34911,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     clear(n);
     const root = rig.hips, leg = rig.leg, walk = clamp2(st.sp / (leg * 0.7), 0, 1), run = st.run || 0, ph = st.ph, sway = Math.sin(ph * 6.283), idle = 1 - walk;
     if (K2 === "swim") {
-      const up2 = rig.long && st.wave === "up", w = 2 + st.sp * 1.4, a = 0.1 + 0.12 * walk, bend2 = (i, k8, l2) => {
-        const v = Math.sin(t * w - l2) * a * k8;
+      const up2 = rig.long && st.wave === "up", w = 2 + st.sp * 1.4, a = 0.1 + 0.12 * walk, bend2 = (i, k8, l) => {
+        const v = Math.sin(t * w - l) * a * k8;
         if (up2) LOC[i * 3] += v;
         else LOC[i * 3 + 1] += v;
       };
@@ -34936,10 +34936,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return;
     }
     if (K2 === "fly" || K2 === "bug") {
-      const f2 = st.flap === void 0 ? 1 : st.flap, w = K2 === "bug" ? 46 : 5.5 / Math.sqrt(Math.max(0.3, rig.long)) + 1.5, a = K2 === "bug" ? 0.4 : lerp2(0.06, 0.62, f2), s2 = Math.sin(t * w), l2 = Math.sin(t * w - 0.9);
+      const f2 = st.flap === void 0 ? 1 : st.flap, w = K2 === "bug" ? 46 : 5.5 / Math.sqrt(Math.max(0.3, rig.long)) + 1.5, a = K2 === "bug" ? 0.4 : lerp2(0.06, 0.62, f2), s2 = Math.sin(t * w), l = Math.sin(t * w - 0.9);
       for (const q2 of rig.wings) {
         LOC[q2.a * 3 + 2] = q2.side * (s2 * a + (K2 === "bug" ? 0 : 0.1));
-        LOC[q2.e * 3 + 2] = q2.side * (l2 * a * 0.9 - (K2 === "bug" ? 0 : 0.12));
+        LOC[q2.e * 3 + 2] = q2.side * (l * a * 0.9 - (K2 === "bug" ? 0 : 0.12));
       }
       rot(root, st.pitch || 0, 0, st.roll || 0);
       POS[root * 3 + 1] = K2 === "bug" ? 0 : -s2 * 0.05 * f2 * rig.long;
@@ -35038,16 +35038,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         LOC[L.l * 3] = -0.1 - lunge * 0.3;
         continue;
       }
-      const off = rig.hop ? 0 : two ? L.side > 0 ? 0 : 0.5 : run > 0.5 ? L.front ? L.side > 0 ? 0.55 : 0.45 : L.side > 0 ? 0.08 : 0 : (L.front ? 0.25 : 0) + (L.side > 0 ? 0 : 0.5) + L.ph, p2 = ((ph + off) % 1 + 1) % 1;
+      const off = rig.hop ? 0 : two ? L.side > 0 ? 0 : 0.5 : run > 0.5 ? L.front ? L.side > 0 ? 0.55 : 0.45 : L.side > 0 ? 0.08 : 0 : (L.front ? 0.25 : 0) + (L.side > 0 ? 0 : 0.5) + L.ph, p = ((ph + off) % 1 + 1) % 1;
       let z = T2[0], y = 0, heel = 0;
       if (walk > 0.02) {
-        if (p2 < duty) {
-          const u = p2 / duty;
+        if (p < duty) {
+          const u = p / duty;
           z += stride * duty * (0.5 - u);
           heel = smooth(0.72, 1, u) * 0.55 * walk;
           y = 0;
         } else {
-          const u = (p2 - duty) / (1 - duty), e = u * u * (3 - 2 * u);
+          const u = (p - duty) / (1 - duty), e = u * u * (3 - 2 * u);
           z += stride * duty * (e - 0.5);
           y = Math.sin(u * Math.PI) * leg * lerp2(0.13, 0.26, run) * walk;
           heel = (1 - u) * 0.75 * walk - Math.sin(u * 3.14) * 0.1;
@@ -35076,11 +35076,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   // src/creatures/human.js
   var HB = { HIPS: 0, CHEST: 1, HEAD: 2, UAL: 3, FAL: 4, UAR: 5, FAR: 6, THL: 7, SHL: 8, THR: 9, SHR: 10, FTL: 11, FTR: 12, TOOL: 13, OFF: 14, CAPE: 15 };
   var J = [[-1, 0, 0.95, 0], [0, 0, 1.1, 0], [1, 0, 1.5, 0], [1, 0.185, 1.42, 0], [3, 0.2, 1.14, 0], [1, -0.185, 1.42, 0], [5, -0.2, 1.14, 0], [0, 0.09, 0.92, 0], [7, 0.095, 0.5, 0.012], [0, -0.09, 0.92, 0], [9, -0.095, 0.5, 0.012], [8, 0.1, 0.08, -0.02], [10, -0.1, 0.08, -0.02], [6, -0.205, 0.86, 0.02], [4, 0.205, 0.86, 0.02], [1, 0, 1.44, -0.1]];
-  var legOf = (u, l2, f2, side) => {
+  var legOf = (u, l, f2, side) => {
     const P2 = [[0, 0.92], [0.012, 0.5], [-0.02, 0.08], [0.09, 0]], d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-    return { u, l: l2, f: f2, side, P: P2, x: side * 0.1, L1: d(P2[0], P2[1]), L2: d(P2[1], P2[2]) };
+    return { u, l, f: f2, side, P: P2, x: side * 0.1, L1: d(P2[0], P2[1]), L2: d(P2[1], P2[2]) };
   };
-  var humanRig = { bones: J.map(([p2, x, y, z]) => ({ p: p2, x, y, z })), legs: [legOf(7, 8, 11, 1), legOf(9, 10, 12, -1)] };
+  var humanRig = { bones: J.map(([p, x, y, z]) => ({ p, x, y, z })), legs: [legOf(7, 8, 11, 1), legOf(9, 10, 12, -1)] };
   var G4 = { SHORT: 1, LONG: 2, BUN: 3, BEARD: 4, HOOD: 5, HELM: 6, STRAW: 7, CROWN: 8, MAN: 9, WOMAN: 10, TUNIC: 11, ROBE: 12, ARMOUR: 13, CAPE: 14, PACK: 15, AXE: 16, HOE: 17, SPEAR: 18, SWORD: 19, SHIELD: 20, BOW: 21, HAMMER: 22, ROD: 23, TORCH: 24, BUNDLE: 25, STAFF: 26, MUSKET: 27, CAP: 28, PICK: 29, CLUB: 30, LIGHT: 31 };
   var W7 = [255, 255, 255];
   var k3 = (f2) => W7.map((v) => v * f2);
@@ -35119,11 +35119,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const V2 = (x, y, z) => [x, y, z, ...H2], q2 = (x0, y0, x1, y1, z, c, sl = 0) => s2.quad(V2(x0, y0, z), V2(x1, y0, z), V2(x1, y1, z), V2(x0, y1, z), c, sl);
       s2.tri(V2(-0.014, 1.602, 0.098), V2(0.014, 1.602, 0.098), V2(0, 1.606, 0.127), k3(0.92), 1).tri(V2(0.014, 1.602, 0.098), V2(0, 1.655, 0.1), V2(0, 1.606, 0.127), k3(0.97), 1).tri(V2(0, 1.655, 0.1), V2(-0.014, 1.602, 0.098), V2(0, 1.606, 0.127), k3(1), 1);
       for (const x of [-1, 1]) {
-        const a = x * 0.018, b = x * 0.046, l2 = Math.min(a, b), r = Math.max(a, b);
-        q2(l2, 1.632, r, 1.652, 0.1, [244, 240, 232]);
+        const a = x * 0.018, b = x * 0.046, l = Math.min(a, b), r = Math.max(a, b);
+        q2(l, 1.632, r, 1.652, 0.1, [244, 240, 232]);
         const m2 = x * 0.031;
         q2(m2 - 85e-4, 1.631, m2 + 85e-4, 1.653, 0.1025, [44, 34, 36]);
-        q2(l2 - 3e-3, 1.661, r + 3e-3, 1.671, 0.1015, k3(1), 4);
+        q2(l - 3e-3, 1.661, r + 3e-3, 1.671, 0.1015, k3(1), 4);
         s2.blob([x * 0.083, 1.628, -2e-3], [0.012, 0.024, 0.016], k3(0.94), B3.HEAD, 0, 1);
       }
       q2(-0.02, 1.566, 0.02, 1.575, 0.0935, [150, 78, 70]);
@@ -35330,8 +35330,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     R3(B3.TOOL, 0);
     R3(B3.OFF, 0);
     const swing = (rate) => {
-      const p2 = a * rate % 1;
-      return p2 < 0.55 ? smooth(0, 0.55, p2) : 1 - smooth(0.55, 0.75, p2);
+      const p = a * rate % 1;
+      return p < 0.55 ? smooth(0, 0.55, p) : 1 - smooth(0.55, 0.75, p);
     };
     if (act === "hoe") {
       const w = swing(0.62), up = w * 1.3;
@@ -35422,7 +35422,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       R3(B3.UAL, -0.9, 0, 0.15);
       R3(B3.FAL, -0.9);
     } else if (act === "shoot") {
-      const p2 = a * 0.55 % 1, w = p2 < 0.7 ? smooth(0.1, 0.6, p2) : 0;
+      const p = a * 0.55 % 1, w = p < 0.7 ? smooth(0.1, 0.6, p) : 0;
       R3(B3.CHEST, 0, -0.9);
       R3(B3.HEAD, 0, 0.8);
       R3(B3.UAL, -1.5, 0, 1);
@@ -35515,16 +35515,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     const duty = lerp2(0.62, 0.38, run), stride = lerp2(1.35, 2.5, run) * walk, rx = -LOC[0], cr = Math.cos(rx), sr = Math.sin(rx);
     for (const L of humanRig.legs) {
-      const p2 = ((st.ph + (L.side > 0 ? 0 : 0.5)) % 1 + 1) % 1, T2 = L.P[3];
+      const p = ((st.ph + (L.side > 0 ? 0 : 0.5)) % 1 + 1) % 1, T2 = L.P[3];
       let z = T2[0], y = 0, heel = 0;
       if (walk > 0.02) {
-        if (p2 < duty) {
-          const u = p2 / duty;
+        if (p < duty) {
+          const u = p / duty;
           z += stride * duty * (0.5 - u);
           heel = smooth(0.65, 1, u) * 0.6 * walk - (1 - smooth(0, 0.18, u)) * 0.25 * walk;
           if (heel < 0) y = -heel * 0.08;
         } else {
-          const u = (p2 - duty) / (1 - duty), e = u * u * (3 - 2 * u);
+          const u = (p - duty) / (1 - duty), e = u * u * (3 - 2 * u);
           z += stride * duty * (e - 0.5);
           y = Math.sin(u * Math.PI) * lerp2(0.09, 0.26, run) * walk;
           heel = (1 - u) * 0.8 * walk - u * 0.25 * walk;
@@ -35571,21 +35571,21 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return [0.1 * c, -0.06 * c];
     }
     if (st.act === "punch") {
-      const p2 = a < 0.09 ? a / 0.09 : 1 - smooth(0.2, 0.42, a);
-      R3(B3.CHEST, 0, 0.55 * p2);
-      R3(B3.UAR, fwd * p2, 0, -0.05);
-      R3(B3.FAR, -0.05 - 1.2 * (1 - p2));
-      R3(B3.UAL, 0.5 * p2 - 0.3, 0, 0.2);
+      const p = a < 0.09 ? a / 0.09 : 1 - smooth(0.2, 0.42, a);
+      R3(B3.CHEST, 0, 0.55 * p);
+      R3(B3.UAR, fwd * p, 0, -0.05);
+      R3(B3.FAR, -0.05 - 1.2 * (1 - p));
+      R3(B3.UAL, 0.5 * p - 0.3, 0, 0.2);
       R3(B3.FAL, -1.4);
-      return [0.25 * p2 * (tilt ? 0 : 1), -0.05 * p2];
+      return [0.25 * p * (tilt ? 0 : 1), -0.05 * p];
     }
     if (st.act === "slam") {
-      const p2 = 1 - smooth(0.35, 0.75, a);
-      R3(B3.UAR, -0.75 * p2, 0, -0.1);
+      const p = 1 - smooth(0.35, 0.75, a);
+      R3(B3.UAR, -0.75 * p, 0, -0.1);
       R3(B3.FAR, -0.1);
-      R3(B3.UAL, 0.9 * p2, 0, 0.7 * p2);
-      R3(B3.HEAD, -0.5 * p2);
-      return [0.75 * p2, -0.42 * p2];
+      R3(B3.UAL, 0.9 * p, 0, 0.7 * p);
+      R3(B3.HEAD, -0.5 * p);
+      return [0.75 * p, -0.42 * p];
     }
     if (st.act === "heat") {
       LOC[B3.HEAD * 3] = -clamp2(aim, -0.9, 0.7) - tilt * 0.8;
@@ -35605,19 +35605,19 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return [0, 0];
     }
     if (st.act === "throw") {
-      const p2 = a < 0.1 ? a / 0.1 : 1 - smooth(0.18, 0.5, a);
-      R3(B3.CHEST, 0, 0.6 * p2);
-      R3(B3.UAR, fwd * (0.6 + 0.4 * p2), 0, 0.1);
+      const p = a < 0.1 ? a / 0.1 : 1 - smooth(0.18, 0.5, a);
+      R3(B3.CHEST, 0, 0.6 * p);
+      R3(B3.UAR, fwd * (0.6 + 0.4 * p), 0, 0.1);
       R3(B3.FAR, -0.1);
-      return [0.3 * p2 * (tilt ? 0 : 1), 0];
+      return [0.3 * p * (tilt ? 0 : 1), 0];
     }
     if (st.act === "clap") {
-      const p2 = smooth(0.1, 0.2, a) * (1 - smooth(0.55, 0.95, a)), o = 1 - smooth(0.1, 0.2, a);
-      R3(B3.UAL, -1.5 - tilt - 0.1 * o, 0, 1.2 * o - 0.32 * p2);
-      R3(B3.UAR, -1.5 - tilt - 0.1 * o, 0, -1.2 * o + 0.32 * p2);
+      const p = smooth(0.1, 0.2, a) * (1 - smooth(0.55, 0.95, a)), o = 1 - smooth(0.1, 0.2, a);
+      R3(B3.UAL, -1.5 - tilt - 0.1 * o, 0, 1.2 * o - 0.32 * p);
+      R3(B3.UAR, -1.5 - tilt - 0.1 * o, 0, -1.2 * o + 0.32 * p);
       R3(B3.FAL, -0.15);
       R3(B3.FAR, -0.15);
-      return [0.15 * p2 * (tilt ? 0 : 1), -0.12 * p2];
+      return [0.15 * p * (tilt ? 0 : 1), -0.12 * p];
     }
     const u = clamp2(a / (st.k || 0.5), 0, 1), up = smooth(0, 0.38, u) * (1 - smooth(0.4, 0.58, u)), hit = smooth(0.4, 0.58, u) * (1 - smooth(0.72, 1, u)), H2 = 1 + 0.25 * (st.heavy || 0);
     if (st.act === "slash") {
@@ -35715,11 +35715,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return [-0.1 * q2, 0];
     }
     if (st.act === "spell") {
-      const p2 = a < 0.16 ? a / 0.16 : 1 - smooth(0.35, 0.7, a);
-      R3(B3.UAL, fwd * p2 - 0.2, 0, 0.05);
-      R3(B3.FAL, -0.7 + 0.6 * p2);
-      R3(B3.CHEST, 0, -0.35 * p2);
-      return [0.12 * p2, 0];
+      const p = a < 0.16 ? a / 0.16 : 1 - smooth(0.35, 0.7, a);
+      R3(B3.UAL, fwd * p - 0.2, 0, 0.05);
+      R3(B3.FAL, -0.7 + 0.6 * p);
+      R3(B3.CHEST, 0, -0.35 * p);
+      return [0.12 * p, 0];
     }
     if (st.act === "cast") {
       const q2 = Math.sin(st.t * 5) * 0.06;
@@ -35743,9 +35743,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     R3(B3.HEAD, -T2 * 0.72 + clamp2(-(st.aim || 0), -0.6, 0.6) * (1 - flat), st.look || 0);
     R3(B3.CAPE, 0.16 - 0.24 * b * flat + 0.2 * (1 - flat) * (1 - b) + 0.07 * Math.sin(t * (4 + 11 * b)) + w, 0, 0.05 * Math.sin(t * 5));
     if (st.air === "swim") {
-      const p2 = st.ph * 6.283, m2 = clamp2(st.sp / 2, 0, 1), k8 = 0.3 + 0.7 * m2;
-      R3(B3.UAL, lerp2(-0.7 + 0.3 * Math.sin(t * 2.2), -p2, m2), 0, lerp2(0.8, 0.2, m2));
-      R3(B3.UAR, lerp2(-0.7 - 0.3 * Math.sin(t * 2.2), -p2 + 3.14, m2), 0, lerp2(-0.8, -0.2, m2));
+      const p = st.ph * 6.283, m2 = clamp2(st.sp / 2, 0, 1), k8 = 0.3 + 0.7 * m2;
+      R3(B3.UAL, lerp2(-0.7 + 0.3 * Math.sin(t * 2.2), -p, m2), 0, lerp2(0.8, 0.2, m2));
+      R3(B3.UAR, lerp2(-0.7 - 0.3 * Math.sin(t * 2.2), -p + 3.14, m2), 0, lerp2(-0.8, -0.2, m2));
       R3(B3.FAL, -0.3);
       R3(B3.FAR, -0.3);
       const f2 = Math.sin(t * (4 + 6 * m2));
@@ -35784,18 +35784,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var LOOK = { body: 0, skin: 2, hair: 1, hue: 1, beard: false, outfit: 0, main: 16, second: 2, cape: true, head: 1 };
   var LIMIT = { body: BODIES, skin: SKIN, hair: HAIRS, hue: HUES, outfit: OUTFITS, main: CLOTHS, second: CLOTHS, head: HEADS };
   function cleanLook(o) {
-    const l2 = { ...LOOK };
-    if (!o || typeof o !== "object") return l2;
-    for (const k8 in LIMIT) if (Number.isInteger(o[k8]) && o[k8] >= 0 && o[k8] < LIMIT[k8].length) l2[k8] = o[k8];
-    for (const k8 of ["beard", "cape"]) if (typeof o[k8] === "boolean") l2[k8] = o[k8];
-    return l2;
+    const l = { ...LOOK };
+    if (!o || typeof o !== "object") return l;
+    for (const k8 in LIMIT) if (Number.isInteger(o[k8]) && o[k8] >= 0 && o[k8] < LIMIT[k8].length) l[k8] = o[k8];
+    for (const k8 of ["beard", "cape"]) if (typeof o[k8] === "boolean") l[k8] = o[k8];
+    return l;
   }
   function randomLook(r = Math.random) {
-    const l2 = {};
-    for (const k8 in LIMIT) l2[k8] = Math.floor(r() * LIMIT[k8].length);
-    l2.beard = r() < 0.4;
-    l2.cape = r() < 0.7;
-    return l2;
+    const l = {};
+    for (const k8 in LIMIT) l[k8] = Math.floor(r() * LIMIT[k8].length);
+    l.beard = r() < 0.4;
+    l.cape = r() < 0.7;
+    return l;
   }
   function dressMortal(w, gear2) {
     let mask = w.mask & ~(1 << G4.HELM | 1 << G4.ARMOUR | 1 << G4.CAPE | 1 << G4.CROWN | 1 << G4.PACK);
@@ -35820,33 +35820,33 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     if (o && o.hold) hold.push(o.light ? G4.LIGHT : G4[o.hold]);
     return { mask, hold: bits(...hold)[1], tints: t, scale: w.scale };
   }
-  function dressHero(l2) {
-    const g6 = [l2.body ? G4.WOMAN : G4.MAN, l2.outfit === 1 ? G4.ROBE : G4.TUNIC, [G4.SHORT, G4.LONG, G4.BUN, 0][l2.hair], [0, G4.CROWN, G4.HOOD, G4.HELM, G4.STRAW][l2.head]];
-    if (l2.outfit === 2) g6.push(G4.ARMOUR);
-    if (l2.beard) g6.push(G4.BEARD);
-    if (l2.cape) g6.push(G4.CAPE);
+  function dressHero(l) {
+    const g6 = [l.body ? G4.WOMAN : G4.MAN, l.outfit === 1 ? G4.ROBE : G4.TUNIC, [G4.SHORT, G4.LONG, G4.BUN, 0][l.hair], [0, G4.CROWN, G4.HOOD, G4.HELM, G4.STRAW][l.head]];
+    if (l.outfit === 2) g6.push(G4.ARMOUR);
+    if (l.beard) g6.push(G4.BEARD);
+    if (l.cape) g6.push(G4.CAPE);
     const [mask, hold] = bits(...g6);
-    return { mask, hold, tints: [pack(SKIN[l2.skin]), pack(CLOTHS[l2.main]), pack(CLOTHS[l2.second]), pack(HUES[l2.hue])], scale: l2.body ? 1 : 1.05 };
+    return { mask, hold, tints: [pack(SKIN[l.skin]), pack(CLOTHS[l.main]), pack(CLOTHS[l.second]), pack(HUES[l.hue])], scale: l.body ? 1 : 1.05 };
   }
 
   // src/creatures/body.js
   var k4 = (c, f2) => [c[0] * f2, c[1] * f2, c[2] * f2];
   var mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   var dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  var spline = (p2, t) => {
-    const n = p2.length - 1, x = Math.min(n - 1e-6, Math.max(0, t * n)), i = Math.floor(x), f2 = x - i, a = p2[Math.max(0, i - 1)], b = p2[i], c = p2[i + 1], d = p2[Math.min(n, i + 2)];
+  var spline = (p, t) => {
+    const n = p.length - 1, x = Math.min(n - 1e-6, Math.max(0, t * n)), i = Math.floor(x), f2 = x - i, a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(n, i + 2)];
     return b.map((v, e) => v + 0.5 * f2 * (c[e] - a[e] + f2 * (2 * a[e] - 5 * v + 4 * c[e] - d[e] + f2 * (3 * (v - c[e]) + d[e] - a[e]))));
   };
-  function buildBody(G8, detail = 1, raw = false) {
-    const s2 = new Skin(), C2 = G8.col, bones = [], add3 = (p2, x, y, z) => {
-      bones.push({ p: p2, x, y, z });
+  function buildBody(G7, detail = 1, raw = false) {
+    const s2 = new Skin(), C2 = G7.col, bones = [], add3 = (p, x, y, z) => {
+      bones.push({ p, x, y, z });
       return bones.length - 1;
-    }, sides = detail ? G8.sides || 8 : 4, rig = { bones, neck: [], tail: [], legs: [], wings: [], fins: [], trunk: [], jaw: -1, kind: G8.kind || "walk", hop: G8.gait === "hop" };
-    const spine = G8.spine, neck = G8.neck || [], tail2 = G8.tail || [], hip2 = spine[Math.min(1, spine.length - 1)], che = spine[spine.length - 1];
+    }, sides = detail ? G7.sides || 8 : 4, rig = { bones, neck: [], tail: [], legs: [], wings: [], fins: [], trunk: [], jaw: -1, kind: G7.kind || "walk", hop: G7.gait === "hop" };
+    const spine = G7.spine, neck = G7.neck || [], tail2 = G7.tail || [], hip2 = spine[Math.min(1, spine.length - 1)], che = spine[spine.length - 1];
     rig.hips = add3(-1, 0, hip2[1], hip2[0]);
-    const cz = G8.waist === void 0 ? (hip2[0] + che[0]) / 2 : G8.waist, cs = spline(spine, (cz - spine[0][0]) / (che[0] - spine[0][0]));
+    const cz = G7.waist === void 0 ? (hip2[0] + che[0]) / 2 : G7.waist, cs = spline(spine, (cz - spine[0][0]) / (che[0] - spine[0][0]));
     rig.chest = add3(rig.hips, 0, cs[1], cz);
-    const nb = neck.length ? G8.nb || Math.min(3, neck.length) : 0;
+    const nb = neck.length ? G7.nb || Math.min(3, neck.length) : 0;
     let last = rig.chest;
     const nPath = [che, ...neck], nPiv = [];
     for (let i = 0; i < nb; i++) {
@@ -35857,7 +35857,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     const end = neck.length ? neck[neck.length - 1] : che;
     rig.head = add3(last, 0, end[1], end[0]);
-    const tb = tail2.length ? G8.tb || Math.min(3, tail2.length) : 0, tPath = [spine[0], ...tail2], tPiv = [];
+    const tb = tail2.length ? G7.tb || Math.min(3, tail2.length) : 0, tPath = [spine[0], ...tail2], tPiv = [];
     last = rig.hips;
     for (let i = 0; i < tb; i++) {
       const q2 = spline(tPath, i / tb * 0.95);
@@ -35873,18 +35873,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (nx && nx[0] - q2 < soft) return [b, nx[1], 0.5 + 0.5 * (nx[0] - q2) / soft];
       return [b, b, 1];
     };
-    const seg = (G8.rings || 1) * (detail ? 1 : 0.5), body = [], arc = (p2) => {
+    const seg = (G7.rings || 1) * (detail ? 1 : 0.5), body = [], arc = (p) => {
       let a = 0;
-      return p2.map((q2, i) => a += i ? dist(q2, p2[i - 1]) : 0);
+      return p.map((q2, i) => a += i ? dist(q2, p[i - 1]) : 0);
     };
     const put2 = (path, n, from, w, dir2) => {
       const L = arc(path), total = L[L.length - 1];
       for (let i = from; i <= n; i++) {
         const t = i / n, q2 = spline(path, t), e = spline(path, Math.min(1, t + 0.02)), f2 = spline(path, Math.max(0, t - 0.02));
         let tz = (e[0] - f2[0]) * dir2, ty = (e[1] - f2[1]) * dir2;
-        const l2 = Math.hypot(tz, ty) || 1;
-        tz /= l2;
-        ty /= l2;
+        const l = Math.hypot(tz, ty) || 1;
+        tz /= l;
+        ty /= l;
         const x = t * (path.length - 1), a = Math.floor(Math.min(x, path.length - 1.001));
         body.push({ o: [0, q2[1], q2[0]], u: [Math.max(4e-3, q2[2]), 0, 0], v: [0, Math.max(4e-3, q2[3]) * tz, -Math.max(4e-3, q2[3]) * ty], b: w((L[a] + (L[a + 1] - L[a]) * (x - a)) / total), t });
       }
@@ -35897,31 +35897,31 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       body.push(...part.reverse());
     }
     const tailRings = body.length, cAt = (cz - spine[0][0]) / (che[0] - spine[0][0]);
-    put2(spine, Math.max(2, Math.round((spine.length - 1) * (detail ? 1.25 : 0.8) * (G8.rings || 1))), 0, chain([[-0.01, rig.hips], [cAt, rig.chest, 1 - cAt]]), 1);
+    put2(spine, Math.max(2, Math.round((spine.length - 1) * (detail ? 1.25 : 0.8) * (G7.rings || 1))), 0, chain([[-0.01, rig.hips], [cAt, rig.chest, 1 - cAt]]), 1);
     const bodyRings = body.length;
     if (nb) {
       const w = chain([...rig.neck.map((b, i) => [i / nb * 0.94, b]), [1.001, rig.head]]);
-      put2(nPath, Math.max(2, Math.round(neck.length * (detail ? 1.4 : 0.8) * (G8.rings || 1))), 1, (q2) => q2 < 0.16 ? [rig.neck[0], rig.chest, 0.5 + q2 * 3] : w(q2), 1);
+      put2(nPath, Math.max(2, Math.round(neck.length * (detail ? 1.4 : 0.8) * (G7.rings || 1))), 1, (q2) => q2 < 0.16 ? [rig.neck[0], rig.chest, 0.5 + q2 * 3] : w(q2), 1);
     }
-    const paint3 = (i, j, a, n = 1) => {
+    const paint4 = (i, j, a, n = 1) => {
       const up = Math.sin(a);
       let c = up > 0.5 ? C2.back : up < -0.45 ? C2.belly || C2.back : C2.side || C2.back;
-      const M2 = C2.mark, p2 = C2.pat;
+      const M2 = C2.mark, p = C2.pat;
       if (M2 && up > -0.4) {
-        if (p2 === "stripe" && i & 1) c = M2;
-        else if (p2 === "band" && i % 3 === 1 && up > 0) c = M2;
-        else if (p2 === "spot" && hash2(3, i, j) < 0.36) c = M2;
-        else if (p2 === "patch" && hash2(5, i, j) < 0.62) c = M2;
-        else if (p2 === "cow" && hash2(8, i >> 1, j >> 1) < 0.5) c = M2;
-        else if (p2 === "saddle" && up > 0.2) c = mix3(M2, c, 0.2);
-        else if (p2 === "fleck" && hash2(4, i, j) < 0.2) c = M2;
+        if (p === "stripe" && i & 1) c = M2;
+        else if (p === "band" && i % 3 === 1 && up > 0) c = M2;
+        else if (p === "spot" && hash2(3, i, j) < 0.36) c = M2;
+        else if (p === "patch" && hash2(5, i, j) < 0.62) c = M2;
+        else if (p === "cow" && hash2(8, i >> 1, j >> 1) < 0.5) c = M2;
+        else if (p === "saddle" && up > 0.2) c = mix3(M2, c, 0.2);
+        else if (p === "fleck" && hash2(4, i, j) < 0.2) c = M2;
       }
       return k4(c, n * (0.95 + 0.1 * hash2(6, i, j)));
     };
-    if (C2.neck && nb) s2.loft(body.slice(0, bodyRings), sides, paint3, 1, 1);
-    else s2.loft(body, sides, paint3, 1, nb ? 1 : 3);
+    if (C2.neck && nb) s2.loft(body.slice(0, bodyRings), sides, paint4, 1, 1);
+    else s2.loft(body, sides, paint4, 1, nb ? 1 : 3);
     if (C2.neck && nb) s2.loft(body.slice(bodyRings - 1), sides, (i, j, a) => k4(Math.sin(a) < -0.45 ? C2.throat || C2.neck : C2.neck, 0.95 + 0.1 * hash2(7, i, j)), 1, 0);
-    const H2 = G8.head, hb = [rig.head, rig.head, 1], ct = Math.cos(H2.tilt || 0), st = Math.sin(H2.tilt || 0), hp = (d, h, x = 0) => [x, end[1] + h * ct - d * st, end[0] + d * ct + h * st], ring2 = (q2, b) => ({ o: hp(q2[0], q2[1]), u: [q2[2], 0, 0], v: [0, q2[3] * ct, q2[3] * st], b });
+    const H2 = G7.head, hb = [rig.head, rig.head, 1], ct = Math.cos(H2.tilt || 0), st = Math.sin(H2.tilt || 0), hp = (d, h, x = 0) => [x, end[1] + h * ct - d * st, end[0] + d * ct + h * st], ring2 = (q2, b) => ({ o: hp(q2[0], q2[1]), u: [q2[2], 0, 0], v: [0, q2[3] * ct, q2[3] * st], b });
     const hc = C2.head || C2.neck || C2.back;
     s2.loft((detail ? H2.st : H2.st.filter((_, i) => i % 2 === 0 || i === H2.st.length - 1)).map((q2) => ring2(q2, hb)), detail ? H2.sides || 7 : 4, (i, j, a) => {
       const n = H2.st.length;
@@ -35943,10 +35943,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       s2.blob(o, [r * 0.6, r, r], C2.eye || [24, 20, 22], rig.head, 0);
       if (r > 0.02) s2.tri([o[0] + x * r * 0.7, o[1] + r * 0.2, o[2] + r * 0.1, ...hb], [o[0] + x * r * 0.7, o[1] + r * 0.2, o[2] + r * 0.6, ...hb], [o[0] + x * r * 0.66, o[1] + r * 0.7, o[2] + r * 0.35, ...hb], [250, 250, 245]).tri([o[0] + x * r * 0.7, o[1] + r * 0.2, o[2] + r * 0.6, ...hb], [o[0] + x * r * 0.7, o[1] + r * 0.2, o[2] + r * 0.1, ...hb], [o[0] + x * r * 0.66, o[1] + r * 0.7, o[2] + r * 0.35, ...hb], [250, 250, 245]);
     }
-    for (const L of G8.legs || []) for (const side of [-1, 1]) {
-      const par = L.on === "chest" ? rig.chest : rig.hips, x = side * L.x, xf = side * (L.xf === void 0 ? L.x * 0.94 : L.xf), P2 = L.p, X = [x, x + (xf - x) * 0.4, x + (xf - x) * 0.8, xf], u = add3(par, X[0], P2[0][1], P2[0][0]), l2 = add3(u, X[1], P2[1][1], P2[1][0]), f2 = add3(l2, X[2], P2[2][1], P2[2][0]), at3 = (i) => [X[i], P2[i][1], P2[i][0]], lerp3 = (a, b, t) => a.map((v, e) => v + (b[e] - v) * t), R10 = L.r, col = C2.leg || C2.side || C2.back, low = C2.shin || col;
-      rig.legs.push({ u, l: l2, f: f2, par, side, front: L.on === "chest", arm: !!L.arm, P: P2, x: xf, ph: L.ph || 0, L1: dist(P2[0], P2[1]), L2: dist(P2[1], P2[2]) });
-      const pts = detail ? [[lerp3(at3(0), at3(1), -0.12), R10[0] * 0.8, [u, par, 0.6]], [lerp3(at3(0), at3(1), 0.3), R10[0], [u, u, 1]], [lerp3(at3(0), at3(1), 0.75), (R10[0] + R10[1]) * 0.5, [u, u, 1]], [at3(1), R10[1], [u, l2, 0.5]], [lerp3(at3(1), at3(2), 0.35), R10[1] * (L.calf || 1), [l2, l2, 1]], [at3(2), R10[2], [l2, f2, 0.5]], [lerp3(at3(2), at3(3), 0.75), R10[3], [f2, f2, 1]]] : [[at3(0), R10[0], [u, u, 1]], [at3(1), R10[1], [u, l2, 0.5]], [at3(2), R10[2], [l2, f2, 0.5]], [at3(3), R10[3] * (L.foot === "paw" ? 1.5 : 1.2), [f2, f2, 1]]];
+    for (const L of G7.legs || []) for (const side of [-1, 1]) {
+      const par = L.on === "chest" ? rig.chest : rig.hips, x = side * L.x, xf = side * (L.xf === void 0 ? L.x * 0.94 : L.xf), P2 = L.p, X = [x, x + (xf - x) * 0.4, x + (xf - x) * 0.8, xf], u = add3(par, X[0], P2[0][1], P2[0][0]), l = add3(u, X[1], P2[1][1], P2[1][0]), f2 = add3(l, X[2], P2[2][1], P2[2][0]), at3 = (i) => [X[i], P2[i][1], P2[i][0]], lerp3 = (a, b, t) => a.map((v, e) => v + (b[e] - v) * t), R10 = L.r, col = C2.leg || C2.side || C2.back, low = C2.shin || col;
+      rig.legs.push({ u, l, f: f2, par, side, front: L.on === "chest", arm: !!L.arm, P: P2, x: xf, ph: L.ph || 0, L1: dist(P2[0], P2[1]), L2: dist(P2[1], P2[2]) });
+      const pts = detail ? [[lerp3(at3(0), at3(1), -0.12), R10[0] * 0.8, [u, par, 0.6]], [lerp3(at3(0), at3(1), 0.3), R10[0], [u, u, 1]], [lerp3(at3(0), at3(1), 0.75), (R10[0] + R10[1]) * 0.5, [u, u, 1]], [at3(1), R10[1], [u, l, 0.5]], [lerp3(at3(1), at3(2), 0.35), R10[1] * (L.calf || 1), [l, l, 1]], [at3(2), R10[2], [l, f2, 0.5]], [lerp3(at3(2), at3(3), 0.75), R10[3], [f2, f2, 1]]] : [[at3(0), R10[0], [u, u, 1]], [at3(1), R10[1], [u, l, 0.5]], [at3(2), R10[2], [l, f2, 0.5]], [at3(3), R10[3] * (L.foot === "paw" ? 1.5 : 1.2), [f2, f2, 1]]];
       s2.tube(pts.map((q2) => q2[0]), pts.map((q2) => q2[1]), detail ? L.sides || 6 : 3, (i, j) => C2.pat === "stripe" && C2.mark && i % 2 && detail ? C2.mark : k4(i > 2 ? low : col, 0.94 + 0.1 * hash2(11 + side, i, j)), pts.map((q2) => q2[2]), 1, 3);
       const T2 = at3(3), fb = [f2, f2, 1], fr = R10[3], fc = C2.foot || k4(low, 0.6), gy = L.arm ? T2[1] : 0;
       if (!detail && L.foot !== "bird") continue;
@@ -35973,11 +35973,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const i = Math.round(t * (body.length - 1)), r = body[i];
       return { z: r.o[2], y: r.o[1] + r.v[1], b: r.b, w: r.u[0], h: r.v[1], cy: r.o[1] };
     };
-    const cx = { s: s2, rig, C: C2, G: G8, detail, add: add3, pivot, both: both2, topAt, hp, hb, end, body, tailRings, bodyRings, k: k4, mix: mix3 };
-    for (const p2 of G8.parts || []) {
-      const f2 = PARTS[p2.k];
-      if (!f2) throw new Error(`unknown part ${p2.k}`);
-      if (detail || !p2.fine) f2(cx, p2);
+    const cx = { s: s2, rig, C: C2, G: G7, detail, add: add3, pivot, both: both2, topAt, hp, hb, end, body, tailRings, bodyRings, k: k4, mix: mix3 };
+    for (const p of G7.parts || []) {
+      const f2 = PARTS[p.k];
+      if (!f2) throw new Error(`unknown part ${p.k}`);
+      if (detail || !p.fine) f2(cx, p);
     }
     if (!raw) s2.seal();
     let hi = 0, lo = 1e9, z0 = 1e9, z1 = -1e9;
@@ -35988,8 +35988,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       z1 = Math.max(z1, s2.p[i + 2]);
     }
     const m2 = H2.st[H2.st.length - 1];
-    Object.assign(rig, { high: hi, low: lo, long: z1 - z0, mouth: hp(m2[0], m2[1]).slice(1), leg: rig.legs.length ? Math.max(...rig.legs.filter((l2) => !l2.arm).map((l2) => l2.P[0][1]), 0.05) : 0.5, graze: 0, bow: 0, dip: 0 });
-    if (rig.legs.some((l2) => !l2.arm)) {
+    Object.assign(rig, { high: hi, low: lo, long: z1 - z0, mouth: hp(m2[0], m2[1]).slice(1), leg: rig.legs.length ? Math.max(...rig.legs.filter((l) => !l.arm).map((l) => l.P[0][1]), 0.05) : 0.5, graze: 0, bow: 0, dip: 0 });
+    if (rig.legs.some((l) => !l.arm)) {
       const steps = [...rig.neck, rig.head];
       for (let a = 0; a < 2.4; a += 0.03) {
         let y = 1e9;
@@ -36009,58 +36009,58 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return { skin: s2, rig };
   }
   var PARTS = {
-    ears({ s: s2, hp, hb, both: both2, C: C2, k: K2 }, p2) {
+    ears({ s: s2, hp, hb, both: both2, C: C2, k: K2 }, p) {
       both2((x) => {
-        const [d, h, X] = p2.at, c = p2.col || C2.back, L = p2.l, w = p2.w || L * 0.4, o = p2.out === void 0 ? 0.5 : p2.out, b = p2.lean || 0, B3 = hp(d, h, x * X), tip = [B3[0] + x * L * o, B3[1] + L * (1 - o * 0.5), B3[2] - L * b], f2 = [B3[0], B3[1], B3[2] + w * 0.5], e = [B3[0] + x * w * 0.3, B3[1], B3[2] - w * 0.5], m2 = p2.round ? [[(f2[0] + tip[0]) / 2, (f2[1] + tip[1]) / 2 + L * 0.18, f2[2] + w * 0.2], [(e[0] + tip[0]) / 2, (e[1] + tip[1]) / 2 + L * 0.18, e[2] - w * 0.2]] : null, V = (q2) => [...q2, ...hb];
+        const [d, h, X] = p.at, c = p.col || C2.back, L = p.l, w = p.w || L * 0.4, o = p.out === void 0 ? 0.5 : p.out, b = p.lean || 0, B3 = hp(d, h, x * X), tip = [B3[0] + x * L * o, B3[1] + L * (1 - o * 0.5), B3[2] - L * b], f2 = [B3[0], B3[1], B3[2] + w * 0.5], e = [B3[0] + x * w * 0.3, B3[1], B3[2] - w * 0.5], m2 = p.round ? [[(f2[0] + tip[0]) / 2, (f2[1] + tip[1]) / 2 + L * 0.18, f2[2] + w * 0.2], [(e[0] + tip[0]) / 2, (e[1] + tip[1]) / 2 + L * 0.18, e[2] - w * 0.2]] : null, V = (q2) => [...q2, ...hb];
         if (m2) {
           s2.both(V(f2), V(m2[0]), V(tip), c, 1).both(V(f2), V(tip), V(m2[1]), c, 1).both(V(f2), V(m2[1]), V(e), c, 1);
         } else {
-          s2.tri(V(f2), V(e), V(tip), c, 1).tri(V(e), V(f2), V(tip), p2.in || K2(c, 0.75), 0);
+          s2.tri(V(f2), V(e), V(tip), c, 1).tri(V(e), V(f2), V(tip), p.in || K2(c, 0.75), 0);
           s2.tri(V([B3[0] - x * w * 0.2, B3[1], B3[2]]), V(tip), V(f2), c, 1).tri(V([B3[0] - x * w * 0.2, B3[1], B3[2]]), V(f2), V(tip), c, 1);
         }
       });
     },
-    flap({ s: s2, hp, hb, both: both2, C: C2 }, p2) {
+    flap({ s: s2, hp, hb, both: both2, C: C2 }, p) {
       both2((x) => {
-        const [d, h, X] = p2.at, c = p2.col || C2.back, L = p2.l, V = (a, b, e) => [...hp(d + a, h + b, x * (X + e)), ...hb], q2 = [V(0, L * 0.45, 0), V(-L * 0.5, L * 0.62, L * 0.35), V(-L * 0.85, L * 0.15, L * 0.5), V(-L * 0.6, -L * 0.5, L * 0.35), V(-L * 0.08, -L * 0.75, L * 0.12), V(0, -L * 0.2, 0)];
+        const [d, h, X] = p.at, c = p.col || C2.back, L = p.l, V = (a, b, e) => [...hp(d + a, h + b, x * (X + e)), ...hb], q2 = [V(0, L * 0.45, 0), V(-L * 0.5, L * 0.62, L * 0.35), V(-L * 0.85, L * 0.15, L * 0.5), V(-L * 0.6, -L * 0.5, L * 0.35), V(-L * 0.08, -L * 0.75, L * 0.12), V(0, -L * 0.2, 0)];
         for (let i = 1; i < q2.length - 1; i++) s2.both(q2[0], q2[i], q2[i + 1], c, 1);
       });
     },
-    horn({ s: s2, hp, hb, both: both2, detail }, p2) {
+    horn({ s: s2, hp, hb, both: both2, detail }, p) {
       const f2 = (x) => {
-        const [d, h, X] = p2.at, n = detail ? p2.seg || 4 : 2, pts = [], r = [];
-        let a = p2.up === void 0 ? 0.6 : p2.up, q2 = [d, h, X];
+        const [d, h, X] = p.at, n = detail ? p.seg || 4 : 2, pts = [], r = [];
+        let a = p.up === void 0 ? 0.6 : p.up, q2 = [d, h, X];
         for (let i = 0; i <= n; i++) {
           pts.push(hp(q2[0], q2[1], x * q2[2]));
-          r.push(Math.max(3e-3, p2.r * (1 - i / n * 0.94)));
-          a += (p2.bend || 0) / n;
-          const l2 = p2.l / n, o = (p2.out || 0) + (p2.curl || 0) * i / n, cl = Math.cos(o);
-          q2 = [q2[0] + Math.cos(a) * l2 * cl, q2[1] + Math.sin(a) * l2 * cl, q2[2] + Math.sin(o) * l2];
+          r.push(Math.max(3e-3, p.r * (1 - i / n * 0.94)));
+          a += (p.bend || 0) / n;
+          const l = p.l / n, o = (p.out || 0) + (p.curl || 0) * i / n, cl = Math.cos(o);
+          q2 = [q2[0] + Math.cos(a) * l * cl, q2[1] + Math.sin(a) * l * cl, q2[2] + Math.sin(o) * l];
         }
-        s2.tube(pts, r, detail ? 5 : 3, p2.col || [226, 214, 188], hb);
+        s2.tube(pts, r, detail ? 5 : 3, p.col || [226, 214, 188], hb);
       };
-      if (p2.one) f2(1);
+      if (p.one) f2(1);
       else both2(f2);
     },
-    antlers({ s: s2, hp, hb, both: both2, detail }, p2) {
-      const c = p2.col || [178, 148, 108];
+    antlers({ s: s2, hp, hb, both: both2, detail }, p) {
+      const c = p.col || [178, 148, 108];
       both2((x) => {
-        const [d, h, X] = p2.at, L = p2.l, V = (a, b, e) => hp(d + a * L, h + b * L, x * (X + e * L));
-        s2.tube([V(0, 0, 0), V(-0.22, 0.35, 0.28), V(-0.1, 0.75, 0.42), V(0.12, 1, 0.36)], [p2.r, p2.r * 0.85, p2.r * 0.6, 4e-3], detail ? 4 : 3, c, hb);
-        if (p2.palm) {
+        const [d, h, X] = p.at, L = p.l, V = (a, b, e) => hp(d + a * L, h + b * L, x * (X + e * L));
+        s2.tube([V(0, 0, 0), V(-0.22, 0.35, 0.28), V(-0.1, 0.75, 0.42), V(0.12, 1, 0.36)], [p.r, p.r * 0.85, p.r * 0.6, 4e-3], detail ? 4 : 3, c, hb);
+        if (p.palm) {
           const q2 = [V(-0.2, 0.32, 0.26), V(-0.45, 0.6, 0.6), V(-0.35, 0.85, 0.95), V(-0.05, 0.95, 0.9), V(0.15, 0.7, 0.6)].map((e) => [...e, ...hb]);
           for (let i = 1; i < 4; i++) s2.both(q2[0], q2[i], q2[i + 1], c);
-          for (let i = 1; i < 5; i++) s2.tube([q2[i].slice(0, 3), [q2[i][0] + x * 0.05 * L, q2[i][1] + 0.26 * L, q2[i][2] + 0.04]], [p2.r * 0.5, 4e-3], 3, c, hb, 0, 0);
-        } else for (const [a, b] of detail ? [[[-0.1, 0.2, 0.15], [0.28, 0.42, 0.18]], [[-0.18, 0.5, 0.36], [0.2, 0.72, 0.52]], [[-0.12, 0.7, 0.42], [-0.42, 0.98, 0.5]]] : []) s2.tube([V(...a), V(...b)], [p2.r * 0.6, 4e-3], 3, c, hb, 0, 0);
+          for (let i = 1; i < 5; i++) s2.tube([q2[i].slice(0, 3), [q2[i][0] + x * 0.05 * L, q2[i][1] + 0.26 * L, q2[i][2] + 0.04]], [p.r * 0.5, 4e-3], 3, c, hb, 0, 0);
+        } else for (const [a, b] of detail ? [[[-0.1, 0.2, 0.15], [0.28, 0.42, 0.18]], [[-0.18, 0.5, 0.36], [0.2, 0.72, 0.52]], [[-0.12, 0.7, 0.42], [-0.42, 0.98, 0.5]]] : []) s2.tube([V(...a), V(...b)], [p.r * 0.6, 4e-3], 3, c, hb, 0, 0);
       });
     },
-    trunk({ s: s2, rig, add: add3, hp, C: C2, k: K2, detail }, p2) {
-      const [d, h] = p2.at, n = 5, pts = [], r = [], b = [], L = p2.l;
+    trunk({ s: s2, rig, add: add3, hp, C: C2, k: K2, detail }, p) {
+      const [d, h] = p.at, n = 5, pts = [], r = [], b = [], L = p.l;
       let prev = rig.head;
       for (let i = 0; i <= n; i++) {
         const t = i / n, q2 = hp(d + L * (0.12 * Math.sin(t * 2.6)), h - L * t, 0);
         pts.push(q2);
-        r.push(p2.r * (1 - 0.6 * t));
+        r.push(p.r * (1 - 0.6 * t));
         if (i === 0 || i === 2 || i === 4) {
           prev = add3(prev, 0, q2[1], q2[2]);
           rig.trunk.push(prev);
@@ -36069,153 +36069,153 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       s2.tube(pts, r, detail ? 6 : 4, (i) => K2(C2.back, 0.92 + 0.08 * (i & 1)), b, 1);
     },
-    plates({ s: s2, topAt, C: C2, detail }, p2) {
-      for (let i = 0; i < p2.n; i++) {
-        const t = p2.from + (p2.to - p2.from) * i / (p2.n - 1), q2 = topAt(t), h = p2.h * (0.35 + 0.65 * Math.sin(Math.PI * (i + 0.7) / p2.n)), x = (i % 2 ? 1 : -1) * (p2.off === void 0 ? q2.w * 0.35 : p2.off), w = h * (p2.w || 0.48), V = (a, b) => [x * (1 + b * 0.3), q2.y - q2.h * 0.12 + b * h, q2.z + a * w, ...q2.b], P2 = [V(-0.7, 0), V(-1, 0.5), V(-0.15, 1.05), V(0.75, 0.6), V(0.7, 0)];
-        for (let e = 1; e < 4; e++) s2.both(P2[0], P2[e], P2[e + 1], e === 2 && detail ? p2.tip || C2.mark || C2.back : p2.col || C2.mark || C2.back, 1);
+    plates({ s: s2, topAt, C: C2, detail }, p) {
+      for (let i = 0; i < p.n; i++) {
+        const t = p.from + (p.to - p.from) * i / (p.n - 1), q2 = topAt(t), h = p.h * (0.35 + 0.65 * Math.sin(Math.PI * (i + 0.7) / p.n)), x = (i % 2 ? 1 : -1) * (p.off === void 0 ? q2.w * 0.35 : p.off), w = h * (p.w || 0.48), V = (a, b) => [x * (1 + b * 0.3), q2.y - q2.h * 0.12 + b * h, q2.z + a * w, ...q2.b], P2 = [V(-0.7, 0), V(-1, 0.5), V(-0.15, 1.05), V(0.75, 0.6), V(0.7, 0)];
+        for (let e = 1; e < 4; e++) s2.both(P2[0], P2[e], P2[e + 1], e === 2 && detail ? p.tip || C2.mark || C2.back : p.col || C2.mark || C2.back, 1);
       }
     },
-    sail({ s: s2, body, C: C2, k: K2, detail }, p2) {
-      const n = body.length, a = Math.round(p2.from * (n - 1)), b = Math.round(p2.to * (n - 1)), st = detail ? 1 : 2, top = (i) => {
-        const t = (i - a) / (b - a), r = body[i], y = r.o[1] + r.v[1] * 0.85, h = p2.h * Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * t)), p2.pow || 0.6);
+    sail({ s: s2, body, C: C2, k: K2, detail }, p) {
+      const n = body.length, a = Math.round(p.from * (n - 1)), b = Math.round(p.to * (n - 1)), st = detail ? 1 : 2, top = (i) => {
+        const t = (i - a) / (b - a), r = body[i], y = r.o[1] + r.v[1] * 0.85, h = p.h * Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * t)), p.pow || 0.6);
         return [[0, y, r.o[2], ...r.b], [0, y + h, r.o[2] - h * 0.08, ...r.b]];
       };
       for (let i = a; i < b; i += st) {
         const e = Math.min(b, i + st), [A2, B3] = top(i), [X, Y] = top(e), m2 = (u, v) => u.map((q2, j) => j < 3 ? (q2 + v[j]) / 2 : q2), M2 = m2(A2, B3), N5 = m2(X, Y);
-        s2.both(A2, X, N5, p2.col || C2.mark, 1).both(A2, N5, M2, p2.col || C2.mark, 1).both(M2, N5, Y, p2.tip || K2(p2.col || C2.mark, 1.2), 1).both(M2, Y, B3, p2.tip || K2(p2.col || C2.mark, 1.2), 1);
+        s2.both(A2, X, N5, p.col || C2.mark, 1).both(A2, N5, M2, p.col || C2.mark, 1).both(M2, N5, Y, p.tip || K2(p.col || C2.mark, 1.2), 1).both(M2, Y, B3, p.tip || K2(p.col || C2.mark, 1.2), 1);
       }
     },
-    spikes({ s: s2, rig, topAt, pivot, both: both2 }, p2) {
-      if (p2.tail) {
-        const b = rig.tail[rig.tail.length - 1], q2 = topAt(p2.tail);
+    spikes({ s: s2, rig, topAt, pivot, both: both2 }, p) {
+      if (p.tail) {
+        const b = rig.tail[rig.tail.length - 1], q2 = topAt(p.tail);
         both2((x) => {
-          for (let i = 0; i < (p2.n || 2); i++) s2.tube([[0, q2.y - q2.h * 0.4, q2.z + i * p2.l * 0.4], [x * p2.l * 0.75, q2.y + p2.l * 0.5, q2.z + i * p2.l * 0.4 - p2.l * 0.35]], [p2.r, 4e-3], 4, p2.col || [226, 214, 188], [b, b, 1], 0, 0);
+          for (let i = 0; i < (p.n || 2); i++) s2.tube([[0, q2.y - q2.h * 0.4, q2.z + i * p.l * 0.4], [x * p.l * 0.75, q2.y + p.l * 0.5, q2.z + i * p.l * 0.4 - p.l * 0.35]], [p.r, 4e-3], 4, p.col || [226, 214, 188], [b, b, 1], 0, 0);
         });
         return;
       }
       void pivot;
-      for (let i = 0; i < p2.n; i++) {
-        const t = p2.from + (p2.to - p2.from) * i / (p2.n - 1), q2 = topAt(t);
+      for (let i = 0; i < p.n; i++) {
+        const t = p.from + (p.to - p.from) * i / (p.n - 1), q2 = topAt(t);
         both2((x) => {
-          const a = p2.side === void 0 ? 0.8 : p2.side, X = Math.cos(a) * q2.w, Y = q2.cy + Math.sin(a) * q2.h;
-          s2.tube([[x * X * 0.9, Y, q2.z], [x * (X + p2.l * Math.cos(a * 0.6)), Y + p2.l * Math.sin(a) * 0.8, q2.z - p2.l * 0.3]], [p2.r, 4e-3], 4, p2.col || [222, 206, 172], q2.b, 0, 0);
+          const a = p.side === void 0 ? 0.8 : p.side, X = Math.cos(a) * q2.w, Y = q2.cy + Math.sin(a) * q2.h;
+          s2.tube([[x * X * 0.9, Y, q2.z], [x * (X + p.l * Math.cos(a * 0.6)), Y + p.l * Math.sin(a) * 0.8, q2.z - p.l * 0.3]], [p.r, 4e-3], 4, p.col || [222, 206, 172], q2.b, 0, 0);
         });
       }
     },
-    club({ s: s2, rig, topAt }, p2) {
+    club({ s: s2, rig, topAt }, p) {
       const q2 = topAt(0), b = rig.tail[rig.tail.length - 1];
-      s2.blob([0, q2.cy, q2.z - p2.r * 0.4], [p2.r * 1.25, p2.r * 0.7, p2.r], p2.col, b, 0);
+      s2.blob([0, q2.cy, q2.z - p.r * 0.4], [p.r * 1.25, p.r * 0.7, p.r], p.col, b, 0);
     },
-    tuft({ s: s2, rig, topAt }, p2) {
+    tuft({ s: s2, rig, topAt }, p) {
       const q2 = topAt(0), b = rig.tail[rig.tail.length - 1];
-      s2.blob([0, q2.cy, q2.z], [p2.r * 0.75, p2.r * 1.4, p2.r * 0.9], p2.col, b, 0);
+      s2.blob([0, q2.cy, q2.z], [p.r * 0.75, p.r * 1.4, p.r * 0.9], p.col, b, 0);
     },
-    shell({ s: s2, C: C2, detail }, p2) {
-      const [z, y] = p2.at, [w, h, l2] = p2.r;
-      s2.blob([0, y, z], [w, h, l2], (v) => p2.pat && Math.round(v[0] * 3) + Math.round(v[2] * 3) & 1 ? p2.pat : p2.col || C2.back, [p2.b || 0, 1, 0.5], detail, 1, p2.bump || 0, (v) => v[1] > -0.25);
-      if (p2.rim) {
+    shell({ s: s2, C: C2, detail }, p) {
+      const [z, y] = p.at, [w, h, l] = p.r;
+      s2.blob([0, y, z], [w, h, l], (v) => p.pat && Math.round(v[0] * 3) + Math.round(v[2] * 3) & 1 ? p.pat : p.col || C2.back, [p.b || 0, 1, 0.5], detail, 1, p.bump || 0, (v) => v[1] > -0.25);
+      if (p.rim) {
         const n = detail ? 12 : 6;
         for (let i = 0; i < n; i++) {
-          const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, e = 1.06, V = (q2, r, Y) => [Math.cos(q2) * w * r, y + Y, z + Math.sin(q2) * l2 * r, p2.b || 0, 1, 0.5];
-          s2.quad(V(a, 0.9, h * 0.1), V(b, 0.9, h * 0.1), V(b, e, -h * 0.18), V(a, e, -h * 0.18), p2.rim, 1).quad(V(a, e, -h * 0.18), V(b, e, -h * 0.18), V(b, 0.7, -h * 0.25), V(a, 0.7, -h * 0.25), p2.rim, 1);
+          const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, e = 1.06, V = (q2, r, Y) => [Math.cos(q2) * w * r, y + Y, z + Math.sin(q2) * l * r, p.b || 0, 1, 0.5];
+          s2.quad(V(a, 0.9, h * 0.1), V(b, 0.9, h * 0.1), V(b, e, -h * 0.18), V(a, e, -h * 0.18), p.rim, 1).quad(V(a, e, -h * 0.18), V(b, e, -h * 0.18), V(b, 0.7, -h * 0.25), V(a, 0.7, -h * 0.25), p.rim, 1);
         }
       }
     },
-    hump({ s: s2, topAt, C: C2, detail }, p2) {
-      for (const t of p2.at) {
+    hump({ s: s2, topAt, C: C2, detail }, p) {
+      for (const t of p.at) {
         const q2 = topAt(t);
-        s2.blob([0, q2.y - p2.r[1] * 0.35, q2.z], p2.r, p2.col || C2.back, q2.b, detail && p2.r[1] > 0.4 ? 1 : 0, 1, 0.04);
+        s2.blob([0, q2.y - p.r[1] * 0.35, q2.z], p.r, p.col || C2.back, q2.b, detail && p.r[1] > 0.4 ? 1 : 0, 1, 0.04);
       }
     },
-    mane({ s: s2, hp, hb, C: C2, detail, rig, end }, p2) {
-      const n = detail ? 9 : 5, c = p2.col || C2.mark;
+    mane({ s: s2, hp, hb, C: C2, detail, rig, end }, p) {
+      const n = detail ? 9 : 5, c = p.col || C2.mark;
       for (let i = 0; i < n; i++) {
-        const a = (i + 0.5) / n * 6.2832, X = Math.sin(a) * p2.r * 0.72, Y = Math.cos(a) * p2.r * 0.72 - p2.r * 0.15;
-        s2.blob([X, end[1] + Y, end[0] - p2.r * 0.1], [p2.r * 0.5, p2.r * 0.5, p2.r * 0.62], i % 2 ? c : c.map((v) => v * 0.84), hb, 0, 0, 0.1);
+        const a = (i + 0.5) / n * 6.2832, X = Math.sin(a) * p.r * 0.72, Y = Math.cos(a) * p.r * 0.72 - p.r * 0.15;
+        s2.blob([X, end[1] + Y, end[0] - p.r * 0.1], [p.r * 0.5, p.r * 0.5, p.r * 0.62], i % 2 ? c : c.map((v) => v * 0.84), hb, 0, 0, 0.1);
       }
-      if (rig.neck.length && p2.deep) s2.blob([0, end[1] - p2.r * 0.7, end[0] - p2.r * 0.9], [p2.r * 0.75, p2.r * 0.95, p2.r * 0.8], c.map((v) => v * 0.9), rig.neck[0], 0, 0, 0.1);
+      if (rig.neck.length && p.deep) s2.blob([0, end[1] - p.r * 0.7, end[0] - p.r * 0.9], [p.r * 0.75, p.r * 0.95, p.r * 0.8], c.map((v) => v * 0.9), rig.neck[0], 0, 0, 0.1);
       void hp;
     },
-    crestmane({ s: s2, body, bodyRings, C: C2 }, p2) {
+    crestmane({ s: s2, body, bodyRings, C: C2 }, p) {
       for (let i = bodyRings - 1; i < body.length - 1; i++) {
-        const a = body[i], b = body[i + 1], T2 = (r, h) => [0, r.o[1] + r.v[1] * (1 + h), r.o[2] + r.v[2] * (1 + h), ...r.b], c = p2.col || C2.mark;
-        s2.both(T2(a, -0.1), T2(b, -0.1), T2(b, p2.h), c).both(T2(a, -0.1), T2(b, p2.h), T2(a, p2.h), c);
+        const a = body[i], b = body[i + 1], T2 = (r, h) => [0, r.o[1] + r.v[1] * (1 + h), r.o[2] + r.v[2] * (1 + h), ...r.b], c = p.col || C2.mark;
+        s2.both(T2(a, -0.1), T2(b, -0.1), T2(b, p.h), c).both(T2(a, -0.1), T2(b, p.h), T2(a, p.h), c);
       }
     },
-    frill({ s: s2, hp, hb, C: C2, detail, k: K2 }, p2) {
-      const n = detail ? 9 : 5, [d, h] = p2.at, P2 = [];
+    frill({ s: s2, hp, hb, C: C2, detail, k: K2 }, p) {
+      const n = detail ? 9 : 5, [d, h] = p.at, P2 = [];
       for (let i = 0; i <= n; i++) {
-        const a = -0.35 + (Math.PI + 0.7) * i / n, r = p2.r * (1 + (detail && i % 2 ? 0.09 : 0));
-        P2.push([...hp(d - p2.r * 0.55 * (0.4 + 0.6 * Math.sin(a)), h + Math.sin(a) * r, Math.cos(a) * r * 1.05), ...hb]);
+        const a = -0.35 + (Math.PI + 0.7) * i / n, r = p.r * (1 + (detail && i % 2 ? 0.09 : 0));
+        P2.push([...hp(d - p.r * 0.55 * (0.4 + 0.6 * Math.sin(a)), h + Math.sin(a) * r, Math.cos(a) * r * 1.05), ...hb]);
       }
       const c = [...hp(d, h, 0), ...hb];
       for (let i = 0; i < n; i++) {
-        s2.tri(c, P2[i], P2[i + 1], i % 2 ? p2.col || C2.mark : p2.in || K2(C2.back, 0.9), 1);
+        s2.tri(c, P2[i], P2[i + 1], i % 2 ? p.col || C2.mark : p.in || K2(C2.back, 0.9), 1);
         s2.tri(c, P2[i + 1], P2[i], C2.back, 1);
       }
     },
-    crest({ s: s2, hp, hb, C: C2, detail }, p2) {
-      const [d, h] = p2.at;
-      s2.tube([hp(d, h), hp(d - p2.l * 0.45, h + p2.l * 0.32), hp(d - p2.l, h + p2.l * (p2.rise || 0.42))], [p2.r, p2.r * 0.9, p2.r * 0.45], detail ? 5 : 3, p2.col || C2.mark, hb, 1);
+    crest({ s: s2, hp, hb, C: C2, detail }, p) {
+      const [d, h] = p.at;
+      s2.tube([hp(d, h), hp(d - p.l * 0.45, h + p.l * 0.32), hp(d - p.l, h + p.l * (p.rise || 0.42))], [p.r, p.r * 0.9, p.r * 0.45], detail ? 5 : 3, p.col || C2.mark, hb, 1);
     },
-    comb({ s: s2, hp, hb, detail }, p2) {
-      const [d, h] = p2.at;
-      for (let i = 0; i < 3; i++) s2.both([...hp(d - i * p2.l * 0.4 + p2.l * 0.3, h), ...hb], [...hp(d - i * p2.l * 0.4 - p2.l * 0.2, h), ...hb], [...hp(d - i * p2.l * 0.4, h + p2.l * (i === 1 ? 0.8 : 0.6)), ...hb], p2.col);
-      if (detail) s2.blob(hp(d + p2.l * 0.35, h - p2.l * 1.1), [p2.l * 0.12, p2.l * 0.32, p2.l * 0.14], p2.col, hb[0], 0);
+    comb({ s: s2, hp, hb, detail }, p) {
+      const [d, h] = p.at;
+      for (let i = 0; i < 3; i++) s2.both([...hp(d - i * p.l * 0.4 + p.l * 0.3, h), ...hb], [...hp(d - i * p.l * 0.4 - p.l * 0.2, h), ...hb], [...hp(d - i * p.l * 0.4, h + p.l * (i === 1 ? 0.8 : 0.6)), ...hb], p.col);
+      if (detail) s2.blob(hp(d + p.l * 0.35, h - p.l * 1.1), [p.l * 0.12, p.l * 0.32, p.l * 0.14], p.col, hb[0], 0);
     },
-    beak({ s: s2, hp, hb, detail }, p2) {
-      const [d, h] = p2.at, c = p2.col, l2 = p2.l;
-      s2.tube([hp(d, h), hp(d + l2 * 0.6, h + (p2.hook || 0) * 0.3 * l2), hp(d + l2, h - (p2.hook || 0) * 0.35 * l2)], [p2.r, p2.r * 0.7, 4e-3], detail ? 5 : 3, c, hb, 0, 1);
+    beak({ s: s2, hp, hb, detail }, p) {
+      const [d, h] = p.at, c = p.col, l = p.l;
+      s2.tube([hp(d, h), hp(d + l * 0.6, h + (p.hook || 0) * 0.3 * l), hp(d + l, h - (p.hook || 0) * 0.35 * l)], [p.r, p.r * 0.7, 4e-3], detail ? 5 : 3, c, hb, 0, 1);
     },
-    beard({ s: s2, hp, hb }, p2) {
-      const [d, h] = p2.at;
-      s2.tube([hp(d, h), hp(d - p2.l * 0.25, h - p2.l)], [p2.l * 0.28, 4e-3], 4, p2.col, hb, 0, 0);
+    beard({ s: s2, hp, hb }, p) {
+      const [d, h] = p.at;
+      s2.tube([hp(d, h), hp(d - p.l * 0.25, h - p.l)], [p.l * 0.28, 4e-3], 4, p.col, hb, 0, 0);
     },
-    wool({ s: s2, body, tailRings, bodyRings, C: C2, detail }, p2) {
+    wool({ s: s2, body, tailRings, bodyRings, C: C2, detail }, p) {
       const n = bodyRings - tailRings;
       for (let i = 0; i < n; i++) {
         const r = body[tailRings + i];
         if (!detail && i % 2) continue;
-        for (const a of detail ? [0.2, 1.1, 2.04, 2.94] : [0.5, 2.6]) s2.blob([Math.cos(a) * r.u[0] * 0.75, r.o[1] + Math.sin(a) * r.v[1] * 0.75, r.o[2]], [p2.r, p2.r * 0.85, p2.r], p2.col || C2.back, r.b, 0, 1, 0.14);
+        for (const a of detail ? [0.2, 1.1, 2.04, 2.94] : [0.5, 2.6]) s2.blob([Math.cos(a) * r.u[0] * 0.75, r.o[1] + Math.sin(a) * r.v[1] * 0.75, r.o[2]], [p.r, p.r * 0.85, p.r], p.col || C2.back, r.b, 0, 1, 0.14);
       }
     },
     // Long hair hanging from the flanks.
-    shag({ s: s2, body, tailRings, bodyRings, C: C2, detail, k: K2 }, p2) {
+    shag({ s: s2, body, tailRings, bodyRings, C: C2, detail, k: K2 }, p) {
       const st = detail ? 1 : 2;
       for (let i = tailRings; i < bodyRings - 1; i += st) {
         const a = body[i], b = body[Math.min(bodyRings - 1, i + st)];
-        for (const x of [1, -1]) for (const [h, l2, f2] of detail ? [[0.35, 0.75, 1], [-0.25, 1, 0.86]] : [[0.1, 1, 0.92]]) {
-          const V = (r, y, o, z = 0) => [x * r.u[0] * o, r.o[1] + r.v[1] * y, r.o[2] + z, ...r.b], c = K2(p2.col || C2.back, f2 * (0.94 + 0.12 * (i & 1))), m2 = { ...a, o: [0, (a.o[1] + b.o[1]) / 2, (a.o[2] + b.o[2]) / 2], u: [(a.u[0] + b.u[0]) / 2, 0, 0], v: [0, (a.v[1] + b.v[1]) / 2, 0], b: a.b };
-          s2.both(V(a, h, 1.02), V(m2, h - l2 * p2.l, 1.06), V(b, h, 1.02), c, 1);
-          s2.both(V(a, h, 1.02), V(a, h - l2 * p2.l * 0.8, 1.04), V(m2, h - l2 * p2.l, 1.06), K2(c, 0.92), 1);
+        for (const x of [1, -1]) for (const [h, l, f2] of detail ? [[0.35, 0.75, 1], [-0.25, 1, 0.86]] : [[0.1, 1, 0.92]]) {
+          const V = (r, y, o, z = 0) => [x * r.u[0] * o, r.o[1] + r.v[1] * y, r.o[2] + z, ...r.b], c = K2(p.col || C2.back, f2 * (0.94 + 0.12 * (i & 1))), m2 = { ...a, o: [0, (a.o[1] + b.o[1]) / 2, (a.o[2] + b.o[2]) / 2], u: [(a.u[0] + b.u[0]) / 2, 0, 0], v: [0, (a.v[1] + b.v[1]) / 2, 0], b: a.b };
+          s2.both(V(a, h, 1.02), V(m2, h - l * p.l, 1.06), V(b, h, 1.02), c, 1);
+          s2.both(V(a, h, 1.02), V(a, h - l * p.l * 0.8, 1.04), V(m2, h - l * p.l, 1.06), K2(c, 0.92), 1);
         }
       }
     },
     // Fins. dorsal: on the back; fluke: at the tail tip, flat for mammals and upright for fish; paddles: pairs that beat.
-    dorsal({ s: s2, topAt, C: C2 }, p2) {
-      const q2 = topAt(p2.t), V = (z, y) => [0, q2.y - q2.h * 0.15 + y * p2.h, q2.z + z * p2.l, ...q2.b], c = p2.col || C2.back;
-      s2.both(V(0.5, 0), V(-0.35 - (p2.sweep || 0.3), 1), V(-0.5, 0), c, 1);
-      if (p2.long) s2.both(V(0.5, 0), V(0.2, 0.7), V(-0.35 - (p2.sweep || 0.3), 1), c, 1);
+    dorsal({ s: s2, topAt, C: C2 }, p) {
+      const q2 = topAt(p.t), V = (z, y) => [0, q2.y - q2.h * 0.15 + y * p.h, q2.z + z * p.l, ...q2.b], c = p.col || C2.back;
+      s2.both(V(0.5, 0), V(-0.35 - (p.sweep || 0.3), 1), V(-0.5, 0), c, 1);
+      if (p.long) s2.both(V(0.5, 0), V(0.2, 0.7), V(-0.35 - (p.sweep || 0.3), 1), c, 1);
     },
-    fluke({ s: s2, rig, body, C: C2 }, p2) {
-      const r = body[0], b = rig.tail[rig.tail.length - 1], y = r.o[1], z = r.o[2] + p2.l * 0.2, c = p2.col || C2.back, V = p2.flat ? (e, a) => [e, y, z + a, b, b, 1] : (e, a) => [0, y + e, z + a, b, b, 1], w = p2.w;
+    fluke({ s: s2, rig, body, C: C2 }, p) {
+      const r = body[0], b = rig.tail[rig.tail.length - 1], y = r.o[1], z = r.o[2] + p.l * 0.2, c = p.col || C2.back, V = p.flat ? (e, a) => [e, y, z + a, b, b, 1] : (e, a) => [0, y + e, z + a, b, b, 1], w = p.w;
       for (const x of [1, -1]) {
-        const g6 = x < 0 && p2.low !== void 0 ? p2.low : 1;
-        s2.both(V(0, p2.l * 0.3), V(x * w * g6, -p2.l * 0.75), V(0, -p2.l * 0.2), c, 1);
+        const g6 = x < 0 && p.low !== void 0 ? p.low : 1;
+        s2.both(V(0, p.l * 0.3), V(x * w * g6, -p.l * 0.75), V(0, -p.l * 0.2), c, 1);
       }
     },
-    paddles({ s: s2, rig, add: add3, C: C2, both: both2, detail }, p2) {
+    paddles({ s: s2, rig, add: add3, C: C2, both: both2, detail }, p) {
       both2((x) => {
-        const [z, y, X] = p2.at, b = add3(p2.on === "hips" ? rig.hips : rig.chest, x * X, y, z), L = p2.l, w = p2.w, d = p2.drop === void 0 ? 0.35 : p2.drop, c = p2.col || C2.leg || C2.back, V = (a, e) => [x * (X + a * L), y - a * L * d, z + e - a * L * (p2.sweep === void 0 ? 0.5 : p2.sweep), b, b, 1];
-        rig.fins.push({ b, side: x, on: p2.on === "hips" ? 1 : 0 });
+        const [z, y, X] = p.at, b = add3(p.on === "hips" ? rig.hips : rig.chest, x * X, y, z), L = p.l, w = p.w, d = p.drop === void 0 ? 0.35 : p.drop, c = p.col || C2.leg || C2.back, V = (a, e) => [x * (X + a * L), y - a * L * d, z + e - a * L * (p.sweep === void 0 ? 0.5 : p.sweep), b, b, 1];
+        rig.fins.push({ b, side: x, on: p.on === "hips" ? 1 : 0 });
         const q2 = [V(-0.1, w * 0.5), V(0.55, w * 0.42), V(1, -w * 0.05), V(0.6, -w * 0.5), V(-0.1, -w * 0.4)];
         for (let i = 1; i < 4; i++) s2.both(q2[0], q2[i], q2[i + 1], i === 2 && detail ? c.map((v) => v * 0.9) : c, 1);
       });
     },
     // Wings of two bones. bird: feathers, skin: a membrane down to the hip, bug: glassy blades.
-    wings({ s: s2, rig, add: add3, C: C2, both: both2, detail }, p2) {
+    wings({ s: s2, rig, add: add3, C: C2, both: both2, detail }, p) {
       both2((x) => {
-        const [z, y, X] = p2.at, S4 = p2.span, w = p2.chord, a = add3(rig.chest, x * X, y, z), e = add3(a, x * (X + S4 * 0.42), y, z + (p2.kink || 0.1) * S4 * 0.4), c = p2.col || C2.back, t = p2.tip || C2.mark || c, u = p2.under || C2.belly || c, V = (f2, d, b) => [x * (X + S4 * f2), y, z + d, ...b], A2 = [a, a, 1], M2 = [a, e, 0.5], E = [e, e, 1], lead = (f2) => (f2 < 0.42 ? f2 / 0.42 : 1 - (f2 - 0.42) * (p2.rake || 1.2)) * (p2.kink || 0.1) * S4 * 0.4;
+        const [z, y, X] = p.at, S4 = p.span, w = p.chord, a = add3(rig.chest, x * X, y, z), e = add3(a, x * (X + S4 * 0.42), y, z + (p.kink || 0.1) * S4 * 0.4), c = p.col || C2.back, t = p.tip || C2.mark || c, u = p.under || C2.belly || c, V = (f2, d, b) => [x * (X + S4 * f2), y, z + d, ...b], A2 = [a, a, 1], M2 = [a, e, 0.5], E = [e, e, 1], lead = (f2) => (f2 < 0.42 ? f2 / 0.42 : 1 - (f2 - 0.42) * (p.rake || 1.2)) * (p.kink || 0.1) * S4 * 0.4;
         rig.wings.push({ a, e, side: x });
         const two = (P2, Q2, R10, col) => {
           s2.tri(P2, x > 0 ? R10 : Q2, x > 0 ? Q2 : R10, col, 1);
@@ -36225,16 +36225,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           two(P2, R10, Q2, col);
           two(P2, T2, R10, col);
         };
-        if (p2.kind === "bug") {
+        if (p.kind === "bug") {
           for (const o of [0, -w * 1.3]) {
             const V2 = (f2, d, b) => [x * (X + S4 * f2), y + (o ? -0.01 : 0.01), z + d + o, ...b];
             s2.both(V2(0, 0.02, A2), V2(0.42, w * 0.35, M2), V2(0.42, -w * 0.3, M2), c, 1).both(V2(0.42, w * 0.35, M2), V2(1, 0, E), V2(0.42, -w * 0.3, M2), c, 1);
           }
           return;
         }
-        strip(-0.03, 0.2, A2, A2, w * (p2.kind === "skin" ? 1.5 : 1), w * 1.02, c);
+        strip(-0.03, 0.2, A2, A2, w * (p.kind === "skin" ? 1.5 : 1), w * 1.02, c);
         strip(0.2, 0.42, A2, M2, w * 1.02, w * 0.92, c);
-        if (p2.kind === "skin") {
+        if (p.kind === "skin") {
           strip(0.42, 0.7, M2, E, w * 0.92, w * 0.42, c);
           strip(0.7, 1, E, E, w * 0.42, 0.01, c);
           if (detail) s2.tube([[x * X, y + 0.02, z], [x * (X + S4 * 0.42), y + 0.02, z + lead(0.42)], [x * (X + S4), y + 0.02, z + lead(1)]], [w * 0.09, w * 0.07, 0.01], 4, C2.leg || C2.back, [A2, M2, E], 1);
@@ -36244,48 +36244,48 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       });
     },
-    fan({ s: s2, rig, topAt, C: C2, detail }, p2) {
-      const q2 = topAt(0), b = rig.tail.length ? rig.tail[rig.tail.length - 1] : rig.hips, n = detail ? p2.n || 4 : 2, V = (a, r) => [Math.sin(a) * r, q2.cy + (p2.up || 0) * r, q2.z + 0.02 - Math.cos(a) * r, b, b, 1];
+    fan({ s: s2, rig, topAt, C: C2, detail }, p) {
+      const q2 = topAt(0), b = rig.tail.length ? rig.tail[rig.tail.length - 1] : rig.hips, n = detail ? p.n || 4 : 2, V = (a, r) => [Math.sin(a) * r, q2.cy + (p.up || 0) * r, q2.z + 0.02 - Math.cos(a) * r, b, b, 1];
       for (let i = 0; i < n; i++) {
-        const a = -p2.w + 2 * p2.w * i / n, e = -p2.w + 2 * p2.w * (i + 1) / n;
-        s2.both([0, q2.cy, q2.z + 0.04, b, b, 1], V(a, p2.l), V(e, p2.l), i % 2 ? p2.col || C2.back : p2.alt || C2.mark || C2.back, 1);
+        const a = -p.w + 2 * p.w * i / n, e = -p.w + 2 * p.w * (i + 1) / n;
+        s2.both([0, q2.cy, q2.z + 0.04, b, b, 1], V(a, p.l), V(e, p.l), i % 2 ? p.col || C2.back : p.alt || C2.mark || C2.back, 1);
       }
     },
-    stubs({ s: s2, rig, both: both2, C: C2 }, p2) {
+    stubs({ s: s2, rig, both: both2, C: C2 }, p) {
       both2((x) => {
-        const [z, y, X] = p2.at, b = [rig.chest, rig.chest, 1], c = p2.col || C2.back, L = p2.l;
-        s2.both([x * X, y + p2.w * 0.5, z, ...b], [x * (X + L * 0.35), y - L * 0.3, z - L * 0.5, ...b], [x * X * 0.9, y - p2.w * 0.6, z - L * 0.1, ...b], c, 1).both([x * X, y + p2.w * 0.5, z, ...b], [x * X * 0.8, y + p2.w * 0.2, z - L * 0.9, ...b], [x * (X + L * 0.35), y - L * 0.3, z - L * 0.5, ...b], c, 1);
+        const [z, y, X] = p.at, b = [rig.chest, rig.chest, 1], c = p.col || C2.back, L = p.l;
+        s2.both([x * X, y + p.w * 0.5, z, ...b], [x * (X + L * 0.35), y - L * 0.3, z - L * 0.5, ...b], [x * X * 0.9, y - p.w * 0.6, z - L * 0.1, ...b], c, 1).both([x * X, y + p.w * 0.5, z, ...b], [x * X * 0.8, y + p.w * 0.2, z - L * 0.9, ...b], [x * (X + L * 0.35), y - L * 0.3, z - L * 0.5, ...b], c, 1);
       });
     },
     // Many small legs along the body, for things that crawl.
-    crawlers({ s: s2, rig, add: add3, body, tailRings, bodyRings, C: C2, detail }, p2) {
-      const n = detail ? p2.n : Math.ceil(p2.n / 2), a = tailRings, b = bodyRings - 1;
+    crawlers({ s: s2, rig, add: add3, body, tailRings, bodyRings, C: C2, detail }, p) {
+      const n = detail ? p.n : Math.ceil(p.n / 2), a = tailRings, b = bodyRings - 1;
       for (let i = 0; i < n; i++) {
         const r = body[Math.round(a + (b - a) * (i + 0.5) / n)];
         for (const x of [1, -1]) {
-          const w = r.u[0], y = r.o[1] - r.v[1] * 0.3, q2 = p2.bones && i % 2 === 0 ? add3(r.b[0], x * w * 0.8, y, r.o[2]) : -1;
+          const w = r.u[0], y = r.o[1] - r.v[1] * 0.3, q2 = p.bones && i % 2 === 0 ? add3(r.b[0], x * w * 0.8, y, r.o[2]) : -1;
           if (q2 >= 0) rig.fins.push({ b: q2, side: x, crawl: i / n });
-          const B3 = q2 >= 0 ? [q2, q2, 1] : i && p2.bones ? [rig.fins[rig.fins.length - (x > 0 ? 2 : 2)].b, r.b[0], 0.7] : r.b;
-          s2.tube([[x * w * 0.8, y, r.o[2]], [x * (w + p2.l * 0.6), y + p2.l * 0.25, r.o[2] + p2.l * 0.1], [x * (w + p2.l), p2.floor === void 0 ? 0 : p2.floor, r.o[2] + p2.l * 0.1]], [p2.r, p2.r * 0.8, p2.r * 0.3], 3, p2.col || C2.leg || C2.back, B3, 0, 0);
+          const B3 = q2 >= 0 ? [q2, q2, 1] : i && p.bones ? [rig.fins[rig.fins.length - (x > 0 ? 2 : 2)].b, r.b[0], 0.7] : r.b;
+          s2.tube([[x * w * 0.8, y, r.o[2]], [x * (w + p.l * 0.6), y + p.l * 0.25, r.o[2] + p.l * 0.1], [x * (w + p.l), p.floor === void 0 ? 0 : p.floor, r.o[2] + p.l * 0.1]], [p.r, p.r * 0.8, p.r * 0.3], 3, p.col || C2.leg || C2.back, B3, 0, 0);
         }
       }
     },
-    ribs({ s: s2, body, tailRings, bodyRings, C: C2, k: K2 }, p2) {
+    ribs({ s: s2, body, tailRings, bodyRings, C: C2, k: K2 }, p) {
       for (let i = tailRings; i < bodyRings; i++) {
-        const r = body[i], w = r.u[0] * (p2.w || 1.25), h = r.v[1];
-        const V = (x, y, z) => [x, r.o[1] + y, r.o[2] + z, ...r.b], l2 = p2.l, c = i % 2 ? K2(p2.col || C2.back, 1.08) : p2.col || C2.back;
-        s2.quad(V(-w, h * 0.3, -l2), V(-w * 0.95, h * 0.3, l2), V(0, h * 1.25, l2 * 0.8), V(0, h * 1.25, -l2), c, 1).quad(V(0, h * 1.25, -l2), V(0, h * 1.25, l2 * 0.8), V(w * 0.95, h * 0.3, l2), V(w, h * 0.3, -l2), K2(c, 0.94), 1).quad(V(-w, h * 0.3, -l2), V(0, h * 1.25, -l2), V(w, h * 0.3, -l2), V(0, 0, -l2 * 0.5), K2(c, 0.6), 1);
+        const r = body[i], w = r.u[0] * (p.w || 1.25), h = r.v[1];
+        const V = (x, y, z) => [x, r.o[1] + y, r.o[2] + z, ...r.b], l = p.l, c = i % 2 ? K2(p.col || C2.back, 1.08) : p.col || C2.back;
+        s2.quad(V(-w, h * 0.3, -l), V(-w * 0.95, h * 0.3, l), V(0, h * 1.25, l * 0.8), V(0, h * 1.25, -l), c, 1).quad(V(0, h * 1.25, -l), V(0, h * 1.25, l * 0.8), V(w * 0.95, h * 0.3, l), V(w, h * 0.3, -l), K2(c, 0.94), 1).quad(V(-w, h * 0.3, -l), V(0, h * 1.25, -l), V(w, h * 0.3, -l), V(0, 0, -l * 0.5), K2(c, 0.6), 1);
       }
     },
-    feelers({ s: s2, hp, hb, both: both2, C: C2 }, p2) {
+    feelers({ s: s2, hp, hb, both: both2, C: C2 }, p) {
       both2((x) => {
-        const [d, h, X] = p2.at;
-        s2.tube([hp(d, h, x * X), hp(d + p2.l * 0.6, h + p2.l * 0.4, x * (X + p2.l * 0.3)), hp(d + p2.l, h + (p2.down ? -p2.l * 0.3 : p2.l * 0.35), x * (X + p2.l * (p2.in ? -0.1 : 0.6)))], [p2.r, p2.r * 0.7, 4e-3], 4, p2.col || C2.leg || C2.back, hb, 0, 0);
+        const [d, h, X] = p.at;
+        s2.tube([hp(d, h, x * X), hp(d + p.l * 0.6, h + p.l * 0.4, x * (X + p.l * 0.3)), hp(d + p.l, h + (p.down ? -p.l * 0.3 : p.l * 0.35), x * (X + p.l * (p.in ? -0.1 : 0.6)))], [p.r, p.r * 0.7, 4e-3], 4, p.col || C2.leg || C2.back, hb, 0, 0);
       });
     },
-    armour({ s: s2, hp, hb, C: C2, detail }, p2) {
-      const [d, h] = p2.at;
-      s2.blob(hp(d, h), p2.r, p2.col || C2.back, hb[0], detail, 1, 0.03, (v) => v[2] > -0.5 || v[1] > 0);
+    armour({ s: s2, hp, hb, C: C2, detail }, p) {
+      const [d, h] = p.at;
+      s2.blob(hp(d, h), p.r, p.col || C2.back, hb[0], detail, 1, 0.03, (v) => v[2] > -0.5 || v[1] > 0);
     }
   };
 
@@ -36308,7 +36308,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (all[n] === void 0) all[n] = dna && dna[n] !== void 0 ? dna[n] : Math.round(hashInt(seedFrom(n), seed) / 4294967296 * 1e3) / 1e3;
       return all[n];
     }, g6 = (n, lo = 0, hi = 1) => lo + (hi - lo) * raw(n);
-    g6.has = (n, p2) => raw(n) < p2;
+    g6.has = (n, p) => raw(n) < p;
     g6.of = (n, list3) => list3[Math.min(list3.length - 1, Math.floor(raw(n) * list3.length))];
     g6.all = all;
     return g6;
@@ -36325,7 +36325,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const r = 0.0235 * H2 ** 1.3 * stout;
     return [H2 * 0.105 * (0.8 + stout * 0.25) * H2 ** 0.12, r * 1.75, r * 1.05, r];
   };
-  var muzzle = (l2, o = {}) => ({ l: l2, w: l2 * (o.w || 0.24), g: l2 * (o.g || 0.27), drop: l2 * (o.drop === void 0 ? 0.12 : o.drop), m: o.m || [0.7, 0.68], n: o.n || [0.52, 0.45], tilt: o.tilt === void 0 ? 0.45 : o.tilt, er: Math.max(0.012, l2 * 0.05), ...o.teeth ? { teeth: o.teeth, fang: l2 * (o.fang || 0.1) } : {}, ...o.jaw === false ? { jaw: false } : {}, ...o.eyeUp ? { eyeUp: o.eyeUp } : {} });
+  var muzzle = (l, o = {}) => ({ l, w: l * (o.w || 0.24), g: l * (o.g || 0.27), drop: l * (o.drop === void 0 ? 0.12 : o.drop), m: o.m || [0.7, 0.68], n: o.n || [0.52, 0.45], tilt: o.tilt === void 0 ? 0.45 : o.tilt, er: Math.max(0.012, l * 0.05), ...o.teeth ? { teeth: o.teeth, fang: l * (o.fang || 0.1) } : {}, ...o.jaw === false ? { jaw: false } : {}, ...o.eyeUp ? { eyeUp: o.eyeUp } : {} });
   function horns(c, H2, h, chance = 0.8) {
     const { g: g6 } = c, w = h.w, at3 = [h.l * 0.13, h.g * 0.88, w * 0.5], L = H2 * g6("hornlen", 0.16, 0.62), r = L * 0.05 + H2 * 8e-3, col = g6.has("hornhue", 0.5) ? IVORY : g6.of("horncol", [[112, 94, 74], [66, 54, 48], [176, 148, 108], [196, 166, 122]]);
     if (!g6.has("horned", chance)) return [[], 0];
@@ -36333,13 +36333,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return [P2, L / H2 * (s2 === "antlers" || s2 === "palm" ? 1.4 : 2.2)];
   }
   var ears = (c, h, size2 = 1, o = {}) => {
-    const { g: g6 } = c, l2 = h.l * g6("ears", 0.28, 0.62) * size2 * (1 + 0.55 * c.hot - 0.45 * c.cold);
-    return { k: "ears", at: [h.l * 0.04, h.g * 0.7, h.w * 0.62], l: l2, w: l2 * g6("earwide", 0.4, 0.8), out: g6("earout", 0.15, 0.85), lean: g6("earlean", 0, 0.4), round: g6.has("earround", o.round || 0.3), in: [214, 176, 158] };
+    const { g: g6 } = c, l = h.l * g6("ears", 0.28, 0.62) * size2 * (1 + 0.55 * c.hot - 0.45 * c.cold);
+    return { k: "ears", at: [h.l * 0.04, h.g * 0.7, h.w * 0.62], l, w: l * g6("earwide", 0.4, 0.8), out: g6("earout", 0.15, 0.85), lean: g6("earlean", 0, 0.4), round: g6.has("earround", o.round || 0.3), in: [214, 176, 158] };
   };
   var pelt = (c, H2, col) => c.cold > 0.5 && H2 > 0.7 ? [{ k: "shag", l: 0.7 + 0.35 * c.cold, col: k5(col.back, 0.95) }] : [];
   var tail = (c, H2, o = {}) => {
-    const { g: g6 } = c, l2 = H2 * g6("taillen", o.lo || 0.15, o.hi || 0.6) * (1 - 0.3 * c.cold);
-    return { l: l2, r: Math.max(0.012, H2 * g6("tailfat", 0.02, 0.05)), a: g6("tailset", 0.7, 1.3), n: l2 > H2 * 0.4 ? 4 : 2, tb: l2 > H2 * 0.4 ? 2 : 1, ...o.more || {} };
+    const { g: g6 } = c, l = H2 * g6("taillen", o.lo || 0.15, o.hi || 0.6) * (1 - 0.3 * c.cold);
+    return { l, r: Math.max(0.012, H2 * g6("tailfat", 0.02, 0.05)), a: g6("tailset", 0.7, 1.3), n: l > H2 * 0.4 ? 4 : 2, tb: l > H2 * 0.4 ? 2 : 1, ...o.more || {} };
   };
   var tufted = (c, H2, col) => c.g.has("tuft", 0.4) ? [{ k: "tuft", r: H2 * 0.045, col: k5(col.back, 0.45) }] : [];
   var speed = (leg, fit2) => Math.round(8.5 * leg ** 0.35 * fit2 * 10) / 10;
@@ -36475,8 +36475,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       kind: ["hopper", "leaper", "bounder", "skip", "spring"],
       lives: [GRASS2, SAVANNA2, DESERT2, BADLANDS2, TUNDRA2, AUTUMN2, GLASS3, GLOAM2, BEACH2],
       make(c) {
-        const { g: g6 } = c, hip2 = g6("size", 0.22, 0.85) * c.size, D2 = hip2 * g6("girth", 0.27, 0.34), col = coat(c), h = muzzle(hip2 * g6("head", 0.34, 0.46), { w: 0.29, g: 0.33, tilt: 0.3 }), G8 = biped({ hip: hip2, L: hip2 * 0.95, D: D2, W: D2 * 0.82, lean: g6("lean", 0.45, 0.85), neck: { l: hip2 * 0.34, a: 1, r0: D2 * 0.62, r1: D2 * 0.44, n: 2, nb: 2 }, head: h, tail: { l: hip2 * g6("taillen", 1.2, 1.7), r: D2 * g6("tailfat", 0.4, 0.62), a: 0.42, curve: -0.3, n: 5, tb: 3, fat: g6("brush", 0, 0.6) }, leg: { r: [hip2 * 0.24, hip2 * 0.12, hip2 * 0.055, hip2 * 0.05], foot: "paw", k: 0.34, b: 0.26 }, arm: { l: hip2 * 0.42, r: hip2 * 0.045 }, col, sides: 7, parts: [ears(c, h, g6("earsize", 1, 2.2), { round: 0.5 }), ...g6.has("tuft", 0.4) ? [{ k: "tuft", r: hip2 * 0.09, col: k5(col.back, 0.5) }] : [], ...g6.has("horned", 0.2) ? horns(c, hip2 * 0.6, h, 1)[0] : []] });
-        return { g: { ...G8, gait: "hop" }, leg: hip2, diet: "plant", group: herd(c, 6, 11), fit: 1.35, fang: 0, night: g6.has("night", 0.35) };
+        const { g: g6 } = c, hip2 = g6("size", 0.22, 0.85) * c.size, D2 = hip2 * g6("girth", 0.27, 0.34), col = coat(c), h = muzzle(hip2 * g6("head", 0.34, 0.46), { w: 0.29, g: 0.33, tilt: 0.3 }), G7 = biped({ hip: hip2, L: hip2 * 0.95, D: D2, W: D2 * 0.82, lean: g6("lean", 0.45, 0.85), neck: { l: hip2 * 0.34, a: 1, r0: D2 * 0.62, r1: D2 * 0.44, n: 2, nb: 2 }, head: h, tail: { l: hip2 * g6("taillen", 1.2, 1.7), r: D2 * g6("tailfat", 0.4, 0.62), a: 0.42, curve: -0.3, n: 5, tb: 3, fat: g6("brush", 0, 0.6) }, leg: { r: [hip2 * 0.24, hip2 * 0.12, hip2 * 0.055, hip2 * 0.05], foot: "paw", k: 0.34, b: 0.26 }, arm: { l: hip2 * 0.42, r: hip2 * 0.045 }, col, sides: 7, parts: [ears(c, h, g6("earsize", 1, 2.2), { round: 0.5 }), ...g6.has("tuft", 0.4) ? [{ k: "tuft", r: hip2 * 0.09, col: k5(col.back, 0.5) }] : [], ...g6.has("horned", 0.2) ? horns(c, hip2 * 0.6, h, 1)[0] : []] });
+        return { g: { ...G7, gait: "hop" }, leg: hip2, diet: "plant", group: herd(c, 6, 11), fit: 1.35, fang: 0, night: g6.has("night", 0.35) };
       }
     },
     mirelurk: {
@@ -36614,12 +36614,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (way !== "gentle" && g6.has("hind", 0.6)) P2.push({ k: "paddles", on: "hips", at: [-a * 0.34, -h * 0.3, w * 0.6], l: L * 0.14, w: L * 0.06 });
         if (way === "armour") P2.push({ k: "armour", at: [0, h * 0.1], r: [w * 0.98, h * 0.9, L * 0.09], col: mix4(col.back, CREAM, 0.35) });
         if (g6.has("spines", 0.3)) P2.push({ k: "plates", n: 9, from: 0.2, to: 0.9, h: h * 0.4, off: 0, col: col.mark, fine: true });
-        const teeth = { l: L * g6("head", 0.17, 0.26), w: w * 0.72, g: h * 0.7, drop: 0.02 * L, m: [0.7, 0.66], n: [0.36, 0.42], tilt: 0, teeth: 8, fang: L * 0.014, er: L * 8e-3 }, H2 = way === "neck" ? skull({ l: L * 0.085, w: L * 0.02, g: L * 0.019, tilt: -0.1, teeth: 5, fang: L * 8e-3, er: L * 4e-3 }) : up ? { tilt: 0, st: [[0, 0, w * 0.78, h * 0.76], [L * 0.09, 2e-3 * L, w * 0.62, h * 0.56], [L * 0.17, 0, w * 0.38, h * 0.28], [L * 0.22, -2e-3 * L, w * 0.16, h * 0.1]], jaw: [[0.01 * L, -h * 0.46, w * 0.62, h * 0.33], [L * 0.1, -h * 0.4, w * 0.5, h * 0.28], [L * 0.21, -h * 0.14, w * 0.16, h * 0.1]], eye: [L * 0.03, -h * 0.28, w * 0.7, L * 8e-3] } : skull(teeth), G8 = swimmer({ wave: up ? "up" : "side", st, cut: 2, sides: 9, rings: 1.2, head: H2, col, parts: P2 });
+        const teeth = { l: L * g6("head", 0.17, 0.26), w: w * 0.72, g: h * 0.7, drop: 0.02 * L, m: [0.7, 0.66], n: [0.36, 0.42], tilt: 0, teeth: 8, fang: L * 0.014, er: L * 8e-3 }, H2 = way === "neck" ? skull({ l: L * 0.085, w: L * 0.02, g: L * 0.019, tilt: -0.1, teeth: 5, fang: L * 8e-3, er: L * 4e-3 }) : up ? { tilt: 0, st: [[0, 0, w * 0.78, h * 0.76], [L * 0.09, 2e-3 * L, w * 0.62, h * 0.56], [L * 0.17, 0, w * 0.38, h * 0.28], [L * 0.22, -2e-3 * L, w * 0.16, h * 0.1]], jaw: [[0.01 * L, -h * 0.46, w * 0.62, h * 0.33], [L * 0.1, -h * 0.4, w * 0.5, h * 0.28], [L * 0.21, -h * 0.14, w * 0.16, h * 0.1]], eye: [L * 0.03, -h * 0.28, w * 0.7, L * 8e-3] } : skull(teeth), G7 = swimmer({ wave: up ? "up" : "side", st, cut: 2, sides: 9, rings: 1.2, head: H2, col, parts: P2 });
         if (way === "neck") {
-          G8.neck = neckOf(a * 0.7, h * 0.12, { l: L * g6("neck", 0.35, 0.6), a: 0.42, r0: h * 0.42, r1: L * 0.018, n: 6, curve: 0.2, w: 0.9 });
-          G8.nb = 4;
+          G7.neck = neckOf(a * 0.7, h * 0.12, { l: L * g6("neck", 0.35, 0.6), a: 0.42, r0: h * 0.42, r1: L * 0.018, n: 6, curve: 0.2, w: 0.9 });
+          G7.nb = 4;
         }
-        return { g: G8, leg: 0.5, diet: way === "hunter" || way === "armour" ? "meat" : "fish", group: up ? herd(c, 1.6, 3.4) : herd(c, 1, 2.2), walk: 1.5 + L * 0.06, run: up ? 4 : 5 + L * 0.35, fang: up ? 0 : way === "neck" ? 1 : Math.round(3 + L * 0.6), deep: Math.max(1.5, L * 0.36), big: L * 0.42, rare: true };
+        return { g: G7, leg: 0.5, diet: way === "hunter" || way === "armour" ? "meat" : "fish", group: up ? herd(c, 1.6, 3.4) : herd(c, 1, 2.2), walk: 1.5 + L * 0.06, run: up ? 4 : 5 + L * 0.35, fang: up ? 0 : way === "neck" ? 1 : Math.round(3 + L * 0.6), deep: Math.max(1.5, L * 0.36), big: L * 0.42, rare: true };
       }
     }
   };
@@ -36677,13 +36677,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const out2 = [], names2 = /* @__PURE__ */ new Set(), h = (n2) => hashInt(seed, n2, 401) / 4294967296, have = (O) => O.lives.filter((b) => (lands[b] || 0) > 4e-3), wet = (lands[OCEAN2] || 0) > 0.03;
     let n = 0;
     const add3 = (order, way) => {
-      const O = ORDERS[order], l2 = have(O);
-      if (!l2.length) return false;
-      const used = (b) => out2.filter((q2) => q2.f.home[0] === b).length, w = l2.map((b) => Math.sqrt(lands[b]) / (1 + used(b))), all = w.reduce((a, b) => a + b, 0);
+      const O = ORDERS[order], l = have(O);
+      if (!l.length) return false;
+      const used = (b) => out2.filter((q2) => q2.f.home[0] === b).length, w = l.map((b) => Math.sqrt(lands[b]) / (1 + used(b))), all = w.reduce((a, b) => a + b, 0);
       let v = h(++n) * all, i = 0;
-      while (i < l2.length - 1 && (v -= w[i]) > 0) i++;
+      while (i < l.length - 1 && (v -= w[i]) > 0) i++;
       for (let t = 0; t < 12; t++) {
-        const s2 = hashInt(seed, n * 50 + t, 77), q2 = breed(order, { seed: s2, home: l2[i], lands, strange, way, id: `${tag}${(seed >>> 0).toString(36)}-${out2.length}` });
+        const s2 = hashInt(seed, n * 50 + t, 77), q2 = breed(order, { seed: s2, home: l[i], lands, strange, way, id: `${tag}${(seed >>> 0).toString(36)}-${out2.length}` });
         if (names2.has(q2.f.name) || out2.some((e) => e.f.name.slice(-5) === q2.f.name.slice(-5) && t < 6)) continue;
         names2.add(q2.f.name);
         out2.push(q2);
@@ -36846,12 +36846,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   mk("gold", { gold_ore: 2, coal: 1 }, "forge", { lvl: 6 });
   mk("ring", { gold: 1 }, "forge", { lvl: 8 });
   mk("necklace", { gold: 1, silver: 1, gem: 1 }, "forge", { lvl: 12 });
-  [["bronze", 2], ["iron", 9], ["steel", 18]].forEach(([t, l2]) => {
-    mk(`axe_${t}`, { [t]: 2, stick: 1 }, "forge", { lvl: l2 });
-    mk(`pick_${t}`, { [t]: 3, stick: 1 }, "forge", { lvl: l2 });
-    mk(`spear_${t}`, { [t]: 1, stick: 2 }, "forge", { lvl: l2 });
-    mk(`sword_${t}`, { [t]: 3, hide: 1 }, "forge", { lvl: l2 + 1 });
-    mk(`armour_${t}`, { [t]: 6, hide: 2 }, "forge", { lvl: l2 + 2 });
+  [["bronze", 2], ["iron", 9], ["steel", 18]].forEach(([t, l]) => {
+    mk(`axe_${t}`, { [t]: 2, stick: 1 }, "forge", { lvl: l });
+    mk(`pick_${t}`, { [t]: 3, stick: 1 }, "forge", { lvl: l });
+    mk(`spear_${t}`, { [t]: 1, stick: 2 }, "forge", { lvl: l });
+    mk(`sword_${t}`, { [t]: 3, hide: 1 }, "forge", { lvl: l + 1 });
+    mk(`armour_${t}`, { [t]: 6, hide: 2 }, "forge", { lvl: l + 2 });
   });
   mk("shield_iron", { iron: 3, wood: 2 }, "forge", { lvl: 9 });
   var RECIPES = R4;
@@ -36872,7 +36872,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
 
   // src/mortal/self.js
   var levelOf = (xp) => Math.min(50, Math.floor(Math.pow(Math.max(0, xp) / 9, 0.6)));
-  var xpFor = (l2) => 9 * Math.pow(l2, 1 / 0.6);
+  var xpFor = (l) => 9 * Math.pow(l, 1 / 0.6);
   var BELT = /* @__PURE__ */ new Set(["hand", "off", "food", "potion", "place"]);
   var MOST3 = 99;
   var SLOT = { hand: "hand", off: "off", body: "body", charm: "charm" };
@@ -36993,8 +36993,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return clamp2((this.gear.body ? ITEMS[this.gear.body].warm || 0 : 0) + (this.charm.warm || 0) + (this.warm > 0 ? 0.8 : 0), 0, 1);
     }
     weapon() {
-      const I2 = this.gear.hand ? ITEMS[this.gear.hand] : { id: "", n: "Fists", dmg: 6, reach: 1.55, rate: 0.42, tire: 6, blunt: 1, skill: "blades" }, l2 = this.skill(I2.skill);
-      return { ...I2, dmg: I2.dmg * (1 + l2 * 0.018) * (1 + (this.charm.dmg || 0)), rate: I2.rate * (1 - l2 * 4e-3) };
+      const I2 = this.gear.hand ? ITEMS[this.gear.hand] : { id: "", n: "Fists", dmg: 6, reach: 1.55, rate: 0.42, tire: 6, blunt: 1, skill: "blades" }, l = this.skill(I2.skill);
+      return { ...I2, dmg: I2.dmg * (1 + l * 0.018) * (1 + (this.charm.dmg || 0)), rate: I2.rate * (1 - l * 4e-3) };
     }
     // ---- food, making, learning
     use(id2) {
@@ -37039,8 +37039,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return b > a ? b : 0;
     }
     part(s2) {
-      const l2 = this.skill(s2), x = this.xp[s2] || 0;
-      return l2 >= 50 ? 1 : clamp2((x - xpFor(l2)) / (xpFor(l2 + 1) - xpFor(l2)), 0, 1);
+      const l = this.skill(s2), x = this.xp[s2] || 0;
+      return l >= 50 ? 1 : clamp2((x - xpFor(l)) / (xpFor(l + 1) - xpFor(l)), 0, 1);
     }
     // ---- the body. Returns what is worth telling: { k }.
     // e: cold, heat 0..1, fire: near one, swim, sprint, burn 0..1, rest: asleep or sitting, well: mana flows here
@@ -37153,7 +37153,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const m2 = new _Mortal(o), T2 = TRADES[m2.job] || TRADES.stranger;
       for (const [k8, n] of Object.entries(T2.bag)) m2.add(k8, n);
       m2.gold = (T2.gold || 0) + 4 + Math.floor(m2.roll * 12);
-      for (const [k8, l2] of Object.entries(T2.skills)) m2.xp[k8] = Math.ceil(xpFor(l2) * 10) / 10 + 0.1;
+      for (const [k8, l] of Object.entries(T2.skills)) m2.xp[k8] = Math.ceil(xpFor(l) * 10) / 10 + 0.1;
       for (const [id2] of m2.bag) {
         const I2 = ITEMS[id2];
         if ((I2.k === "hand" || I2.k === "off" && I2.block) && !m2.gear[SLOT[I2.k]]) m2.wear(id2);
@@ -37258,10 +37258,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
 
   // src/mortal/talk.js
-  var pick = (l2, r) => l2[Math.min(l2.length - 1, Math.floor(r * l2.length))];
+  var pick = (l, r) => l[Math.min(l.length - 1, Math.floor(r * l.length))];
   var TRADE = { farmer: ["The soil is heavy this year.", "If it does not rain soon I will carry water myself.", "Mind the furrows."], woodcutter: ["Hear that? That is a good trunk.", "My back knows every tree in this wood.", "Oak burns long. Remember that."], builder: ["Another wall, another day.", "A house is only as good as its corner stones.", "They want it done by winter. They always do."], fisher: ["They bite at dusk.", "The water is never the same twice.", "I lost one this long. No, longer."], trader: ["Good things, fair prices.", "I have walked every road there is.", "Look all you like."], priest: ["The bulb keeps us all.", "There is somebody above the rim. I am sure of it.", "Peace on your path."], guard: ["Move along.", "Keep your blade in your belt.", "Quiet night, I hope."], smith: ["Speak up. The anvil took my ears.", "Iron does what you tell it, if you ask while it is red.", "Sparks make better company than most."], elder: ["I remember when this was all marsh.", "Sit, sit. My knees like company.", "Every king thinks he is the first."], ruler: ["You stand before your ruler.", "Be brief.", "What does the road say of me?"], gatherer: ["The best mushrooms grow where nobody looks.", "I know a place. I will not tell you where.", "Berries first, talk later."], child: ["Are you a hero?", "I can run faster than you!", "My friend saw a monster."], stranger: ["Long road.", "We are just passing.", "Any water near here?"] };
-  function greet(p2, tie, c) {
-    const r = p2.roll, n = c.name, dark = c.hour > 21 || c.hour < 5;
+  function greet(p, tie, c) {
+    const r = p.roll, n = c.name, dark = c.hour > 21 || c.hour < 5;
     if (c.siege) return pick(["Not now! They are at the gates!", "Take a weapon or get inside!"], r);
     if (c.spouse) return pick([`There you are, ${n}. I kept some bread for you.`, `Home at last. Stay a while, ${n}.`, `I dreamt of you last night, ${n}.`], (r * 7 + c.hour / 24) % 1);
     if (tie < -45) return pick(["Get out of my sight.", `You have some nerve, ${n}.`, "I have nothing to say to you."], r);
@@ -37271,20 +37271,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     if (c.sick) return pick(["Keep away. There is sickness here.", "Half the street lies in bed."], r);
     if (tie > 74) return pick([`${n}! My day is saved.`, `I hoped it would be you, ${n}.`, `Come here, ${n}. How have you been?`], (r * 5 + c.hour / 9) % 1);
     if (tie > 34) return pick([`Good to see you, ${n}.`, `Ah, ${n}. What brings you here?`, `${n}! Sit with us later.`], (r * 5 + c.hour / 9) % 1);
-    const own = TRADE[p2.job] || TRADE.stranger;
+    const own = TRADE[p.job] || TRADE.stranger;
     if (c.met) return pick([`${n}, was it?`, ...own], (r * 3 + c.hour / 11) % 1);
     return pick([c.hour < 11 ? "Good morning, stranger." : c.hour > 17 ? "Good evening, stranger." : "Good day, stranger.", ...own], (r * 4 + c.hour / 13) % 1);
   }
   var dir = (x, z) => ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(Math.atan2(x, -z) / 6.2832 * 8 + 8) % 8];
   var far = (d) => d < 160 ? "close by" : d < 700 ? `about ${Math.round(d / 50) * 50} paces` : `${(d / 1e3).toFixed(1)} km`;
   var wayTo = (a, b) => `${far(Math.hypot(b.x - a.x, b.z - a.z))} to the ${dir(b.x - a.x, b.z - a.z)}`;
-  function gossip(l2, w, at3, r, o = {}) {
+  function gossip(l, w, at3, r, o = {}) {
     const L = [], add3 = (k8, q2) => {
       for (let i = 0; i < k8; i++) L.push(q2);
     }, D2 = w.deep ? w.deep.list : [];
     for (const d of D2.slice().sort((a, b) => Math.hypot(a.x - at3.x, a.z - at3.z) - Math.hypot(b.x - at3.x, b.z - at3.z)).slice(0, 3)) add3(2, { t: { mine: `They say ${d.name} was left overnight, ${wayTo(at3, d)}. Something nested in it.`, crypt: `Do not go near the ${d.name}, ${wayTo(at3, d)}. The dead there do not keep still.`, hall: `My grandmother spoke of the ${d.name}, ${wayTo(at3, d)}. Stone men guard it.` }[d.k], x: d.x, z: d.z, name: d.name });
     for (const q2 of (o.wells || []).slice().sort((a, b) => Math.hypot(a.x - at3.x, a.z - at3.z) - Math.hypot(b.x - at3.x, b.z - at3.z)).slice(0, 3)) add3(2, { t: `There is a well ${wayTo(at3, q2)} that nobody dug. The ${q2.name}. ${ELEMENTS[q2.el].n} runs in it, and it teaches those who drink.`, x: q2.x, z: q2.z, name: q2.name });
-    const near2 = l2.herds.filter((h) => {
+    const near2 = l.herds.filter((h) => {
       const s2 = SPECIES[h.s];
       return s2 && s2.realm === "land" && s2.fang >= 3 && Math.hypot(h.x - at3.x, h.z - at3.z) < 700;
     });
@@ -37293,25 +37293,25 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       add3(2, { t: `${s2.plural} have been seen ${wayTo(at3, h)}. Do not walk there alone.`, x: h.x, z: h.z, name: s2.plural });
     }
     const wars = [];
-    for (const k8 of l2.realms) for (const f2 of l2.enemies(k8.id)) if (k8.id < f2.id) wars.push([k8, f2]);
+    for (const k8 of l.realms) for (const f2 of l.enemies(k8.id)) if (k8.id < f2.id) wars.push([k8, f2]);
     for (const [a, b] of wars.slice(0, 3)) add3(2, { t: `The ${a.name} and the ${b.name} are at each other\u2019s throats again. It will not end well.` });
-    for (const e of l2.log.filter((q2) => q2.big).slice(-4)) add3(1, { t: `Have you heard? ${e.t} That was in the year ${Math.floor(e.y)}.` });
-    const t = l2.towns.filter((q2) => Math.hypot(q2.x - at3.x, q2.z - at3.z) > 90).sort((a, b) => Math.hypot(a.x - at3.x, a.z - at3.z) - Math.hypot(b.x - at3.x, b.z - at3.z))[0];
+    for (const e of l.log.filter((q2) => q2.big).slice(-4)) add3(1, { t: `Have you heard? ${e.t} That was in the year ${Math.floor(e.y)}.` });
+    const t = l.towns.filter((q2) => Math.hypot(q2.x - at3.x, q2.z - at3.z) > 90).sort((a, b) => Math.hypot(a.x - at3.x, a.z - at3.z) - Math.hypot(b.x - at3.x, b.z - at3.z))[0];
     if (t) add3(2, { t: `If you need better goods, try ${t.name}, ${wayTo(at3, t)}.`, x: t.x, z: t.z, name: t.name });
     add3(1, { t: "Copper is green-red in the rock, tin is pale, iron looks like rust. Gold? If I knew, would I be here?" });
     add3(1, { t: "Hold your shield up just before the blow lands, not long before. That is the whole art." });
     return L[r.int(L.length)];
   }
-  function court(m2, p2, tie, rnd = Math.random) {
-    if (m2.age < 18 || p2.age < 18 || p2.job === "child") return { ok: false, t: "No." };
-    if (m2.spouse && m2.spouse !== p2.key) return { ok: false, t: "And what would the one you married say to that?", d: -4 };
-    if (tie >= 78) return { ok: true, marry: !m2.spouse, t: pick(["I wondered when you would ask.", "You make it hard to work, do you know that?"], p2.roll), d: 3 };
+  function court(m2, p, tie, rnd = Math.random) {
+    if (m2.age < 18 || p.age < 18 || p.job === "child") return { ok: false, t: "No." };
+    if (m2.spouse && m2.spouse !== p.key) return { ok: false, t: "And what would the one you married say to that?", d: -4 };
+    if (tie >= 78) return { ok: true, marry: !m2.spouse, t: pick(["I wondered when you would ask.", "You make it hard to work, do you know that?"], p.roll), d: 3 };
     const c = clamp2((tie + 8) / 70 + m2.skill("speech") * 0.012, 0.05, 0.95);
-    return rnd() < c ? { ok: true, d: 5 + 4 * rnd(), t: pick(["You are kind to say so.", "Stop it. No, go on.", "Walk with me a little."], (p2.roll * 3 + tie / 50) % 1) } : { ok: false, d: -3, t: pick(["We hardly know each other.", "I have work to do.", "Does that ever succeed?"], p2.roll) };
+    return rnd() < c ? { ok: true, d: 5 + 4 * rnd(), t: pick(["You are kind to say so.", "Stop it. No, go on.", "Walk with me a little."], (p.roll * 3 + tie / 50) % 1) } : { ok: false, d: -3, t: pick(["We hardly know each other.", "I have work to do.", "Does that ever succeed?"], p.roll) };
   }
   var LIKES = { farmer: ["axe_iron", "cloth"], woodcutter: ["axe_iron", "axe_steel", "meat_cooked"], smith: ["coal", "iron", "gem"], priest: ["crystal", "herb"], fisher: ["rod", "honey"], trader: ["ring", "cloth"], elder: ["honey", "armour_fur", "stew"], guard: ["sword_iron", "shield_iron", "stew"], ruler: ["necklace", "gem", "charm_star"], gatherer: ["honey", "bow"], builder: ["iron", "bread"], child: ["honey", "feather", "crystal"] };
-  function giftOf(p2, id2) {
-    const v = ITEMS[id2] ? ITEMS[id2].v : 0, like = (LIKES[p2.job] || []).includes(id2);
+  function giftOf(p, id2) {
+    const v = ITEMS[id2] ? ITEMS[id2].v : 0, like = (LIKES[p.job] || []).includes(id2);
     return Math.round(clamp2(Math.sqrt(v) * 1.7 - 1.5, 0, 26) * (like ? 1.8 : 1) * 10) / 10;
   }
 
@@ -37319,39 +37319,39 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   var KINDS = ["hunt", "bring", "deliver", "relic", "lair", "camp", "treaty"];
   var WANTS = { farmer: [["wood", 12], ["hide", 6], ["iron", 2]], smith: [["copper_ore", 10], ["tin_ore", 6], ["coal", 12], ["iron_ore", 10]], priest: [["herb", 10], ["crystal", 4], ["honey", 3]], woodcutter: [["iron", 2], ["meat_cooked", 4], ["hide", 4]], gatherer: [["wood", 10], ["mushroom", 10]], builder: [["stone", 24], ["wood", 18], ["iron", 3]], trader: [["hide", 10], ["gem", 1], ["horn", 2], ["silver_ore", 6]], elder: [["herb", 6], ["meat_cooked", 3], ["wood", 8]], ruler: [["gold", 2], ["gem", 2], ["horn", 4]], guard: [["hide", 6], ["iron", 3], ["meat_cooked", 5]], fisher: [["wood", 10], ["hide", 4]] };
-  function offer(l2, w, t, p2, m2, r, camps = []) {
-    const at3 = { x: t.x, z: t.z }, k8 = l2.realm(t.k), era = k8 ? k8.era : 0, base = { id: `q${Math.floor(l2.year * 1e3)}-${r.int(1e6)}`, from: p2.key, who: p2.name, town: t.id, tname: t.name, done: 0, got: 0 }, L = [], taken = (fn) => m2.quests.some(fn), W11 = WANTS[p2.job], coin = (v) => Math.round(v * (1 + 0.12 * era));
+  function offer(l, w, t, p, m2, r, camps = []) {
+    const at3 = { x: t.x, z: t.z }, k8 = l.realm(t.k), era = k8 ? k8.era : 0, base = { id: `q${Math.floor(l.year * 1e3)}-${r.int(1e6)}`, from: p.key, who: p.name, town: t.id, tname: t.name, done: 0, got: 0 }, L = [], taken = (fn) => m2.quests.some(fn), W11 = WANTS[p.job], coin = (v) => Math.round(v * (1 + 0.12 * era));
     if (W11) {
       const [item, n] = W11[r.int(W11.length)], q3 = Math.max(1, Math.round(n * r.range(0.7, 1.2)));
-      if (!taken((e) => e.item === item)) L.push([3, { k: "bring", item, n: q3, pay: coin(8 + ITEMS[item].v * q3 * 1.45), title: `${ITEMS[item].n} for ${p2.name}`, text: `I need ${q3} \xD7 ${ITEMS[item].n.toLowerCase()}. How you come by it is your affair.` }]);
+      if (!taken((e) => e.item === item)) L.push([3, { k: "bring", item, n: q3, pay: coin(8 + ITEMS[item].v * q3 * 1.45), title: `${ITEMS[item].n} for ${p.name}`, text: `I need ${q3} \xD7 ${ITEMS[item].n.toLowerCase()}. How you come by it is your affair.` }]);
     }
-    const beasts = l2.herds.map((h) => [h, SPECIES[h.s], dist2(h, at3)]).filter(([h, s3, d]) => s3 && s3.realm === "land" && !s3.tame && d < Math.max(420, l2.minDist * 1.6) && h.n >= 1).sort((a, b) => a[2] - b[2]), wild2 = beasts.filter(([, s3]) => s3.fang >= 2 && s3.diet !== "plant");
+    const beasts = l.herds.map((h) => [h, SPECIES[h.s], dist2(h, at3)]).filter(([h, s3, d]) => s3 && s3.realm === "land" && !s3.tame && d < Math.max(420, l.minDist * 1.6) && h.n >= 1).sort((a, b) => a[2] - b[2]), wild2 = beasts.filter(([, s3]) => s3.fang >= 2 && s3.diet !== "plant");
     if (wild2.length && !taken((e) => e.k === "hunt")) {
       const [h, s3] = wild2[r.int(Math.min(3, wild2.length))], n = clamp2(Math.round(Math.min(h.n, 5) * r.range(0.4, 0.9)), 1, 4);
-      L.push([["guard", "farmer", "elder", "ruler"].includes(p2.job) ? 5 : 2, { k: "hunt", s: h.s, n, x: h.x, z: h.z, h: h.id, pay: coin(14 + n * (8 + s3.fang * 6)), title: n > 1 ? `${s3.plural} near ${t.name}` : `The ${s3.name.toLowerCase()} near ${t.name}`, text: `${s3.plural} come too close to our houses. They den ${wayTo(at3, h)}. Kill ${n > 1 ? `${n} of them` : "it"} and we sleep again.` }]);
-    } else if (beasts.length && !taken((e) => e.k === "hunt") && p2.job !== "child") {
+      L.push([["guard", "farmer", "elder", "ruler"].includes(p.job) ? 5 : 2, { k: "hunt", s: h.s, n, x: h.x, z: h.z, h: h.id, pay: coin(14 + n * (8 + s3.fang * 6)), title: n > 1 ? `${s3.plural} near ${t.name}` : `The ${s3.name.toLowerCase()} near ${t.name}`, text: `${s3.plural} come too close to our houses. They den ${wayTo(at3, h)}. Kill ${n > 1 ? `${n} of them` : "it"} and we sleep again.` }]);
+    } else if (beasts.length && !taken((e) => e.k === "hunt") && p.job !== "child") {
       const [h, s3] = beasts[r.int(Math.min(3, beasts.length))], n = clamp2(Math.round(h.n * 0.3), 1, 3);
       L.push([1, { k: "hunt", s: h.s, n, x: h.x, z: h.z, h: h.id, pay: coin(12 + n * 9), title: `Meat for ${t.name}`, text: `Winter comes sooner than people think. Bring down ${n > 1 ? `${n} ${s3.plural.toLowerCase()}` : `a ${s3.name.toLowerCase()}`}. The herd grazes ${wayTo(at3, h)}.` }]);
     }
-    const others = l2.towns.filter((q3) => q3 !== t && dist2(q3, at3) < Math.max(1100, l2.minDist * 4)).sort((a, b) => dist2(a, at3) - dist2(b, at3));
+    const others = l.towns.filter((q3) => q3 !== t && dist2(q3, at3) < Math.max(1100, l.minDist * 4)).sort((a, b) => dist2(a, at3) - dist2(b, at3));
     if (others.length && !taken((e) => e.k === "deliver")) {
       const o = others[r.int(Math.min(3, others.length))], d = dist2(o, at3);
-      L.push([["trader", "priest", "elder"].includes(p2.job) ? 4 : 1.5, { k: "deliver", to: o.id, toName: o.name, item: r.next() < 0.5 ? "letter" : "parcel", pay: coin(12 + d * 0.05), title: `To ${o.name}`, text: `Take this to ${o.name}, ${wayTo(at3, o)}. Anybody there will know what to do with it.` }]);
+      L.push([["trader", "priest", "elder"].includes(p.job) ? 4 : 1.5, { k: "deliver", to: o.id, toName: o.name, item: r.next() < 0.5 ? "letter" : "parcel", pay: coin(12 + d * 0.05), title: `To ${o.name}`, text: `Take this to ${o.name}, ${wayTo(at3, o)}. Anybody there will know what to do with it.` }]);
     }
-    if (k8 && ["ruler", "priest", "elder"].includes(p2.job) && !taken((e) => e.k === "treaty")) {
-      const foe = l2.enemies(k8.id)[0], c = foe && l2.town(foe.capital);
+    if (k8 && ["ruler", "priest", "elder"].includes(p.job) && !taken((e) => e.k === "treaty")) {
+      const foe = l.enemies(k8.id)[0], c = foe && l.town(foe.capital);
       if (c) L.push([7, { k: "treaty", a: k8.id, b: foe.id, to: c.id, toName: c.name, item: "treaty", pay: coin(130 + dist2(c, at3) * 0.06), title: `Peace with the ${foe.name}`, text: `Enough have died. Carry this treaty to ${c.name}, ${wayTo(at3, c)}. If they read it, the war is over. If they do not like your face, run.` }]);
     }
-    const D2 = (w.deep ? w.deep.list : []).filter((d) => !d.empty && dist2(d, at3) < Math.max(900, l2.minDist * 3)).sort((a, b) => dist2(a, at3) - dist2(b, at3));
+    const D2 = (w.deep ? w.deep.list : []).filter((d) => !d.empty && dist2(d, at3) < Math.max(900, l.minDist * 3)).sort((a, b) => dist2(a, at3) - dist2(b, at3));
     if (D2.length) {
       const d = D2[r.int(Math.min(3, D2.length))];
       if (!taken((e) => e.deep === d.seed)) {
-        if (d.k === "mine" || r.next() < 0.45) L.push([["smith", "guard", "builder"].includes(p2.job) ? 4 : 2, { k: "lair", deep: d.seed, dk: d.k, x: d.x, z: d.z, pay: coin({ mine: 70, crypt: 95, hall: 150 }[d.k]), title: `What lives in ${d.name}`, text: { mine: `Something has made its nest in ${d.name}, ${wayTo(at3, d)}. Kill the mother of it, and we can dig again.`, crypt: `Lights walk in the ${d.name}, ${wayTo(at3, d)}. Lay its master to rest.`, hall: `Travellers vanish by the ${d.name}, ${wayTo(at3, d)}. Whatever keeps watch in there, stop it.` }[d.k] }]);
-        else L.push([["priest", "elder", "ruler", "trader"].includes(p2.job) ? 4 : 2, { k: "relic", deep: d.seed, dk: d.k, x: d.x, z: d.z, item: "relic", pay: coin({ mine: 80, crypt: 105, hall: 165 }[d.k]), title: `Out of ${d.name}`, text: `My family lost something in ${d.name}, ${wayTo(at3, d)}. It must be in the chest at the end. Bring it to me.` }]);
+        if (d.k === "mine" || r.next() < 0.45) L.push([["smith", "guard", "builder"].includes(p.job) ? 4 : 2, { k: "lair", deep: d.seed, dk: d.k, x: d.x, z: d.z, pay: coin({ mine: 70, crypt: 95, hall: 150 }[d.k]), title: `What lives in ${d.name}`, text: { mine: `Something has made its nest in ${d.name}, ${wayTo(at3, d)}. Kill the mother of it, and we can dig again.`, crypt: `Lights walk in the ${d.name}, ${wayTo(at3, d)}. Lay its master to rest.`, hall: `Travellers vanish by the ${d.name}, ${wayTo(at3, d)}. Whatever keeps watch in there, stop it.` }[d.k] }]);
+        else L.push([["priest", "elder", "ruler", "trader"].includes(p.job) ? 4 : 2, { k: "relic", deep: d.seed, dk: d.k, x: d.x, z: d.z, item: "relic", pay: coin({ mine: 80, crypt: 105, hall: 165 }[d.k]), title: `Out of ${d.name}`, text: `My family lost something in ${d.name}, ${wayTo(at3, d)}. It must be in the chest at the end. Bring it to me.` }]);
       }
     }
-    const C2 = camps.filter((c) => dist2(c, at3) < Math.max(800, l2.minDist * 2.5)).sort((a, b) => dist2(a, at3) - dist2(b, at3))[0];
-    if (C2 && !taken((e) => e.camp === C2.id)) L.push([["guard", "trader", "ruler"].includes(p2.job) ? 6 : 2, { k: "camp", camp: C2.id, x: C2.x, z: C2.z, pay: coin(60 + C2.men.length * 14), title: `${C2.name}`, text: `Bandits sit by the road ${wayTo(at3, C2)} and rob whoever passes. Drive them out. Their captain first.` }]);
+    const C2 = camps.filter((c) => dist2(c, at3) < Math.max(800, l.minDist * 2.5)).sort((a, b) => dist2(a, at3) - dist2(b, at3))[0];
+    if (C2 && !taken((e) => e.camp === C2.id)) L.push([["guard", "trader", "ruler"].includes(p.job) ? 6 : 2, { k: "camp", camp: C2.id, x: C2.x, z: C2.z, pay: coin(60 + C2.men.length * 14), title: `${C2.name}`, text: `Bandits sit by the road ${wayTo(at3, C2)} and rob whoever passes. Drive them out. Their captain first.` }]);
     if (!L.length) return null;
     let s2 = 0;
     for (const [q3] of L) s2 += q3;
@@ -37388,22 +37388,22 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return false;
   }
   var ready = (q2, m2) => q2.k === "bring" ? m2.has(q2.item, q2.n) : !!q2.done;
-  function goalOf(q2, l2, w) {
+  function goalOf(q2, l, w) {
     const t = (id2) => {
-      const o = l2.town(id2);
+      const o = l.town(id2);
       return o ? { x: o.x, z: o.z, name: o.name } : null;
     };
     if (q2.done) return q2.k === "deliver" || q2.k === "treaty" ? t(q2.town) : t(q2.town);
     if (q2.k === "bring") return null;
     if (q2.k === "deliver" || q2.k === "treaty") return t(q2.to);
     if (q2.k === "hunt") {
-      const h = l2.herds.find((o) => o.id === q2.h && o.s === q2.s) || l2.herds.filter((o) => o.s === q2.s).sort((a, b) => Math.hypot(a.x - q2.x, a.z - q2.z) - Math.hypot(b.x - q2.x, b.z - q2.z))[0];
+      const h = l.herds.find((o) => o.id === q2.h && o.s === q2.s) || l.herds.filter((o) => o.s === q2.s).sort((a, b) => Math.hypot(a.x - q2.x, a.z - q2.z) - Math.hypot(b.x - q2.x, b.z - q2.z))[0];
       return h ? { x: h.x, z: h.z, name: SPECIES[q2.s] ? SPECIES[q2.s].plural : "Beasts" } : { x: q2.x, z: q2.z, name: "Beasts" };
     }
     const d = w.deep && w.deep.list.find((o) => o.seed === q2.deep);
     return { x: q2.x, z: q2.z, name: d ? d.name : q2.title };
   }
-  function wordsOf(q2, l2) {
+  function wordsOf(q2, l) {
     const s2 = SPECIES[q2.s];
     if (q2.done) return `Done. Go back to ${q2.who} in ${q2.tname}.`;
     switch (q2.k) {
@@ -37422,7 +37422,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       case "camp":
         return "Kill the captain of the bandits.";
       default:
-        void l2;
+        void l;
         return q2.text;
     }
   }
@@ -37482,16 +37482,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return new Uint8Array(await r.arrayBuffer());
   }
   var num2 = (v, a, b, d) => Number.isFinite(+v) ? clamp2(+v, a, b) : d;
-  function cleanParams(p2 = {}) {
+  function cleanParams(p = {}) {
     const d = defaultParams();
-    return { seed: String(p2.seed ?? d.seed).slice(0, 60), size: SIZES.some((s2) => s2.id === p2.size) ? p2.size : sizeOf().id, land: num2(p2.land, 0.1, 0.92, d.land), mountains: num2(p2.mountains, 0, 1, d.mountains), heat: num2(p2.heat, -1, 1, 0), rain: num2(p2.rain, -1, 1, 0), strange: num2(p2.strange, 0, 1, d.strange) };
+    return { seed: String(p.seed ?? d.seed).slice(0, 60), size: SIZES.some((s2) => s2.id === p.size) ? p.size : sizeOf().id, land: num2(p.land, 0.1, 0.92, d.land), mountains: num2(p.mountains, 0, 1, d.mountains), heat: num2(p.heat, -1, 1, 0), rain: num2(p.rain, -1, 1, 0), strange: num2(p.strange, 0, 1, d.strange) };
   }
   function cleanBox(b) {
     const params = cleanParams(b.params), half = sizeOf(params.size).side / 2, c = b.cam || {};
     return { v: 1, gen: num2(b.gen, 1, 1e6, 1), name: String(b.name || "Unnamed box").trim().slice(0, 40) || "Unnamed box", params, time: num2(b.time, 0, 23.999, 9), cycle: b.cycle !== false, bright: num2(b.bright, 0.2, 2, 1), cam: { x: num2(c.x, -half, half, 0), z: num2(c.z, -half, half, 0), D: num2(c.D, 3, half * 8, half * 4), yaw: num2(c.yaw, -1e4, 1e4, 0.785), pitch: num2(c.pitch, 0.05, 1.55, 0.7) }, edits: b.edits, preview: b.preview, created: num2(b.created, 0, 1e15, Date.now()), played: num2(b.played, 0, 1e15, Date.now()), minutes: num2(b.minutes, 0, 1e9, 0), peoples: ["none", "few", "many"].includes(b.peoples) ? b.peoples : "few", beasts: BEASTS[b.beasts] ? b.beasts : "all", past: num2(b.past, 0, 300, 120), life: b.life && typeof b.life === "object" ? b.life : null, sky: b.sky && typeof b.sky === "object" ? b.sky : null, deep: cleanDeep(b.deep), mortal: cleanBook(b.mortal), grove: Array.isArray(b.grove) ? b.grove : null, guests: (Array.isArray(b.guests) ? b.guests : []).slice(0, 40).filter((q2) => q2 && sound(q2) && Number.isFinite(q2.n)), hero: b.hero && typeof b.hero === "object" ? { look: cleanLook(b.hero.look) } : null };
   }
   async function packBox(b) {
-    const p2 = b.preview, h = Int16Array.from(p2 ? p2.h : [], (v) => Math.round(v * 3e4)), parts = [b.edits, h, p2 ? p2.c : new Uint8Array(0), p2 ? p2.props : new Float32Array(0), p2 && p2.start ? p2.start : new Uint32Array(0), p2 && p2.homes ? p2.homes : new Float32Array(0)].map((a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength)), { edits, preview, ...meta } = b;
+    const p = b.preview, h = Int16Array.from(p ? p.h : [], (v) => Math.round(v * 3e4)), parts = [b.edits, h, p ? p.c : new Uint8Array(0), p ? p.props : new Float32Array(0), p && p.start ? p.start : new Uint32Array(0), p && p.homes ? p.homes : new Float32Array(0)].map((a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength)), { edits, preview, ...meta } = b;
     void edits;
     void preview;
     const head = new TextEncoder().encode(JSON.stringify({ meta, sizes: parts.map((q2) => q2.length) }));
@@ -37565,6 +37565,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   // src/life/wilds.js
   var LAYERS = [{ P: 64, small: false }, { P: 32, small: true }];
   var TOWN = 62;
+  var FEAR = 125;
+  var apart = (s2) => s2.realm === "air" ? 0 : s2.fang >= 3 && s2.diet !== "plant" ? FEAR : TOWN;
   var Wilds = class {
     constructor(life) {
       this.l = life;
@@ -37579,11 +37581,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Kinds that live in this box right now, and where their herds are. A kind that dies out is gone from here as well.
     _census() {
-      const l2 = this.l, s2 = `${l2.months}|${l2.herds.length}`;
+      const l = this.l, s2 = `${l.months}|${l.herds.length}`;
       if (s2 === this.stamp) return this.kinds;
       this.stamp = s2;
       const by = /* @__PURE__ */ new Map();
-      for (const h of l2.herds) {
+      for (const h of l.herds) {
         let e = by.get(h.s);
         if (!e) by.set(h.s, e = { s: SPECIES[h.s], id: h.s, at: [], salt: seedFrom(h.s) });
         e.at.push(h.x, h.z);
@@ -37601,9 +37603,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return (hunts ? 0.2 : s2.diet === "meat" ? 0.5 : 1) * (s2.big > 3 ? 0.4 : clamp2(s2.big / 0.9, 0.22, 1) * (small && s2.big > 1.7 ? 0.5 : 1)) * (s2.rare ? 0.3 : 1) * (0.2 + 1 / (1 + k8 * k8));
     }
     _fill(y, i, j) {
-      const l2 = this.l, w = l2.w, { P: P2, small } = LAYERS[y], t = Math.floor(l2.year * 4), S4 = hashInt(this.seed + y * 77, i, j, t), h = (n) => hash2(S4, n, 3), cx = (i + 0.5) * P2, cz = (j + 0.5) * P2, H2 = w.half - 8;
+      const l = this.l, w = l.w, { P: P2, small } = LAYERS[y], t = Math.floor(l.year * 4), S4 = hashInt(this.seed + y * 77, i, j, t), h = (n) => hash2(S4, n, 3), cx = (i + 0.5) * P2, cz = (j + 0.5) * P2, H2 = w.half - 8;
       if (Math.abs(cx) > H2 || Math.abs(cz) > H2) return null;
-      const f2 = l2.land.fert[l2.land.cellOf(cx, cz)], sea = l2.land.wet[l2.land.cellOf(cx, cz)] === 2;
+      const f2 = l.land.fert[l.land.cellOf(cx, cz)], sea = l.land.wet[l.land.cellOf(cx, cz)] === 2;
       if (h(0) > (sea ? 0.6 : small ? 0.5 + 0.45 * f2 : 0.36 + 0.5 * f2)) return null;
       for (let q2 = 0; q2 < 7; q2++) {
         const x = clamp2(cx + (h(q2 * 5 + 1) - 0.5) * P2, -H2, H2), z = clamp2(cz + (h(q2 * 5 + 2) - 0.5) * P2, -H2, H2), at3 = w.sample(x, z, 1), wet = at3.water > at3.h, b = w.landBiome(x, z, 1);
@@ -37613,7 +37615,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         for (const e2 of this._census()) {
           const s3 = e2.s;
           if (s3.realm === "sea" ? !(at3.water - at3.h > (s3.deep || 1.2)) : s3.realm === "land" && wet || !s3.home.includes(b)) continue;
-          if (s3.realm !== "air" && l2.towns.some((o) => Math.hypot(o.x - x, o.z - z) < TOWN)) continue;
+          if (l.towns.some((o) => Math.hypot(o.x - x, o.z - z) < apart(s3))) continue;
           const v = this._weight(e2, x, z, small);
           sum += v;
           L.push(e2, v);
@@ -37662,7 +37664,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (d < 2) {
           if (rnd() > dt * 0.06) continue;
           const x2 = g6.cx + (rnd() - 0.5) * g6.P * 1.3, z2 = g6.cz + (rnd() - 0.5) * g6.P * 1.3;
-          if (this.l.fits(s2, x2, z2) && !(s2.realm !== "air" && this.l.towns.some((t) => Math.hypot(t.x - x2, t.z - z2) < TOWN))) {
+          if (this.l.fits(s2, x2, z2) && !this.l.towns.some((t) => Math.hypot(t.x - x2, t.z - z2) < apart(s2))) {
             g6.tx = x2;
             g6.tz = z2;
           }
@@ -37682,9 +37684,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // One of them is gone. The herds of its kind feel a little of it: the more land a herd stands for, the less.
     lose(g6) {
       g6.n = Math.max(0, g6.n - 1);
-      const l2 = this.l;
+      const l = this.l;
       let best = null, m2 = 1e18;
-      for (const h of l2.herds) if (h.s === g6.s) {
+      for (const h of l.herds) if (h.s === g6.s) {
         const d = (h.x - g6.x) ** 2 + (h.z - g6.z) ** 2;
         if (d < m2) {
           m2 = d;
@@ -37692,34 +37694,34 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       }
       if (!best) return;
-      best.n -= clamp2((1024 / l2.side) ** 2 * 0.5, 0.02, 0.5);
-      if (best.n < 0.8) l2.gone(best);
+      best.n -= clamp2((1024 / l.side) ** 2 * 0.5, 0.02, 0.5);
+      if (best.n < 0.8) l.gone(best);
     }
   };
 
   // src/life/web.js
   var mass = (s2) => Math.max(0.02, s2.big ** 1.7 * (s2.realm === "air" ? 0.12 : s2.order === "serpent" ? 0.5 : 1));
-  function eats(s2, p2) {
-    if (s2 === p2 || s2.id === p2.id || s2.diet === "plant" || p2.tame) return 0;
-    const hard = p2.fang + (p2.shield || 0) * 5;
+  function eats(s2, p) {
+    if (s2 === p || s2.id === p.id || s2.diet === "plant" || p.tame) return 0;
+    const hard = p.fang + (p.shield || 0) * 5;
     let lim;
     if (s2.diet === "fish") {
-      if (p2.realm !== "sea" || p2.big > 1 || p2.group < 5 || p2.fang > s2.fang + 1) return 0;
-      return p2.big <= Math.max(0.7, s2.big * 0.75) ? 0.9 : 0;
+      if (p.realm !== "sea" || p.big > 1 || p.group < 5 || p.fang > s2.fang + 1) return 0;
+      return p.big <= Math.max(0.7, s2.big * 0.75) ? 0.9 : 0;
     }
     if (hard >= s2.fang) return 0;
     if (s2.realm === "sea") {
-      if (p2.realm !== "sea") return 0;
+      if (p.realm !== "sea") return 0;
       lim = s2.big * 1.3;
     } else if (s2.realm === "air") {
-      if (p2.realm === "sea") return 0;
-      lim = s2.big * (p2.realm === "air" ? 0.8 : 0.45);
+      if (p.realm === "sea") return 0;
+      lim = s2.big * (p.realm === "air" ? 0.8 : 0.45);
     } else {
-      if (p2.realm !== "land") return 0;
+      if (p.realm !== "land") return 0;
       lim = s2.big * (s2.diet === "both" ? 0.55 : 2.4);
     }
-    if (p2.big > lim + 1e-6) return 0;
-    return clamp2(1.15 - 0.4 * p2.big / lim - (p2.shield || 0) * 0.5 - Math.max(0, p2.run / s2.run - 1) * 0.5, 0.1, 1) * (p2.diet === "meat" ? 0.35 : 1);
+    if (p.big > lim + 1e-6) return 0;
+    return clamp2(1.15 - 0.4 * p.big / lim - (p.shield || 0) * 0.5 - Math.max(0, p.run / s2.run - 1) * 0.5, 0.1, 1) * (p.diet === "meat" ? 0.35 : 1);
   }
   var MICE = 0.16;
   var GROW = [0.9, 1.1, 1.2, 1.2, 1.1, 1, 0.8, 0.6, 0.4, 0.25, 0.3, 0.6];
@@ -37747,11 +37749,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.capL[i] = L.wet[i] ? 0 : clamp2(b.density * 1.15, 0, 1) * steep;
       }
     }
-    taste(s2, p2) {
+    taste(s2, p) {
       let m2 = this.menu.get(s2.id);
       if (!m2) this.menu.set(s2.id, m2 = /* @__PURE__ */ new Map());
-      let v = m2.get(p2.id);
-      if (v === void 0) m2.set(p2.id, v = eats(s2, p2));
+      let v = m2.get(p.id);
+      if (v === void 0) m2.set(p.id, v = eats(s2, p));
       return v;
     }
     // Something died here: food for whoever comes first.
@@ -37778,13 +37780,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // crop: how kind the age is to plants. room: how kind it is to beasts.
     step(m2, crop = 1, room = 1) {
-      const l2 = this.l, L = l2.land, r = l2.rng, n = L.fert.length, g6 = 0.17 * GROW[m2 % 12];
+      const l = this.l, L = l.land, r = l.rng, n = L.fert.length, g6 = 0.17 * GROW[m2 % 12];
       for (let i = 0; i < n; i++) {
         this.green[i] += (this.capG[i] * crop - this.green[i]) * g6;
         this.leaf[i] += (this.capL[i] * crop - this.leaf[i]) * g6 * 0.5;
         this.dead[i] *= 0.72;
       }
-      for (const h of l2.herds.slice()) {
+      for (const h of l.herds.slice()) {
         const s2 = SPECIES[h.s], M2 = mass(s2), top = s2.group * 1.7 * room, at3 = L.cellOf(h.x, h.z), home = s2.realm === "sea" ? L.wet[at3] === 2 : s2.realm === "air" || s2.home.includes(L.bio[at3]);
         if (h.f === void 0) h.f = 0.8;
         let fed = 0;
@@ -37806,71 +37808,71 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const quick = clamp2(s2.big ** -0.35, 0.7, 1.7), was = h.n;
         h.n += h.n * (0.018 * quick * smooth(0.25, 0.6, h.f) * (1 - h.n / top) * (home || h.n >= top ? 1 : -0.35) - Math.max(0, 0.32 - h.f) * 0.26);
         this.fall(h.x, h.z, (h.n * 6e-3 + Math.max(0, was - h.n)) * M2);
-        if (h.n > s2.group * 1.45 && l2.herds.length < l2.herdCap && r.next() < 0.02 * quick) {
+        if (h.n > s2.group * 1.45 && l.herds.length < l.herdCap && r.next() < 0.02 * quick) {
           const half = h.n / 2;
           h.n -= half;
-          l2.addHerd(h.s, h.x, h.z, half).f = h.f;
+          l.addHerd(h.s, h.x, h.z, half).f = h.f;
         }
-        if (h.n < Math.min(1, s2.group * 0.6)) l2.gone(h);
+        if (h.n < Math.min(1, s2.group * 0.6)) l.gone(h);
       }
       if (m2 % 12 === 0) this._branch();
     }
     // One month of hunting: from 0, nothing, to 1, all they wanted.
     _hunt(h, s2, M2) {
-      const l2 = this.l, far3 = 170 + l2.land.cell * 1.5 + s2.run * 10;
+      const l = this.l, far3 = 170 + l.land.cell * 1.5 + s2.run * 10;
       let best = null, m2 = 0;
-      for (const p2 of l2.herds) {
-        if (p2 === h) continue;
-        const d2 = (p2.x - h.x) ** 2 + (p2.z - h.z) ** 2;
+      for (const p of l.herds) {
+        if (p === h) continue;
+        const d2 = (p.x - h.x) ** 2 + (p.z - h.z) ** 2;
         if (d2 > far3 * far3) continue;
-        const q3 = SPECIES[p2.s], t = this.taste(s2, q3);
+        const q3 = SPECIES[p.s], t = this.taste(s2, q3);
         if (!t) continue;
-        const v = t * Math.min(1, p2.n / q3.group) / (1 + Math.sqrt(d2) / 100);
+        const v = t * Math.min(1, p.n / q3.group) / (1 + Math.sqrt(d2) / 100);
         if (v > m2) {
           m2 = v;
-          best = p2;
+          best = p;
         }
       }
       if (!best) return 0;
       const q2 = SPECIES[best.s], P2 = mass(q2), need = h.n * M2 * TEETH, plenty = clamp2(best.n / q2.group - 0.3, 0, 1), got = Math.min(need, best.n * 0.08 * P2) * Math.sqrt(this.taste(s2, q2)) * plenty * (1.25 - 0.25 * best.f);
       best.n -= got / P2;
       this.fall(best.x, best.z, got * 0.5);
-      if (best.n < 1) l2.gone(best);
+      if (best.n < 1) l.gone(best);
       return got / need;
     }
     // Where a herd would like to be next: [x, z], or null if nothing nearby will do.
     wish(h, s2) {
-      const l2 = this.l, L = l2.land, r = l2.rng, edge = l2.w.half - 8, f2 = h.f === void 0 ? 0.8 : h.f, hunts = s2.diet === "meat" && !s2.low;
+      const l = this.l, L = l.land, r = l.rng, edge = l.w.half - 8, f2 = h.f === void 0 ? 0.8 : h.f, hunts = s2.diet === "meat" && !s2.low;
       let goal = null;
       if (hunts && f2 < 0.85) {
         let d = 1e18, best2 = null;
-        for (const p2 of l2.herds) {
-          if (p2 === h || !this.taste(s2, SPECIES[p2.s])) continue;
-          const e = (p2.x - h.x) ** 2 + (p2.z - h.z) ** 2;
+        for (const p of l.herds) {
+          if (p === h || !this.taste(s2, SPECIES[p.s])) continue;
+          const e = (p.x - h.x) ** 2 + (p.z - h.z) ** 2;
           if (e < d) {
             d = e;
-            best2 = p2;
+            best2 = p;
           }
         }
-        if (best2 && l2.suits(s2, L.cellOf(best2.x, best2.z)) && r.next() < 0.7 && (s2.fang > 5 || l2.towns.every((t) => (t.x - best2.x) ** 2 + (t.z - best2.z) ** 2 > 7e3))) return [best2.x, best2.z];
+        if (best2 && l.suits(s2, L.cellOf(best2.x, best2.z)) && r.next() < 0.7 && (s2.fang > 5 || l.towns.every((t) => (t.x - best2.x) ** 2 + (t.z - best2.z) ** 2 > 7e3))) return [best2.x, best2.z];
         goal = best2;
       }
-      const pool = s2.scav ? this.dead : s2.browse ? this.leaf : this.green, foes = hunts ? [] : l2.herds.filter((p2) => p2 !== h && (p2.x - h.x) ** 2 + (p2.z - h.z) ** 2 < 25e4 && this.taste(SPECIES[p2.s], s2) > 0);
-      const homes = s2.realm === "land" ? l2.towns.filter((t) => (t.x - h.x) ** 2 + (t.z - h.z) ** 2 < 25e4) : [];
+      const pool = s2.scav ? this.dead : s2.browse ? this.leaf : this.green, foes = hunts ? [] : l.herds.filter((p) => p !== h && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 25e4 && this.taste(SPECIES[p.s], s2) > 0);
+      const homes = s2.realm === "land" ? l.towns.filter((t) => (t.x - h.x) ** 2 + (t.z - h.z) ** 2 < 25e4) : [];
       let best = null, m2 = -1e9;
       for (let i = 0; i < 8; i++) {
         const a = r.next() * 6.283, d = r.range(30, 90) * (1 + r.next() * 2 * (1 - f2)) + L.cell * 1.2, X = clamp2(h.x + Math.cos(a) * d, -edge, edge), Z = clamp2(h.z + Math.sin(a) * d, -edge, edge), c = L.cellOf(X, Z);
-        if (!l2.suits(s2, c) || homes.some((t) => {
+        if (!l.suits(s2, c) || homes.some((t) => {
           const e = Math.hypot(t.x - X, t.z - Z);
           return e < 80 && e < Math.hypot(t.x - h.x, t.z - h.z) + 10;
         })) continue;
         let v = pool[c] * (hunts ? 0.2 : 1.6 - f2) + r.next() * 0.3 * f2;
         if (goal) v -= Math.hypot(goal.x - X, goal.z - Z) * 0.01;
-        for (const p2 of foes) {
-          const e = Math.hypot(p2.x - X, p2.z - Z);
+        for (const p of foes) {
+          const e = Math.hypot(p.x - X, p.z - Z);
           if (e < 110) v -= 0.5 * (1 - e / 110);
         }
-        if (v > m2 && l2.fits(s2, X, Z)) {
+        if (v > m2 && l.fits(s2, X, Z)) {
           m2 = v;
           best = [X, Z];
         }
@@ -37879,24 +37881,24 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Now and then a herd that lives apart from its kin becomes something of its own.
     _branch() {
-      const l2 = this.l, r = l2.rng;
-      if (!l2.natives.some((q3) => q3.f.order)) return;
-      const alive = new Set(l2.herds.map((h3) => h3.s)), n = l2.natives.filter((q3) => q3.f.order && alive.has(q3.f.id)).length, want = l2.kinds + 5;
-      if (r.next() > (n < want ? 0.028 + 0.05 * clamp2(1 - n / l2.kinds, 0, 1) : 4e-3)) return;
-      const l1 = l2.herds.filter((h3) => {
+      const l = this.l, r = l.rng;
+      if (!l.natives.some((q3) => q3.f.order)) return;
+      const alive = new Set(l.herds.map((h3) => h3.s)), n = l.natives.filter((q3) => q3.f.order && alive.has(q3.f.id)).length, want = l.kinds + 5;
+      if (r.next() > (n < want ? 0.028 + 0.05 * clamp2(1 - n / l.kinds, 0, 1) : 4e-3)) return;
+      const l1 = l.herds.filter((h3) => {
         const s3 = SPECIES[h3.s];
-        return s3.order && h3.n >= Math.min(2, s3.group * 0.6) && l2.herds.some((q3) => q3 !== h3 && q3.s === h3.s);
+        return s3.order && h3.n >= Math.min(2, s3.group * 0.6) && l.herds.some((q3) => q3 !== h3 && q3.s === h3.s);
       });
       if (!l1.length) return;
-      const h = l1[r.int(l1.length)], s2 = SPECIES[h.s], bio = l2.land.bio[l2.land.cellOf(h.x, h.z)], place = s2.realm === "sea" ? s2.home[0] : s2.home.includes(bio) ? bio : s2.home[r.int(s2.home.length)], q2 = descend(s2, { seed: hashInt(l2.w.m.seed, Math.round(l2.year * 12), h.id), home: place, lands: l2.shares(), strange: l2.w.m.params.strange || 0, id: `${l2.tag}-${l2.next}`, taken: new Set(l2.natives.map((e) => e.f.name)) });
-      if (!l2.suits(q2.f, l2.land.cellOf(h.x, h.z)) || !l2.fits(q2.f, h.x, h.z)) return;
-      q2.born = Math.floor(l2.year);
-      l2.natives.push(q2);
+      const h = l1[r.int(l1.length)], s2 = SPECIES[h.s], bio = l.land.bio[l.land.cellOf(h.x, h.z)], place = s2.realm === "sea" ? s2.home[0] : s2.home.includes(bio) ? bio : s2.home[r.int(s2.home.length)], q2 = descend(s2, { seed: hashInt(l.w.m.seed, Math.round(l.year * 12), h.id), home: place, lands: l.shares(), strange: l.w.m.params.strange || 0, id: `${l.tag}-${l.next}`, taken: new Set(l.natives.map((e) => e.f.name)) });
+      if (!l.suits(q2.f, l.land.cellOf(h.x, h.z)) || !l.fits(q2.f, h.x, h.z)) return;
+      q2.born = Math.floor(l.year);
+      l.natives.push(q2);
       enroll([q2]);
       h.s = q2.f.id;
       h.n = clamp2(h.n, 2, q2.f.group * 1.5);
       const where = s2.realm === "land" ? ` of the ${BIOMES[bio].name.toLowerCase()}` : "";
-      l2.tell("kind", `The ${s2.plural}${where} have changed so much that they are a kind of their own: ${q2.f.plural}.`, h.x, h.z, true);
+      l.tell("kind", `The ${s2.plural}${where} have changed so much that they are a kind of their own: ${q2.f.plural}.`, h.x, h.z, true);
     }
     // Rounded, so that a saved world and the one still running go on alike.
     serialize() {
@@ -38028,11 +38030,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       hk.push(k8);
       hi.push(i2);
       while (c > 0) {
-        const p2 = c - 1 >> 1;
-        if (hk[p2] <= k8) break;
-        hk[c] = hk[p2];
-        hi[c] = hi[p2];
-        c = p2;
+        const p = c - 1 >> 1;
+        if (hk[p] <= k8) break;
+        hk[c] = hk[p];
+        hi[c] = hi[p];
+        c = p;
       }
       hk[c] = k8;
       hi[c] = i2;
@@ -38092,11 +38094,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     for (let i2 = b; i2 !== a; i2 = from[i2]) cells.push(i2);
     cells.reverse();
     const pts = [[ax, az], ...cells.slice(0, -1).map((i2) => land.at(i2)), [bx, bz]], kind = (x, z) => wet[land.cellOf(x, z)];
-    const clear2 = (p2, q2) => {
-      const l2 = Math.hypot(q2[0] - p2[0], q2[1] - p2[1]), n = Math.ceil(l2 / land.cell * 5), k8 = kind(p2[0], p2[1]) === 2;
+    const clear2 = (p, q2) => {
+      const l = Math.hypot(q2[0] - p[0], q2[1] - p[1]), n = Math.ceil(l / land.cell * 5), k8 = kind(p[0], p[1]) === 2;
       let up = 0;
       for (let i2 = 0; i2 <= n; i2++) {
-        const x = p2[0] + (q2[0] - p2[0]) * i2 / n, z = p2[1] + (q2[1] - p2[1]) * i2 / n, c = land.cellOf(x, z);
+        const x = p[0] + (q2[0] - p[0]) * i2 / n, z = p[1] + (q2[1] - p[1]) * i2 / n, c = land.cellOf(x, z);
         if (wet[c] === 2 !== k8 || wet[c] === 1 && i2 && i2 < n) return false;
         up += slope[c];
       }
@@ -38112,9 +38114,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     return out2;
   }
-  var pathLength = (p2) => {
+  var pathLength = (p) => {
     let s2 = 0;
-    for (let i = 0; i < p2.length - 2; i += 2) s2 += Math.hypot(p2[i + 2] - p2[i], p2[i + 3] - p2[i + 1]);
+    for (let i = 0; i < p.length - 2; i += 2) s2 += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]);
     return s2;
   };
 
@@ -38160,10 +38162,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       if (line.length >= 6) streets.push(line);
     }
-    const onStreet = (x, z, d) => streets.some((l2) => {
-      for (let i = 0; i < l2.length; i += 2) if ((l2[i] - x) ** 2 + (l2[i + 1] - z) ** 2 < d * d) return true;
+    const onStreet = (x, z, d) => streets.some((l) => {
+      for (let i = 0; i < l.length; i += 2) if ((l[i] - x) ** 2 + (l[i + 1] - z) ** 2 < d * d) return true;
       return false;
-    }), far3 = (list3, x, z, d) => list3.every((p2) => (p2[0] - x) ** 2 + (p2[1] - z) ** 2 >= d * d);
+    }), far3 = (list3, x, z, d) => list3.every((p) => (p[0] - x) ** 2 + (p[1] - z) ** 2 >= d * d);
     for (let i = 0; i < 40 && big.length < 3; i++) {
       const a = base + 0.5 + i * 2.4, d = 17 + i % 9 * 1.6, x = q(Math.cos(a) * d), z = q(Math.sin(a) * d);
       if (spread(x, z, 6.5) < 2.4 + i * 0.03 && far3(big, x, z, 17) && !onStreet(x, z, 8.2)) big.push([x, z, turn(face(-x, -z))]);
@@ -38175,10 +38177,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       slots.push([x, z, turn(a)]);
       return true;
     };
-    for (const row of [7.3, 15.8]) for (const l2 of streets) for (let i = 2; i < l2.length - 2; i += 2) for (const side of [1, -1]) {
-      const tx = l2[i + 2] - l2[i - 2], tz = l2[i + 3] - l2[i - 1], k8 = 1 / (Math.hypot(tx, tz) || 1), nx = -tz * k8 * side, nz = tx * k8 * side, o = row + r.range(-0.5, 2.6);
+    for (const row of [7.3, 15.8]) for (const l of streets) for (let i = 2; i < l.length - 2; i += 2) for (const side of [1, -1]) {
+      const tx = l[i + 2] - l[i - 2], tz = l[i + 3] - l[i - 1], k8 = 1 / (Math.hypot(tx, tz) || 1), nx = -tz * k8 * side, nz = tx * k8 * side, o = row + r.range(-0.5, 2.6);
       if (r.next() < (row > 8 ? 0.45 : 0.16)) continue;
-      tryHouse(l2[i] + nx * o, l2[i + 1] + nz * o, face(-nx, -nz) + r.range(-0.26, 0.26), 1.9);
+      tryHouse(l[i] + nx * o, l[i + 1] + nz * o, face(-nx, -nz) + r.range(-0.26, 0.26), 1.9);
     }
     for (let i = 0; i < 260 && slots.length < 10; i++) {
       const a = i * 2.39996, d = 10 + Math.sqrt(i) * 4.2, x = Math.cos(a) * d, z = Math.sin(a) * d;
@@ -38340,12 +38342,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Beasts to start with. Natives come first, then the creatures of Earth's past, in turns.
     _populate(beasts, late = false) {
-      const b = BEASTS[beasts] || BEASTS.all, r = this.rng, full = late ? this.herds.length + Math.max(8, Math.round(this.herdCap * 0.35)) : this.herdCap * 0.8, mix5 = (l2) => {
-        for (let i = l2.length - 1; i > 0; i--) {
+      const b = BEASTS[beasts] || BEASTS.all, r = this.rng, full = late ? this.herds.length + Math.max(8, Math.round(this.herdCap * 0.35)) : this.herdCap * 0.8, mix5 = (l) => {
+        for (let i = l.length - 1; i > 0; i--) {
           const j = r.int(i + 1);
-          [l2[i], l2[j]] = [l2[j], l2[i]];
+          [l[i], l[j]] = [l[j], l[i]];
         }
-        return l2;
+        return l;
       };
       if (b.natives) {
         this.natives = natives({ seed: hashInt(this.w.m.seed, 909), strange: this.w.m.params.strange || 0, lands: this.shares(), count: KINDS2[this.w.m.params.size] || 16, tag: this.tag });
@@ -38362,7 +38364,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           return;
         }
       };
-      own.sort((p2, q2) => (p2.diet === "meat") - (q2.diet === "meat"));
+      own.sort((p, q2) => (p.diet === "meat") - (q2.diet === "meat"));
       let left = earth.length ? Math.ceil(full * 0.55) : 1e9;
       for (let round4 = 0; round4 < 12 && own.length + earth.length && this.herds.length < full; round4++) {
         for (const s2 of own) {
@@ -38380,8 +38382,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     _spot(c) {
-      const [x, z] = this.land.at(c), q2 = this.land.cell * 0.4, l2 = this.w.half - 6;
-      return [clamp2(x + this.rng.range(-q2, q2), -l2, l2), clamp2(z + this.rng.range(-q2, q2), -l2, l2)];
+      const [x, z] = this.land.at(c), q2 = this.land.cell * 0.4, l = this.w.half - 6;
+      return [clamp2(x + this.rng.range(-q2, q2), -l, l), clamp2(z + this.rng.range(-q2, q2), -l, l)];
     }
     suits(s2, c) {
       const L = this.land;
@@ -38587,11 +38589,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _settle(t, k8) {
       const s2 = this.site(t.x, t.z, this.minDist * 2.6 * ERAS[k8.era].reach + this.minDist * 0.5);
       if (!s2) return;
-      const p2 = findPath(this.land, t.x, t.z, s2[0], s2[1], ERAS[k8.era].boats);
-      if (!p2 || pathLength(p2) > this.minDist * 7) return;
+      const p = findPath(this.land, t.x, t.z, s2[0], s2[1], ERAS[k8.era].boats);
+      if (!p || pathLength(p) > this.minDist * 7) return;
       const n = 10 + t.pop * 0.12;
       t.pop -= n;
-      this.units.push({ id: this.id(), kind: "settlers", k: k8.id, cul: t.cul, n, from: t.id, to: 0, goal: s2, x: t.x, z: t.z, path: p2, leg: 0, d: 0, state: "march", t: 0, rt: 0 });
+      this.units.push({ id: this.id(), kind: "settlers", k: k8.id, cul: t.cul, n, from: t.id, to: 0, goal: s2, x: t.x, z: t.z, path: p, leg: 0, d: 0, state: "march", t: 0, rt: 0 });
     }
     _ruin(t, text) {
       const i = this.towns.indexOf(t);
@@ -38621,10 +38623,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.realms.splice(this.realms.indexOf(k8), 1);
       this.units = this.units.filter((u) => u.k !== k8.id);
       for (const q2 of Object.keys(this.rel)) if (q2.split("|").includes(String(k8.id))) delete this.rel[q2];
-      const l2 = this.log[this.log.length - 1];
+      const l = this.log[this.log.length - 1];
       this.lost.push({ name: k8.name, color: k8.color, born: k8.born, end: this.year });
       if (this.lost.length > 30) this.lost.shift();
-      this.tell("realm", `The ${k8.name} is no more.`, l2 ? l2.x : 0, l2 ? l2.z : 0, true);
+      this.tell("realm", `The ${k8.name} is no more.`, l ? l.x : 0, l ? l.z : 0, true);
     }
     _sweep() {
       for (const k8 of this.realms.slice()) this._crown(k8);
@@ -38740,15 +38742,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       }
       if (!best) return null;
-      const [a, b] = best, p2 = findPath(this.land, a.x, a.z, b.x, b.z, ERAS[k8.era].boats);
-      if (!p2) return null;
+      const [a, b] = best, p = findPath(this.land, a.x, a.z, b.x, b.z, ERAS[k8.era].boats);
+      if (!p) return null;
       let n = 0;
       for (const t of own) {
         const s2 = t.pop * (t === a ? 0.24 : 0.09);
         t.pop -= s2;
         n += s2;
       }
-      const u = { id: this.id(), kind: "army", k: k8.id, cul: k8.cul, n, from: a.id, to: b.id, goal: null, x: a.x, z: a.z, path: p2, leg: 0, d: 0, state: "march", t: 0, rt: 0, luck: this.rng.range(0.75, 1.3), era: k8.era, name: personName(k8.cul, this.rng) };
+      const u = { id: this.id(), kind: "army", k: k8.id, cul: k8.cul, n, from: a.id, to: b.id, goal: null, x: a.x, z: a.z, path: p, leg: 0, d: 0, state: "march", t: 0, rt: 0, luck: this.rng.range(0.75, 1.3), era: k8.era, name: personName(k8.cul, this.rng) };
       this.units.push(u);
       return u;
     }
@@ -38768,8 +38770,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _road(t) {
       const o = this.near(t.x, t.z, this.minDist * 2.4).filter((q2) => q2 !== t && !this.atWar(q2.k, t.k) && !this.roads.some((w) => w.a === t.id && w.b === q2.id || w.b === t.id && w.a === q2.id)).slice(0, 2);
       for (const q2 of o) {
-        const p2 = findPath(this.land, t.x, t.z, q2.x, q2.z, false);
-        if (p2 && pathLength(p2) < this.minDist * 3.4) this.roads.push({ a: t.id, b: q2.id, p: p2.map((v) => Math.round(v)) });
+        const p = findPath(this.land, t.x, t.z, q2.x, q2.z, false);
+        if (p && pathLength(p) < this.minDist * 3.4) this.roads.push({ a: t.id, b: q2.id, p: p.map((v) => Math.round(v)) });
       }
       this.roadsNew = true;
     }
@@ -38801,8 +38803,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (!a || this.units.filter((u) => u.kind === "caravan").length > 1 + this.towns.length / 6) return;
       const b = this.near(a.x, a.z, this.minDist * 4).filter((q2) => q2 !== a && !this.atWar(q2.k, a.k)).slice(0, 3);
       if (!b.length) return;
-      const t = r.pick(b), p2 = findPath(this.land, a.x, a.z, t.x, t.z, ERAS[this.realm(a.k).era].boats);
-      if (p2) this.units.push({ id: this.id(), kind: "caravan", k: a.k, cul: a.cul, n: 3, from: a.id, to: t.id, goal: null, x: a.x, z: a.z, path: p2, leg: 0, d: 0, state: "march", t: 0, rt: 0 });
+      const t = r.pick(b), p = findPath(this.land, a.x, a.z, t.x, t.z, ERAS[this.realm(a.k).era].boats);
+      if (p) this.units.push({ id: this.id(), kind: "caravan", k: a.k, cul: a.cul, n: 3, from: a.id, to: t.id, goal: null, x: a.x, z: a.z, path: p, leg: 0, d: 0, state: "march", t: 0, rt: 0 });
     }
     _units(dh, real) {
       for (const u of this.units.slice()) {
@@ -38812,29 +38814,29 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           if (u.t >= 3 && (!real || u.rt >= 2.5)) this._battle(u);
           continue;
         }
-        const p2 = u.path;
-        if (!u.len) u.len = pathLength(p2) || 1;
+        const p = u.path;
+        if (!u.len) u.len = pathLength(p) || 1;
         let go = Math.min((u.kind === "army" ? 74 : 68) * dh, real ? Math.max(u.len / 5, 1.6) * real : 1e9);
-        while (go > 0 && u.leg < p2.length / 2 - 1) {
-          const i2 = u.leg * 2, l2 = Math.hypot(p2[i2 + 2] - p2[i2], p2[i2 + 3] - p2[i2 + 1]) || 1e-6;
-          if (u.d + go < l2) {
+        while (go > 0 && u.leg < p.length / 2 - 1) {
+          const i2 = u.leg * 2, l = Math.hypot(p[i2 + 2] - p[i2], p[i2 + 3] - p[i2 + 1]) || 1e-6;
+          if (u.d + go < l) {
             u.d += go;
             go = 0;
           } else {
-            go -= l2 - u.d;
+            go -= l - u.d;
             u.d = 0;
             u.leg++;
           }
         }
         const i = u.leg * 2;
-        if (u.leg >= p2.length / 2 - 1) {
-          u.x = p2[p2.length - 2];
-          u.z = p2[p2.length - 1];
+        if (u.leg >= p.length / 2 - 1) {
+          u.x = p[p.length - 2];
+          u.z = p[p.length - 1];
           this._arrive(u);
         } else {
-          const l2 = Math.hypot(p2[i + 2] - p2[i], p2[i + 3] - p2[i + 1]) || 1, f2 = u.d / l2;
-          u.x = p2[i] + (p2[i + 2] - p2[i]) * f2;
-          u.z = p2[i + 1] + (p2[i + 3] - p2[i + 1]) * f2;
+          const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) || 1, f2 = u.d / l;
+          u.x = p[i] + (p[i + 2] - p[i]) * f2;
+          u.z = p[i + 1] + (p[i + 3] - p[i + 1]) * f2;
         }
       }
       const A2 = this.units.filter((u) => u.kind === "army" && u.state === "march");
@@ -38894,10 +38896,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return;
       }
       if (!t || !this.atWar(u.k, t.k)) {
-        const e = this.enemies(u.k)[0], q2 = e && this.townsOf(e.id).sort((a, b) => (a.x - u.x) ** 2 + (a.z - u.z) ** 2 - (b.x - u.x) ** 2 - (b.z - u.z) ** 2)[0], p2 = q2 && findPath(this.land, u.x, u.z, q2.x, q2.z, ERAS[k8.era].boats);
-        if (p2) {
+        const e = this.enemies(u.k)[0], q2 = e && this.townsOf(e.id).sort((a, b) => (a.x - u.x) ** 2 + (a.z - u.z) ** 2 - (b.x - u.x) ** 2 - (b.z - u.z) ** 2)[0], p = q2 && findPath(this.land, u.x, u.z, q2.x, q2.z, ERAS[k8.era].boats);
+        if (p) {
           u.to = q2.id;
-          u.path = p2;
+          u.path = p;
           u.leg = 0;
           u.d = 0;
           u.len = 0;
@@ -38910,10 +38912,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.tell("battle", `${Math.round(u.n)} of the ${k8.name} reach the gates of ${t.name}.`, t.x, t.z, t.pop > 40);
     }
     _clash(a, b) {
-      const A2 = a.n * ERAS[a.era].army * a.luck, B3 = b.n * ERAS[b.era].army * b.luck, [w, l2] = A2 >= B3 ? [a, b] : [b, a], q2 = Math.min(A2, B3) / Math.max(A2, B3), dead = Math.round(l2.n * 0.85 + w.n * 0.5 * q2);
+      const A2 = a.n * ERAS[a.era].army * a.luck, B3 = b.n * ERAS[b.era].army * b.luck, [w, l] = A2 >= B3 ? [a, b] : [b, a], q2 = Math.min(A2, B3) / Math.max(A2, B3), dead = Math.round(l.n * 0.85 + w.n * 0.5 * q2);
       w.n *= 1 - 0.5 * q2;
-      l2.n = 0;
-      this._drop(l2);
+      l.n = 0;
+      this._drop(l);
       this.tell("battle", `Two armies meet in the open. ${w.name} of the ${this.realm(w.k).name} holds the field; ${num3(dead).toLowerCase()}.`, a.x, a.z, true);
       if (this.onBattle) this.onBattle(a.x, a.z, dead);
     }
@@ -39027,8 +39029,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return null;
     }
     _ring(t) {
-      const e = this.realm(t.k).era, l2 = e >= 3 && t.pop > 120 ? 2 : e >= 2 && t.pop > 75 ? 1 : 0;
-      if (!l2) {
+      const e = this.realm(t.k).era, l = e >= 3 && t.pop > 120 ? 2 : e >= 2 && t.pop > 75 ? 1 : 0;
+      if (!l) {
         if (t.wall && t.pop < 50) {
           t.wall = null;
           t.v++;
@@ -39038,8 +39040,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       let far3 = 0;
       for (const b of t.b) if (b.t !== "dock") far3 = Math.max(far3, Math.hypot(b.x - t.x, b.z - t.z));
       const r = Math.ceil((far3 + 9) / 6) * 6;
-      if (!t.wall || t.wall[1] < l2 || t.wall[0] < r - 6) {
-        t.wall = [r, l2];
+      if (!t.wall || t.wall[1] < l || t.wall[0] < r - 6) {
+        t.wall = [r, l];
         t.v++;
       }
     }
@@ -39194,8 +39196,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     bless(x, z, r) {
-      const l2 = this.towns.filter((t) => Math.hypot(t.x - x, t.z - z) < r + 40);
-      for (const t of l2) {
+      const l = this.towns.filter((t) => Math.hypot(t.x - x, t.z - z) < r + 40);
+      for (const t of l) {
         t.sick = 0;
         t.blessed = this.year + 6;
         t.faith = Math.min(1, t.faith + 0.3);
@@ -39207,7 +39209,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       }
       for (const h of this.herds) if (Math.hypot(h.x - x, h.z - z) < r) h.n = Math.min(SPECIES[h.s].group * 1.7, h.n * 1.15 + 0.3);
-      return l2.length;
+      return l.length;
     }
     realmAt(x, z) {
       const c = this.land.cellOf(x, z), t = this.owner[c] ? this.town(this.owner[c]) : null;
@@ -39265,16 +39267,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (had) c.herds = c.herds.filter((h) => h && (SPECIES[h.s] || !/^[nm]/.test(h.s)));
         const fin2 = (...v) => v.every((q2) => Number.isFinite(q2)), ok = fin2(c.year, c.months, c.acc, c.next, ...c.rng) && c.rng.length === 4 && c.towns.every((t) => fin2(t.id, t.x, t.z, t.pop, t.k) && c.realms.some((r) => r.id === t.k)) && c.realms.every((r) => fin2(r.id, r.era, r.tech) && ERAS[r.era] && r.rule && TRAITS[r.rule.trait] && CULTURES[r.cul] && BANNERS[r.color]) && c.herds.every((h) => SPECIES[h.s] && fin2(h.x, h.z, h.n)) && c.units.every((u) => Array.isArray(u.path) && fin2(u.x, u.z, u.n)) && c.age && AGES[c.age.id];
         if (!ok) return null;
-        const l2 = new _Life(world);
-        [l2.rng.a, l2.rng.b, l2.rng.c, l2.rng.d] = c.rng;
-        for (const k8 of ["year", "months", "acc", "next", "towns", "realms", "units", "herds", "roads", "ruins", "log", "rel", "lost", "age", "opt", "natives", "fossils", "kinds"]) if (c[k8] !== void 0) l2[k8] = c[k8];
-        l2.web.restore(c.web);
-        if (!had && (BEASTS[l2.opt.beasts] || BEASTS.all).natives) {
-          l2._populate(l2.opt.beasts, true);
-          l2.came = true;
+        const l = new _Life(world);
+        [l.rng.a, l.rng.b, l.rng.c, l.rng.d] = c.rng;
+        for (const k8 of ["year", "months", "acc", "next", "towns", "realms", "units", "herds", "roads", "ruins", "log", "rel", "lost", "age", "opt", "natives", "fossils", "kinds"]) if (c[k8] !== void 0) l[k8] = c[k8];
+        l.web.restore(c.web);
+        if (!had && (BEASTS[l.opt.beasts] || BEASTS.all).natives) {
+          l._populate(l.opt.beasts, true);
+          l.came = true;
         }
-        l2._borders();
-        return l2;
+        l._borders();
+        return l;
       } catch (e) {
         return null;
       }
@@ -39329,8 +39331,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         a.wind = 0;
       }
       if (from && o.push) {
-        const x = a.x - from.x, z = a.z - from.z, l2 = Math.hypot(x, z) || 1, m2 = o.push / Math.max(1, a.type === "b" ? SPECIES[a.spec].big : 1);
-        a.shove = [x / l2 * m2, z / l2 * m2];
+        const x = a.x - from.x, z = a.z - from.z, l = Math.hypot(x, z) || 1, m2 = o.push / Math.max(1, a.type === "b" ? SPECIES[a.spec].big : 1);
+        a.shove = [x / l * m2, z / l * m2];
       }
       if (by === "me" && !(a.role && a.role !== "foe")) this.anger(a);
       else if (from && by !== "me") a.foe = by;
@@ -39762,7 +39764,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // ---- who lives in slot i of a town: the same person for a lifetime
     who(t, i) {
-      const l2 = this.life, off = hash2(t.seed, i, 41) * LIFE, turn4 = Math.floor((l2.year + off) / LIFE), age = l2.year + off - turn4 * LIFE, roll = hash2(t.seed, i, turn4 + 50), sex = hash2(t.seed + 1, i, turn4) < 0.5 ? 0 : 1, k8 = l2.realm(t.k), ruler = i === 0 && k8 && k8.capital === t.id;
+      const l = this.life, off = hash2(t.seed, i, 41) * LIFE, turn4 = Math.floor((l.year + off) / LIFE), age = l.year + off - turn4 * LIFE, roll = hash2(t.seed, i, turn4 + 50), sex = hash2(t.seed + 1, i, turn4) < 0.5 ? 0 : 1, k8 = l.realm(t.k), ruler = i === 0 && k8 && k8.capital === t.id;
       let job2;
       if (ruler) job2 = "ruler";
       else if (age < 14) job2 = "child";
@@ -39781,7 +39783,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           }
         }
       }
-      return { name: ruler ? k8.rule.name : personName(t.cul, new Rng(roll * 1e9 | 0)), sex: ruler ? k8.rule.sex : sex, age: ruler ? Math.floor(l2.year - k8.rule.born) : Math.max(1, Math.floor(age)), job: job2, roll };
+      return { name: ruler ? k8.rule.name : personName(t.cul, new Rng(roll * 1e9 | 0)), sex: ruler ? k8.rule.sex : sex, age: ruler ? Math.floor(l.year - k8.rule.born) : Math.max(1, Math.floor(age)), job: job2, roll };
     }
     _add(key3, o) {
       const a = { key: key3, x: 0, z: 0, y: 0, yaw: this.rnd() * TAU2, sp: 0, want: 0, tx: 0, tz: 0, ph: this.rnd(), act: "", a: 0, wait: 0, seed: this.rnd() * 9, run: 0, dead: 0, gone: 0, fade: 0, fear: 0, look: 0, hx: 1e9, hz: 0, alt: 0, ...o };
@@ -39795,20 +39797,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // ---- once or twice a second: who should be here
     _muster(cx, cz) {
-      const l2 = this.life, want = /* @__PURE__ */ new Map(), src = [], R10 = this.near;
-      if (!this.below) for (const t of l2.towns) {
+      const l = this.life, want = /* @__PURE__ */ new Map(), src = [], R10 = this.near;
+      if (!this.below) for (const t of l.towns) {
         const d = Math.hypot(t.x - cx, t.z - cz);
         if (d < R10 + 40 && t.b) src.push([d, "t", t]);
       }
-      if (!this.below) for (const h of l2.herds) {
+      if (!this.below) for (const h of l.herds) {
         const s2 = SPECIES[h.s], d = Math.hypot(h.x - cx, h.z - cz);
         if (d < R10 * (0.75 + Math.min(1.6, s2.big * 0.16))) src.push([d * 0.9, "h", h]);
       }
-      if (l2.wilds && !this.below) for (const h of l2.wilds.around(cx, cz, R10 * 1.1)) {
+      if (l.wilds && !this.below) for (const h of l.wilds.around(cx, cz, R10 * 1.1)) {
         const s2 = SPECIES[h.s], d = Math.hypot(h.x - cx, h.z - cz);
         if (d < clamp2(52 + s2.big * 42, 60, R10 * 1.15)) src.push([d + 6, "w", h]);
       }
-      if (!this.below) for (const u of l2.units) {
+      if (!this.below) for (const u of l.units) {
         const d = Math.hypot(u.x - cx, u.z - cz);
         if (d < R10 * 1.3) src.push([d * 0.6, "u", u]);
       }
@@ -39838,8 +39840,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _pens(src, want) {
       for (const [d, k8, t] of src) {
         if (k8 !== "t" || d > this.near * 0.7 || t.pop < 30) continue;
-        const p2 = t.plan.plots[this.life.fields(t)];
-        if (!p2 || !this.life.realm(t.k) || this.life.realm(t.k).era < 1) continue;
+        const p = t.plan.plots[this.life.fields(t)];
+        if (!p || !this.life.realm(t.k) || this.life.realm(t.k).era < 1) continue;
         const kind = ["cow", "sheep", "chicken"][t.seed % 3], n = kind === "chicken" ? 5 : 3;
         for (let i = 0; i < n; i++) {
           const key3 = `p${t.id}.${i}`;
@@ -39850,12 +39852,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
             continue;
           }
           const a = i * 2.4;
-          this._add(key3, { type: "b", spec: kind, x: t.x + p2[0] + Math.cos(a) * 2, z: t.z + p2[1] + Math.sin(a) * 1.6, home: { x: t.x + p2[0], z: t.z + p2[1], n: 3, s: kind }, pen: 2.9, size: 0.95 + this.rnd() * 0.1 });
+          this._add(key3, { type: "b", spec: kind, x: t.x + p[0] + Math.cos(a) * 2, z: t.z + p[1] + Math.sin(a) * 1.6, home: { x: t.x + p[0], z: t.z + p[1], n: 3, s: kind }, pen: 2.9, size: 0.95 + this.rnd() * 0.1 });
         }
       }
     }
     _villager(key3, t, i, fresh) {
-      const p2 = this.who(t, i), homes = t.b.filter((b) => b.t === "home" && b.p >= 1), h = homes.length ? homes[i % homes.length] : { x: t.x, z: t.z, r: 0 }, door2 = [h.x - Math.sin(h.r) * 3.6, h.z + Math.cos(h.r) * 3.6], a = this._add(key3, { type: "p", town: t, i, who: p2, job: p2.job, x: door2[0], z: door2[1], home: door2, kid: p2.job === "child", age: p2.age });
+      const p = this.who(t, i), homes = t.b.filter((b) => b.t === "home" && b.p >= 1), h = homes.length ? homes[i % homes.length] : { x: t.x, z: t.z, r: 0 }, door2 = [h.x - Math.sin(h.r) * 3.6, h.z + Math.cos(h.r) * 3.6], a = this._add(key3, { type: "p", town: t, i, who: p, job: p.job, x: door2[0], z: door2[1], home: door2, kid: p.job === "child", age: p.age });
       if (fresh) {
         this._plan(a);
         a.x = lerp2(a.x, a.tx, this.rnd());
@@ -39882,7 +39884,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Place of soldier i in the column.
     _rank(u, i) {
-      const p2 = u.path, k8 = Math.min(u.leg * 2, p2.length - 4), dx = p2[k8 + 2] - p2[k8], dz = p2[k8 + 3] - p2[k8 + 1], l2 = Math.hypot(dx, dz) || 1, fx = dx / l2, fz = dz / l2;
+      const p = u.path, k8 = Math.min(u.leg * 2, p.length - 4), dx = p[k8 + 2] - p[k8], dz = p[k8 + 3] - p[k8 + 1], l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l;
       u.fx = fx;
       u.fz = fz;
       if (i === 0) return [u.x + fx * 1.5, u.z + fz * 1.5];
@@ -39900,8 +39902,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       a.there = false;
     }
     _near(t, kind) {
-      const l2 = t.b.filter((b) => b.t === kind && b.p >= 1);
-      return l2.length ? l2[Math.floor(this.rnd() * l2.length)] : null;
+      const l = t.b.filter((b) => b.t === kind && b.p >= 1);
+      return l.length ? l[Math.floor(this.rnd() * l.length)] : null;
     }
     _plan(a) {
       const t = a.town, r = this.rnd, h = this.hour, late = (hash2(t.seed, a.i, 7) - 0.5) * 1.4, night = h + late > 21.2 || h + late < 5.3, ev = !night && h > 17.8, mid = h > 11.8 && h < 13, job2 = a.job, by = (x, z, d) => {
@@ -39963,8 +39965,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (job2 === "farmer") {
         const n = this.life.fields(t);
         if (n) {
-          const p2 = t.plan.plots[Math.floor(r() * n)], c = Math.cos(p2[2]), s2 = Math.sin(p2[2]), u = (r() - 0.5) * 12, v = (r() - 0.5) * 8, sea = this.life.year % 1;
-          this._go(a, t.x + p2[0] + u * c - v * s2, t.z + p2[1] + u * s2 + v * c, sea > 0.42 && sea < 0.68 ? "gather" : "hoe", 10 + r() * 14);
+          const p = t.plan.plots[Math.floor(r() * n)], c = Math.cos(p[2]), s2 = Math.sin(p[2]), u = (r() - 0.5) * 12, v = (r() - 0.5) * 8, sea = this.life.year % 1;
+          this._go(a, t.x + p[0] + u * c - v * s2, t.z + p[1] + u * s2 + v * c, sea > 0.42 && sea < 0.68 ? "gather" : "hoe", 10 + r() * 14);
           return;
         }
       }
@@ -40042,12 +40044,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       else this._go(a, ...by(t.x, t.z, 6 + r() * 22), r() < 0.4 ? "gather" : "", 3 + r() * 6);
     }
     _chat(a) {
-      const t = a.town, l2 = this.list.filter((b2) => b2.town === t && b2 !== a && !b2.kid && !b2.dead && b2.act !== "inside");
-      if (!l2.length) {
+      const t = a.town, l = this.list.filter((b2) => b2.town === t && b2 !== a && !b2.kid && !b2.dead && b2.act !== "inside");
+      if (!l.length) {
         this._go(a, t.x + (this.rnd() - 0.5) * 12, t.z + (this.rnd() - 0.5) * 12, "", 3);
         return;
       }
-      const b = l2[Math.floor(this.rnd() * l2.length)], q2 = Math.atan2(a.z - b.z, a.x - b.x);
+      const b = l[Math.floor(this.rnd() * l.length)], q2 = Math.atan2(a.z - b.z, a.x - b.x);
       a.pal = b;
       this._go(a, b.x + Math.cos(q2) * 1.15, b.z + Math.sin(q2) * 1.15, "talk", 6 + this.rnd() * 8);
       if (b.act === "" || b.act === "talk") b.pal = a;
@@ -40071,9 +40073,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         z = h.z;
       }
       if (s2.realm === "land" && s2.diet === "plant" && (s2.browse || s2.big >= 2.9) && !night && r() < 0.4) {
-        const l2 = this.env.trees(a.x, a.z, 26 + s2.big * 4).slice(0, 10);
-        if (l2.length) {
-          const q3 = l2[Math.floor(r() * l2.length)], b = Math.atan2(a.z - q3[1], a.x - q3[0]), d2 = 0.6 + s2.big * 0.42;
+        const l = this.env.trees(a.x, a.z, 26 + s2.big * 4).slice(0, 10);
+        if (l.length) {
+          const q3 = l[Math.floor(r() * l.length)], b = Math.atan2(a.z - q3[1], a.x - q3[0]), d2 = 0.6 + s2.big * 0.42;
           a.tree = q3;
           a.ate = false;
           this._go(a, q3[0] + Math.cos(b) * d2, q3[1] + Math.sin(b) * d2, "browse", 9 + r() * 9, face3(-Math.cos(b), -Math.sin(b)));
@@ -40256,9 +40258,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       a.fighting = true;
       this._stand(a, dt);
       a.turnTo = face3(f2.x - a.x, f2.z - a.z);
-      const p2 = a.a * 1.15 % 1;
-      if (p2 > 0.72 && (a.blow || 0) <= 0.72 && this.onBlow) this.onBlow(a);
-      a.blow = p2;
+      const p = a.a * 1.15 % 1;
+      if (p > 0.72 && (a.blow || 0) <= 0.72 && this.onBlow) this.onBlow(a);
+      a.blow = p;
     }
     // ---- frame. dt: seconds of their time, cx, cz: what the camera looks at
     update(dt, cx, cz, hour, active) {
@@ -40395,6 +40397,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           this._walk(a, a.tx, a.tz, a.hurry ? 3.6 : a.fighting ? 3.2 : a.age > 55 ? 0.85 : 1.3, dt);
           return;
         }
+        if (a.next === "inside" && d > 0.8) {
+          a.x = a.tx;
+          a.z = a.tz;
+          a.hx = 1e9;
+        }
         a.there = true;
         a.late = 0;
         a.act = a.next || "";
@@ -40449,8 +40456,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const g6 = this.env.ground(a.x, a.z), wade = g6.water > g6.h + 0.35;
         a.hy = a.pier ? Math.max(g6.water + 0.72, g6.h) : wade && a.type === "p" ? g6.water + 0.75 : g6.h;
         if (a.type === "b") {
-          const s2 = Math.sin(a.yaw), c = Math.cos(a.yaw), l2 = SPECIES[a.spec].big * 0.45, f2 = this.env.ground(a.x - s2 * l2, a.z + c * l2).h;
-          a.slope = clamp2(Math.atan2(g6.h - f2, l2), -0.7, 0.7);
+          const s2 = Math.sin(a.yaw), c = Math.cos(a.yaw), l = SPECIES[a.spec].big * 0.45, f2 = this.env.ground(a.x - s2 * l, a.z + c * l).h;
+          a.slope = clamp2(Math.atan2(g6.h - f2, l), -0.7, 0.7);
           a.hy = g6.h;
         }
         a.hx = a.x;
@@ -40476,9 +40483,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           }
         }
       }
-      let l2 = Math.hypot(dx, dz) || 1;
-      dx /= l2;
-      dz /= l2;
+      let l = Math.hypot(dx, dz) || 1;
+      dx /= l;
+      dz /= l;
       if ((a.probe = (a.probe || 0) - dt) < 0) {
         a.probe = 0.3;
         const g6 = this.env.ground(a.x + dx * 1.3, a.z + dz * 1.3), here = this.env.ground(a.x, a.z);
@@ -40489,7 +40496,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         dz = dx * s3 + dz * c;
         dx = q2;
       }
-      l2 = 1;
+      l = 1;
       const go = Math.min(v, d * 3 + 0.3);
       a.sp += (go - a.sp) * Math.min(1, dt * 5);
       a.run += ((a.sp > 2.4 ? 1 : 0) - a.run) * Math.min(1, dt * 4);
@@ -40660,8 +40667,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           dz += ez / q2 * w;
         }
       }
-      const l2 = Math.hypot(dx, dz) || 1;
-      let yaw = face3(dx / l2, dz / l2);
+      const l = Math.hypot(dx, dz) || 1;
+      let yaw = face3(dx / l, dz / l);
       const nx = a.x - Math.sin(a.yaw) * (1 + v * 0.4), nz = a.z + Math.cos(a.yaw) * (1 + v * 0.4);
       if ((a.probe = (a.probe || 0) - dt) < 0) {
         a.probe = 0.35;
@@ -40790,7 +40797,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     serialize() {
       const s2 = [];
       for (let j = 0; j < FN; j += 4) for (let i = 0; i < FN; i += 4) s2.push(Math.round(this.snow[j * FN + i] * 20));
-      return { systems: this.systems.map(({ kind, x, z, r, p: p2, t, life, god }) => ({ kind, x, z, r, p: p2, t, life, god })), scars: this.scars, snow: s2 };
+      return { systems: this.systems.map(({ kind, x, z, r, p, t, life, god }) => ({ kind, x, z, r, p, t, life, god })), scars: this.scars, snow: s2 };
     }
     _i(x, z) {
       const h = this.side / 2;
@@ -41024,7 +41031,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.cache.clear();
       this.age = 9;
       this.ranks = null;
-      for (const p2 of this.kinds) for (const k8 of p2) if (k8) {
+      for (const p of this.kinds) for (const k8 of p) if (k8) {
         k8.n = k8.still = 0;
         k8.mesh.visible = false;
       }
@@ -41038,15 +41045,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // How far a town can be zoomed out before a more important one takes its place.
     _rank() {
-      const l2 = this.life, list3 = l2.towns.map((t) => ({ t, v: t.pop * (l2.realm(t.k).capital === t.id ? 2.2 : 1) })).sort((a, b) => b.v - a.v);
+      const l = this.life, list3 = l.towns.map((t) => ({ t, v: t.pop * (l.realm(t.k).capital === t.id ? 2.2 : 1) })).sort((a, b) => b.v - a.v);
       this.ranks = /* @__PURE__ */ new Map();
       this.rankOf = list3.length;
       if (this.cache.size > list3.length) {
-        const live = new Set(l2.towns.map((t) => t.id));
+        const live = new Set(l.towns.map((t) => t.id));
         for (const id2 of [...this.cache.keys()]) if (!live.has(id2)) this.cache.delete(id2);
       }
       list3.forEach((a, i) => {
-        let d = l2.side * 1.6;
+        let d = l.side * 1.6;
         for (let j = 0; j < i; j++) d = Math.min(d, Math.hypot(a.t.x - list3[j].t.x, a.t.z - list3[j].t.z));
         this.ranks.set(a.t.id, Math.log2(d / 19) / 0.84);
       });
@@ -41060,7 +41067,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return { k: kind, a: Float32Array.of(x, y, z, scale, rot2, rank, roof2, ph, flag3, clip, 0.1 + ph * 0.8, soot) };
     }
     _town(t) {
-      const l2 = this.life, realm = l2.realm(t.k), rank = this.ranks.get(t.id) || 0, style = CULTURES[t.cul].style, flag3 = pack2(BANNERS[realm.color]), key3 = `${t.v}|${rank.toFixed(1)}|${flag3}|${t.b ? 1 : 0}|${t.wall}|${l2.fields(t)}`;
+      const l = this.life, realm = l.realm(t.k), rank = this.ranks.get(t.id) || 0, style = CULTURES[t.cul].style, flag3 = pack2(BANNERS[realm.color]), key3 = `${t.v}|${rank.toFixed(1)}|${flag3}|${t.b ? 1 : 0}|${t.wall}|${l.fields(t)}`;
       let c = this.cache.get(t.id);
       if (c && c.key === key3 && !(c.busy && this.tick - c.tick > 2)) return c;
       c = { key: key3, list: [], tick: this.tick, busy: false, r: 60, fire: null, chim: [] };
@@ -41088,7 +41095,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const e = this._entry(kind, b.x, b.z, b.r, r, tint, ph, flag3, 99, 0, b.t === "home" ? 0.82 + 0.2 * h(i, 5) : 1);
         c.list.push(e);
         if (kind === K.DOCK) {
-          const w = l2.w.sample(b.x - Math.sin(b.r) * 6, b.z + Math.cos(b.r) * 6, 1);
+          const w = l.w.sample(b.x - Math.sin(b.r) * 6, b.z + Math.cos(b.r) * 6, 1);
           e.a[1] = Math.max(w.water, 0) + 0.1;
           const n = 1 + (h(4, 4) > 0.5 ? 1 : 0);
           for (let q2 = 0; q2 < n; q2++) {
@@ -41106,7 +41113,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
             return null;
           }).filter(Boolean);
           for (let i = 0; i < n; i++) {
-            const a = i / n * 6.283, cx = Math.cos(a) * R10, cz = Math.sin(a) * R10, x = t.x + cx, z = t.z + cz, s2 = l2.w.sample(x, z, 1);
+            const a = i / n * 6.283, cx = Math.cos(a) * R10, cz = Math.sin(a) * R10, x = t.x + cx, z = t.z + cz, s2 = l.w.sample(x, z, 1);
             if (s2.water > s2.h + 0.4 || gates.some((g6) => Math.hypot(g6[0] - cx, g6[1] - cz) < 4)) continue;
             const near2 = gates.some((g6) => Math.hypot(g6[0] - cx, g6[1] - cz) < 9), rot2 = Math.atan2(-Math.cos(a), Math.sin(a));
             c.list.push(this._entry(lv > 1 ? K.RAMPART : K.PALISADE, x, z, rot2, 0.6, 0, 0.5, flag3));
@@ -41114,7 +41121,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           }
           c.r = Math.max(c.r, R10 + 8);
         }
-        const f2 = l2.fields(t);
+        const f2 = l.fields(t);
         c.crops = [];
         for (let i = 0; i < f2; i++) {
           const [x, z, r] = t.plan.plots[i], g6 = h(i, 7) > 0.62 ? K.GREENS : K.WHEAT, co = Math.cos(r), si = Math.sin(r);
@@ -41143,35 +41150,35 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return o;
     }
     update(dt, cam, frustum, D2, q2) {
-      const l2 = this.life;
-      if (!l2) return;
+      const l = this.life;
+      if (!l) return;
       this.tick = (this.tick || 0) + dt * 5;
       const vex = U.uVex.value, Z = U.uZoom.value, c = cam.position;
       this.age += dt;
       this.rankAge = (this.rankAge || 0) + dt;
-      if (!this.ranks || this.rankOf !== l2.towns.length || this.rankAge > 6) {
+      if (!this.ranks || this.rankOf !== l.towns.length || this.rankAge > 6) {
         this._rank();
         this.rankAge = 0;
       }
       if (this.age > 0.2 || this.force) {
         this.age = 0;
         this.force = false;
-        for (const p2 of this.kinds) for (const k8 of p2) if (k8) k8.n = 0;
+        for (const p of this.kinds) for (const k8 of p) if (k8) k8.n = 0;
         this.shown = [];
         this.fires = [];
         this.smoke = [];
         let made2 = 0;
-        const season = l2.year % 1, grown = season < 0.12 ? 0.12 + season * 2 : season < 0.62 ? 0.36 + (season - 0.12) * 1.35 : season < 0.75 ? 0.16 : 0.05, gold = clamp2((season - 0.36) / 0.16, 0, 1), wheat = pack2([128 + 100 * gold, 172 + 14 * gold, 66 + 16 * gold]), need = Math.log2(Math.max(Z, 1)) - 1.7;
-        const seen2 = l2.towns.map((t) => {
+        const season = l.year % 1, grown = season < 0.12 ? 0.12 + season * 2 : season < 0.62 ? 0.36 + (season - 0.12) * 1.35 : season < 0.75 ? 0.16 : 0.05, gold = clamp2((season - 0.36) / 0.16, 0, 1), wheat = pack2([128 + 100 * gold, 172 + 14 * gold, 66 + 16 * gold]), need = Math.log2(Math.max(Z, 1)) - 1.7;
+        const seen2 = l.towns.map((t) => {
           return [Math.hypot(t.x - c.x, t.z - c.z), t];
         }).sort((a, b) => a[0] - b[0]);
         for (const [d, t] of seen2) {
           this.box.center.set(t.x, 20 * vex, t.z);
-          this.box.radius = 80 + 30 * Z + l2.w.m.relief * vex * 0.7;
+          this.box.radius = 80 + 30 * Z + l.w.m.relief * vex * 0.7;
           if (!frustum.intersectsSphere(this.box) && d > 120) continue;
           if (this.ranks.get(t.id) < need) continue;
           if (!t.b && d < 900 && D2 < 1500 && made2 < 1) {
-            l2.ensure(t);
+            l.ensure(t);
             made2++;
           }
           const e = this._town(t);
@@ -41195,14 +41202,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
             for (const s2 of e.chim) this.smoke.push(s2);
           }
         }
-        for (const r of l2.ruins) {
+        for (const r of l.ruins) {
           if (Math.hypot(r.x - c.x, r.z - c.z) > 260 * Z) continue;
-          if (!r.e) Object.defineProperty(r, "e", { value: r.b.map((b, i) => this._entry(K.RUIN, b[0], b[1], b[2], i ? 0 : 2, 0, 0.5, 0, 99, clamp2(0.8 - (l2.year - r.y) * 0.01, 0.1, 0.8))), enumerable: false });
+          if (!r.e) Object.defineProperty(r, "e", { value: r.b.map((b, i) => this._entry(K.RUIN, b[0], b[1], b[2], i ? 0 : 2, 0, 0.5, 0, 99, clamp2(0.8 - (l.year - r.y) * 0.01, 0.1, 0.8))), enumerable: false });
           for (const b of r.e) this._put(b.k, 0, b.a);
         }
-        if (Z < 3) for (const r of l2.roads) {
+        if (Z < 3) for (const r of l.roads) {
           if (r.v === void 0 || r.br === void 0) {
-            Object.defineProperty(r, "br", { value: bridges(l2, r).map(([x, z, rot2, len, y]) => {
+            Object.defineProperty(r, "br", { value: bridges(l, r).map(([x, z, rot2, len, y]) => {
               const e = this._entry(K.BRIDGE, x, z, rot2, 0, 0, 0.5, 0, 99, 0, 1, y);
               return { e, len, x, z, rot: rot2, y };
             }), enumerable: false, writable: true });
@@ -41216,22 +41223,22 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
             this._put(K.BRIDGE, 1, a);
           }
         }
-        for (const p2 of this.kinds) for (const k8 of p2) if (k8) {
+        for (const p of this.kinds) for (const k8 of p) if (k8) {
           k8.still = k8.n;
           if (!MOVING.has(k8.t)) this._send(k8);
         }
       }
       for (const t of MOVING) for (const k8 of this.kinds[t]) if (k8) k8.n = k8.still;
-      for (const u of l2.units) {
-        const far3 = Math.hypot(u.x - c.x, u.z - c.z), r = l2.realm(u.k);
+      for (const u of l.units) {
+        const far3 = Math.hypot(u.x - c.x, u.z - c.z), r = l.realm(u.k);
         if (!r || far3 > 60 * D2 + 900) continue;
-        const flag3 = pack2(BANNERS[r.color]), p2 = u.path, i = Math.min(u.leg * 2, p2.length - 4), dx = p2[i + 2] - p2[i], dz = p2[i + 3] - p2[i + 1], rot2 = Math.atan2(-dx, dz), s2 = l2.w.sample(u.x, u.z, 1), sea = s2.water > s2.h + 0.7, y = sea ? s2.water : s2.h, near2 = far3 / Z < q2.houseNear ? 0 : 1, scale = 1 + clamp2(Math.log2(Z), 0, 6) * 0.18;
+        const flag3 = pack2(BANNERS[r.color]), p = u.path, i = Math.min(u.leg * 2, p.length - 4), dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], rot2 = Math.atan2(-dx, dz), s2 = l.w.sample(u.x, u.z, 1), sea = s2.water > s2.h + 0.7, y = sea ? s2.water : s2.h, near2 = far3 / Z < q2.houseNear ? 0 : 1, scale = 1 + clamp2(Math.log2(Z), 0, 6) * 0.18;
         u.sea = sea;
         if (sea) this._put(u.kind === "army" || r.era > 2 ? K.SHIP : K.BOAT, near2, this._entry(0, u.x, u.z, rot2, 12, 0, 0.5, flag3, 99, 0, scale, y - 0.1).a);
         else if (u.kind === "caravan" && r.era) this._put(K.CART, near2, this._entry(0, u.x, u.z, rot2, 12, 0, 0.5, flag3, 99, 0, 1, y).a);
         else if (u.kind !== "caravan") this._put(K.BANNER, near2, this._entry(0, u.x, u.z, cam.rotation.y || rot2, 12, 0, 0.5, flag3, 99, 0, (u.kind === "army" ? 1 : 0.7) * scale, y).a);
         if (u.state === "siege" && !sea && Z < 4) for (let q3 = 0; q3 < 4; q3++) {
-          const a = q3 * 0.7 + rot2 + 2.1, x = u.x + Math.cos(a) * 60, z = u.z + Math.sin(a) * 60, e = l2.w.sample(x, z, 1);
+          const a = q3 * 0.7 + rot2 + 2.1, x = u.x + Math.cos(a) * 60, z = u.z + Math.sin(a) * 60, e = l.w.sample(x, z, 1);
           if (e.h > e.water) this._put(K.CAMP, near2, this._entry(0, x, z, a, 0.5, 0, 0.5, flag3, 99, 0, 1, e.h).a);
         }
       }
@@ -41250,14 +41257,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     shadow(r, cam, ext, near2) {
       if (!this.life) return;
       const all = ext * 1.2 > near2;
-      this.kinds.forEach((p2, t) => p2.forEach((k8, far3) => {
+      this.kinds.forEach((p, t) => p.forEach((k8, far3) => {
         if (!k8) return;
         k8.vis = k8.mesh.visible;
         if (far3 && !all || t === K.WHEAT || t === K.GREENS) k8.mesh.visible = false;
         k8.mesh.material = this.depth;
       }));
       r.render(this.group, cam);
-      for (const p2 of this.kinds) for (const k8 of p2) if (k8) {
+      for (const p of this.kinds) for (const k8 of p) if (k8) {
         k8.mesh.material = this.mat;
         k8.mesh.visible = k8.vis;
       }
@@ -41492,9 +41499,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _drawBeast(a, d, big, s2, q2) {
       const b = this._body(a.spec), far3 = d > q2.actNear * (0.7 + big * 0.55) ? 1 : 0, rig = b.rig[far3], at3 = this.actors.room(rig.bones.length);
       if (at3 < 0) return;
-      const k8 = Math.min(1, 0.12), g6 = FAR_ACT[a.act] ? 1 : 0, l2 = a.act === "lie" ? 1 : 0;
+      const k8 = Math.min(1, 0.12), g6 = FAR_ACT[a.act] ? 1 : 0, l = a.act === "lie" ? 1 : 0;
       a.g = (a.g || 0) + (g6 - (a.g || 0)) * k8;
-      a.l = (a.l || 0) + (l2 - (a.l || 0)) * k8 * 0.7;
+      a.l = (a.l || 0) + (l - (a.l || 0)) * k8 * 0.7;
       a.u = (a.u || 0) + ((a.act === "browse" ? 1 : 0) - (a.u || 0)) * k8 * 0.6;
       a.pi = (a.pi || 0) + ((a.pitch === void 0 ? a.slope || 0 : a.pitch) - (a.pi || 0)) * k8 * 1.6;
       a.fl = (a.fl === void 0 ? 1 : a.fl) + ((a.flap === void 0 ? 1 : a.flap) - (a.fl === void 0 ? 1 : a.fl)) * k8 * 0.6;
@@ -41544,7 +41551,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (!k8 || !see(u.x, 0, u.z, 20 * sc + w.m.relief)) continue;
         const d = Math.hypot(u.x - c.x, u.z - c.z, c.y);
         if (1.8 * sc * focal / d < 3) continue;
-        const p2 = u.path, i = Math.min(u.leg * 2, p2.length - 4), yaw = Math.atan2(-(p2[i + 2] - p2[i]), p2[i + 3] - p2[i + 1]);
+        const p = u.path, i = Math.min(u.leg * 2, p.length - 4), yaw = Math.atan2(-(p[i + 2] - p[i]), p[i + 3] - p[i + 1]);
         for (let j = 0; j < 4; j++) {
           const at3 = this.actors.room(16);
           if (at3 < 0) return;
@@ -41673,10 +41680,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const v = [], d = Math.hypot(cam.x - x, cam.z - z, cam.y - y), W11 = Math.max(0.12, d * 35e-4), seg = (a, b, w0, w1) => {
         const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], ex = cam.x - a[0], ey = cam.y - a[1], ez = cam.z - a[2];
         let sx = dy * ez - dz * ey, sy = dz * ex - dx * ez, sz = dx * ey - dy * ex;
-        const l2 = Math.hypot(sx, sy, sz) || 1;
-        sx /= l2;
-        sy /= l2;
-        sz /= l2;
+        const l = Math.hypot(sx, sy, sz) || 1;
+        sx /= l;
+        sy /= l;
+        sz /= l;
         const A2 = [a[0] + sx * w0, a[1] + sy * w0, a[2] + sz * w0], B3 = [a[0] - sx * w0, a[1] - sy * w0, a[2] - sz * w0], C2 = [b[0] - sx * w1, b[1] - sy * w1, b[2] - sz * w1], D2 = [b[0] + sx * w1, b[1] + sy * w1, b[2] + sz * w1];
         v.push(...A2, ...B3, ...C2, ...A2, ...C2, ...D2);
       };
@@ -41709,32 +41716,32 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const D2 = this.data;
       let n = 0;
       for (let i = this.p.length - 1; i >= 0; i--) {
-        const p2 = this.p[i], k8 = p2.k;
-        p2.t += dt;
-        if (p2.t >= p2.life) {
+        const p = this.p[i], k8 = p.k;
+        p.t += dt;
+        if (p.t >= p.life) {
           this.p[i] = this.p[this.p.length - 1];
           this.p.pop();
           continue;
         }
         const e = Math.exp(-k8.drag * dt);
-        p2.vx = p2.vx * e + (k8.round ? wind[0] * dt * 0.7 : 0);
-        p2.vz = p2.vz * e + (k8.round ? wind[1] * dt * 0.7 : 0);
-        p2.vy = p2.vy * e + k8.up * dt * (k8.up < 0 ? 1 : p2.S);
-        p2.x += p2.vx * dt;
-        p2.y += p2.vy * dt;
-        p2.z += p2.vz * dt;
+        p.vx = p.vx * e + (k8.round ? wind[0] * dt * 0.7 : 0);
+        p.vz = p.vz * e + (k8.round ? wind[1] * dt * 0.7 : 0);
+        p.vy = p.vy * e + k8.up * dt * (k8.up < 0 ? 1 : p.S);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
         if (n >= MAX2) continue;
-        const f2 = p2.t / p2.life, o = n * 12, c0 = p2.col || k8.c0, c1 = p2.col || k8.c1;
-        D2[o] = p2.x;
-        D2[o + 1] = p2.y;
-        D2[o + 2] = p2.z;
-        D2[o + 3] = (k8.size[0] + (k8.size[1] - k8.size[0]) * f2) * p2.S;
+        const f2 = p.t / p.life, o = n * 12, c0 = p.col || k8.c0, c1 = p.col || k8.c1;
+        D2[o] = p.x;
+        D2[o + 1] = p.y;
+        D2[o + 2] = p.z;
+        D2[o + 3] = (k8.size[0] + (k8.size[1] - k8.size[0]) * f2) * p.S;
         D2[o + 4] = (c0[0] + (c1[0] - c0[0]) * f2) / 255;
         D2[o + 5] = (c0[1] + (c1[1] - c0[1]) * f2) / 255;
         D2[o + 6] = (c0[2] + (c1[2] - c0[2]) * f2) / 255;
-        D2[o + 7] = k8.a * p2.a * (k8.round ? Math.min(1, f2 * 7) * (1 - f2) : 1) + (k8.round ? 0 : 0.05);
+        D2[o + 7] = k8.a * p.a * (k8.round ? Math.min(1, f2 * 7) * (1 - f2) : 1) + (k8.round ? 0 : 0.05);
         D2[o + 8] = k8.glow;
-        D2[o + 9] = p2.q + (k8.round ? 0 : p2.t * 5);
+        D2[o + 9] = p.q + (k8.round ? 0 : p.t * 5);
         D2[o + 10] = k8.round;
         n++;
       }
@@ -41911,7 +41918,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // Ore in the mines, by what it holds: iron in grey-brown rocks, silver in pale threads, gold in thick veins with nuggets.
     ORE0: () => {
       const I2 = [122, 114, 110], q2 = g4().blob([0, 0.3, 0], 0.5, I2, 0, 0, 0.85, 0.24, 9).blob([0.52, 0.16, 0.16], 0.31, k6(I2, 0.86), 0, 0, 0.85, 0.24, 4).blob([-0.42, 0.14, 0.36], 0.28, k6(I2, 1.12), 0, 0, 0.8, 0.24, 6).blob([-0.24, 0.12, -0.5], 0.3, k6(I2, 0.94), 0, 0, 0.8, 0.24, 2);
-      return q2.blob([0.12, 0.62, 0.1], 0.22, [138, 108, 90], 0, 0, 0.9, 0.22, 7);
+      return q2.blob([0.12, 0.62, 0.1], 0.22, [128, 116, 108], 0, 0, 0.9, 0.22, 7);
     },
     ORE1: () => threads(g4().blob([0, 0.35, 0], 0.62, k6(ROCK, 0.82), 0, 1, 0.8, 0.12, 9), "silver_ore", 21, 2),
     ORE2: () => threads(g4().blob([0, 0.35, 0], 0.62, k6(ROCK, 0.82), 0, 1, 0.8, 0.12, 9), "gold_ore", 33, 2.3),
@@ -41938,15 +41945,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   function threads(q2, k8, seed, big = 2.4) {
     const ids = /* @__PURE__ */ new Map(), pos = [], nor = [], idx = [], C2 = [0, 0.35, 0];
     for (let t = 0; t < q2.p.length; t += 3) {
-      const p2 = q2.p.slice(t, t + 3);
+      const p = q2.p.slice(t, t + 3);
       {
-        const key3 = p2.map((v) => v.toFixed(3)).join();
+        const key3 = p.map((v) => v.toFixed(3)).join();
         let e = ids.get(key3);
         if (e === void 0) {
           ids.set(key3, e = ids.size);
-          pos.push(...p2.map((v) => v * big));
-          const n = p2.map((v, i) => v - C2[i]), l2 = Math.hypot(...n) || 1;
-          nor.push(...n.map((v) => v / l2));
+          pos.push(...p.map((v) => v * big));
+          const n = p.map((v, i) => v - C2[i]), l = Math.hypot(...n) || 1;
+          nor.push(...n.map((v) => v / l));
         }
         idx.push(e);
       }
@@ -42004,35 +42011,35 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const cell2 = inside ? `${Math.round(c.x / 10)},${Math.round(c.z / 10)}` : "", sig = `${gates.map((b) => b.d.seed).join()}|${near2.map((b) => b.d.seed).join()}|${cell2}|${inside}`;
       if (sig === this.sig) return;
       this.sig = sig;
-      const by = /* @__PURE__ */ new Map(), put2 = (p2) => {
-        const id2 = p2.k === "ORE" ? `ORE${p2.hue || 0}` : p2.k;
-        let l2 = by.get(id2);
-        if (!l2) by.set(id2, l2 = []);
-        l2.push(p2);
+      const by = /* @__PURE__ */ new Map(), put2 = (p) => {
+        const id2 = p.k === "ORE" ? `ORE${p.hue || 0}` : p.k;
+        let l = by.get(id2);
+        if (!l) by.set(id2, l = []);
+        l.push(p);
       };
-      for (const b of gates) for (const p2 of b.props) if (p2.out) put2(p2);
-      for (const b of near2) for (const p2 of b.props) if (!p2.out && !p2.gone && Math.hypot(p2.x - c.x, p2.z - c.z) < (inside ? 74 : 26)) put2(p2);
+      for (const b of gates) for (const p of b.props) if (p.out) put2(p);
+      for (const b of near2) for (const p of b.props) if (!p.out && !p.gone && Math.hypot(p.x - c.x, p.z - c.z) < (inside ? 74 : 26)) put2(p);
       for (const [id2, e] of this.kinds) if (!by.has(id2)) e.mesh.visible = false;
       this._fill(by);
     }
     // by: kind -> [{ x, y, z, yaw, s, hue, out, tilt }]
     _fill(by) {
-      for (const [id2, l2] of by) {
+      for (const [id2, l] of by) {
         const e = this._kind(id2);
-        if (l2.length > e.cap) {
-          e.cap = Math.ceil(l2.length * 1.5);
+        if (l.length > e.cap) {
+          e.cap = Math.ceil(l.length * 1.5);
           if (e.buf) e.geo.dispose();
           e.buf = new InstancedInterleavedBuffer(new Float32Array(e.cap * N4), N4, 1);
           e.buf.setUsage(DynamicDrawUsage);
           for (let i = 0; i < 2; i++) e.geo.setAttribute(`a${i}`, new InterleavedBufferAttribute(e.buf, 4, i * 4));
         }
         const a = e.buf.array;
-        l2.forEach((p2, i) => {
-          const h = p2.c || HUES2[p2.hue || 0];
-          a.set([p2.x, p2.y, p2.z, p2.s, -p2.yaw, h[0] * 65536 + h[1] * 256 + h[2], p2.out ? 1 : 0, p2.tilt || 0], i * N4);
+        l.forEach((p, i) => {
+          const h = p.c || HUES2[p.hue || 0];
+          a.set([p.x, p.y, p.z, p.s, -p.yaw, h[0] * 65536 + h[1] * 256 + h[2], p.out ? 1 : 0, p.tilt || 0], i * N4);
         });
         e.buf.needsUpdate = true;
-        e.geo.instanceCount = l2.length;
+        e.geo.instanceCount = l.length;
         e.mesh.visible = true;
       }
     }
@@ -42072,7 +42079,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const b = buildBody(GENOMES[id2], 1);
         this.actors.kind(id2, () => [b.skin, null]);
         r = b.rig;
-        const wing = (GENOMES[id2].parts || []).find((p2) => p2.k === "wings");
+        const wing = (GENOMES[id2].parts || []).find((p) => p.k === "wings");
         r.wide = wing ? (wing.span + wing.at[2]) * 1.35 : 0;
         r.span = wing ? (wing.span + wing.at[2]) * 2 : 0;
         this.rigs.set(id2, r);
@@ -42224,7 +42231,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // hit(b, speed): called once when something thrown strikes the ground or a house.
     update(dt, hit) {
-      const w = this.app.world, q2 = new Quaternion(), e = new Euler(), s2 = new Vector3(), p2 = new Vector3(), H2 = w.half - 1;
+      const w = this.app.world, q2 = new Quaternion(), e = new Euler(), s2 = new Vector3(), p = new Vector3(), H2 = w.half - 1;
       for (let i = this.list.length - 1; i >= 0; i--) {
         const b = this.list[i];
         b.t += dt;
@@ -42274,8 +42281,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (b.topple !== void 0) q2.premultiply(new Quaternion().setFromAxisAngle(new Vector3(Math.cos(b.way), 0, Math.sin(b.way)), b.topple));
         s2.setScalar(b.scale);
         const m2 = b.low * b.scale;
-        p2.set(0, -m2, 0).applyQuaternion(q2);
-        b.mesh.matrix.compose(new Vector3(b.x + p2.x, b.y + p2.y + m2, b.z + p2.z), q2, s2);
+        p.set(0, -m2, 0).applyQuaternion(q2);
+        b.mesh.matrix.compose(new Vector3(b.x + p.x, b.y + p.y + m2, b.z + p.z), q2, s2);
         b.mesh.matrixWorld.copy(b.mesh.matrix);
       }
     }
@@ -42324,17 +42331,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return this.L.life.year;
     }
     // The mesh of one tree as it stands, for when it leaves the ground.
-    shape(p2) {
-      const d = this.flora[p2.type], u = luckOf(p2.scale), t = this.grove.at(p2.x, p2.z), v = variantOf(d, p2.rot, u);
-      let [s2, grow2] = ageOf(d, this.year, p2.q, u);
+    shape(p) {
+      const d = this.flora[p.type], u = luckOf(p.scale), t = this.grove.at(p.x, p.z), v = variantOf(d, p.rot, u);
+      let [s2, grow2] = ageOf(d, this.year, p.q, u);
       if (t && t.fell !== void 0) [s2, grow2] = stageAt(Math.min(0.99, (this.year - t.fell) / d.life));
       const cuts = t && t.cuts.length ? t.cuts : null;
-      return { d, s: s2, grow: grow2, key: `${p2.type}|${v}|${s2}|${cuts ? `${t.key}/${cuts.length}` : ""}`, make: () => cuts && d.kind === "tree" ? treeMesh(d, skeleton(d, v, cuts, stepOf(s2)), s2, 0) : plantMesh(d, v, s2, 0) };
+      return { d, s: s2, grow: grow2, key: `${p.type}|${v}|${s2}|${cuts ? `${t.key}/${cuts.length}` : ""}`, make: () => cuts && d.kind === "tree" ? treeMesh(d, skeleton(d, v, cuts, stepOf(s2)), s2, 0) : plantMesh(d, v, s2, 0) };
     }
-    drop(p2, b, push = null, quiet = false) {
+    drop(p, b, push = null, quiet = false) {
       const L = this.L, big = clamp2(b.long * 0.55, 0.35, 1.5), vex = this.app.god.vexNow();
-      L.loose.add("branch", `${b.dry ? "dry" : "green"}${p2.type}`, b.x, p2.y + b.y, b.z, { make: branch(b.d.bark, b.dry), tint: p2.tint, scale: big, r: 0.4, low: 0.1, yaw: R5() * 6.28, vx: push ? push[0] : (R5() - 0.5) * 0.8, vy: push ? push[1] : 0, vz: push ? push[2] : (R5() - 0.5) * 0.8, sx: (R5() - 0.5) * 2, sz: (R5() - 0.5) * 2, light: true });
-      L.fx.emit(b.dry ? "chip" : "leaf", b.x, (p2.y + b.y) * vex, b.z, b.dry ? 4 : 9, { spread: big * 0.6, speed: 0.8 });
+      L.loose.add("branch", `${b.dry ? "dry" : "green"}${p.type}`, b.x, p.y + b.y, b.z, { make: branch(b.d.bark, b.dry), tint: p.tint, scale: big, r: 0.4, low: 0.1, yaw: R5() * 6.28, vx: push ? push[0] : (R5() - 0.5) * 0.8, vy: push ? push[1] : 0, vz: push ? push[2] : (R5() - 0.5) * 0.8, sx: (R5() - 0.5) * 2, sz: (R5() - 0.5) * 2, light: true });
+      L.fx.emit(b.dry ? "chip" : "leaf", b.x, (p.y + b.y) * vex, b.z, b.dry ? 4 : 9, { spread: big * 0.6, speed: 0.8 });
       if (!quiet) this._near("crack", b.x, b.z, b.dry ? 0.3 : 0.6, 70);
       this.app.terrain.woods();
       this.app.changed();
@@ -42344,25 +42351,25 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (d < far3) this.app.sound.play(name, k8, k8 * (1 - d / far3));
     }
     // Breaks a living branch at some height; returns whether there was one.
-    snap(p2, height, push, quiet) {
-      const b = this.grove.snap(p2, this.year, height);
+    snap(p, height, push, quiet) {
+      const b = this.grove.snap(p, this.year, height);
       if (!b) return false;
-      this.drop(p2, b, push, quiet);
+      this.drop(p, b, push, quiet);
       return true;
     }
     // Takes a whole tree out of the ground. Returns what is needed to show it lying or flying.
-    fell(p2) {
-      const s2 = this.shape(p2);
-      this.grove.fell(p2, this.year);
+    fell(p) {
+      const s2 = this.shape(p);
+      this.grove.fell(p, this.year);
       this.app.terrain.woods();
       this.app.changed();
       return s2;
     }
     // A trunk cut through at the foot tips over, away from whoever cut it.
-    topple(p2, fx, fz) {
-      const s2 = this.fell(p2), yaw = Math.atan2(-(p2.x - fx), p2.z - fz);
-      this.L.loose.add("tree", s2.key, p2.x, p2.y, p2.z, { make: s2.make, tint: p2.tint, scale: p2.scale * s2.grow, yaw: p2.rot, r: 1.5, low: 0, topple: 0.02, way: yaw, light: true });
-      this._near("crack", p2.x, p2.z, 0.8, 90);
+    topple(p, fx, fz) {
+      const s2 = this.fell(p), yaw = Math.atan2(-(p.x - fx), p.z - fz);
+      this.L.loose.add("tree", s2.key, p.x, p.y, p.z, { make: s2.make, tint: p.tint, scale: p.scale * s2.grow, yaw: p.rot, r: 1.5, low: 0, topple: 0.02, way: yaw, light: true });
+      this._near("crack", p.x, p.z, 0.8, 90);
     }
     // Wind, or the edge of an explosion: some trees go over, others lose branches. power 0..1, push: which way things fly.
     // Returns how many were hurt. Only a few are shown flying; the others are simply gone when the dust settles.
@@ -42371,16 +42378,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       let n = 0, shown = 0;
       for (const q2 of this.app.terrain.treesNear(x, z, r)) {
         if (n >= 40) break;
-        const p2 = this.app.terrain.propAt(q2[0], q2[1]);
-        if (!p2 || !WOODY.has(this.flora[p2.type].kind)) continue;
-        const d = Math.hypot(p2.x - x, p2.z - z) / r, k8 = power * (1 - 0.6 * d);
+        const p = this.app.terrain.propAt(q2[0], q2[1]);
+        if (!p || !WOODY.has(this.flora[p.type].kind)) continue;
+        const d = Math.hypot(p.x - x, p.z - z) / r, k8 = power * (1 - 0.6 * d);
         if (R5() > k8 + 0.12) continue;
         n++;
-        const v = push || [(p2.x - x) / r * 6, (p2.z - z) / r * 6];
+        const v = push || [(p.x - x) / r * 6, (p.z - z) / r * 6];
         if (R5() < k8 * 0.75) {
-          const s2 = this.fell(p2);
-          if (shown++ < 8) this.L.loose.add("tree", s2.key, p2.x, p2.y, p2.z, { make: s2.make, tint: p2.tint, scale: p2.scale * s2.grow, yaw: p2.rot, r: 1.6, low: 1, vx: v[0] * (0.6 + R5() * 0.7), vy: 3 + 6 * k8 * R5(), vz: v[1] * (0.6 + R5() * 0.7), sx: (R5() - 0.5) * 2, sz: (R5() - 0.5) * 2, light: true });
-        } else if (shown < 8 && this.snap(p2, 2 + R5() * 6, [v[0] * 0.8, 1.5, v[1] * 0.8], n > 2)) shown++;
+          const s2 = this.fell(p);
+          if (shown++ < 8) this.L.loose.add("tree", s2.key, p.x, p.y, p.z, { make: s2.make, tint: p.tint, scale: p.scale * s2.grow, yaw: p.rot, r: 1.6, low: 1, vx: v[0] * (0.6 + R5() * 0.7), vy: 3 + 6 * k8 * R5(), vz: v[1] * (0.6 + R5() * 0.7), sx: (R5() - 0.5) * 2, sz: (R5() - 0.5) * 2, light: true });
+        } else if (shown < 8 && this.snap(p, 2 + R5() * 6, [v[0] * 0.8, 1.5, v[1] * 0.8], n > 2)) shown++;
       }
       return n;
     }
@@ -42388,34 +42395,34 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     struck(x, z) {
       if (!this.grove) return false;
       for (const q2 of this.app.terrain.treesNear(x, z, 7)) {
-        const p2 = this.app.terrain.propAt(q2[0], q2[1]);
-        if (!p2 || !WOODY.has(this.flora[p2.type].kind)) continue;
-        if (R5() < 0.35 || !this.snap(p2, 40, [(R5() - 0.5) * 5, 3, (R5() - 0.5) * 5])) this.topple(p2, p2.x + R5() - 0.5, p2.z + R5() - 0.5);
-        else this.snap(p2, 4, null, true);
+        const p = this.app.terrain.propAt(q2[0], q2[1]);
+        if (!p || !WOODY.has(this.flora[p.type].kind)) continue;
+        if (R5() < 0.35 || !this.snap(p, 40, [(R5() - 0.5) * 5, 3, (R5() - 0.5) * 5])) this.topple(p, p.x + R5() - 0.5, p.z + R5() - 0.5);
+        else this.snap(p, 4, null, true);
         return true;
       }
       return false;
     }
     // A tall beast at a tree: leaves go down its throat, and now and then the branch comes off with them.
     browse(a, x, z, reach2, heavy) {
-      const p2 = this.app.terrain.propAt(x, z);
-      if (!p2) return;
-      const d = this.flora[p2.type], y = Math.min(reach2, d.tall * p2.scale * 0.8);
-      this.L.fx.emit("leaf", x + (a.x - x) * 0.3, (p2.y + y) * this.app.god.vexNow(), z + (a.z - z) * 0.3, 5, { spread: 0.5, speed: 0.6 });
-      if (R5() < (heavy ? 0.5 : 0.22)) this.snap(p2, y, [(a.x - x) * 0.25, 0.5, (a.z - z) * 0.25]);
+      const p = this.app.terrain.propAt(x, z);
+      if (!p) return;
+      const d = this.flora[p.type], y = Math.min(reach2, d.tall * p.scale * 0.8);
+      this.L.fx.emit("leaf", x + (a.x - x) * 0.3, (p.y + y) * this.app.god.vexNow(), z + (a.z - z) * 0.3, 5, { spread: 0.5, speed: 0.6 });
+      if (R5() < (heavy ? 0.5 : 0.22)) this.snap(p, y, [(a.x - x) * 0.25, 0.5, (a.z - z) * 0.25]);
     }
     cut(a) {
       if (R5() < 0.4) return;
-      const l2 = this.app.terrain.treesNear(a.x, a.z, 2.4);
-      if (!l2.length) return;
-      const p2 = this.app.terrain.propAt(l2[0][0], l2[0][1]);
-      if (p2 && ["tree", "palm"].includes(this.flora[p2.type].kind)) this.topple(p2, a.x, a.z);
+      const l = this.app.terrain.treesNear(a.x, a.z, 2.4);
+      if (!l.length) return;
+      const p = this.app.terrain.propAt(l[0][0], l[0][1]);
+      if (p && ["tree", "palm"].includes(this.flora[p.type].kind)) this.topple(p, a.x, a.z);
     }
     // What people leave behind is taken over by climbers, a little more every year.
     _ivy() {
-      const l2 = this.L.life, c = this.app.god.cur, d = this.flora[P.IVY], [r, g6, b] = d.leaf.tint, tint = (Math.min(255, r) << 16) + (Math.min(255, g6) << 8) + Math.min(255, b), o = [];
-      for (const q2 of l2.ruins) {
-        const k8 = clamp2((l2.year - q2.y) / 18, 0, 1);
+      const l = this.L.life, c = this.app.god.cur, d = this.flora[P.IVY], [r, g6, b] = d.leaf.tint, tint = (Math.min(255, r) << 16) + (Math.min(255, g6) << 8) + Math.min(255, b), o = [];
+      for (const q2 of l.ruins) {
+        const k8 = clamp2((l.year - q2.y) / 18, 0, 1);
         if (k8 < 0.05 || Math.hypot(q2.x - c.x, q2.z - c.z) > 260) continue;
         q2.b.forEach((h, i) => {
           if (o.length < 40 && i * 7 % 5 < 4) {
@@ -42442,27 +42449,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.wait -= dt * (1 + 9 * here.bolts + 4 * here.snow + (flow > 2 ? 3 : flow - 1));
       if (this.wait > 0) return;
       this.wait = 5 + R5() * 6;
-      const c = this.app.god.cur, l2 = this.app.terrain.treesNear(c.x, c.z, 34);
-      for (let k8 = 0; k8 < 6 && l2.length; k8++) {
-        const q2 = l2[Math.floor(R5() * l2.length)], p2 = this.app.terrain.propAt(q2[0], q2[1]);
-        if (!p2) continue;
-        const b = this.grove.shed(p2, this.year);
+      const c = this.app.god.cur, l = this.app.terrain.treesNear(c.x, c.z, 34);
+      for (let k8 = 0; k8 < 6 && l.length; k8++) {
+        const q2 = l[Math.floor(R5() * l.length)], p = this.app.terrain.propAt(q2[0], q2[1]);
+        if (!p) continue;
+        const b = this.grove.shed(p, this.year);
         if (b) {
-          this.drop(p2, b);
+          this.drop(p, b);
           return;
         }
-        if (here.bolts > 0.3 && this.snap(p2, 2 + R5() * 6)) return;
+        if (here.bolts > 0.3 && this.snap(p, 2 + R5() * 6)) return;
       }
     }
     // The tree under the finger, if any: the one whose trunk or crown comes closest on the screen.
-    under(nx, ny, p2, cam) {
+    under(nx, ny, p, cam) {
       const c = cam.position, vex = this.app.god.vexNow(), W11 = window.innerWidth / 2, H2 = window.innerHeight / 2, v = new Vector3(), at3 = (x, y, z) => {
         v.set(x, y * vex, z).project(cam);
         return v.z > 1 ? null : [(v.x - nx) * W11, (v.y - ny) * H2];
-      }, D2 = Math.hypot(p2.x - c.x, p2.z - c.z);
+      }, D2 = Math.hypot(p.x - c.x, p.z - c.z);
       let best = null, m2 = 14;
       if (D2 > 260) return null;
-      for (const q2 of this.app.terrain.treesNear((p2.x * 3 + c.x) / 4, (p2.z * 3 + c.z) / 4, Math.min(90, D2 * 0.4 + 14))) {
+      for (const q2 of this.app.terrain.treesNear((p.x * 3 + c.x) / 4, (p.z * 3 + c.z) / 4, Math.min(90, D2 * 0.4 + 14))) {
         const t = this.app.terrain.propAt(q2[0], q2[1]);
         if (!t) continue;
         const d = this.flora[t.type], h = d.tall * t.scale * 0.8, a = at3(t.x, t.y, t.z), b = at3(t.x, t.y + h, t.z);
@@ -42476,17 +42483,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return best;
     }
     // Words for the card. p: the prop that was tapped.
-    about(p2) {
-      if (this.grove.stage(p2, this.year) < 0) return null;
-      const d = this.flora[p2.type], u = luckOf(p2.scale), t = this.grove.at(p2.x, p2.z), s2 = this.shape(p2);
-      let age = ageOf(d, this.year, p2.q, u)[2] * d.life;
+    about(p) {
+      if (this.grove.stage(p, this.year) < 0) return null;
+      const d = this.flora[p.type], u = luckOf(p.scale), t = this.grove.at(p.x, p.z), s2 = this.shape(p);
+      let age = ageOf(d, this.year, p.q, u)[2] * d.life;
       if (t && t.fell !== void 0) age = this.year - t.fell;
-      const stage = ["A sapling", "Young", "In its prime", "Old", "Dead wood, still standing"][s2.s], st = this.grove.tree(p2, this.year);
+      const stage = ["A sapling", "Young", "In its prime", "Old", "Dead wood, still standing"][s2.s], st = this.grove.tree(p, this.year);
       let dry = 0;
       if (st) {
         for (let i = 1; i < st.t.n; i++) if (st.t.dead[i] && !st.t.gone[i] && !st.t.dead[st.t.parent[i]]) dry++;
       }
-      return { name: d.name, life: lifeOf(d, this.year, p2.q, u), text: `${stage}, ${Math.max(1, Math.round(age))} ${Math.round(age) === 1 ? "year" : "years"} old, ${Math.max(0.3, d.tall * p2.scale * s2.grow * [0.36, 0.6, 0.85, 1, 0.8][s2.s]).toFixed(1)} m tall.${d.variants > 2 ? p2.rot >= 100 ? " Grew up in a crowd and reached for the light." : " Grew with room on all sides." : ""}${dry ? ` ${dry} dry ${dry === 1 ? "branch" : "branches"}.` : ""}${t && t.cuts.length ? ` Lost ${t.cuts.length} ${t.cuts.length === 1 ? "branch" : "branches"}.` : ""} Its kind lives about ${Math.round(d.life / 10) * 10 || d.life} years.` };
+      return { name: d.name, life: lifeOf(d, this.year, p.q, u), text: `${stage}, ${Math.max(1, Math.round(age))} ${Math.round(age) === 1 ? "year" : "years"} old, ${Math.max(0.3, d.tall * p.scale * s2.grow * [0.36, 0.6, 0.85, 1, 0.8][s2.s]).toFixed(1)} m tall.${d.variants > 2 ? p.rot >= 100 ? " Grew up in a crowd and reached for the light." : " Grew with room on all sides." : ""}${dry ? ` ${dry} dry ${dry === 1 ? "branch" : "branches"}.` : ""}${t && t.cuts.length ? ` Lost ${t.cuts.length} ${t.cuts.length === 1 ? "branch" : "branches"}.` : ""} Its kind lives about ${Math.round(d.life / 10) * 10 || d.life} years.` };
     }
   };
 
@@ -42509,27 +42516,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   function corners(P2, c) {
     const far3 = (score) => {
       let b2 = null, m2 = -1;
-      for (const p2 of P2) {
-        const v = score(p2);
+      for (const p of P2) {
+        const v = score(p);
         if (v > m2) {
           m2 = v;
-          b2 = p2;
+          b2 = p;
         }
       }
       return b2;
-    }, d = (a2, b2) => (a2[0] - b2[0]) ** 2 + (a2[1] - b2[1]) ** 2 + (a2[2] - b2[2]) ** 2, a = far3((p2) => d(p2, c)), b = far3((p2) => d(p2, a)), e = far3((p2) => Math.min(d(p2, a), d(p2, b))), f2 = far3((p2) => Math.min(d(p2, a), d(p2, b), d(p2, e)));
-    return [a, b, e, f2].map((p2) => [p2[0] - c[0], p2[1] - c[1], p2[2] - c[2]]);
+    }, d = (a2, b2) => (a2[0] - b2[0]) ** 2 + (a2[1] - b2[1]) ** 2 + (a2[2] - b2[2]) ** 2, a = far3((p) => d(p, c)), b = far3((p) => d(p, a)), e = far3((p) => Math.min(d(p, a), d(p, b))), f2 = far3((p) => Math.min(d(p, a), d(p, b), d(p, e)));
+    return [a, b, e, f2].map((p) => [p[0] - c[0], p[1] - c[1], p[2] - c[2]]);
   }
   var measure = (P2) => {
     const c = [0, 0, 0];
-    for (const p2 of P2) for (let e = 0; e < 3; e++) c[e] += p2[e] / P2.length;
+    for (const p of P2) for (let e = 0; e < 3; e++) c[e] += p[e] / P2.length;
     let r = 0;
-    for (const p2 of P2) r += Math.hypot(p2[0] - c[0], p2[1] - c[1], p2[2] - c[2]) / P2.length;
+    for (const p of P2) r += Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) / P2.length;
     return { c, r: Math.max(4e-3, r * 1.1), pts: corners(P2, c) };
   };
   function tear(s2, rig, o) {
     const L = limbs(rig, o.human), of = /* @__PURE__ */ new Map();
-    L.forEach((l2, i) => l2.slice(1).forEach((b) => {
+    L.forEach((l, i) => l.slice(1).forEach((b) => {
       if (!of.has(b)) of.set(b, i);
     }));
     const T2 = new Skin(), P2 = L.map(() => []), at3 = [];
@@ -42549,9 +42556,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const used = [...new Set(at3)].sort((a, b) => a - b), no = new Map(used.map((k8, i) => [k8, i]));
     for (let i = 0; i < s2.count; i += 3) {
       const k8 = no.get(at3[i / 3]), V = [0, 1, 2].map((e) => {
-        const q2 = (i + e) * 3, p2 = [s2.p[q2], s2.p[q2 + 1], s2.p[q2 + 2]];
-        P2[at3[i / 3]].push(p2);
-        return [...p2, k8, k8, 1];
+        const q2 = (i + e) * 3, p = [s2.p[q2], s2.p[q2 + 1], s2.p[q2 + 2]];
+        P2[at3[i / 3]].push(p);
+        return [...p, k8, k8, 1];
       });
       T2.group = s2.n[i * 4 + 3];
       T2.tri(...V, [s2.c[i * 4], s2.c[i * 4 + 1], s2.c[i * 4 + 2]], s2.c[i * 4 + 3]);
@@ -42571,23 +42578,23 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (const n of ["p", "n", "c", "b"]) for (const v of q2[n]) whole[n].push(v);
     }
     const big = Math.max(...parts.map((q2) => q2.r));
-    for (const l2 of lids.filter((q2) => !q2.group && q2.r > big * 0.09 && q2.r > 0.012).sort((a, b) => b.r - a.r).slice(0, 14)) {
-      const r = l2.r * 0.3, e = l2.r * 0.75;
-      whole.tube([[l2.c[0] - l2.n[0] * r, l2.c[1] - l2.n[1] * r, l2.c[2] - l2.n[2] * r], [l2.c[0] + l2.n[0] * e, l2.c[1] + l2.n[1] * e, l2.c[2] + l2.n[2] * e]], [r, r * 0.8], 5, BONE3, [l2.bone, l2.bone, 1], 0, 3);
+    for (const l of lids.filter((q2) => !q2.group && q2.r > big * 0.09 && q2.r > 0.012).sort((a, b) => b.r - a.r).slice(0, 14)) {
+      const r = l.r * 0.3, e = l.r * 0.75;
+      whole.tube([[l.c[0] - l.n[0] * r, l.c[1] - l.n[1] * r, l.c[2] - l.n[2] * r], [l.c[0] + l.n[0] * e, l.c[1] + l.n[1] * e, l.c[2] + l.n[2] * e]], [r, r * 0.8], 5, BONE3, [l.bone, l.bone, 1], 0, 3);
     }
-    const mid = parts.find((q2) => q2.name === "chest") || parts[0], G8 = [[1.1, 0.75, 0.8], [1.25, 1, 1.05], [0.8, 0.6, 0.62], [1.15, 1.6, 1.5]], m2 = big > 0.03 ? 5 : 2;
+    const mid = parts.find((q2) => q2.name === "chest") || parts[0], G7 = [[1.1, 0.75, 0.8], [1.25, 1, 1.05], [0.8, 0.6, 0.62], [1.15, 1.6, 1.5]], m2 = big > 0.03 ? 5 : 2;
     for (let i = 0; i < m2; i++) {
-      const k8 = parts.length, r = big * (0.2 - i * 0.022), c = mid.c.map((v, e) => v + (i * (e + 2) * 0.37 % 1 - 0.5) * big * 0.5), tint = G8[i % 4];
+      const k8 = parts.length, r = big * (0.2 - i * 0.022), c = mid.c.map((v, e) => v + (i * (e + 2) * 0.37 % 1 - 0.5) * big * 0.5), tint = G7[i % 4];
       whole.blob(c, [r, r * 0.7, r * (i & 1 ? 1.7 : 1.15)], o.blood.map((v, e) => Math.min(255, v * tint[e] + (e ? 14 : 24))), k8, 0, 0, 0.12);
-      parts.push({ name: "meat", bone: mid.bone, c, r, pts: corners([[r, 0, 0], [-r, 0, 0], [0, r * 0.7, 0], [0, 0, r * 1.4], [0, -r * 0.7, 0], [0, 0, -r * 1.4]].map((p2) => p2.map((v, e) => v + c[e])), c) });
+      parts.push({ name: "meat", bone: mid.bone, c, r, pts: corners([[r, 0, 0], [-r, 0, 0], [0, r * 0.7, 0], [0, 0, r * 1.4], [0, -r * 0.7, 0], [0, 0, -r * 1.4]].map((p) => p.map((v, e) => v + c[e])), c) });
     }
     return { skin: whole, parts };
   }
   function bake(s2, out2, { tints = [], mask, hold = 0 } = {}) {
     const T2 = new Skin(), rgb5 = tints.map((t) => [Math.floor(t / 65536) / 255, Math.floor(t / 256) % 256 / 255, t % 256 / 255]), at3 = (v) => {
-      const p2 = [s2.p[v * 3], s2.p[v * 3 + 1], s2.p[v * 3 + 2]], w = s2.b[v * 4 + 2] / 255, m2 = (b, e) => {
+      const p = [s2.p[v * 3], s2.p[v * 3 + 1], s2.p[v * 3 + 2]], w = s2.b[v * 4 + 2] / 255, m2 = (b, e) => {
         const o = b * 12 + e * 4;
-        return out2[o] * p2[0] + out2[o + 1] * p2[1] + out2[o + 2] * p2[2] + out2[o + 3];
+        return out2[o] * p[0] + out2[o + 1] * p[1] + out2[o + 2] * p[2] + out2[o + 3];
       };
       return [0, 1, 2].map((e) => m2(s2.b[v * 4], e) * w + m2(s2.b[v * 4 + 1], e) * (1 - w)).concat(0, 0, 1);
     };
@@ -42661,11 +42668,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.rest += dt;
         return 0;
       }
-      const p2 = this.p, v = this.v, w = this.w;
+      const p = this.p, v = this.v, w = this.w;
       dt = Math.min(dt, 0.05);
       v[1] -= G5 * dt;
-      const water = env.water(p2[0], p2[2]);
-      this.wet = water > p2[1];
+      const water = env.water(p[0], p[2]);
+      this.wet = water > p[1];
       if (this.wet) {
         const k8 = Math.exp(-dt * 3.2), q3 = Math.exp(-dt * 2.5);
         v[0] *= k8;
@@ -42673,27 +42680,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         v[1] = v[1] * k8 + G5 * 0.9 * dt;
         for (let e = 0; e < 3; e++) w[e] *= q3;
       }
-      const nx = p2[0] + v[0] * dt, nz = p2[2] + v[2] * dt;
-      if (env.solid(nx, p2[1] + 0.25, nz)) {
+      const nx = p[0] + v[0] * dt, nz = p[2] + v[2] * dt;
+      if (env.solid(nx, p[1] + 0.25, nz)) {
         v[0] *= -0.3;
         v[2] *= -0.3;
         for (let e = 0; e < 3; e++) w[e] *= 0.6;
       } else {
-        p2[0] = nx;
-        p2[2] = nz;
+        p[0] = nx;
+        p[2] = nz;
       }
-      p2[1] += v[1] * dt;
+      p[1] += v[1] * dt;
       const q2 = this.q, h = dt * 0.5, [a, b, c, d] = q2;
       q2[0] += h * (w[0] * d + w[1] * c - w[2] * b);
       q2[1] += h * (w[1] * d + w[2] * a - w[0] * c);
       q2[2] += h * (w[2] * d + w[0] * b - w[1] * a);
       q2[3] += h * (-w[0] * a - w[1] * b - w[2] * c);
-      const l2 = Math.hypot(...q2) || 1;
-      for (let e = 0; e < 4; e++) q2[e] /= l2;
-      const floor = env.floor(p2[0], p2[1], p2[2]);
+      const l = Math.hypot(...q2) || 1;
+      for (let e = 0; e < 4; e++) q2[e] /= l;
+      const floor = env.floor(p[0], p[1], p[2]);
       let deep = 0, hit = 0;
       for (const c0 of this.pts) {
-        const o = turn2(q2, c0), y = p2[1] + o[1] - floor;
+        const o = turn2(q2, c0), y = p[1] + o[1] - floor;
         if (y > 0) continue;
         deep = Math.max(deep, -y);
         const ux = v[0] + w[1] * o[2] - w[2] * o[1], uy = v[1] + w[2] * o[0] - w[0] * o[2], uz = v[2] + w[0] * o[1] - w[1] * o[0];
@@ -42707,7 +42714,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       this.low = floor;
       if (deep > 0) {
-        p2[1] += deep * 0.7;
+        p[1] += deep * 0.7;
         const V = Math.hypot(...v), W11 = Math.hypot(...w), lazy = V < 0.9 && W11 * Math.sqrt(this.i) < 0.45, k8 = Math.exp(-dt * (lazy ? 9 : 1.2));
         for (let e = 0; e < 3; e++) {
           w[e] *= k8;
@@ -42716,7 +42723,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const slow = V < 0.6 && W11 * Math.sqrt(this.i) < 0.3;
         this.calm = slow ? this.calm + dt : 0;
         if (this.calm > 0.35) {
-          p2[1] += deep * 0.3;
+          p[1] += deep * 0.3;
           this.rest = 1e-3;
           v.fill(0);
           w.fill(0);
@@ -42844,7 +42851,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       const kind = L.figures.actors.kind(key3, () => [t.skin, null]), S4 = B3.scale, c = Math.cos(B3.yaw), k8 = Math.sin(B3.yaw), pl = Math.hypot(...push) || 1, parts = [];
       for (const q2 of t.parts) {
-        const m3 = B3.M, o = q2.bone * 12, l2 = [0, 1, 2].map((e) => m3[o + e * 4] * q2.c[0] + m3[o + e * 4 + 1] * q2.c[1] + m3[o + e * 4 + 2] * q2.c[2] + m3[o + e * 4 + 3]), row = (e, j) => m3[o + e * 4 + j], rot2 = [0, 1, 2].flatMap((e) => [0, 1, 2].map((j) => e === 0 ? row(0, j) * c - row(2, j) * k8 : e === 1 ? row(1, j) : row(0, j) * k8 + row(2, j) * c)), off = [(l2[0] * c - l2[2] * k8) * S4, l2[1] * S4, (l2[0] * k8 + l2[2] * c) * S4], light = clamp2(0.5 / (q2.r * S4 + 0.12), 0.35, 1.9), out2 = [off[0], off[1] - big * 0.35, off[2]], ol = Math.hypot(...out2) || 1, f2 = (0.25 + R6() * 0.5) * light, u = (2.5 + 4.5 * power * R6()) * Math.min(1.6, light);
+        const m3 = B3.M, o = q2.bone * 12, l = [0, 1, 2].map((e) => m3[o + e * 4] * q2.c[0] + m3[o + e * 4 + 1] * q2.c[1] + m3[o + e * 4 + 2] * q2.c[2] + m3[o + e * 4 + 3]), row = (e, j) => m3[o + e * 4 + j], rot2 = [0, 1, 2].flatMap((e) => [0, 1, 2].map((j) => e === 0 ? row(0, j) * c - row(2, j) * k8 : e === 1 ? row(1, j) : row(0, j) * k8 + row(2, j) * c)), off = [(l[0] * c - l[2] * k8) * S4, l[1] * S4, (l[0] * k8 + l[2] * c) * S4], light = clamp2(0.5 / (q2.r * S4 + 0.12), 0.35, 1.9), out2 = [off[0], off[1] - big * 0.35, off[2]], ol = Math.hypot(...out2) || 1, f2 = (0.25 + R6() * 0.5) * light, u = (2.5 + 4.5 * power * R6()) * Math.min(1.6, light);
         parts.push(new Chunk({ p: [a.x + off[0], a.y + off[1] + 0.05, a.z + off[2]], q: quat(rot2), v: [push[0] * f2 + out2[0] / ol * u + (R6() - 0.5) * 3, Math.abs(push[1]) * f2 + 2 + R6() * 5 * power + pl * 0.05 * R6(), push[2] * f2 + out2[2] / ol * u + (R6() - 0.5) * 3], w: [(R6() - 0.5) * 22, (R6() - 0.5) * 22, (R6() - 0.5) * 22], pts: q2.pts.map((v) => v.map((e) => e * S4)) }));
       }
       const body = { kind, t: 0, x: a.x, y: a.y, z: a.z, scale: S4, parts, def: t.parts, tints: B3.tints, mask: B3.mask, hold: B3.hold, col, big, size: 1.6 / Math.max(0.5, big) };
@@ -42871,8 +42878,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (Math.abs(x) > H2 || Math.abs(z) > H2) return;
       const s2 = w.sample(x, z, 1);
       if (s2.water > s2.h) return;
-      const h = y !== void 0 && y < s2.h - 1.5 ? this._floor(x, y + 0.5, z) : s2.h, e = 0.4, dx = w.height(x + e, z, 1) - s2.h, dz = w.height(x, z + e, 1) - s2.h, l2 = Math.hypot(dx / e, 1, dz / e);
-      this.spots.push([x, h, z, r, -dx / e / l2, 1 / l2, -dz / e / l2, R6() * 97, col[0] / 255, col[1] / 255, col[2] / 255, 0]);
+      const h = y !== void 0 && y < s2.h - 1.5 ? this._floor(x, y + 0.5, z) : s2.h, e = 0.4, dx = w.height(x + e, z, 1) - s2.h, dz = w.height(x, z + e, 1) - s2.h, l = Math.hypot(dx / e, 1, dz / e);
+      this.spots.push([x, h, z, r, -dx / e / l, 1 / l, -dz / e / l, R6() * 97, col[0] / 255, col[1] / 255, col[2] / 255, 0]);
       if (this.spots.length > Math.min(STAINS, this.most * 9)) this.spots.shift();
       this.fresh = true;
     }
@@ -42954,8 +42961,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     targets(x, z, far3) {
       const o = [];
       for (const s2 of this.slabs) {
-        const p2 = s2.c.p;
-        if (s2.r < 0.1 || s2.t < 0.35 || Math.hypot(p2[0] - x, p2[2] - z) > far3) continue;
+        const p = s2.c.p;
+        if (s2.r < 0.1 || s2.t < 0.35 || Math.hypot(p[0] - x, p[2] - z) > far3) continue;
         let lo = 0, hi = 0, r = 0;
         for (const q2 of s2.c.pts) {
           V3.set(...q2).applyQuaternion(Q.set(...s2.c.q));
@@ -42963,7 +42970,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           hi = Math.max(hi, V3.y);
           r = Math.max(r, Math.hypot(V3.x, V3.z));
         }
-        o.push({ id: s2.id, slab: s2, x: p2[0], z: p2[2], y0: p2[1] + lo, y1: p2[1] + hi, r: Math.max(0.12, r * 0.8) });
+        o.push({ id: s2.id, slab: s2, x: p[0], z: p[2], y0: p[1] + lo, y1: p[1] + hi, r: Math.max(0.12, r * 0.8) });
       }
       return o;
     }
@@ -43033,13 +43040,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (at3 < 0) return;
         const k8 = b.scale * (b.t > LIFE2 ? Math.max(0.01, 1 - (b.t - LIFE2) / 2) : 1), out2 = A2.bones;
         b.parts.forEach((c, i) => {
-          const [x, y, z, w] = c.q, o = (at3 + i * 3) * 4, d = b.def[i].c, m2 = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], p2 = [c.p[0] - b.x, (c.p[1] - b.y) * U.uVex.value, c.p[2] - b.z];
+          const [x, y, z, w] = c.q, o = (at3 + i * 3) * 4, d = b.def[i].c, m2 = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], p = [c.p[0] - b.x, (c.p[1] - b.y) * U.uVex.value, c.p[2] - b.z];
           for (let e = 0; e < 3; e++) {
             const r = m2[e * 3] * k8, s2 = m2[e * 3 + 1] * k8, t = m2[e * 3 + 2] * k8;
             out2[o + e * 4] = r;
             out2[o + e * 4 + 1] = s2;
             out2[o + e * 4 + 2] = t;
-            out2[o + e * 4 + 3] = p2[e] - r * d[0] - s2 * d[1] - t * d[2];
+            out2[o + e * 4 + 3] = p[e] - r * d[0] - s2 * d[1] - t * d[2];
           }
         });
         A2.put(b.kind, 0, b.x, b.y, b.z, 1, 0, at3, b.size, b.tints, b.mask || 0, b.hold || 0);
@@ -43125,8 +43132,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.app.god.shake = Math.max(this.app.god.shake || 0, k8 * clamp2(1 - d / (k8 * 900 + 300), 0, 1));
     }
     // r: brush radius, k: strength 0..1. Returns a sentence for the player when there is something to say.
-    cast(kind, p2, r, k8) {
-      const l2 = this.life, x = p2.x, z = p2.z, sky = this.L.sky, y = this.y(x, z), S4 = this._scale(), t = near(l2.towns, x, z), inTown = t && Math.hypot(t.x - x, t.z - z) < Math.max(80, r + 40) ? t : null;
+    cast(kind, p, r, k8) {
+      const l = this.life, x = p.x, z = p.z, sky = this.L.sky, y = this.y(x, z), S4 = this._scale(), t = near(l.towns, x, z), inTown = t && Math.hypot(t.x - x, t.z - z) < Math.max(80, r + 40) ? t : null;
       switch (kind) {
         case "rain":
         case "snow":
@@ -43173,23 +43180,23 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
         case "plague": {
           let n = 0;
-          for (const q2 of l2.towns) if (Math.hypot(q2.x - x, q2.z - z) < r + 45 && !q2.sick) {
-            l2.ensure(q2);
-            l2.plague(q2);
+          for (const q2 of l.towns) if (Math.hypot(q2.x - x, q2.z - z) < r + 45 && !q2.sick) {
+            l.ensure(q2);
+            l.plague(q2);
             n++;
             for (let i = 0; i < 26; i++) this.fx.emit("ill", q2.x, this.y(q2.x, q2.z) + 1, q2.z, 1, { spread: 32, scale: S4, up: 0.4 });
           }
           return n ? null : inTown ? `${inTown.name} is already sick.` : "Nobody lives here to fall ill.";
         }
         case "bless": {
-          const n = l2.bless(x, z, r);
+          const n = l.bless(x, z, r);
           this.fx.emit("light", x, y + 0.3, z, 14, { spread: r, scale: S4, up: 1.1 * S4, high: 2 * S4 });
           this.L.crowd.stir(x, z, r + 14, "love", 6);
           if (n) this._sound("bless", x, z);
           return null;
         }
         case "people": {
-          const q2 = l2.tribe(x, z);
+          const q2 = l.tribe(x, z);
           if (!q2) return "Nobody can stand here.";
           this.fx.emit("dust", x, y + 0.3, z, 14, { spread: 4 * S4, scale: S4, speed: 2 });
           this.fx.emit("light", x, y + 0.5, z, 12, { spread: 3 * S4, scale: S4, up: 1.5 });
@@ -43200,47 +43207,47 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           const s2 = SPECIES[this.app.tools.beast], h = this.w.sample(x, z, 1), wet = h.water > h.h;
           if (s2.realm === "sea" && h.water - h.h < (s2.deep || 1)) return `${s2.plural} need deeper water.`;
           if (s2.realm === "land" && wet) return `${s2.plural} live on dry land.`;
-          const old = l2.herds.find((q2) => q2.s === s2.id && Math.hypot(q2.x - x, q2.z - z) < 14 + r * 0.3);
+          const old = l.herds.find((q2) => q2.s === s2.id && Math.hypot(q2.x - x, q2.z - z) < 14 + r * 0.3);
           if (old) {
             if (old.n < s2.group * 2) old.n++;
           } else {
-            if (l2.herds.length > l2.herdCap * 1.6) return "This box is full of beasts already.";
-            l2.addHerd(s2.id, x, z, Math.max(1, Math.round(s2.group * (0.4 + k8 * 0.5))));
+            if (l.herds.length > l.herdCap * 1.6) return "This box is full of beasts already.";
+            l.addHerd(s2.id, x, z, Math.max(1, Math.round(s2.group * (0.4 + k8 * 0.5))));
           }
           this.fx.emit("dust", x, y + 0.2, z, 5, { spread: 2 * S4, scale: S4 * 0.8, speed: 1.5 });
           this.L.crowd.clock = 0;
           return null;
         }
         case "inspire": {
-          const q2 = inTown ? l2.realm(inTown.k) : l2.realmAt(x, z);
+          const q2 = inTown ? l.realm(inTown.k) : l.realmAt(x, z);
           if (!q2) return "No realm lives here.";
-          if (!l2.inspire(q2.id)) return `The ${q2.name} has nothing left to learn.`;
+          if (!l.inspire(q2.id)) return `The ${q2.name} has nothing left to learn.`;
           this.fx.emit("note", inTown ? inTown.x : x, y + 3 * S4, inTown ? inTown.z : z, 26, { spread: 16 * S4, scale: S4, up: 1.4 });
           this.L.crowd.stir(x, z, 70, "love", 7);
           this._sound("bless", x, z);
           return null;
         }
         case "war": {
-          const q2 = inTown ? l2.realm(inTown.k) : l2.realmAt(x, z);
+          const q2 = inTown ? l.realm(inTown.k) : l.realmAt(x, z);
           if (!q2) return "No realm lives here.";
-          const c = l2.town(q2.capital), foe = l2.realms.filter((e) => e !== q2 && l2.town(e.capital) && !l2.atWar(q2.id, e.id)).sort((a, b) => {
+          const c = l.town(q2.capital), foe = l.realms.filter((e) => e !== q2 && l.town(e.capital) && !l.atWar(q2.id, e.id)).sort((a, b) => {
             const d = (e) => {
-              const s2 = l2.town(e.capital);
-              return (s2.x - c.x) ** 2 + (s2.z - c.z) ** 2 * (l2.touching.has(q2.id < e.id ? `${q2.id}|${e.id}` : `${e.id}|${q2.id}`) ? 0.1 : 1);
+              const s2 = l.town(e.capital);
+              return (s2.x - c.x) ** 2 + (s2.z - c.z) ** 2 * (l.touching.has(q2.id < e.id ? `${q2.id}|${e.id}` : `${e.id}|${q2.id}`) ? 0.1 : 1);
             };
             return d(a) - d(b);
           })[0];
           if (!foe) return `The ${q2.name} has nobody to quarrel with.`;
-          l2.war(q2.id, foe.id);
+          l.war(q2.id, foe.id);
           this._sound("horn", x, z, 1);
           return null;
         }
         case "peace": {
-          const q2 = inTown ? l2.realm(inTown.k) : l2.realmAt(x, z);
+          const q2 = inTown ? l.realm(inTown.k) : l.realmAt(x, z);
           if (!q2) return "No realm lives here.";
-          const foes = l2.enemies(q2.id);
+          const foes = l.enemies(q2.id);
           if (!foes.length) return `The ${q2.name} is at peace.`;
-          for (const f2 of foes) l2.peace(q2.id, f2.id);
+          for (const f2 of foes) l.peace(q2.id, f2.id);
           this.fx.emit("light", x, y + 1, z, 20, { spread: 14 * S4, scale: S4, up: 1.2 });
           this._sound("bless", x, z);
           return null;
@@ -43273,11 +43280,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return null;
     }
     bolt(x, z, k8 = 0.6, quiet = false) {
-      const l2 = this.life, y = this.y(x, z), top = (this.w.m.relief * 0.95 + 28) * U.uVex.value, S4 = this._scale();
+      const l = this.life, y = this.y(x, z), top = (this.w.m.relief * 0.95 + 28) * U.uVex.value, S4 = this._scale();
       this.fx.strike(x, y, z, Math.max(top, y + 30), this.app.gfx.cam.position);
       this.fx.emit("spark", x, y + 0.3, z, 14, { speed: 7 * S4, scale: S4 * 1.4 });
       this.fx.emit("smoke", x, y + 0.3, z, 5, { spread: 0.8 * S4, scale: S4 });
-      l2.strike(x, z, 3.5 + k8 * 3, { power: 0.9, cause: "lightning", quiet });
+      l.strike(x, z, 3.5 + k8 * 3, { power: 0.9, cause: "lightning", quiet });
       this.L.crowd.hit(x, z, 3 + k8 * 2.5, 1, 7);
       this.L.crowd.stir(x, z, 34, "fear", 5);
       this.L.woods.struck(x, z);
@@ -43384,9 +43391,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.L.crowd.stir(a.x, a.z, a.r * 2.4 + 20, "fear", 5);
       }
       if (f2 < 1) return;
-      const r = a.r, p2 = a.pow;
+      const r = a.r, p = a.pow;
       this._shape(a.tag, (s2) => {
-        for (let i = 0; i < Math.round(4 + p2 * 5); i++) s2("lower", a.x, a.z, r, 1);
+        for (let i = 0; i < Math.round(4 + p * 5); i++) s2("lower", a.x, a.z, r, 1);
         for (let i = 0; i < 9; i++) {
           const g6 = i / 9 * 6.283;
           s2("raise", a.x + Math.cos(g6) * r, a.z + Math.sin(g6) * r, r * 0.4, 1);
@@ -43396,7 +43403,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       });
       if (r > 9) this._lava(a.tag, a.x, a.z, Math.max(3, r * 0.2));
       this.L.woods.blast(a.x, a.z, r * 2.4 + 8, 0.9);
-      this.life.strike(a.x, a.z, r * 1.6, { power: 0.6 + p2 * 0.5, cause: "meteor" });
+      this.life.strike(a.x, a.z, r * 1.6, { power: 0.6 + p * 0.5, cause: "meteor" });
       this.L.crowd.hit(a.x, a.z, r * 1.5, 1, 9 + r * 0.2);
       this.L.crowd.stir(a.x, a.z, r * 3 + 40, "fear", 9);
       for (let i = 0; i < 12; i++) {
@@ -43613,8 +43620,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return flame(q2, 0.16, 1.7);
     },
     TENT: () => {
-      const q2 = g5(), A2 = [0, 1.55, 1.25], B3 = [0, 1.45, -1.25], l2 = [1.15, 0, 1.3], r = [-1.15, 0, 1.3], L = [1.15, 0, -1.3], R10 = [-1.15, 0, -1.3];
-      q2.quad(A2, l2, L, B3, HIDE2).quad(l2, A2, B3, L, k7(HIDE2, 0.6)).quad(r, A2, B3, R10, k7(HIDE2, 0.92)).quad(A2, r, R10, B3, k7(HIDE2, 0.6)).tri(B3, L, R10, k7(HIDE2, 0.82)).tri(B3, R10, L, k7(HIDE2, 0.55));
+      const q2 = g5(), A2 = [0, 1.55, 1.25], B3 = [0, 1.45, -1.25], l = [1.15, 0, 1.3], r = [-1.15, 0, 1.3], L = [1.15, 0, -1.3], R10 = [-1.15, 0, -1.3];
+      q2.quad(A2, l, L, B3, HIDE2).quad(l, A2, B3, L, k7(HIDE2, 0.6)).quad(r, A2, B3, R10, k7(HIDE2, 0.92)).quad(A2, r, R10, B3, k7(HIDE2, 0.6)).tri(B3, L, R10, k7(HIDE2, 0.82)).tri(B3, R10, L, k7(HIDE2, 0.55));
       q2.tube([0.09, -0.02, 1.28], [-0.02, 1.8, 1.26], 0.035, 0.03, 5, DARK4).tube([0, -0.02, -1.28], [0, 1.68, -1.26], 0.035, 0.03, 5, DARK4);
       return q2.box(-0.6, 0, -1.05, 0.6, 0.12, 1, [150, 72, 56]).box(-0.42, 0.12, -1, 0.42, 0.24, -0.66, CLOTH2);
     },
@@ -43682,10 +43689,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // list: [{ k, x, y, z, yaw, s, c, out, tilt }]
     show(list3) {
       const by = /* @__PURE__ */ new Map();
-      for (const p2 of list3) {
-        let l2 = by.get(p2.k);
-        if (!l2) by.set(p2.k, l2 = []);
-        l2.push({ s: 1, yaw: 0, ...p2 });
+      for (const p of list3) {
+        let l = by.get(p.k);
+        if (!l) by.set(p.k, l = []);
+        l.push({ s: 1, yaw: 0, ...p });
       }
       for (const [id2, e] of this.kinds) if (!by.has(id2)) e.mesh.visible = false;
       this._fill(by);
@@ -43711,7 +43718,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const a = r.next() * 6.28, m2 = chief ? 0.12 : 0.18 + r.next() * 0.14, c = Math.cos(d.yaw), s2 = Math.sin(d.yaw), u = Math.cos(a) * q2.w * m2, v = Math.sin(a) * q2.l * m2, F = FOLK[k8];
       o.push({ k: k8, x: r2(q2.x + u * c + v * s2), y: q2.y, z: r2(q2.z - u * s2 + v * c), hp: F.hp, dmg: F.dmg, name: F.n, ...chief ? { chief: 1 } : {} });
     };
-    const R10 = b.rooms, last = R10.reduce((p2, q2) => q2.v > p2.v ? q2 : p2);
+    const R10 = b.rooms, last = R10.reduce((p, q2) => q2.v > p.v ? q2 : p);
     const kinds = { mine: ["crawler", "crawler", "mother"], crypt: ["dead", "knight", "king"], hall: ["stone", "stone", "colossus"] }[d.k];
     let n = 0;
     const most = d.k === "hall" ? 8 : 12;
@@ -43727,7 +43734,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       put2(kinds[0], R10[r.int(R10.length)]);
       n++;
     }
-    const seat = d.k === "hall" ? R10.reduce((p2, q2) => q2.w * q2.l > p2.w * p2.l ? q2 : p2) : last;
+    const seat = d.k === "hall" ? R10.reduce((p, q2) => q2.w * q2.l > p.w * p.l ? q2 : p) : last;
     put2(kinds[2], seat, true);
     return o;
   }
@@ -43757,15 +43764,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     return { gold: ({ mine: 40, crypt: 70, hall: 140 }[kind] || 30) + r.int(60), items: it };
   }
-  function planCamps(l2, w) {
-    const out2 = [], spring = Math.floor(l2.year / 3), n = Math.min(6, Math.max(1, Math.round(l2.towns.length * 0.6))), r = new Rng(hashInt(w.m.seed, 818, spring)), T2 = l2.towns, H2 = w.half - 20;
+  function planCamps(l, w) {
+    const out2 = [], spring = Math.floor(l.year / 3), n = Math.min(6, Math.max(1, Math.round(l.towns.length * 0.6))), r = new Rng(hashInt(w.m.seed, 818, spring)), T2 = l.towns, H2 = w.half - 20;
     if (!T2.length) return out2;
     for (let i = 0; i < 400 && out2.length < n; i++) {
       const a = T2[r.int(T2.length)], b = T2.length > 1 ? T2[r.int(T2.length)] : { x: a.x + r.range(-400, 400), z: a.z + r.range(-400, 400) }, f2 = r.range(0.25, 0.75), x = Math.round(a.x + (b.x - a.x) * f2 + r.range(-45, 45)), z = Math.round(a.z + (b.z - a.z) * f2 + r.range(-45, 45));
       if (Math.abs(x) > H2 || Math.abs(z) > H2 || T2.some((t) => Math.hypot(t.x - x, t.z - z) < 85) || out2.some((c) => Math.hypot(c.x - x, c.z - z) < 160)) continue;
       const s2 = w.sample(x, z, 1), h = s2.h;
-      if (h < s2.water + 1 || w.open(x, z) || w.deep && w.deep.gate(x, z, 40) || [[7, 0], [-7, 0], [0, 7], [0, -7]].some(([p2, q2]) => {
-        const e = w.sample(x + p2, z + q2, 1);
+      if (h < s2.water + 1 || w.open(x, z) || w.deep && w.deep.gate(x, z, 40) || [[7, 0], [-7, 0], [0, 7], [0, -7]].some(([p, q2]) => {
+        const e = w.sample(x + p, z + q2, 1);
         return Math.abs(e.h - h) > 2.4 || e.water > e.h;
       })) continue;
       const cul = a.cul || 0, name = `${personName(cul, r)}\u2019s band`, men = [], m2 = 3 + r.int(3);
@@ -43808,8 +43815,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (const w of this.wells) w.y = world.sample(w.x, w.z, 1).h;
       this.season = -1;
       this.sweep();
-      if (world.deep) for (const b of world.deep.all) b.props.forEach((p2, i) => {
-        if (this.book.opened[`${b.d.seed}:${i}`] && p2.k !== "CHEST" && p2.k !== "SARCO") p2.gone = true;
+      if (world.deep) for (const b of world.deep.all) b.props.forEach((p, i) => {
+        if (this.book.opened[`${b.d.seed}:${i}`] && p.k !== "CHEST" && p.k !== "SARCO") p.gone = true;
       });
       for (const d of world.deep ? world.deep.list : []) d.empty = this.book.empty[d.seed] !== void 0;
     }
@@ -43828,11 +43835,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // The things near the eye. extra: arrows, floats and sparks of this moment.
     update(cam, dt, fx) {
       if (!this.world) return;
-      const c = cam.position, near2 = (q2, r) => Math.abs(q2.x - c.x) < r && Math.abs(q2.z - c.z) < r, l2 = [], S4 = this.book;
+      const c = cam.position, near2 = (q2, r) => Math.abs(q2.x - c.x) < r && Math.abs(q2.z - c.z) < r, l = [], S4 = this.book;
       this.lights = [];
       for (const q2 of S4.placed) {
         if (!near2(q2, 170)) continue;
-        l2.push({ k: PLACED[q2.k], x: q2.x, y: q2.y, z: q2.z, yaw: q2.yaw, tilt: q2.tilt || 0, out: this._out(q2) });
+        l.push({ k: PLACED[q2.k], x: q2.x, y: q2.y, z: q2.z, yaw: q2.yaw, tilt: q2.tilt || 0, out: this._out(q2) });
         if (q2.k === "campfire" || q2.k === "furnace") {
           this.lights.push([q2.x, q2.y + 0.9, q2.z, 13]);
           if (dt > 0 && near2(q2, 70)) {
@@ -43842,26 +43849,26 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           }
         }
       }
-      for (const q2 of S4.graves) if (near2(q2, 110)) l2.push({ k: "GRAVE", x: q2.x, y: q2.y, z: q2.z, yaw: q2.yaw, out: this._out(q2) });
+      for (const q2 of S4.graves) if (near2(q2, 110)) l.push({ k: "GRAVE", x: q2.x, y: q2.y, z: q2.z, yaw: q2.yaw, out: this._out(q2) });
       for (const q2 of this.wells) if (near2(q2, 260)) {
         const E = ELEMENTS[q2.el];
-        l2.push({ k: "WELL", x: q2.x, y: q2.y, z: q2.z, yaw: q2.x % 6, c: E.c, out: 1 });
+        l.push({ k: "WELL", x: q2.x, y: q2.y, z: q2.z, yaw: q2.x % 6, c: E.c, out: 1 });
         if (near2(q2, 60)) {
           this.lights.push([q2.x, q2.y + 1, q2.z, 11]);
           if (dt > 0 && Math.random() < dt * 5) fx.emit("light", q2.x, q2.y + 0.4, q2.z, 1, { spread: 0.9, up: 0.8, scale: 0.6, col: E.c });
         }
       }
       for (const q2 of this.camps) if (near2(q2, 170)) {
-        l2.push({ k: "CAMPFIRE", x: q2.x, y: q2.y === void 0 ? q2.y = this.world.sample(q2.x, q2.z, 1).h : q2.y, z: q2.z, out: 1 });
+        l.push({ k: "CAMPFIRE", x: q2.x, y: q2.y === void 0 ? q2.y = this.world.sample(q2.x, q2.z, 1).h : q2.y, z: q2.z, out: 1 });
         for (let i = 0; i < 2; i++) {
           const a = q2.x + i * 2.4, X = q2.x + Math.cos(a) * 5.2, Z = q2.z + Math.sin(a) * 5.2;
-          l2.push({ k: "TENT", x: X, y: this.world.sample(X, Z, 1).h, z: Z, yaw: Math.atan2(q2.x - X, q2.z - Z), out: 1 });
+          l.push({ k: "TENT", x: X, y: this.world.sample(X, Z, 1).h, z: Z, yaw: Math.atan2(q2.x - X, q2.z - Z), out: 1 });
         }
         this.lights.push([q2.x, q2.y + 0.9, q2.z, 13]);
         if (dt > 0 && Math.random() < dt * 12) fx.emit("flame", q2.x, q2.y + 0.35, q2.z, 1, { spread: 0.22, scale: 0.8, up: 1.3 });
       }
-      for (const q2 of this.extra) l2.push(q2);
-      this.things.show(l2);
+      for (const q2 of this.extra) l.push(q2);
+      this.things.show(l);
     }
     // Under the open sky, where the bulb lights it?
     _out(q2) {
@@ -43886,8 +43893,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       let best = null, m2 = 1e9;
       for (const q2 of this.book.placed) {
         if (kinds && !kinds.includes(q2.k) || y !== void 0 && Math.abs(q2.y - y) > 3) continue;
-        const l2 = Math.hypot(q2.x - x, q2.z - z), d = f2 ? l2 - 1.6 * ((q2.x - x) * f2[0] + (q2.z - z) * f2[1]) / (l2 || 1) : l2;
-        if (l2 < r && d < m2) {
+        const l = Math.hypot(q2.x - x, q2.z - z), d = f2 ? l - 1.6 * ((q2.x - x) * f2[0] + (q2.z - z) * f2[1]) / (l || 1) : l;
+        if (l < r && d < m2) {
           m2 = d;
           best = q2;
         }
@@ -43923,7 +43930,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
 
   // src/life/living.js
   var FLOWS = [{ id: "stop", name: "Stop", rate: 0, note: "Everything stands still." }, { id: "live", name: "Live", rate: 1, note: "A day lasts 24 minutes." }, { id: "hours", name: "Hours", rate: 12, note: "A day lasts 2 minutes." }, { id: "seasons", name: "Seasons", rate: 120, note: "A season passes in 12 seconds." }, { id: "years", name: "Years", rate: 2304, note: "A year passes in 2.5 seconds. The bulb holds still." }];
-  var pace = (l2) => l2.pace || 0;
+  var pace = (l) => l.pace || 0;
   var mix32 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   var AGE_LIGHT = { ash: [0.72, 0.62, 0.55], ice: [0.88, 0.97, 1.1], sun: [1.12, 1.02, 0.86], wonder: [0.95, 0.96, 1.12], rain: [0.92, 0.96, 1], beasts: [1, 1, 0.94], calm: [1, 1, 1] };
   var Living = class {
@@ -43970,14 +43977,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return !!this.life;
     }
     async found(opt, onYear) {
-      const l2 = this.life = new Life(this.world);
-      l2.seed(opt);
+      const l = this.life = new Life(this.world);
+      l.seed(opt);
       const n = Math.round((opt.past || 0) * 12);
       let t = performance.now();
       for (let i = 0; i < n; i++) {
-        l2.advance(1 / 12);
+        l.advance(1 / 12);
         if (performance.now() - t > 24) {
-          if (onYear) onYear(l2.year);
+          if (onYear) onYear(l.year);
           await new Promise((r) => setTimeout(r, 0));
           t = performance.now();
         }
@@ -43993,11 +44000,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.slow = 1;
       this.loose.clear();
       this.woods.show(grove);
-      const l2 = this.life;
+      const l = this.life;
       this.deeps.set(this.world.deep);
-      this.builds.setLife(l2);
-      this.crowd.setLife(l2);
-      this.sky = new Sky(l2, sky);
+      this.builds.setLife(l);
+      this.crowd.setLife(l);
+      this.sky = new Sky(l, sky);
       this.fate.image.data = this.sky.data;
       this.fate.needsUpdate = true;
       this.sky.onBurn = (b) => {
@@ -44012,11 +44019,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.follow = null;
       this.mapV = -1;
       this.syncAll();
-      l2.hear = (e) => {
+      l.hear = (e) => {
         if (this.app.mode === "play") this.app.ui.news(e);
         this._echo(e);
       };
-      l2.onBreak = (b) => {
+      l.onBreak = (b) => {
         const y = this.wrath.y(b.x, b.z), S4 = this.wrath._scale();
         this.fx.emit("dust", b.x, y + 1, b.z, 9, { spread: 2.5, speed: 3, up: 1.5, scale: S4 * 1.4 });
         this.fx.emit("chip", b.x, y + 2, b.z, 8, { spread: 2, speed: 5, up: 3, scale: S4 * 2.4 });
@@ -44072,25 +44079,25 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _sync(dt) {
       this.markWait -= dt;
       if (this.markWait > 0) return;
-      const l2 = this.life, c = this.app.god.cur, live = /* @__PURE__ */ new Set(), jobs = [];
-      for (const t2 of l2.towns) {
+      const l = this.life, c = this.app.god.cur, live = /* @__PURE__ */ new Set(), jobs = [];
+      for (const t2 of l.towns) {
         live.add(t2.id);
-        const v2 = `${t2.v}|${l2.fields(t2)}|${t2.b ? 1 : 0}`;
+        const v2 = `${t2.v}|${l.fields(t2)}|${t2.b ? 1 : 0}`;
         if (t2._v !== v2) jobs.push([Math.hypot(t2.x - c.x, t2.z - c.z), t2, v2]);
       }
-      if (this.roadN !== l2.roads.length || l2.roadsNew) {
-        this.roadN = l2.roads.length;
-        l2.roadsNew = false;
-        for (const r of l2.roads) {
+      if (this.roadN !== l.roads.length || l.roadsNew) {
+        this.roadN = l.roads.length;
+        l.roadsNew = false;
+        for (const r of l.roads) {
           const k8 = `r${r.a}-${r.b}`;
           if (!this.sent.has(k8)) {
-            const m3 = roadMarks(l2, r);
+            const m3 = roadMarks(l, r);
             this.sent.set(k8, m3.join());
             if (m3.length) this.app.terrain.setMarks([[k8, m3]], this._box(m3));
           }
         }
       }
-      for (const r of l2.roads) live.add(`r${r.a}-${r.b}`);
+      for (const r of l.roads) live.add(`r${r.a}-${r.b}`);
       for (const [k8, s3] of this.sent) if (!live.has(k8)) {
         this.sent.delete(k8);
         if (s3) this.app.terrain.setMarks([[k8, null]], this._box(s3.split(",").map(Number)));
@@ -44126,13 +44133,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // The ground moved: the coarse map is read again a few rows per frame, then towns learn what is left of them.
     landChanged(b) {
-      const l2 = this.land[this.land.length - 1];
-      if (l2 && l2.row === null && b.x0 < l2.x1 && b.x1 > l2.x0 && b.z0 < l2.z1 && b.z1 > l2.z0) {
-        l2.x0 = Math.min(l2.x0, b.x0);
-        l2.z0 = Math.min(l2.z0, b.z0);
-        l2.x1 = Math.max(l2.x1, b.x1);
-        l2.z1 = Math.max(l2.z1, b.z1);
-        l2.wait = 0.5;
+      const l = this.land[this.land.length - 1];
+      if (l && l.row === null && b.x0 < l.x1 && b.x1 > l.x0 && b.z0 < l.z1 && b.z1 > l.z0) {
+        l.x0 = Math.min(l.x0, b.x0);
+        l.z0 = Math.min(l.z0, b.z0);
+        l.x1 = Math.max(l.x1, b.x1);
+        l.z1 = Math.max(l.z1, b.z1);
+        l.wait = 0.5;
         return;
       }
       this.land.push({ ...b, row: null, wait: 0.5 });
@@ -44192,9 +44199,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // ---- frame. Returns how many hours the light should move.
     tick(dt) {
-      const l2 = this.life, rate = FLOWS[this.flow].rate, dh = dt / 60 * rate;
+      const l = this.life, rate = FLOWS[this.flow].rate, dh = dt / 60 * rate;
       if (dh > 0) {
-        l2.advance(dh / HOURS_PER_YEAR, dt);
+        l.advance(dh / HOURS_PER_YEAR, dt);
         this.sky.update(dh, dt, this.flow > 2);
         this._chance(dh);
       }
@@ -44284,17 +44291,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (this.life.mapV !== this.mapV && (this.showMap || U.uBorders.value > 0.02)) this._map();
     }
     _map() {
-      const l2 = this.life, R10 = l2.land.R, n = R10 * R10;
-      this.mapV = l2.mapV;
+      const l = this.life, R10 = l.land.R, n = R10 * R10;
+      this.mapV = l.mapV;
       if (!this.realms || this.realms.image.width !== R10) {
         if (this.realms) this.realms.dispose();
         this.realms = new DataTexture(new Uint8Array(n * 4), R10, R10, RGBAFormat);
         this.realms.minFilter = this.realms.magFilter = NearestFilter;
         U.uRealm.value = this.realms;
       }
-      const of = new Map(l2.towns.map((t) => [t.id, l2.realm(t.k)])), d = this.realms.image.data;
+      const of = new Map(l.towns.map((t) => [t.id, l.realm(t.k)])), d = this.realms.image.data;
       for (let i = 0; i < n; i++) {
-        const k8 = of.get(l2.owner[i]), c = k8 ? BANNERS[k8.color] : null;
+        const k8 = of.get(l.owner[i]), c = k8 ? BANNERS[k8.color] : null;
         d[i * 4] = c ? c[0] : 0;
         d[i * 4 + 1] = c ? c[1] : 0;
         d[i * 4 + 2] = c ? c[2] : 0;
@@ -44309,9 +44316,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this._glow(low, dark, pace(this));
         return;
       }
-      const l2 = [...this.builds.fires, ...this.stead.lights].map((q2) => [Math.hypot(q2[0] - c.x, q2[2] - c.z), q2]).sort((a, b) => a[0] - b[0]), busy = this.sky.fires.size ? 2 : 4;
+      const l = [...this.builds.fires, ...this.stead.lights].map((q2) => [Math.hypot(q2[0] - c.x, q2[2] - c.z), q2]).sort((a, b) => a[0] - b[0]), busy = this.sky.fires.size ? 2 : 4;
       for (let i = 0; i < 4; i++) {
-        const q2 = l2[i] && l2[i][1];
+        const q2 = l[i] && l[i][1];
         if (q2 && i < busy && dark > 0) f2[i].set(q2[0], (q2[1] + 0.9) * U.uVex.value, q2[2], (11 + 1.2 * Math.sin(U.uTime.value * 9 + i * 2) + Math.sin(U.uTime.value * 23 + i)) * dark + 0.01);
         else if (i < busy) f2[i].set(0, -1e5, 0, 1);
       }
@@ -44321,10 +44328,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // With the avatar in the dark: its own faint light, then torches and hearths nearby.
     _glow(low, dark, dt) {
       const f2 = U.uFires.value, h = this.app.rider.hero, b = this.app.rider.body, t = U.uTime.value, src = (low > 0.15 ? this.deeps.lights : this.builds.fires.map((q2) => [q2[0], q2[1] + 0.9, q2[2], 12])).concat(this.stead.lights), own = this.app.rider.mortal ? this.app.rider.hands.glow() : 0;
-      const l2 = src.map((q2) => [Math.hypot(q2[0] - h.x, q2[1] - h.y, q2[2] - h.z), q2]).sort((p2, q2) => p2[0] - q2[0]);
+      const l = src.map((q2) => [Math.hypot(q2[0] - h.x, q2[1] - h.y, q2[2] - h.z), q2]).sort((p, q2) => p[0] - q2[0]);
       f2[3].set(h.x - Math.sin(b.yaw) * 1.2, h.y + 3.9, h.z + Math.cos(b.yaw) * 1.2, (own ? own * (1 + 0.03 * Math.sin(t * 9) + 0.02 * Math.sin(t * 23)) : 10.5 + 0.3 * Math.sin(t * 2)) * Math.max(low, dark * 0.8) + 0.01);
       for (let i = 0; i < 3; i++) {
-        const q2 = l2[i];
+        const q2 = l[i];
         if (!q2 || q2[0] > 60) {
           f2[i].set(0, -1e5, 0, 1);
           continue;
@@ -44332,7 +44339,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         f2[i].set(q2[1][0], q2[1][1], q2[1][2], q2[1][3] * (1 + 0.05 * Math.sin(t * 9 + i * 2) + 0.03 * Math.sin(t * 23 + i)));
       }
       if (dt > 0) {
-        for (const [d, q2] of l2.slice(0, 8)) if (d < 34 && low > 0.15 && Math.random() < dt * 5) this.fx.emit("ember", q2[0], q2[1] + 0.2, q2[2], 1, { spread: 0.12, up: 1.1, scale: 0.8 });
+        for (const [d, q2] of l.slice(0, 8)) if (d < 34 && low > 0.15 && Math.random() < dt * 5) this.fx.emit("ember", q2[0], q2[1] + 0.2, q2[2], 1, { spread: 0.12, up: 1.1, scale: 0.8 });
       }
     }
     // Hearths, chimneys, chips from the axe, spray from whales.
@@ -44356,13 +44363,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (const a of this.crowd.list) {
         if (a.hide || a.gone) continue;
         if (a.act === "chop" || a.act === "hammer") {
-          const p2 = a.a * (a.act === "chop" ? 0.8 : 1.4) % 1;
-          if (p2 > 0.74 && (a.hitP || 0) <= 0.74) {
+          const p = a.a * (a.act === "chop" ? 0.8 : 1.4) % 1;
+          if (p > 0.74 && (a.hitP || 0) <= 0.74) {
             fx.emit(a.act === "chop" ? "chip" : a.job === "smith" ? "spark" : "chip", a.x - Math.sin(a.yaw) * 0.9, a.y * vex + 0.9, a.z + Math.cos(a.yaw) * 0.9, 4, { speed: 2.4, up: 1 });
             const d = Math.hypot(a.x - c.x, a.z - c.z);
             if (d < 45) this.app.sound.play(a.act === "chop" ? "chop" : "tap", 0.4, 1 - d / 45);
           }
-          a.hitP = p2;
+          a.hitP = p;
         } else if (!day && a.type === "b" && SPECIES[a.spec].glow) {
           if (Math.random() < dt * 7) fx.emit("light", a.x, a.y * vex, a.z, 1, { spread: 0.12, scale: 0.55, up: 0.1 });
         } else if ((a.spec === "whale" || a.water && SPECIES[a.spec].order === "leviathan") && Math.random() < dt * 0.12) fx.emit("splash", a.x - Math.sin(a.yaw) * 4, a.y * vex + 1.4, a.z + Math.cos(a.yaw) * 4, 26, { spread: 0.3, up: 8, speed: 1.5, scale: 2.2, life: 1.6 });
@@ -44371,8 +44378,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     // Who or what is under the finger: somebody nearby, a herd or army seen from afar, or a town.
-    pick(nx, ny, p2) {
-      const cam = this.app.gfx.cam, W11 = window.innerWidth / 2, H2 = window.innerHeight / 2, vex = U.uVex.value, v = new Vector3(), l2 = this.life;
+    pick(nx, ny, p) {
+      const cam = this.app.gfx.cam, W11 = window.innerWidth / 2, H2 = window.innerHeight / 2, vex = U.uVex.value, v = new Vector3(), l = this.life;
       let best = null, m2 = 34;
       const test = (x, y, z, o, r = 0) => {
         v.set(x, y * vex, z).project(cam);
@@ -44386,29 +44393,29 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (const a of this.crowd.list) if (!a.hide && !a.gone && !a.dead) test(a.x, a.y + (a.type === "b" ? SPECIES[a.spec].big * 0.5 : 0.95), a.z, { a });
       if (best) return best;
       m2 = 40;
-      for (const u of l2.units) {
+      for (const u of l.units) {
         const s2 = this.world.sample(u.x, u.z, 1);
         test(u.x, Math.max(s2.h, s2.water) + 2 * U.uZoom.value, u.z, { u });
       }
-      if (U.uZoom.value > 1.25) for (const h of l2.herds) {
+      if (U.uZoom.value > 1.25) for (const h of l.herds) {
         const s2 = this.world.sample(h.x, h.z, 1);
         test(h.x, Math.max(s2.h, s2.water), h.z, { h });
       }
       if (best) return best;
-      if (!p2) return null;
-      const w = U.uZoom.value < 1.6 ? this.woods.under(nx, ny, p2, cam) : null;
+      if (!p) return null;
+      const w = U.uZoom.value < 1.6 ? this.woods.under(nx, ny, p, cam) : null;
       if (w) return { w };
-      const t = l2.near(p2.x, p2.z, 58 + 14 * U.uZoom.value)[0];
+      const t = l.near(p.x, p.z, 58 + 14 * U.uZoom.value)[0];
       return t ? { t } : null;
     }
     // Houses for the little world on the table: eight numbers each, in units of the box.
     previewHomes() {
-      const l2 = this.life, S4 = l2.side, vex = this.app.god.vexMax, o = [], used = [], st = S4 / 95;
-      for (const t of l2.towns.slice().sort((a, b) => b.pop - a.pop)) {
+      const l = this.life, S4 = l.side, vex = this.app.god.vexMax, o = [], used = [], st = S4 / 95;
+      for (const t of l.towns.slice().sort((a, b) => b.pop - a.pop)) {
         const x = t.x / S4, z = t.z / S4;
         if (used.some((u) => Math.hypot(u[0] - x, u[1] - z) < 0.075) || used.length > 26) continue;
         used.push([x, z]);
-        const k8 = l2.realm(t.k), e = k8.era, style = CULTURES[t.cul].style, n = t.pop > 90 ? 3 : t.pop > 35 ? 2 : 1;
+        const k8 = l.realm(t.k), e = k8.era, style = CULTURES[t.cul].style, n = t.pop > 90 ? 3 : t.pop > 35 ? 2 : 1;
         for (let i = 0; i < n; i++) {
           const a = i * 2.2 + t.seed % 6, X = x + (i ? Math.cos(a) * 0.045 : 0), Z = z + (i ? Math.sin(a) * 0.045 : 0), s2 = this.world.sample(X * S4, Z * S4, st);
           if (s2.water > s2.h || Math.abs(X) > 0.47 || Math.abs(Z) > 0.47) continue;
@@ -44502,10 +44509,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.out.connect(lim);
       lim.connect(c.destination);
       const n = c.sampleRate * 3, b = this.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
-      let p2 = 0;
+      let p = 0;
       for (let i = 0; i < n; i++) {
-        p2 = p2 * 0.86 + (Math.random() * 2 - 1) * 0.3;
-        d[i] = p2;
+        p = p * 0.86 + (Math.random() * 2 - 1) * 0.3;
+        d[i] = p;
       }
       const loop = (type, freq, q2) => {
         const s2 = c.createBufferSource(), f2 = c.createBiquadFilter(), g7 = c.createGain();
@@ -44552,7 +44559,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     update(env) {
       this.env = env;
       if (!this.ctx || this.ctx.state !== "running") return;
-      const t = this.ctx.currentTime, set = (p2, v) => p2.setTargetAtTime(v, t, 0.6), gust = 0.75 + 0.25 * Math.sin(t * 0.37) * Math.sin(t * 0.23 + 1), nat = chorus(env);
+      const t = this.ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.6), gust = 0.75 + 0.25 * Math.sin(t * 0.37) * Math.sin(t * 0.23 + 1), nat = chorus(env);
       set(this.wind.g.gain, env.inside * ((0.05 + 0.3 * env.high) * nat.air + 0.35 * (env.gale || 0)) * gust);
       this.ray.g.gain.setTargetAtTime((env.beam || 0) * 0.5, t, 0.03);
       set(this.still.g.gain, (env.deep || 0) * 0.35);
@@ -44586,7 +44593,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     _tone(t, f0, f1, len, vol, type = "sine", pan = 0) {
-      const c = this.ctx, o = c.createOscillator(), g6 = c.createGain(), p2 = c.createStereoPanner ? c.createStereoPanner() : null;
+      const c = this.ctx, o = c.createOscillator(), g6 = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;
       o.type = type;
       o.frequency.setValueAtTime(f0, t);
       o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
@@ -44594,10 +44601,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       g6.gain.linearRampToValueAtTime(vol, t + Math.min(0.02, len * 0.3));
       g6.gain.exponentialRampToValueAtTime(1e-4, t + len);
       o.connect(g6);
-      if (p2) {
-        p2.pan.value = pan;
-        g6.connect(p2);
-        p2.connect(this.out);
+      if (p) {
+        p.pan.value = pan;
+        g6.connect(p);
+        p.connect(this.out);
       } else g6.connect(this.out);
       o.start(t);
       o.stop(t + len + 0.02);
@@ -44619,24 +44626,24 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       s2.stop(t + len + 0.02);
     }
     _bird(t, e) {
-      const b = 1900 + Math.random() * 2300, n = 2 + Math.floor(Math.random() * 5), p2 = Math.random() * 1.6 - 0.8, k8 = Math.random(), v = 0.035 * e.inside;
-      for (let i = 0; i < n; i++) this._tone(t + i * (0.09 + k8 * 0.08), b * (1 + 0.12 * Math.sin(i * 2.3 + k8 * 6)), b * (0.8 + 0.5 * k8), 0.07 + 0.06 * k8, v, "sine", p2);
+      const b = 1900 + Math.random() * 2300, n = 2 + Math.floor(Math.random() * 5), p = Math.random() * 1.6 - 0.8, k8 = Math.random(), v = 0.035 * e.inside;
+      for (let i = 0; i < n; i++) this._tone(t + i * (0.09 + k8 * 0.08), b * (1 + 0.12 * Math.sin(i * 2.3 + k8 * 6)), b * (0.8 + 0.5 * k8), 0.07 + 0.06 * k8, v, "sine", p);
     }
     // A drop falls somewhere in the dark, and the hall answers.
     _drip(t, k8) {
-      const f2 = 1100 + Math.random() * 900, p2 = Math.random() * 1.8 - 0.9;
-      for (let i = 0; i < 3; i++) this._tone(t + i * 0.19, f2 * (1 + 0.02 * i), f2 * 1.7, 0.07, 0.045 * k8 * 0.42 ** i, "sine", i & 1 ? -p2 : p2);
+      const f2 = 1100 + Math.random() * 900, p = Math.random() * 1.8 - 0.9;
+      for (let i = 0; i < 3; i++) this._tone(t + i * 0.19, f2 * (1 + 0.02 * i), f2 * 1.7, 0.07, 0.045 * k8 * 0.42 ** i, "sine", i & 1 ? -p : p);
     }
     _cricket(t, e) {
-      const f2 = 4100 + Math.random() * 700, p2 = Math.random() * 1.8 - 0.9;
-      for (let i = 0; i < 6; i++) this._tone(t + i * 0.045, f2, f2 * 0.99, 0.03, 0.014 * e.inside, "triangle", p2);
+      const f2 = 4100 + Math.random() * 700, p = Math.random() * 1.8 - 0.9;
+      for (let i = 0; i < 6; i++) this._tone(t + i * 0.045, f2, f2 * 0.99, 0.03, 0.014 * e.inside, "triangle", p);
     }
     // A murmur of speech: two or three gliding syllables, never words.
     _voice(t, v) {
-      const b = 130 + Math.random() * 190, n = 2 + Math.floor(Math.random() * 3), p2 = Math.random() * 1.4 - 0.7;
+      const b = 130 + Math.random() * 190, n = 2 + Math.floor(Math.random() * 3), p = Math.random() * 1.4 - 0.7;
       for (let i = 0; i < n; i++) {
         const f2 = b * (0.9 + Math.random() * 0.3);
-        this._tone(t + i * 0.13, f2, f2 * (0.85 + Math.random() * 0.3), 0.11, v, "triangle", p2);
+        this._tone(t + i * 0.13, f2, f2 * (0.85 + Math.random() * 0.3), 0.11, v, "triangle", p);
       }
     }
     // The voice of a beast, from the numbers of voice.js. A cry is two reeds a little apart, shaped by a throat (a low pass
@@ -44644,7 +44651,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _call(t, voice, vol, pan = 0) {
       const c = this.ctx, v = cleanVoice(voice);
       for (const q2 of callOf(v, Math.random())) {
-        const a = t + q2.t, end = a + q2.len, g6 = c.createGain(), tear2 = c.createGain(), f2 = c.createBiquadFilter(), p2 = c.createStereoPanner ? c.createStereoPanner() : null, top = Math.max(q2.f0, q2.f1, q2.f2), V = vol * q2.vol * (1 + 0.5 * (1 - v.pitch));
+        const a = t + q2.t, end = a + q2.len, g6 = c.createGain(), tear2 = c.createGain(), f2 = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : null, top = Math.max(q2.f0, q2.f1, q2.f2), V = vol * q2.vol * (1 + 0.5 * (1 - v.pitch));
         g6.gain.setValueAtTime(1e-4, a);
         g6.gain.linearRampToValueAtTime(V, a + Math.min(0.05, q2.len * 0.25));
         g6.gain.setValueAtTime(V, a + q2.len * 0.55);
@@ -44668,27 +44675,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           o.start(a);
           o.stop(end + 0.03);
           if (v.wobble > 0.05) {
-            const l2 = c.createOscillator(), d = c.createGain();
-            l2.frequency.value = 5 + 9 * v.wobble;
+            const l = c.createOscillator(), d = c.createGain();
+            l.frequency.value = 5 + 9 * v.wobble;
             d.gain.value = q2.f1 * k8 * 0.09 * v.wobble;
-            l2.connect(d);
+            l.connect(d);
             d.connect(o.frequency);
-            l2.start(a);
-            l2.stop(end);
+            l.start(a);
+            l.stop(end);
           }
           return o;
         };
         osc(v.rough > 0.3 ? "sawtooth" : "triangle", 1, 0.6);
         osc(v.rough > 0.55 ? "square" : "sine", 1.007, 0.4 - 0.15 * v.rough);
         if (v.rough > 0.25) {
-          const l2 = c.createOscillator(), d = c.createGain();
-          l2.type = "sawtooth";
-          l2.frequency.value = 22 + 34 * v.rough * (0.6 + v.pitch);
+          const l = c.createOscillator(), d = c.createGain();
+          l.type = "sawtooth";
+          l.frequency.value = 22 + 34 * v.rough * (0.6 + v.pitch);
           d.gain.value = 0.55 * v.rough;
-          l2.connect(d);
+          l.connect(d);
           d.connect(tear2.gain);
-          l2.start(a);
-          l2.stop(end);
+          l.start(a);
+          l.stop(end);
           osc("sawtooth", 0.5, 0.35 * v.rough);
         }
         if (v.breath > 0.04) {
@@ -44707,10 +44714,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
         tear2.connect(f2);
         f2.connect(g6);
-        if (p2) {
-          p2.pan.value = pan;
-          g6.connect(p2);
-          p2.connect(this.out);
+        if (p) {
+          p.pan.value = pan;
+          g6.connect(p);
+          p.connect(this.out);
         } else g6.connect(this.out);
       }
     }
@@ -45026,7 +45033,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
 
   // src/ui/species.js
   var n0 = (v) => Math.round(v).toLocaleString("en-US");
-  var and = (l2) => l2.length < 2 ? l2.join("") : `${l2.slice(0, -1).join(", ")} and ${l2[l2.length - 1]}`;
+  var and = (l) => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`;
   var metres = (v) => v < 1 ? `${Math.round(v * 100)} cm` : `${v.toFixed(1)} m`;
   var cap3 = (s2) => s2[0].toUpperCase() + s2.slice(1);
   var foodWord = (f2) => f2 > 0.72 ? "well fed" : f2 > 0.45 ? "fed" : f2 > 0.3 ? "hungry" : "starving";
@@ -45049,32 +45056,32 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return el("button", { onclick: () => speciesPage(ui, s2.id) }, slot, el("span", {}, s2.name, num5 === void 0 ? null : el("small", {}, n0(num5))));
   };
   function beastList(ui) {
-    const l2 = ui.app.living.life, by = {}, pics = [];
-    for (const h of l2.herds) by[h.s] = (by[h.s] || 0) + h.n;
+    const l = ui.app.living.life, by = {}, pics = [];
+    for (const h of l.herds) by[h.s] = (by[h.s] || 0) + h.n;
     const out2 = [], group = (title, list3) => {
       if (list3.length) out2.push(el("h3", {}, title), el("div", { class: "chips kin" }, ...list3.map((s2) => chip(ui, s2, by[s2.id], pics))));
     };
-    group("Shaped by you", l2.natives.map((q2) => q2.f).filter((s2) => s2.era === "Made" && by[s2.id]));
-    group("Native to this world", l2.natives.map((q2) => q2.f).filter((s2) => s2.order && by[s2.id]).sort((a, b) => by[b.id] - by[a.id]));
+    group("Shaped by you", l.natives.map((q2) => q2.f).filter((s2) => s2.era === "Made" && by[s2.id]));
+    group("Native to this world", l.natives.map((q2) => q2.f).filter((s2) => s2.order && by[s2.id]).sort((a, b) => by[b.id] - by[a.id]));
     for (const era of ERA_ORDER.slice().reverse()) group(era, Object.values(SPECIES).filter((s2) => s2.era === era && by[s2.id]));
-    if (l2.fossils.length) out2.push(el("h3", {}, "Gone for ever"), ...l2.fossils.slice(-12).reverse().map((q2) => {
-      const live = l2.natives.some((e) => e.f.id === q2.id);
+    if (l.fossils.length) out2.push(el("h3", {}, "Gone for ever"), ...l.fossils.slice(-12).reverse().map((q2) => {
+      const live = l.natives.some((e) => e.f.id === q2.id);
       return el(live ? "button" : "div", { class: "line", ...live ? { onclick: () => speciesPage(ui, q2.id) } : {} }, el("span", { class: "grow" }, el("b", {}, q2.name), el("small", {}, q2.order ? ORDERS[q2.order].name : "From your workshop")), el("span", { class: "num" }, `${Math.floor(q2.born)} to ${q2.end}`));
     }));
     pictures(ui, pics);
     return out2.length ? out2 : [el("p", { class: "none" }, "No beasts live here. Set some down with Life, Beasts.")];
   }
   function speciesPage(ui, id2) {
-    const a = ui.app, l2 = a.living.life, s2 = SPECIES[id2];
+    const a = ui.app, l = a.living.life, s2 = SPECIES[id2];
     if (!s2) return;
-    const herds = l2.herds.filter((h) => h.s === id2), n = herds.reduce((q2, h) => q2 + h.n, 0), here = [...new Set(l2.herds.map((h) => h.s))].map((k8) => SPECIES[k8]), prey = here.filter((q2) => eats(s2, q2) > 0).sort((p2, q2) => eats(s2, q2) - eats(s2, p2)), foes = here.filter((q2) => eats(q2, s2) > 0), pics = [], fed = n ? herds.reduce((q2, h) => q2 + (h.f === void 0 ? 0.8 : h.f) * h.n, 0) / n : 0, last = l2.fossils.find((q2) => q2.id === id2), mine = l2.natives.find((q2) => q2.f.id === id2), size2 = a.living.portraits.measure(id2), flat = s2.realm === "sea" || size2.long > size2.high * 2.2;
+    const herds = l.herds.filter((h) => h.s === id2), n = herds.reduce((q2, h) => q2 + h.n, 0), here = [...new Set(l.herds.map((h) => h.s))].map((k8) => SPECIES[k8]), prey = here.filter((q2) => eats(s2, q2) > 0).sort((p, q2) => eats(s2, q2) - eats(s2, p)), foes = here.filter((q2) => eats(q2, s2) > 0), pics = [], fed = n ? herds.reduce((q2, h) => q2 + (h.f === void 0 ? 0.8 : h.f) * h.n, 0) / n : 0, last = l.fossils.find((q2) => q2.id === id2), mine = l.natives.find((q2) => q2.f.id === id2), size2 = a.living.portraits.measure(id2), flat = s2.realm === "sea" || size2.long > size2.high * 2.2;
     const wild2 = [s2.browse ? "leaves, high up" : "", s2.diet === "plant" && !s2.browse ? s2.realm === "sea" ? "weed and drifting life" : "grass, herbs and fruit" : "", s2.diet === "both" ? "roots and plants" : "", s2.diet === "fish" ? "small fish" : "", s2.scav || s2.diet === "both" ? "the dead" : "", s2.low && s2.diet === "meat" ? "midges" : ""].filter(Boolean), traits = [s2.night && "Awake at night.", s2.venom && "Venomous.", s2.shield > 0.6 ? "Armoured from nose to tail." : s2.shield > 0.25 && "Hard to bite.", s2.glow && "Glows in the dark.", s2.gait === "hop" && "Travels in leaps.", s2.browse && "Breaks branches when it feeds.", s2.rare && "Never common."].filter(Boolean);
     const pic = el("canvas", { class: "portrait", width: 300, height: 190, "aria-label": `Portrait of ${s2.name}`, role: "img" }), row = (t, words2, list3, none) => el("div", { class: "eats" }, el("h3", {}, t), words2.length || list3.length ? null : el("p", {}, none), words2.length ? el("p", {}, `${cap3(and(words2))}.`) : null, list3.length ? el("div", { class: "chips kin" }, ...list3.slice(0, 14).map((q2) => chip(ui, q2, void 0, pics))) : null), go = (h) => {
       ui.closeModal();
       a.living.follow = null;
       a.god.set({ x: h.x, z: h.z, D: Math.min(a.god.goal.D, 18 + s2.big * 9), pitch: Math.max(0.4, a.god.goal.pitch) });
-    }, old = s2.from && (SPECIES[s2.from] ? SPECIES[s2.from].name : (l2.fossils.find((q2) => q2.id === s2.from) || {}).name);
-    ui.dialog("wide tall", s2.name, el("div", { class: "pages species" }, el("div", { class: "about" }, pic, el("div", { class: "grow" }, el("p", { class: "sum" }, `${originOf(s2)}.`), s2.order ? el("p", {}, ORDERS[s2.order].note) : null, el("p", {}, `${size2.span ? "Wings" : "About"} ${metres(size2.span || (flat ? size2.long : size2.high))} ${size2.span ? "wide" : flat ? "long" : "tall"}. ${s2.realm === "air" ? "Flies" : s2.realm === "sea" ? "Swims" : "Runs"} at ${Math.round(s2.run * 3.6)} km/h. ${s2.group > 1 ? `Lives in groups of about ${s2.group}.` : "Lives alone."} ${traits.join(" ")}`), s2.realm === "sea" || s2.tame ? null : el("p", {}, `At home in ${and(s2.home.map((b) => BIOMES[b].name.toLowerCase()))}.`), old ? el("p", {}, `Descends from the ${old}${mine && mine.born ? `, since year ${mine.born}` : ""}.`) : null, el("p", { class: "state" }, n ? `${n0(n)} alive in ${herds.length} ${herds.length === 1 ? "group" : "groups"}, ${foodWord(fed)}.` : last ? `Gone since year ${last.end}.` : s2.tame ? "Lives in the pens of towns." : "None live here now."), el("div", { class: "acts" }, herds.length ? el("button", { onclick: () => go(herds.slice().sort((p2, q2) => q2.n - p2.n)[0]) }, "Go and see") : null, s2.tame || a.rider.on ? null : el("button", { onclick: () => {
+    }, old = s2.from && (SPECIES[s2.from] ? SPECIES[s2.from].name : (l.fossils.find((q2) => q2.id === s2.from) || {}).name);
+    ui.dialog("wide tall", s2.name, el("div", { class: "pages species" }, el("div", { class: "about" }, pic, el("div", { class: "grow" }, el("p", { class: "sum" }, `${originOf(s2)}.`), s2.order ? el("p", {}, ORDERS[s2.order].note) : null, el("p", {}, `${size2.span ? "Wings" : "About"} ${metres(size2.span || (flat ? size2.long : size2.high))} ${size2.span ? "wide" : flat ? "long" : "tall"}. ${s2.realm === "air" ? "Flies" : s2.realm === "sea" ? "Swims" : "Runs"} at ${Math.round(s2.run * 3.6)} km/h. ${s2.group > 1 ? `Lives in groups of about ${s2.group}.` : "Lives alone."} ${traits.join(" ")}`), s2.realm === "sea" || s2.tame ? null : el("p", {}, `At home in ${and(s2.home.map((b) => BIOMES[b].name.toLowerCase()))}.`), old ? el("p", {}, `Descends from the ${old}${mine && mine.born ? `, since year ${mine.born}` : ""}.`) : null, el("p", { class: "state" }, n ? `${n0(n)} alive in ${herds.length} ${herds.length === 1 ? "group" : "groups"}, ${foodWord(fed)}.` : last ? `Gone since year ${last.end}.` : s2.tame ? "Lives in the pens of towns." : "None live here now."), el("div", { class: "acts" }, herds.length ? el("button", { onclick: () => go(herds.slice().sort((p, q2) => q2.n - p.n)[0]) }, "Go and see") : null, s2.tame || a.rider.on ? null : el("button", { onclick: () => {
       ui.closeModal();
       ui.release(id2);
     } }, "Set some down"), s2.tame ? null : el("button", { onclick: async () => {
@@ -45111,7 +45118,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var JOB = { gatherer: "gatherer", ruler: "ruler", elder: "elder", child: "child" };
   var DIET = { plant: "eats plants", meat: "hunts", fish: "eats fish", both: "eats anything" };
   function worldPanel(ui, tab = "realms") {
-    const a = ui.app, l2 = a.living.life, go = (x, z, D2) => {
+    const a = ui.app, l = a.living.life, go = (x, z, D2) => {
       ui.closeModal();
       a.living.follow = null;
       a.god.set({ x, z, D: Math.min(a.god.goal.D, D2 || 150), pitch: Math.max(0.5, a.god.goal.pitch) });
@@ -45119,17 +45126,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const row = (...kids) => el("button", { class: "line", ...kids.shift() }, ...kids), empty = (t) => el("p", { class: "none" }, t);
     const pages = {
       realms: () => {
-        const list3 = l2.realms.map((k8) => [k8, l2.townsOf(k8.id), l2.peopleOf(k8.id)]).sort((p2, q2) => q2[2] - p2[2]);
-        return [el("p", { class: "sum" }, l2.towns.length ? `${people(l2.population)} in ${l2.towns.length} ${l2.towns.length === 1 ? "town" : "towns"}.` : "No people live in this box. Call some with Life, People."), ...list3.map(([k8, t, n]) => {
-          const foes = l2.enemies(k8.id);
+        const list3 = l.realms.map((k8) => [k8, l.townsOf(k8.id), l.peopleOf(k8.id)]).sort((p, q2) => q2[2] - p[2]);
+        return [el("p", { class: "sum" }, l.towns.length ? `${people(l.population)} in ${l.towns.length} ${l.towns.length === 1 ? "town" : "towns"}.` : "No people live in this box. Call some with Life, People."), ...list3.map(([k8, t, n]) => {
+          const foes = l.enemies(k8.id);
           return row({ onclick: () => realmPanel(ui, k8.id) }, flag2(k8), el("span", { class: "grow" }, el("b", {}, k8.name), el("small", {}, `${k8.rule.name} ${TRAITS[k8.rule.trait].name}. ${ERAS[k8.era].name}.${foes.length ? ` At war with the ${foes.map((f2) => f2.name).join(" and the ")}.` : ""}`)), el("span", { class: "num" }, n02(n), el("small", {}, `${t.length} ${t.length === 1 ? "town" : "towns"}`)));
-        }), ...l2.lost.length ? [el("h3", {}, "Gone"), ...l2.lost.slice(-6).reverse().map((k8) => el("p", { class: "gone1" }, flag2(k8), `The ${k8.name}, years ${Math.floor(k8.born)} to ${Math.floor(k8.end)}`))] : []];
+        }), ...l.lost.length ? [el("h3", {}, "Gone"), ...l.lost.slice(-6).reverse().map((k8) => el("p", { class: "gone1" }, flag2(k8), `The ${k8.name}, years ${Math.floor(k8.born)} to ${Math.floor(k8.end)}`))] : []];
       },
-      history: () => l2.log.length ? l2.log.slice().reverse().slice(0, 160).map((e) => row({ class: `line${e.big ? " big" : ""}`, onclick: () => go(e.x, e.z, 170) }, el("span", { class: "year" }, String(Math.floor(e.y))), el("span", { class: "grow" }, e.t))) : [empty("Nothing worth telling has happened yet.")],
+      history: () => l.log.length ? l.log.slice().reverse().slice(0, 160).map((e) => row({ class: `line${e.big ? " big" : ""}`, onclick: () => go(e.x, e.z, 170) }, el("span", { class: "year" }, String(Math.floor(e.y))), el("span", { class: "grow" }, e.t))) : [empty("Nothing worth telling has happened yet.")],
       beasts: () => beastList(ui),
       depths: () => {
         const D2 = a.world.deep ? a.world.deep.list : [], c = a.rider.on ? a.rider.hero : a.god.goal, far3 = (d) => Math.hypot(d.x - c.x, d.z - c.z);
-        return D2.length ? [el("p", { class: "sum" }, a.rider.on ? "Places under the ground, nearest first." : "Places under the ground. Come down in a body to walk through them."), ...D2.slice().sort((p2, q2) => far3(p2) - far3(q2)).map((d) => row({ onclick: () => {
+        return D2.length ? [el("p", { class: "sum" }, a.rider.on ? "Places under the ground, nearest first." : "Places under the ground. Come down in a body to walk through them."), ...D2.slice().sort((p, q2) => far3(p) - far3(q2)).map((d) => row({ onclick: () => {
           if (a.rider.on) {
             ui.closeModal();
             a.rider.visit(d);
@@ -45137,62 +45144,62 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         } }, el("i", { class: "gate", html: ICON.deep }), el("span", { class: "grow" }, el("b", {}, d.name), el("small", {}, `${DEEP_KINDS[d.k].note}${d.found ? " You have been there." : ""}`)), el("span", { class: "num" }, metres2(far3(d)))))] : [empty("Nothing but rock lies under this box.")];
       },
       ages: () => {
-        const A2 = AGES[l2.age.id], note = el("p", { class: "note" }, A2.note);
-        return [el("p", { class: "sum" }, `${dateOf(l2.year)}. ${A2.name}${l2.age.hold ? ", held by your will" : ""}.`), el("div", { class: "choice wrap", role: "radiogroup", "aria-label": "Age of the world" }, ...AGE_IDS.map((id2) => el("button", { role: "radio", "aria-checked": id2 === l2.age.id ? "true" : "false", onclick: () => {
-          l2.setAge(id2, l2.age.hold);
-          draw("ages");
-        } }, AGES[id2].name.replace("Age of ", "")))), note, ui.toggle("Hold this age until I change it", l2.age.hold, (v) => {
-          l2.age.hold = v;
-          draw("ages");
-        }), ui.toggle("Disasters may happen on their own", !l2.opt.calm, (v) => {
-          l2.opt.calm = !v;
+        const A2 = AGES[l.age.id], note = el("p", { class: "note" }, A2.note);
+        return [el("p", { class: "sum" }, `${dateOf(l.year)}. ${A2.name}${l.age.hold ? ", held by your will" : ""}.`), el("div", { class: "choice wrap", role: "radiogroup", "aria-label": "Age of the world" }, ...AGE_IDS.map((id2) => el("button", { role: "radio", "aria-checked": id2 === l.age.id ? "true" : "false", onclick: () => {
+          l.setAge(id2, l.age.hold);
+          draw2("ages");
+        } }, AGES[id2].name.replace("Age of ", "")))), note, ui.toggle("Hold this age until I change it", l.age.hold, (v) => {
+          l.age.hold = v;
+          draw2("ages");
+        }), ui.toggle("Disasters may happen on their own", !l.opt.calm, (v) => {
+          l.opt.calm = !v;
           a.changed();
         })];
       }
     };
-    const head = el("div", { class: "choice tabs", role: "tablist" }), draw = (t) => {
-      head.replaceChildren(...tabs.map(([id2, n]) => el("button", { role: "tab", "aria-selected": id2 === t ? "true" : "false", "aria-checked": id2 === t ? "true" : "false", onclick: () => draw(id2) }, n)));
+    const head = el("div", { class: "choice tabs", role: "tablist" }), draw2 = (t) => {
+      head.replaceChildren(...tabs.map(([id2, n]) => el("button", { role: "tab", "aria-selected": id2 === t ? "true" : "false", "aria-checked": id2 === t ? "true" : "false", onclick: () => draw2(id2) }, n)));
       body.replaceChildren(...pages[t]());
       body.scrollTop = 0;
     };
-    draw(tab);
+    draw2(tab);
     ui.dialog("wide tall", "Chronicle", head, body);
   }
   function realmPanel(ui, id2) {
-    const a = ui.app, l2 = a.living.life, k8 = l2.realm(id2);
+    const a = ui.app, l = a.living.life, k8 = l.realm(id2);
     if (!k8) return;
-    const t = l2.townsOf(id2).sort((p2, q2) => q2.pop - p2.pop), c = l2.town(k8.capital), go = (x, z) => {
+    const t = l.townsOf(id2).sort((p, q2) => q2.pop - p.pop), c = l.town(k8.capital), go = (x, z) => {
       ui.closeModal();
       a.living.follow = null;
       a.god.set({ x, z, D: Math.min(a.god.goal.D, 130) });
-    }, back = () => realmPanel(ui, id2), y = Math.floor(l2.year - k8.born), rel = l2.realms.filter((q2) => q2 !== k8).map((q2) => [q2, l2.tie(id2, q2.id)]).filter(([q2, e]) => e.war || e.ally || l2.touching.has(id2 < q2.id ? `${id2}|${q2.id}` : `${q2.id}|${id2}`)), word = (e) => e.war ? "at war" : e.ally ? "friends" : e.v < -25 ? "bitter" : e.v < 5 ? "wary" : "friendly";
+    }, back = () => realmPanel(ui, id2), y = Math.floor(l.year - k8.born), rel = l.realms.filter((q2) => q2 !== k8).map((q2) => [q2, l.tie(id2, q2.id)]).filter(([q2, e]) => e.war || e.ally || l.touching.has(id2 < q2.id ? `${id2}|${q2.id}` : `${q2.id}|${id2}`)), word = (e) => e.war ? "at war" : e.ally ? "friends" : e.v < -25 ? "bitter" : e.v < 5 ? "wary" : "friendly";
     ui.dialog("wide tall", k8.name, el(
       "div",
       { class: "pages" },
-      el("p", { class: "sum" }, flag2(k8), `${k8.rule.name} ${TRAITS[k8.rule.trait].name}, ${Math.floor(l2.year - k8.rule.born)}, rules ${people(l2.peopleOf(id2))} of the ${CULTURES[k8.cul].name}. They live in the ${ERAS[k8.era].name}. The realm is ${y} ${y === 1 ? "year" : "years"} old.`),
+      el("p", { class: "sum" }, flag2(k8), `${k8.rule.name} ${TRAITS[k8.rule.trait].name}, ${Math.floor(l.year - k8.rule.born)}, rules ${people(l.peopleOf(id2))} of the ${CULTURES[k8.cul].name}. They live in the ${ERAS[k8.era].name}. The realm is ${y} ${y === 1 ? "year" : "years"} old.`),
       el("div", { class: "acts" }, c ? el("button", { onclick: () => go(c.x, c.z) }, "Go to the capital") : null, k8.era < 4 ? el("button", { onclick: () => {
-        l2.inspire(id2);
+        l.inspire(id2);
         a.sound.play("bless");
         back();
-      } }, "Inspire") : null, l2.enemies(id2).length ? el("button", { onclick: () => {
-        for (const f2 of l2.enemies(id2)) l2.peace(id2, f2.id);
+      } }, "Inspire") : null, l.enemies(id2).length ? el("button", { onclick: () => {
+        for (const f2 of l.enemies(id2)) l.peace(id2, f2.id);
         back();
       } }, "End its wars") : null),
       el("h3", {}, "Towns"),
       ...t.map((q2) => el("button", { class: "line", onclick: () => go(q2.x, q2.z) }, el("span", { class: "grow" }, el("b", {}, q2.name), q2.id === k8.capital ? " (capital)" : "", q2.sick ? " (sick)" : ""), el("span", { class: "num" }, n02(q2.pop)))),
       rel.length ? el("h3", {}, "Neighbours") : null,
       ...rel.map(([q2, e]) => el("div", { class: "line flat" }, flag2(q2), el("span", { class: "grow" }, el("b", {}, q2.name), el("small", {}, word(e))), el("button", { class: "small", onclick: () => {
-        if (e.war) l2.peace(id2, q2.id);
+        if (e.war) l.peace(id2, q2.id);
         else {
-          l2.war(id2, q2.id);
+          l.war(id2, q2.id);
           a.sound.play("horn", 0.8);
         }
         back();
       } }, e.war ? "Make peace" : "Send to war")))
     ), el("div", { class: "end" }, el("button", { onclick: () => worldPanel(ui) }, "All realms")));
   }
-  function card(ui, p2) {
-    const a = ui.app, L = a.living, l2 = L.life, title = el("b", {}), text = el("span", {}), acts = el("div", { class: "acts" }), node = el("div", { class: "card" }, el("div", { class: "grow" }, title, text), acts, icon("close", "Close", () => ui.showCard(null)));
+  function card(ui, p) {
+    const a = ui.app, L = a.living, l = L.life, title = el("b", {}), text = el("span", {}), acts = el("div", { class: "acts" }), node = el("div", { class: "card" }, el("div", { class: "grow" }, title, text), acts, icon("close", "Close", () => ui.showCard(null)));
     let sub = "";
     const follow = (o) => el("button", { onclick: () => {
       L.follow = o;
@@ -45200,56 +45207,56 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       L.follow = o;
     } }, "Follow"), realmBtn = (id2) => el("button", { onclick: () => realmPanel(ui, id2) }, "Realm");
     let live = () => true;
-    if (p2.a && p2.a.type === "p") {
-      const o = p2.a, home = o.town || o.unit, k8 = l2.realm(home.k);
+    if (p.a && p.a.type === "p") {
+      const o = p.a, home = o.town || o.unit, k8 = l.realm(home.k);
       title.textContent = o.who.name;
       acts.append(follow(o));
       if (o.town && !o.kid && o.age >= 18) acts.append(el("button", { onclick: () => ui.mortal.live(o) }, "Live this life"));
       if (k8) acts.append(realmBtn(k8.id));
       live = () => {
-        if (o.gone || !l2.realm(home.k)) return false;
+        if (o.gone || !l.realm(home.k)) return false;
         const act = DOING[o.act] || (o.sp > 0.2 ? "on the way" : "looking around"), t = `${o.who.sex ? "Woman" : "Man"} of ${Math.round(o.who.age)}, ${JOB[o.job] || o.job}${o.town ? ` in ${o.town.name}` : k8 ? ` of the ${k8.name}` : ""}. Now ${act}.`;
         const s2 = o.kid ? t.replace(/^Woman/, "Girl").replace(/^Man/, "Boy") : t;
         if (s2 !== sub) text.textContent = sub = s2;
         return true;
       };
-    } else if (p2.a && p2.a.type === "b" || p2.h) {
-      const o = p2.a, h = p2.h || o.herd, s2 = SPECIES[o ? o.spec : h.s];
+    } else if (p.a && p.a.type === "b" || p.h) {
+      const o = p.a, h = p.h || o.herd, s2 = SPECIES[o ? o.spec : h.s];
       title.textContent = s2.name;
       if (o) acts.append(follow(o));
       acts.append(el("button", { onclick: () => speciesPage(ui, s2.id) }, "Species"));
       live = () => {
-        if (o && o.gone || h && !h.wild && !l2.herds.includes(h)) return false;
-        const act = o ? DOING[o.act] || (o.run > 0.5 ? "running" : o.sp > 0.2 ? s2.realm === "air" ? "flying" : s2.realm === "sea" ? "swimming" : "walking" : "watching") : "", t = `${originOf(s2)}. ${DIET[s2.diet][0].toUpperCase()}${DIET[s2.diet].slice(1)}.${h ? ` ${Math.round(h.n)} together, ${foodWord(h.f === void 0 ? 0.8 : h.f)}. ${l2.count(s2.id)} in this box.` : ""}${act ? ` Now ${act}.` : ""}`;
+        if (o && o.gone || h && !h.wild && !l.herds.includes(h)) return false;
+        const act = o ? DOING[o.act] || (o.run > 0.5 ? "running" : o.sp > 0.2 ? s2.realm === "air" ? "flying" : s2.realm === "sea" ? "swimming" : "walking" : "watching") : "", t = `${originOf(s2)}. ${DIET[s2.diet][0].toUpperCase()}${DIET[s2.diet].slice(1)}.${h ? ` ${Math.round(h.n)} together, ${foodWord(h.f === void 0 ? 0.8 : h.f)}. ${l.count(s2.id)} in this box.` : ""}${act ? ` Now ${act}.` : ""}`;
         if (t !== sub) text.textContent = sub = t;
         return true;
       };
-    } else if (p2.w) {
+    } else if (p.w) {
       live = () => {
-        const o = L.woods.grove && L.woods.about(p2.w);
-        if (!o || p2.life !== void 0 && p2.life !== o.life) return false;
-        p2.life = o.life;
+        const o = L.woods.grove && L.woods.about(p.w);
+        if (!o || p.life !== void 0 && p.life !== o.life) return false;
+        p.life = o.life;
         title.textContent = o.name;
         if (o.text !== sub) text.textContent = sub = o.text;
         return true;
       };
-    } else if (p2.u) {
-      const u = p2.u, k8 = l2.realm(u.k);
+    } else if (p.u) {
+      const u = p.u, k8 = l.realm(u.k);
       title.textContent = u.kind === "army" ? `Army of ${u.name}` : u.kind === "settlers" ? "Settlers" : "Traders";
       if (k8) acts.append(realmBtn(k8.id));
       live = () => {
-        if (!l2.units.includes(u) || !l2.realm(u.k)) return false;
-        const t = l2.town(u.to), s2 = `${n02(u.n)} of the ${l2.realm(u.k).name}${u.state === "siege" ? `, storming ${t ? t.name : "a town"}` : u.state === "home" ? ", going home" : t ? `, on the way to ${t.name}` : ", looking for a new home"}.`;
+        if (!l.units.includes(u) || !l.realm(u.k)) return false;
+        const t = l.town(u.to), s2 = `${n02(u.n)} of the ${l.realm(u.k).name}${u.state === "siege" ? `, storming ${t ? t.name : "a town"}` : u.state === "home" ? ", going home" : t ? `, on the way to ${t.name}` : ", looking for a new home"}.`;
         if (s2 !== sub) text.textContent = sub = s2;
         return true;
       };
     } else {
-      const t = p2.t, k8 = () => l2.realm(t.k);
+      const t = p.t, k8 = () => l.realm(t.k);
       title.textContent = t.name;
       acts.append(realmBtn(t.k));
       live = () => {
-        if (!l2.towns.includes(t) || !k8()) return false;
-        const mood = t.sick ? "sick" : t.fear > 0.45 ? "terrified" : t.loyal < 0.45 ? "restless" : t.faith > 0.55 ? "devout" : l2.capacity(t) < t.pop * 0.97 ? "hungry" : "content", cap5 = k8().capital === t.id, siege = l2.units.some((u) => u.state === "siege" && u.to === t.id), s2 = `${people(t.pop)}, ${mood}${siege ? ", under attack" : ""}. ${cap5 ? "Seat" : "Town"} of the ${k8().name}, founded in year ${Math.floor(t.born)}.`;
+        if (!l.towns.includes(t) || !k8()) return false;
+        const mood = t.sick ? "sick" : t.fear > 0.45 ? "terrified" : t.loyal < 0.45 ? "restless" : t.faith > 0.55 ? "devout" : l.capacity(t) < t.pop * 0.97 ? "hungry" : "content", cap5 = k8().capital === t.id, siege = l.units.some((u) => u.state === "siege" && u.to === t.id), s2 = `${people(t.pop)}, ${mood}${siege ? ", under attack" : ""}. ${cap5 ? "Seat" : "Town"} of the ${k8().name}, founded in year ${Math.floor(t.born)}.`;
         if (s2 !== sub) text.textContent = sub = s2;
         return true;
       };
@@ -45266,8 +45273,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.list = [];
     }
     update(dt, app, on) {
-      const L = app.living, l2 = L.life;
-      if (!on || !l2) {
+      const L = app.living, l = L.life;
+      if (!on || !l) {
         if (this.shown) {
           for (const n of this.pool) n.hidden = true;
           this.shown = 0;
@@ -45279,20 +45286,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.clock -= dt;
       if (this.clock <= 0) {
         this.clock = 0.35;
-        const src = far3 && L.showMap ? l2.realms.map((k8) => {
-          const t = l2.town(k8.capital);
-          return t && { t, k: k8, name: k8.name, v: l2.peopleOf(k8.id) + 1e4 };
-        }).filter(Boolean) : l2.towns.map((t) => ({ t, k: l2.realm(t.k), name: t.name, v: t.pop * (l2.realm(t.k) && l2.realm(t.k).capital === t.id ? 3 : 1) }));
+        const src = far3 && L.showMap ? l.realms.map((k8) => {
+          const t = l.town(k8.capital);
+          return t && { t, k: k8, name: k8.name, v: l.peopleOf(k8.id) + 1e4 };
+        }).filter(Boolean) : l.towns.map((t) => ({ t, k: l.realm(t.k), name: t.name, v: t.pop * (l.realm(t.k) && l.realm(t.k).capital === t.id ? 3 : 1) }));
         src.sort((a, b) => b.v - a.v);
         const used = [], out2 = [], reach2 = Math.max(420, D2 * 9);
         for (const q2 of src) {
           if (out2.length >= max) break;
           if (Math.hypot(q2.t.x - cam.position.x, q2.t.z - cam.position.z) > reach2) continue;
-          const p2 = this._at(q2.t, cam, vex, W11, H2);
-          if (!p2 || p2[0] < 30 || p2[0] > W11 - 30 || p2[1] < 60 || p2[1] > H2 - 90) continue;
+          const p = this._at(q2.t, cam, vex, W11, H2);
+          if (!p || p[0] < 30 || p[0] > W11 - 30 || p[1] < 60 || p[1] > H2 - 90) continue;
           const w = q2.name.length * 4.6 + 22;
-          if (used.some((u) => Math.abs(u[0] - p2[0]) < u[2] + w && Math.abs(u[1] - p2[1]) < 24)) continue;
-          used.push([p2[0], p2[1], w]);
+          if (used.some((u) => Math.abs(u[0] - p[0]) < u[2] + w && Math.abs(u[1] - p[1]) < 24)) continue;
+          used.push([p[0], p[1], w]);
           out2.push(q2);
         }
         this.list = out2;
@@ -45314,13 +45321,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.shown = out2.length;
       }
       for (let i = 0; i < this.list.length; i++) {
-        const p2 = this._at(this.list[i].t, cam, vex, W11, H2), n = this.pool[i];
-        if (!p2) {
+        const p = this._at(this.list[i].t, cam, vex, W11, H2), n = this.pool[i];
+        if (!p) {
           n.style.opacity = 0;
           continue;
         }
         n.style.opacity = "";
-        n.style.transform = `translate(${Math.round(p2[0])}px,${Math.round(p2[1])}px) translate(-50%,-100%)`;
+        n.style.transform = `translate(${Math.round(p[0])}px,${Math.round(p[1])}px) translate(-50%,-100%)`;
       }
     }
     _at(t, cam, vex, W11, H2) {
@@ -45351,7 +45358,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
         return;
       }
-      const h = r.hero, l2 = app.living.life, w = app.world, W11 = window.innerWidth, H2 = window.innerHeight, cam = app.gfx.cam, at3 = (q2) => {
+      const h = r.hero, l = app.living.life, w = app.world, W11 = window.innerWidth, H2 = window.innerHeight, cam = app.gfx.cam, at3 = (q2) => {
         this.v.set(q2.x, q2.y, q2.z).project(cam);
         return this.v.z > 1 ? null : [(this.v.x * 0.5 + 0.5) * W11, (0.5 - this.v.y * 0.5) * H2];
       };
@@ -45362,17 +45369,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           return Math.max(s2.h, s2.water) + e;
         };
         for (const q2 of w.deep ? w.deep.list : []) o.push({ x: q2.x, z: q2.z, y: q2.y + 5, t: q2.name, d: d(q2), k: 0.5 });
-        for (const q2 of l2.units) if (q2.kind === "army") o.push({ x: q2.x, z: q2.z, y: y(q2, 5), t: `Army of ${q2.name}`, d: d(q2), k: 0.8 });
-        for (const q2 of l2.herds) if (d(q2) < 900) o.push({ x: q2.x, z: q2.z, y: y(q2, SPECIES[q2.s].big + 2), t: SPECIES[q2.s].plural, d: d(q2), k: 1.2 });
-        if (r.cover > 0.3) for (const q2 of l2.towns) o.push({ x: q2.x, z: q2.z, y: y(q2, 9), t: q2.name, d: d(q2), k: 1 });
-        o.sort((p2, q2) => p2.d * p2.k - q2.d * q2.k);
+        for (const q2 of l.units) if (q2.kind === "army") o.push({ x: q2.x, z: q2.z, y: y(q2, 5), t: `Army of ${q2.name}`, d: d(q2), k: 0.8 });
+        for (const q2 of l.herds) if (d(q2) < 900) o.push({ x: q2.x, z: q2.z, y: y(q2, SPECIES[q2.s].big + 2), t: SPECIES[q2.s].plural, d: d(q2), k: 1.2 });
+        if (r.cover > 0.3) for (const q2 of l.towns) o.push({ x: q2.x, z: q2.z, y: y(q2, 9), t: q2.name, d: d(q2), k: 1 });
+        o.sort((p, q2) => p.d * p.k - q2.d * q2.k);
         const used = [], out2 = [];
         for (const q2 of o) {
           if (out2.length >= (W11 < 700 ? 6 : 11)) break;
           if (q2.d < 14) continue;
-          const p2 = at3(q2);
-          if (!p2 || p2[0] < 74 || p2[0] > W11 - 74 || p2[1] < 50 || p2[1] > H2 - 80 || used.some((u) => Math.abs(u[0] - p2[0]) < 130 && Math.abs(u[1] - p2[1]) < 24)) continue;
-          used.push(p2);
+          const p = at3(q2);
+          if (!p || p[0] < 74 || p[0] > W11 - 74 || p[1] < 50 || p[1] > H2 - 80 || used.some((u) => Math.abs(u[0] - p[0]) < 130 && Math.abs(u[1] - p[1]) < 24)) continue;
+          used.push(p);
           out2.push(q2);
         }
         this.list = out2;
@@ -45388,9 +45395,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         });
       }
       this.list.forEach((q2, i) => {
-        const p2 = at3(q2), n = this.pool[i];
-        n.style.opacity = p2 ? "" : 0;
-        if (p2) n.style.transform = `translate(${Math.round(p2[0])}px,${Math.round(p2[1])}px) translate(-50%,-100%)`;
+        const p = at3(q2), n = this.pool[i];
+        n.style.opacity = p ? "" : 0;
+        if (p) n.style.transform = `translate(${Math.round(p[0])}px,${Math.round(p[1])}px) translate(-50%,-100%)`;
       });
     }
   };
@@ -45418,10 +45425,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (const t of targets) {
         let s2 = this.on.get(t.id);
         for (let i = 1; i <= n; i++) {
-          const k8 = i / n, d = [a[0] + (b[0] - a[0]) * k8, a[1] + (b[1] - a[1]) * k8, a[2] + (b[2] - a[2]) * k8], p2 = this._hit(e, d, t);
-          if (p2) {
-            if (!s2) this.on.set(t.id, s2 = { t, a: p2, b: p2 });
-            s2.b = p2;
+          const k8 = i / n, d = [a[0] + (b[0] - a[0]) * k8, a[1] + (b[1] - a[1]) * k8, a[2] + (b[2] - a[2]) * k8], p = this._hit(e, d, t);
+          if (p) {
+            if (!s2) this.on.set(t.id, s2 = { t, a: p, b: p });
+            s2.b = p;
             s2.t = t;
           } else if (s2) {
             const c = this._done(s2);
@@ -45450,9 +45457,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.5 * Math.min(2 * t.r, t.y1 - t.y0)) return null;
       const e = this.e, P2 = (q2) => [q2[0] + t.x - e[0], q2[1] + t.y0 - e[1], q2[2] + t.z - e[2]], u = P2(a), v = P2(b);
       let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      const l2 = Math.hypot(...n);
-      if (l2 < 1e-6) return null;
-      n = n.map((q2) => q2 / l2 * (n[1] < 0 ? -1 : 1));
+      const l = Math.hypot(...n);
+      if (l < 1e-6) return null;
+      n = n.map((q2) => q2 / l * (n[1] < 0 ? -1 : 1));
       return { id: t.id, target: t, plane: [...n, dot(n, e)] };
     }
   };
@@ -45776,8 +45783,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (const q2 of this.app.terrain.treesNear(P2[0], P2[2], r + 0.6)) {
         if (Math.abs(this.w.sample(q2[0], q2[1], 1).h - P2[1]) > 5) continue;
         n++;
-        const p2 = this.app.terrain.propAt(q2[0], q2[1]);
-        if (k8 < 0.25 && !fast && p2 && this.L.woods.snap(p2, 3, [d[0] * 5, 2, d[2] * 5])) continue;
+        const p = this.app.terrain.propAt(q2[0], q2[1]);
+        if (k8 < 0.25 && !fast && p && this.L.woods.snap(p, 3, [d[0] * 5, 2, d[2] * 5])) continue;
         this._fell(q2, [d[0] * v * 0.8, 5 + 8 * pow, d[2] * v * 0.8]);
         if (n > 5) break;
       }
@@ -45875,13 +45882,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return o;
     }
     _uproot(q2) {
-      const p2 = this.app.terrain.propAt(q2[0], q2[1]);
-      if (!p2) return null;
-      const y = p2.y, s2 = this.L.woods.fell(p2), k8 = p2.scale * s2.grow;
-      this.fx.emit("leaf", p2.x, y + 3.5 * k8, p2.z, 12, { spread: 1.6, speed: 3, up: 1 });
-      this.fx.emit("dust", p2.x, y + 0.2, p2.z, 6, { spread: 0.6, speed: 2, scale: 0.8 });
-      this._sound("crack", p2.x, p2.z, 0.8);
-      return this.loose.add("tree", s2.key, p2.x, y, p2.z, { make: s2.make, tint: p2.tint, scale: k8, yaw: p2.rot, r: 2 * k8, low: s2.d.tall * [0.18, 0.3, 0.42, 0.5, 0.4][s2.s] });
+      const p = this.app.terrain.propAt(q2[0], q2[1]);
+      if (!p) return null;
+      const y = p.y, s2 = this.L.woods.fell(p), k8 = p.scale * s2.grow;
+      this.fx.emit("leaf", p.x, y + 3.5 * k8, p.z, 12, { spread: 1.6, speed: 3, up: 1 });
+      this.fx.emit("dust", p.x, y + 0.2, p.z, 6, { spread: 0.6, speed: 2, scale: 0.8 });
+      this._sound("crack", p.x, p.z, 0.8);
+      return this.loose.add("tree", s2.key, p.x, y, p.z, { make: s2.make, tint: p.tint, scale: k8, yaw: p.rot, r: 2 * k8, low: s2.d.tall * [0.18, 0.3, 0.42, 0.5, 0.4][s2.s] });
     }
     // ---- heat vision
     _heat(dt) {
@@ -45961,10 +45968,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       const near2 = Math.min(60, far3);
       for (const q2 of this.app.terrain.treesNear(e[0] + d[0] * near2 * 0.5, e[2] + d[2] * near2 * 0.5, near2 * 0.5 + 4).slice(0, 60)) {
-        const p2 = this.app.terrain.propAt(q2[0], q2[1]);
-        if (!p2) continue;
-        const f2 = this.L.woods.flora[p2.type];
-        T2.push({ id: `${q2[0]}|${q2[1]}`, tree: p2, x: p2.x, z: p2.z, y0: p2.y, y1: p2.y + f2.tall * p2.scale * 0.8, r: Math.max(0.3, (f2.girth || 0.3) * p2.scale * 1.3) });
+        const p = this.app.terrain.propAt(q2[0], q2[1]);
+        if (!p) continue;
+        const f2 = this.L.woods.flora[p.type];
+        T2.push({ id: `${q2[0]}|${q2[1]}`, tree: p, x: p.x, z: p.z, y0: p.y, y1: p.y + f2.tall * p.scale * 0.8, r: Math.max(0.3, (f2.girth || 0.3) * p.scale * 1.3) });
       }
       for (const t of this.L.life.towns) {
         if (!t.b || Math.hypot(t.x - e[0], t.z - e[2]) > 260) continue;
@@ -45979,7 +45986,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (const q2 of this.blade.sweep(e, was, d, T2)) this._slice(q2);
     }
     _slice({ target: t, plane }) {
-      const h = this.h, L = this.L, X = t.x - h.x, Z = t.z - h.z, l2 = Math.hypot(X, Z) || 1, away = [X / l2, Z / l2];
+      const h = this.h, L = this.L, X = t.x - h.x, Z = t.z - h.z, l = Math.hypot(X, Z) || 1, away = [X / l, Z / l];
       if (t.body) {
         const a = t.body;
         if (a.kid) {
@@ -45993,13 +46000,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
         L.crowd.stir(t.x, t.z, 22, "fear", 5);
       } else if (t.tree) {
-        const p2 = this.app.terrain.propAt(t.tree.x, t.tree.z);
-        if (!p2) return;
-        const s2 = L.woods.fell(p2), k8 = p2.scale * s2.grow;
-        if (!L.remains.cutThing(s2.make(), plane, { x: p2.x, y: p2.y, z: p2.z, q: [0, -Math.sin(p2.rot / 2), 0, Math.cos(p2.rot / 2)], scale: k8, tint: tone(p2.tint), flesh: WOOD4, stay: true, away: [away[0] * 1.3, away[1] * 1.3], tip: 0.3 })) this.loose.add("tree", s2.key, p2.x, p2.y, p2.z, { make: s2.make, tint: p2.tint, scale: k8, yaw: p2.rot, r: 1.5, low: 0, topple: 0.02, way: Math.atan2(-away[0], away[1]), light: true });
-        this._sound("slice", p2.x, p2.z, 0.6);
-        this._sound("crack", p2.x, p2.z, 0.6);
-        this.fx.emit("ember", p2.x, p2.y + 1.2, p2.z, 10, { spread: 0.4, speed: 1.4, up: 1 });
+        const p = this.app.terrain.propAt(t.tree.x, t.tree.z);
+        if (!p) return;
+        const s2 = L.woods.fell(p), k8 = p.scale * s2.grow;
+        if (!L.remains.cutThing(s2.make(), plane, { x: p.x, y: p.y, z: p.z, q: [0, -Math.sin(p.rot / 2), 0, Math.cos(p.rot / 2)], scale: k8, tint: tone(p.tint), flesh: WOOD4, stay: true, away: [away[0] * 1.3, away[1] * 1.3], tip: 0.3 })) this.loose.add("tree", s2.key, p.x, p.y, p.z, { make: s2.make, tint: p.tint, scale: k8, yaw: p.rot, r: 1.5, low: 0, topple: 0.02, way: Math.atan2(-away[0], away[1]), light: true });
+        this._sound("slice", p.x, p.z, 0.6);
+        this._sound("crack", p.x, p.z, 0.6);
+        this.fx.emit("ember", p.x, p.y + 1.2, p.z, 10, { spread: 0.4, speed: 1.4, up: 1 });
       } else if (t.house) {
         const m2 = this._model(t.house, t.town);
         this._fallen(t.house, t.town);
@@ -46045,9 +46052,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const big = a.type === "b" ? SPECIES[a.spec].big : 1.75, x = a.x - was[0], y = a.y + big * 0.45 - was[1] - 0.9, z = a.z - was[2], t = dd > 1e-6 ? clamp2((x * d[0] + y * d[1] + z * d[2]) / dd, 0, 1) : 0, q2 = Math.hypot(x - d[0] * t, Math.max(0, Math.abs(y - d[1] * t) - big * 0.45), z - d[2] * t);
         if (q2 > 0.7 + big * 0.3) continue;
         if (a.kid) {
-          const l2 = Math.hypot(h.vx, h.vz) || 1, s2 = R8() < 0.5 ? 1 : -1;
-          a.x += h.vz / l2 * 1.9 * s2;
-          a.z -= h.vx / l2 * 1.9 * s2;
+          const l = Math.hypot(h.vx, h.vz) || 1, s2 = R8() < 0.5 ? 1 : -1;
+          a.x += h.vz / l * 1.9 * s2;
+          a.z -= h.vx / l * 1.9 * s2;
           a.fear = 6;
           a.fx = h.x;
           a.fz = h.z;
@@ -46067,8 +46074,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // Something struck at speed flies apart: a tree, a house.
     _shatter(geo, o, v, n) {
       const L = this.L.remains, m2 = 2.2 * (o.scale || 1), c = [o.x, o.y + (o.mid || 2), o.z], plane = () => {
-        const a = R8() * 6.28, y = R8() * 1.6 - 0.8, r = Math.sqrt(1 - y * y), N5 = [Math.cos(a) * r, y, Math.sin(a) * r], p2 = c.map((q2) => q2 + (R8() - 0.5) * m2 * 0.5);
-        return [...N5, N5[0] * p2[0] + N5[1] * p2[1] + N5[2] * p2[2]];
+        const a = R8() * 6.28, y = R8() * 1.6 - 0.8, r = Math.sqrt(1 - y * y), N5 = [Math.cos(a) * r, y, Math.sin(a) * r], p = c.map((q2) => q2 + (R8() - 0.5) * m2 * 0.5);
+        return [...N5, N5[0] * p[0] + N5[1] * p[1] + N5[2] * p[2]];
       };
       let all = L.cutThing(geo, plane(), o);
       if (!all) return false;
@@ -46079,11 +46086,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         all = all.filter((e) => e !== s2).concat(H2);
       }
       for (const s2 of all) {
-        const p2 = s2.c.p, k8 = 0.25 + R8() * 0.7, l2 = Math.hypot(p2[0] - c[0], p2[1] - c[1], p2[2] - c[2]) || 1;
+        const p = s2.c.p, k8 = 0.25 + R8() * 0.7, l = Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) || 1;
         s2.c.rest = 0;
         s2.u.uHot.value = 0;
         s2.t = 2.3;
-        s2.c.v = [v[0] * k8 + (p2[0] - c[0]) / l2 * 5, Math.abs(v[1]) * k8 + 3 + R8() * 6, v[2] * k8 + (p2[2] - c[2]) / l2 * 5];
+        s2.c.v = [v[0] * k8 + (p[0] - c[0]) / l * 5, Math.abs(v[1]) * k8 + 3 + R8() * 6, v[2] * k8 + (p[2] - c[2]) / l * 5];
         s2.c.w = [0, 1, 2].map(() => (R8() - 0.5) * 9);
       }
       return true;
@@ -46100,11 +46107,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const c = this.app.gfx.cam.position, a = this.beams.geometry.attributes.position, v = a.array;
       let i = 0;
       for (const f2 of from) for (const wide of [1, 0.4]) {
-        const d = [to[0] - f2[0], to[1] - f2[1], to[2] - f2[2]], side = (p2, w) => {
-          const e = [c.x - p2[0], c.y - p2[1], c.z - p2[2]];
+        const d = [to[0] - f2[0], to[1] - f2[1], to[2] - f2[2]], side = (p, w) => {
+          const e = [c.x - p[0], c.y - p[1], c.z - p[2]];
           let s2 = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
-          const l2 = Math.hypot(...s2) || 1;
-          s2 = s2.map((q3) => q3 / l2 * w);
+          const l = Math.hypot(...s2) || 1;
+          s2 = s2.map((q3) => q3 / l * w);
           return s2;
         }, near2 = Math.hypot(c.x - to[0], c.y - to[1], c.z - to[2]), w0 = 0.035 * wide, w1 = Math.max(0.06, near2 * 45e-4) * wide * (0.85 + R8() * 0.3), A2 = side(f2, w0), B3 = side(to, w1), q2 = [[f2[0] - A2[0], f2[1] - A2[1], f2[2] - A2[2]], [f2[0] + A2[0], f2[1] + A2[1], f2[2] + A2[2]], [to[0] + B3[0], to[1] + B3[1], to[2] + B3[2]], [to[0] - B3[0], to[1] - B3[1], to[2] - B3[2]]];
         for (const k8 of [0, 1, 2, 0, 2, 3]) {
@@ -46240,20 +46247,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // ---- stagger
     _stagger(k8) {
-      const h = this.h, r = 26 + 74 * k8, l2 = this.L;
-      l2.crowd.stagger(h.x, h.z, r, 5 + 6 * k8, 2.5 + 5 * k8);
+      const h = this.h, r = 26 + 74 * k8, l = this.L;
+      l.crowd.stagger(h.x, h.z, r, 5 + 6 * k8, 2.5 + 5 * k8);
       this._sound("stagger", h.x, h.z, 0.6 + 0.4 * k8);
       this.app.god.shake = Math.max(this.app.god.shake || 0, 0.3 + 0.5 * k8);
       U.uFlash.value = Math.max(U.uFlash.value, 0.35);
       for (const q2 of [1.5, 4, 8]) this.fx.emit("dust", h.x, h.y + 0.5, h.z, 14 + 16 * k8, { ring: q2, speed: 16 + 14 * k8, flat: true, scale: 1.1 });
       this.fx.emit("light", h.x, h.y + 1, h.z, 20, { ring: 1.4, speed: 18, flat: true });
-      for (const f2 of [...l2.sky.fires.keys()]) {
-        const q2 = l2.sky.fires.get(f2);
-        if (Math.hypot(q2.x - h.x, q2.z - h.z) < r * 0.5) l2.sky.fires.delete(f2);
+      for (const f2 of [...l.sky.fires.keys()]) {
+        const q2 = l.sky.fires.get(f2);
+        if (Math.hypot(q2.x - h.x, q2.z - h.z) < r * 0.5) l.sky.fires.delete(f2);
       }
-      for (const u of l2.life.units.slice()) if (u.kind === "army" && u.state !== "home" && Math.hypot(u.x - h.x, u.z - h.z) < r + 20) {
-        l2.life.tell("battle", `The army of ${u.name} loses its feet and its heart, and turns home.`, u.x, u.z, true);
-        l2.life._home(u);
+      for (const u of l.life.units.slice()) if (u.kind === "army" && u.state !== "home" && Math.hypot(u.x - h.x, u.z - h.z) < r + 20) {
+        l.life.tell("battle", `The army of ${u.name} loses its feet and its heart, and turns home.`, u.x, u.z, true);
+        l.life._home(u);
       }
     }
     // ---- sky and earth
@@ -46267,31 +46274,31 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.tick = 9;
         return;
       }
-      let p2 = o;
+      let p = o;
       if (o.sky) {
         const c = this.r.head, t = 140;
-        p2 = { x: clamp2(c[0] + o.dir[0] * t, -this.w.half + 2, this.w.half - 2), y: 0, z: clamp2(c[2] + o.dir[2] * t, -this.w.half + 2, this.w.half - 2) };
+        p = { x: clamp2(c[0] + o.dir[0] * t, -this.w.half + 2, this.w.half - 2), y: 0, z: clamp2(c[2] + o.dir[2] * t, -this.w.half + 2, this.w.half - 2) };
       }
       this.fx.emit("light", this.h.x, this.h.y + 2.2, this.h.z, 2, { spread: 0.4, up: 3 });
       if (this.id === "earth" && !once) {
         this.tick = 0.09;
         const r = 7;
         this._shape(this.tag, (s2) => {
-          s2(kind, p2.x, p2.z, r, 1);
-          s2(kind, p2.x, p2.z, r * 0.7, 1);
+          s2(kind, p.x, p.z, r, 1);
+          s2(kind, p.x, p.z, r * 0.7, 1);
         });
-        if (R8() < 0.5) this.fx.emit("dust", p2.x, this.w.sample(p2.x, p2.z, 1).h + 0.3, p2.z, 3, { ring: r * 0.7, speed: 2, scale: 1.3 });
-        if ((this.beat2 = (this.beat2 || 0) + 1) % 3 === 0) this._sound("earth", p2.x, p2.z, 0.8);
-        this.L.crowd.stir(p2.x, p2.z, 14, "fear", 3);
+        if (R8() < 0.5) this.fx.emit("dust", p.x, this.w.sample(p.x, p.z, 1).h + 0.3, p.z, 3, { ring: r * 0.7, speed: 2, scale: 1.3 });
+        if ((this.beat2 = (this.beat2 || 0) + 1) % 3 === 0) this._sound("earth", p.x, p.z, 0.8);
+        this.L.crowd.stir(p.x, p.z, 14, "fear", 3);
         return;
       }
       if (kind === "lightning") {
         this.tick = 0.34;
-        w.bolt(p2.x, p2.z, 0.8);
+        w.bolt(p.x, p.z, 0.8);
         return;
       }
       this.tick = once ? 9 : 0.4;
-      const say = w.cast(kind, p2, kind === "quake" ? 22 : kind === "volcano" ? 34 : kind === "tornado" ? 18 : kind === "wave" ? 60 : 34, 0.7);
+      const say = w.cast(kind, p, kind === "quake" ? 22 : kind === "volcano" ? 34 : kind === "tornado" ? 18 : kind === "wave" ? 60 : 34, 0.7);
       if (say) {
         this.app.ui.toast(say);
         this.tick = 2;
@@ -46306,7 +46313,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         god.shake = Math.max(god.shake || 0, 0.5);
         const d = [h.vx / h.speed, h.vy / h.speed, h.vz / h.speed];
         for (let i = 0; i < 26; i++) {
-          const a = i / 26 * 6.283, u = [d[2], 0, -d[0]], l2 = Math.hypot(u[0], u[2]) || 1, c = Math.cos(a) / l2, q2 = Math.sin(a);
+          const a = i / 26 * 6.283, u = [d[2], 0, -d[0]], l = Math.hypot(u[0], u[2]) || 1, c = Math.cos(a) / l, q2 = Math.sin(a);
           this.fx.emit("vapour", h.x + u[0] * c * 1.6, h.y + 1 + q2 * 1.6, h.z + u[2] * c * 1.6, 1, { push: [u[0] * c * 26 + h.vx * 0.12, q2 * 26, u[2] * c * 26 + h.vz * 0.12], scale: 2.4 });
         }
       } else if (e.k === "land") {
@@ -46336,13 +46343,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       } else if (e.k === "smash") {
         if (e.o.tree) {
-          const p2 = this.app.terrain.propAt(e.o.x, e.o.z) || this.app.terrain.propAt(...this.app.terrain.treesNear(e.o.x, e.o.z, 0.3)[0] || [1e9, 0]), k8 = Math.min(1, 34 / e.v);
-          if (p2) {
-            const s3 = this.L.woods.fell(p2), g6 = p2.scale * s3.grow;
-            this._shatter(s3.make(), { x: p2.x, y: p2.y, z: p2.z, q: [0, -Math.sin(p2.rot / 2), 0, Math.cos(p2.rot / 2)], scale: g6, tint: tone(p2.tint), flesh: WOOD4, mid: s3.d.tall * p2.scale * 0.35 }, [h.vx * k8, h.vy * k8, h.vz * k8], 4);
-            this.fx.emit("leaf", p2.x, p2.y + 3, p2.z, 16, { spread: 1.6, speed: 6, up: 2, push: [h.vx * k8 * 0.3, 1, h.vz * k8 * 0.3] });
-            this.fx.emit("chip", p2.x, p2.y + 1, p2.z, 18, { spread: 0.5, speed: 8, up: 3, scale: 2 });
-            this._sound("crack", p2.x, p2.z, 1);
+          const p = this.app.terrain.propAt(e.o.x, e.o.z) || this.app.terrain.propAt(...this.app.terrain.treesNear(e.o.x, e.o.z, 0.3)[0] || [1e9, 0]), k8 = Math.min(1, 34 / e.v);
+          if (p) {
+            const s3 = this.L.woods.fell(p), g6 = p.scale * s3.grow;
+            this._shatter(s3.make(), { x: p.x, y: p.y, z: p.z, q: [0, -Math.sin(p.rot / 2), 0, Math.cos(p.rot / 2)], scale: g6, tint: tone(p.tint), flesh: WOOD4, mid: s3.d.tall * p.scale * 0.35 }, [h.vx * k8, h.vy * k8, h.vz * k8], 4);
+            this.fx.emit("leaf", p.x, p.y + 3, p.z, 16, { spread: 1.6, speed: 6, up: 2, push: [h.vx * k8 * 0.3, 1, h.vz * k8 * 0.3] });
+            this.fx.emit("chip", p.x, p.y + 1, p.z, 18, { spread: 0.5, speed: 8, up: 3, scale: 2 });
+            this._sound("crack", p.x, p.z, 1);
           }
         } else {
           const b = e.o.b, t = e.o.t;
@@ -46362,16 +46369,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       } else if (e.k === "fly") s2.play("gust", 0.6);
     }
     _bore() {
-      const l2 = this.bores;
-      if (!l2.length) return;
+      const l = this.bores;
+      if (!l.length) return;
       this.bores = [];
       if (this.boreT > 3) this.flight++;
       this.boreT = 0;
       const w = this.w;
       if (w.edits.ops.length < 6e3) this._shape(`flight${this.flight}`, (s2) => {
-        for (const b of l2) s2.dig(b.x, b.y, b.z, b.r);
+        for (const b of l) s2.dig(b.x, b.y, b.z, b.r);
       });
-      const e = l2[l2.length - 1], k8 = clamp2(e.v / 300, 0.2, 1);
+      const e = l[l.length - 1], k8 = clamp2(e.v / 300, 0.2, 1);
       this.fx.emit("rock", e.x, e.y, e.z, 9, { spread: e.r, speed: 8 + 8 * k8, up: 3, scale: 1.8 });
       this.fx.emit("dust", e.x, e.y, e.z, 6, { spread: e.r, speed: 4, scale: 2.4 });
       this.app.god.shake = Math.max(this.app.god.shake || 0, 0.35);
@@ -46379,13 +46386,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // A town was wronged: its realm sends its guards, and the news travels.
     wrong(t, much = 1) {
-      const l2 = this.L.life, k8 = l2.realm(t.k);
+      const l = this.L.life, k8 = l.realm(t.k);
       if (!k8) return;
       t.faith = Math.max(0, t.faith - 0.05 * much);
       t.fear = Math.min(1, t.fear + 0.12 * much);
       if (much >= 1 && !this.anger.has(k8.id)) {
         this.anger.add(k8.id);
-        l2.tell("wrath", `A god in a body strikes ${t.name}. The ${k8.name} calls its guards.`, t.x, t.z, true);
+        l.tell("wrath", `A god in a body strikes ${t.name}. The ${k8.name} calls its guards.`, t.x, t.z, true);
       }
     }
     slew(a) {
@@ -46441,9 +46448,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // A quick step aside.
     dash(x, z) {
-      const l2 = Math.hypot(x, z) || 1;
-      this.vx = x / l2 * 10.5;
-      this.vz = z / l2 * 10.5;
+      const l = Math.hypot(x, z) || 1;
+      this.vx = x / l * 10.5;
+      this.vz = z / l * 10.5;
       this.dashT = 0.2;
     }
     sail(b) {
@@ -46470,16 +46477,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           best = [x, z];
         }
       }
-      const p2 = best || [b.x + Math.cos(b.yaw) * 1.8, b.z + Math.sin(b.yaw) * 1.8];
-      this.place(p2[0], p2[1]);
+      const p = best || [b.x + Math.cos(b.yaw) * 1.8, b.z + Math.sin(b.yaw) * 1.8];
+      this.place(p[0], p[1]);
       return b;
     }
     _sail(dt, i, ev) {
       const b = this.boat, v = b.v || 0, gale = i.wind === void 0 ? 1 : i.wind, want = (i.mz > 0 ? i.mz * (i.run ? 1.15 : 1) * gale : i.mz * 0.25) * b.top;
       b.v = v + (want - v) * (1 - Math.exp(-dt * 0.8));
       b.yaw -= i.mx * dt * (0.35 + 0.75 * Math.min(1, Math.abs(b.v) / 3));
-      const x = b.x - Math.sin(b.yaw) * b.v * dt, z = b.z - Math.cos(b.yaw) * b.v * dt, q2 = Math.sign(b.v || 1) * 1.6, s2 = this.w.sample(x - Math.sin(b.yaw) * q2, z - Math.cos(b.yaw) * q2, 1), l2 = this.w.half - 3;
-      if (s2.water < s2.h + 0.45 || Math.abs(x) > l2 || Math.abs(z) > l2) {
+      const x = b.x - Math.sin(b.yaw) * b.v * dt, z = b.z - Math.cos(b.yaw) * b.v * dt, q2 = Math.sign(b.v || 1) * 1.6, s2 = this.w.sample(x - Math.sin(b.yaw) * q2, z - Math.cos(b.yaw) * q2, 1), l = this.w.half - 3;
+      if (s2.water < s2.h + 0.45 || Math.abs(x) > l || Math.abs(z) > l) {
         if (Math.abs(b.v) > 1.5) ev.push({ k: "shore", v: Math.abs(b.v) });
         b.v *= -0.15;
       } else {
@@ -46509,9 +46516,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return Math.max(this.w.m.relief * 3, this.w.half * 0.9);
     }
     place(x, z) {
-      const w = this.w, l2 = w.half - 1.5;
-      this.x = clamp2(x, -l2, l2);
-      this.z = clamp2(z, -l2, l2);
+      const w = this.w, l = w.half - 1.5;
+      this.x = clamp2(x, -l, l);
+      this.z = clamp2(z, -l, l);
       const s2 = w.sample(this.x, this.z, 1), water = s2.water, h = w.footing(this.x, this.z);
       this.y = water > h + 1.35 ? water - 1.35 : h;
       this.vx = this.vy = this.vz = 0;
@@ -46550,13 +46557,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return null;
     }
     _blocked(x, y, z, dx, dz) {
-      const l2 = Math.hypot(dx, dz) || 1, ox = dx / l2 * WIDE3, oz = dz / l2 * WIDE3;
+      const l = Math.hypot(dx, dz) || 1, ox = dx / l * WIDE3, oz = dz / l * WIDE3;
       for (const h of this.mode === "fly" ? [0.15, 0.95, 1.7] : [0.95, 1.7]) if (this.solid(x + ox, y + h, z + oz) > 0) return [x + ox, y + h, z + oz];
       return null;
     }
-    _normal(p2) {
-      const e = 0.45, f2 = (x, y, z) => this.solid(x, y, z), n = [f2(p2[0] - e, p2[1], p2[2]) - f2(p2[0] + e, p2[1], p2[2]), f2(p2[0], p2[1] - e, p2[2]) - f2(p2[0], p2[1] + e, p2[2]), f2(p2[0], p2[1], p2[2] - e) - f2(p2[0], p2[1], p2[2] + e)], l2 = Math.hypot(...n) || 1;
-      return n.map((v) => v / l2);
+    _normal(p) {
+      const e = 0.45, f2 = (x, y, z) => this.solid(x, y, z), n = [f2(p[0] - e, p[1], p[2]) - f2(p[0] + e, p[1], p[2]), f2(p[0], p[1] - e, p[2]) - f2(p[0], p[1] + e, p[2]), f2(p[0], p[1], p[2] - e) - f2(p[0], p[1], p[2] + e)], l = Math.hypot(...n) || 1;
+      return n.map((v) => v / l);
     }
     // Ground may rise around the feet: up they go.
     _free() {
@@ -46564,14 +46571,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Super speed: the feet follow the ground however it bends, water holds, and rock that rises like a wall is run through.
     _rush(dt, i, ev, fx, fz, rx, rz) {
-      let X = fx * i.mz + rx * i.mx, Z = fz * i.mz + rz * i.mx, l2 = Math.hypot(X, Z);
-      if (l2 < 0.05) {
+      let X = fx * i.mz + rx * i.mx, Z = fz * i.mz + rz * i.mx, l = Math.hypot(X, Z);
+      if (l < 0.05) {
         X = fx;
         Z = fz;
-        l2 = Math.hypot(X, Z) || 1;
+        l = Math.hypot(X, Z) || 1;
       }
-      X /= l2;
-      Z /= l2;
+      X /= l;
+      Z /= l;
       const v = Math.hypot(this.vx, this.vz), top = Math.max(RUN + 1, Math.min(RUSH, this.pace)), want = Math.min(top, Math.max(v, 14) + (70 + v * 1.5) * dt), k8 = 1 - Math.exp(-dt * (v > 120 ? 3.2 : 7));
       let nx = this.vx + (X * want - this.vx) * k8, nz = this.vz + (Z * want - this.vz) * k8;
       const q2 = Math.hypot(nx, nz) || 1, g6 = Math.max(want * 0.55, Math.min(want, v * 0.6 + want * 0.4 + (nx * X + nz * Z) * 0.4)) / q2;
@@ -46674,14 +46681,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       else if (this.mode === "fly") {
         const cruise = Math.min(this.mount ? this.mount.walk * 1.15 : CRUISE, this.maxSpeed);
         let X = fx * cp * i.mz + rx * i.mx, Y = sp * i.mz + i.up, Z = fz * cp * i.mz + rz * i.mx;
-        const l2 = Math.hypot(X, Y, Z), v2 = Math.hypot(this.vx, this.vy, this.vz), boost = i.run && l2 > 0.1;
-        if (l2 > 0.05) {
-          X /= l2;
-          Y /= l2;
-          Z /= l2;
+        const l = Math.hypot(X, Y, Z), v2 = Math.hypot(this.vx, this.vy, this.vz), boost = i.run && l > 0.1;
+        if (l > 0.05) {
+          X /= l;
+          Y /= l;
+          Z /= l;
           let want;
           if (boost) want = Math.min(this.wet ? 150 : this.maxSpeed, Math.max(v2, cruise) + (28 + v2 * 1.1) * dt);
-          else want = v2 > cruise ? cruise + (v2 - cruise) * Math.exp(-dt * 1.5) : cruise * Math.min(1, l2);
+          else want = v2 > cruise ? cruise + (v2 - cruise) * Math.exp(-dt * 1.5) : cruise * Math.min(1, l);
           if (want < v2 && v2 > this.maxSpeed) want = Math.max(want, this.maxSpeed + (v2 - this.maxSpeed) * Math.exp(-dt * 3));
           const k8 = 1 - Math.exp(-dt * (v2 > 60 ? 3.4 : 6));
           let nx = this.vx + (X * want - this.vx) * k8, ny = this.vy + (Y * want - this.vy) * k8, nz = this.vz + (Z * want - this.vz) * k8;
@@ -46783,13 +46790,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const n = this._normal(hit);
         if (walk) {
           n[1] = 0;
-          const l2 = Math.hypot(n[0], n[2]);
-          if (l2 < 0.05) {
+          const l = Math.hypot(n[0], n[2]);
+          if (l < 0.05) {
             dx = dz = 0;
             break;
           }
-          n[0] /= l2;
-          n[2] /= l2;
+          n[0] /= l;
+          n[2] /= l;
         }
         const k8 = dx * n[0] + dy * n[1] + dz * n[2], q2 = this.vx * n[0] + this.vy * n[1] + this.vz * n[2];
         if (k8 < 0) {
@@ -46849,9 +46856,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return;
       }
       if (this.ground) {
-        const l2 = Math.hypot(dx, dz);
-        if (this.human && l2 > 1e-4) {
-          const u = this.floor(X + dx / l2 * 0.7, Z + dz / l2 * 0.7, this.y + 1.7, this.y - 1), up = Number.isNaN(u) ? 9 : u === null ? -1 : u - this.y;
+        const l = Math.hypot(dx, dz);
+        if (this.human && l > 1e-4) {
+          const u = this.floor(X + dx / l * 0.7, Z + dz / l * 0.7, this.y + 1.7, this.y - 1), up = Number.isNaN(u) ? 9 : u === null ? -1 : u - this.y;
           if (up > (this.mount ? 1.05 : 0.95)) {
             this.vx *= 0.3;
             this.vz *= 0.3;
@@ -46903,7 +46910,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _level(X, Y, Z) {
       const w = this.w, s2 = w.sample(X, Z, 1), h = s2.h0;
       if (Y > h + 0.2 || Y < h - 4 || s2.water > h || s2.h < h - 0.01) return false;
-      const l2 = Math.hypot(this.vx, this.vz) || 1, ux = this.vx / l2, uz = this.vz / l2;
+      const l = Math.hypot(this.vx, this.vz) || 1, ux = this.vx / l, uz = this.vz / l;
       for (const d of [14, 30, 50]) if (w.sample(X + ux * d, Z + uz * d, 1).h0 > Y + 5) return false;
       w.sample(X, Z, 1);
       return true;
@@ -46915,14 +46922,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.vy = 0;
     }
     _bounds(ev, v) {
-      const l2 = this.w.half - 1;
+      const l = this.w.half - 1;
       const hit = (k8, q2) => {
         if (q2 > 15 && !this.touch.has(k8)) ev.push({ k: "wall", v: Math.max(q2, v) });
         this.touch.add(k8);
       };
-      for (const k8 of ["x", "z"]) if (Math.abs(this[k8]) > l2) {
+      for (const k8 of ["x", "z"]) if (Math.abs(this[k8]) > l) {
         hit(k8, Math.abs(this[`v${k8}`]));
-        this[k8] = clamp2(this[k8], -l2, l2);
+        this[k8] = clamp2(this[k8], -l, l);
         this[`v${k8}`] = 0;
       }
       const lo = this.w.floor + 1;
@@ -46939,10 +46946,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Houses and trunks: a walk goes around them or lands on their roofs, a fast flight goes through.
     _stand(ev) {
-      const l2 = this.env.near ? this.env.near(this.x, this.z) : null;
-      if (!l2) return;
+      const l = this.env.near ? this.env.near(this.x, this.z) : null;
+      if (!l) return;
       const v = Math.hypot(this.vx, this.vy, this.vz);
-      for (const o of l2) {
+      for (const o of l) {
         const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz) || 1e-6, r = o.r + WIDE3;
         if (d > r || this.y > o.top || this.y < o.low) continue;
         if (v > (o.tree ? 22 : 32) && (this.mode === "fly" || this.rushing)) {
@@ -46990,7 +46997,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.top = el("div", { class: "gauge", hidden: true });
       this.kinds = el("div", { class: "kinds", role: "radiogroup", "aria-label": "Kind", hidden: true });
       this.nub = el("div", { class: "stick", hidden: true }, el("i"));
-      this.bar = el("div", { class: "tools powers", role: "toolbar", "aria-label": "Powers" }, ...POWERS.map((p2, i) => el("button", { "data-power": p2.id, title: `${p2.name} (${i + 1})`, onclick: () => this.pick(p2.id), html: `${ICON[p2.id]}<span>${p2.name}</span>` })));
+      this.bar = el("div", { class: "tools powers", role: "toolbar", "aria-label": "Powers" }, ...POWERS.map((p, i) => el("button", { "data-power": p.id, title: `${p.name} (${i + 1})`, onclick: () => this.pick(p.id), html: `${ICON[p.id]}<span>${p.name}</span>` })));
       const flip = (name, label, key3, fn) => icon(name, `${label} (${key3})`, fn, { "aria-pressed": "false" });
       this.bView = flip("view", "First or third person", "V", () => r.view());
       this.bSense = flip("sense", "Super senses", "Q", () => r.powers.senses());
@@ -47044,21 +47051,21 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.sync();
     }
     pick(id2, quiet) {
-      const p2 = this.r.powers;
-      p2.choose(id2);
+      const p = this.r.powers;
+      p.choose(id2);
       for (const b of this.bar.children) b.setAttribute("aria-pressed", b.dataset.power === id2 ? "true" : "false");
       this.bUse.innerHTML = ICON[id2];
-      const k8 = p2.kinds();
+      const k8 = p.kinds();
       this.kinds.hidden = !k8;
       this.ui.layer.classList.toggle("more", !!k8);
-      if (k8) this.kinds.replaceChildren(...k8.map(([q2, n]) => el("button", { role: "radio", "aria-checked": q2 === p2.kind[id2] ? "true" : "false", onclick: () => {
-        p2.kind[id2] = q2;
+      if (k8) this.kinds.replaceChildren(...k8.map(([q2, n]) => el("button", { role: "radio", "aria-checked": q2 === p.kind[id2] ? "true" : "false", onclick: () => {
+        p.kind[id2] = q2;
         this.pick(id2, true);
       }, html: `${ICON[q2] || ""}<span>${n}</span>` })));
       if (!quiet) {
-        const h = p2.hint(this.r.pad.touch);
-        if (h && !p2.told.has(id2)) {
-          p2.told.add(id2);
+        const h = p.hint(this.r.pad.touch);
+        if (h && !p.told.has(id2)) {
+          p.told.add(id2);
           this.ui.toast(h, 4200);
         }
       }
@@ -47115,13 +47122,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.nub.firstChild.style.transform = `translate(${s2.dx * 52}px,${s2.dy * 52}px)`;
     }
     frame() {
-      const r = this.r, h = r.hero, p2 = r.powers, a = this.app;
+      const r = this.r, h = r.hero, p = r.powers, a = this.app;
       if (h.mode !== this.mode) this.sync();
       const at3 = r.pad.free && !r.pad.touch && r.pad.at;
       this.sight.style.transform = at3 ? `translate(${at3[0]}px,${at3[1]}px)` : `translate(${window.innerWidth / 2}px,${window.innerHeight / 2}px)`;
-      const t = p2.target, cls = `sight${t && t.body ? " live" : t && t.grab ? " grab" : ""}${p2.held ? " busy" : ""}`;
+      const t = p.target, cls = `sight${t && t.body ? " live" : t && t.grab ? " grab" : ""}${p.held ? " busy" : ""}`;
       if (this.sight.className !== cls) this.sight.className = cls;
-      this.sight.lastChild.style.setProperty("--c", p2.charge);
+      this.sight.lastChild.style.setProperty("--c", p.charge);
       const name = t && t.name ? t.name : "";
       if (name !== this.whoWas) {
         this.whoWas = name;
@@ -47139,25 +47146,25 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // ---- the mirror
     mirror() {
-      const r = this.r, ui = this.ui, a = this.app, l2 = { ...r.look }, body = el("div", { class: "pages" });
+      const r = this.r, ui = this.ui, a = this.app, l = { ...r.look }, body = el("div", { class: "pages" });
       if (r.pad.locked) document.exitPointerLock();
       const put2 = (k8, v) => {
-        l2[k8] = v;
-        r.dressUp(l2);
+        l[k8] = v;
+        r.dressUp(l);
         a.box.hero = { ...a.box.hero || {}, look: { ...r.look } };
         a.changed();
-        draw();
+        draw2();
       };
-      const colours = (label, k8, list3) => el("div", { class: "field" }, el("span", { class: "name" }, label), el("div", { class: "dabs", role: "radiogroup", "aria-label": label }, ...list3.map((c, i) => el("button", { role: "radio", "aria-checked": l2[k8] === i ? "true" : "false", "aria-label": `${label} ${i + 1}`, style: `--a:${rgb3(c)}`, onclick: () => put2(k8, i) })))), pick2 = (label, k8, list3) => ui.choice(label, list3.map((n, i) => [i, n]), l2[k8], (v) => put2(k8, v), "wrap");
-      const draw = () => {
+      const colours = (label, k8, list3) => el("div", { class: "field" }, el("span", { class: "name" }, label), el("div", { class: "dabs", role: "radiogroup", "aria-label": label }, ...list3.map((c, i) => el("button", { role: "radio", "aria-checked": l[k8] === i ? "true" : "false", "aria-label": `${label} ${i + 1}`, style: `--a:${rgb3(c)}`, onclick: () => put2(k8, i) })))), pick2 = (label, k8, list3) => ui.choice(label, list3.map((n, i) => [i, n]), l[k8], (v) => put2(k8, v), "wrap");
+      const draw2 = () => {
         const y = body.scrollTop;
-        body.replaceChildren(pick2("Body", "body", BODIES), colours("Skin", "skin", SKIN), pick2("Hair", "hair", HAIRS), colours("Hair colour", "hue", HUES), ui.toggle("Beard", l2.beard, (v) => put2("beard", v)), pick2("Clothes", "outfit", OUTFITS), colours("Main colour", "main", CLOTHS), colours("Second colour", "second", CLOTHS), ui.toggle("Cape", l2.cape, (v) => put2("cape", v)), pick2("Head", "head", HEADS), el("div", { class: "end" }, el("button", { onclick: () => {
-          Object.assign(l2, randomLook());
-          put2("body", l2.body);
-        } }, "Surprise me"), el("button", { class: "main", onclick: () => ui.closeModal() }, "Done")), el("button", { class: "give", onclick: () => ui.mortal.newLife({ title: "Give up your powers?", text: "No flight, no strength, no way back except through death or your own wish. The world will not be gentle.", look: { ...l2 }, name: null, button: "Become mortal" }) }, "Give up your powers and live as a mortal"));
+        body.replaceChildren(pick2("Body", "body", BODIES), colours("Skin", "skin", SKIN), pick2("Hair", "hair", HAIRS), colours("Hair colour", "hue", HUES), ui.toggle("Beard", l.beard, (v) => put2("beard", v)), pick2("Clothes", "outfit", OUTFITS), colours("Main colour", "main", CLOTHS), colours("Second colour", "second", CLOTHS), ui.toggle("Cape", l.cape, (v) => put2("cape", v)), pick2("Head", "head", HEADS), el("div", { class: "end" }, el("button", { onclick: () => {
+          Object.assign(l, randomLook());
+          put2("body", l.body);
+        } }, "Surprise me"), el("button", { class: "main", onclick: () => ui.closeModal() }, "Done")), el("button", { class: "give", onclick: () => ui.mortal.newLife({ title: "Give up your powers?", text: "No flight, no strength, no way back except through death or your own wish. The world will not be gentle.", look: { ...l }, name: null, button: "Become mortal" }) }, "Give up your powers and live as a mortal"));
         body.scrollTop = y;
       };
-      draw();
+      draw2();
       r.facing = true;
       ui.dialog("mirror", "Your form", body);
       ui.modal.classList.add("clearshade");
@@ -47168,123 +47175,180 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
 
   // src/ui/glyphs.js
-  var TIER = { stone: "#a39a90", bronze: "#c98544", iron: "#a9aebb", steel: "#d9e4f2" };
-  var WOOD5 = "#a8743f";
-  var DARK5 = "#6b4527";
-  var p = (d, f2 = "none", x = "") => `<path d="${d}" fill="${f2}" ${x}/>`;
-  var l = (d, c = WOOD5, w = 2.6) => `<path d="${d}" fill="none" stroke="#24160d" stroke-width="${w + 2}"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
-  var bar = (c) => p("M3 16l4-7h10l4 7z", c) + p("M7 9h10", "none");
-  var lump = (c, d) => p("M4 16l2-7 6-4 6 3 2 7-5 4H8z", "#8d857c") + p("M8 10l3-1 1 3-3 1zM14 9l2 2-2 2-1-2zM10 15l3-1 1 2-3 1z", c) + (d || "");
-  var coat2 = (c, t = "") => p("M8 4l4 2 4-2 5 4-3 4-1-1v9H7v-9l-1 1-3-4z", c) + t;
-  var flask = (c) => p("M10 3h4v5l4 9-2 4H8l-2-4 4-9z", "#dfe9ea") + p("M8.200 13h7.600L18 17l-2 4H8l-2-4z", c);
-  var sword = (c, h = DARK5) => p("M19 3l2 2-10 12-4-4z", c) + l("M6 11l7 7", h, 1.6) + l("M8 16l-4 4", WOOD5, 2);
-  var TOOL2 = { axe: (c) => l("M6 21L17 6") + p("M12 4l4-2 6 6-2 5c-2-3-5-5-8-5z", c), pick: (c) => l("M6 21L15 8") + p("M5 6c6-4 13-1 16 7-4-4-9-5-16-7z", c), spear: (c) => l("M3 21L16 8") + p("M21 3l-2 7-5-5z", c), sword: (c) => sword(c), armour: (c) => coat2(c, p("M12 7v12M8 12h8", "none")) };
-  var G7 = {
-    stick: l("M4 20L19 5") + l("M12 12l5 1", WOOD5, 1.6),
-    wood: p("M3 9h13l3 3-3 5H3z", WOOD5) + p("M16 9a2.500 4 0 1 0 .1 0zM5 12h7M6 15h6", "#dcb27a"),
-    stone: p("M4 16l2-7 6-4 6 3 2 7-5 4H8z", "#a39a90") + p("M6 9l6 3 6-4M12 12l-1 7", "none"),
-    coal: p("M4 16l2-7 6-4 6 3 2 7-5 4H8z", "#3a3438") + p("M9 9l3 2 3-3", "none", 'stroke="#8a8088"'),
-    copper_ore: lump("#d9764a"),
-    tin_ore: lump("#e6e2d4"),
-    iron_ore: lump("#b0522e"),
-    silver_ore: lump("#f0f4fa"),
-    gold_ore: lump("#f2c53a"),
-    gem: p("M6 5h12l4 5-10 11L2 10z", "#d84a6a") + p("M2 10h20M8 10l4 11 4-11-4-5z", "none"),
-    crystal: p("M9 21l-4-8 4-9 3 5 3-3 4 8-3 7z", "#9be4f2") + p("M9 4l1 17M15 6l-1 15", "none"),
-    hide: p("M5 4l4 2h6l4-2 1 4-2 3 2 6-4 1-4 3-4-3-4-1 2-6-2-3z", "#b98350"),
-    bone: p("M4 17c-3-2 0-5 2-3l8-8c-2-2 1-5 3-2 3 2 0 5-2 3l-8 8c2 2-1 5-3 2z", "#efe6cc", 'transform="translate(1.500 1.500)"'),
-    feather: p("M4 21c1-9 5-16 16-18-1 9-5 14-13 15z", "#f1ede2") + p("M4 21L16 7", "none"),
-    horn: p("M3 6h6c1 6 5 9 12 9-9 6-18 2-18-9z", "#e2d5b0") + p("M7 11l4-3M11 16l3-4", "none"),
-    herb: l("M12 21V9", "#4f8a3a", 1.4) + p("M12 10c-1-5-5-6-8-6 0 4 3 7 8 6zM12 14c1-5 4-6 8-6 0 4-3 7-8 6z", "#7fbf52"),
-    wheat: l("M12 22V9", "#c99b3c", 1.4) + p("M12 2l2 4-2 3-2-3zM8 7l3 3-1 3-3-3zM16 7l-3 3 1 3 3-3zM8 12l3 3-1 3-3-3zM16 12l-3 3 1 3 3-3z", "#eac75a"),
-    cloth: p("M4 6l12-2 4 3v11l-12 2-4-3z", "#c25a6a") + p("M4 6l4 3 12-2M8 9v11", "none"),
-    bronze: bar(TIER.bronze),
-    iron: bar(TIER.iron),
-    steel: bar(TIER.steel),
-    silver: bar("#f0f4fa"),
-    gold: bar("#f2c53a"),
-    berries: l("M12 4c-2 3-4 5-5 8M12 4c2 3 4 4 5 8", "#4f8a3a", 1.2) + p("M7 12a4 4 0 1 0 .1 0zM17 11a4 4 0 1 0 .1 0z", "#c23a5a"),
-    mushroom: p("M10 12h4l1 8H9z", "#f1e6cc") + p("M3 12c0-10 18-10 18 0z", "#c2563a"),
-    meat: p("M4 12c0-7 9-9 14-4 4 5-1 12-8 10-4-1-6-3-6-6z", "#c94a4a") + p("M9 11a3 2.500 0 1 0 .1 0z", "#f6e2d0"),
-    meat_cooked: p("M4 12c0-7 9-9 14-4 4 5-1 12-8 10-4-1-6-3-6-6z", "#8a4a24") + p("M9 11a3 2.500 0 1 0 .1 0z", "#f0d6ae"),
-    fish: p("M2 12c4-6 11-6 15-1l5-4v10l-5-4c-4 5-11 5-15-1z", "#7fb2c9") + p("M7 11h.01", "none", 'stroke-width="3"'),
-    fish_cooked: p("M2 12c4-6 11-6 15-1l5-4v10l-5-4c-4 5-11 5-15-1z", "#b9783a") + p("M8 9l2 6M12 9l2 6", "none"),
-    bread: p("M3 13c0-8 18-8 18 0v5H3z", "#d99a4c") + p("M8 9l2 3M12 8l2 3", "none"),
-    stew: p("M3 11h18c0 6-4 9-9 9s-9-3-9-9z", DARK5) + p("M4 11c3-3 13-3 16 0z", "#c9793a") + p("M9 6c-1-2 1-2 0-4M14 6c-1-2 1-2 0-4", "none"),
-    honey: p("M6 7h12v3l1 3-2 7H7l-2-7 1-3z", "#f0b032") + p("M6 4h12v3H6z", WOOD5),
-    potion_heal: flask("#d8433f"),
-    potion_vigor: flask("#58b84a"),
-    antidote: flask("#9a5ad0"),
-    club: l("M5 20l7-8") + p("M10 11L17 2l5 5-9 7z", WOOD5),
-    bow: l("M7 3c12 2 14 12 14 14", WOOD5, 2.2) + p("M7 3L21 17", "none", 'stroke="#f4ead3" stroke-width="1"') + l("M4 20L15 9", "#d9c9a0", 1.2),
-    longbow: l("M5 2c13 2 17 13 17 17", DARK5, 2.4) + p("M5 2L22 19", "none", 'stroke="#f4ead3" stroke-width="1"') + l("M3 21L16 8", "#d9c9a0", 1.2),
-    rod: l("M4 21L16 4", WOOD5, 1.8) + p("M16 4c5 2 4 9 4 12a2 2 0 0 1-3 0", "none", 'stroke-width="1.200"'),
-    arrow: l("M4 20L17 7", "#d9c9a0", 1.6) + p("M21 3l-2 7-5-5z", "#a9aebb") + p("M3 17l4 4-1-5z", "#f1ede2"),
-    torch: l("M10 21l2-9") + p("M12 2c1 4 4 4 4 8a4 4 0 0 1-8 0c0-3 3-3 4-8z", "#ffa53a"),
-    shield_wood: p("M4 4h16v8c0 5-4 8-8 9-4-1-8-4-8-9z", WOOD5) + p("M9 4v16M15 4v16", "none"),
-    shield_iron: p("M4 4h16v8c0 5-4 8-8 9-4-1-8-4-8-9z", TIER.iron) + p("M12 4v17M4 11h16", "none"),
-    armour_fur: coat2("#8a6444", p("M8 9l1 2 1-2 1 2 1-2 1 2 1-2", "none")),
-    armour_leather: coat2("#8f5a38", p("M12 7v12", "none")),
-    campfire: l("M4 20l16-3M4 17l16 3", WOOD5, 2) + p("M12 3c1 5 5 6 5 10a5 4 0 0 1-10 0c0-4 4-5 5-10z", "#ffa53a"),
-    tent: p("M12 4L2 20h20z", "#c99860") + p("M12 8l-4 12h8z", DARK5),
-    workbench: p("M2 8h20v4H2z", WOOD5) + p("M4 12h3v8H4zM17 12h3v8h-3z", DARK5),
-    furnace: p("M7 3h10l3 18H4z", "#948a82") + p("M9 14h6v7H9z", "#ff8f3a"),
-    chest: p("M3 9l2-4h14l2 4v11H3z", WOOD5) + p("M3 11h18M10 10h4v4h-4z", "#d9b04c"),
-    raft: p("M2 13h20v2H2zM2 16h20v2H2z", WOOD5) + p("M12 12V4l6 5h-6z", "#efe3c4"),
-    boat: p("M2 14h20l-4 6H6z", WOOD5) + p("M12 12V2l8 10zM10 12V5l-6 7z", "#efe3c4"),
-    ring: p("M12 8a7 7 0 1 0 .1 0zM12 11a4 4 0 1 1-.1 0z", "#f2c53a", 'fill-rule="evenodd"') + p("M9 3h6l1 3-4 3-4-3z", "#9be4f2"),
-    necklace: p("M4 3c0 12 16 12 16 0", "none", 'stroke="#f2c53a" stroke-width="2.600"') + p("M9 13h6l1 4-4 5-4-5z", "#d84a6a"),
-    letter: p("M3 5h18v14H3z", "#f4ead3") + p("M3 5l9 8 9-8", "none") + p("M12 13a2.500 2.500 0 1 0 .1 0z", "#b3341f"),
-    parcel: p("M4 6h16v14H4z", "#c99a60") + p("M12 6v14M4 12h16M9 3l3 3 3-3", "none"),
-    treaty: p("M5 3h12l2 2v16H7l-2-2z", "#f4ead3") + p("M8 8h8M8 11h8M8 14h5", "none") + p("M16 16a2.500 2.500 0 1 0 .1 0z", "#b3341f"),
-    relic: p("M8 3h8l-2 5c5 3 4 13-2 13S5 11 10 8z", "#d9b04c") + p("M8 14h8", "none"),
-    charm_heart: p("M12 21C2 13 4 4 12 8c8-4 10 5 0 13z", "#c23a3a"),
-    charm_wind: p("M4 21c1-9 5-16 16-18-1 9-5 14-13 15z", "#bfe6f2") + p("M4 21L16 7", "none"),
-    charm_ember: p("M12 2c1 6 6 7 6 13a6 6 0 0 1-12 0c0-6 5-7 6-13z", "#ff8f3a"),
-    charm_tide: p("M12 21L3 9c0-8 18-8 18 0z", "#6fc6cf") + p("M12 21L8 5M12 21l4-16M12 21V4", "none"),
-    charm_star: p("M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z", "#f2c7ee"),
-    blade_old: sword("#bfe9ff", "#d9b04c")
+  var RIM2 = "#1a1214";
+  var INK = {
+    k: RIM2,
+    1: "#54331f",
+    2: "#8a5a30",
+    3: "#ba8449",
+    x: "#3a2a26",
+    X: "#6b4a36",
+    u: "#453e3d",
+    v: "#6d6462",
+    w: "#968c87",
+    r: "#86202c",
+    R: "#cf3a3d",
+    p: "#f58a78",
+    g: "#2c6034",
+    G: "#55a243",
+    h: "#a3d95c",
+    y: "#a96c1c",
+    Y: "#eeb234",
+    z: "#ffe88e",
+    s: "#565b6e",
+    S: "#8f96ab",
+    t: "#cfd6e4",
+    n: "#a98d62",
+    N: "#e2cd9b",
+    m: "#fff5d8",
+    o: "#97391a",
+    O: "#ea7624",
+    q: "#ffbe52",
+    e: "#1d4a80",
+    E: "#3b8ccb",
+    f: "#a2dcf4",
+    i: "#47286f",
+    I: "#8450c2",
+    j: "#cfa2f3"
   };
-  var glyph = (id2) => {
-    let b = G7[id2];
-    if (!b) {
-      const [k8, t] = id2.split("_");
-      b = TOOL2[k8] && TIER[t] ? TOOL2[k8](TIER[t]) : p("M5 5h14v14H5z", "#c99a60");
+  var STUFF = { stone: ["#5d5550", "#857b74", "#aba097", "#d0c6bb"], bronze: ["#7d431c", "#b56c2c", "#dd9a4a", "#ffd083"], iron: ["#4d5160", "#7c8294", "#a8afbf", "#dbe1ec"], steel: ["#4a6078", "#7f9ab6", "#b9d0e6", "#ffffff"], silver: ["#7a8296", "#b0b9cc", "#dfe6f2", "#ffffff"], gold: ["#99601a", "#d9982a", "#f8c844", "#fff0a0"], rock: ["#524a47", "#7a706b", "#a0958e", "#c6bbb2"], coal: ["#17151c", "#2c2a36", "#484a60", "#8490b0"], tin: ["#72787f", "#a5abb0", "#d3d8d9", "#ffffff"], ferrous: ["#3d3431", "#685a54", "#908078", "#bdada3"], red: ["#6f1420", "#b3262f", "#e24a45", "#ffa08c"], green: ["#1f5a2c", "#3c9a3e", "#76cc52", "#cff79a"], violet: ["#3f2068", "#7440b4", "#a874e2", "#e2c4ff"], old: ["#2b6a84", "#55b0cb", "#a4e8f4", "#ffffff"] };
+  var ART = {
+    axe: "....bcd.......|...bbccd..33..|..abbbcc.32...|..abbbbb32....|..aabbb32a....|...aaa32a.....|....a32.......|....32........|...32.........|..32..........|.32...........|32............|2.............",
+    pick: "..bcccdd......|.b....ccdd....|.......33cd...|......32..cd..|.....32....c..|....32.....cb.|...32.......b.|..32........a.|.32...........|32............|2.............",
+    spear: "...........dcc|..........dccb|.........dccb.|.........ccb..|........33b...|.......32.....|......32......|.....32.......|....32........|...32.........|..32..........|.32...........|32............",
+    sword: "...........dc.|..........dcb.|.........dcb..|........dcb...|.......dcb....|......dcb.....|z....dcb......|Yy..dcb.......|.YydcbX.......|..Yyb.........|..3Yy.........|.32.Yy........|32...y........|y.............",
+    armour: "..bb....bb..|.bccb..bccb.|bdcccbbcccbb|bdccccccccba|bdb.dccb.aba|ab..dccb..aa|....dccb....|...bYYYYa...|....dccb....|...bdccba...|...bdccba...|..bbbccbaa..|..ab.aa.ba..",
+    bar: "...dddddddd.|..dcccccccb.|.dccccccccba|ddddddddddba|cbbbbbbbbbaa|cbbbbbbbbba.|aaaaaaaaaa..",
+    potion: ".....22.....|....t33S....|....tmmS....|.....mS.....|.....mS.....|....tmSS....|...tabccS...|..tabbdccS..|..tabbcccS..|..taabbccS..|...SaabbS...|....SSSS....",
+    stick: "..........33|.........332|....3...32..|....32.32...|.....332....|.....32.....|....32......|...32.......|..32........|.32.........|32..........|2...........",
+    wood: "...2222222...|..233333332..|.2332222NN2..|.23322NNnNN2.|..222NnNNnN1.|.33322NnnNN1.|2332222NNN1..|23NN3331111..|2NnnN22332...|2NnNN2233321.|.NnnN1122211.|..NN..1111...",
+    stone: "....cddd....|..ccdddcc...|.bccddcccb..|.bbccccccbb.|bbbbcccbbbba|bbabbbbbbbaa|babbbabbbaaa|.aabbbbaaaa.|..aaaaaaaa..",
+    coal: ".....cd.....|...bbccdb...|..bbbcbbbb..|.abbdbbabbb.|.aabbbbabcb.|aaabbaaabbba|abcbaaabbbaa|.abdbabbbaa.|..aaaaaaaa..",
+    copper_ore: "....wwww....|..wOOwwww...|.vOqwwwwOv..|.vvOOwwOqvv.|vvvwOOOOvvvu|vvGvvwOvvvuu|vGhGvvvOOvuu|.uGGvvvvOou.|..uuuuuuuo..",
+    tin_ore: ".....ddd....|....dccbb...|.ddddccbb...|dccbbdbbb...|dccbb.addd..|dccbbvdccbb.|vbbvvvdccbbu|vvwwwvdccbbu|.uvvvvvbbbu.|..uuuuuuuu..",
+    iron_ore: "....cdd.....|..bccddc....|.bbccccXb...|.bbbccXXbbcd|aabbbbbbbccc|aaabbbbabbcc|.bcdcbaabbbb|bbccccbaabbX|abbbbbbaaaa.|.aaaaaaaa...",
+    silver_ore: "....wwww....|..wwtwwwtw..|.vwtwwwtwwv.|.vtwwmtwwtvv|vmvwtvwttvvu|vvtvtvvvmvuu|vvvmtvvvvtuu|.uuvtvvtvuu.|..uuuuuuuu..",
+    gold_ore: "....wwww....|..wwwYzww...|.vwYzYwwwv..|.vYzwwYzwvv.|vvYvwwwYzvvu|vYzvvvvvYYuu|vYvvYzvvvyuu|.uvYYvvvyuu.|..uyuuuuuu..",
+    gem: "...pppppp...|..pmmpRRRr..|.pmmpRRRRRr.|ppppppRRRRrr|rRRRRRrrrrrr|.rRpRRRrrr..|..rRpRRrr...|...rRRRr....|....rRr.....|.....r......",
+    crystal: "......j.....|.....jjI....|.....jjIi...|..j..jjIi...|.jjI.jjIi.j.|.jjIijjIijjI|.jjIijjIijIi|.jmIijmIijIi|.jIIijIIiIIi|..Iiijiiiii.|..uvvwvvvu..",
+    hide: ".2........2.|.22..22..22.|..22222222..|...233332...|.2223NN3222.|.22333333222|...23n332...|...2333322..|..22333322..|.222.22.222.|.2...22...2.",
+    bone: ".........mm.|........mNmm|........mmNm|.......mmmm.|......mNn...|.....mNn....|....mNn.....|...mNn......|.mmmm.......|mNmm........|mmNm........|.mm.........",
+    feather: ".........mmt|.......mmmt.|......mmmtS.|.....mmmtS..|....mmmtSS..|...mmmtSm...|...mmtSmm...|..mmtSmm....|..mtSmm.....|..tSm.......|..S.........|.S..........|S...........",
+    horn: "nNm.........|.nNm........|.nNNm.......|..nNNm......|..nNNNm...m.|..XnNNNmmmm.|...nNNNNNNm.|...XnNNNNn..|....Xnnnn...|......XX....",
+    herb: ".....hG.....|....hGGg....|.hG.hGg.....|hGGGgG..hh..|.gGGg.hhGG..|...ggGGGGg..|.....gGgg...|.....G......|.....G......|....Gg......|....G.......|....g.......",
+    wheat: "......z.....|.....zYz....|.....YYy....|...z.YYyz...|..zYzYyzYz..|..YYyYyYYy..|...YyYyYy...|...z.Y.z....|...YzYzY....|....yYy.....|.....y......|.....y......|....Gy......|.....g......",
+    cloth: "...pppppppp..|..pRRRRRRRpr.|.pRRRRRRRprr.|pppppppppRrr.|rRRRRRRRrRrr.|rpRRRRRRrRr..|rRRRRRRRrr...|rrrrrrrrr....",
+    berries: "....G..hG...|...GG.GG....|....GGG.....|...R..gR....|..RpR.RpRr..|.RpRRrRRRr..|.RRRRrRRrr..|..RRr.prR...|..RpRRRpRr..|..RRRrRRRr..|...rr..rr...",
+    mushroom: "....RRRR....|..RRmmRRRr..|.RRRmmRRRRr.|RRRRRRRmmRrr|RmRRRRRmmRrr|rrRRRRRRRrrr|.rrNNNNNnrr.|....NmNn....|....NmNn....|....NmNNn...|...NNNNnn...",
+    meat: ".......mm...|......mNNm..|......mNm...|..RRRrmm....|.RppRRRr....|RppRRRRRr...|RpRRRRRRr...|RRRRNRRRr...|rRRRRRRrr...|.rRRRRrr....|..rrrrr.....",
+    fish: "..........E.|...EEEE..EE.|..EffEEE.Ee.|.EfffEEEEe..|EkfffEEeEe..|.EffEEeeeEe.|..EEeee..Ee.|..........e.",
+    bread: "...333333...|.3qq3qq3q32.|3q33q33q3332|332332332322|322222222221|.1111111111.",
+    stew: "....m..m....|...m..m.....|....m..m....|..OOGOqOO...|oOqOOOROGOo.|333333333331|.23333333221|.2233332221.|..22222211..|....1111....",
+    honey: "...3333.....|..333332....|...YYYY.....|..YzYYYYy...|.YzzYYYYyy..|.YzYYYYYyy..|.NNNNNNNNn..|.NYYNNYYNn..|..yYYYyyy...|...yyyyy....",
+    club: "..........33..|.........3332.|........23332.|.......223322.|......2233221.|.....223322...|....223321....|...223321.....|...22321......|..2232........|.223..........|.12...........|12............",
+    bow: "...233........|...m..33......|...m....3.....|...m.....2....|...m......2...|...m......2...|.tt33333333tS.|...m......2...|...m......2...|...m.....2....|...m....3.....|...m..33......|...233........",
+    longbow: "..mXX.........|..n..XX.......|..n....XX.....|..n......X....|..n.......x...|..n.......XX..|tt333333333tSS|..n.......XX..|..n.......x...|..n......X....|..n....XX.....|..n..XX.......|..mXX.........",
+    rod: "...........3..|..........3.m.|.........3..m.|........3...m.|.......3....m.|......2.....m.|.....2......m.|....2......RR.|...2.......mm.|..2...........|.2SS..........|12Ss..........|1.............",
+    arrow: "..........tSS.|...........SSS|..........3.S.|.........3....|........3.....|.......3......|......3.......|.....3........|.m..3.........|.mm3..........|mm3m..........|.3mm..........|3..m..........",
+    torch: "......q.......|.....qz.......|....qzzq......|....OzzqO.....|...OqzzqO.....|...oOqqOo.....|....oOOo......|....1331......|.....32.......|.....32.......|.....32.......|.....32.......|.....21.......",
+    shield_wood: "SSSSSSSSSSSS|S3321233212s|S3321233212s|S3321tt3212s|S332tSSt212s|S332tSSs212s|S3321ss3212s|S3321233212s|.S321233212.|.SS212332ss.|..SS1233ss..|...SS12ss...|....Ssss....",
+    shield_iron: "bbbbbbbbbbbb|bdccbYYbccab|bdccbYYbccab|bdccbYYbccab|bbbbbYYbbbbb|bzYYYYYYYYyb|bbbbbYYbbbbb|bdccbYYbccab|.bdcbYYbcab.|.bbcbYybcab.|..bbbYybab..|...bbYybb...|....bbbb....",
+    armour_fur: "..XX....XX..|.X2nXXXXn2X.|X22nNnnNn22X|X222nNNn222X|XX22.nn.22XX|XX2.2nn2.2XX|.X..2nn2..X.|...22nn22...|...2x11x2...|...22nn22...|...22nn22...|..NnNNNNnN..|..nNn..nNn..",
+    armour_leather: "..11....11..|.1331..1331.|133322223331|123322223321|12.132231.21|1..132231..1|...132231...|...xxyyxx...|...132231...|...132231...|..13322331..|..12.11.21..",
+    campfire: ".....O......|....OO......|....OqO.O...|..O.OqqOO...|..OOqzqqO...|..OqzzzqO...|..oqzmzqo...|2..oqzqo..2.|.321oOo1232.|..2321132...|.1.12332.1..|vw..11.1.wv.",
+    tent: ".....22.....|.....33.....|....3NN3....|....3NNn....|...3NNNnn...|...3NkkNn...|..3NNkkNnn..|..3NkkkkNn..|.3NNkRRkNnn.|.3NkRRRRkNn.|3NNkRRRRkNnn|333222222222",
+    workbench: "....SS......|...SSSt.....|.....2......|333333333333|322222222221|111111111111|.21......21.|.21......21.|.2333333321.|.21......21.|.21......21.",
+    furnace: "....wwww....|....vvvu....|...wvvvuu...|..wvvvvuuu..|..wvvvvvuu..|.wvvkkkkuuu.|.wvkOqqOkuu.|.wvkqzzqkuu.|.vvkqzzqkuu.|.vvkOqqOkuu.|.vuuuuuuuuu.",
+    chest: ".2333333332.|233333333321|23yYYYYYYy21|222222222221|yyyyyYYyyyyy|2332YzzY3221|2332yYYy3221|233322223221|222222222211|.1111111111.",
+    raft: "......m.....|......mm....|.2....mmm...|.2....mNNm..|.2....2.....|.2....2.....|333333333331|122221222211|333333333331|122221222211|.EfEEfEEEfE.",
+    boat: "......2.....|.....m2.....|....mm2mm...|...mmm2mNm..|..mmmm2mNNm.|.mmmmm2mNNNm|......2.....|322222222223|.3333333332.|..22222221..|EfEEfEEfEEfE",
+    ring: ".....ff.....|....fmfE....|....EfEe....|.....Yy.....|...YzYYYy...|..Yz....Yy..|.Yz......Yy.|.YY......yy.|.YY......yy.|..Yy....yy..|...YYyyyy...|....yyyy....",
+    necklace: ".Y........Y.|Y..........y|Y..........y|Y..........y|.Y........y.|.YY......yy.|..YY....yy..|...YYYyyy...|....YRRy....|....RpRr....|....RRRr....|.....Rr.....",
+    letter: "NNNNNNNNNNNN|NnmmmmmmmmnN|NmnmmmmmmnmN|NmmnmmmmnmmN|NmmmnRRnmmmN|NmmmRRpRmmmN|NmmmrRRrmmmN|NmmmmrrmmmmN|NNNNNNNNNNNN",
+    parcel: ".....nn.....|...nn..nn...|333333NN3332|322222Nn2221|322222Nn2221|NNNNNNmNNNNn|322222Nn2221|322222Nn2221|322222Nn2221|322222Nn2211|111111nn1111",
+    treaty: "..NNNNNNNN..|.NmmmmmmmmN.|.nNmmmmmmmn.|...mxxxxmm..|...mmmmmmm..|...mxxxxxm..|...mmmmmmm..|...mxxxmmm..|...mmmmRRm..|..NmmmmRrmN.|.NmmmmmmmmN.|..nnnnnnnn..",
+    relic: "...YYYYYY...|..YzzYYYYy..|.YzYYYYYYyy.|.YzkkYkkYyy.|.YYEkYEkYyy.|.YYYYzYYYyy.|.yYYYYYYYyy.|..yYkkkkYy..|..yYYYYYyy..|...yYYYyy...|....yyyy....|.....Yy.....",
+    charm_heart: ".RRR....RRR.|RppRR..RRRRr|RpRRRRRRRRRr|RpRRRRqRRRrr|RRRRRqzqRRrr|.RRRRqzqRrr.|..RRRRqRrr..|...RRRRrr...|....RRrr....|.....Rr.....",
+    charm_ember: ".....q......|.....qO.....|....OqO.....|...OqqOo.q..|..OqqzqO.O..|..OqzzqOOo..|.OqzmzzqOo..|.OqzmmzqOo..|.oOqzzqOo...|..oOqqOo....|...oooo.....",
+    charm_tide: ".....ff.....|...ffEffE...|..fEfEfEfE..|.fEfEfEfEfE.|fEfEEfEEfEfE|fEfEEfEEfEfe|.EfEEfEEfEe.|.eEfEfEfEee.|..eEfffEee..|...eEfEe....|..EEfffEEe..|...eeeeee...",
+    charm_star: ".....jj.....|.....jj.....|....jmmj....|....jmmI....|jjjjmmmmIIII|.jmmmmmmjIi.|..jmmmmjIi..|...jmmjIi...|..jmmIIjIi..|..jjIi.iIi..|.jIi.....ii.",
+    frost: ".....ff.....|..f..ff..f..|..ff.mm.ff..|...ffmmff...|.f..fmmf..f.|ffffmmmmffff|EEEEmmmmEEEE|.f..fmmf..f.|...ffmmff...|..ff.mm.ff..|..E..EE..E..|.....EE.....",
+    storm: "......zzz...|.....zYY....|....zYY.....|...zYY......|..zYYYYY....|.zYYYYYY....|....zYY.....|...zYY......|...YYy......|..YYy.......|..Yy........|.y..........",
+    tide: ".....f......|.....fE.....|....ffE.....|....fEEe....|...ffEEe....|..ffEEEEe...|.fmfEEEEee..|.fmEEEEEee..|.ffEEEEEee..|..fEEEEee...|...eeeee...."
+  };
+  var ROAST = { R: "#a0602c", p: "#dc9a52", r: "#5f3216", E: "#a86a30", f: "#e0a45c", e: "#643618" };
+  var OF = { coal: ["coal", "coal"], stone: ["stone", "rock"], tin_ore: ["tin_ore", "tin"], iron_ore: ["iron_ore", "ferrous"], bronze: ["bar", "bronze"], iron: ["bar", "iron"], steel: ["bar", "steel"], silver: ["bar", "silver"], gold: ["bar", "gold"], meat_cooked: ["meat", null, ROAST], fish_cooked: ["fish", null, ROAST], potion_heal: ["potion", "red"], potion_vigor: ["potion", "green"], antidote: ["potion", "violet"], shield_iron: ["shield_iron", "iron"], blade_old: ["sword", "old", { X: "#f58a78" }], charm_wind: ["feather", null, { m: "#cdf2fb", t: "#7fcbe8", S: "#2f7fae" }] };
+  var recipeOf = (id2) => {
+    if (OF[id2]) return OF[id2];
+    if (ART[id2]) return [id2];
+    const [k8, t] = id2.split("_");
+    return ART[k8] && STUFF[t] ? [k8, t] : null;
+  };
+  var kept = /* @__PURE__ */ new Map();
+  var paint2 = ([art, stuff, swap]) => {
+    const rows = ART[art].split("|"), W11 = Math.max(...rows.map((r) => r.length)), H2 = rows.length, ox = Math.floor((16 - W11) / 2), oy = Math.floor((16 - H2) / 2), g6 = Array.from({ length: 16 }, () => new Array(16).fill(null)), ramp = stuff ? STUFF[stuff] : null;
+    rows.forEach((r, y) => {
+      for (let x = 0; x < r.length; x++) {
+        const c = r[x];
+        if (c === ".") continue;
+        const k8 = "abcd".indexOf(c);
+        g6[y + oy][x + ox] = swap && swap[c] || (k8 >= 0 && ramp ? ramp[k8] : INK[c]) || null;
+      }
+    });
+    const o = g6.map((r) => r.slice());
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!g6[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g6[y + b] && g6[y + b][x + a])) o[y][x] = RIM2;
+    return o;
+  };
+  var draw = (g6) => {
+    const by = /* @__PURE__ */ new Map();
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const c = g6[y][x];
+      if (!c) continue;
+      let n = 1;
+      while (x + n < 16 && g6[y][x + n] === c) n++;
+      by.set(c, `${by.get(c) || ""}M${x} ${y}h${n}v1h-${n}z`);
+      x += n - 1;
     }
-    return `<svg viewBox="0 0 24 24" class="glyph" aria-hidden="true" stroke="#24160d" stroke-width="1.4" stroke-linejoin="round">${b}</svg>`;
+    return `<svg viewBox="0 0 16 16" class="glyph" aria-hidden="true" shape-rendering="crispEdges">${[...by].map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join("")}</svg>`;
   };
-  var EL = { ember: p("M12 2c1 6 6 7 6 13a6 6 0 0 1-12 0c0-6 5-7 6-13z", "#ff8f3a"), frost: p("M12 2v20M3.500 7l17 10M20.500 7l-17 10", "none", 'stroke="#96d6ff" stroke-width="2.600"'), root: G7.herb, storm: p("M14 2L5 13h6l-2 9 10-12h-7z", "#c6b2ff"), tide: p("M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z", "#46c8d6"), star: G7.charm_star };
-  var spellGlyph = (el2) => `<svg viewBox="0 0 24 24" class="glyph" aria-hidden="true" stroke="#24160d" stroke-width="1.4" stroke-linejoin="round">${EL[el2]}</svg>`;
+  var cached = (k8, r) => {
+    let s2 = kept.get(k8);
+    if (!s2) kept.set(k8, s2 = draw(paint2(r)));
+    return s2;
+  };
+  var glyph = (id2) => cached(id2, recipeOf(id2) || ["parcel"]);
+  var EL = { ember: ["charm_ember"], frost: ["frost"], root: ["herb"], storm: ["storm"], tide: ["tide"], star: ["charm_star"] };
+  var spellGlyph = (el2) => cached(`el:${el2}`, EL[el2]);
 
   // src/mortal/trade.js
-  var TIER2 = ["stone", "bronze", "iron", "steel"];
+  var TIER = ["stone", "bronze", "iron", "steel"];
   var WARES = {
     trader: () => [["cloth", 5], ["honey", 3], ["arrow", 24], ["bread", 5], ["torch", 4], ["rod", 1], ["antidote", 2], ["potion_heal", 1], ["armour_fur", 1], ["bow", 1], ["ring", 1], ["crystal", 2]],
     farmer: () => [["bread", 6], ["wheat", 12], ["honey", 2], ["berries", 9], ["hide", 3]],
     gatherer: () => [["berries", 12], ["herb", 8], ["mushroom", 8], ["hide", 5], ["feather", 6], ["spear_stone", 1]],
-    woodcutter: (e) => [["wood", 24], ["stick", 18], [`axe_${TIER2[Math.min(3, e)]}`, 1], ["torch", 5]],
+    woodcutter: (e) => [["wood", 24], ["stick", 18], [`axe_${TIER[Math.min(3, e)]}`, 1], ["torch", 5]],
     builder: () => [["wood", 14], ["stone", 24], ["workbench", 1], ["chest", 2], ["tent", 1]],
     fisher: (e) => [["fish", 8], ["fish_cooked", 4], ["rod", 2], ["raft", 1], ...e > 1 ? [["boat", 1]] : []],
     priest: () => [["potion_heal", 4], ["antidote", 3], ["herb", 10], ["potion_vigor", 2], ["crystal", 1]],
     smith: (e) => {
-      const l2 = [["coal", 10]];
+      const l = [["coal", 10]];
       for (let t = 1; t <= Math.min(3, Math.max(1, e)); t++) {
-        const n = TIER2[t];
-        l2.push([n, 5 - t], [`sword_${n}`, 1], [`spear_${n}`, 1], [`axe_${n}`, 1], [`pick_${n}`, 1], [`armour_${n}`, 1]);
+        const n = TIER[t];
+        l.push([n, 5 - t], [`sword_${n}`, 1], [`spear_${n}`, 1], [`axe_${n}`, 1], [`pick_${n}`, 1], [`armour_${n}`, 1]);
       }
-      if (e > 1) l2.push(["shield_iron", 1]);
-      return l2;
+      if (e > 1) l.push(["shield_iron", 1]);
+      return l;
     },
     elder: () => [["herb", 5], ["antidote", 1]]
   };
   var TRADERS = Object.keys(WARES);
-  function stockOf(t, p2, era, year) {
-    const f2 = WARES[p2.job];
+  function stockOf(t, p, era, year) {
+    const f2 = WARES[p.job];
     if (!f2) return [];
-    const s2 = seedFrom(p2.key), q2 = Math.floor(year * 4), l2 = f2(era).filter((_, i) => i < 2 || hash2(s2, i, q2) < 0.72);
-    return l2.map(([id2, n], i) => [id2, Math.max(1, Math.round(n * (0.5 + hash2(s2 + 7, i, q2) * 0.8)))]);
+    const s2 = seedFrom(p.key), q2 = Math.floor(year * 4), l = f2(era).filter((_, i) => i < 2 || hash2(s2, i, q2) < 0.72);
+    return l.map(([id2, n], i) => [id2, Math.max(1, Math.round(n * (0.5 + hash2(s2 + 7, i, q2) * 0.8)))]);
   }
-  var purseOf = (p2, era) => ({ trader: 190, smith: 130, ruler: 260, priest: 60, fisher: 45 }[p2.job] || 28) + era * ({ trader: 90, smith: 60 }[p2.job] || 8);
+  var purseOf = (p, era) => ({ trader: 190, smith: 130, ruler: 260, priest: 60, fisher: 45 }[p.job] || 28) + era * ({ trader: 90, smith: 60 }[p.job] || 8);
   var buyPrice = (id2, tie, speech) => Math.max(1, Math.ceil(ITEMS[id2].v * clamp2(1.5 - tie * 25e-4 - speech * 6e-3, 1, 1.9)));
   var sellPrice = (id2, tie, speech) => ITEMS[id2].k === "quest" ? 0 : Math.floor(ITEMS[id2].v * clamp2(0.5 + tie * 15e-4 + speech * 5e-3, 0.3, 0.88));
 
@@ -47331,12 +47395,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // ---- the screen
     build() {
-      const a = this.app, r = this.r, ui = this.ui, pad = r.pad, bar2 = (id2, label) => {
+      const a = this.app, r = this.r, ui = this.ui, pad = r.pad, bar = (id2, label) => {
         const i = el("i", {}), n = el("div", { class: `vital ${id2}`, role: "meter", "aria-label": label, style: `--h:${HUE3[id2]}`, html: ICON[{ hp: "heart", breath: "air", food: "food", mana: "star" }[id2]] }, el("span", {}, i));
         n.bar = i;
         return n;
       };
-      this.bars = { hp: bar2("hp", "Health"), breath: bar2("breath", "Breath"), food: bar2("food", "Food"), mana: bar2("mana", "Magic") };
+      this.bars = { hp: bar("hp", "Health"), breath: bar("breath", "Breath"), food: bar("food", "Food"), mana: bar("mana", "Magic") };
       this.coins = el("span", { class: "coins", html: ICON.coin }, el("b", {}));
       this.sight = el("div", { class: "sight" }, el("i"), el("b"));
       this.who = el("div", { class: "who" });
@@ -47490,8 +47554,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         setTimeout(() => n.remove(), 500);
       }, big ? 5200 : 2800);
     }
-    levelled(s2, l2) {
-      this.say(`${SKILLS[s2]} is now ${l2}.`, true);
+    levelled(s2, l) {
+      this.say(`${SKILLS[s2]} is now ${l}.`, true);
     }
     quest(q2) {
       this.say(`${q2.title}: ${wordsOf(q2, this.l)}`, true);
@@ -47585,26 +47649,26 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           this.foe.lastChild.style.visibility = show ? "" : "hidden";
         }
       }
-      const p2 = H2.prompt, pt = p2 ? p2.t : "";
+      const p = H2.prompt, pt = p ? p.t : "";
       if (pt !== this.promptWas) {
         this.promptWas = pt;
-        this.act.hidden = !p2;
+        this.act.hidden = !p;
         this.act.innerHTML = "";
-        if (p2) this.act.append(...this.touch ? [] : [el("kbd", {}, "E")], pt);
+        if (p) this.act.append(...this.touch ? [] : [el("kbd", {}, "E")], pt);
       }
-      this.act.classList.toggle("hot", !!(p2 && p2.hot));
+      this.act.classList.toggle("hot", !!(p && p.hot));
       this._compass(dt);
     }
     // ---- where things are
     _places() {
-      const m2 = this.m, l2 = this.l, w = this.app.world, h = this.r.hero, o = [];
+      const m2 = this.m, l = this.l, w = this.app.world, h = this.r.hero, o = [];
       for (const q2 of m2.quests) {
-        const g6 = goalOf(q2, l2, w);
+        const g6 = goalOf(q2, l, w);
         if (g6) o.push({ x: g6.x, z: g6.z, n: q2.title, c: "q", top: q2.id === this.track });
       }
-      const home = l2.town(m2.town);
+      const home = l.town(m2.town);
       if (home) o.push({ x: home.x, z: home.z, n: home.name, c: "home" });
-      const t = l2.near(h.x, h.z, 1e9)[0];
+      const t = l.near(h.x, h.z, 1e9)[0];
       if (t && t !== home) o.push({ x: t.x, z: t.z, n: t.name, c: "town" });
       for (const q2 of m2.marks) o.push({ x: q2.x, z: q2.z, n: q2.n, c: "mark" });
       for (const q2 of this.L.stead.book.placed) if (q2.k === "tent") o.push({ x: q2.x, z: q2.z, n: "Your tent", c: "tent" });
@@ -47654,7 +47718,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // ---- sheets. mine: which one, so that its key closes it
     sheet(mine, cls, title, ...kids) {
-      const p2 = this.r.pad, locked = p2.locked;
+      const p = this.r.pad, locked = p.locked;
       if (locked) document.exitPointerLock();
       if (this.H.held) this.H.use(false);
       this.H.alt(false);
@@ -47665,7 +47729,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.ui.modal.gone = () => setTimeout(() => {
           if (!this.ui.modal && this.r.on && this.r.mortal) {
             this.wasLock = false;
-            p2.grab(true);
+            p.grab(true);
           }
         }, 30);
       }
@@ -47706,27 +47770,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const m2 = this.m;
       if (!m2 || this.H.dying) return;
       this.tab = tab;
-      const pages = el("div", { class: "pages" }), T2 = [["bag", "Bag"], ["make", "Make"], ["work", "Work"], ["skills", "Skills"], ["people", "People"], ["magic", "Magic"]], head = el("div", { class: "choice tabs", role: "tablist" }), draw = (keep) => {
+      const pages = el("div", { class: "pages" }), T2 = [["bag", "Bag"], ["make", "Make"], ["work", "Work"], ["skills", "Skills"], ["people", "People"], ["magic", "Magic"]], head = el("div", { class: "choice tabs", role: "tablist" }), draw2 = (keep) => {
         const y = pages.scrollTop;
         head.replaceChildren(...T2.map(([k8, n]) => el("button", { role: "tab", "aria-selected": k8 === this.tab ? "true" : "false", "aria-checked": k8 === this.tab ? "true" : "false", onclick: () => {
           this.tab = k8;
           this.ui.modal.mine = k8;
-          draw();
+          draw2();
         } }, n)));
-        pages.replaceChildren(...this[`_${this.tab}`](() => draw(true), o));
+        pages.replaceChildren(...this[`_${this.tab}`](() => draw2(true), o));
         pages.scrollTop = keep === true ? y : 0;
       };
       this.sheet(tab, "wide tall self", m2.name, head, pages);
       this.ui.modal.tabs = true;
-      draw();
+      draw2();
     }
-    _bag(draw) {
+    _bag(draw2) {
       const m2 = this.m, H2 = this.H, ids = [...new Set(m2.bag.map((e) => e[0]))], order = ["hand", "off", "body", "charm", "ammo", "food", "potion", "place", "quest", "misc", "mat"];
       ids.sort((a, b) => order.indexOf(ITEMS[a].k) - order.indexOf(ITEMS[b].k));
       if (!ids.includes(this.pick0)) this.pick0 = ids[0] || null;
       const id2 = this.pick0, I2 = id2 && ITEMS[id2], worn = (k8) => Object.values(m2.gear).includes(k8), grid = el("div", { class: "grid" }, ...ids.map((k8) => this.slot(k8, m2.count(k8), () => {
         this.pick0 = k8;
-        draw();
+        draw2();
       }, { sel: k8 === id2, worn: worn(k8) }))), info = el("div", { class: "info" });
       if (!id2) {
         info.append(el("p", { class: "none" }, "The bag is empty."));
@@ -47739,23 +47803,23 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           return;
         }
         H2.take(id2);
-        draw();
+        draw2();
       };
       info.append(el("h3", {}, `${I2.n}${m2.count(id2) > 1 ? ` \xD7 ${m2.count(id2)}` : ""}`), ...this.about(id2).map((t) => el("p", {}, t)), verb ? el("button", { class: "main", onclick: run }, verb) : "", ["hand", "off", "food", "potion", "place", "body"].includes(I2.k) ? el("div", { class: "belt" }, el("span", {}, "Keep at hand"), ...m2.quick.map((q2, i) => el("button", { "aria-pressed": q2 === id2 ? "true" : "false", "aria-label": `Place ${i + 1}`, onclick: () => {
         const was = m2.quick.indexOf(id2);
         if (was >= 0) m2.quick[was] = was === i ? null : m2.quick[i];
         if (was !== i) m2.quick[i] = id2;
         H2.hud.fresh();
-        draw();
+        draw2();
       } }, String(i + 1)))) : "", I2.k === "quest" ? "" : el("button", { class: "plainbad", onclick: () => {
         m2.take(id2, 1);
         this.r.redress();
         this.fresh();
-        draw();
+        draw2();
       } }, m2.count(id2) > 1 ? "Throw one away" : "Throw away"));
       return [el("p", { class: "sum" }, `${m2.gold.toLocaleString("en-US")} coins. ${m2.bag.length} of ${m2.room} places used.`), el("div", { class: "split" }, grid, info)];
     }
-    _make(draw, o) {
+    _make(draw2, o) {
       const m2 = this.m, at3 = this.H.stations(), P2 = o.placed, can = (q2) => m2.canMake(q2, at3), rank = (q2) => can(q2) ? 0 : at3.includes(q2.at) ? Object.keys(q2.need).some((k8) => m2.has(k8)) ? 1 : 2 : 3, list3 = RECIPES.filter((q2) => !this.only || can(q2)).sort((a, b) => rank(a) - rank(b)), go = (q2, n) => {
         let k8 = 0;
         for (let i = 0; i < n && m2.make(q2, at3); i++) k8++;
@@ -47763,13 +47827,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.app.sound.play(q2.at === "forge" ? "clang" : q2.at === "fire" ? "fire" : "chop", 0.6);
         this.say(`Made ${ITEMS[q2.out].n}${k8 * q2.n > 1 ? ` \xD7 ${k8 * q2.n}` : ""}`);
         this.fresh();
-        draw();
+        draw2();
       };
       return [
         el("p", { class: "sum" }, `Craft ${m2.skill("craft")}. ${at3.length > 1 ? `Here you have ${at3.filter((k8) => k8 !== "hand").map((k8) => ({ fire: "a fire", bench: "a workbench", forge: "a forge" })[k8]).join(" and ")}.` : "Only your hands here. A campfire, a workbench or a forge lets you make more."}`),
         el("div", { class: "above" }, this.ui.toggle("Only what I can make now", this.only, (v) => {
           this.only = v;
-          draw();
+          draw2();
         }), P2 ? el("button", { onclick: () => {
           this.close();
           this.H.unset(P2);
@@ -47780,46 +47844,46 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }) : [el("p", { class: "none" }, "Nothing can be made here with what you carry.")]
       ];
     }
-    _work(draw) {
-      const m2 = this.m, l2 = this.l, w = this.app.world, h = this.r.hero;
+    _work(draw2) {
+      const m2 = this.m, l = this.l, w = this.app.world, h = this.r.hero;
       if (!m2.quests.length) return [el("p", { class: "none" }, "No work taken on. Ask people whether they need something done."), el("p", { class: "note" }, `Tasks finished so far: ${m2.done}.`)];
       return [...m2.quests.map((q2) => {
-        const g6 = goalOf(q2, l2, w);
-        return el("div", { class: `quest${ready(q2, m2) ? " done" : ""}` }, el("div", { class: "grow" }, el("b", {}, q2.title), el("p", {}, q2.text), el("p", { class: "step" }, `${ready(q2, m2) && !q2.done ? `You have it. Go to ${q2.who} in ${q2.tname}.` : wordsOf(q2, l2)} Pays ${q2.pay} coins.${g6 ? ` ${cap4(wayTo(h, g6))}.` : ""}`)), el("div", { class: "acts" }, g6 ? el("button", { "aria-pressed": this.track === q2.id ? "true" : "false", onclick: () => {
+        const g6 = goalOf(q2, l, w);
+        return el("div", { class: `quest${ready(q2, m2) ? " done" : ""}` }, el("div", { class: "grow" }, el("b", {}, q2.title), el("p", {}, q2.text), el("p", { class: "step" }, `${ready(q2, m2) && !q2.done ? `You have it. Go to ${q2.who} in ${q2.tname}.` : wordsOf(q2, l)} Pays ${q2.pay} coins.${g6 ? ` ${cap4(wayTo(h, g6))}.` : ""}`)), el("div", { class: "acts" }, g6 ? el("button", { "aria-pressed": this.track === q2.id ? "true" : "false", onclick: () => {
           this.track = this.track === q2.id ? null : q2.id;
           this.goalT = 0;
-          draw();
+          draw2();
         } }, "Point to it") : "", el("button", { onclick: () => {
           m2.quests = m2.quests.filter((e) => e !== q2);
           if (q2.item && ITEMS[q2.item].k === "quest") m2.take(q2.item, 1);
           m2.bond(q2.from, -4);
           this.fresh();
-          draw();
+          draw2();
         } }, "Give up")));
       }), ...m2.marks.length ? [el("h3", {}, "Places you were told about"), ...m2.marks.map((q2) => el("div", { class: "quest" }, el("div", { class: "grow" }, el("b", {}, q2.n), el("p", { class: "step" }, `${cap4(wayTo(h, q2))}.`)), el("div", { class: "acts" }, el("button", { onclick: () => {
         m2.marks = m2.marks.filter((e) => e !== q2);
         this.goalT = 0;
-        draw();
+        draw2();
       } }, "Forget"))))] : []];
     }
     _skills() {
       const m2 = this.m, t = this.l.town(m2.town), law = Object.entries(m2.law).filter(([, v]) => v >= 1).map(([k8, v]) => [this.l.realm(+k8), v]).filter(([k8]) => k8);
       return [el("p", { class: "sum" }, `${m2.sex ? "Woman" : "Man"} of ${Math.floor(m2.age)}, ${job(m2.job)}${t ? ` of ${t.name}` : ""}. ${m2.done} ${m2.done === 1 ? "task" : "tasks"} done.`), ...law.map(([k8, v]) => el("p", { class: "law" }, `The ${k8.name} wants ${Math.ceil(v)} coins for what you did.`)), el("div", { class: "skills" }, ...Object.entries(SKILLS).map(([k8, n]) => el("div", { class: "skill" }, el("span", {}, n), el("b", {}, String(m2.skill(k8))), el("div", { class: "thin" }, el("i", { style: `width:${Math.round(m2.part(k8) * 100)}%` })))))];
     }
-    _people(draw) {
-      const m2 = this.m, l2 = this.l, T2 = Object.entries(m2.ties).filter(([, t]) => t.who).sort((a, b) => b[1].v - a[1].v), S4 = m2.friend, row = ([k8, t]) => {
-        const q2 = l2.town(t.who.town);
+    _people(draw2) {
+      const m2 = this.m, l = this.l, T2 = Object.entries(m2.ties).filter(([, t]) => t.who).sort((a, b) => b[1].v - a[1].v), S4 = m2.friend, row = ([k8, t]) => {
+        const q2 = l.town(t.who.town);
         return el("div", { class: "quest" }, el("div", { class: "grow" }, el("b", {}, t.who.name), el("p", { class: "step" }, `${cap4(job(t.who.job))}${q2 ? ` in ${q2.name}` : ""}. ${k8 === m2.spouse ? "Married to you." : `${t.who.sex ? "She" : "He"} ${feel(t.v)}.`}${k8 === S4 ? " Walks with you." : ""}`), el("div", { class: "thin tie" }, el("i", { style: `width:${clamp2((t.v + 100) / 2, 2, 100)}%` }))), el("div", { class: "acts" }, k8 === S4 ? el("button", { onclick: () => {
           this.H.part();
-          draw();
+          draw2();
         } }, "Part ways") : ""));
       };
-      return [...T2.length ? T2.slice(0, 40).map(row) : [el("p", { class: "none" }, "You know nobody yet. Walk up to people and talk to them.")], ...m2.pets.length ? [el("h3", {}, "Your animals"), ...m2.pets.map((p2) => el("div", { class: "quest" }, el("div", { class: "grow" }, el("b", {}, p2.n), el("p", { class: "step" }, `${SPECIES[p2.s] ? SPECIES[p2.s].name : "Beast"}.${SPECIES[p2.s] && this.H._mountable(p2.s) ? " Can be ridden." : ""}`)), el("div", { class: "acts" }, el("button", { onclick: () => {
-        this.H.release(p2);
-        draw();
+      return [...T2.length ? T2.slice(0, 40).map(row) : [el("p", { class: "none" }, "You know nobody yet. Walk up to people and talk to them.")], ...m2.pets.length ? [el("h3", {}, "Your animals"), ...m2.pets.map((p) => el("div", { class: "quest" }, el("div", { class: "grow" }, el("b", {}, p.n), el("p", { class: "step" }, `${SPECIES[p.s] ? SPECIES[p.s].name : "Beast"}.${SPECIES[p.s] && this.H._mountable(p.s) ? " Can be ridden." : ""}`)), el("div", { class: "acts" }, el("button", { onclick: () => {
+        this.H.release(p);
+        draw2();
       } }, "Set free"))))] : [el("p", { class: "note" }, "Throw food to a beast, more than once, and it may stay with you.")]];
     }
-    _magic(draw) {
+    _magic(draw2) {
       const m2 = this.m;
       if (!m2.spells.length) return [el("p", { class: "none" }, "You know no magic."), el("p", { class: "note" }, "Wells that nobody dug rise all over the world. Whoever drinks from one learns what it knows. People may tell you where to look.")];
       return [el("p", { class: "sum" }, `Magic ${m2.skill("magic")}. ${Math.floor(m2.mana)} of ${m2.maxMana}. A spell costs less on land of its own element.`), ...m2.spells.map((k8) => {
@@ -47827,20 +47891,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return el("div", { class: `recipe${on ? " chosen" : ""}` }, el("div", { class: "pic night", html: spellGlyph(S4.el) }), el("div", { class: "grow" }, el("b", {}, S4.n), el("p", { class: "step" }, `${S4.note} ${E.n}. Costs ${this.H.price(k8)} here.`)), el("button", { "aria-pressed": on ? "true" : "false", onclick: () => {
           m2.spell = k8;
           this.fresh();
-          draw();
+          draw2();
         } }, on ? "Chosen" : "Choose"));
       })];
     }
     // ---- talk
     talk(a) {
-      const m2 = this.m, H2 = this.H, l2 = this.l, key3 = H2._key(a), who = a.who, town = a.town || null, k8 = l2.realm((a.town || a.unit || {}).k), era = k8 ? k8.era : 0, p2 = { key: key3, name: who.name, sex: who.sex, age: a.age || who.age, job: a.job, roll: who.roll }, met = !!m2.ties[key3];
-      m2.bond(key3, 0, { who: { name: who.name, sex: who.sex, age: p2.age, roll: who.roll, job: a.job, town: town ? town.id : 0 } });
+      const m2 = this.m, H2 = this.H, l = this.l, key3 = H2._key(a), who = a.who, town = a.town || null, k8 = l.realm((a.town || a.unit || {}).k), era = k8 ? k8.era : 0, p = { key: key3, name: who.name, sex: who.sex, age: a.age || who.age, job: a.job, roll: who.roll }, met = !!m2.ties[key3];
+      m2.bond(key3, 0, { who: { name: who.name, sex: who.sex, age: p.age, roll: who.roll, job: a.job, town: town ? town.id : 0 } });
       if (!a.role) this.L.crowd._go(a, a.x, a.z, "talk", 5, Math.atan2(-(this.r.hero.x - a.x), this.r.hero.z - a.z));
-      const tie = () => m2.tie(key3), T2 = () => m2.ties[key3], friend = m2.friend === key3, spouse = m2.spouse === key3, adult = p2.age >= 18 && a.job !== "child", wanted = !!(k8 && m2.law[k8.id] >= 25), siege = !!(town && l2.units.some((u) => u.state === "siege" && u.to === town.id));
-      const line = el("p", { class: "speech", role: "status" }), opts = el("div", { class: "opts" }), mood = el("span", {}), bar2 = el("i", {}), head = el("div", { class: "whohead" }, el("span", {}, `${cap4(job(a.job))}${town ? ` of ${town.name}` : k8 ? ` of the ${k8.name}` : ""}, ${Math.floor(p2.age)}`), mood, el("div", { class: "thin tie" }, bar2)), say = (t) => {
+      const tie = () => m2.tie(key3), T2 = () => m2.ties[key3], friend = m2.friend === key3, spouse = m2.spouse === key3, adult = p.age >= 18 && a.job !== "child", wanted = !!(k8 && m2.law[k8.id] >= 25), siege = !!(town && l.units.some((u) => u.state === "siege" && u.to === town.id));
+      const line = el("p", { class: "speech", role: "status" }), opts = el("div", { class: "opts" }), mood = el("span", {}), bar = el("i", {}), head = el("div", { class: "whohead" }, el("span", {}, `${cap4(job(a.job))}${town ? ` of ${town.name}` : k8 ? ` of the ${k8.name}` : ""}, ${Math.floor(p.age)}`), mood, el("div", { class: "thin tie" }, bar)), say = (t) => {
         line.textContent = t;
         mood.textContent = spouse ? "married to you" : feel(tie());
-        bar2.style.width = `${clamp2((tie() + 100) / 2, 2, 100)}%`;
+        bar.style.width = `${clamp2((tie() + 100) / 2, 2, 100)}%`;
       }, btn = (t, fn, cls = "") => el("button", { class: cls, onclick: fn }, t), back = () => {
         opts.replaceChildren(...main());
       };
@@ -47849,7 +47913,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         for (const q2 of m2.quests.slice()) {
           if (q2.k !== "deliver" && q2.k !== "treaty" || !town || !m2.has(q2.item)) continue;
           if (progress(q2, { k: "meet", town: town.id, job: a.job, key: key3 })) {
-            t = q2.k === "treaty" ? "So it is over. Tell them we agree. Let the fields be fields again." : pickOf([`From ${q2.who}? At last.`, "I was waiting for this. Here, for the road."], p2.roll);
+            t = q2.k === "treaty" ? "So it is over. Tell them we agree. Let the fields be fields again." : pickOf([`From ${q2.who}? At last.`, "I was waiting for this. Here, for the road."], p.roll);
             this.finish(q2, key3);
           }
         }
@@ -47859,7 +47923,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const mine = m2.quests.find((q3) => q3.from === key3 && ready(q3, m2));
         if (mine) {
           this.finish(mine, key3);
-          say(pickOf(["You did it. I would not have bet on it. Here.", "Well done. Take this, you have earned it.", "Then we can sleep again. Thank you."], (p2.roll * 3 + m2.done / 3) % 1));
+          say(pickOf(["You did it. I would not have bet on it. Here.", "Well done. Take this, you have earned it.", "Then we can sleep again. Thank you."], (p.roll * 3 + m2.done / 3) % 1));
           back();
           return;
         }
@@ -47875,9 +47939,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           say("Not for you.");
           return;
         }
-        const s2 = Math.floor(l2.year * 24), q2 = offer(l2, this.app.world, town, p2, m2, new Rng(seedFrom(`${key3}${s2}`)), this.L.stead.camps);
+        const s2 = Math.floor(l.year * 24), q2 = offer(l, this.app.world, town, p, m2, new Rng(seedFrom(`${key3}${s2}`)), this.L.stead.camps);
         if (!q2 || T2().w === s2) {
-          say(pickOf(["Nothing just now. Ask me again in a few hours.", "We manage, thank you."], p2.roll));
+          say(pickOf(["Nothing just now. Ask me again in a few hours.", "We manage, thank you."], p.roll));
           return;
         }
         say(`${q2.text} I pay ${q2.pay} coins.`);
@@ -47888,7 +47952,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           this.track = q2.id;
           this.goalT = 0;
           this.app.sound.play("lift", 0.4);
-          say(pickOf(["Good. Be careful out there.", "I will be here.", "Then go, before it gets dark."], p2.roll * 7 % 1));
+          say(pickOf(["Good. Be careful out there.", "I will be here.", "Then go, before it gets dark."], p.roll * 7 % 1));
           this.fresh();
           this.app.changed();
           back();
@@ -47908,7 +47972,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           say("I have nothing to say to you.");
           return;
         }
-        const g6 = gossip(l2, this.app.world, { x: this.r.hero.x, z: this.r.hero.z }, new Rng(Math.floor(Math.random() * 1e9)), { wells: this.L.stead.wells });
+        const g6 = gossip(l, this.app.world, { x: this.r.hero.x, z: this.r.hero.z }, new Rng(Math.floor(Math.random() * 1e9)), { wells: this.L.stead.wells });
         say(g6.t);
         if (g6.x !== void 0 && g6.name && !m2.marks.some((q2) => q2.n === g6.name)) {
           m2.marks.unshift({ x: Math.round(g6.x), z: Math.round(g6.z), n: g6.name });
@@ -47929,7 +47993,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
         say("For me?");
         opts.replaceChildren(el("div", { class: "grid" }, ...L.map((i) => this.slot(i, m2.count(i), () => {
-          const v = giftOf(p2, i);
+          const v = giftOf(p, i);
           m2.take(i, 1);
           T2().g = this.day;
           m2.bond(key3, v);
@@ -47946,13 +48010,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           return;
         }
         T2().c = this.day;
-        const q2 = court(m2, p2, tie());
+        const q2 = court(m2, p, tie());
         m2.bond(key3, q2.d || 0);
         H2.learn("speech", 2);
         say(q2.t);
-        if (q2.marry) opts.replaceChildren(btn(`Ask ${p2.name} to marry you`, () => {
+        if (q2.marry) opts.replaceChildren(btn(`Ask ${p.name} to marry you`, () => {
           if (!m2.has("ring")) {
-            say(`${p2.name} looks at your hand. A ring would be the custom. Smiths make them, traders sell them.`);
+            say(`${p.name} looks at your hand. A ring would be the custom. Smiths make them, traders sell them.`);
             back();
             return;
           }
@@ -47963,10 +48027,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           this.app.sound.play("bless", 1);
           this.L.fx.emit("light", a.x, a.y + 1.2, a.z, 50, { spread: 2, up: 2.5, scale: 1.2, col: [255, 214, 190] });
           this.L.crowd.stir(a.x, a.z, 40, "love", 8);
-          l2.tell("town", `${m2.name} and ${p2.name} are married${town ? ` in ${town.name}` : ""}.`, a.x, a.z, true);
+          l.tell("town", `${m2.name} and ${p.name} are married${town ? ` in ${town.name}` : ""}.`, a.x, a.z, true);
           this.app.changed();
           this.fresh();
-          this.sheet("talk", "small", "Married", el("p", {}, `${m2.name} and ${p2.name}. The whole street has heard it by now. There is a bed for you in ${town ? town.name : "the camp"} from today.`), el("div", { class: "end" }, btn("Stay close", () => this.close(), "main")));
+          this.sheet("talk", "small", "Married", el("p", {}, `${m2.name} and ${p.name}. The whole street has heard it by now. There is a bed for you in ${town ? town.name : "the camp"} from today.`), el("div", { class: "end" }, btn("Stay close", () => this.close(), "main")));
         }, "main"), btn("Not today", back));
       };
       const join2 = () => {
@@ -47983,18 +48047,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           H2.join(a);
           this.fresh();
           this.close();
-          this.say(`${p2.name} walks with you now.`, true);
+          this.say(`${p.name} walks with you now.`, true);
         }, "main"), btn("Another time", back));
       };
       const main = () => {
-        const O = [], sells = town && stockOf(town, p2, era, l2.year).length, busy = m2.quests.some((q2) => q2.from === key3 && ready(q2, m2));
+        const O = [], sells = town && stockOf(town, p, era, l.year).length, busy = m2.quests.some((q2) => q2.from === key3 && ready(q2, m2));
         if (siege && !friend) return [btn("I will help", () => {
           this.close();
         }, "main")];
         if (busy) O.push(btn("It is done", work, "main"));
         O.push(btn("What is new?", chat));
-        if (sells && !wanted && tie() > -30) O.push(btn("Show me your goods", () => this.trade(a, p2, town, era)));
-        else if (town && adult && !wanted && tie() > -30) O.push(btn("Sell something", () => this.trade(a, p2, town, era)));
+        if (sells && !wanted && tie() > -30) O.push(btn("Show me your goods", () => this.trade(a, p, town, era)));
+        else if (town && adult && !wanted && tie() > -30) O.push(btn("Sell something", () => this.trade(a, p, town, era)));
         if (!busy && town && adult && !friend) O.push(btn("Any work for me?", work));
         O.push(btn("I have something for you", gift));
         if (adult && m2.age >= 18 && !spouse && !m2.spouse && tie() > -12) O.push(btn("Say something nice", love));
@@ -48005,9 +48069,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }), btn("Our ways part here", () => {
           this.close();
           H2.part();
-          this.say(`${p2.name} goes home.`);
+          this.say(`${p.name} goes home.`);
         }));
-        else if (adult && town && p2.age < 60 && !["ruler", "priest"].includes(a.job) && tie() >= 0) O.push(btn("Walk with me", join2));
+        else if (adult && town && p.age < 60 && !["ruler", "priest"].includes(a.job) && tie() >= 0) O.push(btn("Walk with me", join2));
         const H0 = this.app.time, late = H0 > 17 || H0 < 6;
         if (town && adult && late && !friend && tie() >= 0 && !wanted) O.push(btn(spouse || tie() >= 30 ? "May I sleep at your house?" : "A bed for the night, 5 coins", () => {
           if (!(spouse || tie() >= 30)) {
@@ -48025,15 +48089,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         O.push(btn("Farewell", () => this.close()));
         return O;
       };
-      this.sheet("talk", "talk", p2.name, head, line, opts);
+      this.sheet("talk", "talk", p.name, head, line, opts);
       const c = { hour: this.app.time, name: m2.name, met, era, wanted, spouse, friend, siege, sick: !!(town && town.sick) };
-      say(meet() || (friend && !spouse ? "Yes?" : greet(p2, tie(), c)));
+      say(meet() || (friend && !spouse ? "Yes?" : greet(p, tie(), c)));
       back();
       this.app.sound.play("step", 0.3);
     }
     // A task is over: pay, thanks and what follows for the world.
     finish(q2, key3) {
-      const m2 = this.m, l2 = this.l, t = l2.town(q2.town), k8 = t && l2.realm(t.k);
+      const m2 = this.m, l = this.l, t = l.town(q2.town), k8 = t && l.realm(t.k);
       if (q2.item && q2.k !== "hunt") m2.take(q2.item, q2.k === "bring" ? q2.n : 1);
       m2.gold += q2.pay;
       m2.done++;
@@ -48048,7 +48112,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         m2.law[k8.id] = Math.max(0, m2.law[k8.id] - q2.pay * 0.5);
         this.H.law();
       }
-      if (q2.k === "treaty" && l2.peace(q2.a, q2.b)) l2.tell("war", `${m2.name} brings peace between the ${(l2.realm(q2.a) || {}).name || "two realms"} and the ${(l2.realm(q2.b) || {}).name || "others"}.`, this.r.hero.x, this.r.hero.z, true);
+      if (q2.k === "treaty" && l.peace(q2.a, q2.b)) l.tell("war", `${m2.name} brings peace between the ${(l.realm(q2.a) || {}).name || "two realms"} and the ${(l.realm(q2.b) || {}).name || "others"}.`, this.r.hero.x, this.r.hero.z, true);
       if (this.track === q2.id) this.track = null;
       this.say(`+${q2.pay} coins. ${q2.title}: done.`, true);
       this.app.sound.play("bless", 0.7);
@@ -48056,21 +48120,21 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.fresh();
       this.app.changed();
     }
-    trade(a, p2, town, era) {
-      const m2 = this.m, s2 = Math.floor(this.l.year * 4), id2 = `${p2.key}|${s2}`;
+    trade(a, p, town, era) {
+      const m2 = this.m, s2 = Math.floor(this.l.year * 4), id2 = `${p.key}|${s2}`;
       let S4 = this.stalls.get(id2);
       if (!S4) {
         if (this.stalls.size > 60) this.stalls.clear();
-        this.stalls.set(id2, S4 = { list: stockOf(town, p2, era, this.l.year), purse: purseOf(p2, era) });
+        this.stalls.set(id2, S4 = { list: stockOf(town, p, era, this.l.year), purse: purseOf(p, era) });
       }
-      const tie = () => m2.tie(p2.key), sp = () => m2.skill("speech"), body = el("div", { class: "pages" }), many = { v: 1 }, draw = () => {
+      const tie = () => m2.tie(p.key), sp = () => m2.skill("speech"), body = el("div", { class: "pages" }), many = { v: 1 }, draw2 = () => {
         const y = body.scrollTop, L = [...new Set(m2.bag.map((e) => e[0]))].filter((i) => ITEMS[i].k !== "quest" && ITEMS[i].v > 0), deal = (w) => {
           this.H.learn("speech", 0.4 + w * 0.02);
-          if (w > 8) m2.bond(p2.key, Math.min(2, w * 0.03));
+          if (w > 8) m2.bond(p.key, Math.min(2, w * 0.03));
           this.app.sound.play("tap", 0.6);
           this.r.redress();
           this.fresh();
-          draw();
+          draw2();
         };
         const buy = (i) => {
           const e = S4.list.find((q2) => q2[0] === i), c = buyPrice(i, tie(), sp());
@@ -48107,10 +48171,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           note.textContent = `Sold ${n} \xD7 ${ITEMS[i].n}.`;
           deal(c * n);
         };
-        body.replaceChildren(el("div", { class: "stall" }, el("section", {}, el("h3", {}, `${p2.name}, ${S4.purse} coins`), S4.list.length ? el("div", { class: "grid" }, ...S4.list.map(([i, n]) => this.slot(i, n, () => buy(i), { price: buyPrice(i, tie(), sp()) }))) : el("p", { class: "none" }, "Nothing to sell, but coins to spend.")), el("section", {}, el("h3", {}, `You, ${m2.gold.toLocaleString("en-US")} coins`), el("div", { class: "grid" }, ...L.map((i) => this.slot(i, m2.count(i), () => sell(i), { price: sellPrice(i, tie(), sp()), worn: Object.values(m2.gear).includes(i) }))))));
+        body.replaceChildren(el("div", { class: "stall" }, el("section", {}, el("h3", {}, `${p.name}, ${S4.purse} coins`), S4.list.length ? el("div", { class: "grid" }, ...S4.list.map(([i, n]) => this.slot(i, n, () => buy(i), { price: buyPrice(i, tie(), sp()) }))) : el("p", { class: "none" }, "Nothing to sell, but coins to spend.")), el("section", {}, el("h3", {}, `You, ${m2.gold.toLocaleString("en-US")} coins`), el("div", { class: "grid" }, ...L.map((i) => this.slot(i, m2.count(i), () => sell(i), { price: sellPrice(i, tie(), sp()), worn: Object.values(m2.gear).includes(i) }))))));
         body.scrollTop = y;
       }, note = el("p", { class: "note", role: "status" }, "Tap a thing to buy or sell it. Friends and good talkers get better prices.");
-      draw();
+      draw2();
       this.sheet("trade", "wide tall trade", "Trade", el("div", { class: "above" }, note, this.ui.choice("At a time", [[1, "1"], [5, "5"], [99, "All"]], 1, (v) => {
         many.v = v;
       }, "tight")), body);
@@ -48137,27 +48201,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.fresh();
         this.app.changed();
         this.app.sound.play("tap", 0.4);
-        draw();
-      }, draw = () => {
+        draw2();
+      }, draw2 = () => {
         body.replaceChildren(el("div", { class: "stall" }, el("section", {}, el("h3", {}, "In the chest"), q2.bag.length ? el("div", { class: "grid" }, ...q2.bag.map(([i, n]) => this.slot(i, n, () => move(q2.bag, m2.bag, i)))) : el("p", { class: "none" }, "Empty.")), el("section", {}, el("h3", {}, "In your bag"), el("div", { class: "grid" }, ...[...new Set(m2.bag.map((e) => e[0]))].filter((i) => ITEMS[i].k !== "quest").map((i) => this.slot(i, m2.count(i), () => move(m2.bag, q2.bag, i), { worn: Object.values(m2.gear).includes(i) }))))));
       };
-      draw();
+      draw2();
       this.sheet("chest", "wide tall trade", "Chest", el("div", { class: "above" }, el("p", { class: "note" }, "Tap a thing to move it."), el("button", { onclick: () => {
         this.close();
         this.H.unset(q2);
       } }, "Take the chest along")), body);
     }
-    make(p2) {
-      this.self("make", { placed: p2 });
+    make(p) {
+      this.self("make", { placed: p });
     }
-    sleep(p2) {
+    sleep(p) {
       const H2 = this.app.time, night = H2 > 18.5 || H2 < 5.5;
-      this.sheet("sleep", "small", p2.home ? "Your bed" : "Your tent", el("p", {}, night ? "Sleep until the bulb glows again. Your breath, your magic and most of your wounds come back." : "Lie down for a few hours. It is still day."), el("div", { class: "end" }, el("button", { class: "main", onclick: () => {
+      this.sheet("sleep", "small", p.home ? "Your bed" : "Your tent", el("p", {}, night ? "Sleep until the bulb glows again. Your breath, your magic and most of your wounds come back." : "Lie down for a few hours. It is still day."), el("div", { class: "end" }, el("button", { class: "main", onclick: () => {
         this.close();
-        this.H.sleep(p2);
-      } }, "Sleep"), p2.home ? "" : el("button", { onclick: () => {
+        this.H.sleep(p);
+      } }, "Sleep"), p.home ? "" : el("button", { onclick: () => {
         this.close();
-        this.H.unset(p2);
+        this.H.unset(p);
       } }, "Pack up the tent")));
     }
     // The guards have caught up.
@@ -48375,15 +48439,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       void a;
     }
   };
-  var pickOf = (l2, r) => l2[Math.min(l2.length - 1, Math.floor(r * l2.length))];
+  var pickOf = (l, r) => l[Math.min(l.length - 1, Math.floor(r * l.length))];
 
   // src/workshop/extras.js
   var HEADED = /* @__PURE__ */ new Set(["ears", "flap", "horn", "antlers", "trunk", "frill", "crest", "comb", "beak", "beard", "feelers", "armour", "mane"]);
   var IVORY3 = [228, 216, 188];
   var KERATIN = [112, 94, 74];
   var size = (P2) => {
-    const b = P2.base, st = b.head.st, S4 = b.spine, i = Math.min(1, st.length - 1), l2 = st[st.length - 1][0] || 0.1, big = S4.reduce((q2, s2) => s2[3] > q2[3] ? s2 : q2), L = S4[S4.length - 1][0] - S4[0][0], mark = P2.col.mark || P2.col.back.map((v) => v * 0.6), z = (S4[0][0] + S4[S4.length - 1][0]) / 2, neck = (b.neck || []).length ? b.neck[b.neck.length - 1] : S4[S4.length - 1];
-    return { l: l2, w: st[i][2], g: st[i][3], y: st[i][1], d: st[i][0], L, W: big[2], H: big[3], Y: big[1], z, S: S4, mark, back: P2.col.back, belly: P2.col.belly || P2.col.back, tip: st[st.length - 1], nr: Math.max(neck[2], neck[3]), on: (f2) => share(layout(b), 1, f2) };
+    const b = P2.base, st = b.head.st, S4 = b.spine, i = Math.min(1, st.length - 1), l = st[st.length - 1][0] || 0.1, big = S4.reduce((q2, s2) => s2[3] > q2[3] ? s2 : q2), L = S4[S4.length - 1][0] - S4[0][0], mark = P2.col.mark || P2.col.back.map((v) => v * 0.6), z = (S4[0][0] + S4[S4.length - 1][0]) / 2, neck = (b.neck || []).length ? b.neck[b.neck.length - 1] : S4[S4.length - 1];
+    return { l, w: st[i][2], g: st[i][3], y: st[i][1], d: st[i][0], L, W: big[2], H: big[3], Y: big[1], z, S: S4, mark, back: P2.col.back, belly: P2.col.belly || P2.col.back, tip: st[st.length - 1], nr: Math.max(neck[2], neck[3]), on: (f2) => share(layout(b), 1, f2) };
   };
   var layout = (g6) => {
     const r = g6.rings || 1, t = (g6.tail || []).length, n = (g6.neck || []).length;
@@ -48437,54 +48501,54 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
   var extraOf = (e) => (e.x ? EXTRAS[e.x] : Object.values(EXTRAS).find((q2) => q2.k === e.k)) || { name: { stubs: "Small wings", armour: "Head armour" }[e.k] || e.k, k: e.k };
   function addExtra(P2, x) {
-    const E = EXTRAS[x], q2 = size(P2), p2 = E.make(q2);
-    for (const k8 of Object.keys(p2)) if (p2[k8] === void 0) delete p2[k8];
+    const E = EXTRAS[x], q2 = size(P2), p = E.make(q2);
+    for (const k8 of Object.keys(p)) if (p[k8] === void 0) delete p[k8];
     if (E.tail && !(P2.m.tail > 0.04)) P2.m.tail = 1;
     if (E.k === "wings") P2.parts = P2.parts.filter((e) => e.k !== "wings");
-    P2.parts.push({ k: E.k, x, p: { k: E.k, ...p2 }, s: 1, e: 0 });
+    P2.parts.push({ k: E.k, x, p: { k: E.k, ...p }, s: 1, e: 0 });
     if (E.k === "crawlers" && !(P2.m.pairs > 0) && P2.life.realm === "land") P2.m.pairs = 0;
     return P2;
   }
-  function bend(p2, e) {
+  function bend(p, e) {
     const v = e.e || 0;
-    if (!v) return p2;
-    switch (p2.k) {
+    if (!v) return p;
+    switch (p.k) {
       case "horn":
-        p2.bend = (p2.bend || 0) + v * 1.8;
+        p.bend = (p.bend || 0) + v * 1.8;
         break;
       case "ears":
-        p2.out = clamp2((p2.out === void 0 ? 0.5 : p2.out) + v * 0.6, -0.1, 1);
+        p.out = clamp2((p.out === void 0 ? 0.5 : p.out) + v * 0.6, -0.1, 1);
         break;
       case "beak":
-        p2.hook = clamp2((p2.hook || 0) + v, -0.6, 1.8);
+        p.hook = clamp2((p.hook || 0) + v, -0.6, 1.8);
         break;
       case "crest":
-        p2.rise = (p2.rise || 0.42) + v * 0.6;
+        p.rise = (p.rise || 0.42) + v * 0.6;
         break;
       case "plates":
-        p2.w = (p2.w || 0.48) * (1 + v * 0.6);
+        p.w = (p.w || 0.48) * (1 + v * 0.6);
         break;
       case "sail":
-        p2.pow = clamp2((p2.pow || 0.6) * Math.pow(3, v), 0.15, 2.4);
+        p.pow = clamp2((p.pow || 0.6) * Math.pow(3, v), 0.15, 2.4);
         break;
       case "spikes":
-        if (!p2.tail) p2.side = clamp2((p2.side === void 0 ? 0.8 : p2.side) - v * 0.8, 0.05, 1.5);
+        if (!p.tail) p.side = clamp2((p.side === void 0 ? 0.8 : p.side) - v * 0.8, 0.05, 1.5);
         break;
       case "wings":
-        p2.chord *= 1 + v * 0.6;
+        p.chord *= 1 + v * 0.6;
         break;
       case "paddles":
-        p2.drop = (p2.drop === void 0 ? 0.35 : p2.drop) + v * 0.7;
+        p.drop = (p.drop === void 0 ? 0.35 : p.drop) + v * 0.7;
         break;
       case "dorsal":
-        p2.sweep = (p2.sweep || 0.3) + v * 0.6;
+        p.sweep = (p.sweep || 0.3) + v * 0.6;
         break;
       case "fan":
-        p2.w = clamp2((p2.w || 0.5) * (1 + v * 0.8), 0.1, 1.5);
+        p.w = clamp2((p.w || 0.5) * (1 + v * 0.8), 0.1, 1.5);
         break;
       default:
     }
-    return p2;
+    return p;
   }
 
   // src/workshop/plan.js
@@ -48523,7 +48587,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     { id: "tailFat", tab: "limbs", name: "Tail thickness", min: 0.4, max: 2.4 }
   ];
   var NEUTRAL = { long: 1, deep: 1, wide: 1, belly: 0, arch: 0, tilt: 0, neck: 1, neckUp: 0, neckFat: 1, head: 1, snout: 1, jaw: 1, nod: 0, eyes: 1, teeth: 1, legs: 1, legFat: 1, stance: 1, claws: 0, arms: 0, tail: 1, tailUp: 0, tailFat: 1 };
-  var paws = (g6) => (g6.legs || []).filter((l2) => !l2.arm);
+  var paws = (g6) => (g6.legs || []).filter((l) => !l.arm);
   var swims = (k8) => k8 === "swim";
   var flies = (k8) => k8 === "fly" || k8 === "bug";
   var realmOf = (g6) => swims(g6.kind) ? "sea" : flies(g6.kind) ? "air" : "land";
@@ -48534,7 +48598,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
   function start(q2) {
     const f2 = typeof q2 === "string" ? SPECIES[q2] : q2.f, g6 = copy(typeof q2 === "string" ? GENOMES[q2] : q2.g), legs = paws(g6), { parts = [], col, ...base } = g6, homes = Object.entries(HOMES2).filter(([, h]) => (f2.home || []).some((b) => h.b.includes(b))).map(([k8]) => k8);
-    return { v: 1, id: "", name: f2.name, from: f2.name, base: trim({ f: 0, g: base }).g, m: { ...NEUTRAL, neck: (g6.neck || []).length ? 1 : 0, tail: (g6.tail || []).length ? 1 : 0, arms: (g6.legs || []).some((l2) => l2.arm) ? 1 : 0, teeth: g6.head.teeth ? 1 : 0, claws: legs.some((l2) => l2.claw) ? 0.5 : 0, pairs: legs.length }, foot: "", parts: parts.map((p2) => ({ k: p2.k, p: p2, s: 1, e: 0 })), col, size: 1, life: { realm: f2.realm, diet: f2.diet, group: f2.group, temper: f2.fang >= 2 && f2.diet !== "plant" ? "fierce" : f2.fang > 0 || f2.big > 2.6 ? "calm" : "shy", homes: homes.length ? homes : ["meadow"], night: !!f2.night, venom: !!f2.venom, scav: !!f2.scav, hop: g6.gait === "hop" }, voice: voiceOf(f2) };
+    return { v: 1, id: "", name: f2.name, from: f2.name, base: trim({ f: 0, g: base }).g, m: { ...NEUTRAL, neck: (g6.neck || []).length ? 1 : 0, tail: (g6.tail || []).length ? 1 : 0, arms: (g6.legs || []).some((l) => l.arm) ? 1 : 0, teeth: g6.head.teeth ? 1 : 0, claws: legs.some((l) => l.claw) ? 0.5 : 0, pairs: legs.length }, foot: "", parts: parts.map((p) => ({ k: p.k, p, s: 1, e: 0 })), col, size: 1, life: { realm: f2.realm, diet: f2.diet, group: f2.group, temper: f2.fang >= 2 && f2.diet !== "plant" ? "fierce" : f2.fang > 0 || f2.big > 2.6 ? "calm" : "shy", homes: homes.length ? homes : ["meadow"], night: !!f2.night, venom: !!f2.venom, scav: !!f2.scav, hop: g6.gait === "hop" }, voice: voiceOf(f2) };
   }
   var at2 = (list3, z, e) => {
     let i = 0;
@@ -48544,26 +48608,26 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
   var turn3 = (z, y, a) => [z * Math.cos(a) - y * Math.sin(a), z * Math.sin(a) + y * Math.cos(a)];
   function grow(chain, from, to, k8, ang, fat, dir2, root) {
-    let p2 = [from[0], from[1]], q2 = [to[0], to[1]];
+    let p = [from[0], from[1]], q2 = [to[0], to[1]];
     return chain.map((s2, i) => {
-      const [dz, dy] = turn3((s2[0] - p2[0]) * dir2, s2[1] - p2[1], ang), t = (i + 1) / chain.length, r = lerp2(root, 1, Math.min(1, t * 1.3)) * lerp2(1, fat, Math.min(1, t * 2) * (1 - 0.55 * t * t));
-      p2 = [s2[0], s2[1]];
+      const [dz, dy] = turn3((s2[0] - p[0]) * dir2, s2[1] - p[1], ang), t = (i + 1) / chain.length, r = lerp2(root, 1, Math.min(1, t * 1.3)) * lerp2(1, fat, Math.min(1, t * 2) * (1 - 0.55 * t * t));
+      p = [s2[0], s2[1]];
       q2 = [q2[0] + dz * k8 * dir2, q2[1] + dy * k8];
       return [q2[0], q2[1], s2[2] * r, s2[3] * r];
     });
   }
   var SHARED = /* @__PURE__ */ new Set(["plates", "sail", "spikes", "dorsal"]);
-  var legsFor = (H2, r, front) => (front ? [[0, H2], [-0.09 * H2, H2 * 0.6], [-5e-3 * H2, H2 * 0.29], [0.02 * H2, 0]] : [[0, H2], [0.15 * H2, H2 * 0.57], [-0.14 * H2, H2 * 0.28], [-0.03 * H2, 0]]).map((p2, i) => [...p2, r * [1, 0.5, 0.34, 0.32][i]]);
+  var legsFor = (H2, r, front) => (front ? [[0, H2], [-0.09 * H2, H2 * 0.6], [-5e-3 * H2, H2 * 0.29], [0.02 * H2, 0]] : [[0, H2], [0.15 * H2, H2 * 0.57], [-0.14 * H2, H2 * 0.28], [-0.03 * H2, 0]]).map((p, i) => [...p, r * [1, 0.5, 0.34, 0.32][i]]);
   var m0 = (P2) => P2.m.pairs === void 0 ? paws(P2.base).length : P2.m.pairs;
-  var onFloor = (P2) => P2.life.realm === "sea" && P2.base.kind === "crawl" && !m0(P2) && P2.parts.some((p2) => p2.k === "crawlers");
+  var onFloor = (P2) => P2.life.realm === "sea" && P2.base.kind === "crawl" && !m0(P2) && P2.parts.some((p) => p.k === "crawlers");
   var was0 = (b) => b.kind && b.kind !== "crawl" && b.kind !== "slither" ? 0 : Math.min(...b.spine.map((q2) => q2[1] - q2[3]));
   function shape(P2) {
-    const b = P2.base, m2 = { ...NEUTRAL, ...P2.m }, S4 = b.spine, z0 = S4[0][0], z1 = S4[S4.length - 1][0], L = z1 - z0, zc = (z0 + z1) / 2, crawls = P2.parts.find((p2) => p2.k === "crawlers"), walks = P2.life.realm === "land" || onFloor(P2), Z = (z) => zc + (z - zc) * m2.long, H2 = S4.reduce((s2, q2) => s2 + q2[3], 0) / S4.length, W11 = Math.max(...S4.map((q2) => q2[2])), bump = (z) => {
+    const b = P2.base, m2 = { ...NEUTRAL, ...P2.m }, S4 = b.spine, z0 = S4[0][0], z1 = S4[S4.length - 1][0], L = z1 - z0, zc = (z0 + z1) / 2, crawls = P2.parts.find((p) => p.k === "crawlers"), walks = P2.life.realm === "land" || onFloor(P2), Z = (z) => zc + (z - zc) * m2.long, H2 = S4.reduce((s2, q2) => s2 + q2[3], 0) / S4.length, W11 = Math.max(...S4.map((q2) => q2[2])), bump = (z) => {
       const t = clamp2((z - z0) / L, 0, 1);
       return Math.sin(Math.PI * t);
     };
-    const half = (z) => at2(S4, z, 3) * m2.deep * (1 + m2.belly * bump(z)), old = paws(b), hind = old.find((l2) => l2.on === "hip") || old[0], front = old.find((l2) => l2.on === "chest"), n = m2.pairs === void 0 ? old.length : m2.pairs, asIs = n === old.length;
-    const stand = hind ? hind.p[0][1] : 1.7 * H2 + 0.12 * L, crawl = crawls, rel = hind ? stand - at2(S4, hind.p[0][0], 1) : -0.3 * H2, zh = hind && old.length > 1 ? hind.p[0][0] : z0 + L * 0.16, zs = front ? front.p[0][0] : z1 - L * 0.12, spots = asIs ? old.map((l2) => l2.p[0][0]) : n === 1 ? [hind && old.length === 1 ? hind.p[0][0] : lerp2(zh, zs, 0.42)] : Array.from({ length: n }, (_, i) => lerp2(zh, zs, i / Math.max(1, n - 1)));
+    const half = (z) => at2(S4, z, 3) * m2.deep * (1 + m2.belly * bump(z)), old = paws(b), hind = old.find((l) => l.on === "hip") || old[0], front = old.find((l) => l.on === "chest"), n = m2.pairs === void 0 ? old.length : m2.pairs, asIs = n === old.length;
+    const stand = hind ? hind.p[0][1] : 1.7 * H2 + 0.12 * L, crawl = crawls, rel = hind ? stand - at2(S4, hind.p[0][0], 1) : -0.3 * H2, zh = hind && old.length > 1 ? hind.p[0][0] : z0 + L * 0.16, zs = front ? front.p[0][0] : z1 - L * 0.12, spots = asIs ? old.map((l) => l.p[0][0]) : n === 1 ? [hind && old.length === 1 ? hind.p[0][0] : lerp2(zh, zs, 0.42)] : Array.from({ length: n }, (_, i) => lerp2(zh, zs, i / Math.max(1, n - 1)));
     const lift = (z) => at2(S4, z, 1) + Math.tan(m2.tilt * 0.6) * (z - (spots[0] === void 0 ? zc : spots[0])) * m2.long + m2.arch * H2 * 1.1 * bump(z);
     let up;
     if (walks && n) up = stand * m2.legs - rel * m2.deep - lift(spots[0]);
@@ -48585,7 +48649,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const che = spine[spine.length - 1], rump = spine[0], tilt = Math.tan(m2.tilt * 0.6);
     const rest = (list3, old2, k8) => walks ? list3.map((q2, i) => [q2[0], Math.max(q2[1], Math.min(q2[3] * k8, old2 && old2[i] ? old2[i][1] : 1e9)), q2[2], q2[3]]) : list3, was = b.kind === "swim" || flies(b.kind) ? null : b;
     let neck = [], h, kh = m2.head;
-    const l0 = b.head.st[b.head.st.length - 1][0] || 0.1, d1 = b.head.st[Math.min(1, b.head.st.length - 2)][0], snout = (d) => d <= d1 ? d : d1 + (d - d1) * m2.snout, wide = (d) => d <= d1 ? 1 : lerp2(1, m2.jaw, clamp2((d - d1) / (l0 - d1 || 1) * 2, 0, 1)), teeth = m2.teeth > 0.04 && !P2.parts.some((p2) => p2.k === "beak"), fit1 = ([d, y, w, g7]) => [snout(d) * kh, y * kh * wide(d), w * kh * wide(d), g7 * kh * wide(d)];
+    const l0 = b.head.st[b.head.st.length - 1][0] || 0.1, d1 = b.head.st[Math.min(1, b.head.st.length - 2)][0], snout = (d) => d <= d1 ? d : d1 + (d - d1) * m2.snout, wide = (d) => d <= d1 ? 1 : lerp2(1, m2.jaw, clamp2((d - d1) / (l0 - d1 || 1) * 2, 0, 1)), teeth = m2.teeth > 0.04 && !P2.parts.some((p) => p.k === "beak"), fit1 = ([d, y, w, g7]) => [snout(d) * kh, y * kh * wide(d), w * kh * wide(d), g7 * kh * wide(d)];
     const face6 = () => {
       h = copy(b.head);
       h.st = h.st.map(fit1);
@@ -48636,10 +48700,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       legs[i].p[3][1] = 0;
     }
     if (m2.arms > 0.04) {
-      const own = (b.legs || []).find((l3) => l3.arm);
+      const own = (b.legs || []).find((l2) => l2.arm);
       let q2 = own ? copy(own) : null;
-      const zA = own ? own.p[0][0] : z1 - L * 0.08, yA = onBody(zA, own ? own.p[0][1] : at2(S4, zA, 1) - at2(S4, zA, 3) * 0.35), l2 = own ? own.p[0][1] - own.p[3][1] : 0.5 * Math.max(L * 0.42, H2 * 2), k8 = Math.min(own ? m2.arms : 1, 99) * (own ? 1 : m2.arms), room = walks ? Math.min(1, yA * 0.92 / (l2 * k8 * (own ? 1 : 0.9) || 1)) : 1, kk = k8 * room, r = l2 * 0.13;
-      if (!q2) q2 = { on: "chest", arm: true, x: W11 * 0.72, p: [[zA, 0], [zA - l2 * 0.35, -l2 * 0.35], [zA + l2 * 0.1, -l2 * 0.62], [zA + l2 * 0.35, -l2 * 0.9]], r: [r, r * 0.8, r * 0.6, r * 0.5], foot: "bird", toe: l2 * 0.3 };
+      const zA = own ? own.p[0][0] : z1 - L * 0.08, yA = onBody(zA, own ? own.p[0][1] : at2(S4, zA, 1) - at2(S4, zA, 3) * 0.35), l = own ? own.p[0][1] - own.p[3][1] : 0.5 * Math.max(L * 0.42, H2 * 2), k8 = Math.min(own ? m2.arms : 1, 99) * (own ? 1 : m2.arms), room = walks ? Math.min(1, yA * 0.92 / (l * k8 * (own ? 1 : 0.9) || 1)) : 1, kk = k8 * room, r = l * 0.13;
+      if (!q2) q2 = { on: "chest", arm: true, x: W11 * 0.72, p: [[zA, 0], [zA - l * 0.35, -l * 0.35], [zA + l * 0.1, -l * 0.62], [zA + l * 0.35, -l * 0.9]], r: [r, r * 0.8, r * 0.6, r * 0.5], foot: "bird", toe: l * 0.3 };
       const y0 = q2.p[0][1], a02 = q2.p[0][0];
       q2.p = q2.p.map(([z, y]) => [Z(zA) + (z - a02) * kk, yA + (y - y0) * kk]);
       q2.r = q2.r.map((v) => v * Math.sqrt(Math.max(0.3, m2.arms)) * lerp2(1, m2.legFat, 0.6));
@@ -48650,56 +48714,56 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     const la = layout(b), lb = layout({ spine, tail: tail2, neck, rings: b.rings }), spot = (t) => share(lb, ...local(la, t));
     const end0 = neck.length ? neck[neck.length - 1] : che, parts = P2.parts.map((e) => {
-      const p2 = bend(copy(e.p), e), k8 = e.s, set = (...f2) => {
-        for (const [name, v] of f2) if (p2[name] !== void 0) p2[name] = Array.isArray(p2[name]) ? p2[name].map((q2, i) => q2 * (Array.isArray(v) ? v[i] : v)) : p2[name] * v;
+      const p = bend(copy(e.p), e), k8 = e.s, set = (...f2) => {
+        for (const [name, v] of f2) if (p[name] !== void 0) p[name] = Array.isArray(p[name]) ? p[name].map((q2, i) => q2 * (Array.isArray(v) ? v[i] : v)) : p[name] * v;
       };
-      if (HEADED.has(p2.k)) {
-        if (p2.at) {
-          const [d, y, x] = p2.at;
-          p2.at = [snout(d) * kh, y * kh * wide(d), ...x === void 0 ? [] : [x * kh * wide(d)]];
+      if (HEADED.has(p.k)) {
+        if (p.at) {
+          const [d, y, x] = p.at;
+          p.at = [snout(d) * kh, y * kh * wide(d), ...x === void 0 ? [] : [x * kh * wide(d)]];
         }
-        set(["l", kh * k8], ["r", p2.k === "armour" ? [kh * wide(p2.at[0]) * k8, kh * k8, kh * k8] : kh * k8], ["w", kh * k8]);
-        if (p2.k === "trunk" && walks) p2.l = Math.min(p2.l, Math.max(0.02, (end0[1] + p2.at[1] * Math.cos(h.tilt || 0) - p2.at[0] * Math.sin(h.tilt || 0)) / Math.max(0.3, Math.cos(h.tilt || 0)) * 0.96));
+        set(["l", kh * k8], ["r", p.k === "armour" ? [kh * wide(p.at[0]) * k8, kh * k8, kh * k8] : kh * k8], ["w", kh * k8]);
+        if (p.k === "trunk" && walks) p.l = Math.min(p.l, Math.max(0.02, (end0[1] + p.at[1] * Math.cos(h.tilt || 0) - p.at[0] * Math.sin(h.tilt || 0)) / Math.max(0.3, Math.cos(h.tilt || 0)) * 0.96));
       } else {
-        if (p2.k === "hump") p2.at = p2.at.map(spot);
-        for (const n2 of ["from", "to", "t", "tail"]) if (SHARED.has(p2.k) && typeof p2[n2] === "number") p2[n2] = spot(p2[n2]);
-        if (["shell", "wings", "paddles", "stubs"].includes(p2.k)) {
-          const [z, y, x] = p2.at;
-          p2.at = [Z(z), onBody(z, y), ...x === void 0 ? [] : [x * m2.wide]];
+        if (p.k === "hump") p.at = p.at.map(spot);
+        for (const n2 of ["from", "to", "t", "tail"]) if (SHARED.has(p.k) && typeof p[n2] === "number") p[n2] = spot(p[n2]);
+        if (["shell", "wings", "paddles", "stubs"].includes(p.k)) {
+          const [z, y, x] = p.at;
+          p.at = [Z(z), onBody(z, y), ...x === void 0 ? [] : [x * m2.wide]];
         }
-        if (p2.k === "shell") p2.r = [p2.r[0] * m2.wide * k8, p2.r[1] * m2.deep * k8, p2.r[2] * m2.long * k8];
-        else if (p2.k === "hump") p2.r = [p2.r[0] * m2.wide * k8, p2.r[1] * k8, p2.r[2] * m2.long * k8];
-        else if (p2.k === "tuft" || p2.k === "club") set(["r", k8 * lerp2(1, m2.tailFat, 0.5)]);
-        else if (p2.k === "wool") set(["r", k8 * m2.deep]);
-        else if (p2.k === "ribs") {
+        if (p.k === "shell") p.r = [p.r[0] * m2.wide * k8, p.r[1] * m2.deep * k8, p.r[2] * m2.long * k8];
+        else if (p.k === "hump") p.r = [p.r[0] * m2.wide * k8, p.r[1] * k8, p.r[2] * m2.long * k8];
+        else if (p.k === "tuft" || p.k === "club") set(["r", k8 * lerp2(1, m2.tailFat, 0.5)]);
+        else if (p.k === "wool") set(["r", k8 * m2.deep]);
+        else if (p.k === "ribs") {
           set(["l", m2.long]);
-          p2.w = 1 + ((p2.w || 1.25) - 1) * k8;
-        } else if (p2.k === "shag" || p2.k === "crestmane") set([p2.k === "shag" ? "l" : "h", k8]);
-        else if (p2.k === "fan") set(["l", k8]);
-        else if (p2.k === "wings") set(["span", k8], ["chord", k8]);
-        else if (p2.k === "fluke") set(["l", k8], ["w", k8]);
-        else set(["l", k8], ["h", k8], ["r", k8], ["off", m2.wide], ...p2.k === "paddles" || p2.k === "stubs" ? [["w", k8]] : []);
-        if (p2.k === "crawlers") {
-          if (walks && !n) delete p2.floor;
-          else p2.floor = walks ? Y(zc) - half(zc) * 1.4 : p2.floor === void 0 ? -half(zc) * 1.5 : p2.floor * m2.deep;
+          p.w = 1 + ((p.w || 1.25) - 1) * k8;
+        } else if (p.k === "shag" || p.k === "crestmane") set([p.k === "shag" ? "l" : "h", k8]);
+        else if (p.k === "fan") set(["l", k8]);
+        else if (p.k === "wings") set(["span", k8], ["chord", k8]);
+        else if (p.k === "fluke") set(["l", k8], ["w", k8]);
+        else set(["l", k8], ["h", k8], ["r", k8], ["off", m2.wide], ...p.k === "paddles" || p.k === "stubs" ? [["w", k8]] : []);
+        if (p.k === "crawlers") {
+          if (walks && !n) delete p.floor;
+          else p.floor = walks ? Y(zc) - half(zc) * 1.4 : p.floor === void 0 ? -half(zc) * 1.5 : p.floor * m2.deep;
         }
-        if (p2.k === "spikes" && p2.tail && !tail2.length) return null;
-        if (["club", "tuft"].includes(p2.k) && !tail2.length) return null;
+        if (p.k === "spikes" && p.tail && !tail2.length) return null;
+        if (["club", "tuft"].includes(p.k) && !tail2.length) return null;
       }
       if (e.c) {
-        p2.col = e.c;
-        if (p2.k === "wings") {
-          p2.under = e.c.map((v) => Math.min(255, v * 0.82 + 40));
-          p2.tip = e.c.map((v) => v * 0.6);
+        p.col = e.c;
+        if (p.k === "wings") {
+          p.under = e.c.map((v) => Math.min(255, v * 0.82 + 40));
+          p.tip = e.c.map((v) => v * 0.6);
         }
-        if (p2.alt) p2.alt = e.c.map((v) => v * 0.7);
-        if (p2.pat) p2.pat = e.c.map((v) => v * 0.78);
-        if (p2.rim) p2.rim = e.c.map((v) => v * 0.7);
-        if (p2.tip) p2.tip = e.c.map((v) => Math.min(255, v * 1.2));
+        if (p.alt) p.alt = e.c.map((v) => v * 0.7);
+        if (p.pat) p.pat = e.c.map((v) => v * 0.78);
+        if (p.rim) p.rim = e.c.map((v) => v * 0.7);
+        if (p.tip) p.tip = e.c.map((v) => Math.min(255, v * 1.2));
       }
-      return p2;
+      return p;
     }).filter(Boolean);
-    const bug = parts.some((p2) => p2.k === "wings" && p2.kind === "bug"), kind = onFloor(P2) ? "crawl" : P2.life.realm === "sea" ? "swim" : P2.life.realm === "air" ? bug ? "bug" : "fly" : n ? "walk" : crawl ? "crawl" : "slither", g6 = { spine, neck, tail: tail2, head: h, legs, col: P2.col, parts };
+    const bug = parts.some((p) => p.k === "wings" && p.kind === "bug"), kind = onFloor(P2) ? "crawl" : P2.life.realm === "sea" ? "swim" : P2.life.realm === "air" ? bug ? "bug" : "fly" : n ? "walk" : crawl ? "crawl" : "slither", g6 = { spine, neck, tail: tail2, head: h, legs, col: P2.col, parts };
     if (kind !== "walk") g6.kind = kind;
     for (const k8 of ["rings", "sides", "wave"]) if (b[k8] !== void 0) g6[k8] = b[k8];
     if (neck.length) g6.nb = clamp2((b.nb || Math.min(3, neck.length)) + (m2.neck > 1.7 ? 1 : 0), 1, 5);
@@ -48715,13 +48779,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var RATIO = { hump: ["at"], crestmane: ["h"], shag: ["l"], plates: ["w"], ribs: ["w"], fan: ["w"], dorsal: ["t"], spikes: ["tail"] };
   var METRES = ["at", "l", "r", "h", "w", "span", "chord", "off", "floor"];
   function scaled(g6, k8) {
-    const s2 = (v) => Array.isArray(v) ? v.map(s2) : v * k8, o = { ...g6, spine: s2(g6.spine), neck: s2(g6.neck || []), tail: s2(g6.tail || []), head: { ...g6.head, st: s2(g6.head.st), jaw: g6.head.jaw ? s2(g6.head.jaw) : g6.head.jaw, eye: g6.head.eye ? s2(g6.head.eye) : g6.head.eye, ...g6.head.fang ? { fang: g6.head.fang * k8 } : {} }, legs: (g6.legs || []).map((l2) => {
-      const q2 = { ...l2, p: s2(l2.p), r: s2(l2.r) };
+    const s2 = (v) => Array.isArray(v) ? v.map(s2) : v * k8, o = { ...g6, spine: s2(g6.spine), neck: s2(g6.neck || []), tail: s2(g6.tail || []), head: { ...g6.head, st: s2(g6.head.st), jaw: g6.head.jaw ? s2(g6.head.jaw) : g6.head.jaw, eye: g6.head.eye ? s2(g6.head.eye) : g6.head.eye, ...g6.head.fang ? { fang: g6.head.fang * k8 } : {} }, legs: (g6.legs || []).map((l) => {
+      const q2 = { ...l, p: s2(l.p), r: s2(l.r) };
       for (const n of ["x", "xf", "claw", "toe"]) if (q2[n]) q2[n] *= k8;
       return q2;
-    }), parts: (g6.parts || []).map((p2) => {
-      const q2 = { ...p2 };
-      for (const n of METRES) if (q2[n] !== void 0 && !(RATIO[p2.k] || []).includes(n)) q2[n] = s2(q2[n]);
+    }), parts: (g6.parts || []).map((p) => {
+      const q2 = { ...p };
+      for (const n of METRES) if (q2[n] !== void 0 && !(RATIO[p.k] || []).includes(n)) q2[n] = s2(q2[n]);
       return q2;
     }) };
     if (g6.waist !== void 0) o.waist = g6.waist * k8;
@@ -48734,8 +48798,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var stroll2 = (leg) => 0.25 + 0.9 * Math.sqrt(leg);
   var plural2 = (n) => /(s|x|z|ch|sh)$/i.test(n) ? `${n}es` : /[^aeiou]y$/i.test(n) ? `${n.slice(0, -1)}ies` : `${n}s`;
   function powers(P2, g6, rig = buildBody(g6, 0).rig) {
-    const L = P2.life, has = (k8) => g6.parts.filter((p2) => p2.k === k8), sum = (k8) => P2.parts.filter((p2) => p2.k === k8).reduce((s2, p2) => s2 + p2.s, 0), tall = rig.high - Math.min(0, rig.low), wings = has("wings")[0], span = wings ? (wings.span + wings.at[2]) * 2 : 0, deepest = Math.max(...g6.spine.map((q2) => q2[3])), big = L.realm === "sea" ? Math.max(rig.long * 0.46, deepest * 1.6) : L.realm === "air" ? Math.max(span * 1.02 + 0.1, rig.long * 0.8) : Math.max(tall, rig.long * 0.24);
-    const legs = g6.legs.filter((l2) => !l2.arm), leg = rig.leg, horn = Math.min(1.2, sum("horn") * 0.35 + sum("antlers") * 0.25 + sum("spikes") * 0.12 + sum("club") * 0.5), bite = g6.head.teeth ? Math.min(1.3, 0.55 + 0.45 * P2.m.teeth) : has("beak").length ? 0.75 : 0.25, claw = Math.min(0.6, P2.m.claws * 0.35 + (P2.m.arms > 0.3 ? 0.1 : 0)), shield = clamp2(Math.min(0.85, sum("shell") * 0.82) + Math.min(0.3, sum("plates") * 0.26) + Math.min(0.32, sum("ribs") * 0.3) + sum("armour") * 0.2 + Math.min(0.2, sum("spikes") * 0.1) + Math.min(0.2, sum("frill") * 0.2), 0, 0.92);
+    const L = P2.life, has = (k8) => g6.parts.filter((p) => p.k === k8), sum = (k8) => P2.parts.filter((p) => p.k === k8).reduce((s2, p) => s2 + p.s, 0), tall = rig.high - Math.min(0, rig.low), wings = has("wings")[0], span = wings ? (wings.span + wings.at[2]) * 2 : 0, deepest = Math.max(...g6.spine.map((q2) => q2[3])), big = L.realm === "sea" ? Math.max(rig.long * 0.46, deepest * 1.6) : L.realm === "air" ? Math.max(span * 1.02 + 0.1, rig.long * 0.8) : Math.max(tall, rig.long * 0.24);
+    const legs = g6.legs.filter((l) => !l.arm), leg = rig.leg, horn = Math.min(1.2, sum("horn") * 0.35 + sum("antlers") * 0.25 + sum("spikes") * 0.12 + sum("club") * 0.5), bite = g6.head.teeth ? Math.min(1.3, 0.55 + 0.45 * P2.m.teeth) : has("beak").length ? 0.75 : 0.25, claw = Math.min(0.6, P2.m.claws * 0.35 + (P2.m.arms > 0.3 ? 0.1 : 0)), shield = clamp2(Math.min(0.85, sum("shell") * 0.82) + Math.min(0.3, sum("plates") * 0.26) + Math.min(0.32, sum("ribs") * 0.3) + sum("armour") * 0.2 + Math.min(0.2, sum("spikes") * 0.1) + Math.min(0.2, sum("frill") * 0.2), 0, 0.92);
     const temper = { shy: 0.5, calm: 0.85, fierce: 1.25 }[L.temper], arms = L.diet === "meat" ? 0.1 + bite + claw * 0.5 + horn * 0.4 : 0.05 + (L.diet === "plant" ? 0.1 : bite * 0.65) + horn + claw * 0.35 + (tall > 2.4 ? 0.35 : 0), fang = Math.pow(big, L.realm === "air" ? 0.55 : 0.85) * (L.realm === "air" ? 0.75 : 2.3) * arms * temper;
     let run, walk;
     if (g6.kind === "crawl") {
@@ -48759,14 +48823,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
   var LIGHT = ["feelers", "beard", "comb", "spikes", "tuft", "ears", "crest", "stubs", "fan", "horn", "antlers", "mane", "frill", "plates", "ribs", "dorsal", "paddles", "wool", "shag", "crawlers", "flap", "club", "hump", "armour"];
   function made(P2, id2) {
-    const whole = genome(P2), g6 = { ...whole, legs: whole.legs.map((l2) => ({ ...l2 })), parts: whole.parts.map((p2) => ({ ...p2 })) }, small = g6.parts.filter((p2) => LIGHT.includes(p2.k) && !p2.fine).sort((a, b) => LIGHT.indexOf(a.k) - LIGHT.indexOf(b.k)), heavy = (near3) => Math.max(near3.skin.count / 4800, buildBody(g6, 0).skin.count / 1740);
+    const whole = genome(P2), g6 = { ...whole, legs: whole.legs.map((l) => ({ ...l })), parts: whole.parts.map((p) => ({ ...p })) }, small = g6.parts.filter((p) => LIGHT.includes(p.k) && !p.fine).sort((a, b) => LIGHT.indexOf(a.k) - LIGHT.indexOf(b.k)), heavy = (near3) => Math.max(near3.skin.count / 4800, buildBody(g6, 0).skin.count / 1740);
     let near2 = buildBody(g6, 1);
     for (let t = 0, w, was = 9; t < 12 && (w = heavy(near2)) > 1 && (w < was * 0.985 || small.length); t++) {
       was = w;
       g6.rings = (g6.rings || 1) * clamp2(0.94 / w, 0.55, 0.9);
       if (t) {
         g6.sides = Math.max(5, (g6.sides || 8) - 1);
-        for (const l2 of g6.legs) l2.sides = Math.max(4, (l2.sides || 6) - 1);
+        for (const l of g6.legs) l.sides = Math.max(4, (l.sides || 6) - 1);
       }
       if (t > 1 && small.length && buildBody(g6, 0).skin.count > 1740) small.shift().fine = true;
       near2 = buildBody(g6, 1);
@@ -48786,12 +48850,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   function setRealm(P2, w) {
     if (P2.life.realm === w) return P2;
     P2.life.realm = w;
-    if (w === "air" && !P2.parts.some((p2) => p2.k === "wings")) addExtra(P2, "feathers");
-    if (w === "land" && !(P2.m.pairs > 0) && !P2.parts.some((p2) => p2.k === "crawlers") && P2.base.kind && P2.base.kind !== "slither" && P2.base.kind !== "crawl") P2.m.pairs = P2.parts.some((p2) => p2.k === "wings") ? 1 : 2;
+    if (w === "air" && !P2.parts.some((p) => p.k === "wings")) addExtra(P2, "feathers");
+    if (w === "land" && !(P2.m.pairs > 0) && !P2.parts.some((p) => p.k === "crawlers") && P2.base.kind && P2.base.kind !== "slither" && P2.base.kind !== "crawl") P2.m.pairs = P2.parts.some((p) => p.k === "wings") ? 1 : 2;
     return P2;
   }
   function knobs(P2) {
-    const { g: g6, m: m2, n } = shape(P2), k8 = P2.size || 1, S4 = g6.spine, mid = S4[Math.floor(S4.length / 2)], end = g6.neck.length ? g6.neck[g6.neck.length - 1] : S4[S4.length - 1], h = g6.head, tip = h.st[h.st.length - 1], c = Math.cos(h.tilt || 0), s2 = Math.sin(h.tilt || 0), hp = (d, y) => [0, (end[1] + y * c - d * s2) * k8, (end[0] + d * c + y * s2) * k8], o = [], add3 = (id2, name, p2, ...moves) => o.push({ id: id2, name, at: p2, moves });
+    const { g: g6, m: m2, n } = shape(P2), k8 = P2.size || 1, S4 = g6.spine, mid = S4[Math.floor(S4.length / 2)], end = g6.neck.length ? g6.neck[g6.neck.length - 1] : S4[S4.length - 1], h = g6.head, tip = h.st[h.st.length - 1], c = Math.cos(h.tilt || 0), s2 = Math.sin(h.tilt || 0), hp = (d, y) => [0, (end[1] + y * c - d * s2) * k8, (end[0] + d * c + y * s2) * k8], o = [], add3 = (id2, name, p, ...moves) => o.push({ id: id2, name, at: p, moves });
     add3("snout", "Snout", hp(tip[0], tip[1]), ["snout", 1], ["nod", 1]);
     add3("crown", m2.neck > 0.04 ? "Neck" : "Head", hp(h.st[1][0] * 0.5, h.st[1][1] + h.st[1][3]), ...m2.neck > 0.04 ? [["neck", 1], ["neckUp", 1]] : [["head", 1]]);
     if (m2.neck > 0.04) add3("cheek", "Head", hp(h.st[1][0] * 1.4, h.st[1][1] - h.st[1][3]), ["head", 1]);
@@ -48802,18 +48866,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const q2 = g6.tail[g6.tail.length - 1];
       add3("tail", "Tail", [0, q2[1] * k8, q2[0] * k8], ["tail", -1], ["tailUp", 1]);
     }
-    const w = g6.parts.find((p2) => p2.k === "wings");
+    const w = g6.parts.find((p) => p.k === "wings");
     if (w) void w;
     if (n && P2.life.realm === "land") {
-      const l2 = g6.legs[0];
-      add3("leg", "Legs", [l2.x * k8, l2.p[1][1] * k8, (l2.p[1][0] + l2.r[1]) * k8], ["legs", 1]);
+      const l = g6.legs[0];
+      add3("leg", "Legs", [l.x * k8, l.p[1][1] * k8, (l.p[1][0] + l.r[1]) * k8], ["legs", 1]);
     }
     return o;
   }
   var NAMES = [["Snag", "Mossy ", "Long", "Bog", "Dusk", "Grum", "Thistle", "Wobble", "Bram", "Quill", "Ember", "Marsh", "Tin", "Hollow", "Rumble", "Fen"], ["back", "snout", "hopper", "maw", "tail", "strider", "beast", "grazer", "horn", "whistler", "foot", "lurker", "jaw", "shade", "crest", "wanderer"]];
   var HUES3 = [[150, 88, 48], [92, 98, 58], [70, 92, 118], [186, 104, 62], [120, 72, 96], [84, 76, 72], [206, 166, 96], [58, 104, 104], [168, 60, 50], [222, 216, 204], [104, 82, 144], [60, 58, 66], [216, 140, 60], [96, 132, 84]];
   var tone2 = (c, f2) => c.map((v) => clamp2(v * f2, 8, 250));
-  var paint2 = (P2, back) => {
+  var paint3 = (P2, back) => {
     const mix5 = (a, b, t) => a.map((v, i) => Math.round(lerp2(v, b[i], t)));
     Object.assign(P2.col, { back: back.map(Math.round), side: tone2(back, 1.18).map(Math.round), belly: mix5(tone2(back, 1.2), [236, 220, 188], 0.6), leg: tone2(back, 0.94).map(Math.round) });
     for (const k8 of ["head", "neck", "shin", "face", "chin", "throat", "paw"]) delete P2.col[k8];
@@ -48831,14 +48895,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     if (q2.life.realm === "land" && q2.m.pairs && r.next() < 0.2 * amount) q2.m.pairs = 1 + r.int(4);
     if (amount > 0.4) {
-      const keys = Object.keys(EXTRAS).filter((k8) => !q2.parts.some((p2) => p2.k === EXTRAS[k8].k));
+      const keys = Object.keys(EXTRAS).filter((k8) => !q2.parts.some((p) => p.k === EXTRAS[k8].k));
       for (let i = 0; i < 1 + Math.round(amount) && keys.length; i++) if (r.next() < 0.6 && q2.parts.length < 9) addExtra(q2, keys.splice(r.int(keys.length), 1)[0]);
-      paint2(q2, HUES3[r.int(HUES3.length)].map((v) => clamp2(v * r.range(0.85, 1.15), 10, 245)));
+      paint3(q2, HUES3[r.int(HUES3.length)].map((v) => clamp2(v * r.range(0.85, 1.15), 10, 245)));
       q2.col.mark = r.next() < 0.6 ? tone2(q2.col.back, r.next() < 0.7 ? 0.42 : 1.9).map(Math.round) : HUES3[r.int(HUES3.length)].slice();
       if (r.next() < 0.55) q2.col.pat = COATS[1 + r.int(COATS.length - 1)];
       else delete q2.col.pat;
       q2.size = Math.max(0.25, Math.pow(2, r.range(-1.2, 1.2))) * (P2.size || 1);
-      const N5 = NAMES.map((l2) => l2[r.int(l2.length)]);
+      const N5 = NAMES.map((l) => l[r.int(l.length)]);
       q2.name = `${N5[0].trim()}${N5[1]}`;
       q2.from = P2.from;
       for (const k8 of Object.keys(q2.voice)) q2.voice[k8] = clamp2(q2.voice[k8] + (r.next() - 0.5) * 0.6 * amount, 0, 1);
@@ -48847,7 +48911,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return q2;
   }
   function measure2(P2) {
-    const g6 = genome({ ...P2, size: 1 }), { rig } = buildBody(g6, 0), w = g6.parts.find((p2) => p2.k === "wings");
+    const g6 = genome({ ...P2, size: 1 }), { rig } = buildBody(g6, 0), w = g6.parts.find((p) => p.k === "wings");
     return { high: rig.high - Math.min(0, rig.low), long: rig.long, span: w ? (w.span + w.at[2]) * 2 : 0 };
   }
   function limits(P2) {
@@ -48855,17 +48919,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return { min: 0.12 / v, max: Math.min(TOP / v, LONG / Math.max(q2.long, q2.span)), of: q2 };
   }
   function fit(P2) {
-    const l2 = limits(P2);
-    P2.size = clamp2(P2.size || 1, l2.min, Math.max(l2.min, l2.max));
+    const l = limits(P2);
+    P2.size = clamp2(P2.size || 1, l.min, Math.max(l.min, l.max));
     return P2;
   }
   var num4 = (v, a, b, d) => Number.isFinite(v) ? clamp2(v, a, b) : d;
   var rgb4 = (c) => Array.isArray(c) && c.length === 3 && c.every((v) => Number.isFinite(v));
-  var PART = (p2) => p2 && typeof p2 === "object" && Object.prototype.hasOwnProperty.call(PARTS, p2.k) && Object.entries(p2).every(([k8, v]) => ["k", "kind", "on"].includes(k8) ? typeof v === "string" : ["number", "boolean"].includes(typeof v) ? !Number.isNaN(v) : Array.isArray(v) && v.length < 6 && v.every(Number.isFinite));
+  var PART = (p) => p && typeof p === "object" && Object.prototype.hasOwnProperty.call(PARTS, p.k) && Object.entries(p).every(([k8, v]) => ["k", "kind", "on"].includes(k8) ? typeof v === "string" : ["number", "boolean"].includes(typeof v) ? !Number.isNaN(v) : Array.isArray(v) && v.length < 6 && v.every(Number.isFinite));
   function clean(q2) {
     try {
       if (!q2 || typeof q2 !== "object" || !q2.base || !q2.col || !Array.isArray(q2.parts)) return null;
-      const P2 = copy(q2), b = P2.base, st = (l2, min) => Array.isArray(l2) && l2.length >= min && l2.length < 16 && l2.every((s2) => Array.isArray(s2) && s2.length === 4 && s2.every((v) => Number.isFinite(v) && Math.abs(v) < 60));
+      const P2 = copy(q2), b = P2.base, st = (l, min) => Array.isArray(l) && l.length >= min && l.length < 16 && l.every((s2) => Array.isArray(s2) && s2.length === 4 && s2.every((v) => Number.isFinite(v) && Math.abs(v) < 60));
       if (!st(b.spine, 2) || !b.head || !st(b.head.st, 2) || b.neck && !st(b.neck, 0) || b.tail && !st(b.tail, 0) || b.head.jaw && !st(b.head.jaw, 2) || b.parts !== void 0) return null;
       if (!rgb4(P2.col.back)) return null;
       for (const [k8, v] of Object.entries(P2.col)) {
@@ -48874,8 +48938,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         } else if (!rgb4(v)) delete P2.col[k8];
         else P2.col[k8] = v.map((e) => clamp2(e, 0, 255));
       }
-      for (const p2 of P2.parts) if (!p2 || !PART(p2.p) || p2.k !== p2.p.k) return null;
-      P2.parts = P2.parts.slice(0, 16).map((p2) => ({ k: p2.k, ...typeof p2.x === "string" && EXTRAS[p2.x] ? { x: p2.x } : {}, p: p2.p, s: num4(p2.s, 0.25, 3, 1), e: num4(p2.e, -1, 1, 0), ...rgb4(p2.c) ? { c: p2.c.map((v) => clamp2(v, 0, 255)) } : {} }));
+      for (const p of P2.parts) if (!p || !PART(p.p) || p.k !== p.p.k) return null;
+      P2.parts = P2.parts.slice(0, 16).map((p) => ({ k: p.k, ...typeof p.x === "string" && EXTRAS[p.x] ? { x: p.x } : {}, p: p.p, s: num4(p.s, 0.25, 3, 1), e: num4(p.e, -1, 1, 0), ...rgb4(p.c) ? { c: p.c.map((v) => clamp2(v, 0, 255)) } : {} }));
       const m2 = {}, start2 = { ...NEUTRAL, neck: (b.neck || []).length ? 1 : 0, tail: (b.tail || []).length ? 1 : 0 };
       for (const c of CONTROLS) m2[c.id] = num4((P2.m || {})[c.id], c.min, c.max, start2[c.id]);
       m2.pairs = Math.round(num4((P2.m || {}).pairs, 0, 4, paws(b).length));
@@ -48883,7 +48947,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       P2.foot = FEET.includes(P2.foot) ? P2.foot : "";
       const L = P2.life || {}, homes = (Array.isArray(L.homes) ? L.homes : []).filter((h) => HOMES2[h]);
       P2.life = { realm: REALMS.includes(L.realm) ? L.realm : realmOf(b), diet: DIETS.includes(L.diet) ? L.diet : "plant", group: Math.round(num4(L.group, 1, 20, 4)), temper: TEMPERS.includes(L.temper) ? L.temper : "calm", homes: homes.length ? homes : ["meadow"], night: !!L.night, venom: !!L.venom, scav: !!L.scav, hop: !!L.hop };
-      if (P2.life.realm === "air" && !P2.parts.some((p2) => p2.k === "wings")) addExtra(P2, "feathers");
+      if (P2.life.realm === "air" && !P2.parts.some((p) => p.k === "wings")) addExtra(P2, "feathers");
       P2.voice = cleanVoice(P2.voice);
       P2.v = 1;
       P2.id = typeof P2.id === "string" ? P2.id.slice(0, 40) : "";
@@ -48923,8 +48987,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const sheet2 = (x, y, w, h, a, lines) => {
       const c = Math.cos(a), s2 = Math.sin(a), P2 = (u, v, z = 0.06) => [x + u * c - v * s2, y + u * s2 + v * c, W11 + z];
       g6.quad(P2(-w, -h), P2(w, -h), P2(w, h), P2(-w, h), [226, 214, 184]);
-      for (const l2 of lines) for (let i = 1; i < l2.length; i++) {
-        const A2 = l2[i - 1], B3 = l2[i], dx = B3[0] - A2[0], dy = B3[1] - A2[1], q2 = Math.hypot(dx, dy) || 1, nx = -dy / q2 * 0.012, ny = dx / q2 * 0.012;
+      for (const l of lines) for (let i = 1; i < l.length; i++) {
+        const A2 = l[i - 1], B3 = l[i], dx = B3[0] - A2[0], dy = B3[1] - A2[1], q2 = Math.hypot(dx, dy) || 1, nx = -dy / q2 * 0.012, ny = dx / q2 * 0.012;
         g6.quad(P2(A2[0] - nx, A2[1] - ny, 0.066), P2(B3[0] - nx, B3[1] - ny, 0.066), P2(B3[0] + nx, B3[1] + ny, 0.066), P2(A2[0] + nx, A2[1] + ny, 0.066), [70, 60, 66]);
       }
       g6.box(x - s2 * h * 0.9 - 0.02, y + c * h * 0.9 - 0.02, W11 + 0.06, x - s2 * h * 0.9 + 0.02, y + c * h * 0.9 + 0.02, W11 + 0.1, [190, 60, 48]);
@@ -48970,13 +49034,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return g6.build();
   }
   function figure2() {
-    const g6 = new Geo(), c = [222, 206, 172], e = [150, 120, 84], d = 0.012, slab2 = (p2) => {
-      for (let i = 1; i < p2.length - 1; i++) {
-        g6.tri([...p2[0], d], [...p2[i], d], [...p2[i + 1], d], c);
-        g6.tri([...p2[0], -d], [...p2[i + 1], -d], [...p2[i], -d], c);
+    const g6 = new Geo(), c = [222, 206, 172], e = [150, 120, 84], d = 0.012, slab2 = (p) => {
+      for (let i = 1; i < p.length - 1; i++) {
+        g6.tri([...p[0], d], [...p[i], d], [...p[i + 1], d], c);
+        g6.tri([...p[0], -d], [...p[i + 1], -d], [...p[i], -d], c);
       }
-      for (let i = 0; i < p2.length; i++) {
-        const a = p2[i], b = p2[(i + 1) % p2.length];
+      for (let i = 0; i < p.length; i++) {
+        const a = p[i], b = p[(i + 1) % p.length];
         g6.quad([...a, -d], [...b, -d], [...b, d], [...a, d], e);
       }
     };
@@ -48985,7 +49049,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     slab2([[-0.05, 1.42], [0.05, 1.42], [0.05, 1.54], [-0.05, 1.54]]);
     slab2([[-0.15, 0.86], [0.15, 0.86], [0.13, 1.12], [0.21, 1.42], [-0.21, 1.42], [-0.13, 1.12]]);
     for (const s2 of [1, -1]) {
-      const m2 = (l2) => s2 > 0 ? l2 : l2.map(([x, y]) => [-x, y]).reverse();
+      const m2 = (l) => s2 > 0 ? l : l.map(([x, y]) => [-x, y]).reverse();
       slab2(m2([[0.17, 1.42], [0.15, 1.33], [0.26, 0.82], [0.32, 0.84], [0.24, 1.4]]));
       slab2(m2([[0.01, 0.87], [0.05, 0.04], [0.19, 0.04], [0.15, 0.87]]));
     }
@@ -49075,7 +49139,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.actors.kind("it", () => [b.skin, null]);
       this.rig = b.rig;
       this.g = g6;
-      const w = g6.parts.find((p2) => p2.k === "wings"), air = this.plan.life.realm !== "land", span = w && air ? (w.span + w.at[2]) * 1.5 : 0;
+      const w = g6.parts.find((p) => p.k === "wings"), air = this.plan.life.realm !== "land", span = w && air ? (w.span + w.at[2]) * 1.5 : 0;
       this.size = { high: b.rig.high, low: b.rig.low, long: b.rig.long, tris: b.skin.count / 3 };
       const tall = b.rig.high - Math.min(0, b.rig.low), z1 = b.rig.mouth[1], fit2 = 1 / Math.max(b.rig.long * 0.56, tall * 0.62, span * 0.55, 0.01);
       if (!this.pulls) this.aim = { k: fit2, mid: z1 - b.rig.long / 2 + (b.rig.long > 0 ? 0 : 0), up: air ? 0.72 / fit2 - (b.rig.high + b.rig.low) / 2 : 0 };
@@ -49084,7 +49148,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _state() {
       const L = this.plan.life, t = this.actT, a = this.act, air = L.realm === "air", sea = L.realm === "sea", leg = this.rig.leg || 0.5, len = this.rig.long, base = { t: this.t, seed: 1, flap: air ? 0.75 : 0, wave: this.g.wave, sp: 0, run: 0, ph: 0.1 };
       const gait = (v, run) => {
-        this.ph = ((this.ph || 0) + this.dt * v / (run ? leg * (this.rig.legs.some((l2) => l2.front) ? 2.7 : 2.4) : leg * 1.15)) % 1;
+        this.ph = ((this.ph || 0) + this.dt * v / (run ? leg * (this.rig.legs.some((l) => l.front) ? 2.7 : 2.4) : leg * 1.15)) % 1;
         return { sp: v, run, ph: this.ph };
       };
       if (this.rig.kind === "slither" || this.rig.kind === "crawl") {
@@ -49169,7 +49233,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // The panel hides part of the screen; the plate stands in the middle of what is left.
     _camera(cam, dt) {
-      const W11 = window.innerWidth, H2 = window.innerHeight, p2 = document.querySelector(".workbox"), q2 = p2 ? p2.getBoundingClientRect() : null, side = q2 && q2.left > W11 * 0.3, top = 54, fw = side ? q2.left / W11 : 1, fh = q2 && !side ? (q2.top - top) / H2 : (H2 - top - 60) / H2, sx = fw - 1, sy = side || !q2 ? -0.02 : -(1 - (q2.top + top) / H2), k8 = this.shift ? 1 - Math.exp(-dt * 9) : 1;
+      const W11 = window.innerWidth, H2 = window.innerHeight, p = document.querySelector(".workbox"), q2 = p ? p.getBoundingClientRect() : null, side = q2 && q2.left > W11 * 0.3, top = 54, fw = side ? q2.left / W11 : 1, fh = q2 && !side ? (q2.top - top) / H2 : (H2 - top - 60) / H2, sx = fw - 1, sy = side || !q2 ? -0.02 : -(1 - (q2.top + top) / H2), k8 = this.shift ? 1 - Math.exp(-dt * 9) : 1;
       this.shift = this.shift || [0, 0, 1, 1];
       [sx, sy, fw, fh].forEach((v, i) => {
         this.shift[i] += (v - this.shift[i]) * k8;
@@ -49189,7 +49253,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // ---- pulling the body into shape
     _screen(at3) {
-      const p2 = this.place, c = Math.cos(p2.yaw), s2 = Math.sin(p2.yaw), v = new Vector3((at3[0] * c - at3[2] * s2) * p2.k + p2.x, at3[1] * p2.k + p2.y, (at3[0] * s2 + at3[2] * c) * p2.k + p2.z).project(this.app.gfx.cam);
+      const p = this.place, c = Math.cos(p.yaw), s2 = Math.sin(p.yaw), v = new Vector3((at3[0] * c - at3[2] * s2) * p.k + p.x, at3[1] * p.k + p.y, (at3[0] * s2 + at3[2] * c) * p.k + p.z).project(this.app.gfx.cam);
       return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight];
     }
     points() {
@@ -49202,10 +49266,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // The point should come to (x, y): the change of each control that brings it there is found by trying small ones.
     pull(x, y) {
-      const G8 = this.pulls;
-      if (!G8) return null;
-      const P2 = this.plan, T2 = [x + G8.dx, y + G8.dy], where = (m2) => {
-        const q2 = knobs({ ...P2, m: m2 }).find((e) => e.id === G8.id);
+      const G7 = this.pulls;
+      if (!G7) return null;
+      const P2 = this.plan, T2 = [x + G7.dx, y + G7.dy], where = (m2) => {
+        const q2 = knobs({ ...P2, m: m2 }).find((e) => e.id === G7.id);
         return q2 && { s: this._screen(q2.at), moves: q2.moves };
       };
       for (let i = 0; i < 3; i++) {
@@ -49338,9 +49402,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // A copy of a species that lives somewhere, to work on.
     async copy(q2) {
-      const p2 = planOf(q2);
-      p2.id = "";
-      return this.keep(p2);
+      const p = planOf(q2);
+      p.id = "";
+      return this.keep(p);
     }
   };
 
@@ -49354,10 +49418,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var m = (v) => v < 1 ? `${Math.round(v * 100)} cm` : `${v.toFixed(v < 10 ? 1 : 0)} m`;
   var css = (c) => `rgb(${c.map(Math.round).join()})`;
   var copy2 = (v) => JSON.parse(JSON.stringify(v));
-  var list2 = (l2) => l2.length < 2 ? l2.join("") : `${l2.slice(0, -1).join(", ")} and ${l2[l2.length - 1]}`;
+  var list2 = (l) => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`;
   var KINDS6 = { four: "Four legs", two: "Two legs", air: "Wings", sea: "Fins", odd: "Unheard of" };
   var kindOf = (id2) => {
-    const s2 = SPECIES[id2], n = (GENOMES[id2].legs || []).filter((l2) => !l2.arm).length;
+    const s2 = SPECIES[id2], n = (GENOMES[id2].legs || []).filter((l) => !l.arm).length;
     return s2.realm === "air" ? "air" : s2.realm === "sea" ? "sea" : n >= 2 ? "four" : n === 1 ? "two" : "odd";
   };
   var Shop = class {
@@ -49552,9 +49616,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         } }, slot, el("span", {}, SPECIES[id2].name));
       });
       this._frame(el("h2", {}, s2.name), () => this.home(), [icon("dice", "Surprise me", () => this.surprise())], el("div", { class: "scroll" }, el("div", { class: "row starts" }, el("button", { class: "main", onclick: () => {
-        const p2 = planOf(this.from);
-        p2.name = `New ${s2.name.toLowerCase()}`;
-        this.edit(p2);
+        const p = planOf(this.from);
+        p.name = `New ${s2.name.toLowerCase()}`;
+        this.edit(p);
       } }, "Start from this"), el("button", { class: "dark", onclick: () => this.surprise() }, "Surprise me")), cats, el("div", { class: "chips kin", role: "radiogroup", "aria-label": "Bodies" }, ...cards), this.kind === "odd" ? el("div", { class: "row" }, el("button", { onclick: () => {
         this.seed = Math.floor(Math.random() * 1e6);
         this.odd = null;
@@ -49621,11 +49685,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // one pull is one step, however long the hand rests
     async commit(now) {
       clearTimeout(this.wait);
-      const p2 = this.plan;
-      if (!p2) return null;
-      fit(p2);
-      const text = JSON.stringify(p2);
-      if (text === this.base && !this.fresh) return p2.id || null;
+      const p = this.plan;
+      if (!p) return null;
+      fit(p);
+      const text = JSON.stringify(p);
+      if (text === this.base && !this.fresh) return p.id || null;
       if (text !== this.base) {
         this.past.push(this.base);
         if (this.past.length > 60) this.past.shift();
@@ -49634,16 +49698,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.fresh = false;
       if (!now) {
         this.back.disabled = !this.past.length;
-        this._facts(species(p2).f);
+        this._facts(species(p).f);
         if (this.tab === "life") this._food();
       }
-      const job2 = (this.queue || Promise.resolve()).then(() => this.shelf.keep(copy2({ ...p2, id: p2.id || "" }))).then((e) => {
-        p2.id = e.id;
+      const job2 = (this.queue || Promise.resolve()).then(() => this.shelf.keep(copy2({ ...p, id: p.id || "" }))).then((e) => {
+        p.id = e.id;
         this.base = JSON.stringify({ ...JSON.parse(this.base), id: e.id });
         return e.id;
       }).catch((e) => {
         this.ui.toast(/shelf/.test(e.message) ? e.message : "This creature could not be saved. Storage may be full.", 6e3);
-        return p2.id || null;
+        return p.id || null;
       });
       this.queue = job2;
       return job2;
@@ -49657,22 +49721,22 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         to = this.base;
       }
       if (!to) return;
-      const p2 = JSON.parse(to);
-      p2.id = id2;
-      this.plan = p2;
-      this.base = JSON.stringify(p2);
-      this.name.value = p2.name;
-      this.bench.set(p2);
+      const p = JSON.parse(to);
+      p.id = id2;
+      this.plan = p;
+      this.base = JSON.stringify(p);
+      this.name.value = p.name;
+      this.bench.set(p);
       this.back.disabled = !this.past.length;
       this.show(this.tab);
-      this._facts(species(p2).f);
-      this.queue = (this.queue || Promise.resolve()).then(() => this.shelf.keep(copy2(p2))).then(() => {
+      this._facts(species(p).f);
+      this.queue = (this.queue || Promise.resolve()).then(() => this.shelf.keep(copy2(p))).then(() => {
       }, () => {
       });
     }
     shake() {
-      const p2 = this.plan, q2 = vary(p2, new Rng(Math.floor(Math.random() * 1e9)), 0.35);
-      Object.assign(p2, { m: q2.m, foot: q2.foot, parts: q2.parts, size: q2.size });
+      const p = this.plan, q2 = vary(p, new Rng(Math.floor(Math.random() * 1e9)), 0.35);
+      Object.assign(p, { m: q2.m, foot: q2.foot, parts: q2.parts, size: q2.size });
       this.touch();
       this.show(this.tab);
     }
@@ -49772,8 +49836,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       });
     }
     _body() {
-      const l2 = limits(this.plan), a = Math.log(l2.min), b = Math.log(Math.max(l2.max, l2.min * 1.01)), P2 = this.plan, tall = P2.life.realm === "land" ? "high" : P2.life.realm === "sea" ? "long" : "span", out2 = el("output", {}), say = () => {
-        out2.textContent = m(Math.max(l2.of[tall], 0.01) * P2.size);
+      const l = limits(this.plan), a = Math.log(l.min), b = Math.log(Math.max(l.max, l.min * 1.01)), P2 = this.plan, tall = P2.life.realm === "land" ? "high" : P2.life.realm === "sea" ? "long" : "span", out2 = el("output", {}), say = () => {
+        out2.textContent = m(Math.max(l.of[tall], 0.01) * P2.size);
       };
       say();
       const s2 = el("label", { class: "slide" }, el("span", { class: "name" }, { high: "Size", long: "Size", span: "Size" }[tall], out2), el("input", { type: "range", min: 0, max: 1, step: 4e-3, value: (Math.log(P2.size) - a) / (b - a), "aria-label": "Size", oninput: (e) => {
@@ -49792,7 +49856,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         P2.m.pairs = v;
         if (!v && P2.life.realm === "land") P2.life.hop = false;
         this.touch();
-      }), this.ui.choice("Feet", FEET.map((f2) => [f2, FOOT[f2]]), P2.foot || ((P2.base.legs || []).find((l2) => !l2.arm) || {}).foot || "paw", (v) => {
+      }), this.ui.choice("Feet", FEET.map((f2) => [f2, FOOT[f2]]), P2.foot || ((P2.base.legs || []).find((l) => !l.arm) || {}).foot || "paw", (v) => {
         P2.foot = v;
         this.touch();
       }), ...this._sliders("limbs")];
@@ -49842,7 +49906,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const k8 = this.pick;
         if (k8 === "back") {
           const keep = copy2(C2);
-          paint2(P2, c);
+          paint3(P2, c);
           for (const n of ["belly", "leg"]) if (keep[n]) C2[n] = keep[n];
         } else if (k8 === "leg") {
           C2.leg = c;
@@ -49907,7 +49971,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // Who would eat whom, worked out from the bodies as in the boxes.
     _food() {
       if (!this.food || !this.food.isConnected || !this.plan) return;
-      const f2 = species(this.plan).f, all = Object.values(SPECIES).filter((s2) => ERA_ORDER.includes(s2.era) && !s2.tame), prey = all.filter((s2) => eats(f2, s2) > 0).sort((a, b) => eats(f2, b) - eats(f2, a)), foes = all.filter((s2) => eats(s2, f2) > 0).sort((a, b) => eats(b, f2) - eats(a, f2)), say = (l2) => `${list2(l2.slice(0, 7).map((s2) => s2.name.toLowerCase()))}${l2.length > 7 ? ` and ${l2.length - 7} more` : ""}`;
+      const f2 = species(this.plan).f, all = Object.values(SPECIES).filter((s2) => ERA_ORDER.includes(s2.era) && !s2.tame), prey = all.filter((s2) => eats(f2, s2) > 0).sort((a, b) => eats(f2, b) - eats(f2, a)), foes = all.filter((s2) => eats(s2, f2) > 0).sort((a, b) => eats(b, f2) - eats(a, f2)), say = (l) => `${list2(l.slice(0, 7).map((s2) => s2.name.toLowerCase()))}${l.length > 7 ? ` and ${l.length - 7} more` : ""}`;
       this.food.replaceChildren(el("p", {}, f2.diet === "plant" ? f2.browse ? "Feeds on grass and tears leaves from the trees." : f2.realm === "sea" ? "Feeds on weed and drifting life." : "Feeds on grass, herbs and fruit." : prey.length ? `Would hunt ${say(prey)}.` : f2.diet === "fish" ? "Would find no fish it can catch." : "Would find nothing it can bring down: too small, too slow or too gentle."), el("p", {}, foes.length ? `Hunted by ${say(foes)}.` : "Nothing known would dare to hunt it."));
     }
     _voice() {
@@ -50013,8 +50077,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.toast("This browser has no fullscreen mode. Add the page to your home screen instead.", 6e3);
         return;
       }
-      const p2 = f2.call(e, { navigationUI: "hide" });
-      if (p2 && p2.catch) p2.catch(() => this.toast("Fullscreen was refused by the browser."));
+      const p = f2.call(e, { navigationUI: "hide" });
+      if (p && p.catch) p.catch(() => this.toast("Fullscreen was refused by the browser."));
     }
     fullButton() {
       return el("button", { class: "plain fullbtn", onclick: () => this.full(), html: `${ICON.full}<span>Fullscreen</span>` });
@@ -50094,33 +50158,33 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         on(+e.target.value);
       } });
       show(value);
-      const l2 = el("label", { class: "slide" }, el("span", { class: "name" }, label, out2), inp, ends ? el("span", { class: "ends" }, el("i", {}, ends[0]), el("i", {}, ends[1])) : null);
-      l2.input = inp;
-      l2.show = show;
-      return l2;
+      const l = el("label", { class: "slide" }, el("span", { class: "name" }, label, out2), inp, ends ? el("span", { class: "ends" }, el("i", {}, ends[0]), el("i", {}, ends[1])) : null);
+      l.input = inp;
+      l.show = show;
+      return l;
     }
     choice(label, list3, value, on, cls = "") {
       const g6 = el("div", { class: `choice ${cls}`, role: "radiogroup", "aria-label": label });
-      const draw = (v) => g6.replaceChildren(...list3.map(([k8, n]) => el("button", { type: "button", role: "radio", "aria-checked": k8 === v ? "true" : "false", onclick: () => {
-        draw(k8);
+      const draw2 = (v) => g6.replaceChildren(...list3.map(([k8, n]) => el("button", { type: "button", role: "radio", "aria-checked": k8 === v ? "true" : "false", onclick: () => {
+        draw2(k8);
         on(k8);
       } }, n)));
-      draw(value);
+      draw2(value);
       return el("div", { class: "field" }, el("span", { class: "name" }, label), g6);
     }
     toggle(label, value, on) {
       return el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: value, onchange: (e) => on(e.target.checked) }), el("span", {}, label));
     }
     form() {
-      const p2 = { ...defaultParams(), seed: Math.random().toString(36).slice(2, 9), name: randomName(), size: "medium", peoples: "few", beasts: "all", past: 120 }, name = el("input", { type: "text", value: p2.name, maxLength: 40, required: true, "aria-label": "Name" }), seed = el("input", { type: "text", value: p2.seed, maxLength: 60, "aria-label": "Seed" });
-      const note = el("p", { class: "note" }), sizes = el("div", { class: "sizes", role: "radiogroup", "aria-label": "Size" }), draw = () => {
-        sizes.replaceChildren(...SIZES.map((z, i) => el("button", { type: "button", role: "radio", "aria-checked": z.id === p2.size ? "true" : "false", onclick: () => {
-          p2.size = z.id;
-          draw();
+      const p = { ...defaultParams(), seed: Math.random().toString(36).slice(2, 9), name: randomName(), size: "medium", peoples: "few", beasts: "all", past: 120 }, name = el("input", { type: "text", value: p.name, maxLength: 40, required: true, "aria-label": "Name" }), seed = el("input", { type: "text", value: p.seed, maxLength: 60, "aria-label": "Seed" });
+      const note = el("p", { class: "note" }), sizes = el("div", { class: "sizes", role: "radiogroup", "aria-label": "Size" }), draw2 = () => {
+        sizes.replaceChildren(...SIZES.map((z, i) => el("button", { type: "button", role: "radio", "aria-checked": z.id === p.size ? "true" : "false", onclick: () => {
+          p.size = z.id;
+          draw2();
         } }, el("b", { style: `--k:${14 + i * 4}px` }), el("span", {}, z.name), el("small", {}, metres3(z.side)))));
-        note.textContent = sizeOf(p2.size).note;
+        note.textContent = sizeOf(p.size).note;
       };
-      draw();
+      draw2();
       const f2 = el(
         "form",
         { onsubmit: (e) => {
@@ -50129,11 +50193,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
             name.focus();
             return;
           }
-          p2.name = name.value;
-          p2.seed = seed.value.trim() || "cardboard";
+          p.name = name.value;
+          p.seed = seed.value.trim() || "cardboard";
           this.closeModal();
           this.app.sound.start();
-          this.app.create(p2);
+          this.app.create(p);
         } },
         el("div", { class: "two" }, el("label", { class: "field" }, el("span", { class: "name" }, "Name"), el("span", { class: "with" }, name, icon("dice", "Another name", () => {
           name.value = randomName();
@@ -50141,23 +50205,23 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           seed.value = Math.random().toString(36).slice(2, 9);
         }, { type: "button" })))),
         el("div", { class: "field" }, el("span", { class: "name" }, "Size"), sizes, note),
-        el("div", { class: "two" }, this.slider("Land", p2.land, 0.2, 0.9, 0.01, (v) => {
-          p2.land = v;
-        }, ["Ocean", "Continent"]), this.slider("Mountains", p2.mountains, 0, 1, 0.01, (v) => {
-          p2.mountains = v;
-        }, ["Plains", "Peaks"]), this.slider("Warmth", p2.heat, -0.8, 0.8, 0.01, (v) => {
-          p2.heat = v;
-        }, ["Frozen", "Tropical"]), this.slider("Rain", p2.rain, -0.8, 0.8, 0.01, (v) => {
-          p2.rain = v;
-        }, ["Dry", "Wet"]), this.slider("Strangeness", p2.strange, 0, 1, 0.01, (v) => {
-          p2.strange = v;
-        }, ["Earthly", "Otherworldly"]), this.slider("Years before you arrive", p2.past, 0, 300, 10, (v) => {
-          p2.past = v;
+        el("div", { class: "two" }, this.slider("Land", p.land, 0.2, 0.9, 0.01, (v) => {
+          p.land = v;
+        }, ["Ocean", "Continent"]), this.slider("Mountains", p.mountains, 0, 1, 0.01, (v) => {
+          p.mountains = v;
+        }, ["Plains", "Peaks"]), this.slider("Warmth", p.heat, -0.8, 0.8, 0.01, (v) => {
+          p.heat = v;
+        }, ["Frozen", "Tropical"]), this.slider("Rain", p.rain, -0.8, 0.8, 0.01, (v) => {
+          p.rain = v;
+        }, ["Dry", "Wet"]), this.slider("Strangeness", p.strange, 0, 1, 0.01, (v) => {
+          p.strange = v;
+        }, ["Earthly", "Otherworldly"]), this.slider("Years before you arrive", p.past, 0, 300, 10, (v) => {
+          p.past = v;
         }, ["Dawn", "300 years"])),
-        el("div", { class: "two" }, this.choice("Peoples", [["none", "None"], ["few", "A few"], ["many", "Many"]], p2.peoples, (v) => {
-          p2.peoples = v;
-        }), this.choice("Beasts", Object.entries(BEASTS).map(([k8, b]) => [k8, b.name]), p2.beasts, (v) => {
-          p2.beasts = v;
+        el("div", { class: "two" }, this.choice("Peoples", [["none", "None"], ["few", "A few"], ["many", "Many"]], p.peoples, (v) => {
+          p.peoples = v;
+        }), this.choice("Beasts", Object.entries(BEASTS).map(([k8, b]) => [k8, b.name]), p.beasts, (v) => {
+          p.beasts = v;
         }, "wrap")),
         el("div", { class: "end" }, el("button", { class: "main", type: "submit" }, "Open the box"))
       );
@@ -50236,8 +50300,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.mortal.come();
     }
     descendAs() {
-      const a = this.app, h = a.input.hover, p2 = h && !this.root.classList.contains("touch") ? a.input.pick(...h) : null, c = a.god.goal;
-      a.rider.descend(p2 ? p2.x : c.x, p2 ? p2.z : c.z);
+      const a = this.app, h = a.input.hover, p = h && !this.root.classList.contains("touch") ? a.input.pick(...h) : null, c = a.god.goal;
+      a.rider.descend(p ? p.x : c.x, p ? p.z : c.z);
     }
     descending() {
       this.closeModal();
@@ -50312,11 +50376,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         L.setFlow(0);
       } else L.setFlow(this.before || 1);
     }
-    showCard(p2) {
-      this.cardOf = p2 ? card(this, p2) : null;
+    showCard(p) {
+      this.cardOf = p ? card(this, p) : null;
       if (this.app.tools.id === "hand") {
-        this.panel.hidden = !p2;
-        if (p2) {
+        this.panel.hidden = !p;
+        if (p) {
           this.panel.classList.add("is-card");
           this.panel.replaceChildren(this.cardOf.node);
         }
@@ -50376,14 +50440,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         T2.strength = v;
       }));
       if (t.id === "biome") {
-        const g6 = el("div", { class: "swatches", role: "radiogroup", "aria-label": "Biome" }), name = el("b", {}), draw = () => {
+        const g6 = el("div", { class: "swatches", role: "radiogroup", "aria-label": "Biome" }), name = el("b", {}), draw2 = () => {
           name.textContent = BIOMES[T2.biome].name;
           g6.replaceChildren(...BIOMES.map((b, i) => i ? el("button", { role: "radio", "aria-checked": i === T2.biome ? "true" : "false", "aria-label": b.name, title: b.name, style: `--a:rgb(${b.tones[0]});--b:rgb(${b.tones[1]});--c:rgb(${b.trees.length ? b.tones[2] : b.side})`, onclick: () => {
             T2.biome = i;
-            draw();
+            draw2();
           } }) : null).filter(Boolean));
         };
-        draw();
+        draw2();
         kids.unshift(el("div", { class: "field biomes" }, name, g6));
       }
       if (t.id === "forest") kids.unshift(this.choice("Trees", [[false, "Plant"], [true, "Clear"]], T2.clear, (v) => {
@@ -50392,18 +50456,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (t.id === "beasts") {
         kids.length = 0;
         this.size = null;
-        const name = el("b", {}), list3 = el("div", { class: "chips row1", role: "radiogroup", "aria-label": "Beast" }), eras = el("div", { class: "choice eras", role: "tablist", "aria-label": "Era" }), draw = (era) => {
+        const name = el("b", {}), list3 = el("div", { class: "chips row1", role: "radiogroup", "aria-label": "Beast" }), eras = el("div", { class: "choice eras", role: "tablist", "aria-label": "Era" }), draw2 = (era) => {
           name.textContent = SPECIES[T2.beast].name;
           eras.replaceChildren(...[...this.app.living.life.natives.some((q2) => q2.f.order) ? ["Native"] : [], ...Object.values(SPECIES).some((s2) => s2.era === "Made") ? ["Made"] : [], ...ERA_ORDER.slice().reverse()].map((e) => el("button", { role: "tab", "aria-checked": e === era ? "true" : "false", onclick: () => {
             T2.beast = Object.values(SPECIES).find((s2) => s2.era === e && !s2.tame).id;
-            draw(e);
+            draw2(e);
           } }, e === "Made" ? "Yours" : e)));
           list3.replaceChildren(...Object.values(SPECIES).filter((s2) => s2.era === era && !s2.tame).map((s2) => el("button", { role: "radio", "aria-checked": s2.id === T2.beast ? "true" : "false", onclick: () => {
             T2.beast = s2.id;
-            draw(era);
+            draw2(era);
           } }, s2.name)));
         };
-        draw(SPECIES[T2.beast].era);
+        draw2(SPECIES[T2.beast].era);
         kids.push(el("div", { class: "beasts" }, eras, list3));
       }
       this.panel.replaceChildren(el("p", { class: "hint" }, t.hint), ...kids);
@@ -50539,8 +50603,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         return;
       }
       try {
-        const p2 = this.el.requestPointerLock();
-        if (p2 && p2.catch) p2.catch(() => {
+        const p = this.el.requestPointerLock();
+        if (p && p.catch) p.catch(() => {
           this.free = this.free || !soft;
         });
       } catch (e) {
@@ -50591,10 +50655,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       if (s2 && s2.id === e.pointerId) {
         const R10 = 52;
         let dx = e.clientX - s2.x, dy = e.clientY - s2.y;
-        const l2 = Math.hypot(dx, dy);
-        if (l2 > R10 * 1.5) {
-          s2.x += dx * (1 - R10 * 1.5 / l2);
-          s2.y += dy * (1 - R10 * 1.5 / l2);
+        const l = Math.hypot(dx, dy);
+        if (l > R10 * 1.5) {
+          s2.x += dx * (1 - R10 * 1.5 / l);
+          s2.y += dy * (1 - R10 * 1.5 / l);
           dx = e.clientX - s2.x;
           dy = e.clientY - s2.y;
         }
@@ -50655,7 +50719,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       const K2 = this.keys, s2 = this.stick, h = (a, b) => (K2.has(a) ? 1 : 0) - (K2.has(b) ? 1 : 0);
       let mx = h("r", "l"), mz = h("f", "b");
       if (s2) {
-        const l2 = Math.hypot(s2.dx, s2.dy), d = l2 < 0.14 ? 0 : 1;
+        const l = Math.hypot(s2.dx, s2.dy), d = l < 0.14 ? 0 : 1;
         mx += s2.dx * d;
         mz -= s2.dy * d;
       }
@@ -50749,7 +50813,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       }
       this.L.crowd.foe = null;
       this.law();
-      for (const p2 of m2.pets.slice(0, 3)) this._bring(p2);
+      for (const p of m2.pets.slice(0, 3)) this._bring(p);
       if (m2.friend && m2.ties[m2.friend] && m2.ties[m2.friend].who) this._company(m2.friend, m2.ties[m2.friend].who);
     }
     reset() {
@@ -50783,10 +50847,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       return k8;
     }
     learn(s2, n) {
-      const l2 = this.m.gain(s2, n);
-      if (l2) {
+      const l = this.m.gain(s2, n);
+      if (l) {
         this.app.sound.play("bless", 0.4);
-        this.hud.levelled(s2, l2);
+        this.hud.levelled(s2, l);
       }
     }
     host(o) {
@@ -50902,7 +50966,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     dodge() {
       const m2 = this.m, h = this.h;
       if (!m2 || this.dying || this.evade > 0 || h.mode !== "walk" || !h.ground || h.mount || !m2.tired(16)) return;
-      const i = this.r.pad.read(), y = this.r.yaw, l2 = Math.hypot(i.mx, i.mz), f2 = l2 > 0.1 ? i : { mx: 0, mz: -1 };
+      const i = this.r.pad.read(), y = this.r.yaw, l = Math.hypot(i.mx, i.mz), f2 = l > 0.1 ? i : { mx: 0, mz: -1 };
       h.dash(-Math.sin(y) * f2.mz + Math.cos(y) * f2.mx, -Math.cos(y) * f2.mz - Math.sin(y) * f2.mx);
       this.evade = 0.42;
       this.swing = null;
@@ -51024,7 +51088,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     // What the place does to a body.
     _feel(dt) {
-      const h = this.h, L = this.L, l2 = L.life, land = l2.land, c = land.cellOf(h.x, h.z), H2 = this.app.time, here = L.here, deep = this.r.depth > 2, night = H2 > 20 || H2 < 5.5 ? 0.13 : 0, t = land.temp[c] + AGES[l2.age.id].temp + seasonHeat(l2.year) - night - (here.rain || 0) * 0.12 - (here.snow || 0) * 0.25 + (here.heat || 0) * 0.3 - (this.h.mode === "swim" ? 0.2 : 0);
+      const h = this.h, L = this.L, l = L.life, land = l.land, c = land.cellOf(h.x, h.z), H2 = this.app.time, here = L.here, deep = this.r.depth > 2, night = H2 > 20 || H2 < 5.5 ? 0.13 : 0, t = land.temp[c] + AGES[l.age.id].temp + seasonHeat(l.year) - night - (here.rain || 0) * 0.12 - (here.snow || 0) * 0.25 + (here.heat || 0) * 0.3 - (this.h.mode === "swim" ? 0.2 : 0);
       this.temp = t;
       let fire = false;
       for (const q2 of this.S.lights) if (Math.hypot(q2[0] - h.x, q2[2] - h.z) < 5.5 && Math.abs(q2[1] - h.y) < 4) fire = true;
@@ -51042,7 +51106,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         const b = land.bio[c];
         if (this.m.spells.some((k8) => ELEMENTS[SPELLS[k8].el].lands.includes(b))) well = 0.7;
       }
-      if (l2.age.id === "wonder") well += 0.8;
+      if (l.age.id === "wonder") well += 0.8;
       return { cold: deep ? 0.1 : clamp2((-0.3 - t) / 0.5, 0, 1), heat: deep ? 0 : clamp2((t - 0.6) / 0.4, 0, 1), fire, burn, swim: h.mode === "swim" && !h.mount, sprint: this.run && h.speed > 4 && !h.mount && !h.boat, rest: false, well };
     }
     _told(e) {
@@ -51057,11 +51121,11 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       if (!o.body && !o.house) {
         const f2 = [-Math.sin(this.r.yaw), -Math.cos(this.r.yaw)];
         if (o.tree && d(...o.tree) > 2.9) o.tree = null;
-        if (this.r.depth > 1.5 && this.w.deep) for (const b of this.w.deep.near(h.x, h.z, 2)) b.props.forEach((p2, i) => {
-          if (p2.gone || p2.k !== "ORE" && p2.k !== "CRYSTAL") return;
-          const X = p2.x - h.x, Z = p2.z - h.z, q2 = Math.hypot(X, Z);
-          if (q2 < 2.5 && Math.abs(p2.y - h.y) < 2.5 && X * f2[0] + Z * f2[1] > q2 * 0.6) {
-            o.ore = { p: p2, i, seed: b.d.seed };
+        if (this.r.depth > 1.5 && this.w.deep) for (const b of this.w.deep.near(h.x, h.z, 2)) b.props.forEach((p, i) => {
+          if (p.gone || p.k !== "ORE" && p.k !== "CRYSTAL") return;
+          const X = p.x - h.x, Z = p.z - h.z, q2 = Math.hypot(X, Z);
+          if (q2 < 2.5 && Math.abs(p.y - h.y) < 2.5 && X * f2[0] + Z * f2[1] > q2 * 0.6) {
+            o.ore = { p, i, seed: b.d.seed };
             o.near = true;
           }
         });
@@ -51108,8 +51172,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       let b = null, best = 3;
       for (const a of C2.list) {
         if (a.hide || a.gone || a.held) continue;
-        const X = a.x - h.x, Z = a.z - h.z, big = a.type === "b" ? SPECIES[a.spec].big : 1.7, d = Math.max(0, Math.hypot(X, Z) - (a.type === "b" ? big * 0.35 : 0)), l2 = Math.hypot(X, Z) || 1, on = (X * f2[0] + Z * f2[1]) / l2;
-        if (Math.abs(a.y - h.y) > 3 || on < (l2 < 1.4 ? -0.2 : 0.55) || a.robbed) continue;
+        const X = a.x - h.x, Z = a.z - h.z, big = a.type === "b" ? SPECIES[a.spec].big : 1.7, d = Math.max(0, Math.hypot(X, Z) - (a.type === "b" ? big * 0.35 : 0)), l = Math.hypot(X, Z) || 1, on = (X * f2[0] + Z * f2[1]) / l;
+        if (Math.abs(a.y - h.y) > 3 || on < (l < 1.4 ? -0.2 : 0.55) || a.robbed) continue;
         const s2 = d + (1 - on) * 1.5 + (a === (t && t.body) ? -1.2 : 0) + (a.dead ? 0.7 : 0);
         if (d < 2.7 && s2 < best) {
           if (a.dead ? !(a.keep || a.mine) && a.type === "p" : a.hate > 0 || a.role === "foe") continue;
@@ -51128,13 +51192,13 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
           this.act = { id: "bend", a: 0 };
         } };
       }
-      const p2 = this.S.near(h.x, h.z, 2.7, null, f2, h.y);
-      if (p2) {
-        const I2 = ITEMS[p2.k];
-        if (I2.boat) return { t: `Board the ${I2.n.toLowerCase()}`, go: () => this._board(p2) };
-        if (I2.bed) return { t: "Sleep in the tent", go: () => this.app.ui.mortal.sleep(p2) };
-        if (I2.store) return { t: "Open the chest", go: () => this.app.ui.mortal.chest(p2) };
-        return { t: { campfire: "Cook", workbench: "Work at the bench", furnace: "Use the furnace" }[p2.k], go: () => this.app.ui.mortal.make(p2) };
+      const p = this.S.near(h.x, h.z, 2.7, null, f2, h.y);
+      if (p) {
+        const I2 = ITEMS[p.k];
+        if (I2.boat) return { t: `Board the ${I2.n.toLowerCase()}`, go: () => this._board(p) };
+        if (I2.bed) return { t: "Sleep in the tent", go: () => this.app.ui.mortal.sleep(p) };
+        if (I2.store) return { t: "Open the chest", go: () => this.app.ui.mortal.chest(p) };
+        return { t: { campfire: "Cook", workbench: "Work at the bench", furnace: "Use the furnace" }[p.k], go: () => this.app.ui.mortal.make(p) };
       }
       for (const q2 of this.S.book.graves) if (near2(q2.x, q2.z) < 2.2 && Math.abs(q2.y - h.y) < 4) return { t: `Open the grave of ${q2.name}`, go: () => this._grave(q2) };
       for (const q2 of this.S.wells) if (near2(q2.x, q2.z) < 2.9) return { t: `Drink from the ${q2.name}`, go: () => this._drink(q2) };
@@ -51167,8 +51231,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     // The house, fire or forge at hand; q.home when somebody lives there who would let the mortal in.
     _town() {
-      const h = this.h, l2 = this.L.life;
-      for (const t of l2.towns) {
+      const h = this.h, l = this.L.life;
+      for (const t of l.towns) {
         if (!t.b || Math.hypot(t.x - h.x, t.z - h.z) > 130) continue;
         let best = null, m2 = 7;
         for (const b of t.b) {
@@ -51194,10 +51258,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       return null;
     }
     stations() {
-      const o = ["hand"], h = this.h, p2 = (k8, r = 4.8) => this.S.near(h.x, h.z, r, [k8]);
-      if (p2("campfire")) o.push("fire");
-      if (p2("workbench")) o.push("bench");
-      if (p2("furnace")) o.push("forge", "fire");
+      const o = ["hand"], h = this.h, p = (k8, r = 4.8) => this.S.near(h.x, h.z, r, [k8]);
+      if (p("campfire")) o.push("fire");
+      if (p("workbench")) o.push("bench");
+      if (p("furnace")) o.push("forge", "fire");
       for (const t of this.L.life.towns) if (t.b && Math.hypot(t.x - h.x, t.z - h.z) < 130) for (const b of t.b) {
         if (b.p < 1) continue;
         const d = Math.hypot(b.x - h.x, b.z - h.z);
@@ -51420,8 +51484,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         z = b.z + Math.cos(b.yaw) * w * T2 - e[2];
         y = b.y + (b.type === "b" ? SPECIES[b.spec].big * 0.55 : 1.05) - e[1] + 0.5 * g6 * T2 * T2;
       }
-      const l2 = Math.hypot(x, y, z) || 1;
-      return l2 < 2.5 && !b ? this._look() : [x / l2, y / l2, z / l2];
+      const l = Math.hypot(x, y, z) || 1;
+      return l < 2.5 && !b ? this._look() : [x / l, y / l, z / l];
     }
     _shotAt(a) {
       const h = this.h, x = h.x - a.x + h.vx * 0.35, z = h.z - a.z + h.vz * 0.35, d = Math.hypot(x, z) || 1, v = 26, y = h.y + 1.1 - (a.y + 1.4) + 4.2 * (d / v) ** 2, s2 = 0.03 + d * 16e-4;
@@ -51491,10 +51555,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
           this.arrows.splice(i, 1);
           continue;
         }
-        const l2 = Math.hypot(o.vx, o.vz) || 1e-6;
+        const l = Math.hypot(o.vx, o.vz) || 1e-6;
         o.out = this.r.depth < 2 ? 1 : 0;
         o.yaw = Math.atan2(o.vx, o.vz);
-        o.tilt = -o.vy / l2;
+        o.tilt = -o.vy / l;
         out2.push(o);
         if (o.c && R9() < dt * 60) this.fx.emit(o.k === "BOLT" ? "flame" : "light", o.x, o.y, o.z, 1, { spread: 0.08, scale: 0.6, col: o.k === "BOLT" ? void 0 : o.c });
       }
@@ -51524,12 +51588,12 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     // ---- wood, stone and metal
     _chop(q2, w, heavy) {
-      const p2 = this.app.terrain.propAt(q2[0], q2[1]);
-      if (!p2) return;
-      const F = this.L.woods.flora[p2.type], key3 = `${p2.x.toFixed(1)}|${p2.z.toFixed(1)}`, thick = clamp2((F.girth || 0.3) * p2.scale * 14, 2, 15), k8 = (w.chop || (w.id ? 0.25 : 0.12)) * (heavy ? 1.7 : 1) * (1 + this.m.skill("wood") * 0.03), n = (this.wear.get(key3) || 0) + k8;
+      const p = this.app.terrain.propAt(q2[0], q2[1]);
+      if (!p) return;
+      const F = this.L.woods.flora[p.type], key3 = `${p.x.toFixed(1)}|${p.z.toFixed(1)}`, thick = clamp2((F.girth || 0.3) * p.scale * 14, 2, 15), k8 = (w.chop || (w.id ? 0.25 : 0.12)) * (heavy ? 1.7 : 1) * (1 + this.m.skill("wood") * 0.03), n = (this.wear.get(key3) || 0) + k8;
       this.wear.set(key3, n);
       this.app.sound.play("chop", 0.8);
-      this.fx.emit("chip", p2.x + (this.h.x - p2.x) * 0.3, this.h.y + 1.1, p2.z + (this.h.z - p2.z) * 0.3, 6, { speed: 3, up: 1.5 });
+      this.fx.emit("chip", p.x + (this.h.x - p.x) * 0.3, this.h.y + 1.1, p.z + (this.h.z - p.z) * 0.3, 6, { speed: 3, up: 1.5 });
       this.learn("wood", 0.8);
       if (R9() < 0.12) this.give("stick");
       if (!w.chop && !this.told2.axe) {
@@ -51541,8 +51605,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         return;
       }
       this.wear.delete(key3);
-      const tall = F.tall * p2.scale, dead = p2.type === P.DEAD || p2.type === P.CACTUS;
-      this.L.woods.topple(p2, this.h.x + R9() - 0.5, this.h.z + R9() - 0.5);
+      const tall = F.tall * p.scale, dead = p.type === P.DEAD || p.type === P.CACTUS;
+      this.L.woods.topple(p, this.h.x + R9() - 0.5, this.h.z + R9() - 0.5);
       this.give("wood", dead ? 2 : clamp2(Math.round(2 + tall * 0.55 + this.m.skill("wood") * 0.1), 2, 14));
       this.give("stick", 1 + Math.floor(R9() * 3));
       this.learn("wood", 5 + tall * 0.4);
@@ -51579,9 +51643,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.learn("mining", 4);
     }
     _crack(o, w) {
-      const key3 = `${o.seed}:${o.i}`, tier = w.mine ? w.tier : -1, n = (this.wear.get(key3) || 0) + (w.mine || 0.15), p2 = o.p;
+      const key3 = `${o.seed}:${o.i}`, tier = w.mine ? w.tier : -1, n = (this.wear.get(key3) || 0) + (w.mine || 0.15), p = o.p;
       this.app.sound.play("tap", 1);
-      this.fx.emit("spark", p2.x, p2.y + 0.6, p2.z, 5, { speed: 3 });
+      this.fx.emit("spark", p.x, p.y + 0.6, p.z, 5, { speed: 3 });
       if (n < 4) {
         this.wear.set(key3, n);
         this.hud.work(n / 4);
@@ -51590,12 +51654,12 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.hud.work(0);
       this.wear.delete(key3);
       this.S.book.opened[key3] = 1;
-      p2.gone = true;
+      p.gone = true;
       this.L.deeps.sig = "";
-      this.fx.emit("rock", p2.x, p2.y + 0.5, p2.z, 14, { speed: 4, up: 3 });
-      if (p2.k === "CRYSTAL") this.give("crystal", 1 + Math.floor(R9() * 2));
+      this.fx.emit("rock", p.x, p.y + 0.5, p.z, 14, { speed: 4, up: 3 });
+      if (p.k === "CRYSTAL") this.give("crystal", 1 + Math.floor(R9() * 2));
       else {
-        const k8 = ["iron_ore", "silver_ore", "gold_ore"][p2.hue || 0], T2 = ORES[k8].tier;
+        const k8 = ["iron_ore", "silver_ore", "gold_ore"][p.hue || 0], T2 = ORES[k8].tier;
         this.give(tier >= T2 ? k8 : "copper_ore", 3 + Math.floor(R9() * 3));
         if (tier < T2) this.say("A better pick would have brought out more.");
       }
@@ -51656,8 +51720,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         if (big > 0.4) this.give("hide", q2(big * 1.1, 10));
       }
       if (big > 0.8) this.give("bone", q2(big, 8));
-      if (s2.realm === "air" || parts.some((p2) => ["stubs", "fan", "wings"].includes(p2.k))) this.give("feather", q2(2 + big * 2, 14));
-      if (parts.some((p2) => ["horn", "antlers"].includes(p2.k))) this.give("horn", q2(big * 0.5, 4));
+      if (s2.realm === "air" || parts.some((p) => ["stubs", "fan", "wings"].includes(p.k))) this.give("feather", q2(2 + big * 2, 14));
+      if (parts.some((p) => ["horn", "antlers"].includes(p.k))) this.give("horn", q2(big * 0.5, 4));
       if (a.arrows) this.give("arrow", a.arrows);
       this.learn("hunting", 3 + big * 2);
     }
@@ -51850,21 +51914,21 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.app.changed();
       return true;
     }
-    unset(p2) {
-      const S4 = this.S.book, i = S4.placed.indexOf(p2);
+    unset(p) {
+      const S4 = this.S.book, i = S4.placed.indexOf(p);
       if (i < 0) return;
-      if (p2.bag && p2.bag.length) {
+      if (p.bag && p.bag.length) {
         this.say("Empty the chest first.", true);
         return;
       }
-      if (!this.give(p2.k, 1)) return;
+      if (!this.give(p.k, 1)) return;
       S4.placed.splice(i, 1);
       this.S.v++;
       this.app.changed();
     }
-    _board(p2) {
-      this.h.sail({ x: p2.x, z: p2.z, yaw: p2.yaw - Math.PI, top: ITEMS[p2.k].boat * (1 + this.m.skill("sailing") * 0.01), item: p2 });
-      this.r.yaw = p2.yaw - Math.PI;
+    _board(p) {
+      this.h.sail({ x: p.x, z: p.z, yaw: p.yaw - Math.PI, top: ITEMS[p.k].boat * (1 + this.m.skill("sailing") * 0.01), item: p });
+      this.r.yaw = p.yaw - Math.PI;
       this.say(this.r.pad.touch ? "Push forward to sail, sideways to steer." : "W sails, A and D steer.");
     }
     // ---- sleep. Returns hours that passed.
@@ -51879,9 +51943,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.hud.dark(true);
       a.sound.play("lamp", 0.4);
       await new Promise((r) => setTimeout(r, 900));
-      const l2 = this.L.life, m2 = this.m;
+      const l = this.L.life, m2 = this.m;
       for (let i = 0; i < 4; i++) {
-        l2.advance(dh / 96 / 4, 0);
+        l.advance(dh / 96 / 4, 0);
         this.L.sky.update(dh / 4, 0.2, false);
       }
       a.time = (a.time + dh) % 24;
@@ -51894,7 +51958,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       if (!o.home && m2.spouse === null && R9() < 0.12 && !this._town()) this.ambush = true;
       await new Promise((r) => setTimeout(r, 500));
       this.asleep = false;
-      this.yearWas = l2.year;
+      this.yearWas = l.year;
       this.hud.dark(false);
       this.say(night ? "You wake with the first light." : "You wake up rested.");
       a.changed();
@@ -51931,25 +51995,25 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this.say("You cannot look after more animals.", true);
         return;
       }
-      const p2 = { s: a.spec, n: personName(m2.cul, new Rng(Math.floor(R9() * 1e9))), size: Math.round((a.size || 1) * 100) / 100 };
-      m2.pets.push(p2);
+      const p = { s: a.spec, n: personName(m2.cul, new Rng(Math.floor(R9() * 1e9))), size: Math.round((a.size || 1) * 100) / 100 };
+      m2.pets.push(p);
       if (a.herd) a.herd.n = Math.max(0.6, a.herd.n - 1);
       this.L.crowd.byKey.delete(a.key);
       a.key = `pet${m2.pets.length}-${Math.floor(R9() * 1e6)}`;
       this.L.crowd.byKey.set(a.key, a);
-      Object.assign(a, { own: true, role: "pet", pet: p2, herd: null, home: null, hate: 0, fear: 0, prey: null, meal: 1e9, hp: this.F.health(a) });
+      Object.assign(a, { own: true, role: "pet", pet: p, herd: null, home: null, hate: 0, fear: 0, prey: null, meal: 1e9, hp: this.F.health(a) });
       this.hosts.push(a);
       this.app.sound.play("bless", 0.6);
       this.fx.emit("light", a.x, a.y + s2.big, a.z, 14, { spread: 0.5, up: 1.2, col: [255, 200, 220] });
-      this.say(`${p2.n} the ${s2.name.toLowerCase()} follows you now.${this._mountable(a.spec) ? " You can ride it." : ""}`, true);
+      this.say(`${p.n} the ${s2.name.toLowerCase()} follows you now.${this._mountable(a.spec) ? " You can ride it." : ""}`, true);
       this.learn("hunting", 20);
       this.app.changed();
     }
-    _bring(p2) {
-      const s2 = SPECIES[p2.s], h = this.h;
+    _bring(p) {
+      const s2 = SPECIES[p.s], h = this.h;
       if (!s2 || !h) return null;
       const k8 = R9() * 6.28, d = 2 + s2.big;
-      return this.host({ type: "b", spec: p2.s, role: "pet", pet: p2, x: h.x + Math.cos(k8) * d, z: h.z + Math.sin(k8) * d, size: p2.size || 1, meal: 1e9 });
+      return this.host({ type: "b", spec: p.s, role: "pet", pet: p, x: h.x + Math.cos(k8) * d, z: h.z + Math.sin(k8) * d, size: p.size || 1, meal: 1e9 });
     }
     _lostPet(a) {
       const m2 = this.m;
@@ -51962,12 +52026,12 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.say(`${a.pet.n} is dead.`, true);
       a.pet = null;
     }
-    release(p2) {
-      const a = this.hosts.find((q2) => q2.pet === p2);
-      this.m.pets = this.m.pets.filter((q2) => q2 !== p2);
+    release(p) {
+      const a = this.hosts.find((q2) => q2.pet === p);
+      this.m.pets = this.m.pets.filter((q2) => q2 !== p);
       if (a) {
         if (this.mount && this.mount.a === a) this.dismount();
-        this.L.life.addHerd(p2.s, a.x, a.z, 1);
+        this.L.life.addHerd(p.s, a.x, a.z, 1);
         this.L.crowd.dismiss(a);
         this.hosts = this.hosts.filter((q2) => q2 !== a);
       }
@@ -52080,7 +52144,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     // ---- once a second: who should be here, who hunts, what time does
     _second() {
-      const h = this.h, l2 = this.L.life, S4 = this.S, C2 = this.L.crowd, m2 = this.m;
+      const h = this.h, l = this.L.life, S4 = this.S, C2 = this.L.crowd, m2 = this.m;
       S4.sweep();
       this.hosts = this.hosts.filter((a) => !a.gone && C2.list.includes(a));
       for (const a of this.hosts) {
@@ -52139,7 +52203,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         const L = this.lairs.get(a.lairKey);
         if (L && L.men[a.no]) L.men[a.no].dead = true;
       }
-      const T2 = l2.near(h.x, h.z, 1e9)[0], in1 = T2 && Math.hypot(T2.x - h.x, T2.z - h.z) < 95;
+      const T2 = l.near(h.x, h.z, 1e9)[0], in1 = T2 && Math.hypot(T2.x - h.x, T2.z - h.z) < 95;
       if (this.F.wanted.size && this.halt <= 0) {
         for (const a of C2.list) if (a.job === "guard" && a.town && !a.dead && this.F.wanted.has(a.town.k) && this.struckT > 7 && !(this.resist > h.t) && Math.hypot(a.x - h.x, a.z - h.z) < 3.2 && Math.abs(a.y - h.y) < 3) {
           this.halt = 25;
@@ -52240,8 +52304,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.hud.fresh();
     }
     price(k8) {
-      const l2 = this.L.life;
-      return costOf(SPELLS[k8], l2.land.bio[l2.land.cellOf(this.h.x, this.h.z)], (this.w.m.params.strange || 0) + (l2.age.id === "wonder" ? 0.5 : 0), this.m.skill("magic"));
+      const l = this.L.life;
+      return costOf(SPELLS[k8], l.land.bio[l.land.cellOf(this.h.x, this.h.z)], (this.w.m.params.strange || 0) + (l.age.id === "wonder" ? 0.5 : 0), this.m.skill("magic"));
     }
     cast(k8 = this.m && this.m.spell) {
       const m2 = this.m, h = this.h;
@@ -52385,7 +52449,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       S4.me = null;
       if (/^t\d+\./.test(m2.key)) S4.done[m2.key] = y;
       this.L.life.tell("town", `${m2.name} died at ${Math.floor(m2.age)}, ${endOf(by)}.`, h.x, h.z, true);
-      const p2 = /^t(\d+)\./.exec(m2.key), t = p2 && this.L.life.town(+p2[1]);
+      const p = /^t(\d+)\./.exec(m2.key), t = p && this.L.life.town(+p[1]);
       if (t) t.pop = Math.max(0, t.pop - 1);
       if (!quiet) this.app.ui.mortal.epitaph(m2, by);
       this.buried = false;
@@ -52433,13 +52497,13 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     // Clothes and what the hands hold.
     redress() {
-      const m2 = this.mortal, l2 = this.app.living.life;
-      if (!m2 || !l2) {
+      const m2 = this.mortal, l = this.app.living.life;
+      if (!m2 || !l) {
         this.body.dress = dressHero(this.look);
         this.body.st.hold = 0;
         return;
       }
-      const t = l2.town(m2.town), k8 = t && l2.realm(t.k), base = m2.look ? dressHero({ ...m2.look, cape: false }) : dress({ roll: m2.roll, cul: m2.cul, era: k8 ? k8.era : 1, job: m2.job === "stranger" ? "gatherer" : m2.job, sex: m2.sex, old: clamp2((m2.age - 40) / 30, 0, 1), banner: k8 ? BANNERS[k8.color] : void 0 }), g6 = {};
+      const t = l.town(m2.town), k8 = t && l.realm(t.k), base = m2.look ? dressHero({ ...m2.look, cape: false }) : dress({ roll: m2.roll, cul: m2.cul, era: k8 ? k8.era : 1, job: m2.job === "stranger" ? "gatherer" : m2.job, sex: m2.sex, old: clamp2((m2.age - 40) / 30, 0, 1), banner: k8 ? BANNERS[k8.color] : void 0 }), g6 = {};
       for (const s2 in m2.gear) g6[s2] = m2.gear[s2] ? ITEMS[m2.gear[s2]] : null;
       this.body.dress = dressMortal(base, g6);
       this.body.st.hold = this.body.dress.hold;
@@ -52493,9 +52557,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       a.tools.end();
       a.living.follow = null;
       a.living.showMap && a.ui.map();
-      const l2 = a.world.half - 3;
-      x = clamp2(x, -l2, l2);
-      z = clamp2(z, -l2, l2);
+      const l = a.world.half - 3;
+      x = clamp2(x, -l, l);
+      z = clamp2(z, -l, l);
       this.flowWas = a.living.flow;
       if (a.living.flow > 1) a.living.setFlow(1);
       this.coming = { x, z, t: 0, mortal };
@@ -52621,13 +52685,13 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this.near.v = this.app.living.stead.v;
         this.near.x = void 0;
       }
-      const n = this.near, l2 = this.app.living.life;
+      const n = this.near, l = this.app.living.life;
       if (n.x !== void 0 && Math.hypot(x - n.x, z - n.z) < 5 && this.hero.t - n.t < 0.6 && this.hero.t >= n.t) return n.l;
       n.x = x;
       n.z = z;
       n.t = this.hero.t;
       const o = n.l = [], w = this.app.world;
-      for (const t of l2.towns) {
+      for (const t of l.towns) {
         if (!t.b || Math.hypot(t.x - x, t.z - z) > 190) continue;
         const style = CULTURES[t.cul].style;
         for (const b of t.b) {
@@ -52649,18 +52713,18 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         if (a.god.cur.D < 7.2 || this.coming.t > 3) this._begin();
         return;
       }
-      const h = this.hero, i = this.pad.read(), p2 = this.powers;
+      const h = this.hero, i = this.pad.read(), p = this.powers;
       if (a.ui.modal) {
         i.mx = i.mz = i.up = 0;
         i.run = i.jump = i.hold = false;
       }
       i.yaw = this.yaw;
       i.pitch = this.pitch;
-      i.rush = p2.held && p2.id === "speed";
-      const still = this.mortal && (a.ui.modal || p2.asleep), left = still ? 0 : Math.min(dt, 0.1);
-      if (this.mortal) p2.steer(i);
-      for (const e of h.step(left, i)) p2.felt(e);
-      p2.update(dt);
+      i.rush = p.held && p.id === "speed";
+      const still = this.mortal && (a.ui.modal || p.asleep), left = still ? 0 : Math.min(dt, 0.1);
+      if (this.mortal) p.steer(i);
+      for (const e of h.step(left, i)) p.felt(e);
+      p.update(dt);
       this._pose(dt, i);
       this._camera(dt);
       this._world(dt);
@@ -52718,15 +52782,15 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.app.ui.hud.sync();
     }
     _pose(dt, i) {
-      const h = this.hero, b = this.body, s2 = b.st, p2 = this.powers, sp = Math.hypot(h.vx, h.vz), air = h.mode === "fly" ? "fly" : h.mode === "swim" ? "swim" : h.ground ? "" : "fall", k8 = 1 - Math.exp(-dt * 9), mach = h.speed;
+      const h = this.hero, b = this.body, s2 = b.st, p = this.powers, sp = Math.hypot(h.vx, h.vz), air = h.mode === "fly" ? "fly" : h.mode === "swim" ? "swim" : h.ground ? "" : "fall", k8 = 1 - Math.exp(-dt * 9), mach = h.speed;
       s2.t += dt;
       b.x = h.x;
       b.y = h.y;
       b.z = h.z;
-      const act = p2.act;
+      const act = p.act;
       s2.act = act.id;
       s2.a = act.a;
-      s2.charge = p2.charge;
+      s2.charge = p.charge;
       s2.aim = this.pitch;
       s2.k = act.k;
       s2.heavy = act.heavy;
@@ -52782,7 +52846,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     // How open the way from a to b is, 0..1, through real density.
     _clear(ax, ay, az, bx, by, bz, pad = 0.2) {
-      const w = this.app.world, l2 = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(2, Math.ceil(l2 / 0.35));
+      const w = this.app.world, l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(2, Math.ceil(l / 0.35));
       for (let i = 1; i <= n; i++) {
         const t = i / n;
         if (w.density(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t) > -pad) return Math.max(0, (i - 1.2) / n);
@@ -52814,7 +52878,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.fov += (want - this.fov) * (1 - Math.exp(-dt * 4));
       a.gfx.lens(this.fov);
       if (this.facing) {
-        const y = this.body.yaw, tallv = tall, D3 = tallv ? 4.6 : 3.7, X = h.x - Math.sin(y) * D3, Z = h.z + Math.cos(y) * D3, s3 = a.world.sample(X, Z, 1), Y = Math.max(h.y + 1.35, s3.h + 0.4), f2 = [h.x - X, h.z - Z], l2 = Math.hypot(...f2), ox = tallv ? 0 : -f2[1] / l2 * 0.85, oz = tallv ? 0 : f2[0] / l2 * 0.85;
+        const y = this.body.yaw, tallv = tall, D3 = tallv ? 4.6 : 3.7, X = h.x - Math.sin(y) * D3, Z = h.z + Math.cos(y) * D3, s3 = a.world.sample(X, Z, 1), Y = Math.max(h.y + 1.35, s3.h + 0.4), f2 = [h.x - X, h.z - Z], l = Math.hypot(...f2), ox = tallv ? 0 : -f2[1] / l * 0.85, oz = tallv ? 0 : f2[0] / l * 0.85;
         cam.position.set(X, Y, Z);
         cam.lookAt(this.v.set(h.x + ox, h.y + (tallv ? 0.15 : 0.95), h.z + oz));
         cam.near = 0.1;
@@ -52905,8 +52969,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       } else if (this.depth < 1) this.at = null;
       if (!this.mortal && (this.greet = (this.greet || 0) - dt) < 0 && a.living.flow) {
         this.greet = 2.5;
-        const l2 = a.living, t = l2.life.near(h.x, h.z, 110)[0];
-        if (t && h.speed < 40) l2.crowd.regard(h.x, h.z, t);
+        const l = a.living, t = l.life.near(h.x, h.z, 110)[0];
+        if (t && h.speed < 40) l.crowd.regard(h.x, h.z, t);
       }
     }
     // Bends light and fog while under water or under ground.
@@ -53265,10 +53329,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     _preview() {
       return new Promise((ok) => {
         const t = setTimeout(() => ok(null), 4e3);
-        this.previewDone = (p2) => {
+        this.previewDone = (p) => {
           clearTimeout(t);
           this.previewDone = null;
-          ok(p2);
+          ok(p);
         };
         const u = this.pool.units[0];
         u.send({ t: "preview" });
@@ -53281,10 +53345,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.lastSave = now;
       Object.assign(b, { time: this.time, cycle: this.cycle, bright: this.bright, cam: { ...g6 }, played: Date.now(), edits: this.world.edits.serialize(), life: this.living.life.serialize(), sky: this.living.sky.serialize(), grove: this.living.woods.grove.serialize(), mortal: this.rider.page() });
       if (withPreview) {
-        const p2 = await this._preview();
-        if (p2) {
-          p2.homes = this.living.previewHomes();
-          b.preview = p2;
+        const p = await this._preview();
+        if (p) {
+          p.homes = this.living.previewHomes();
+          b.preview = p;
         }
       }
       this.dirty = false;
@@ -53365,9 +53429,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       }
     }
     inspect(x, y) {
-      const [nx, ny] = this.input.ndc(x, y), p2 = this.living.pick(nx, ny, this.god.pick(nx, ny));
-      if (p2) this.sound.play("click");
-      this.ui.showCard(p2);
+      const [nx, ny] = this.input.ndc(x, y), p = this.living.pick(nx, ny, this.god.pick(nx, ny));
+      if (p) this.sound.play("click");
+      this.ui.showCard(p);
     }
     goHome() {
       this.living.follow = null;
@@ -53459,12 +53523,12 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         s2.box.group.visible = !!s2.data || !!s2.temp || here;
         s2.box.lamp.visible = !(here && this.god.cur.pitch > 1.05 && this.god.cur.D > S4 * 0.75);
         s2.box.cone.visible = s2.box.cone.visible && s2.box.lamp.visible;
-        const p2 = s2.box.bulbPos.clone().applyAxisAngle(new Vector3(0, 1, 0), -TURN).add(s2.g.position).applyMatrix4(this.root.matrix);
-        ru.uLamp.value[i].set(p2.x, p2.y, p2.z, 1);
+        const p = s2.box.bulbPos.clone().applyAxisAngle(new Vector3(0, 1, 0), -TURN).add(s2.g.position).applyMatrix4(this.root.matrix);
+        ru.uLamp.value[i].set(p.x, p.y, p.z, 1);
         ru.uLampCol.value[i].set(...b.sun).multiplyScalar(here ? 1.25 : 1.35);
         if (here) {
           sun = b;
-          U.uBulb.value.copy(p2);
+          U.uBulb.value.copy(p);
         }
       });
       for (const s2 of this.slots) {
@@ -53568,9 +53632,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.living.frame(dt, g6.cam);
       U.uLamps.value = clamp2((1 - day) * 1.15 - (this.time > 0.5 && this.time < 4.5 ? 0.62 : 0), 0, 1);
       if (!this.rider.on && this.input.hover && this.tools.id !== "hand" && (this.input.mode === "" || this.input.mode === "tool") && !this.ui.modal) {
-        const p2 = this.input.pick(...this.input.hover);
-        this.tools.ring(p2);
-        if (this.tools.down && p2) this.tools.move(p2);
+        const p = this.input.pick(...this.input.hover);
+        this.tools.ring(p);
+        if (this.tools.down && p) this.tools.move(p);
       } else this.tools.ring(null);
       const ext = clamp2(c.D * 0.8, 42, S4 * 0.72), relief = w.m.relief * vex;
       g6.r.info.reset();

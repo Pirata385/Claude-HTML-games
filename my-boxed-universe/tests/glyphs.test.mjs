@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ITEMS } from '../src/mortal/items.js';
+import { ELEMENTS } from '../src/mortal/magic.js';
+import { glyph, spellGlyph, hasGlyph, pixels } from '../src/ui/glyphs.js';
+test('every thing and every element has a picture of its own, drawn in sixteen by sixteen pixels', () => { const seen = new Map(); for (const id of Object.keys(ITEMS)) { assert.ok(hasGlyph(id), id); const p = pixels(id); assert.equal(p.length, 16, id); for (const r of p) { assert.equal(r.length, 16, id); for (const c of r) assert.ok(c === null || /^#[0-9a-f]{6}$/.test(c), `${id}: ${c}`); } const n = p.flat().filter(Boolean).length; assert.ok(n > 34 && n < 226, `${id} fills ${n}`); const k = JSON.stringify(p); assert.ok(!seen.has(k), `${id} looks like ${seen.get(k)}`); seen.set(k, id); const s = glyph(id); assert.match(s, /viewBox="0 0 16 16"/); assert.match(s, /crispEdges/); assert.ok(!/undefined|NaN/.test(s), id); } for (const e of Object.keys(ELEMENTS)) assert.match(spellGlyph(e), /crispEdges/); });
+test('a dark rim closes every picture, and nothing touches the edge without it', () => { for (const id of Object.keys(ITEMS)) { const p = pixels(id), rim = '#1a1214'; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (p[y][x] && p[y][x] !== rim) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = p[y + b] && p[y + b][x + a]; assert.ok(q, `${id} is open at ${x},${y}`); } } });

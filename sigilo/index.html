@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No network access at all: the page cannot send your text anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Transforma texto num céu de estrelas e guarda num .zip com senha.">
+<title>Sigilo — Cofre de Texto</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23131c3a'/%3E%3Cg fill='%23ffd35c'%3E%3Ccircle cx='5.5' cy='4' r='1.3'/%3E%3Ccircle cx='10.5' cy='6.7' r='1.3'/%3E%3Ccircle cx='5.5' cy='9.4' r='1.3'/%3E%3Ccircle cx='10.5' cy='12' r='1.3'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #e6eaf2; --paper: #fbfcfe; --ink: #17203c; --soft: #56607e; --line: #c3cbdc;
+    --night: #131c3a; --star: #ffe3a0; --act: #17203c; --act-ink: #fff; --bad: #a8233a; --focus: #2f5fd0;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c1122; --paper: #151c33; --ink: #e8ecf7; --soft: #9ba6c6; --line: #2f3a5c;
+      --night: #070b19; --act: #ffd35c; --act-ink: #17203c; --bad: #ff8f9f; --focus: #8fb0ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { width: 100%; max-width: 620px; margin: 0 auto; padding: clamp(20px, 6vh, 64px) 20px 32px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 1.375rem; font-weight: 650; letter-spacing: -.01em; }
+  h1 a { color: inherit; text-decoration: none; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  [role=tablist] { display: flex; gap: 4px; }
+  [role=tab] { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--soft); border-bottom: 2px solid transparent; }
+  [role=tab][aria-selected=true] { color: var(--ink); border-bottom-color: currentColor; }
+
+  .sheet { position: relative; height: clamp(200px, 40vh, 380px); border-radius: 10px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; }
+  .dragging .sheet { border: 2px dashed var(--focus); }
+  .sheet > * { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 16px; border: 0; background: none; border-radius: inherit; }
+  textarea { resize: none; display: block; }
+  textarea:focus-visible, .pick:focus-visible { outline-offset: -3px; }
+  textarea::placeholder { color: var(--soft); opacity: 1; }
+  .pick { color: var(--soft); text-align: center; overflow-wrap: anywhere; }
+  .pick b { display: block; color: var(--ink); font-weight: 600; }
+  .sky { background: var(--night); color: var(--star); font: 17px/1.3 var(--mono); letter-spacing: 1px; word-break: break-all; overflow: hidden; white-space: pre-wrap; }
+
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; color: var(--soft); font-size: .875rem; }
+  .meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .link { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-size: .875rem; }
+
+  label { display: block; margin-bottom: 4px; font-size: .875rem; color: var(--soft); }
+  .fields { display: flex; gap: 12px; }
+  .fields > div { flex: 1; min-width: 0; }
+  input[type=password], input[type=text] { width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+  .go { width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid var(--act); border-radius: 8px; background: var(--act); color: var(--act-ink); font-weight: 600; }
+  .go.alt { background: none; color: var(--ink); border-color: var(--line); }
+  .go:disabled { opacity: .55; cursor: default; }
+  .row { display: flex; gap: 12px; margin-top: 4px; }
+  .status { min-height: 1.5em; margin: 12px 0 0; font-size: .9375rem; }
+  .status.bad { color: var(--bad); }
+
+  details { margin-top: 28px; border-top: 1px solid var(--line); font-size: .9375rem; color: var(--soft); }
+  summary { min-height: 44px; padding-top: 10px; cursor: pointer; color: var(--ink); }
+  details p, details ol { margin: 0 0 12px; max-width: 62ch; }
+  details ol { padding-left: 1.3em; }
+  details b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 440px) {
+    .fields { flex-direction: column; }
+    header { gap: 8px; }
+    [role=tab] { padding: 0 6px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><a href="../index.html#apps" title="Voltar ao menu">Sigilo</a></h1>
+    <div role="tablist" aria-label="Modo">
+      <button role="tab" id="tabEnc" aria-controls="enc" aria-selected="true">Encriptar</button>
+      <button role="tab" id="tabDec" aria-controls="dec" aria-selected="false" tabindex="-1">Desencriptar</button>
+    </div>
+  </header>
+
+  <form id="enc" role="tabpanel" aria-labelledby="tabEnc" autocomplete="off">
+    <div class="sheet">
+      <textarea id="text" aria-label="Texto para encriptar" placeholder="Escreva aqui ou solte um arquivo .txt" spellcheck="false"></textarea>
+      <div id="encSky" class="sky" aria-hidden="true" hidden></div>
+    </div>
+    <div class="meta">
+      <span id="encInfo"></span>
+      <button type="button" class="link" id="openTxt">Abrir .txt</button>
+    </div>
+    <div id="encForm">
+      <div class="fields">
+        <div><label for="pw1">Senha</label><input id="pw1" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div>
+        <div id="pw2Box"><label for="pw2">Repita a senha</label><input id="pw2" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div>
+      </div>
+      <button type="button" class="link" id="showEnc" aria-pressed="false">Mostrar senha</button>
+      <button class="go" id="encGo">Encriptar e baixar .zip</button>
+    </div>
+    <div class="row" id="encDone" hidden>
+      <button type="button" class="go" id="again">Baixar de novo</button>
+      <button type="button" class="go alt" id="encNew">Novo texto</button>
+    </div>
+    <p class="status" id="encStatus" role="status"></p>
+  </form>
+
+  <form id="dec" role="tabpanel" aria-labelledby="tabDec" autocomplete="off" hidden>
+    <div class="sheet">
+      <button type="button" class="pick" id="pick"></button>
+      <textarea id="out" aria-label="Texto desencriptado" readonly spellcheck="false" hidden></textarea>
+      <div id="decSky" class="sky" aria-hidden="true" hidden></div>
+    </div>
+    <div class="meta">
+      <span id="decInfo"></span>
+      <button type="button" class="link" id="copy" hidden>Copiar texto</button>
+    </div>
+    <div id="decForm">
+      <label for="pw3">Senha</label>
+      <input id="pw3" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" class="link" id="showDec" aria-pressed="false">Mostrar senha</button>
+      <button class="go" id="decGo">Desencriptar</button>
+    </div>
+    <div class="row" id="decDone" hidden>
+      <button type="button" class="go" id="save">Baixar .txt</button>
+      <button type="button" class="go alt" id="decNew">Outro arquivo</button>
+    </div>
+    <p class="status" id="decStatus" role="status"></p>
+  </form>
+
+  <input type="file" id="fileTxt" accept=".txt,text/plain" hidden>
+  <input type="file" id="fileZip" accept=".zip,.txt,application/zip" hidden>
+
+  <details>
+    <summary>Como funciona</summary>
+    <ol>
+      <li><b>Big Bang.</b> Sua senha cria um sistema de 7 planetas e um zodíaco de 256 signos.</li>
+      <li><b>Viagem do cometa.</b> Cada letra é trocada conforme a posição dos planetas, e o resultado desvia as órbitas. Quando dois planetas se alinham, um eclipse embaralha o zodíaco.</li>
+      <li><b>Buraco negro.</b> Todas as letras são engolidas e cuspidas em outra ordem. São três viagens e dois buracos negros.</li>
+      <li><b>Céu.</b> O que sobra vira um mapa de estrelas, guardado num .zip com senha (AES-256).</li>
+    </ol>
+    <p>Tudo acontece neste aparelho; nada é enviado. A Cifra do Planetário foi inventada para este app e nunca foi auditada: quem garante a proteção é o AES-256 do .zip, que vale tanto quanto a sua senha. Prefira uma frase longa. Se você a esquecer, não há como recuperar o texto.</p>
+  </details>
+</main>
+
+<script id="core">
+'use strict';
+/* Sigilo core: no DOM in this block, so tests/ can run it in Node. */
+const Sigilo = (() => {
+  class SigiloError extends Error {}
+  const enc = new TextEncoder();
+  const fail = (msg) => { throw new SigiloError(msg); };
+  const DAMAGED = 'O arquivo está danificado ou incompleto.';
+  const WRONG = 'Senha incorreta.';
+  const NOT_OURS = 'Este arquivo não foi criado pelo Sigilo.';
+  const MAX_TEXT = 5 * 1024 * 1024, MAX_SKY = 24 * 1024 * 1024;
+
+  const random = (n) => crypto.getRandomValues(new Uint8Array(n));
+  const passBytes = (pw) => enc.encode(pw.normalize('NFC'));
+  function concat(...parts) {
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.length; }
+    return out;
+  }
+  async function pbkdf2(pw, salt, iterations, hash, bytes) {
+    const key = await crypto.subtle.importKey('raw', passBytes(pw), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash, salt, iterations }, key, bytes * 8));
+  }
+
+  /* ---------- Cifra do Planetário ---------- */
+  const PLANETS = 7, BIG_BANG = 300000, VERSION = 1;
+  const ORBIT = [5, 9, 13, 18, 22, 27, 7];
+
+  async function bigBang(pw, salt) {
+    const master = await crypto.subtle.importKey('raw', await pbkdf2(pw, salt, BIG_BANG, 'SHA-256', 32), 'HKDF', false, ['deriveBits']);
+    const sky = async (name) => {
+      const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode('sigilo/planetario/' + name) }, master, (PLANETS * 2 + 255) * 32);
+      const v = new DataView(bits), words = new Uint32Array(PLANETS * 2 + 255);
+      for (let i = 0; i < words.length; i++) words[i] = v.getUint32(i * 4, true);
+      return words;
+    };
+    return { trips: await Promise.all(['viagem1', 'viagem2', 'viagem3'].map(sky)), holes: await Promise.all(['buraco1', 'buraco2'].map(sky)) };
+  }
+
+  /* One step of the solar system. Every operation is invertible, so orbits never collapse. */
+  function orbit(pos, vel) {
+    for (let j = 0; j < PLANETS; j++) {
+      pos[j] += vel[j];
+      const x = vel[j] ^ pos[j === PLANETS - 1 ? 0 : j + 1], r = ORBIT[j];
+      vel[j] = (x << r) | (x >>> (32 - r));
+    }
+  }
+
+  /* The comet crosses the text (forwards or backwards) swapping each byte by the planets' light. */
+  function trip(data, seed, backwards, undo) {
+    const pos = seed.slice(0, PLANETS), vel = seed.slice(PLANETS, PLANETS * 2);
+    const zodiac = new Uint8Array(256), inverse = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) zodiac[i] = i;
+    for (let i = 255; i > 0; i--) {
+      const j = Math.floor(seed[PLANETS * 2 + i - 1] / 4294967296 * (i + 1)), t = zodiac[i];
+      zodiac[i] = zodiac[j]; zodiac[j] = t;
+    }
+    for (let i = 0; i < 256; i++) inverse[zodiac[i]] = i;
+    const n = data.length;
+    let eclipses = 0;
+    for (let k = 0; k < n; k++) {
+      const i = backwards ? n - 1 - k : k;
+      orbit(pos, vel);
+      const light = (pos[0] ^ ((pos[3] << 11) | (pos[3] >>> 21))) + pos[5];
+      const a = (light >>> 24) & 255, b = (light >>> 13) & 255, d = (light ^ pos[2] >>> 16) & 255;
+      const before = data[i];
+      const after = undo
+        ? (inverse[(inverse[before ^ d] - b) & 255] - a) & 255
+        : zodiac[(zodiac[(before + a) & 255] + b) & 255] ^ d;
+      data[i] = after;
+      const comet = undo ? before : after; // always the encrypted byte
+      pos[comet % PLANETS] ^= Math.imul(comet + 1, 0x9E3779B1);
+      if ((pos[1] ^ pos[4]) >>> 28 === 0) {
+        const x = pos[2] >>> 24, y = pos[6] >>> 24, sx = zodiac[x], sy = zodiac[y];
+        zodiac[x] = sy; inverse[sy] = x;
+        zodiac[y] = sx; inverse[sx] = y;
+        vel[eclipses++ % PLANETS] ^= 0xFFFFFFFF; // retrograde motion
+      }
+    }
+  }
+
+  /* Moves every byte to another place in the text. */
+  function blackHole(data, seed, undo) {
+    const pos = seed.slice(0, PLANETS), vel = seed.slice(PLANETS, PLANETS * 2), n = data.length;
+    const jumps = new Uint32Array(n);
+    for (let i = n - 1; i > 0; i--) { orbit(pos, vel); jumps[i] = Math.floor(((pos[0] ^ pos[4]) >>> 0) / 4294967296 * (i + 1)); }
+    const swap = (i) => { const j = jumps[i], t = data[i]; data[i] = data[j]; data[j] = t; };
+    if (undo) for (let i = 1; i < n; i++) swap(i);
+    else for (let i = n - 1; i > 0; i--) swap(i);
+  }
+
+  async function planetarium(data, pw, salt, undo) {
+    const { trips, holes } = await bigBang(pw, salt);
+    if (!undo) {
+      trip(data, trips[0], false, false); blackHole(data, holes[0], false);
+      trip(data, trips[1], true, false); blackHole(data, holes[1], false);
+      trip(data, trips[2], false, false);
+    } else {
+      trip(data, trips[2], false, true); blackHole(data, holes[1], true);
+      trip(data, trips[1], true, true); blackHole(data, holes[0], true);
+      trip(data, trips[0], false, true);
+    }
+    return data;
+  }
+
+  /* Star map: each byte is one of the 256 Braille characters (U+2800–U+28FF), 64 per line. */
+  function toStars(bytes) {
+    const out = new Uint8Array(bytes.length * 3 + Math.ceil(bytes.length / 64));
+    let at = 0;
+    bytes.forEach((b, i) => {
+      out[at++] = 0xE2; out[at++] = 0xA0 | b >> 6; out[at++] = 0x80 | b & 63;
+      if (i % 64 === 63 || i === bytes.length - 1) out[at++] = 10;
+    });
+    return out;
+  }
+  function fromStars(sky) {
+    const out = new Uint8Array(Math.floor(sky.length / 3));
+    let at = 0, i = sky[0] === 0xEF && sky[1] === 0xBB && sky[2] === 0xBF ? 3 : 0;
+    while (i < sky.length) {
+      const c = sky[i];
+      if (c === 10 || c === 13 || c === 32) { i++; continue; }
+      const hi = sky[i + 1], lo = sky[i + 2];
+      if (c !== 0xE2 || (hi & 0xFC) !== 0xA0 || (lo & 0xC0) !== 0x80) fail(NOT_OURS);
+      out[at++] = (hi & 3) << 6 | lo & 63; i += 3;
+    }
+    return out.slice(0, at);
+  }
+
+  /* Sky layout: version(1) salt(16) cipher( digest(8) textLen(4) nameLen(2) name text dust ). */
+  const digest = async (b) => new Uint8Array(await crypto.subtle.digest('SHA-256', b)).slice(0, 8);
+  async function encryptText(bytes, name, pw) {
+    const nameBytes = enc.encode(name).slice(0, 1024), head = new Uint8Array(6), v = new DataView(head.buffer);
+    v.setUint32(0, bytes.length, true); v.setUint16(4, nameBytes.length, true);
+    const body = concat(head, nameBytes, bytes, random(32 + random(1)[0])); // cosmic dust hides the exact length
+    const salt = random(16);
+    return toStars(concat([VERSION], salt, await planetarium(concat(await digest(body), body), pw, salt, false)));
+  }
+  async function decryptText(sky, pw) {
+    const raw = fromStars(sky);
+    if (raw.length < 17 + 14) fail(DAMAGED);
+    if (raw[0] !== VERSION) fail(NOT_OURS);
+    const plain = await planetarium(raw.slice(17), pw, raw.slice(1, 17), true), body = plain.subarray(8);
+    if ((await digest(body)).some((b, i) => b !== plain[i])) fail('Senha incorreta ou arquivo danificado.');
+    const v = new DataView(body.buffer, body.byteOffset), textLen = v.getUint32(0, true), nameLen = v.getUint16(4, true);
+    return { name: new TextDecoder().decode(body.slice(6, 6 + nameLen)), bytes: body.slice(6 + nameLen, 6 + nameLen + textLen) };
+  }
+
+  /* ---------- AES-256 in WinZip's CTR mode (little-endian counter, which WebCrypto lacks) ---------- */
+  const SBOX = new Uint8Array(256), T = new Uint32Array(256);
+  {
+    let p = 1, q = 1;
+    do {
+      p ^= (p << 1) & 255 ^ (p & 128 ? 0x1B : 0);
+      q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 128) q ^= 9;
+      const x = q ^ (q << 1 | q >> 7) ^ (q << 2 | q >> 6) ^ (q << 3 | q >> 5) ^ (q << 4 | q >> 4);
+      SBOX[p] = (x ^ 0x63) & 255;
+    } while (p !== 1);
+    SBOX[0] = 0x63;
+    for (let i = 0; i < 256; i++) {
+      const s = SBOX[i], s2 = (s << 1 ^ (s & 128 ? 0x11B : 0)) & 255;
+      T[i] = (s2 << 24 | s << 16 | s << 8 | s2 ^ s) >>> 0;
+    }
+  }
+  function aesCtr(data, key) {
+    const w = new Uint32Array(60), kv = new DataView(key.buffer, key.byteOffset, 32);
+    const sub = (x) => SBOX[x >>> 24] << 24 | SBOX[x >>> 16 & 255] << 16 | SBOX[x >>> 8 & 255] << 8 | SBOX[x & 255];
+    for (let i = 0; i < 8; i++) w[i] = kv.getUint32(i * 4);
+    for (let i = 8, rcon = 1; i < 60; i++) {
+      let t = w[i - 1];
+      if (i % 8 === 0) { t = sub(t << 8 | t >>> 24) ^ rcon << 24; rcon <<= 1; } else if (i % 8 === 4) t = sub(t);
+      w[i] = w[i - 8] ^ t;
+    }
+    const ror = (x, n) => x >>> n | x << (32 - n);
+    const out = new Uint8Array(data.length), block = new Uint8Array(16), bv = new DataView(block.buffer);
+    let s = new Uint32Array(4), t = new Uint32Array(4);
+    for (let at = 0, counter = 1; at < data.length; at += 16, counter++) {
+      bv.setUint32(0, counter, true); bv.setUint32(4, 0); bv.setUint32(8, 0); bv.setUint32(12, 0);
+      for (let i = 0; i < 4; i++) s[i] = bv.getUint32(i * 4) ^ w[i];
+      for (let r = 1; r < 14; r++) {
+        for (let i = 0; i < 4; i++) t[i] = T[s[i] >>> 24] ^ ror(T[s[i + 1 & 3] >>> 16 & 255], 8) ^ ror(T[s[i + 2 & 3] >>> 8 & 255], 16) ^ ror(T[s[i + 3 & 3] & 255], 24) ^ w[r * 4 + i];
+        const swap = s; s = t; t = swap;
+      }
+      for (let i = 0; i < 4; i++) bv.setUint32(i * 4, (SBOX[s[i] >>> 24] << 24 | SBOX[s[i + 1 & 3] >>> 16 & 255] << 16 | SBOX[s[i + 2 & 3] >>> 8 & 255] << 8 | SBOX[s[i + 3 & 3] & 255]) ^ w[56 + i]);
+      for (let i = 0, end = Math.min(16, data.length - at); i < end; i++) out[at + i] = data[at + i] ^ block[i];
+    }
+    return out;
+  }
+
+  /* ---------- .zip with one AES-256 (AE-2) entry; opens in 7-Zip, WinRAR, Keka… ---------- */
+  const ENTRY = 'ceu.txt';
+  async function zipKeys(pw, salt) {
+    const k = await pbkdf2(pw, salt, 1000, 'SHA-1', 66); // 1000 rounds of SHA-1 is fixed by the zip standard
+    return { aes: k.slice(0, 32), mac: await crypto.subtle.importKey('raw', k.slice(32, 64), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']), check: k.slice(64) };
+  }
+  const sign = async (mac, data) => new Uint8Array(await crypto.subtle.sign('HMAC', mac, data)).slice(0, 10);
+
+  async function pump(bytes, transform, max) {
+    const reader = new Blob([bytes]).stream().pipeThrough(transform).getReader(), parts = [];
+    for (let size = 0; ;) {
+      const { done, value } = await reader.read();
+      if (done) return concat(...parts);
+      if ((size += value.length) > max) { reader.cancel().catch(() => {}); fail(DAMAGED); }
+      parts.push(value);
+    }
+  }
+
+  async function zip(content, pw) {
+    let method = 0, packed = content;
+    if (typeof CompressionStream !== 'undefined') {
+      try { packed = await pump(content, new CompressionStream('deflate-raw'), Infinity); method = 8; } catch { packed = content; }
+    }
+    const salt = random(16), keys = await zipKeys(pw, salt), cipher = aesCtr(packed, keys.aes);
+    const payload = concat(salt, keys.check, cipher, await sign(keys.mac, cipher)), name = enc.encode(ENTRY);
+    const u16 = (n) => [n & 255, n >>> 8 & 255], u32 = (n) => [...u16(n), ...u16(n >>> 16)];
+    // Fields shared by the local and central headers. Fixed date (1980-01-01) and CRC 0 (AE-2) leak nothing.
+    const common = [...u16(51), ...u16(1), ...u16(99), ...u16(0), ...u16(0x21), ...u32(0), ...u32(payload.length), ...u32(content.length), ...u16(name.length), ...u16(11)];
+    const extra = [...u16(0x9901), ...u16(7), ...u16(2), 0x41, 0x45, 3, ...u16(method)];
+    const local = concat([0x50, 0x4B, 3, 4], common, name, extra, payload);
+    const central = concat([0x50, 0x4B, 1, 2], u16(51), common, u16(0), u16(0), u16(0), u32(0), u32(0), name, extra);
+    return concat(local, central, [0x50, 0x4B, 5, 6], u16(0), u16(0), u16(1), u16(1), u32(central.length), u32(local.length), u16(0));
+  }
+
+  async function unzip(file, pw) {
+    const v = new DataView(file.buffer, file.byteOffset, file.length);
+    let end = file.length - 22;
+    while (end >= 0 && v.getUint32(end, true) !== 0x06054B50) end--;
+    if (end < 0) fail(DAMAGED);
+    const cd = v.getUint32(end + 16, true);
+    if (v.getUint32(cd, true) !== 0x02014B50) fail(DAMAGED);
+    if (v.getUint16(cd + 10, true) !== 99) fail(NOT_OURS);
+    const size = v.getUint32(cd + 20, true), at = v.getUint32(cd + 42, true);
+    let x = cd + 46 + v.getUint16(cd + 28, true), method = -1;
+    for (const stop = x + v.getUint16(cd + 30, true); x < stop; x += 4 + v.getUint16(x + 2, true)) {
+      if (v.getUint16(x, true) === 0x9901 && file[x + 8] === 3) method = v.getUint16(x + 9, true);
+    }
+    if (method !== 0 && method !== 8) fail(NOT_OURS);
+    const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
+    if (size < 28 || from + size > file.length) fail(DAMAGED);
+    const data = file.slice(from, from + size), keys = await zipKeys(pw, data.slice(0, 16));
+    if (data[16] !== keys.check[0] || data[17] !== keys.check[1]) fail(WRONG);
+    const cipher = data.slice(18, -10), mac = await sign(keys.mac, cipher);
+    if (mac.some((b, i) => b !== data[size - 10 + i])) fail('Senha incorreta ou arquivo danificado.');
+    const packed = aesCtr(cipher, keys.aes);
+    return method === 0 ? packed : pump(packed, new DecompressionStream('deflate-raw'), MAX_SKY);
+  }
+
+  /* ---------- Public API ---------- */
+  const isZip = (b) => b[0] === 0x50 && b[1] === 0x4B;
+  const isSky = (b) => { const i = b[0] === 0xEF ? 3 : 0; return b[i] === 0xE2 && (b[i + 1] & 0xFC) === 0xA0; };
+  async function lock(bytes, name, pw) {
+    const sky = await encryptText(bytes, name, pw);
+    return { sky, zip: await zip(sky, pw) };
+  }
+  /* Accepts the .zip or the ceu.txt already extracted from it. */
+  async function unlock(file, pw) {
+    try {
+      const sky = isZip(file) ? await unzip(file, pw) : isSky(file) ? file : fail(NOT_OURS);
+      return { sky, ...await decryptText(sky, pw) };
+    } catch (e) {
+      if (e instanceof SigiloError) throw e;
+      if (e instanceof RangeError || e instanceof TypeError) fail(DAMAGED);
+      throw e;
+    }
+  }
+  return { lock, unlock, isZip, isSky, encryptText, decryptText, zip, unzip, toStars, fromStars, SigiloError, MAX_TEXT };
+})();
+</script>
+
+<script id="ui">
+'use strict';
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const DEFAULT_NAME = 'texto.txt';
+  const PICK = '<b>Escolha o arquivo .zip</b>ou solte aqui';
+  let source = null;   // file opened for encrypting: { name, bytes, shown, crlf }
+  let locked = null;   // last result: { blob, name }
+  let sealed = null;   // file waiting to be decrypted: { name, bytes }
+  let opened = null;   // decrypted result: { name, bytes }
+  let run = 0;         // cancels an older animation
+
+  const size = (n) => n < 1024 ? n + ' bytes' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+  function status(which, msg, bad) { const el = $(which + 'Status'); el.textContent = msg; el.classList.toggle('bad', !!bad); }
+  function download(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  /* Text files are not always UTF-8: older Windows files use windows-1252. */
+  function decode(bytes) {
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes);
+    if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder('utf-16be').decode(bytes);
+    if (bytes.includes(0)) return null;
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+  }
+
+  /* ---------- Tabs ---------- */
+  const tabs = { enc: $('tabEnc'), dec: $('tabDec') };
+  function show(name) {
+    for (const [k, tab] of Object.entries(tabs)) {
+      tab.setAttribute('aria-selected', String(k === name));
+      tab.tabIndex = k === name ? 0 : -1;
+      $(k).hidden = k !== name;
+    }
+  }
+  for (const [k, tab] of Object.entries(tabs)) {
+    tab.onclick = () => show(k);
+    tab.onkeydown = (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const other = k === 'enc' ? 'dec' : 'enc';
+      show(other); tabs[other].focus();
+    };
+  }
+
+  /* ---------- Text turning into stars and back ---------- */
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  function morph(el, from, to) {
+    const id = ++run, N = 1400;
+    const a = Array.from(from.slice(0, N * 2)).slice(0, N), b = Array.from(to.slice(0, N * 2)).slice(0, N);
+    const n = Math.max(a.length, b.length), when = Array.from({ length: n }, () => Math.random());
+    el.hidden = false;
+    if (still.matches) { el.textContent = b.join(''); return Promise.resolve(); }
+    return new Promise((done) => {
+      const t0 = performance.now();
+      // The timer guarantees an end even if the tab is hidden and frames stop.
+      const finish = () => { clearTimeout(timer); if (id === run) el.textContent = b.join(''); done(); };
+      const timer = setTimeout(finish, 1300);
+      (function frame(now) {
+        const p = (now - t0) / 900;
+        if (id !== run || p >= 1) return finish();
+        let s = '';
+        for (let i = 0; i < n; i++) s += (when[i] < p ? b[i] : a[i]) ?? '';
+        el.textContent = s;
+        requestAnimationFrame(frame);
+      })(t0);
+    });
+  }
+  const skyText = (sky) => new TextDecoder().decode(sky.subarray(0, 6000 - 6000 % 193)).replace(/\n/g, ''); // whole lines of 193 bytes
+
+  /* ---------- Encrypt ---------- */
+  const text = $('text');
+  function encInfo() {
+    const n = text.value.length;
+    $('encInfo').textContent = source ? `${source.name}${text.value === source.shown ? ` · ${size(source.bytes.length)}` : ' · editado'}` : n ? `${n.toLocaleString('pt-BR')} ${n === 1 ? 'caractere' : 'caracteres'}` : '';
+  }
+  text.oninput = () => { if (!text.value) source = null; encInfo(); };
+  function resetEnc() {
+    run++; source = locked = null; text.value = '';
+    $('encSky').hidden = true; $('encSky').textContent = '';
+    $('encDone').hidden = true; $('encForm').hidden = $('openTxt').hidden = text.hidden = false;
+    status('enc', ''); encInfo();
+  }
+  function loadText(name, bytes) {
+    show('enc');
+    if (bytes.length > Sigilo.MAX_TEXT) return status('enc', `O arquivo tem ${size(bytes.length)}. O limite é ${size(Sigilo.MAX_TEXT)}.`, true);
+    const decoded = decode(bytes);
+    if (decoded === null) return status('enc', 'Este arquivo não parece ser de texto. Escolha um .txt.', true);
+    resetEnc();
+    text.value = decoded;
+    source = { name, bytes, shown: text.value, crlf: decoded.includes('\r\n') };
+    encInfo(); $('pw1').focus();
+  }
+  $('enc').onsubmit = async (e) => {
+    e.preventDefault();
+    if ($('encGo').disabled || $('encForm').hidden) return;
+    const pw = $('pw1').value;
+    const stop = (msg, el) => { status('enc', msg, true); el.focus(); };
+    if (!text.value) return stop('Escreva um texto ou abra um arquivo .txt.', text);
+    if (!pw) return stop('Escolha uma senha.', $('pw1'));
+    if (!$('pw2Box').hidden && pw !== $('pw2').value) return stop('As senhas não são iguais.', $('pw2'));
+    const shown = text.value;
+    // An untouched file is kept byte for byte; an edited one keeps its line endings.
+    const bytes = source && shown === source.shown ? source.bytes : new TextEncoder().encode(source?.crlf ? shown.replace(/\n/g, '\r\n') : shown);
+    if (bytes.length > Sigilo.MAX_TEXT) return stop(`O texto passa do limite de ${size(Sigilo.MAX_TEXT)}.`, text);
+    const name = source?.name || DEFAULT_NAME;
+    busy('enc', true, 'Alinhando os planetas…');
+    try {
+      await paint();
+      const result = await Sigilo.lock(bytes, name, pw);
+      locked = { blob: new Blob([result.zip], { type: 'application/zip' }), name: source ? name.replace(/\.[^.]*$/, '') + '.sigilo.zip' : 'sigilo.zip' };
+      busy('enc', false);
+      download(locked.blob, locked.name);
+      text.hidden = $('encForm').hidden = $('openTxt').hidden = true;
+      $('encDone').hidden = false;
+      $('pw1').value = $('pw2').value = '';
+      $('encInfo').textContent = `${locked.name} · ${size(result.zip.length)}`;
+      status('enc', 'Pronto. Guarde bem a senha: sem ela, o texto não pode ser recuperado.');
+      $('again').focus();
+      morph($('encSky'), shown, skyText(result.sky));
+    } catch (err) { report('enc', err); }
+  };
+  $('again').onclick = () => download(locked.blob, locked.name);
+  $('encNew').onclick = () => { resetEnc(); text.focus(); };
+  $('openTxt').onclick = () => $('fileTxt').click();
+
+  /* ---------- Decrypt ---------- */
+  function resetDec() {
+    run++; sealed = opened = null;
+    $('pick').innerHTML = PICK; $('pick').hidden = $('decForm').hidden = false;
+    $('out').value = ''; $('decSky').textContent = '';
+    $('out').hidden = $('decSky').hidden = $('copy').hidden = $('decDone').hidden = true;
+    $('decInfo').textContent = ''; status('dec', '');
+  }
+  function loadSealed(name, bytes) {
+    show('dec'); resetDec();
+    sealed = { name, bytes };
+    const b = document.createElement('b'); b.textContent = name;
+    $('pick').replaceChildren(b, `${size(bytes.length)} · toque para trocar`);
+    $('pw3').focus();
+  }
+  $('dec').onsubmit = async (e) => {
+    e.preventDefault();
+    if ($('decGo').disabled || $('decForm').hidden) return;
+    if (!sealed) { status('dec', 'Escolha primeiro o arquivo .zip.', true); return $('pick').focus(); }
+    if (!$('pw3').value) { status('dec', 'Digite a senha.', true); return $('pw3').focus(); }
+    busy('dec', true, 'Rebobinando o céu…');
+    try {
+      await paint();
+      const result = await Sigilo.unlock(sealed.bytes, $('pw3').value);
+      busy('dec', false);
+      opened = { name: result.name, bytes: result.bytes };
+      const plain = decode(result.bytes) ?? '';
+      $('pick').hidden = $('decForm').hidden = true; $('pw3').value = '';
+      $('decInfo').textContent = `${opened.name} · ${size(opened.bytes.length)}`;
+      $('decDone').hidden = $('copy').hidden = false;
+      status('dec', 'Texto recuperado.');
+      $('save').focus();
+      const id = run + 1;
+      await morph($('decSky'), skyText(result.sky), plain);
+      if (id === run) { $('out').value = plain; $('out').hidden = false; $('decSky').hidden = true; }
+    } catch (err) { report('dec', err); $('pw3').select(); }
+  };
+  $('save').onclick = () => download(new Blob([opened.bytes], { type: 'text/plain' }), opened.name);
+  $('decNew').onclick = () => { resetDec(); $('pick').focus(); };
+  $('pick').onclick = () => $('fileZip').click();
+  $('copy').onclick = async () => {
+    const plain = decode(opened.bytes) ?? '';
+    try { await navigator.clipboard.writeText(plain); status('dec', 'Texto copiado.'); } catch {
+      $('out').focus(); $('out').select();
+      status('dec', document.execCommand('copy') ? 'Texto copiado.' : 'Não foi possível copiar. O texto está selecionado: copie manualmente.');
+    }
+  };
+
+  /* ---------- Shared ---------- */
+  const paint = () => new Promise((r) => setTimeout(r, 40)); // lets the status appear before the heavy work
+  function busy(which, on, msg) {
+    for (const el of $(which).querySelectorAll('button, input, textarea')) el.disabled = on;
+    for (const tab of Object.values(tabs)) tab.disabled = on;
+    working = on;
+    if (msg) status(which, msg);
+  }
+  let working = false;
+  function report(which, err) {
+    if (!(err instanceof Sigilo.SigiloError)) console.error(err);
+    busy(which, false);
+    status(which, err instanceof Sigilo.SigiloError ? err.message : 'Algo deu errado neste navegador. Atualize-o e tente de novo.', true);
+  }
+  function reveal(button, inputs, box) {
+    button.onclick = () => {
+      const on = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(on));
+      button.textContent = on ? 'Ocultar senha' : 'Mostrar senha';
+      for (const i of inputs) i.type = on ? 'text' : 'password';
+      if (box) box.hidden = on; // no need to repeat a password you can read
+    };
+  }
+  reveal($('showEnc'), [$('pw1')], $('pw2Box'));
+  reveal($('showDec'), [$('pw3')]);
+
+  async function open(file) {
+    if (!file || working) return;
+    const tab = $('enc').hidden ? 'dec' : 'enc';
+    if (file.size > 32 * 1024 * 1024) return status(tab, `O arquivo tem ${size(file.size)}. É grande demais para o Sigilo.`, true);
+    let bytes;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { return status(tab, 'Não foi possível ler o arquivo.', true); }
+    if (!bytes.length) return status(tab, 'O arquivo está vazio.', true);
+    // The content decides: a .zip or a star map goes to Decrypt, anything else to Encrypt.
+    if (Sigilo.isZip(bytes) || Sigilo.isSky(bytes)) loadSealed(file.name, bytes); else loadText(file.name, bytes);
+  }
+  for (const id of ['fileTxt', 'fileZip']) $(id).onchange = (e) => { open(e.target.files[0]); e.target.value = ''; };
+  const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+  addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); document.body.classList.add('dragging'); } });
+  addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+  addEventListener('drop', (e) => { document.body.classList.remove('dragging'); if (hasFiles(e)) { e.preventDefault(); open(e.dataTransfer.files[0]); } });
+
+  resetDec(); encInfo();
+  if (!globalThis.crypto?.subtle) for (const k of ['enc', 'dec']) { $(k + 'Go').disabled = true; status(k, 'Abra esta página por https ou direto do arquivo: o navegador bloqueia a criptografia em conexões inseguras.', true); }
+})();
+</script>
+</body>
+</html>

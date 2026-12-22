@@ -14,5 +14,5 @@ export function voiceOf(f) {
 }
 // The cries of one call: when, from which pitch over which to which, how long, how loud. k: a number that makes no two calls alike.
 export function callOf(v, k = 0.5) {
-  const f = 46 * Math.pow(2, v.pitch * 5.6) * (0.94 + 0.12 * k), n = 1 + Math.round(v.times * 6), len = 0.07 + Math.pow(v.long, 1.6) * 2.1 / Math.sqrt(n), gap = len * (0.35 + 0.5 * (1 - v.times)) + 0.03, b = (v.bend - 0.5) * 2, o = []; for (let i = 0; i < n; i++) { const w = 1 + 0.12 * Math.sin(i * 2.4 + k * 6), top = f * w * (1 + 0.25 * v.long); o.push({ t: i * (len + gap), len: len * (i && i === n - 1 ? 1.2 : 1), f0: f * w * Math.pow(2, -0.55 * b), f1: top, f2: f * w * Math.pow(2, 0.8 * b - 0.12), vol: 1 - 0.35 * i / n }); } return o;
+  const f = 46 * Math.pow(2, v.pitch * 5.6) * (0.94 + 0.12 * k), n = 1 + Math.round(v.times * 6 * (1 - 0.55 * v.long)), len = 0.07 + Math.pow(v.long, 1.6) * 2.1 / Math.sqrt(n), gap = len * (0.35 + 0.5 * (1 - v.times)) + 0.03, b = (v.bend - 0.5) * 2, o = []; for (let i = 0; i < n; i++) { const w = 1 + 0.12 * Math.sin(i * 2.4 + k * 6), top = f * w * (1 + 0.25 * v.long); o.push({ t: i * (len + gap), len: len * (i && i === n - 1 ? 1.2 : 1), f0: f * w * Math.pow(2, -0.55 * b), f1: top, f2: f * w * Math.pow(2, 0.8 * b - 0.12), vol: 1 - 0.35 * i / n }); } return o;
 }

@@ -6,6 +6,8 @@ import { GENOMES } from '../src/creatures/genomes.js';
 import { buildBody } from '../src/creatures/body.js';
 import { poseBody } from '../src/creatures/pose.js';
 import { buildHuman, humanRig, poseHuman } from '../src/creatures/human.js';
+import { Rng } from '../src/core/rng.js';
+import { planOf, vary, made } from '../src/workshop/plan.js';
 import { buildings } from '../src/build/models.js';
 const volume = (s) => { let v = 0; for (let i = 0; i < s.p.length; i += 9) { const [a, b, c, d, e, f, g, h, k] = s.p.slice(i, i + 9); v += (a * (e * k - f * h) - b * (d * k - f * g) + c * (d * h - e * g)) / 6; } return v; }, high = (s, e = 1) => { let lo = 1e9, hi = -1e9; for (let i = e; i < s.p.length; i += 3) { lo = Math.min(lo, s.p[i]); hi = Math.max(hi, s.p[i]); } return [lo, hi]; };
 test('every body tears into closed pieces, each on a bone of its own', () => { for (const id of Object.keys(GENOMES)) for (const d of [1, 0]) { const b = buildBody(GENOMES[id], d), t = tear(b.skin, b.rig, { blood: [150, 20, 24] }); assert.ok(t.parts.length >= 3 && t.parts.length <= 26, `${id} ${t.parts.length} parts`); assert.equal(gaps(t.skin), 0, `${id} has open wounds`); const used = new Set(); for (let i = 0; i < t.skin.b.length; i += 4) { assert.equal(t.skin.b[i], t.skin.b[i + 1]); used.add(t.skin.b[i]); } assert.equal(used.size, t.parts.length, id); for (const q of t.parts) assert.ok(q.r > 0.002 && q.c.every(Number.isFinite) && q.bone >= -1 && q.bone < b.rig.bones.length, id); assert.ok(t.skin.count / 3 < b.skin.count / 3 + 700, `${id} ${t.skin.count / 3}`); } });
@@ -16,3 +18,4 @@ test('a cut leaves two closed halves that add up to the whole', () => {
 });
 test('halves can be cut again, and a cut that misses returns nothing', () => { const s = new Skin(); s.blob([0, 0, 0], 1, [200, 180, 150], 0, 1); const [a] = cutSoup(s, [0, 1, 0, 0], { flesh: [1, 1, 1] }), [c, d] = cutSoup(a, [1, 0, 0, 0], { flesh: [1, 1, 1] }); assert.ok(c.count && d.count); assert.equal(gaps(c), 0); assert.equal(cutSoup(s, [0, 1, 0, 5], {}), null); });
 test('houses can be cut as well', () => { const g = buildings()[0][0], [a, b] = cutSoup(g, [0.2, 0.98, 0, 1.6], { flesh: [120, 90, 60] }); assert.ok(a.count > 20 && b.count > 20); });
+test('creatures from the workshop come apart like all others', () => { const r = new Rng(21), W = Object.keys(GENOMES); for (let i = 0; i < 24; i++) { const p = vary(planOf(W[r.int(W.length)]), r, 1), { g } = made(p, 'x'); for (const d of [1, 0]) { const b = buildBody(g, d), t = tear(b.skin, b.rig, { blood: [150, 20, 24] }); assert.ok(t.parts.length >= 1, p.name); assert.ok(gaps(t.skin) <= 4, `${p.name} ${gaps(t.skin)}`); assert.ok(t.skin.p.every(Number.isFinite)); } } });

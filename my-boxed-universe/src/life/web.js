@@ -52,7 +52,7 @@ export class Web {
   }
   // Now and then a herd that lives apart from its kin becomes something of its own.
   _branch() {
-    const l = this.l, r = l.rng; if (!l.natives.length) return; const alive = new Set(l.herds.map((h) => h.s)), n = l.natives.filter((q) => alive.has(q.f.id)).length, want = l.kinds + 5; if (r.next() > (n < want ? 0.028 + 0.05 * clamp(1 - n / l.kinds, 0, 1) : 0.004)) return;
+    const l = this.l, r = l.rng; if (!l.natives.some((q) => q.f.order)) return; const alive = new Set(l.herds.map((h) => h.s)), n = l.natives.filter((q) => q.f.order && alive.has(q.f.id)).length, want = l.kinds + 5; if (r.next() > (n < want ? 0.028 + 0.05 * clamp(1 - n / l.kinds, 0, 1) : 0.004)) return;
     const l1 = l.herds.filter((h) => { const s = SPECIES[h.s]; return s.order && h.n >= Math.min(2, s.group * 0.6) && l.herds.some((q) => q !== h && q.s === h.s); }); if (!l1.length) return; const h = l1[r.int(l1.length)], s = SPECIES[h.s], bio = l.land.bio[l.land.cellOf(h.x, h.z)], place = s.realm === 'sea' ? s.home[0] : s.home.includes(bio) ? bio : s.home[r.int(s.home.length)], q = descend(s, { seed: hashInt(l.w.m.seed, Math.round(l.year * 12), h.id), home: place, lands: l.shares(), strange: l.w.m.params.strange || 0, id: `${l.tag}-${l.next}`, taken: new Set(l.natives.map((e) => e.f.name)) });
     if (!l.suits(q.f, l.land.cellOf(h.x, h.z)) || !l.fits(q.f, h.x, h.z)) return; q.born = Math.floor(l.year); l.natives.push(q); enroll([q]); h.s = q.f.id; h.n = clamp(h.n, 2, q.f.group * 1.5); const where = s.realm === 'land' ? ` of the ${BIOMES[bio].name.toLowerCase()}` : ''; l.tell('kind', `The ${s.plural}${where} have changed so much that they are a kind of their own: ${q.f.plural}.`, h.x, h.z, true);
   }

@@ -64,4 +64,4 @@ export const BEASTS = { all: { name: 'Everything', eras: ERA_ORDER, natives: tru
 export const wild = (beasts) => { const b = BEASTS[beasts] || BEASTS.all; return Object.values(S).filter((s) => !s.tame && b.eras.includes(s.era) && !(b.skip || []).includes(s.id)); };
 // Creatures bred for one world join the list while its box is open. q: { f: facts, g: genome }, see orders.js.
 export const enroll = (list) => { for (const { f, g } of list) { S[f.id] = f; GENOMES[f.id] = g; } };
-export const dismiss = () => { for (const k of Object.keys(S)) if (S[k].era === 'Native') { delete S[k]; delete GENOMES[k]; } };
+export const dismiss = () => { for (const k of Object.keys(S)) if (S[k].era === 'Native' || S[k].era === 'Made') { delete S[k]; delete GENOMES[k]; } };

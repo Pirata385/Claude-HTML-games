@@ -17,7 +17,7 @@ export class Figures {
   constructor() { this.actors = new Actors(16); this.rigs = new Map(); this.sphere = new THREE.Sphere(); this.v = new THREE.Vector3(); this.t = 0; this.drawn = 0; this.hero = null; this.clear = 0; }
   _body(id) { let r = this.rigs.get(id); if (r) return r; const b = [buildBody(GENOMES[id], 1), buildBody(GENOMES[id], 0)]; r = { rig: b.map((q) => q.rig), kind: this.actors.kind(id, () => b.map((q) => q.skin)), wave: GENOMES[id].wave }; this.rigs.set(id, r); return r; }
   // Bodies of natives go when their world closes.
-  forget() { for (const [id] of this.rigs) if (SPECIES[id] === undefined || SPECIES[id].era === 'Native') { this.rigs.delete(id); this.actors.drop(id); } }
+  forget() { for (const [id] of this.rigs) if (SPECIES[id] === undefined || SPECIES[id].era === 'Native' || SPECIES[id].era === 'Made') { this.rigs.delete(id); this.actors.drop(id); } }
   _people() { return this.actors.kind('human', () => [buildHuman(1), buildHuman(0)]); }
   update(dt, crowd, life, cam, frustum, D, q, focal) {
     const A = this.actors, c = cam.position, vex = U.uVex.value, Z = U.uZoom.value; A.begin(); this.t += dt; this.drawn = 0; if (!life) { A.end(); return; }

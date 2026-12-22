@@ -153,7 +153,7 @@ A Etapa 2 foi aprovada ("gostei de tudo"). Junto vieram dois pedidos, feitos ant
 - **Vidas:** quem morre pela mão do avatar sai da população de verdade, e a fé da vila cai.
 - **Toque:** alavanca na esquerda, arrastar na direita olha, botões de ação sob o polegar. **Teclado e mouse:** W A S D, mouse preso à mira (ou arrastar, se o navegador recusar).
 
-**Limites do preset Low:** os mesmos da Etapa 2 (200 draw calls, 220 mil triângulos), também debaixo da terra e em voo.
+**Limites do preset Low:** os mesmos da Etapa 2 (200 draw calls, 220 mil triângulos), também debaixo da terra e em voo. Medido numa cidade grande: 153 e 209 mil; num salão subterrâneo: 50 e 104 mil.
 
 **Fica para depois:** habitantes e tesouros dos subterrâneos, diálogos e missões (6); criaturas geradas (4).
 

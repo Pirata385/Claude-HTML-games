@@ -52,7 +52,7 @@ function scatter(world, x0, z0, T, step, o) {
   // Decided on the finest ground so that every level of detail agrees; coarse squares only add their own wide rivers.
   const wetAt = (S) => S.h < S.water + 0.35 || (S.bank > 0.3 && S.h < S.water + 1.6);
   const ground = (x, z, sp) => {
-    let S = world.sample(x, z, 1); if (wetAt(S) || world.open(x, z)) return null; S = world.sample(x, z, 1); const h = S.h, bio = world.landBiome(x, z, 1), e = Math.max(1, Math.min(4, sp * 0.12)), hx = world.height(x + e, z, 1) - h, hz = world.height(x, z + e, 1) - h, g = { h, bio, steep: Math.sqrt(hx * hx + hz * hz) / e };
+    let S = world.sample(x, z, 1); if (wetAt(S) || world.open(x, z) || (world.deep && world.deep.gate(x, z, 8))) return null; S = world.sample(x, z, 1); const h = S.h, bio = world.landBiome(x, z, 1), e = Math.max(1, Math.min(4, sp * 0.12)), hx = world.height(x + e, z, 1) - h, hz = world.height(x, z + e, 1) - h, g = { h, bio, steep: Math.sqrt(hx * hx + hz * hz) / e };
     if (step > 1) { S = world.sample(x, z, step); if (wetAt(S)) return null; g.h = S.h; } return g;
   };
   const taken = (x, z, rank, gap) => world.marks && world.marks.blocks(x, z, rank, gap);

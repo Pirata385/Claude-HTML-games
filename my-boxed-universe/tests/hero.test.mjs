@@ -40,3 +40,9 @@ test('houses and trunks stop a walk; at speed they are smashed', () => {
 test('a boost held against rock drills through it, even from a standstill', () => {
   const { w, h } = make(), [x, z, y] = dry(w); let Y = y - 13; while (w.density(x, Y, z) < 0 || w.density(x, Y, z - 9) < 0 || w.density(x, Y, z - 14) < 0) Y -= 1; w.edits.dig(x, Y, z, 4); h.place(x, z); h.fly(true); h.y = Y - 1; let bites = 0; for (let i = 0; i < 60; i++) for (const e of h.step(1 / 30, { ...IDLE, mz: 1, run: true })) if (e.k === 'bore') { bites++; w.edits.dig(e.x, e.y, e.z, e.r); } assert.ok(bites > 3 && h.z < z - 25, `${bites} bites, ${z - h.z} m`);
 });
+test('a boost that points slightly down skims over the ground instead of landing', () => {
+  const { w, h } = make(), [x, z] = dry(w); h.place(x, z); h.fly(true); h.y += 1.5; run(h, 1, { mz: 1, run: true, pitch: -0.25 }); assert.equal(h.mode, 'fly'); assert.ok(h.speed > 30, `${h.speed}`); h.place(x, z); h.fly(true); h.y += 3; run(h, 1.2, { mz: 1, pitch: -0.9 }); assert.equal(h.mode, 'walk', 'without a boost a dive lands');
+});
+test('over level ground a fast flight grazes the surface and digs nothing', () => {
+  const { w, h } = make(); let q; for (let i = 0; i < 9000 && !q; i++) { const x = Math.sin(i * 1.3) * 380, z = Math.cos(i * 2.9) * 300, a = w.height(x, z); let ok = a > 2; for (let d = 10; d <= 150 && ok; d += 10) { const s = w.sample(x, z - d, 1); ok = s.h > s.water + 0.5 && Math.abs(s.h - a) < 3.4 && !w.open(x, z - d); } if (ok) q = [x, z]; } assert.ok(q, 'a plain'); h.place(...q); h.fly(true); h.y += 2; h.vz = -90; let bites = 0; for (let i = 0; i < 45; i++) for (const e of h.step(1 / 60, { ...IDLE, mz: 1, run: true, pitch: -0.12 })) if (e.k === 'bore') bites++; assert.equal(bites, 0); assert.equal(h.mode, 'fly'); assert.ok(h.y >= w.height(h.x, h.z) - 0.3);
+});

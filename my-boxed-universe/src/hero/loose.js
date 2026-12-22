@@ -1,7 +1,7 @@
 // Things torn loose from the world: trees, lumps of ground and whole houses. They hang in the air while the mind holds
 // them, fly when thrown, and break where they land.
 import * as THREE from 'three';
-import { looseMaterial, groundDepth, U } from '../render/shaders.js';
+import { looseMaterial, groundDepth } from '../render/shaders.js';
 import { shapes } from '../plants/shapes.js';
 import { buildings } from '../build/models.js';
 import { Geo } from '../render/geo.js';
@@ -32,4 +32,3 @@ export class Loose {
   render(r, cam) { if (this.list.length) r.render(this.group, cam); }
   shadow(r, cam) { if (!this.list.length) return; for (const b of this.list) { b.mat = b.mesh.material; b.mesh.material = this.depth; } r.render(this.group, cam); for (const b of this.list) b.mesh.material = b.mat; }
 }
-void U;

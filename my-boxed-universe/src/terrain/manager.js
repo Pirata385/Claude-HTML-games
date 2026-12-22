@@ -54,7 +54,7 @@ export class Terrain {
     // Cross-fade: arrivals dissolve in while the squares they replace stay underneath for a moment.
     const now = new Set(list); for (const n of this.prev) if (!now.has(n) && n.mesh && !(n.leave > 0)) n.leave = 0.26; for (const n of list) if (!this.prev.has(n) && n.leave <= 0) n.fade = Math.min(n.fade, this.prev.size ? 0 : 1); this.prev = now;
     const drawn = []; for (const n of list) { n.fade = Math.min(1, n.fade + dt * 4.5); n.leave = 0; drawn.push(n); } for (const n of this.nodes.values()) if (n.leave > 0 && n.mesh) { n.leave -= dt; if (n.leave > 0) { n.fade = 1; n.used = this.frame; drawn.push(n); } }
-    for (const m of this.group.children) m.visible = false; for (const m of this.waterGroup.children) m.visible = false; for (const n of drawn) { const s = this._seen(n, vex, zoom); n.mesh.visible = s; if (n.water) n.water.visible = s; } this.draw = list; this._props(list, zoom);
+    for (const m of this.group.children) m.visible = false; for (const m of this.waterGroup.children) m.visible = false; for (const n of drawn) { const s = this._seen(n, vex, zoom) && !(this.buried && (n.dist > 80 || !n.tile.vol)); n.mesh.visible = s; if (n.water) n.water.visible = s && !this.buried; } this.draw = list; this._props(list, zoom);
     if (this.nodes.size > q.keep && this.frame % 20 === 0) { const old = [...this.nodes.values()].filter((n) => n.used < this.frame - 30 && !n.pending).sort((a, b) => a.used - b.used); for (const n of old.slice(0, this.nodes.size - q.keep)) { this._free(n); this.nodes.delete(n.key); } }
   }
   _props(list, zoom) {
@@ -72,6 +72,6 @@ export class Terrain {
     for (const m of this.castGroup.children) m.visible = false; const e = extent * 1.25; for (const n of this.draw) n.cast.visible = n.x0 < focus.x + e && n.x0 + n.T > focus.x - e && n.z0 < focus.z + e && n.z0 + n.T > focus.z - e; r.render(this.castGroup, cam);
     for (const pair of this.kinds) for (const k of pair) if (k) { k.vis = k.mesh.visible; if (k.grass) k.mesh.visible = false; k.mesh.material = this.mats.pdepth; } r.render(this.propGroup, cam); for (const pair of this.kinds) for (const k of pair) if (k) { k.mesh.visible = k.vis; k.mesh.material = k.grass ? this.mats.grass : this.mats.prop; }
   }
-  render(r, cam) { r.render(this.group, cam); r.render(this.propGroup, cam); r.render(this.waterGroup, cam); }
+  render(r, cam) { r.render(this.group, cam); if (this.buried) return; r.render(this.propGroup, cam); r.render(this.waterGroup, cam); }
   get ready() { return !!(this.world && this.waiting === 0 && this.draw.length); }
 }

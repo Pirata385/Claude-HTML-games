@@ -4,7 +4,7 @@ import { Rng } from '../core/rng.js';
 export const face = (dx, dz) => Math.atan2(-dx, dz);
 const q = (v) => Math.round(v * 8) / 8, turn = (a) => Math.round(a * 100) / 100;
 export function planTown(world, cx, cz, seed) {
-  const r = new Rng(seed), lim = world.half - 6, dry = (x, z) => { if (Math.abs(x) > lim || Math.abs(z) > lim) return null; const s = world.sample(x, z, 1), h = s.h; return h < s.water + 0.45 || world.open(x, z) ? null : h; };
+  const r = new Rng(seed), lim = world.half - 6, dry = (x, z) => { if (Math.abs(x) > lim || Math.abs(z) > lim) return null; const s = world.sample(x, z, 1), h = s.h; return h < s.water + 0.45 || world.open(x, z) || (world.deep && world.deep.gate(x, z, 16)) ? null : h; };
   // Height difference over a square footprint, or null when any of it is wet.
   const spread = (x, z, e) => { let lo = 1e9, hi = -1e9; for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0.6], [0.6, 0], [0, -0.6], [-0.6, 0]]) { const h = dry(cx + x + a * e, cz + z + b * e); if (h === null) return 99; if (h < lo) lo = h; if (h > hi) hi = h; } return hi - lo; };
   const base = r.next() * 6.283, n = 3 + r.int(3), streets = [], slots = [], big = [], plots = [];

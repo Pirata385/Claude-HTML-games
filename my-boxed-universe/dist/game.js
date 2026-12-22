@@ -39240,7 +39240,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       a.fighting = false;
       a.a += dt;
       a.cave = !!me.cave;
-      if (d > 34 || Math.abs(me.y - a.y) > 7) {
+      if (d < (a.gap === void 0 ? 1e9 : a.gap) - 0.6 || d < far3 + 1.5) {
+        a.gap = d;
+        a.stuck = 0;
+      } else a.stuck = (a.stuck || 0) + dt;
+      if (d > 34 || Math.abs(me.y - a.y) > 7 || a.stuck > 3.5) {
+        a.stuck = 0;
+        a.gap = 1e9;
         const k8 = Math.random() * 6.28;
         a.x = me.x + Math.cos(k8) * far3 * 0.8;
         a.z = me.z + Math.sin(k8) * far3 * 0.8;
@@ -47820,7 +47826,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // Leaving on one's own feet.
     leave() {
       const m2 = this.m, r = this.r;
-      this.sheet("leave", "small", "Leave this life?", el("p", {}, `${m2.name} sits down and waits. You can come back to this life whenever you like; the years in between count.`), el("div", { class: "opts" }, el("button", { class: "main", onclick: () => {
+      this.sheet("leave", "small leave", "Leave this life?", el("p", {}, `${m2.name} sits down and waits. You can come back to this life whenever you like; the years in between count.`), el("div", { class: "opts" }, el("button", { class: "main", onclick: () => {
         this.wasLock = false;
         this.ui.modal.gone = null;
         this.close();
@@ -50472,12 +50478,13 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     _start(heavy) {
       const m2 = this.m, w = m2.weapon();
-      if (this.cool > 0 || this.evade > 0.15 || this.h.mode === "swim") return false;
+      const wet = this.h.mode === "swim";
+      if (this.cool > 0 || this.evade > 0.15 || wet && !(w.mine && this._work())) return false;
       if (!m2.tired(w.tire * (heavy ? 1.7 : 1))) {
         this.hud.puff();
         return false;
       }
-      const work = this._work(), k8 = w.rate * (heavy ? 1.45 : 1), id2 = !w.id ? "fist" : work || w.mine || w.chop ? "hew" : w.stab ? "thrust" : "slash";
+      const work = this._work(), k8 = w.rate * (heavy ? 1.45 : 1) * (wet ? 1.7 : 1), id2 = !w.id ? "fist" : work || w.mine || w.chop ? "hew" : w.stab ? "thrust" : "slash";
       this.flip = !this.flip;
       this.act = { id: id2, a: 0, k: w.rate * 1.25 * (heavy ? 1.3 : 1), heavy, turn2: this.flip };
       this.swing = { t: k8 * 0.48, w, heavy };

@@ -224,6 +224,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 .shopbtn{font-weight:700;color:var(--glow)}
 .bench{color:var(--paper)}
 .benchtop{position:absolute;inset:0 min(390px,44vw) auto 0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 10px 0 max(10px,env(safe-area-inset-left));z-index:2}
+.benchtop::before{content:'';position:absolute;inset:0 0 auto;height:104px;background:linear-gradient(rgba(8,8,12,.88),rgba(8,8,12,0));z-index:-1;pointer-events:none}
 .benchtop .back{color:var(--ink);flex:none}
 .benchtop nav{display:flex;gap:4px;margin-left:auto;flex:none}
 .benchtop h2{font-size:clamp(20px,2.6vw,32px);color:var(--card);text-shadow:0 2px 0 #3a2414;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}

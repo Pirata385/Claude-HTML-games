@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles", 3, "Demigod", and 4, "Living Nature", are done.** The full plan (a creature workshop, a mortal RPG, an infinite universe) is in [`docs/design.md`](docs/design.md), in Portuguese.
+The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles", 3, "Demigod", 4, "Living Nature", and 5, "Workshop", are done.** The full plan (a mortal RPG, an infinite universe) is in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do now
 
@@ -10,6 +10,14 @@ The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles
 - Three boxes, three worlds. Each has a name, a seed, a size (512 m to 32 km wide) and its own hour. Rename, export to a file, import, or throw away.
 - Fly from the whole box down to eye height in the grass.
 - Shape the land: raise, lower, smooth, flatten, dig real holes that open caves, paint water, biomes and forests. Undo goes back 24 steps.
+
+**The workshop**
+- A bench in the basement where you make creatures of your own. Start from any species, from a body nobody has heard of, or from chance.
+- Pull the points on the body, or use the sliders: trunk, neck, head, snout, eyes, teeth, legs (none to four pairs), feet, claws, arms, tail, and 36 extras such as horns, antlers, trunks, sails, plates, shells, wool, fins and three kinds of wings. Paint it and choose a pattern.
+- It moves while you work on it: walk, run, eat, call, attack, rest. Nothing is recorded; the gait follows the legs it has.
+- Decide where it lives (land, water, air), what it eats, its temper, its group and its habits. Speed, danger and armour come from the body, and the page tells you at once what it would hunt and what would hunt it.
+- Give it a voice from seven numbers. Every other creature has a voice of its own too.
+- Creatures stay on your shelf by themselves. Set them free in any box, take a native home as a copy, or share them as a file.
 
 **Peoples**
 - A box starts with a past: choose how many peoples it holds and how many years they lived before you came.
@@ -36,8 +44,9 @@ The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles
 **A body of your own**
 - Come down from the sky into a body anywhere in the world, in third or first person, and rise again when you like. Give it a face, hair, clothes, a cape and a crown; it stays with the box.
 - Walk, run, jump, swim and fly. The flight speeds up past the sound barrier and goes straight through mountains, leaving the tunnel behind.
-- **Strength** throws people, beasts, trees and houses. **Heat vision** burns, melts and digs. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. **Stagger** takes everybody off their feet, even in the air, and sends armies home. **Sky** and **Earth** bring weather and geology to where you look.
+- **Strength** throws people, beasts, trees and houses. **Heat vision** cuts whatever its line crosses, people, beasts, trees and houses, and ploughs the ground. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. **Stagger** takes everybody off their feet, even in the air, and sends armies home. **Sky** and **Earth** bring weather and geology to where you look.
 - **Super senses** darken the world and show the living through rock, with the names and distances of herds, armies and hidden places. **Stop time** and walk through it.
+- Blood and gore can be switched off in the settings.
 - Nothing can hurt you. The faithful kneel, the frightened run, and a realm you wronged sends its guards in vain. Whoever dies by your hand is gone from their town.
 
 **Under the ground**
@@ -79,10 +88,20 @@ In a body:
 | Down in flight | C | Down arrow |
 | Use the power | Left button; hold to charge | Large button |
 | Put down what you hold | Right button | Pick another power |
-| Choose a power, its kind | 1 to 6, R | Tap it |
+| Choose a power, its kind | 1 to 7, R | Tap it |
 | Super senses, stop time | Q, T | Buttons at the top |
 | First or third person, distance | V, wheel | Camera button |
 | Top speed of flight | [ and ], Shift + wheel, or click the speed | Tap the speed |
+
+In the workshop:
+
+| | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Shape the body | Pull a point, or the sliders | The same |
+| Turn it | Drag beside it, or arrow keys | Drag beside it |
+| Look closer | Wheel, or + and − | Pinch |
+| Undo | Z | Undo button |
+| Pages of the editor | 1 to 7 | Tap the page |
 
 Where a page is not allowed to capture the mouse, the pointer aims and a right drag looks around.
 
@@ -115,6 +134,8 @@ src/god        camera, tools and powers, disasters, input
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, things
                torn loose, looks
 src/save       IndexedDB, the .mbu file, settings
+src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
+               the collection (shelf), and the bench they are shaped on
 src/audio      synthesised sound
 src/ui         interface
 dist           the built game (committed: the menu opens it without a build step)
@@ -123,8 +144,8 @@ dist           the built game (committed: the menu opens it without a build step
 ```
 npm install      once
 npm run build    src/ -> dist/ (add -- --dev for a readable bundle)
-npm test         world, edits, meshes, plants, life, food web, crowds, weather, bodies, natives, the avatar, the depths and
-                 the save file
+npm test         world, edits, meshes, plants, life, food web, crowds, weather, bodies, natives, the workshop, the avatar, the
+                 depths and the save file
 npm run e2e      the whole game in a real browser (needs Playwright); add names to run only some scenarios
 ```
 
@@ -133,6 +154,8 @@ A save keeps the seed, the edits and the state of life, not the world. If genera
 A box stores only the gate and the seed of each underground place. If `buildDeep` in `src/world/deep.js` changes the shape of a seed, places in existing boxes change with it.
 
 A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet. A new order goes into `src/creatures/orders.js`. Natives are saved whole (facts and genome), so changing an order changes only new boxes. What a creature may eat is never written down: `eats` in `src/life/web.js` works it out from the bodies.
+
+A creature of the workshop is a plan: the genome of the species it started from and what was changed. `src/workshop/plan.js` turns it into the same facts and genome a native has, so nothing else in the game treats it differently. A box keeps its own copy.
 
 A hurt tree is saved as a list of cut branches, counted in the order they grew. If `src/plants/grow.js` or `flora.js` changes how trees grow, old cuts land on other branches; nothing breaks.
 

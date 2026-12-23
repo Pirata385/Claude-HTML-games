@@ -16,7 +16,7 @@ export class World {
     this.S = { h: 0, h0: 0, water: NOWATER, bio: 0, rug: 0, bank: 0 };
     // A round world: walking out of one side leads in at the other. Any x or z is brought back to -half..half.
     this.wrap = !!macro.wrap; // edge: how far anyone can go. inner: where places that must not lie across the seam may be.
-    this.edge = this.wrap ? 1e9 : this.half; this.inner = this.wrap ? this.half - Math.min(96, macro.side * 0.1) : this.half; this.bend = null; this.dry = !!macro.dry; this.M = this.wrap ? macro.N - 1 : 0; if (this.wrap) this.edits.side = macro.side; this.deep = null; this._rivers(); this.caveCache = new Map();
+    this.edge = this.wrap ? 1e9 : this.half; this.inner = this.wrap ? this.half - Math.min(96, macro.side * 0.1) : this.half; this.bend = null; this.dry = !!macro.dry; this.M = this.wrap ? macro.N - 1 : 0; if (this.wrap) this.edits.side = macro.side; this.deep = null; this.indoor = null; this._rivers(); this.caveCache = new Map();
   }
   // The same place, named within the map; and the shortest way from a to b, which may lead over the seam.
   at(v) { return this.wrap ? v - this.m.side * Math.floor((v + this.half) / this.m.side) : v; }
@@ -121,7 +121,9 @@ export class World {
   }
   // How much roof a cave must keep: thick under water, none where the hills are allowed to open.
   roof(x, z, S) { if (S.water > S.h0 - 1.5) return 9; const o = smooth(0.2, 0.42, noise2(this.s5 + 3, x / 75, z / 75)); return 5 - 6.5 * o; }
+  // indoor: the inside of a house somebody is in just now. It is no part of the land and is never saved or drawn with it.
   density(x, y, z) {
+    if (this.indoor) { const d = this.indoor.solid(x, y, z); if (d !== undefined) return d; }
     if (this.wrap) { x = this.at(x); z = this.at(z); }
     const S = this.sample(x, z, 1), h0 = S.h0, dep = h0 - y; let d = dep;
     if (dep > -2) { const cv = Math.min(this.cave(x, y, z), dep - this.roof(x, z, S), y - this.floor - 3); if (-cv < d) d = -cv; }

@@ -380,3 +380,21 @@ Correções pedidas depois da 1.1:
 - **Soco**: um toque (menos de um terço da carga) só derruba e lança a poucos passos, e tomba árvores. Ninguém morre disso e o chão fica inteiro, mesmo em voo rápido. Estourar e abrir cratera pedem carga.
 - **Thunderclap em quatro forças** (`force` em `src/hero/clap.js`): o toque estoura a cabeça de quem está ao lado; com pouca carga cava uma concha rasa e leva a metade de cima do corpo; com meia carga o buraco se abre em cone; com carga total tudo no alcance estoura e o cone segue por 420 m, até 36 m de raio.
 - **Corpo pela metade** (`rend` em `src/life/remains.js`): um plano no pescoço ou na cintura separa o que estoura do que cai inteiro.
+
+# Etapa 10 — Indoors & Citizens (1.2)
+
+## Interiores (`src/inside/`)
+- **Um bolso na rocha.** O interior fica escavado bem abaixo da própria construção. O mundo responde pela densidade dele (`world.indoor`), então corpo, câmera, lutas, conversas, luzes e pedaços funcionam como nas criptas. Lá dentro não se desenha nem céu nem terreno.
+- **Planta** (`plan.js`): dado puro, tirado do tipo da construção, do estilo do povo, da era e da semente. Cômodos retangulares, portas entre eles, escadas em rampa, móveis encostados nas paredes ou no meio, sem fechar caminho nenhum. A porta da rua fica em z = 0 e a casa cresce para -z.
+- **Móveis** (`kit.js`): uma lista só, com tamanho, uso, luz e custo, serve às casas do povo e à do jogador.
+- **Quem está em casa**: os moradores daquela casa. À noite todos; de dia, quem não aparece na rua. Cada um vai aos lugares que a hora pede: cama, mesa, lareira, oficina, altar.
+- **Portas**: casas abertas de dia, trancadas à noite para estranhos. Forçar a porta e tirar o que é dos outros são crimes quando alguém vê.
+- **Avatar**: dentro de casa usa só as mãos.
+
+## Cidadania
+- Governante, ancião ou guarda aceitam quem é bem visto, quem já cumpriu três tarefas no reino ou quem paga. Cidadão compra terreno, tem desconto, paga imposto por ano e pode ser chamado à guerra. Crimes graves expulsam.
+
+## Casa própria
+- Terreno comprado no lugar de uma casa da vila. Obra com materiais ou com construtores pagos. Quatro níveis; o lado de fora acompanha.
+- Móveis escolhidos numa lista, com prévia, giro e encaixe de 25 cm. Cama, baú, bancada e lareira funcionam.
+- Se a casa cai, o que havia nela fica num baú nos escombros.

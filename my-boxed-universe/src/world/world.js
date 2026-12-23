@@ -137,7 +137,7 @@ export class World {
   // First hit of a ray (y already unstretched). Uses real density near the camera, the height field further away.
   pick(ox, oy, oz, dx, dy, dz, far, vex, exact) {
     const H = this.half, B = this.bend, q = { x: 0, y: 0, z: 0 }; let t = 0, prev = 0, step; const put = (T) => { q.x = ox + dx * T; q.y = oy + dy * T; q.z = oz + dz * T; if (B) B(q); q.y /= vex; };
-    const air = (T) => { put(T); const { x, y, z } = q; if (!this.wrap && (x < -H || z < -H || x > H || z > H)) return 1; if (exact) { const d = this.density(x, y, z), w = this.S.water; return Math.min(-d, y - w); } const s = this.sample(x, z, Math.max(1, T * 0.004)); return y - Math.max(s.h, s.water); };
+    const air = (T) => { put(T); const { x, y, z } = q; if (!this.wrap && (x < -H || z < -H || x > H || z > H)) return 1; if (exact) { const d = this.density(x, y, z), w = this.indoor ? -1e9 : this.S.water; return Math.min(-d, y - w); } const s = this.sample(x, z, Math.max(1, T * 0.004)); return y - Math.max(s.h, s.water); };
     while (t < far) {
       const a = air(t); if (a <= 0) { let lo = prev, hi = t; for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (air(mid) <= 0) hi = mid; else lo = mid; } put(hi); const { x, y, z } = q; if (!this.wrap && (Math.abs(x) > H || Math.abs(z) > H)) return null; return { x, y, z, t: hi }; }
       prev = t; step = Math.max(exact ? 0.35 : 0.4, a * vex * 0.45, t * 0.006); if (exact) step = Math.min(step, 6); t += step;

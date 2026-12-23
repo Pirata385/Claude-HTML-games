@@ -3,11 +3,12 @@ import { ITEMS } from './items.js';
 import { cleanMortal } from './self.js';
 import { cleanQuest } from './quests.js';
 import { MOST } from './torch.js';
+import { cleanHomes } from '../inside/homes.js';
 export const PLACED = { campfire: 'CAMPFIRE', tent: 'TENT', workbench: 'WORKBENCH', furnace: 'FURNACE', chest: 'CHEST', raft: 'RAFT', boat: 'BOAT' };
 const fin = Number.isFinite, list = (v) => (Array.isArray(v) ? v : []), at = (q) => q && fin(q.x) && fin(q.y) && fin(q.z), bagOf = (b) => list(b).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 60).map(([k, n]) => [k, Math.min(99, Math.floor(n))]);
 export function cleanBook(b) {
-  const o = { v: 1, me: null, placed: [], torches: [], graves: [], empty: {}, opened: {}, done: {}, past: [] }; if (!b || typeof b !== 'object') return o; o.me = cleanMortal(b.me); if (o.me) { o.me.quests = o.me.quests.map(cleanQuest).filter(Boolean); if (!fin(o.me.left)) delete o.me.left; }
-  for (const q of list(b.torches)) if (Array.isArray(q) && q.length >= 4 && q.slice(0, 4).every(fin) && o.torches.length < MOST) o.torches.push([q[0], q[1], q[2], q[3], q[4] === 1 ? 1 : 0]);
+  const o = { v: 1, me: null, placed: [], torches: [], graves: [], empty: {}, opened: {}, done: {}, past: [], homes: [] }; if (!b || typeof b !== 'object') return o; o.me = cleanMortal(b.me); if (o.me) { o.me.quests = o.me.quests.map(cleanQuest).filter(Boolean); if (!fin(o.me.left)) delete o.me.left; }
+  o.homes = cleanHomes(b.homes); for (const q of list(b.torches)) if (Array.isArray(q) && q.length >= 4 && q.slice(0, 4).every(fin) && o.torches.length < MOST) o.torches.push([q[0], q[1], q[2], q[3], q[4] === 1 ? 1 : 0]);
   for (const q of list(b.placed)) if (at(q) && PLACED[q.k] && o.placed.length < 60) o.placed.push({ k: q.k, x: q.x, y: q.y, z: q.z, yaw: fin(q.yaw) ? q.yaw : 0, ...(q.k === 'chest' ? { bag: bagOf(q.bag) } : {}) }); for (const q of list(b.graves)) if (at(q) && o.graves.length < 12) o.graves.push({ x: q.x, y: q.y, z: q.z, yaw: fin(q.yaw) ? q.yaw : 0, name: String(q.name || 'Somebody').slice(0, 40), age: fin(q.age) ? q.age : 0, by: String(q.by || '').slice(0, 60), gold: fin(q.gold) ? Math.max(0, Math.round(q.gold)) : 0, bag: bagOf(q.bag) });
   for (const n of ['empty', 'opened', 'done']) for (const [k, v] of Object.entries(b[n] && typeof b[n] === 'object' && !Array.isArray(b[n]) ? b[n] : {}).slice(0, 2000)) if (fin(v)) o[n][k] = v; for (const q of list(b.past)) if (q && typeof q.name === 'string' && o.past.length < 30) o.past.push({ name: q.name.slice(0, 40), age: fin(q.age) ? q.age : 0, by: String(q.by || '').slice(0, 60), y: fin(q.y) ? q.y : 0, done: fin(q.done) ? q.done : 0 }); return o;
 }

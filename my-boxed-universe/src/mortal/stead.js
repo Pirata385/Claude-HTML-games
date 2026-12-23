@@ -6,11 +6,12 @@ import { planCamps } from './lairs.js';
 import { cleanBook, PLACED } from './book.js';
 import { planGate } from './gate.js';
 import { holds, MOST } from './torch.js';
+import { Homes } from '../inside/homes.js';
 const SOLID = { tent: [1.05, 1.5], workbench: [0.8, 0.95], furnace: [0.8, 1.6], chest: [0.45, 0.7] };
 export class Stead {
   constructor(living) { this.L = living; this.things = new Things(); this.extra = []; this.lights = []; this.clear(); }
-  clear() { this.book = cleanBook(null); this.wells = []; this.camps = []; this.gate = null; this.season = -1; this.world = null; this.extra = []; this.lights = []; this.v = (this.v || 0) + 1; this.things.show([]); }
-  set(world, life, book) { this.v++; this.world = world; this.life = life; this.book = cleanBook(book); this.wells = planWells(world, life.towns); for (const w of this.wells) w.y = world.sample(w.x, w.z, 1).h; const G = this.gate = planGate(world, life.towns); if (G) { G.y = world.sample(G.x, G.z, 1).h; G.awake = 0; } this.season = -1; this.sweep(); if (world.deep) for (const b of world.deep.all) b.props.forEach((p, i) => { if (this.book.opened[`${b.d.seed}:${i}`] && p.k !== 'CHEST' && p.k !== 'SARCO') p.gone = true; }); for (const d of world.deep ? world.deep.list : []) d.empty = this.book.empty[d.seed] !== undefined; }
+  clear() { this.book = cleanBook(null); this.homes = new Homes(this.book, null); this.wells = []; this.camps = []; this.gate = null; this.season = -1; this.world = null; this.extra = []; this.lights = []; this.v = (this.v || 0) + 1; this.things.show([]); }
+  set(world, life, book) { this.v++; this.world = world; this.life = life; this.book = cleanBook(book); this.homes = new Homes(this.book, life); this.wells = planWells(world, life.towns); for (const w of this.wells) w.y = world.sample(w.x, w.z, 1).h; const G = this.gate = planGate(world, life.towns); if (G) { G.y = world.sample(G.x, G.z, 1).h; G.awake = 0; } this.season = -1; this.sweep(); if (world.deep) for (const b of world.deep.all) b.props.forEach((p, i) => { if (this.book.opened[`${b.d.seed}:${i}`] && p.k !== 'CHEST' && p.k !== 'SARCO') p.gone = true; }); for (const d of world.deep ? world.deep.list : []) d.empty = this.book.empty[d.seed] !== undefined; }
   // Bandits come and go with the years.
   sweep() { const s = Math.floor(this.life.year / 3); if (s === this.season) return; this.season = s; this.camps = planCamps(this.life, this.world).filter((c) => this.book.done[c.id] === undefined); for (const k of Object.keys(this.book.done)) if (/^c\d+-/.test(k) && !k.startsWith(`c${s}-`)) delete this.book.done[k]; }
   serialize(me) { if (me) this.book.me = me; return this.book; }

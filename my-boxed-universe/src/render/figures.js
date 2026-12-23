@@ -12,7 +12,7 @@ import { buildHuman, poseHuman, poseHero, dress, only, G } from '../creatures/hu
 import { BANNERS } from '../life/names.js';
 import { hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
-const IDLE_HANDS = new Set(['talk', 'sit', 'pray', 'cheer', 'dance', 'panic', 'carry', 'gather', 'sleep', 'dead', 'fall', 'point']), KEEP = only(G.SPEAR, G.SHIELD, G.STAFF, G.SWORD, G.MUSKET, G.BOW), LOAD = only(G.BUNDLE), WHITE = [0xffffff, 0xffffff, 0xffffff, 0xffffff];
+const IDLE_HANDS = new Set(['talk', 'sit', 'seat', 'pray', 'cheer', 'dance', 'panic', 'carry', 'gather', 'sleep', 'dead', 'fall', 'point']), KEEP = only(G.SPEAR, G.SHIELD, G.STAFF, G.SWORD, G.MUSKET, G.BOW), LOAD = only(G.BUNDLE), WHITE = [0xffffff, 0xffffff, 0xffffff, 0xffffff];
 const FAR_ACT = { graze: 1, eat: 1 };
 export class Figures {
   constructor() { this.actors = new Actors(16); this.rigs = new Map(); this.sphere = new THREE.Sphere(); this.v = new THREE.Vector3(); this.t = 0; this.drawn = 0; this.hero = null; this.clear = 0; }
@@ -24,7 +24,7 @@ export class Figures {
     const A = this.actors, c = cam.position, vex = U.uVex.value, Z = U.uZoom.value; A.begin(); this.t += dt; this.drawn = 0; if (!life) { A.end(); return; }
     const see = (x, y, z, r) => { bent(this.sphere.center.set(x, y * vex, z)); this.sphere.radius = r; return frustum.intersectsSphere(this.sphere); };
     for (const a of crowd.list) {
-      a.unseen = true; if (a.hide) continue; const s = a.fade * (1 - a.gone), beast = a.type === 'b', big = beast ? SPECIES[a.spec].big : 1.8; if (s < 0.05 || !see(a.x, a.y + big * 0.5, a.z, big * 1.6)) continue; const d = Math.hypot(a.x - c.x, a.y * vex - c.y, a.z - c.z); if (d < this.clear) continue; const px = big * focal / d; if (px < q.speck) continue; this.drawn++; a.unseen = false;
+      a.unseen = true; if (a.hide || (crowd.within && !a.cave)) continue; const s = a.fade * (1 - a.gone), beast = a.type === 'b', big = beast ? SPECIES[a.spec].big : 1.8; if (s < 0.05 || !see(a.x, a.y + big * 0.5, a.z, big * 1.6)) continue; const d = Math.hypot(a.x - c.x, a.y * vex - c.y, a.z - c.z); if (d < this.clear) continue; const px = big * focal / d; if (px < q.speck) continue; this.drawn++; a.unseen = false;
       if (beast) this._drawBeast(a, d, big, s, q); else this._drawPerson(a, d, s, q, life);
     }
     const h = this.hero; if (h && h.show) { const at = A.room(16); if (at >= 0) { poseHero(h.st, A.bones, at * 4); A.put(this.actors.kind('hero', () => [buildHuman(1), null]), 0, h.x, h.y, h.z, h.dress.scale, h.yaw, at, 1.5, h.dress.tints, h.dress.mask, h.dress.hold); } }
@@ -32,7 +32,7 @@ export class Figures {
   }
   _beastPose(a, b, rig, out, at) { poseBody(rig, { ph: a.ph, sp: a.sp, run: a.run, t: this.t, seed: a.seed, g: a.g, up: a.u, lie: a.l, dead: a.dead ? Math.min(1, a.a * 2.2) : 0, atk: a.act === 'attack' ? Math.min(1, a.a / 0.7) : 0, jaw: a.act === 'roar' ? Math.max(0, Math.sin(a.a * 2.2)) : 0, look: a.sp < 0.1 && !FAR_ACT[a.act] ? 0.5 * Math.sin(this.t * 0.4 + a.seed) : 0, turn: a.turn || 0, pitch: a.dead ? 0 : a.pi, roll: a.roll || 0, flap: a.fl, wave: b.wave }, out, at); }
   _personPose(a, hold, out, at) { poseHuman({ ph: a.ph, sp: a.sp, run: a.run, t: this.t, a: a.a, act: a.act, seed: a.seed, kid: a.kid, hold, look: a.sp < 0.1 ? 0.35 * Math.sin(this.t * 0.5 + a.seed * 3) : 0 }, out, at); }
-  _dress(a, life) { if (a.wearing) return [a.wearing, IDLE_HANDS.has(a.act) ? a.wearing.hold & KEEP : a.wearing.hold]; const o = a.town || a.unit, k = life.realm(o.k), era = k ? k.era : 0, key = `${a.job}${era}${o.k}`; if (a.dk !== key) { a.dk = key; a.d = dress({ roll: a.who.roll, cul: o.cul, era, job: a.job, sex: a.who.sex, old: clamp((a.age - 40) / 30, 0, 1), banner: k ? BANNERS[k.color] : undefined }); } const w = a.d; let hold = w.hold; if (IDLE_HANDS.has(a.act)) hold &= a.act === 'talk' || a.act === 'point' ? KEEP : 0; if (a.act === 'carry') hold = LOAD; if (a.fighting) hold = only(era > 1 && a.i % 2 ? G.SWORD : G.SPEAR); return [w, hold]; }
+  _dress(a, life) { if (a.wearing) return [a.wearing, IDLE_HANDS.has(a.act) ? a.wearing.hold & KEEP : a.wearing.hold]; const o = a.town || a.unit, k = life.realm(o.k), era = k ? k.era : 0, key = `${a.job}${era}${o.k}`; if (a.dk !== key) { a.dk = key; a.d = dress({ roll: a.who.roll, cul: o.cul, era, job: a.job, sex: a.who.sex, old: clamp((a.age - 40) / 30, 0, 1), banner: k ? BANNERS[k.color] : undefined }); } const w = a.d; let hold = w.hold; if (a.role === 'home' && a.job !== 'guard' && !(a.hate > 0) && a.act !== 'hammer') hold = 0; /* tools stay by the door */ if (IDLE_HANDS.has(a.act)) hold &= a.act === 'talk' || a.act === 'point' ? KEEP : 0; if (a.act === 'carry') hold = LOAD; if (a.fighting) hold = only(era > 1 && a.i % 2 ? G.SWORD : G.SPEAR); return [w, hold]; }
   // One body as it stands now, for whoever has to take it apart: bones, size, colours, clothes.
   bodyOf(a, life, far) { if (a.type === 'b') { const b = this._body(a.spec), rig = b.rig[far], M = new Float32Array(rig.bones.length * 12); this._beastPose(a, b, rig, M, 0); return { rig, M, scale: a.size, yaw: a.yaw, tints: a.tint || WHITE, mask: 0, hold: 0 }; } const [w, hold] = this._dress(a, life), M = new Float32Array(16 * 12); this._personPose(a, hold, M, 0); return { rig: null, M, scale: w.scale, yaw: a.yaw, tints: w.tints, mask: w.mask, hold }; }
   _drawBeast(a, d, big, s, q) {

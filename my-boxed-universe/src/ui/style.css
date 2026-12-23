@@ -352,3 +352,5 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 @media(hover:hover){.pieces button:hover{background:rgba(36,22,13,.24)}}
 @media(max-height:560px),(max-width:640px){.housebar{top:calc(max(6px,env(safe-area-inset-top)) + 44px)}.housebar button{min-height:36px;padding:2px 11px;font-size:14px}.hero:has(.housebar)~.toast,.hero.mortal:has(.housebar)~.toast{top:92px}.pieces{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.piece{width:60px;height:60px}}
 @media(max-width:640px) and (max-aspect-ratio:1/1){.housebar{top:calc(max(6px,env(safe-area-inset-top)) + 98px)}.hero:has(.housebar)~.toast,.hero.mortal:has(.housebar)~.toast{top:148px}}
+/* a phone held upright: the label stays above the thumbs also when no row of kinds lies between them */
+@media(max-width:640px) and (max-aspect-ratio:1/1){.touch .hero:not(.mortal):not(.more):not(.hands) .hdock .act{margin-bottom:162px}}

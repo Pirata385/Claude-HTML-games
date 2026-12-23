@@ -1,7 +1,8 @@
 // Everything that flickers: sparks, smoke, dust, rain, snow, lightning, the tornado's funnel, the great wave.
 // Places are in drawn space (heights already stretched). One draw call per kind of thing.
 import * as THREE from 'three';
-import { moteMaterial, rainMaterial, funnelMaterial, waveMaterial, boltMaterial, U } from './shaders.js';
+import { moteMaterial, rainMaterial, funnelMaterial, boltMaterial, U } from './shaders.js';
+import { Surge } from './surge.js';
 import { hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 // life s, size from-to, colours from-to, strength, rise (m/s2), drag, glow, round
@@ -18,7 +19,7 @@ export class Effects {
     this.p = []; this.limit = 600; this.data = new Float32Array(MAX * 12); this.buf = new THREE.InstancedInterleavedBuffer(this.data, 12, 1); this.buf.setUsage(THREE.DynamicDrawUsage); const g = quad(0); for (let i = 0; i < 3; i++) g.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)); this.motes = mesh(g, moteMaterial());
     const N = 2000, s = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) s[i] = hash2(91, i >> 2, i & 3); const r = quad(N); r.setAttribute('a0', new THREE.InstancedBufferAttribute(s, 4)); this.rainU = { uArea: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4()) }, uFall: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4(1, 0, 1, 0)) } }; this.rain = mesh(r, rainMaterial(this.rainU));
     const f = new THREE.BufferGeometry(), v = []; for (let j = 0; j < 9; j++) for (let i = 0; i < 14; i++) { const a = [i / 14, j / 9, 0], b = [(i + 1) / 14, j / 9, 0], c = [(i + 1) / 14, (j + 1) / 9, 0], d = [i / 14, (j + 1) / 9, 0]; v.push(...a, ...b, ...c, ...a, ...c, ...d); } f.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(v), 3)); this.funnels = [0, 1].map(() => { const u = { uAt: { value: new THREE.Vector4() }, uBig: { value: new THREE.Vector2(1, 1) } }, m = mesh(f, funnelMaterial(u)); m.u = u; return m; });
-    const w = new THREE.BufferGeometry(), q = []; for (let j = 0; j < 7; j++) for (let i = 0; i < 90; i++) { const a = [i / 90, j / 7, 0], b = [(i + 1) / 90, j / 7, 0], c = [(i + 1) / 90, (j + 1) / 7, 0], d = [i / 90, (j + 1) / 7, 0]; q.push(...a, ...b, ...c, ...a, ...c, ...d); } w.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(q), 3)); this.waveU = { uAt: { value: new THREE.Vector4() }, uBig: { value: new THREE.Vector3(1, 1, 1) } }; this.wave = mesh(w, waveMaterial(this.waveU));
+    this.surge = new Surge(); this.group.add(this.surge.mesh);
     this.boltU = { uPow: { value: 0 } }; this.bolt = mesh(new THREE.BufferGeometry(), boltMaterial(this.boltU)); this.boltT = 0;
   }
   clear() { this.p.length = 0; for (const m of this.group.children) m.visible = false; this.boltT = 0; U.uFlash.value = 0; }

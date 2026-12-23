@@ -15,6 +15,8 @@ export class Sky {
   serialize() { const s = []; for (let j = 0; j < FN; j += 4) for (let i = 0; i < FN; i += 4) s.push(Math.round(this.snow[j * FN + i] * 20)); return { systems: this.systems.map(({ kind, x, z, r, p, t, life, god }) => ({ kind, x, z, r, p, t, life, god })), scars: this.scars, snow: s }; }
   _i(x, z) { const h = this.side / 2; return clamp(Math.floor((z + h) / this.side * FN), 0, FN - 1) * FN + clamp(Math.floor((x + h) / this.side * FN), 0, FN - 1); }
   snowAt(x, z) { return this.snow[this._i(x, z)]; }
+  // Water has run over this land.
+  soak(x, z, r) { const st = this.side / FN, n = Math.ceil(r / st), I = Math.floor((x + this.side / 2) / st), J = Math.floor((z + this.side / 2) / st); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= n * n + 1 && I + i >= 0 && I + i < FN && J + j >= 0 && J + j < FN) { const q = (J + j) * FN + I + i; this.wet[q] = 1; this.snow[q] *= 0.3; } }
   wetAt(x, z) { return this.wet[this._i(x, z)]; }
   // Everything falling on one point right now.
   at(x, z, out = { ...NONE }) { for (const k in NONE) out[k] = 0; for (const s of this.systems) { const d = Math.hypot(x - s.x, z - s.z) / s.r; if (d >= 1.15) continue; const f = s.p * (1 - smooth(0.72, 1.15, d)), K = KINDS[s.kind]; for (const k in K) if (k !== 'life') out[k] = Math.max(out[k], K[k] * f); } return out; }

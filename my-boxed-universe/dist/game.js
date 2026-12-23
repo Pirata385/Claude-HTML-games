@@ -36862,6 +36862,20 @@ bool alien(vec3 p, out float rim){ rim=0.; for(int i=0;i<3;i++){ if(uWant[i]==0.
           h.store[p.k] = (h.store[p.k] || 0) + 1;
         }
       }
+      for (const w of planInside(`home${l}`, this.seed(h), { wish: FIRST[l] }).props) {
+        const q2 = P2.rooms.find((e) => e.id === w.room);
+        if (!KIT[w.k].light || h.props.some((p) => p.room === w.room && KIT[p.k].light)) continue;
+        if (this.can(h, P2, w.k, w.x, w.z, w.turn, q2)) {
+          h.props.push(w);
+          continue;
+        }
+        for (let i = 0; i < 60; i++) {
+          const t = i % 4, v = i * 0.37 % 1, e = KIT.SCONCE.d / 2, [x, z] = t === 0 ? [q2.x0 + (q2.x1 - q2.x0) * v, q2.z0 + e] : t === 2 ? [q2.x0 + (q2.x1 - q2.x0) * v, q2.z1 - e] : t === 3 ? [q2.x0 + e, q2.z0 + (q2.z1 - q2.z0) * v] : [q2.x1 - e, q2.z0 + (q2.z1 - q2.z0) * v];
+          if (!this.can(h, P2, "SCONCE", x, z, t, q2) || P2.windows.some((c) => c.room === q2.id && Math.hypot(c.x - x, c.z - z) < 0.8)) continue;
+          this.put(h, "SCONCE", { q: q2, x, z, turn: t }, 0);
+          break;
+        }
+      }
       const beds = h.props.filter((p) => KIT[p.k].use === "sleep");
       if (!beds.length) {
         const w = planInside(`home${l}`, this.seed(h), { wish: FIRST[l] }).props.find((p) => KIT[p.k].use === "sleep");
@@ -46728,6 +46742,7 @@ bool alien(vec3 p, out float rim){ rim=0.; for(int i=0;i<3;i++){ if(uWant[i]==0.
       this.fight.me = null;
       this.fight.wanted.clear();
       this.me = "";
+      this.within = null;
     }
     // Somebody who is not part of a town, herd or army: a dweller of the depths, a bandit, a friend, a tame beast.
     // role: 'foe', 'friend' or 'pet'. Stays until dismissed.
@@ -53066,7 +53081,8 @@ bool alien(vec3 p, out float rim){ rim=0.; for(int i=0;i<3;i++){ if(uWant[i]==0.
       { id: "bag", touch: "Open your bag. A tap on a thing shows what it is good for.", keys: "Press I to open your bag and see what each thing is good for.", done: (n) => n.bag },
       { id: "make", touch: "Make something: the hammer shows what your hands can do.", keys: "Press K and make something with your hands.", done: (n, w) => n.made > w.made },
       { id: "talk", touch: "Find people and talk to one. Towns are marked on the strip above.", keys: "Find people and talk to one with E. Towns are marked on the strip above.", done: (n, w) => n.met > w.met },
-      { id: "work", touch: "Ask somebody for work, and do it. Coins open many doors.", keys: "Ask somebody for work, and do it. Coins open many doors.", done: (n, w) => n.tasks > w.tasks }
+      { id: "work", touch: "Ask somebody for work, and do it. Coins open many doors.", keys: "Ask somebody for work, and do it. Coins open many doors.", done: (n, w) => n.tasks > w.tasks },
+      { id: "door", touch: "Walk up to the door of a house and go in. By day most of them are open.", keys: "Walk up to the door of a house and go in with E. By day most of them are open.", done: (n) => !!n.inside }
     ] },
     space: { name: "An endless box", end: "Billions of bulbs are waiting. Nobody has counted them.", steps: [
       { id: "turn", touch: "Drag to turn around this world.", keys: "Drag with the mouse to turn around this world.", done: (n, w) => Math.abs(n.yaw - w.yaw) > 0.4 },
@@ -53154,7 +53170,7 @@ bool alien(vec3 p, out float rim){ rim=0.; for(int i=0;i<3;i++){ if(uWant[i]==0.
     { name: "In a body", parts: [
       ["Moving", both2("Left thumb walks, right thumb looks. The wings fly, the double arrow is speed. The menu with three lines sets how fast you can get.", "W A S D walks, Shift runs, Space jumps, twice to fly. Shift in flight breaks the sound barrier. The brackets set your top speed."), "Fly up until the air ends and, in an infinite box, you are in space."],
       ["Powers", "Strength gathers while you hold and lets go with you; a tap only knocks things over. Mind lifts whatever you look at. Sky and Earth obey where you look. Super speed goes through everything, and through everybody.", "Mind where people stand: whoever is too near a gathered blow or a hard landing bursts."],
-      ["Hands", both2("The open hand puts your powers aside. Then you talk, trade, make things, ride, drink from wells and cast spells like any mortal, only that nothing hurts you. The label above the belt says what is at hand.", "8 puts your powers aside. Then you talk, trade, make things, ride, drink from wells and cast spells like any mortal, only that nothing hurts you. E does what the label says, I opens the bag, the right button casts.")],
+      ["Hands", "Inside houses only your hands work: there is too much roof for the rest.", both2("The open hand puts your powers aside. Then you talk, trade, make things, ride, drink from wells and cast spells like any mortal, only that nothing hurts you. The label above the belt says what is at hand.", "8 puts your powers aside. Then you talk, trade, make things, ride, drink from wells and cast spells like any mortal, only that nothing hurts you. E does what the label says, I opens the bag, the right button casts.")],
       ["Torches", both2("The torch button sets one into the ground or onto the wall you look at. Mark your way in caves with them.", "X sets a torch into the ground or onto the wall you look at. Mark your way in caves with them.")],
       ["Heat vision", "Five strengths. Burn sets alight. Cut slices along the line you draw. Melt turns rock into lava. Vaporize goes thirty metres deep and leaves nothing of the living.", "Split worlds cuts to the bottom of everything. Draw a line across a moon or a planet in the sky and it is sliced exactly there, bends and all. On a planet, hold it on the ground until the cut has gone all the way round, and you see the pieces part from outside. They stay, and can be landed on; after three cuts the next one leaves rubble."],
       ["Thunderclap", "Hold to spread your arms, let go to clap. Everybody falls as the ring passes them. A tap bursts the heads beside you. Gathered a little it scoops the ground and tears bodies in half, half gathered the hole opens like a cone, and at full strength the cone runs on for hundreds of metres."],
@@ -53164,6 +53180,9 @@ bool alien(vec3 p, out float rim){ rim=0.; for(int i=0;i<3;i++){ if(uWant[i]==0.
       ["Being born", "Start as a wanderer, or tap somebody who already lives here and take over their life. One life each: when it ends, you are the god again, and the grave stays.", "Gentle, Fair and Harsh change how hard blows are, how quickly you grow hungry and how far hunters see you."],
       ["Staying alive", "Eat, sleep, keep warm, and mind the night. Big animals warn before they charge. Hunters do not, but fire keeps them off.", both2("The big button strikes, held for a hard blow. The shield blocks, the arrow dodges.", "Left button strikes, held for a hard blow. Right button blocks, C dodges.")],
       ["Making a living", "Wood, stone and ore become tools, tools become better ones. Mines and caves have the good ore. Sell what others need: every town pays differently.", "People have work to give. Do it well and they remember; steal or strike and their realm remembers too."],
+      ["Behind doors", both2("Walk up to a door and tap the label to go in: houses, shops, mills, forges, halls, churches, forts and castles. Families are at home at night, smiths and traders by day.", "Walk up to a door and press E to go in: houses, shops, mills, forges, halls, churches, forts and castles. Families are at home at night, smiths and traders by day."), "At night strangers find the doors shut. Three good pushes open one, and wake whoever sleeps there. What you take from a chest while somebody looks on is theft; what nobody sees, nobody knows."],
+      ["Belonging", "A ruler, an elder, a priest or a guard can make you a citizen: because people like you, because you did three tasks for the realm, or because you pay. Citizens may build, pay less in the shops and get more for their goods. Once a year there is a tax, and when war comes you are called. You may stay at home. Grave crimes, or three years without tax, end it."],
+      ["A house of your own", "Ask for land, then bring wood and stone to the stakes or pay for builders. Four levels, from a hut to a manor of nine rooms.", both2("Furnish, at the top, shows everything a house can hold. What you choose floats before you: Turn it, give it a colour, set it down where it turns green. Things that hang look for a wall.", "N, or Furnish at the top, shows everything a house can hold. What you choose floats before you: R turns it, C gives it a colour, E sets it down where it turns green. Things that hang look for a wall."), "Beds, chests, benches and fires work. Whoever you marry moves in, and animals can stay there. If the house is lost, a chest in the ruins keeps what was in it."],
       ["Others", "Gifts, talk and time turn strangers into friends, companions or a family. Animals can be won over with food, and the large ones ridden, flown or sailed."],
       ["Magic", "Six kinds of wells lie hidden in every world. Drink, and a spell is yours. Under the ground wait mines, crypts and lost halls. Two sticks make three torches: set them on walls to find the way back."]
     ] },
@@ -53194,12 +53213,13 @@ bool alien(vec3 p, out float rim){ rim=0.; for(int i=0;i<3;i++){ if(uWant[i]==0.
     }
     // How things stand, in the plain numbers that the steps look at.
     now() {
-      const a = this.app, S5 = { mode: a.mode, on: false, mortal: false, x: 0, z: 0, D: 0, yaw: 0, strokes: 0, card: false, flow: 1, casts: 0, fly: false, speed: 0, heat: "", burnt: 0, claps: 0, wood: 0, bag: false, made: 0, met: 0, tasks: 0, at: "", worlds: 0, plan: "", calls: a.sound.calls || 0 }, r = a.rider;
+      const a = this.app, S5 = { mode: a.mode, on: false, mortal: false, x: 0, z: 0, D: 0, yaw: 0, strokes: 0, card: false, flow: 1, casts: 0, fly: false, speed: 0, heat: "", burnt: 0, claps: 0, wood: 0, bag: false, made: 0, met: 0, tasks: 0, inside: false, at: "", worlds: 0, plan: "", calls: a.sound.calls || 0 }, r = a.rider;
       if (a.mode === "play" && a.world && a.living.life) {
         const g8 = a.god.goal;
         Object.assign(S5, { x: g8.x, z: g8.z, D: g8.D, yaw: g8.yaw, strokes: a.tools.strokes || 0, card: !!this.ui.cardOf, flow: a.living.flow, casts: a.living.wrath.casts || 0, on: r.on });
         if (r.on) {
           const h = r.hero, m2 = r.mortal;
+          S5.inside = r.visit.on;
           S5.x = h.x;
           S5.z = h.z;
           S5.mortal = !!m2;
@@ -55487,6 +55507,10 @@ bool alien(vec3 p, out float rim){ rim=0.; for(int i=0;i<3;i++){ if(uWant[i]==0.
     torch() {
       const h = this.h, w = this.w, S5 = this.L.stead;
       if (h.boat || h.mode === "swim") return false;
+      if (this.r.visit.on) {
+        this.app.ui.toast("Not inside a house.", 1600);
+        return false;
+      }
       const q2 = spotFor(w, this.r.head, this._look(), h.y);
       if (!q2) {
         this.app.ui.toast("No place for a torch here.", 1600);
@@ -60350,8 +60374,9 @@ bool alien(vec3 p, out float rim){ rim=0.; for(int i=0;i<3;i++){ if(uWant[i]==0.
     }
     frame(dt) {
       if (this.app.rider.on || this.app.rider.coming) {
-        this.labels.update(dt, this.app, this.app.settings.names && !this.hidden && this.app.rider.on && this.app.rider.cover < 0.3);
-        this.marks.update(dt, this.app);
+        this.labels.update(dt, this.app, this.app.settings.names && !this.hidden && this.app.rider.on && this.app.rider.cover < 0.3 && !this.app.rider.visit.on);
+        if (this.app.rider.visit.on) for (const n of this.marks.pool) n.hidden = true;
+        else this.marks.update(dt, this.app);
         return;
       }
       const a = this.app, t = clock(a.time), y = a.living.life ? a.living.life.year : 0, d = dateOf(y);
@@ -61042,7 +61067,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         const X2 = a.x - h.x, Z = a.z - h.z, big = a.type === "b" ? SPECIES[a.spec].big : 1.7, d = Math.max(0, Math.hypot(X2, Z) - (a.type === "b" ? big * 0.35 : 0)), l = Math.hypot(X2, Z) || 1, on = (X2 * f2[0] + Z * f2[1]) / l;
         if (Math.abs(a.y - h.y) > 3 || on < (l < 1.4 ? -0.2 : 0.55) || a.robbed) continue;
         const s2 = d + (1 - on) * 1.5 + (a === (t && t.body) ? -1.2 : 0) + (a.dead ? 0.7 : 0);
-        if (d < 2.7 && s2 < best) {
+        if (d < 2.7 && s2 < best && !(this.r.visit.on && this.r.visit.walled(a, h))) {
           if (a.dead ? !(a.keep || a.mine) && a.type === "p" : a.hate > 0 || a.role === "foe") continue;
           best = s2;
           b = a;
@@ -61177,7 +61202,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       for (const a of C4.list) {
         if (a.dead || a.gone || a.hide || a.held || a.pet || a.role === "friend") continue;
         const X2 = a.x - h.x, Z = a.z - h.z, d = Math.hypot(X2, Z) || 1e-6, big = a.type === "b" ? SPECIES[a.spec].big : 1.7, off = a.type === "b" ? big * 0.38 : 0.3;
-        if (d - off > reach3 || (X2 * f2[0] + Z * f2[1]) / d < (d < 1.1 + off ? 0 : wide) || a.y + big < h.y - 0.6 || a.y > h.y + 2.6) continue;
+        if (d - off > reach3 || (X2 * f2[0] + Z * f2[1]) / d < (d < 1.1 + off ? 0 : wide) || a.y + big < h.y - 0.6 || a.y > h.y + 2.6 || this.r.visit.on && this.r.visit.walled(a, h)) continue;
         hits.push([d - off, a]);
       }
       hits.sort((a, b) => a[0] - b[0]);
@@ -61291,6 +61316,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         }
       } else if (a.type === "p" && by === "me" && !this.war(a)) {
         const key4 = this._key(a);
+        if (a.town && !a.unit) {
+          this.away.add(key4);
+          this.S.book.done[key4] = this.L.life.year;
+        }
         this._crime(a.town || a.unit, 120, `${a.who.name} is dead.`);
         m2.bond(key4, -100);
         for (const b of this.L.crowd.list) if (b.town && b.town === a.town && b !== a && !b.dead && Math.hypot(b.x - a.x, b.z - a.z) < 30) m2.bond(this._key(b), -25);
@@ -61330,7 +61359,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     // ---- being struck
     _bitten(a, d) {
       const m2 = this.m, h = this.h;
-      if (!m2 || this.dying || this.asleep) return;
+      if (!m2 || this.dying || this.asleep || this.r.visit.on && this.r.visit.walled(a, h)) return;
       if (this.divine) {
         if (this.L.crowd.onBlow) this.L.crowd.onBlow(a);
         return;
@@ -62891,12 +62920,18 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     look(d) {
       const { t, b, name } = d, S5 = this.L.stead;
       if (b.own !== void 0) S5.homes.sync();
-      const own2 = S5.homes.at(t, b), m2 = this.r.me, k10 = this.life.realm(t.k), home = isHome(name), fam = home && !own2 ? family(t, b, census(this.L.crowd, t)) : [], kin = !!own2 || fam.some((p) => m2 && (p.key === m2.key || p.key === m2.spouse)), wanted = !!(m2 && k10 && m2.law[k10.id] >= 25), siege = this.life.units.some((u) => u.state === "siege" && u.to === t.id), war = !!(k10 && m2 && this.r.mortal && (() => {
+      const own2 = S5.homes.at(t, b), m2 = this.r.me, k10 = this.life.realm(t.k), home = isHome(name), fam = home && !own2 ? this._kin(t, b) : [], kin = !!own2 || fam.some((p) => m2 && (p.key === m2.key || p.key === m2.spouse)), wanted = !!(m2 && k10 && m2.law[k10.id] >= 25), siege = this.life.units.some((u) => u.state === "siege" && u.to === t.id), war = !!(k10 && m2 && this.r.mortal && (() => {
         const h = this.life.town(m2.town);
         return h && h.k !== t.k && this.life.enemies(h.k).some((q2) => q2.id === t.k);
       })()), late = shut(name, this.app.time, { mine: kin, wanted, siege: siege && !kin, war });
       const head = headOf(fam), title = own2 ? "your house" : kin ? "home" : home ? head ? `${of(head)} house` : "the house" : TITLES[name];
       return { ...d, own: own2, kin, fam, title, shut: late, k: k10 };
+    }
+    // The family of a house, looked up again every hour or when the town has changed.
+    _kin(t, b) {
+      const k10 = `${t.id}|${b.s}|${t.v}|${Math.floor(this.life.year * 96)}`;
+      if (!this.kin || this.kin.k !== k10) this.kin = { k: k10, l: family(t, b, census(this.L.crowd, t)) };
+      return this.kin.l;
     }
     offer(h, f2) {
       if (this.next || h.mount || h.boat || h.mode === "fly") return null;
@@ -63449,6 +63484,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     // Once a second: who comes, who goes.
     _beat() {
+      if (this.next) return;
       if (!this.life.towns.includes(this.t) || !this.t.b.includes(this.b) || this.b.p < 1) {
         this.H.say("The house is coming down!", true);
         this.app.god.shake = 0.6;
@@ -63481,20 +63517,20 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this._route(a, [H2.x, H2.y, H2.z - 0.4]);
       }
     }
+    // Is there a wall between two places?
+    walled(a, b) {
+      const H2 = this.hall;
+      if (!H2) return false;
+      if (Math.abs(a.y - b.y) > 1.6) return true;
+      const d = Math.hypot(a.x - b.x, a.z - b.z), n = Math.ceil(d / 0.2), y = Math.max(a.y, b.y) + 1.75;
+      for (let i = 1; i < n; i++) if (H2.solid(b.x + (a.x - b.x) * i / n, y, b.z + (a.z - b.z) * i / n) > 0) return true;
+      return false;
+    }
     // Somebody awake who sees what happens at this place.
     witness(x, y, z) {
-      const w = this.app.world, H2 = this.hall;
       return this.folk.find((a) => {
         if (a.dead || a.gone || a.act === "sleep" || Math.abs(a.y - y) > 2) return false;
-        const d = Math.hypot(a.x - x, a.z - z);
-        if (d > 13) return false;
-        const n = Math.ceil(d / 0.25);
-        for (let i = 1; i < n; i++) {
-          const v = H2.solid(a.x + (x - a.x) * i / n, H2.y + this.paths.floorOf(y - H2.y) + 1.5, a.z + (z - a.z) * i / n);
-          if (v > 0) return false;
-        }
-        void w;
-        return true;
+        return Math.hypot(a.x - x, a.z - z) < 13 && !this.walled(a, { x, y, z });
       }) || null;
     }
     get dead() {
@@ -63634,7 +63670,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       if (this.seat) return { t: "Stand up", go: () => this.stand() };
       const H2 = this.hall, X2 = H2.x - h.x, Z = H2.z + 0.15 - h.z, hands = this.H;
       if (Math.hypot(X2, Z) < 1.55 && Math.abs(H2.y - h.y) < 1 && (X2 * f2[0] + Z * f2[1]) / (Math.hypot(X2, Z) || 1) > 0.2) return { t: "Go out", go: () => this.leave() };
-      const ui = this.app.ui.mortal, kin = this.q.kin || this.lodger, open2 = this.L.stead.book.opened, seed = this.hall.plan.seed, l = [];
+      const ui = this.app.ui.mortal, kin = this.q.kin, open2 = this.L.stead.book.opened, seed = this.hall.plan.seed, l = [];
       H2.plan.props.forEach((p, i) => {
         const u = KIT[p.k], [x, y, z] = H2.world(p), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), on = (dx * f2[0] + dz * f2[1]) / (d || 1), reach3 = Math.max(u.w, u.d) / 2 + 1.05;
         if (Math.abs(y - (u.hang || 0) - h.y) > 1.6 || d > reach3 || on < (d < 0.9 ? 0 : 0.5)) return;
@@ -63658,7 +63694,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
             if (p.k === "THRONE" && !this.own && this.witness(h.x, h.y, h.z)) hands.say("Somebody clears their throat.");
           } };
         } else if (u.use === "read") o = { t: "Read", go: () => this._read(key4(i)) };
-        else if (u.use === "write" && this.own) o = { t: "Write down your day", go: () => this._read(key4(i)) };
+        else if (u.use === "write" && this.own) o = { t: "Read the chronicle", go: () => this._read(key4(i)) };
         else if (u.use === "pray") o = { t: "Pray", go: () => this._pray() };
         if (o) l.push([d - on * 0.8 + (shelf2 ? 0.4 : 0), o]);
       });

@@ -17,7 +17,7 @@ const LIFE = 66; // years a slot in a town is held by one person
 export class Crowd {
   // env: ground(x, z) -> {h, water}, trees(x, z, r) -> [[x, z]], random() for tests
   constructor(env) { this.env = env; this.life = null; this.list = []; this.byKey = new Map(); this.clock = 0; this.hour = 9; this.t = 0; this.limit = 60; this.scares = []; this.rnd = env.random || Math.random; this.near = 170; this.fight = new Fight(this); this.me = ''; this.within = null; }
-  setLife(life) { this.life = life; this.ways = life ? new Ways(life) : null; this.list = []; this.byKey.clear(); this.clock = 0; this.scares = []; this.woods = new Map(); this.foe = null; this.fight.me = null; this.fight.wanted.clear(); this.me = ''; }
+  setLife(life) { this.life = life; this.ways = life ? new Ways(life) : null; this.list = []; this.byKey.clear(); this.clock = 0; this.scares = []; this.woods = new Map(); this.foe = null; this.fight.me = null; this.fight.wanted.clear(); this.me = ''; this.within = null; }
   // Somebody who is not part of a town, herd or army: a dweller of the depths, a bandit, a friend, a tame beast.
   // role: 'foe', 'friend' or 'pet'. Stays until dismissed.
   host(o) { const y = o.y, a = this._add(o.key || `own${(this.hosted = (this.hosted || 0) + 1)}`, { ...o, own: true }); if (y !== undefined) a.y = y; if (o.hp !== undefined) a.top = o.top || o.hp; return a; }

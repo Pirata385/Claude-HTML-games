@@ -5,22 +5,27 @@ import { airOf } from '../hero/air.js';
 import { clamp } from '../core/noise.js';
 import { Quaternion, Vector3 } from 'three';
 import { logsOf, scatter } from './drops.js';
+import { bodyOf } from './kin.js';
 import { P } from '../plants/types.js';
 import { SPECIES } from '../creatures/species.js';
 const R = Math.random;
 export const WAKE = 14; // breath it takes to rise again
 // How fast somebody of race R with this much training gets, metres a second: every level is worth the same step.
-export const topsOf = (level, R) => { const k = clamp(level / 50, 0, 1); return { fly: R.fly * Math.pow((R.flyMost || R.fly) / R.fly, k), run: R.run * Math.pow((R.runMost || R.run) / R.run, k) }; };
+export const topsOf = (level, R) => { const k = clamp(level / 50, 0, 1); return { fly: R.fly ? R.fly * Math.pow((R.flyMost || R.fly) / R.fly, k) : 0, run: R.run * Math.pow((R.runMost || R.run) / R.run, k) }; };
 // Breath a second. e.fly: 1 hanging in the air, 2 cruising, 3 at full speed; e.v: how fast; e.load: something heavy overhead
 export const tireOf = (e) => [0, 0.45, 1.05, 3 * Math.pow(Math.max(1, (e.v || 0) / 58), 0.7)][e.fly || 0] + (e.load ? 2 : 0);
 export const hungerOf = (e) => [0, 0.075, 0.1, 0.17][e.fly || 0] + (e.load ? 0.05 : 0);
 // What is left of the wish to fly: { fall, jump, run }
 export function breathe(m, h, i) { const air = h.mode === 'fly'; return { fall: air && m.breath <= 0, jump: !!i.jump && (air || h.ground || m.breath >= WAKE), run: !!i.run && (!air || m.breath > 4) }; }
 const EASY = 16, STROLL = 6; // the least the regulator lets through, in the air and on foot
+// What a mortal's body can do beyond a human's: that of its race, or what an heir of the avatar has. Null for the rest.
+export const specOf = (m) => (!m || m.divine ? null : raceOf(m.cul).fly ? raceOf(m.cul) : bodyOf(m.gifts));
+// Has it speeds that need a regulator?
+export const swiftOf = (m) => { const R = specOf(m); return !!R && (R.fly > 0 || R.runMost > 20); };
 export class Star {
   constructor(H) { this.H = H; this.load = null; this.told = false; this.k = 0; }
-  get on() { const m = this.H.m; return !!(m && !m.divine && raceOf(m.cul).fly); } get L() { return this.H.L; } get h() { return this.H.h; }
-  begin() { this.was = null; this.sore = 0; this.load = null; this.warned = 0; this.told = false; this.h.laden = 1; this.hint = this.on ? 2.5 : 0; }
+  get spec() { return specOf(this.H.m); } get on() { return !!this.spec; } get lifts() { const R = this.spec; return !!R && (!R.heir || R.lift); } get L() { return this.H.L; } get h() { return this.H.h; }
+  begin() { this.was = null; this.sore = 0; this.load = null; this.warned = 0; this.told = false; this.h.laden = 1; this.hint = this.on && !this.spec.heir ? 2.5 : 0; }
   stop() { if (this.load) this.put([0, 0, 0]); if (this.h) this.h.laden = 1; }
   // Before the body moves.
   steer(i) {
@@ -28,15 +33,15 @@ export class Star {
     this.tops(); if (h.mode === 'fly' && m.breath < m.maxBreath * 0.18 && !(this.warned > h.t)) { this.warned = h.t + 12; this.H.say('Your breath runs short. Come down.', true); } this.up = h.mode === 'fly' ? (i.run && (i.mx || i.mz || i.up) ? 3 : i.mx || i.mz || i.up ? 2 : 1) : 0;
   }
   // What the training allows and the regulator lets through. most: what the training alone allows
-  get most() { return topsOf(this.H.m.skill('breath'), raceOf(this.H.m.cul)); }
-  tops() { const S = this.H.app.settings, T = this.most; this.h.tops = { fly: EASY * Math.pow(T.fly / EASY, S.wings), run: STROLL * Math.pow(T.run / STROLL, S.feet) }; return this.h.tops; }
+  get most() { return topsOf(this.H.m.skill('breath'), this.spec); }
+  tops() { const S = this.H.app.settings, T = this.most; this.h.tops = { fly: T.fly ? EASY * Math.pow(T.fly / EASY, S.wings) : 0, run: STROLL * Math.pow(T.run / STROLL, S.feet) }; return this.h.tops; }
   feel() { return this.on ? { v: this.h.speed, fly: this.h.mode === 'fly' ? this.up || 1 : 0, load: !!this.load } : null; }
   // Into a wall, or out of the sky.
   felt(e) { if (e.k !== 'bump' && e.k !== 'wall') return; const v = e.v - 22; this.H.app.sound.play('thud', clamp(e.v / 40, 0.2, 1)); this.H.app.god.shake = Math.max(this.H.app.god.shake || 0, clamp(e.v / 90, 0.05, 0.6)); this.H.fx.emit('dust', this.h.x, this.h.y + 1, this.h.z, 8, { spread: 0.5, speed: 3 }); if (v > 0 && !(this.sore > this.h.t)) { this.sore = this.h.t + 1.5; /* one blow, not one for every frame */ const d = Math.min(e.k === 'wall' ? 80 : 210 /* cardboard gives way a little, rock does not */, Math.pow(v, 1.1) * 4); this.H._pain(this.H.m.hurt(d, 'a fall', { raw: true }), d); } }
   // What the act button would do for the strong. t: what is in front
   offer(t) {
-    if (!this.on || this.h.boat || this.h.mount || this.H.r.visit.on) return null; const h = this.h, w = this.H.w; if (this.load) return { t: 'Put it down', go: () => this.put([0, 0, 0]) }; if (h.mode === 'fly' && w.wrap && h.y > airOf(w.m.side) * 0.5) return { t: 'Leave this world', go: () => this.H.app.ui.mortal.ways(null) };
-    const own = this.L.loose.list.find((b) => !b.gone && !b.held && b.rest > 0 && b.kind !== 'house' && b.topple === undefined && Math.hypot(b.x - h.x, b.y + b.low * b.scale - h.y, b.z - h.z) < 3 + b.r * 0.5); if (own) return { t: own.kind === 'tree' ? 'Lift the trunk' : 'Lift the rock', go: () => this.lift(own) }; if (!t || !t.near || t.body || !this.empty) return null; if (t.tree) return { t: 'Pull out the tree', go: () => this.pull(t.tree) }; if (t.rock && t.rock.type === P.ROCK) return { t: 'Lift the rock', go: () => this.dig(t.rock) }; return null;
+    if (!this.on || this.h.boat || this.h.mount || this.H.r.visit.on) return null; const h = this.h, w = this.H.w; if (this.load) return { t: 'Put it down', go: () => this.put([0, 0, 0]) }; if (h.mode === 'fly' && this.spec.fly && w.wrap && h.y > airOf(w.m.side) * 0.5) return { t: 'Leave this world', go: () => this.H.app.ui.mortal.ways(null) };
+    if (!this.lifts) return null; const own = this.L.loose.list.find((b) => !b.gone && !b.held && b.rest > 0 && b.kind !== 'house' && b.topple === undefined && Math.hypot(b.x - h.x, b.y + b.low * b.scale - h.y, b.z - h.z) < 3 + b.r * 0.5); if (own) return { t: own.kind === 'tree' ? 'Lift the trunk' : 'Lift the rock', go: () => this.lift(own) }; if (!t || !t.near || t.body || !this.empty) return null; if (t.tree) return { t: 'Pull out the tree', go: () => this.pull(t.tree) }; if (t.rock && t.rock.type === P.ROCK) return { t: 'Lift the rock', go: () => this.dig(t.rock) }; return null;
   }
   get empty() { const g = this.H.m.gear.hand; return !g; } // tools are for those who work; empty hands lift
   _pay(n) { if (this.H.m.tired(n)) return true; this.H.hud.puff(); return false; }

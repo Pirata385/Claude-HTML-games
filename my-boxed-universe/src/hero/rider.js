@@ -20,7 +20,8 @@ import { bendTo } from '../render/bend.js';
 import { clamp, lerp, smooth } from '../core/noise.js';
 import { reach } from './arm.js';
 import { Visit } from '../inside/visit.js';
-import { raceOf } from '../life/races.js';
+import { specOf } from '../mortal/star.js';
+import { GIFTS } from '../mortal/kin.js';
 const NONE = [];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), face = (dx, dz) => Math.atan2(-dx, dz);
 // Below the ground only stands who has been there: a mortal who was left in a cave and is taken up again. Returns the height or null.
@@ -33,8 +34,15 @@ export class Rider {
   _keep() { const a = this.app; if (this.soul && a.box) a.box.hero = { look: { ...this.look }, ...(a.box.hero || {}), me: keepSoul(this.soul) }; }
   // The avatar uses its hands like a mortal, or its powers again.
   wield(on) { if (this.mortal || !this.soul || (!on && this.visit.on)) return; const p = on ? this.hands : this.gods; if (p === this.powers) return; this.powers.use(false); this.powers.alt(false); this.powers = p; this.hands.aimT = 0; this.redress(); }
+  // An heir of the avatar takes up a power it has from its parent, or puts it away again. g: one of GIFTS, or null
+  gift(g) {
+    const m = this.mortal, G = g && GIFTS[g], on = G && G.use && m && m.gifts.includes(g) && !(this.powers === this.gods && this.gods.id === G.use); if (!m || (on && (this.visit.on || this.hero.boat || this.hands.mount))) { if (on) this.app.ui.mortal.say('Not here.', true); return false; } if (this.powers === this.gods) { this.gods.use(false); this.gods.stop(); } else { this.hands.use(false); this.hands.alt(false); }
+    if (on) { this.gods.reset(); this.app.living.crowd.onBlow = null; this.powers = this.gods; this.gods.choose(G.use); this.gods.kind = { heatray: 'cut', sky: 'lightning', earth: 'raise' }; } else this.powers = this.hands; this.app.ui.hud.sync(); this.app.ui.hud.fresh(); return on;
+  }
+  // What a power costs an heir, in breath.
+  _spend(on) { const m = this.mortal; if (!m || this.powers !== this.gods || !on) return true; const g = m.gifts.find((k) => GIFTS[k].use === this.gods.id); if (this.gods.id === 'mind' && this.gods.grip) return true; if (m.tired(GIFTS[g] ? GIFTS[g].cost : 5) && m.breath > 0) return true; this.app.ui.mortal.puff(); return false; }
   // Powers and hands come to rest, for whatever comes next.
-  quit() { if (this.mortal) { this.powers.stop(); return; } this.gods.stop(); if (this.soul) { this._keep(); this.hands.stop(); this.soul = null; } this.powers = this.gods; }
+  quit() { if (this.mortal) { if (this.powers === this.gods) { this.gods.use(false); this.gods.stop(); this.powers = this.hands; } this.hands.stop(); return; } this.gods.stop(); if (this.soul) { this._keep(); this.hands.stop(); this.soul = null; } this.powers = this.gods; }
   dressUp(look) { this.look = cleanLook(look); this.redress(); }
   // Clothes and what the hands hold.
   redress() {
@@ -45,7 +53,7 @@ export class Rider {
   _leave(m) { const o = m.serialize(); o.left = this.app.living.life.year; return o; }
   // Powers down, or powers back, where the body stands.
   become(m) {
-    const h = this.hero, a = this.app; if (!this.on) return; this.visit.leave(true); if (this.mortal && !this.mortal.dead) a.living.stead.book.me = this._leave(this.mortal); this.quit(); U.uSense.value = 0; if (h.boat) h.ashore(); this.mortal = m; this.powers = m ? this.hands : this.gods; if (!m) this.soul = this._soul(); h.human = !!m; h.kin = m && raceOf(m.cul).fly ? raceOf(m.cul) : null; h.mount = null; if (h.mode === 'fly') { h.mode = 'walk'; h.ground = false; } this.pad.reset(); this.body.st.whole = ''; this.body.st.act = ''; this.powers.reset(); if (m) { if (a.living.flow !== 1) a.living.setFlow(1); this.first = false; this.zoom = clamp(this.zoom, 3.4, 7); a.ui.hero(); this.hands.begin(m); } else { a.ui.hero(); this.hands.begin(this.soul); } this.redress(); a.living.fx.emit('light', h.x, h.y + 1, h.z, 24, { spread: 0.8, up: 2, scale: 1.2 }); a.changed();
+    const h = this.hero, a = this.app; if (!this.on) return; this.visit.leave(true); if (this.mortal && !this.mortal.dead) a.living.stead.book.me = this._leave(this.mortal); this.quit(); U.uSense.value = 0; if (h.boat) h.ashore(); this.mortal = m; this.powers = m ? this.hands : this.gods; if (!m) this.soul = this._soul(); h.human = !!m; h.kin = specOf(m); h.mount = null; if (h.mode === 'fly') { h.mode = 'walk'; h.ground = false; } this.pad.reset(); this.body.st.whole = ''; this.body.st.act = ''; this.powers.reset(); if (m) { if (a.living.flow !== 1) a.living.setFlow(1); this.first = false; this.zoom = clamp(this.zoom, 3.4, 7); a.ui.hero(); this.hands.begin(m); } else { a.ui.hero(); this.hands.begin(this.soul); } this.redress(); a.living.fx.emit('light', h.x, h.y + 1, h.z, 24, { spread: 0.8, up: 2, scale: 1.2 }); a.changed();
   }
   // ---- coming and going
   // mortal: who lives this life, or nothing for the god in a body
@@ -53,7 +61,7 @@ export class Rider {
     const a = this.app, g = a.god; if (this.on || this.coming || a.mode !== 'play') return; a.tools.end(); a.living.follow = null; a.living.showMap && a.ui.map(); const l = a.world.edge - 3; x = clamp(x, -l, l); z = clamp(z, -l, l); this.flowWas = a.living.flow; if (a.living.flow > 1) a.living.setFlow(1); this.coming = { x, z, t: 0, mortal }; g.set({ x, z, D: 6, pitch: 0.24 }); a.ui.descending(); a.sound.play('bless', 0.6);
   }
   _begin() {
-    const a = this.app, { x, z, mortal: m } = this.coming, g = a.god; this.coming = null; this.mortal = m; this.powers = m ? this.hands : this.gods; this.hero = new Hero(a.world, { near: (X, Z) => (this.visit.on ? NONE : this._near(X, Z)), deck: (X, Z) => (this.visit.on ? null : a.living.life.decks.at(X, Z)) }); this.hero.place(x, z); this.hero.human = !!m; this.hero.kin = m && raceOf(m.cul).fly ? raceOf(m.cul) : null; this.body.st.whole = ''; const low = startHeight(a.world, m, x, z, this.hero.y); if (low !== null) { this.hero.y = low; this.hero.mode = 'walk'; this.hero.ground = false; } this.setLimit(a.settings.flight, true); this.setPace(a.settings.rush, true); this.on = true; this.yaw = g.cur.yaw; this.pitch = -0.1; this.dist = g.cur.D; this.eye = this.hero.y; this.fov = a.gfx.cam.fov; this.powers.reset(); this.pad.reset(this.falling ? 'lock' : undefined); this.body.show = true; this.body.yaw = face(-Math.sin(this.yaw), -Math.cos(this.yaw)); a.living.figures.hero = this.body; this.under = this.cover = this.sunk = 0; if (m) { a.living.setFlow(1); this.first = false; this.zoom = clamp(this.zoom, 3.4, 7); a.ui.hero(); this.hands.begin(m); this.redress(); this.greet = 0; return; } this.soul = this._soul(); a.ui.hero(); this.hands.begin(this.soul); this.redress(); a.living.remains.warm();
+    const a = this.app, { x, z, mortal: m } = this.coming, g = a.god; this.coming = null; this.mortal = m; this.powers = m ? this.hands : this.gods; this.hero = new Hero(a.world, { near: (X, Z) => (this.visit.on ? NONE : this._near(X, Z)), deck: (X, Z) => (this.visit.on ? null : a.living.life.decks.at(X, Z)) }); this.hero.place(x, z); this.hero.human = !!m; this.hero.kin = specOf(m); this.body.st.whole = ''; const low = startHeight(a.world, m, x, z, this.hero.y); if (low !== null) { this.hero.y = low; this.hero.mode = 'walk'; this.hero.ground = false; } this.setLimit(a.settings.flight, true); this.setPace(a.settings.rush, true); this.on = true; this.yaw = g.cur.yaw; this.pitch = -0.1; this.dist = g.cur.D; this.eye = this.hero.y; this.fov = a.gfx.cam.fov; this.powers.reset(); this.pad.reset(this.falling ? 'lock' : undefined); this.body.show = true; this.body.yaw = face(-Math.sin(this.yaw), -Math.cos(this.yaw)); a.living.figures.hero = this.body; this.under = this.cover = this.sunk = 0; if (m) { a.living.setFlow(1); this.first = false; this.zoom = clamp(this.zoom, 3.4, 7); a.ui.hero(); this.hands.begin(m); this.redress(); this.greet = 0; return; } this.soul = this._soul(); a.ui.hero(); this.hands.begin(this.soul); this.redress(); a.living.remains.warm();
     a.living.fx.emit('light', x, this.hero.y + 1, z, 30, { spread: 1.2, up: 2, scale: 1.4 }); a.living.fx.emit('dust', x, this.hero.y + 0.1, z, 14, { ring: 1, speed: 4, flat: true, scale: 0.8 }); a.living.crowd.stir(x, z, 60, 'awe', 8); this.greet = 0;
   }
   // Straight into a body on a planet: out of the sky at height y, or standing by the gate for a mortal.
@@ -65,7 +73,7 @@ export class Rider {
   turn(dy, dp) { this.lookedAt = this.hero ? this.hero.t : 0; const zoomed = this.hands && this.hands.aiming ? 0.5 : 1; dy *= zoomed; dp *= zoomed; this.yaw += dy; this.pitch = clamp(this.pitch + dp, -1.45, 1.45); }
   zoomBy(f) { if (this.first) { if (f > 1.02) { this.first = false; this.zoom = 2.6; } } else { this.zoom = clamp(this.zoom * f, 1.8, 16); if (this.zoom <= 1.85 && f < 1) this.first = true; } this.app.ui.hud.sync(); }
   view() { this.first = !this.first; if (!this.first && this.zoom < 3) this.zoom = 5; this.app.ui.hud.sync(); }
-  use(on) { if (this.on) this.powers.use(on); else if (this.app.cosmos.hero || !on) this.app.cosmos.voyage.use(on && this.app.mode === 'space'); } alt(on) { if (this.on) this.powers.alt(on); }
+  use(on) { if (this.on) { if (this._spend(on)) this.powers.use(on); } else if (this.app.cosmos.hero || !on) this.app.cosmos.voyage.use(on && this.app.mode === 'space'); } alt(on) { if (this.on) this.powers.alt(on); }
   // Houses and trunks around the avatar; asked for again after every few metres.
   _near(x, z) {
     if (this.app.living.stead.v !== this.near.v) { this.near.v = this.app.living.stead.v; this.near.x = undefined; }
@@ -75,7 +83,7 @@ export class Rider {
   // ---- frame
   update(dt) {
     const a = this.app; if (this.coming) { this.coming.t += dt; a.god.update(dt); if (a.god.cur.D < 7.2 || this.coming.t > 3) this._begin(); return; }
-    const h = this.hero, i = this.pad.read(), p = this.powers, sheet = a.ui.modal && (this.mortal || a.ui.modal.mine); if (a.ui.modal) { i.mx = i.mz = i.up = 0; i.run = i.jump = i.hold = false; } this._follow(dt, i); i.yaw = this.yaw; i.pitch = this.pitch; i.rush = p.held && p.id === 'speed'; const still = sheet || this.hands.asleep || !!this.visit.next, left = still ? 0 : Math.min(dt, 0.1); if (this.mortal) p.steer(i); for (const e of h.step(left, i)) if (e.k === 'space') { if (!this.mortal && !a.cosmos.busy) { a.cosmos.depart('hero'); break; } } else (this.mortal ? p : this.gods).felt(e); if (!this.mortal && !still) this.gods.update(dt); this.hands.update(dt); this._pose(dt, i); this._camera(dt); this.visit.update(dt); if (this.visit.on) this._within(dt); else this._world(dt); a.ui.hud.frame(dt);
+    const h = this.hero, i = this.pad.read(), p = this.powers, sheet = a.ui.modal && (this.mortal || a.ui.modal.mine); if (a.ui.modal) { i.mx = i.mz = i.up = 0; i.run = i.jump = i.hold = false; } this._follow(dt, i); i.yaw = this.yaw; i.pitch = this.pitch; i.rush = p.held && p.id === 'speed'; const still = sheet || this.hands.asleep || !!this.visit.next, left = still ? 0 : Math.min(dt, 0.1); if (this.mortal) this.hands.steer(i); for (const e of h.step(left, i)) if (e.k === 'space') { if (!this.mortal && !a.cosmos.busy) { a.cosmos.depart('hero'); break; } } else (this.mortal ? this.hands : this.gods).felt(e); if (this.mortal && p === this.gods && !still) { const m = this.mortal, g = p.held && m.gifts.find((k) => GIFTS[k].use === p.id), D = g && (GIFTS[g].drain || 0), hold = p.grip ? GIFTS.mind.drain : 0; if (D || hold) { m.breath = Math.max(0, m.breath - (D || hold) * dt); m.rest = 0; if (m.breath <= 0) { p.use(false); if (p.grip) p.alt(true); this.app.ui.mortal.puff(); } } if (this.visit.on || h.boat || m.dead) this.gift(null); else p.update(dt); } else if (!this.mortal && !still) this.gods.update(dt); this.hands.update(dt); this._pose(dt, i); this._camera(dt); this.visit.update(dt); if (this.visit.on) this._within(dt); else this._world(dt); a.ui.hud.frame(dt);
   }
   // At the wheel the eye comes round behind the car by itself; in the air the sticks turn the view, and the plane goes there.
   _follow(dt, i) { const h = this.hero, b = h.boat; if (!b || b.guest) return; if (h.mode === 'pilot') { if (b.air) this.yaw -= i.mx * dt * 1.15; return; } if (Math.abs(b.v || 0) < 1.5 || h.t - (this.lookedAt || 0) < 1.1) return; const k = 1 - Math.exp(-dt * 2.2), back = b.v < -1 && h.mode === 'drive'; if (!back) this.yaw += wrap(b.yaw - this.yaw) * k; this.pitch += (-0.13 - this.pitch) * k * 0.6; }

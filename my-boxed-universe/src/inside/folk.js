@@ -4,10 +4,10 @@ export const NIGHT = (h) => h > 21.2 || h < 5.3;
 const PUBLIC = new Set(['hall', 'temple', 'church', 'fort', 'castle', 'station', 'airport', 'hospital']), SHOP = new Set(['store', 'forge', 'mill', 'garage']), WORK = new Set(['factory', 'office', 'school', 'power']);
 export const isHome = (name) => name.startsWith('home');
 // Everybody of a town who counts, by slot.
-export function census(crowd, t) { const o = [], n = Math.min(Math.ceil(t.pop), 420); for (let i = 0; i < n; i++) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); return o; }
+export function census(crowd, t) { const o = [], n = Math.min(Math.ceil(t.pop), 420); for (let i = 0; i < n; i++) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); if (crowd.kin) for (const i of crowd.kin.in(t.id)) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); return o; }
 export const homesOf = (t) => t.b.filter((b) => b.t === 'home' && b.p >= 1 && b.own === undefined);
 // The family of a house: whoever goes there at night.
-export function family(t, b, all) { const H = homesOf(t), n = H.indexOf(b); const seat = t.b.some((q) => (q.t === 'hall' || (q.t === 'keep' && q.l > 2)) && q.p >= 1); /* a ruler sleeps in the hall */ return n < 0 ? [] : all.filter((p) => p.i % H.length === n && !(seat && p.who.job === 'ruler')).slice(0, 7); }
+export function family(t, b, all) { const H = homesOf(t), n = H.indexOf(b); const seat = t.b.some((q) => (q.t === 'hall' || (q.t === 'keep' && q.l > 2)) && q.p >= 1); /* a ruler sleeps in the hall */ return n < 0 ? [] : all.filter((p) => (p.who.house === undefined || p.who.house === null) && (p.who.hearth === undefined ? p.i : p.who.hearth) % H.length === n && !(seat && p.who.job === 'ruler')).slice(0, 7); }
 // Whoever works or serves in a building. job: what they do there, which need not be what they do in the street.
 export function staff(t, name, all, seed) {
   const by = (j) => all.filter((p) => p.who.job === j), grown = all.filter((p) => p.who.age >= 16 && p.who.job !== 'ruler' && p.who.job !== 'child'), some = (n, l = grown, k = 1) => { const o = []; for (let i = 0; i < 40 && o.length < n && l.length; i++) { const p = l[Math.floor(hash2(seed, i, k) * l.length)]; if (!o.includes(p)) o.push(p); } return o; }, as = (l, job) => l.map((p) => ({ ...p, job })), one = (j) => { const l = by(j); return l.length ? [l[Math.floor(hash2(seed, 1, 9) * l.length)]] : some(1); };

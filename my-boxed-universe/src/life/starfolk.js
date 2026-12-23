@@ -6,7 +6,7 @@ const TAU = Math.PI * 2, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), fac
 export const STARWORK = { gatherer: 2, woodcutter: 2, builder: 1.6, priest: 1.6, guard: 1.2 };
 // Moves somebody through the air towards (x, z). Returns false when the way is short enough to walk.
 export function soar(c, a, x, z, v, dt) {
-  const R = a.star, dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz) || 1e-6, me = a.hate > 0 ? c.me2() : null, up = me ? me.y - a.y : 0, chase = up > 2.5; if (!chase && !(a.aloft > 0.5) && d < (a.kid ? 14 : 8)) return false;
+  const R = a.star; if (!R.soar) return false; const dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz) || 1e-6, me = a.hate > 0 ? c.me2() : null, up = me ? me.y - a.y : 0, chase = up > 2.5; if (!chase && !(a.aloft > 0.5) && d < (a.kid ? 14 : 8)) return false;
   const top = chase ? up : Math.min((a.kid ? 3 : a.load ? 6 : 11) + (a.fear > 0 ? 7 : 0), d * 0.42), fast = v > 3 || a.fear > 0 || chase; a.aloft += Math.max(-7 * dt, Math.min((fast ? 9 : 5) * dt, (top - a.aloft) * Math.min(1, dt * 2.2))); if (a.aloft < 0.02) a.aloft = 0;
   const go = Math.min(R.soar * (fast ? 1.7 : a.load ? 0.7 : 1) * (a.kid ? 0.6 : 1), d * 1.5 + 0.5); a.sp += (go - a.sp) * Math.min(1, dt * 3); a.run += (0 - a.run) * Math.min(1, dt * 6); a.yaw += wrap(face(dx, dz) - a.yaw) * Math.min(1, dt * 5); const s = Math.min(a.sp * dt, d), H = c.life.w.edge - 0.8; a.x = Math.max(-H, Math.min(H, a.x + dx / d * s)); a.z = Math.max(-H, Math.min(H, a.z + dz / d * s)); a.act = a.load ? 'heave' : a.aloft > 0.5 ? (a.sp > 2.5 ? 'soar' : 'hover') : ''; a.route = null; a.hx = 1e9; c._floor(a, dt); a.up = true; return true;
 }

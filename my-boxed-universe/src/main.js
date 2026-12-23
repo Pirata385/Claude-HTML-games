@@ -80,7 +80,7 @@ class App {
   _generate(params) { return this.orders.ask(params); }
   message(m) {
     if (m.t === 'tile') this.terrain.receive(m); else if (m.t === 'stage') { if (m.epoch === this.orders.last && this.stages) this.stages.push(m); } else if (m.t === 'macro') { this.orders.done(m.epoch, m.macro); } else if (m.t === 'sketch') this.cosmos.gotSketch(m); else if (m.t === 'preview') { if (this.previewDone) this.previewDone(m.preview); }
-    else if (m.t === 'error') { console.error(m.message); if (!m.key && this.orders.fail(m.epoch, new Error(m.message))) return; if (m.key) { const n = this.terrain.lookup(m.key); if (n) n.pending = false; } }
+    else if (m.t === 'error') { console.error(m.message); if (!m.key && this.orders.fail(m.epoch, new Error(m.message))) return; if (m.key) { const n = this.terrain.lookup(m.key); if (n) { n.pending = false; n.jobs = 0; } } }
   }
   // Gets the key to a box, and the latest that is written about it: another page may have had it in between.
   async _claim(i, full) { if (this.claiming) return false; this.claiming = true; try { if (!(await this.keys.take(i))) { this.ui.toast('This box is open in another tab or window. Close it there first.', 6000); return false; } const d = await this.store.get(i), s = this.slots[i]; if (this.mode !== 'menu') return false; if (!!d !== full) { this.keys.free(i); await this._recall(); return false; } if (d && (!s.data || d.played !== s.data.played)) s.data = cleanBox(d); return true; } finally { this.claiming = false; } }

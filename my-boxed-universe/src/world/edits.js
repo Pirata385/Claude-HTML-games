@@ -14,14 +14,16 @@ class Layer { // one spacing of one kind
 }
 
 export class Edits {
-  constructor() { this.layers = [[], [], [], [], []]; this.ops = []; this.buckets = new Map(); this.any = false; this.dirty = new Set(); this.opsSent = 0; this.opsReset = false; this.history = []; this.stroke = null; }
+  constructor() { this.layers = [[], [], [], [], []]; this.ops = []; this.buckets = new Map(); this.any = false; this.dirty = new Set(); this.opsSent = 0; this.opsReset = false; this.history = []; this.stroke = null; this.turn = 0; }
   _layer(kind, L, make) { const list = this.layers[kind]; let l = list.find((q) => q.L === L); if (!l && make) { l = new Layer(kind, L); list.push(l); list.sort((a, b) => a.L - b.L); } return l; }
+  // turn counts every change but plain digging: whoever remembers a piece of land asks whether it is still the same.
   _set(l, i, j, v) {
+    this.turn++;
     const cx = i >> 5, cz = j >> 5, k = keyOf(cx, cz); let c = l.map.get(k);
     if (this.stroke) { const id = `${l.kind}|${l.L}|${k}`; if (!this.stroke.chunks.has(id)) this.stroke.chunks.set(id, c ? c.slice() : null); this.dirty.add(id); } else this.dirty.add(`${l.kind}|${l.L}|${k}`);
     if (!c) { c = new TYPES[l.kind](CH * CH).fill(DEFAULT[l.kind]); l.map.set(k, c); l.lk = -1; } c[(j & 31) * CH + (i & 31)] = v; this.any = true;
   }
-  _put(kind, L, k, arr) { const l = this._layer(kind, L, true); if (arr) l.map.set(k, arr); else l.map.delete(k); l.lk = -1; }
+  _put(kind, L, k, arr) { this.turn++; const l = this._layer(kind, L, true); if (arr) l.map.set(k, arr); else l.map.delete(k); l.lk = -1; }
   _refresh() { for (let k = 0; k < 5; k++) this.layers[k] = this.layers[k].filter((l) => l.map.size); this.any = this.ops.length > 0 || this.layers.some((l) => l.length > 0); }
 
   // ---- queries
@@ -104,7 +106,7 @@ export class Edits {
     this.ops.push([x, y, z, r].map(Math.fround)); this._indexOne(this.ops.length - 1); this.any = true; return this._grow({ x0: x - r - 2, z0: z - r - 2, x1: x + r + 2, z1: z + r + 2 });
   }
   _indexOne(q) { const [x, , z, r] = this.ops[q], e = r + 2; for (let i = Math.floor((x - e) / 32); i <= Math.floor((x + e) / 32); i++) for (let j = Math.floor((z - e) / 32); j <= Math.floor((z + e) / 32); j++) { const k = keyOf(i, j); let b = this.buckets.get(k); if (!b) this.buckets.set(k, (b = [])); b.push(q); } }
-  _index() { this.buckets.clear(); for (let q = 0; q < this.ops.length; q++) this._indexOne(q); }
+  _index() { this.turn++; this.buckets.clear(); for (let q = 0; q < this.ops.length; q++) this._indexOne(q); }
 
   // ---- keeping workers in step
   drain() {

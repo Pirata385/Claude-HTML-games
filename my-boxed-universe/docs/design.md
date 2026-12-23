@@ -307,6 +307,22 @@ A Etapa 6 foi aprovada ("ficou ótimo"). Quatro ajustes vieram antes: minérios 
 - O portão fica perto de uma vila, se houver. Mesma estrela custa 1 cristal; as quatro estrelas mais próximas, 3.
 - Quem atravessa leva bolsa, habilidades e feitiços. Laços, dívidas, tarefas e animais ficam naquele mundo e estão lá na volta.
 
+# Etapa 8 — Finish
+
+Antes dela, dois pedidos do jogador:
+- **Visão de calor em cinco níveis** (`src/hero/heat.js`): *Burn* só queima; *Cut* é a de sempre e a padrão; *Melt* derrete a rocha em valas e poças de lava, que escorre ladeira abaixo; *Vaporize* corta 34 m e não deixa nada dos vivos; *Split worlds* corta até o fundo do mundo e corre sozinha até o horizonte. Nesse nível, olhar para um planeta ou lua no céu o parte em dois. Num planeta do infinito, segurar no chão faz o corte dar a volta e o mundo sob os pés se quebra, com aviso antes. No espaço, o avatar corta mirando. Na caixa de papelão o corte para na parede: a caixa aguenta.
+  - O corte de um planeta é um anel que cresce dos dois lados do ponto tocado (`src/cosmos/seam.js`, só números). Soltar cedo fecha a ferida. Fechado o anel, as metades se afastam, esfarelam e viram os mesmos destroços do "Shatter it".
+  - Cortes largos usam o pincel `gash`, que baixa o terreno em linha reta com paredes íngremes. Não gastam a lista de buracos e aparecem de longe. O fundo com lava fica seco mesmo abaixo do nível do mar.
+- **Thunderclap** no lugar do Stagger (`src/hero/clap.js`): um anel corre pelo chão e derruba todos quando passa por eles, de 48 a 185 m; o trovão vai na direção do olhar, de 130 a 560 m, e fura a montanha que estiver na frente.
+
+## O que entra
+- **Música** (`src/audio/score.js` compõe, `music.js` toca). Tudo sintetizado, sem arquivos. A caixa de música toca o tema do jogo; cada mundo tem o seu próprio motivo, tirado da semente. Os climas são porão, dia e noite de cima, campo, vila, subterrâneo, perigo, guerra, oficina, espaço e fim de um mundo. Entre uma peça e outra há silêncio, para se ouvir o ambiente. Volume separado.
+- **Primeiros passos** (`src/ui/guide.js`): um cartão com um passo de cada vez, que se cumpre fazendo, para deus, avatar, mortal, espaço e oficina. Aponta o botão certo, fala a língua do aparelho (toque ou teclado), pode ser pulado e refeito nas configurações.
+- **Handbook**: tudo o que se pode fazer, em páginas curtas, no menu e nas configurações.
+- **Equilíbrio**: medir séculos de história em vários mundos e a primeira semana de um mortal; ajustar o que sair da curva; escolha de dificuldade para a vida mortal (Gentle, Fair, Harsh).
+- **Desempenho**: medir carga, memória ao abrir e fechar mundos, custo por quadro no Low com o processador 4 vezes mais lento; quando baixar a resolução não basta, o jogo passa a cortar detalhes sozinho.
+- **Acabamento**: a lista final abaixo, a opção de tremor da tela e o que aparecer nas verificações.
+
 # Lista final (Etapa 8)
 
 Acertos pequenos, combinados para o fim:

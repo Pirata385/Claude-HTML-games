@@ -28,7 +28,7 @@ export class Run {
   go(dt) { const o = []; if (this.wall || this.round) return o; this.left += Math.min(this.v * dt, this.step * 12); while (this.left >= this.step) { this.left -= this.step; const X = this.x + this.d[0] * this.step, Z = this.z + this.d[1] * this.step; if (Math.abs(X) > this.edge || Math.abs(Z) > this.edge) { this.wall = true; break; } this.x = X; this.z = Z; this.gone += this.step; o.push([X, Z]); if (this.wrap && this.gone >= this.side) { this.round = true; break; } } return o; }
 }
 export class Heat {
-  constructor(powers) { this.p = powers; this.app = powers.app; this.blade = new Blade(); this.beam = null; this.lit = new Map(); this.reset(); }
+  constructor(powers) { this.p = powers; this.app = powers.app; this.blade = new Blade(); this.beam = null; this.lit = new Map(); this.used = 0; this.reset(); }
   reset() { this.blade.on.clear(); this.lit.clear(); this.line = null; this.cut = null; this.spot = null; this.run = null; this.hold = 0; this.flowT = 0; this.rayT = 0; this.meter = 0; this.sunT = 0; if (this.beam) this.beam.hide(); }
   get n() { return Math.max(0, LEVELS.findIndex((l) => l.id === this.p.kind.heatray)); } get L() { return this.p.L; } get w() { return this.p.w; } get fx() { return this.p.fx; }
   get far() { return LEVELS[this.n].far; } get loud() { return LEVELS[this.n].loud; }
@@ -36,7 +36,7 @@ export class Heat {
   shift(dx, dz) { this.line = this.cut = this.spot = null; if (this.run) { this.run.x += dx; this.run.z += dz; } }
   begin() { this.line = this._look(); this.cut = this.spot = this.run = null; this.hold = 0; this.meter = 0; this.sunT = 0; this.blade.on.clear(); }
   // The stroke counts from the press to the release, also when it is quicker than the picture.
-  end() { if (this.line && this.n) this._edge(this.p.aim(), this._look()); for (const c of this.blade.end()) this._slice(c); this.line = null; this.run = null; this.meter = 0; if (this.beam) this.beam.hide(); }
+  end() { if (this.p.act.id === 'heat' && this.p.act.a > 0.25) this.used++; if (this.line && this.n) this._edge(this.p.aim(), this._look()); for (const c of this.blade.end()) this._slice(c); this.line = null; this.run = null; this.meter = 0; if (this.beam) this.beam.hide(); }
   hide() { if (this.beam && this.beam.mesh.visible) this.beam.hide(); }
   // ---- frame while the eyes burn
   update(dt) {

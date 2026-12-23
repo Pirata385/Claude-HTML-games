@@ -1,5 +1,6 @@
 // The hands of a mortal: everything done with a button. Stands where the powers of the avatar stand, asks the same world,
 // and turns blows, tools, food, talk and spells into what happens there.
+import { HARD } from './self.js';
 import { Powers } from '../hero/powers.js';
 import { SPECIES } from '../creatures/species.js';
 import { GENOMES } from '../creatures/genomes.js';
@@ -65,7 +66,7 @@ export class Hands extends Powers {
     for (const e of m.tick(dt, this._feel(dt))) this._told(e); if (m.dead) { this._die(); return; } this._fly3(dt); if (this.line3) this._wait(dt); if (this.mount) this._ride(dt); if (h.boat && h.boat.item) { const b = h.boat.item; b.x = h.boat.x; b.z = h.boat.z; b.y = h.y; b.yaw = h.boat.yaw + Math.PI; }
     this.F.me = this._me(); if ((this.slowT = (this.slowT || 0) - dt) < 0) { this.slowT = 1; this._second(); } if (this.wisp > 0 && R() < dt * 14) this.fx.emit('light', h.x + Math.sin(h.t * 1.3) * 0.8, h.y + 2.1, h.z + Math.cos(h.t * 1.3) * 0.8, 1, { spread: 0.08, scale: 0.7, col: [255, 236, 255] }); if (this.hide > 0 && R() < dt * 10) this.fx.emit('smoke', h.x, h.y + 0.8, h.z, 1, { spread: 0.7, scale: 1.2, up: 0.3 });
   }
-  _me() { const h = this.h, r = this.r; return { x: h.x, y: h.y, z: h.z, loud: this.hide > 0 ? 0.1 : this.still ? 0.25 : this.run || h.mount ? 1.5 : 0.7, hide: this.hide > 0, fire: this.warmBy, cave: r.depth > 1.8 && r.cover > 0.4 }; }
+  _me() { const h = this.h, r = this.r; return { sight: HARD[this.m.hard].sight, x: h.x, y: h.y, z: h.z, loud: this.hide > 0 ? 0.1 : this.still ? 0.25 : this.run || h.mount ? 1.5 : 0.7, hide: this.hide > 0, fire: this.warmBy, cave: r.depth > 1.8 && r.cover > 0.4 }; }
   // What the place does to a body.
   _feel(dt) {
     const h = this.h, L = this.L, l = L.life, land = l.land, c = land.cellOf(h.x, h.z), H = this.app.time, here = L.here, deep = this.r.depth > 2, night = H > 20 || H < 5.5 ? 0.13 : 0, t = land.temp[c] + AGES[l.age.id].temp + seasonHeat(l.year) - night - (here.rain || 0) * 0.12 - (here.snow || 0) * 0.25 + (here.heat || 0) * 0.3 - (this.h.mode === 'swim' ? 0.2 : 0); this.temp = t; let fire = false; for (const q of this.S.lights) if (Math.hypot(q[0] - h.x, q[2] - h.z) < 5.5 && Math.abs(q[1] - h.y) < 4) fire = true; if (!deep) for (const q of L.builds.fires) if (Math.hypot(q[0] - h.x, q[2] - h.z) < 5.5) fire = true; this.warmBy = fire; let burn = 0; for (const f of L.sky.fires.values()) if (Math.abs(f.x - h.x) < 1.7 && Math.abs(f.z - h.z) < 1.7 && !deep) burn = 1; if (h.ground && !deep && this.w.landBiome(h.x, h.z, 1) === B.LAVA && Math.abs(this.w.S.h - h.y) < 1) burn = 1.6; if (burn && R() < dt * 9) this.fx.emit('flame', h.x, h.y + 0.6, h.z, 1, { spread: 0.3, scale: 0.8 });

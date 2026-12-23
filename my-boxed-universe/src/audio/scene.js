@@ -1,0 +1,8 @@
+// What is going on, as far as the music cares.
+import { airOf } from '../render/bend.js';
+export function scene(app) {
+  const C = app.cosmos, cut = C.on && [...C.sunder.on.values()].some((e) => e.seam.through || e.seam.grown > 0.3); if (app.mode === 'menu') return { mode: 'menu' }; if (app.mode === 'bench') return { mode: 'bench' }; if (app.mode === 'space') return { mode: 'space', doom: cut }; if (app.mode !== 'play' || !app.world || !app.living.life) return null;
+  const L = app.living, r = app.rider, h = r.on ? r.hero : null, c = app.gfx.cam.position, near = (q, d) => Math.hypot(q.x - c.x, q.z - c.z) < d, alt = r.on ? h.y - Math.max(0, app.world.sample(h.x, h.z, 1).h) : app.god.alt, low = alt < 220, run = h && !r.mortal && r.powers.heat && r.powers.heat.run, own = app.planet && app.world.m.params.planet;
+  let hunted = false, battle = false; for (const a of L.crowd.list) { if (a.dead || a.gone || !near(a, 45)) continue; if (r.mortal && a.hate > 0 && a.role !== 'friend' && a.role !== 'pet') { hunted = true; break; } } if (h && !r.mortal && r.powers.anger && r.powers.anger.size) battle = L.crowd.list.some((a) => a.type === 'p' && !a.dead && near(a, 40) && a.hate > 0); if (low) for (const u of L.life.units) if (u.kind === 'army' && u.state === 'siege' && near(u, 190)) battle = true;
+  let town = 0; if (alt < 130) for (const t of L.life.towns) { const d = Math.hypot(t.x - c.x, t.z - c.z); town = Math.max(town, 1 - Math.max(0, d - 40) / 70); } return { mode: 'play', doom: cut || !!(run && run.warned), hunted, battle, deep: r.on ? Math.max(r.under, r.sunk || 0) : 0, night: app.time > 20.4 || app.time < 5.2, town, high: own && own.air === false ? 0 : alt > (own ? Math.min(160, airOf(app.world.m.side) * 0.3) : 160) ? 1 : 0 };
+}

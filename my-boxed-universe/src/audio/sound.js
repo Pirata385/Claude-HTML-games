@@ -38,7 +38,7 @@ export class Sound {
     }
   }
   // Heard at once, as on the bench or when somebody is touched.
-  call(voice, vol = 0.16, pan = 0) { if (!this.ctx || this.ctx.state !== 'running' || vol < 0.004) return; this._call(this.ctx.currentTime + 0.01, voice, vol, pan); }
+  call(voice, vol = 0.16, pan = 0) { this.calls = (this.calls || 0) + 1; if (!this.ctx || this.ctx.state !== 'running' || vol < 0.004) return; this._call(this.ctx.currentTime + 0.01, voice, vol, pan); }
   play(name, k = 0.5, vol = 1) {
     if (!this.ctx || this.ctx.state !== 'running' || vol < 0.02) return; const t = this.ctx.currentTime, V = vol;
     if (name === 'thunder') { this._burst(t, 2600, 0.5, 0.12, 0.9 * V * k, 'bandpass', 700); this._burst(t + 0.05, 260, 0.4, 1.6, 1.5 * V * k, 'lowpass', 50); this._burst(t + 0.5, 150, 0.4, 2.2, 0.9 * V * k, 'lowpass', 40); return; }

@@ -24,7 +24,8 @@ export class Mortal {
   weapon() { const I = this.gear.hand ? ITEMS[this.gear.hand] : { id: '', n: 'Fists', dmg: 6, reach: 1.55, rate: 0.42, tire: 6, blunt: 1, skill: 'blades' }, l = this.skill(I.skill); return { ...I, dmg: I.dmg * (1 + l * 0.018) * (1 + (this.charm.dmg || 0)), rate: I.rate * (1 - l * 0.004) }; }
   // ---- food, making, learning
   use(id) { const I = ITEMS[id]; if (!I || !this.has(id) || (I.k !== 'food' && I.k !== 'potion')) return null; this.take(id, 1); const o = { id }; if (I.food) this.food = Math.min(100, this.food + I.food); if (I.hp) this.hp = Math.min(this.maxHp, this.hp + I.hp); if (I.breath) this.breath = 100; if (I.vigor) this.vigor = I.vigor; if (I.warm) this.warm = I.warm; if (I.cure) this.ill = 0; if (I.ill && Math.random() < I.ill) { this.ill = 40; o.ill = true; } return o; }
-  canMake(r, at) { return at.includes(r.at) && this.skill('craft') >= r.lvl && Object.entries(r.need).every(([k, n]) => this.has(k, n)); }
+  // known: the latest age any people of the box has reached.
+  canMake(r, at, known = 9) { return !(r.era > known) && at.includes(r.at) && this.skill('craft') >= r.lvl && Object.entries(r.need).every(([k, n]) => this.has(k, n)); }
   make(r, at) { if (!this.canMake(r, at)) return false; for (const [k, n] of Object.entries(r.need)) this.take(k, n); if (this.add(r.out, r.n) < 1) { for (const [k, n] of Object.entries(r.need)) this.add(k, n); return false; } this.gain('craft', 3 + r.lvl * 0.8 + Object.keys(r.need).length); return true; }
   skill(s) { return levelOf(this.xp[s] || 0); }
   // Returns the new level when one was reached.

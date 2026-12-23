@@ -1,6 +1,7 @@
 // Blood and teeth: how much a body can take, who strikes back, who runs, who stalks a mortal at night, and who stands by a
 // friend. Works on the agents of the crowd; the mortal itself is only a point with a few properties (me).
 import { SPECIES } from '../creatures/species.js';
+import { STEAM } from './eras.js';
 const face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), ARMED = new Set(['guard', 'soldier', 'archer', 'captain']);
 export class Fight {
   // me: { x, y, z, loud (0 creeping, 1 walking, 1.6 running), hide (nobody sees it) } or null. wanted: realms whose guards attack
@@ -32,7 +33,10 @@ export class Fight {
       else if (d < (5 + 5 * ear + (s.big < 0.7 ? 1 : 3)) && a.fear <= 0 && !me.hide) { a.fear = 2.6; a.fx = me.x; a.fz = me.z; a.act = ''; a.there = false; }
     }
   }
-  reach(a) { return a.type === 'p' ? (a.job === 'archer' ? 17 : a.long ? 2.7 : 2) : 0.9 + SPECIES[a.spec].big * 0.62; }
+  // Soldiers and guards of the late ages have guns.
+  gun(a) { if (a.role || !ARMED.has(a.job)) return false; const k = this.c.life.realm((a.town || a.unit || {}).k); return !!(k && k.era >= STEAM); }
+  shoots(a) { return a.job === 'archer' || (a.type === 'p' && this.gun(a)); }
+  reach(a) { return a.type === 'p' ? (this.shoots(a) ? (this.gun(a) ? 21 : 17) : a.long ? 2.7 : 2) : 0.9 + SPECIES[a.spec].big * 0.62; }
   bite(a) { if (a.dmg) return a.dmg; if (a.type === 'p') { const k = this.c.life.realm((a.town || a.unit || {}).k), era = k ? k.era : 1; return ARMED.has(a.job) ? 9 + era * 3.2 : 6; } const s = SPECIES[a.spec]; return 4 + Math.min(46, s.fang * 4.3) * (a.size || 1); }
   // The nearest of the mortal and its friends, or for friends whoever threatens them.
   _aim(a) {
@@ -44,16 +48,16 @@ export class Fight {
     const c = this.c; if (a.sore > 0) a.sore -= dt; if (a.shove) { const D = a.cave && this.c.env.density, X = a.x + a.shove[0] * dt * 4, Z = a.z + a.shove[1] * dt * 4; if (!D || (D(X, a.y + 1, Z) < 0 && D(X, a.y + 0.4, Z) < 0)) { a.x = X; a.z = Z; } a.shove[0] *= Math.exp(-dt * 9); a.shove[1] *= Math.exp(-dt * 9); if (Math.hypot(...a.shove) < 0.05) a.shove = null; } if (a.flinch > 0) { a.flinch -= dt; a.a += dt; this._rest(a, dt); return true; } const helper = a.role === 'friend' || a.role === 'pet'; if (!(a.hate > 0) && !helper) return false; if (!helper) { a.hate -= dt; if (a.hate <= 0 || (!this.me && !a.foe)) { this._calm(a); return !!a.role; } }
     const t = this._aim(a); if (!t) { if (helper) return this._heel(a, dt); this._calm(a); return !!a.role; } const beast = a.type === 'b', s = beast ? SPECIES[a.spec] : null, dx = t.x - a.x, dz = t.z - a.z, d = Math.hypot(dx, dz), dy = Math.abs((t.y || 0) - a.y), reach = this.reach(a) + (t !== this.me && t.type === 'b' ? SPECIES[t.spec].big * 0.3 : 0), shy = a.hunting && this.me && this.me.fire; if (d > (a.role === 'foe' ? 34 : beast ? 42 : 36) || (a.lair && Math.hypot(a.x - a.lair[0], a.z - a.lair[1]) > 40)) { if (helper) { a.foe = null; return this._heel(a, dt); } a.hate = Math.min(a.hate, 1.2); }
     if (a.role !== 'foe' && !helper && t === this.me && a.hp !== undefined && a.hp < this.health(a) * (beast ? 0.18 : 0.3) && !(s && s.fang > 6)) { a.hate = 0; a.fear = 9; a.fx = t.x; a.fz = t.z; a.act = ''; a.there = false; return false; } a.hide = false; a.fighting = !beast; a.next = ''; a.there = false;
-    if (a.wind > 0) { a.wind -= dt; a.a += dt; a.turnTo = face(dx, dz); this._rest(a, dt); if (a.wind <= 0) { a.pause = beast ? 0.7 + c.rnd() * 0.9 + s.big * 0.08 : 0.55 + c.rnd() * 0.9; if (a.job === 'archer') { if (this.onShoot && t === this.me) this.onShoot(a); else this._land(a, t); } else if (d < reach + 0.55 && dy < 2.2 + (beast ? s.big * 0.3 : 0) && Math.abs(wrap(face(dx, dz) - a.yaw)) < 0.9) this._land(a, t); } return true; }
+    if (a.wind > 0) { a.wind -= dt; a.a += dt; a.turnTo = face(dx, dz); this._rest(a, dt); if (a.wind <= 0) { a.pause = beast ? 0.7 + c.rnd() * 0.9 + s.big * 0.08 : 0.55 + c.rnd() * 0.9; if (this.shoots(a)) { if (this.onShoot && t === this.me) this.onShoot(a); else this._land(a, t); } else if (d < reach + 0.55 && dy < 2.2 + (beast ? s.big * 0.3 : 0) && Math.abs(wrap(face(dx, dz) - a.yaw)) < 0.9) this._land(a, t); } return true; }
     a.pause = Math.max(0, (a.pause || 0) - dt); if (shy && d < 7) { c[beast ? '_roam' : '_walk'](a, a.x - dx, a.z - dz, beast ? s.walk * 1.6 : 2, dt, this._gait(a)); return true; }
-    if (d < reach && dy < 2.5 + (beast ? s.big * 0.3 : 0)) { if (a.pause <= 0) { a.wind = beast ? 0.34 + s.big * 0.06 : a.job === 'archer' ? 1 : 0.5; a.act = beast ? 'attack' : a.job === 'archer' ? 'shoot' : a.long ? 'stab' : 'sword'; a.a = 0; } else if (a.act === 'attack' && a.a > 0.8) a.act = ''; a.a += dt; a.turnTo = face(dx, dz); if (a.job === 'archer' || !beast || a.pause > 0) { this._rest(a, dt); a.turnTo = face(dx, dz); } return true; }
+    if (d < reach && dy < 2.5 + (beast ? s.big * 0.3 : 0)) { if (a.pause <= 0) { a.wind = beast ? 0.34 + s.big * 0.06 : this.shoots(a) ? 1 : 0.5; a.act = beast ? 'attack' : this.shoots(a) ? (this.gun(a) ? 'aim' : 'shoot') : a.long ? 'stab' : 'sword'; a.a = 0; } else if (a.act === 'attack' && a.a > 0.8) a.act = ''; a.a += dt; a.turnTo = face(dx, dz); if (!beast || a.pause > 0) { this._rest(a, dt); a.turnTo = face(dx, dz); } return true; }
     a.act = ''; const v = beast ? Math.min(s.run * 0.92, s.run - 0.3) : a.fast || 4.5; a.a += dt; this._move(a, t.x, t.z, v, dt); return true;
   }
   _rest(a, dt) { if (a.cave) this._settle(a, dt); else this.c._stand(a, dt); }
   _gait(a) { const s = a.type === 'b' && SPECIES[a.spec]; return s ? s.stride || Math.max(0.12, s.big * 0.5) : 1; }
   _move(a, x, z, v, dt) { if (a.cave) this._creep(a, x, z, v, dt); else if (a.type === 'b') this.c._roam(a, x, z, Math.max(1.2, v), dt, this._gait(a)); else this.c._walk(a, x, z, v, dt); }
   _land(a, t) { const d = this.bite(a) * (0.85 + this.c.rnd() * 0.3); a.hate = Math.max(a.hate || 0, 14); if (t === this.me) { if (this.onBite) this.onBite(a, d); } else this.strike(t, d, a); }
-  _calm(a) { a.hate = 0; a.foe = null; a.wind = 0; a.hunting = false; a.warn = 0; if (a.act === 'attack' || a.act === 'sword' || a.act === 'stab' || a.act === 'shoot') a.act = ''; a.fighting = false; a.there = false; a.late = 0; if (a.role) return; if (a.type === 'p') { if (a.town) this.c._plan(a); } else { a.meal = 50; this.c._wander(a); } }
+  _calm(a) { a.hate = 0; a.foe = null; a.wind = 0; a.hunting = false; a.warn = 0; if (a.act === 'attack' || a.act === 'sword' || a.act === 'stab' || a.act === 'shoot' || a.act === 'aim') a.act = ''; a.fighting = false; a.there = false; a.late = 0; if (a.role) return; if (a.type === 'p') { if (a.town) this.c._plan(a); } else { a.meal = 50; this.c._wander(a); } }
   // Friends and tame beasts stay close.
   _heel(a, dt) { const me = this.me; if (!me || a.stay || me.aloft) { a.a += dt; if (a.act !== 'talk') a.act = a.lies ? 'lie' : ''; this._rest(a, dt); return true; } const d = Math.hypot(me.x - a.x, me.z - a.z), far = a.type === 'b' ? 2.2 + SPECIES[a.spec].big * 0.8 : 2.3; a.fighting = false; a.a += dt; a.cave = !!me.cave; if (d < (a.gap === undefined ? 1e9 : a.gap) - 0.6 || d < far + 1.5) { a.gap = d; a.stuck = 0; } else a.stuck = (a.stuck || 0) + dt; if (d > 34 || Math.abs(me.y - a.y) > 7 || a.stuck > 3.5) { a.stuck = 0; a.gap = 1e9; const k = Math.random() * 6.28; a.x = me.x + Math.cos(k) * far * 0.8; a.z = me.z + Math.sin(k) * far * 0.8; a.y = me.y; a.hx = 1e9; a.fade = 0; return true; } if (d > far + (a.sp > 0.3 ? 0 : 1.2)) { a.act = ''; const s = a.type === 'b' ? SPECIES[a.spec] : null; this._move(a, me.x, me.z, d > 7 ? (s ? s.run : 6.2) : s ? Math.max(1.2, s.walk * 1.4) : 2.6 + (d - far), dt); } else { a.turnTo = null; this._rest(a, dt); } return true; }
   // ---- under the ground: straight on, or around what is in the way, with feet on the real floor

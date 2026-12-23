@@ -68,3 +68,10 @@ export function bridges(life, r) {
 }
 // Height of the boards at a share of the way across.
 export const boards = (b, f) => b.ha + (b.hb - b.ha) * f + 0.06 + b.up * arch(b, f);
+
+// Is a point on a street, a road or an airfield?
+export function onRoad(life, x, z) {
+  const seg = (ax, az, bx, bz, w) => { const ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez + 1e-6))); return Math.hypot(x - ax - ex * t, z - az - ez * t) < w; };
+  for (const t of life.towns) { const X = x - t.x, Z = z - t.z, d = Math.hypot(X, Z), P = t.plan; if (!P || d > 260) continue; if (t.far && t.far.strip) { const [a, b, r] = t.far.strip, c = Math.cos(r), s = Math.sin(r), u = (X - a) * c + (Z - b) * s, v = -(X - a) * s + (Z - b) * c; if (Math.abs(u) < STRIP[0] + 5 && Math.abs(v) < STRIP[1]) return true; } if (d > 130) continue; for (const l of [...P.streets, ...(t.far ? t.far.r : [])]) for (let i = 0; i < l.length - 2; i += 2) if (seg(t.x + l[i], t.z + l[i + 1], t.x + l[i + 2], t.z + l[i + 3], 3)) return true; for (const l of P.streets) if (seg(t.x, t.z, t.x + l[0], t.z + l[1], 3)) return true; }
+  for (const r of life.roads) { const l = r.line; if (!l) continue; for (let i = 0; i < l.length - 1; i++) if (Math.abs(l[i][0] - x) < 14 && Math.abs(l[i][1] - z) < 14 && seg(...l[i], ...l[i + 1], 3)) return true; } return false;
+}

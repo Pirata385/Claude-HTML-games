@@ -16,7 +16,9 @@ import { Web } from './web.js';
 import { Land } from './land.js';
 import { findPath, pathLength } from './path.js';
 import { planTown, flatness } from './layout.js';
-import { bridges } from './marks.js';
+import { bridges, wholeLine } from './marks.js';
+import { Decks, byRoad } from './decks.js';
+import { ringOf } from './ring.js';
 
 const MONTH = 1 / 12, KEEP = 500;
 const LIMITS = { small: [10, 26], medium: [15, 40], large: [30, 60], massive: [56, 80], immense: [90, 100], titanic: [130, 120], colossal: [180, 140] }; // towns, herds
@@ -29,7 +31,7 @@ export class Life {
   constructor(world) {
     this.w = world; this.side = world.m.side; this.land = new Land(world); this.rng = new Rng(hashInt(world.m.seed, 4242)); const [t, h] = LIMITS[world.m.params.size] || LIMITS.medium; let hab = 0; for (const f of this.land.fert) if (f > 0.15) hab++;
     this.cap = Math.max(3, Math.round(t * clamp(hab / this.land.fert.length * 1.5, 0.12, 1))); this.herdCap = h; this.minDist = Math.max(96, 0.6 * this.side / Math.sqrt(t)); this.land.enrich(Math.min(this.minDist * 0.5, 420));
-    this.year = 0; this.months = 0; this.acc = 0; this.next = 1; this.towns = []; this.realms = []; this.units = []; this.herds = []; this.roads = []; this.ruins = []; this.log = []; this.rel = {}; this.lost = []; this.age = { id: 'calm', until: 60, hold: false }; this.opt = { peoples: 'none', beasts: 'all', past: 0 }; this.owner = new Int32Array(this.land.fert.length); this.touching = new Set(); this.mapStale = true; this.hear = null; this.fallen = 0; this.natives = []; this.fossils = []; this.kinds = 0; this.tag = `n${(world.m.seed >>> 0).toString(36)}`; this.web = new Web(this); Object.defineProperty(this, 'wilds', { value: new Wilds(this), enumerable: false });
+    this.year = 0; this.months = 0; this.acc = 0; this.next = 1; this.towns = []; this.realms = []; this.units = []; this.herds = []; this.roads = []; this.ruins = []; this.log = []; this.rel = {}; this.lost = []; this.age = { id: 'calm', until: 60, hold: false }; this.opt = { peoples: 'none', beasts: 'all', past: 0 }; this.owner = new Int32Array(this.land.fert.length); this.touching = new Set(); this.mapStale = true; this.hear = null; this.fallen = 0; this.natives = []; this.fossils = []; this.kinds = 0; this.tag = `n${(world.m.seed >>> 0).toString(36)}`; this.web = new Web(this); Object.defineProperty(this, 'wilds', { value: new Wilds(this), enumerable: false }); this.decks = new Decks(this);
   }
   id() { return this.next++; }
   town(id) { for (const t of this.towns) if (t.id === id) return t; return null; }
@@ -99,7 +101,7 @@ export class Life {
   }
   _month() {
     if (this.realms.length > 1 || !this.realms.length) this.sole = 0; else if (!this.sole) this.sole = this.year; const m = ++this.months, A = AGES[this.age.id]; if (this.land.dirty) { this.land.enrich(this.land.reach); this.web.caps(); this._shares = null; } for (const t of this.towns.slice()) this._town(t, A); for (const r of this.realms.slice()) if ((m + r.id) % 12 === 0 && this.realms.includes(r)) this._reign(r, A); this._beasts(m, A);
-    if (this.rng.next() < 0.02 * Math.min(1, this.towns.length / 8)) this._caravan(); if (m % 12 === 0) { this._turn(); this.mapStale = true; } if (this.mapStale) this._borders(); this._sweep();
+    if (this.rng.next() < 0.02 * Math.min(1, this.towns.length / 8)) this._caravan(); if (m % 12 === 0) { this._turn(); this._mendRoads(); this.mapStale = true; } if (this.mapStale) this._borders(); this._sweep();
   }
   capacity(t) { const L = this.land, c = L.cellOf(t.x, t.z), k = this.realm(t.k), A = AGES[this.age.id], heat = L.temp[c] + A.temp, cold = clamp(1 + (heat + 0.35) * 1.4, 0.35, 1); return (30 + 300 * Math.pow(L.rich[c], 1.15)) * ERAS[k ? k.era : 0].cap * A.crop * cold * (L.fresh[c] ? 1.12 : 0.9) * (1 + clamp(t.sky, -0.4, 0.4)) * (k && k.capital === t.id ? 1.45 : 1) * (t.blessed > this.year ? 1.2 : 1); }
   _town(t, A) {
@@ -150,7 +152,7 @@ export class Life {
   peace(a, b) { const e = this._tie(a, b); if (!e.war) return false; e.war = 0; e.v = Math.max(e.v, -4); const A = this.realm(a), B = this.realm(b), c = A && this.town(A.capital); for (const u of this.units) if (u.kind === 'army' && u.state !== 'home' && (u.k === a || u.k === b)) { const t = this.town(u.to); if (t && (t.k === a || t.k === b)) this._home(u); } if (A && B && c) this.tell('peace', `The ${A.name} and the ${B.name} make peace.`, c.x, c.z, true); return true; }
   inspire(id) { const k = this.realm(id); if (!k || k.era >= 4) return false; k.tech = ERAS[k.era + 1].at; this._advance(k); return true; }
   _muster(k, q) {
-    const own = this.townsOf(k.id), foes = this.townsOf(q.id); let best = null, d = 1e18; for (const a of own) if (a.pop > 18) for (const b of foes) { const v = (a.x - b.x) ** 2 + (a.z - b.z) ** 2; if (v < d) { d = v; best = [a, b]; } } if (!best) return null; const [a, b] = best, p = findPath(this.land, a.x, a.z, b.x, b.z, ERAS[k.era].boats); if (!p) return null;
+    const own = this.townsOf(k.id), foes = this.townsOf(q.id); let best = null, d = 1e18; for (const a of own) if (a.pop > 18) for (const b of foes) { const v = (a.x - b.x) ** 2 + (a.z - b.z) ** 2; if (v < d) { d = v; best = [a, b]; } } if (!best) return null; const [a, b] = best, p = this.way(a, b, ERAS[k.era].boats); if (!p) return null;
     let n = 0; for (const t of own) { const s = t.pop * (t === a ? 0.24 : 0.09); t.pop -= s; n += s; } const u = { id: this.id(), kind: 'army', k: k.id, cul: k.cul, n, from: a.id, to: b.id, goal: null, x: a.x, z: a.z, path: p, leg: 0, d: 0, state: 'march', t: 0, rt: 0, luck: this.rng.range(0.75, 1.3), era: k.era, name: personName(k.cul, this.rng) }; this.units.push(u); return u;
   }
   _revolt(t, k) { t.loyal = 0.9; const free = this._birth(t.x, t.z, 0, t.cul); free.era = k.era; free.tech = k.tech * 0.95; free.capital = t.id; t.k = free.id; free.name = realmName(t.cul, t.name, free.era, 1, this.rng); this._tie(k.id, free.id).v = -60; this.mapStale = true; this.tell('war', `${t.name} rises against the ${k.name}. ${free.rule.name} ${TRAITS[free.rule.trait].name} leads the revolt.`, t.x, t.z, true); if (this.rng.next() < 0.6) this.war(k.id, free.id); }
@@ -162,7 +164,7 @@ export class Life {
 
   // ---- on the road
   _home(u) { const t = this.town(u.from) || this.townsOf(u.k).sort((a, b) => (a.x - u.x) ** 2 + (a.z - u.z) ** 2 - (b.x - u.x) ** 2 - (b.z - u.z) ** 2)[0]; u.state = 'home'; u.to = t ? t.id : 0; u.goal = null; u.path = t ? findPath(this.land, u.x, u.z, t.x, t.z, true) || [u.x, u.z, t.x, t.z] : [u.x, u.z, u.x, u.z]; u.leg = 0; u.d = 0; u.len = 0; }
-  _caravan() { const r = this.rng, a = this.towns.length > 1 && r.pick(this.towns); if (!a || this.units.filter((u) => u.kind === 'caravan').length > 1 + this.towns.length / 6) return; const b = this.near(a.x, a.z, this.minDist * 4).filter((q) => q !== a && !this.atWar(q.k, a.k)).slice(0, 3); if (!b.length) return; const t = r.pick(b), p = findPath(this.land, a.x, a.z, t.x, t.z, ERAS[this.realm(a.k).era].boats); if (p) this.units.push({ id: this.id(), kind: 'caravan', k: a.k, cul: a.cul, n: 3, from: a.id, to: t.id, goal: null, x: a.x, z: a.z, path: p, leg: 0, d: 0, state: 'march', t: 0, rt: 0 }); }
+  _caravan() { const r = this.rng, a = this.towns.length > 1 && r.pick(this.towns); if (!a || this.units.filter((u) => u.kind === 'caravan').length > 1 + this.towns.length / 6) return; const b = this.near(a.x, a.z, this.minDist * 4).filter((q) => q !== a && !this.atWar(q.k, a.k)).slice(0, 3); if (!b.length) return; const t = r.pick(b), p = this.way(a, t, ERAS[this.realm(a.k).era].boats); if (p) this.units.push({ id: this.id(), kind: 'caravan', k: a.k, cul: a.cul, n: 3, from: a.id, to: t.id, goal: null, x: a.x, z: a.z, path: p, leg: 0, d: 0, state: 'march', t: 0, rt: 0 }); }
   _units(dh, real) {
     for (const u of this.units.slice()) {
       if (u.state === 'siege') { u.t += dh; u.rt += real; if (u.t >= 3 && (!real || u.rt >= 2.5)) this._battle(u); continue; }
@@ -201,6 +203,9 @@ export class Life {
   // ---- buildings of the towns the player has come close to
   // Bridges of a road.
   spansOf(r) { if (!r.spans) Object.defineProperty(r, 'spans', { value: bridges(this, r), enumerable: false, configurable: true, writable: true }); return r.spans; }
+  lineOf(r) { return wholeLine(this, r); }
+  // From town to town: by road where one leads there without too long a detour, else across country.
+  way(a, b, boats) { const p = findPath(this.land, a.x, a.z, b.x, b.z, boats), q = byRoad(this, a, b); return q && (!p || pathLength(q) < pathLength(p) * 1.8 + 120) ? q : p; }
   // The plan of a town, whether or not anybody has looked at it yet.
   planOf(t) { if (t.plan) return t.plan; if (!t._plan) Object.defineProperty(t, '_plan', { value: planTown(this.w, t.x, t.z, t.seed), enumerable: false, configurable: true, writable: true }); return t._plan; }
   ensure(t) { if (t.b) return t; t.plan = this.planOf(t); t.b = []; const e = this.realm(t.k).era; for (let i = 0; i < 90; i++) { const w = this._want(t); if (!w) break; t.b.push({ ...w, p: 1, l: e }); } this._ring(t); t.v++; return t; }
@@ -213,20 +218,25 @@ export class Life {
   fields(t) { const k = this.realm(t.k); return t.plan ? Math.min(t.plan.plots.length, Math.ceil(t.pop * (k && k.era ? 0.07 : 0.03))) : 0; }
   _builds(dh) {
     for (const t of this.towns) {
-      if (!t.b) continue; let busy = 0; const e = this.realm(t.k).era, crews = 1 + Math.floor(t.pop / 60); for (const b of t.b) if (b.p >= 0 && b.p < 1) { busy++; b.p = Math.min(1, b.p + dh / (b.t === 'home' ? 2.4 : 5) * (t.blessed > this.year ? 2 : 1)); if (b.p >= 1) { b.l = e; t.v++; } } else if (b.p < 0) { b.p -= dh * 0.02; if (b.p < -1.5) { t.b.splice(t.b.indexOf(b), 1); t.v++; } }
+      if (!t.b) continue; if (t.gaps && t.gaps.length && !(this.year - t.gaps[0][3] < 0.3)) { t.gaps.shift(); t.v++; } let busy = 0; const e = this.realm(t.k).era, crews = 1 + Math.floor(t.pop / 60); for (const b of t.b) if (b.p >= 0 && b.p < 1) { busy++; b.p = Math.min(1, b.p + dh / (b.t === 'home' ? 2.4 : 5) * (t.blessed > this.year ? 2 : 1)); if (b.p >= 1) { b.l = e; t.v++; } } else if (b.p < 0) { b.p -= dh * 0.02; if (b.p < -1.5) { t.b.splice(t.b.indexOf(b), 1); t.v++; } }
       if (busy < crews) { const w = this._want(t); if (w) { t.b.push({ ...w, p: 0.01, l: e }); t.v++; } else { const old = t.b.find((b) => b.p >= 1 && b.l < e && b.t !== 'fire'); if (old && dh > 0) { old.p = 0.3; t.v++; } const homes = t.b.filter((b) => b.t === 'home' && b.p >= 1); if (homes.length > Math.ceil(t.pop / 6.5) + 3) this._break(t, homes[homes.length - 1]); } this._ring(t); }
     }
   }
+  // A piece of wall comes down. It is mended after a season.
+  breach(x, z, r) { let n = 0; for (const t of this.towns) { if (!t.wall || Math.hypot(t.x - x, t.z - z) > t.wall[0] + r + 12) continue; const W = ringOf(this, t); if (!W || !W.solids.some((q) => Math.hypot(q.x - x, q.z - z) < r)) continue; t.gaps = [...(Array.isArray(t.gaps) ? t.gaps : []), [Math.round(x * 10) / 10, Math.round(z * 10) / 10, Math.round(r * 10) / 10, Math.round(this.year * 1000) / 1000]].slice(-24); t.v++; n++; } return n; }
   _break(t, b) { b.p = -0.5; t.v++; if (this.onBreak) this.onBreak(b, t); }
+  // The ground under a road was changed. Within the year it finds its way again, with bridges where they are needed.
+  _worn(r) { Object.defineProperty(r, 'worn', { value: true, enumerable: false, configurable: true, writable: true }); }
+  _mendRoads() { for (const r of this.roads) if (r.worn) { r.worn = false; r.line = r.spans = r.br = undefined; for (const k of ['fresh', 'redo']) Object.defineProperty(r, k, { value: true, enumerable: false, configurable: true, writable: true }); this.roadsNew = true; } }
   // Rebuilds plans after the land under a town was changed; houses left hanging or drowned are lost.
   shaken(x0, z0, x1, z1, read = false) {
-    if (!read) this.land.refresh(x0, z0, x1, z1); let lost = 0; for (const t of this.towns.slice()) { if (t.x < x0 - 90 || t.x > x1 + 90 || t.z < z0 - 90 || t.z > z1 + 90) continue; const s = this.w.sample(t.x, t.z, 1); if (t._plan) t._plan = null; if (t.b) { for (const b of t.b) if (b.p >= 0 && b.t !== 'dock' && b.t !== 'fire') { const q = this.w.sample(b.x, b.z, 1); if (q.water > q.h + 0.2 || q.h < q.h0 - 1) { this._break(t, b); lost++; } } t.plan = planTown(this.w, t.x, t.z, t.seed); t.v++; } if (s.water > s.h + 0.5) { this.tell('wrath', `The waters close over ${t.name}.`, t.x, t.z, true); t.pop *= 0.2; const n = this.near(t.x, t.z, this.minDist * 3).find((q) => q !== t); if (n) n.pop += t.pop; this._ruin(t, ''); this._sweep(); lost++; } } return lost;
+    if (!read) this.land.refresh(x0, z0, x1, z1); let lost = 0; for (const r of this.roads) for (let i = 0; i < r.p.length - 2; i += 2) if (Math.min(r.p[i], r.p[i + 2]) < x1 + 8 && Math.max(r.p[i], r.p[i + 2]) > x0 - 8 && Math.min(r.p[i + 1], r.p[i + 3]) < z1 + 8 && Math.max(r.p[i + 1], r.p[i + 3]) > z0 - 8) { this._worn(r); break; } for (const t of this.towns.slice()) { if (t.x < x0 - 90 || t.x > x1 + 90 || t.z < z0 - 90 || t.z > z1 + 90) continue; const s = this.w.sample(t.x, t.z, 1); if (t._plan) t._plan = null; for (const r of this.roads) if (r.a === t.id || r.b === t.id) this._worn(r); if (t.b) { for (const b of t.b) if (b.p >= 0 && b.t !== 'dock' && b.t !== 'fire') { const q = this.w.sample(b.x, b.z, 1); if (q.water > q.h + 0.2 || q.h < q.h0 - 1) { this._break(t, b); lost++; } } t.plan = planTown(this.w, t.x, t.z, t.seed); t.v++; } if (s.water > s.h + 0.5) { this.tell('wrath', `The waters close over ${t.name}.`, t.x, t.z, true); t.pop *= 0.2; const n = this.near(t.x, t.z, this.minDist * 3).find((q) => q !== t); if (n) n.pop += t.pop; this._ruin(t, ''); this._sweep(); lost++; } } return lost;
   }
 
   // ---- the hand of the god
   // Everything breakable inside a circle. power 0..1, fading towards the rim.
   strike(x, z, r, { power = 1, cause = 'meteor', people = 1, quiet = false } = {}) {
-    const out = { dead: 0, beasts: 0, houses: 0, towns: [] }, R = this.rng; for (const t of this.towns.slice()) {
+    const out = { dead: 0, beasts: 0, houses: 0, towns: [] }, R = this.rng; if (power >= 0.45) this.breach(x, z, r * 0.9 + 1); for (const t of this.towns.slice()) {
       const d = Math.hypot(t.x - x, t.z - z); if (d > r + 95) continue; this.ensure(t); let hit = 0, homes = 0; for (const b of t.b) { if (b.p < 0) continue; const home = b.t === 'home'; if (home) homes++; const e = Math.hypot(b.x - x, b.z - z); if (b.t !== 'fire' && e < r && R.next() < power * (1.1 - 0.6 * e / r)) { this._break(t, b); out.houses++; if (home) hit++; } } const share = clamp((homes ? hit / homes : 0) * 0.8 + (d < r ? 0.12 * power * (1 - d / r) : 0), 0, 0.95) * people; if (!hit && !share) continue; const dead = Math.min(t.pop, Math.max(share > 0 ? 1 : 0, Math.round(t.pop * share))); t.pop -= dead; t.fear = Math.min(1, t.fear + 0.25 + share * 0.5); out.dead += dead; out.towns.push(t); if (!quiet) this.tell('wrath', `${CAUSE[cause] || 'Ruin comes to'} ${t.name}. ${dead ? num(dead) : 'Nobody dies'}.`, t.x, t.z, dead > 5); if (t.pop < 5) { this._ruin(t, `Nothing is left of ${t.name}.`); }
     }
     for (const u of this.units.slice()) { const d = Math.hypot(u.x - x, u.z - z); if (d < r) { const dead = Math.min(u.n, Math.ceil(u.n * power * people * (1 - 0.5 * d / r))); u.n -= dead; out.dead += dead; if (u.n < 1.5) this._drop(u); } } for (const h of this.herds.slice()) { const d = Math.hypot(h.x - x, h.z - z); if (d < r) { const dead = Math.min(h.n, h.n * power * (1 - 0.5 * d / r)); h.n -= dead; out.beasts += Math.ceil(dead); if (h.n < 1) this.gone(h); } }

@@ -7,6 +7,7 @@ import { gapTo } from '../build/foot.js';
 export const MACH = 343, BREAK = 50; // m/s: the speed of sound, and the speed above which rock gives way
 const G = 22, WALK = 4.6, RUN = 19, RUSH = 480, CRUISE = 16, STEP = 0.75, TALL = 1.8, WIDE = 0.35, AFOOT = 3.3, SPRINT = 6.3;
 export class Hero {
+  // env.deck(x, z): height of a bridge there, or null
   // env.near(x, z) -> [{x, z, top, low, id} with r, or with hx, hz, c, s]: what stands in the way (trunks, walls of houses)
   constructor(world, env = {}) { this.w = world; this.env = env; this.x = this.y = this.z = 0; this.vx = this.vy = this.vz = 0; this.mode = 'walk'; this.ground = false; this.wet = false; this.speed = 0; this.top = 0; this.sonic = false; this.inRock = 0; this.bored = 1e9; this.touch = new Set(); this.hitAt = new Map(); this.t = 0; this.push = 0; this.aim = null; this.limit = Infinity; this.pace = Infinity; this.human = false; this.mount = null; this.boat = null; this.dashT = 0; } // push: how long a boost has been held against rock
   // human: a mortal. mount: { realm, walk, run } of the beast it sits on. boat: { x, z, yaw, top } while it sails.
@@ -24,11 +25,12 @@ export class Hero {
   static fastest(side) { return clamp(side * 0.34, 380, 1600); }
   get maxSpeed() { return Math.min(this.mount ? this.mount.run : this.limit, Hero.fastest(this.w.m.side)); }
   get ceiling() { return this.w.wrap ? airOf(this.w.m.side) : Math.max(this.w.m.relief * 3, this.w.half * 0.9); }
-  place(x, z) { const w = this.w, l = w.edge - 1.5; this.x = clamp(x, -l, l); this.z = clamp(z, -l, l); const s = w.sample(this.x, this.z, 1), water = s.water, h = w.footing(this.x, this.z); this.y = water > h + 1.35 ? water - 1.35 : h; this.vx = this.vy = this.vz = 0; this.mode = water > h + 1.35 ? 'swim' : 'walk'; this.ground = this.mode === 'walk'; this.wet = this.mode === 'swim'; this.speed = 0; this.sonic = false; }
+  place(x, z) { const w = this.w, l = w.edge - 1.5; this.x = clamp(x, -l, l); this.z = clamp(z, -l, l); const s = w.sample(this.x, this.z, 1), water = s.water, d = this.env.deck ? this.env.deck(this.x, this.z) : null, h = Math.max(w.footing(this.x, this.z), d === null ? -1e9 : d); this.y = water > h + 1.35 ? water - 1.35 : h; this.vx = this.vy = this.vz = 0; this.mode = water > h + 1.35 ? 'swim' : 'walk'; this.ground = this.mode === 'walk'; this.wet = this.mode === 'swim'; this.speed = 0; this.sonic = false; }
   fly(on) { if (on === (this.mode === 'fly') || (on && !this.wings) || this.mode === 'sail') return; this.mode = on ? 'fly' : 'walk'; this.ground = false; if (on && this.vy < 2) this.vy = Math.max(this.vy, 0); }
   solid(x, y, z) { return this.w.density(x, y, z); }
   // First solid height between two heights, looking down; null when there is none, NaN when it starts inside rock.
-  floor(x, z, from, to) { if (this.solid(x, from, z) > 0) return NaN; let a = from; while (a > to) { const b = Math.max(to, a - 0.3); if (this.solid(x, b, z) > 0) { let hi = a, lo = b; for (let i = 0; i < 6; i++) { const m = (hi + lo) / 2; if (this.solid(x, m, z) > 0) lo = m; else hi = m; } return hi; } a = b; } return null; }
+  floor(x, z, from, to) { const f = this._rock(x, z, from, to), d = this.env.deck ? this.env.deck(x, z) : null; return d === null || d > from || d < to || Number.isNaN(f) || f > d ? f : d; }
+  _rock(x, z, from, to) { if (this.solid(x, from, z) > 0) return NaN; let a = from; while (a > to) { const b = Math.max(to, a - 0.3); if (this.solid(x, b, z) > 0) { let hi = a, lo = b; for (let i = 0; i < 6; i++) { const m = (hi + lo) / 2; if (this.solid(x, m, z) > 0) lo = m; else hi = m; } return hi; } a = b; } return null; }
   _blocked(x, y, z, dx, dz) { const l = Math.hypot(dx, dz) || 1, ox = dx / l * WIDE, oz = dz / l * WIDE; for (const h of this.mode === 'fly' ? [0.15, 0.95, 1.7] : [0.95, 1.7]) if (this.solid(x + ox, y + h, z + oz) > 0) return [x + ox, y + h, z + oz]; return null; }
   _normal(p) { const e = 0.45, f = (x, y, z) => this.solid(x, y, z), n = [f(p[0] - e, p[1], p[2]) - f(p[0] + e, p[1], p[2]), f(p[0], p[1] - e, p[2]) - f(p[0], p[1] + e, p[2]), f(p[0], p[1], p[2] - e) - f(p[0], p[1], p[2] + e)], l = Math.hypot(...n) || 1; return n.map((v) => v / l); }
   // Ground may rise around the feet: up they go.

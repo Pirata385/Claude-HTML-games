@@ -35,6 +35,10 @@ export function townMarks(life, t) {
 export function roadLine(life, r) {
   if (r.line) return r.line; const ends = [r.a, r.b].map((id) => life.towns.find((t) => t.id === id)); let l = wind(life, r); if (ends[0]) l = joined(life, ends[0], l); if (ends[1]) l = joined(life, ends[1], l.slice().reverse()).reverse(); Object.defineProperty(r, 'line', { value: l, enumerable: false, configurable: true, writable: true }); return l;
 }
+// The same from the middle of one town to the middle of the other, along the streets.
+export function wholeLine(life, r) {
+  const l = roadLine(life, r), leg = (id, e) => { const t = life.towns.find((q) => q.id === id), P = t && life.planOf(t); if (!P) return []; const s = P.streets.find((q) => Math.hypot(t.x + q[q.length - 2] - e[0], t.z + q[q.length - 1] - e[1]) < 0.1); if (!s) return []; const o = [[t.x + s[0], t.z + s[1]]]; for (let i = 2; i < s.length - 2; i += 2) o.push([t.x + s[i], t.z + s[i + 1]]); return o; }; return [...leg(r.a, l[0]), ...l, ...leg(r.b, l[l.length - 1]).reverse()];
+}
 function joined(life, t, l) {
   const P = life.planOf(t); if (!P || !P.streets.length) return l; const rim = 20 + Math.max(20, ...P.slots.map((s) => Math.hypot(s[0], s[1]))); let best = null, m = 1e9, i = 0; l.forEach((p, k) => { if (k < l.length - 1 && Math.hypot(p[0] - t.x, p[1] - t.z) < rim) i = k + 1; }); const q = l[i]; for (const s of P.streets) { const e = [t.x + s[s.length - 2], t.z + s[s.length - 1]], d = Math.hypot(q[0] - e[0], q[1] - e[1]), out = Math.hypot(e[0] - t.x, e[1] - t.z) || 1; let v = d * (1.6 - 0.6 * ((q[0] - e[0]) * (e[0] - t.x) + (q[1] - e[1]) * (e[1] - t.z)) / (d * out || 1)); const n = Math.ceil(d / 3); for (let k = 0; k <= n; k++) { const x = e[0] + (q[0] - e[0]) * k / n, z = e[1] + (q[1] - e[1]) * k / n; if (P.slots.some((o) => Math.hypot(t.x + o[0] - x, t.z + o[1] - z) < 6) || P.big.some((o) => Math.hypot(t.x + o[0] - x, t.z + o[1] - z) < 10)) v += 40; if (hollow(life.w, x, z)) v += 8; } if (v < m) { m = v; best = [e, d]; } }
   const [e, d] = best, n = Math.max(1, Math.ceil(d / 9)), o = []; for (let k = 0; k < n; k++) o.push([e[0] + (q[0] - e[0]) * k / n, e[1] + (q[1] - e[1]) * k / n]); return o.concat(l.slice(i));
@@ -50,9 +54,11 @@ function parts(life, r) {
   for (let i = 0; i < at.length;) { let j = i; while (j < at.length && gone[j] === gone[i]) j++; if (!gone[i]) { for (let k = i; k < j - 1; k += 6) earth.push([at[k], at[Math.min(j - 1, k + 6)]]); } else if (i > 0 && j < at.length) { const a = at[Math.max(0, i - 2)], b = at[Math.min(at.length - 1, j + 1)], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 64) spans.push([a, b, len]); } i = j; } return { earth, spans };
 }
 export function roadMarks(life, r) { const f = (v) => Math.round(v * 8) / 8, o = []; for (const [a, b] of parts(life, r).earth) o.push(1, f(a[0]), f(a[1]), f(b[0]), f(b[1]), 2.4); return o; }
+// A bridge goes up over the last steps of the bank and is gently arched between them.
+const RAMP = 2.3, arch = (b, f) => Math.min(1, f * b.len / RAMP, (1 - f) * b.len / RAMP) * (0.8 + 0.2 * (1 - (2 * f - 1) ** 2));
 // Where a road crosses water or a hole. a, b: its ends on firm ground, ha, hb: the ground there, up: how far the middle rises.
 export function bridges(life, r) {
-  const w = life.w; return parts(life, r).spans.map(([a, b, len]) => { const ha = w.footing(...a), hb = w.footing(...b), o = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, rot: Math.atan2(-(b[0] - a[0]), b[1] - a[1]), a, b, len, ha, hb, up: 0.45 }; for (let i = 1; i < 12; i++) { const f = i / 12, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f, s = w.sample(x, z, 1), low = ha + (hb - ha) * f, wet = s.water + 0.75, dry = s.h + 0.1, need = Math.max(wet, w.open(x, z) ? -1e9 : dry), k = 1 - (2 * f - 1) ** 4; if (need > low + 0.06) o.up = Math.max(o.up, Math.min(3, (need - low - 0.06) / k)); } return o; });
+  const w = life.w; return parts(life, r).spans.map(([a, b, len]) => { const ha = w.footing(...a), hb = w.footing(...b), o = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, rot: Math.atan2(-(b[0] - a[0]), b[1] - a[1]), a, b, len, ha, hb, up: 0.45 }; for (let i = 0; i <= 12; i++) { const f = (RAMP + (len - 2 * RAMP) * i / 12) / len, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f, s = w.sample(x, z, 1), low = ha + (hb - ha) * f, wet = s.water + 0.75, dry = s.h + 0.1, need = Math.max(wet, w.open(x, z) ? -1e9 : dry), k = arch(o, f); if (need > low + 0.06) o.up = Math.max(o.up, Math.min(3, (need - low - 0.06) / k)); } return o; });
 }
 // Height of the boards at a share of the way across.
-export const boards = (b, f) => b.ha + (b.hb - b.ha) * f + 0.06 + b.up * (1 - (2 * f - 1) ** 4);
+export const boards = (b, f) => b.ha + (b.hb - b.ha) * f + 0.06 + b.up * arch(b, f);

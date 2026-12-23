@@ -1,0 +1,343 @@
+# My Boxed Universe — design geral e plano da Etapa 1
+
+## Contexto
+
+Jogo novo para a coleção: um simulador de deus e sandbox 3D de mundo aberto. O porão do jogador guarda até 3 caixas de papelão (3 saves), cada uma com um mundo procedural. O jogador governa como deus, desce como semideus ou vive como mortal num RPG.
+
+Decisões suas:
+- **Prioridade:** primeiro o deus vendo de cima (moldar terreno, soltar criaturas, criar povos, ver reinos evoluírem).
+- **Ritmo:** eu paro ao fim de cada etapa para você testar. A próxima só começa com o seu ok.
+- **Idioma:** só inglês.
+- **Aparelho mínimo:** celular de 3–4 GB (2020+) ou notebook com vídeo integrado, a 30 quadros por segundo no preset Low.
+
+O pedido inteiro está nas etapas abaixo, nada foi cortado. **Aprovar este plano aprova o design geral e a execução só da Etapa 1.**
+
+## Etapas (cada uma jogável)
+
+| # | Etapa | O que entra |
+|---|---|---|
+| 1 | **The Box** | Porão, 3 caixas, geração do mundo (7 tamanhos finitos), relevo, biomas, água, cavernas, dia e noite de 24 min, câmera de deus, moldar terreno, saves |
+| 2 | **Peoples & Miracles** | Humanos modelados, vilas, reinos, guerras e história; animais pré-modelados de todas as eras; clima, desastres, eras do mundo, velocidade do tempo. Fecha o "deus de cima" |
+| 3 | **Demigod** | Avatar em 1ª e 3ª pessoa: voo supersônico que fura montanhas, visão de calor, telecinese, super sentidos, super força, invulnerabilidade, stagger absoluto, controle de clima e geologia; complexos subterrâneos (minas, ruínas, criptas) |
+| 4 | **Living Nature** | Gerador de criaturas com regras próprias por ordem, cadeia alimentar completa, plantas com crescimento orgânico |
+| 5 | **Workshop** | Bancada no porão: corpo, membros, tamanho, dieta, sons, com animação procedural ao vivo; soltar em qualquer caixa |
+| 6 | **Mortal** | RPG: combate, magia do mundo, itens, quests, comércio, relacionamentos, caçar e ser caçado, barcos |
+| 7 | **Infinite** | Universo: galáxias, sistemas, planetas com ou sem civilização, fauna própria por planeta |
+| 8 | **Finish** | Equilíbrio, desempenho, trilha sonora completa, tutorial |
+
+Som sintetizado, toque, mouse, teclado e tela cheia entram desde a Etapa 1 e crescem junto.
+
+## Design geral
+
+**Visual**
+- Porão e visão de longe seguem a imagem 1: maquete isométrica limpa, dentro da caixa, sob a lâmpada.
+- De perto segue as imagens 2 a 4: low-poly, texturas de pixels grandes, luz em dithering, baixa resolução ampliada. Esse estilo também alivia celulares fracos.
+- A troca entre os dois é contínua no zoom. Há uma opção de tamanho do pixel.
+
+**Escala por zoom.** De longe, uma árvore grande representa um bosque, e poucas casas grandes representam uma vila. Ao aproximar, viram os objetos reais. Assim a caixa se parece com a imagem 1 em qualquer tamanho de mundo, com custo quase constante.
+
+**Sol e bordas**
+- Cada caixa tem a sua lâmpada, que balança lentamente de leste a oeste, acende em tom laranja, clareia, vira brasa e apaga.
+- 1 minuto real = 1 hora no jogo. O mundo pausa com a caixa fechada.
+- Nos mundos finitos, as paredes de papelão aparecem no horizonte como limite. No infinito, cada estrela é uma lâmpada no vazio.
+
+**Tamanhos (lado):** Small 512 m, Medium 1 km, Large 2 km, Massive 4 km, Immense 8 km, Titanic 16 km, Colossal 32 km, Infinite (Etapa 7).
+
+**Simulação em duas camadas**
+- *Macro:* uma grade cobre o mundo inteiro com populações por espécie, vegetação, reinos e clima, num Web Worker.
+- *Micro:* perto da câmera, essas populações viram indivíduos com corpo e comportamento. Nascimentos, mortes e danos voltam para o macro.
+
+**Criaturas.** Um único formato de genoma (corpo, membros, dieta, sons, comportamento) serve aos animais pré-modelados, ao gerador por ordem e ao Workshop. Por isso o Workshop não exige refazer nada.
+
+**Plantas.** Cada galho recebe luz e energia. Os favorecidos ramificam, os sombreados secam e caem, e bichos, fogo e vento podem quebrá-los. Só as plantas próximas crescem galho a galho; as distantes avançam por idade.
+
+**Regras que escolhi (corrija se discordar)**
+- Ao morrer como mortal, você volta a ser deus, o corpo fica no mundo e dá para viver outra vida. Também dá para largar a mortalidade pelo menu.
+- Violência em pixels, sem gore detalhado. Romance e casamento sem conteúdo explícito.
+- Planetas do infinito são esferas vistas da órbita e mapas que dão a volta quando você pousa.
+- Sem multiplayer.
+
+## Tecnologia
+
+- **JavaScript + WebGL2 com three.js 0.188**, shaders próprios e geração em Web Workers. Godot e Unity para web pesam dezenas de MB, e o multithread do Godot pede cabeçalhos que o GitHub Pages não envia.
+- **Terreno em duas representações da mesma função:** malha volumétrica (Surface Nets, voxels de 1 m) perto da câmera, com cavernas e buracos reais; quadtree de mapa de alturas ao longe. A emenda some com transição em dithering.
+- **Determinismo:** ruído só com hash inteiro, para a mesma seed dar o mesmo mundo em qualquer aparelho.
+- **Saves:** IndexedDB guarda seed + alterações, nunca o mundo inteiro. Exportar e importar em arquivo, pois o navegador pode apagar dados.
+- **Build:** código em `src/`, empacotado com esbuild em `dist/game.js` (script comum, worker embutido, funciona até abrindo o arquivo direto). O `dist/` vai no commit; `node_modules` não.
+
+## Etapa 1 — The Box
+
+**O que você poderá fazer**
+1. Entrar no porão 3D e ver 3 lugares na mesa, cada um com sua lâmpada (apagada se vazio).
+2. Criar uma caixa: nome, seed, tamanho, quantidade de terra e água, clima e relevo. As abas se abrem e o mundo se forma aos poucos, no lugar da barra de progresso.
+3. Voar como deus, da caixa inteira até a altura dos olhos no chão: girar, inclinar, zoom, ir até um ponto.
+4. Moldar: Raise, Lower, Smooth, Flatten, Dig (buraco real, abre cavernas), Water, Drain, Biome e Forest, com raio e força ajustáveis e Undo.
+5. Controlar a lâmpada: hora do dia, pausar o ciclo, brilho.
+6. Fechar, reabrir, renomear, apagar (com confirmação), exportar e importar.
+
+**Ordem de trabalho em `my-boxed-universe/`**
+1. **Base:** salvar este design em `docs/design.md`; `package.json`, build, testes e `.gitignore`; `src/core/` (sorteio, ruído, configurações).
+2. **Mundo** (`src/world/`): placas, erosão, rios que chegam ao mar ou a lagos, chuva e temperatura, cerca de 14 biomas, cavernas 3D, camadas de edição em várias resoluções. O pincel custa o mesmo com 4 m ou 2 km de raio.
+3. **Terreno** (`src/terrain/`, `src/worker/`): quadtree, Surface Nets, água, fila de trabalhos com cancelamento.
+4. **Visual** (`src/render/`): alvo de baixa resolução, dithering, texturas geradas, sombras, céu com lâmpada e paredes de papelão.
+5. **Vegetação** (`src/plants/`): cerca de 12 tipos de árvore e arbusto, grama e pedras, com escala por zoom. O crescimento orgânico chega na Etapa 4.
+6. **Porão e caixa** (`src/basement/`): cena, abertura da caixa, 3 saves.
+7. **Deus** (`src/god/`, `src/ui/`): câmera, ferramentas, HUD em papelão e fita, toque (1 dedo usa a ferramenta ou move, 2 dedos giram e dão zoom), mouse e teclado.
+8. **Saves e ajustes** (`src/save/`): autosave, exportar e importar, presets Low, Medium e High, resolução dinâmica, tamanho do pixel, volume, **botão de tela cheia no menu e nas configurações**.
+9. **Som** (`src/audio/`): ambiente por bioma e hora, lâmpada, papelão, ferramentas.
+10. **Menu do repositório:** `README.md` do jogo, entrada em `GAMES` e banner `boxed` em `drawArt` no `index.html` da raiz, linha na tabela do `README.md` da raiz. Nenhum outro jogo é tocado.
+
+**Limites do preset Low:** até 150 draw calls, 200 mil triângulos, 350 MB de memória e 96 m de terreno volumétrico em volta da câmera.
+
+## Verificação da Etapa 1
+
+- **Testes (`node --test`):** mesma seed gera o mesmo mundo; rios nunca sobem e terminam em água; ruído e biomas contínuos entre blocos; malha volumétrica sem buracos; editar, desfazer, salvar e reabrir devolve o mesmo terreno; arquivo exportado corrompido é recusado sem estragar o save.
+- **No navegador (Playwright):** criar uma caixa de cada tamanho, moldar, cavar até uma caverna, recarregar e conferir; desktop, celular em pé e deitado; sem erros no console; abrir pelo menu da raiz e direto pelo arquivo.
+- **Visual:** capturas do porão, da caixa inteira, do meio do zoom e do chão, de dia e de noite, comparadas com as suas imagens.
+- **Desempenho:** medir os limites acima com CPU reduzida. Este ambiente não tem GPU, então **quadros por segundo reais só no seu aparelho**. O jogo terá um painel opcional com FPS e memória para você me mandar os números.
+- **Entrega:** commits e push na branch `claude/sweet-shannon-n6ox1u` e um link privado para testar no celular (nele, exportar arquivo pode ser bloqueado). PR só se você pedir. Depois eu paro e espero seu retorno.
+
+---
+
+# Etapa 2 — Peoples & Miracles
+
+A Etapa 1 foi testada e aprovada no celular ("rodando lisinho"). Esta etapa põe vida na caixa e fecha o "deus de cima".
+
+**O que você poderá fazer**
+1. Abrir uma caixa que já tem passado: tribos, vilas, reinos em eras diferentes e animais de todas as eras da Terra. A criação ganha três escolhas: povos, criaturas e quantos anos passam antes de você chegar. Caixas da Etapa 1 ganham vida ao serem abertas.
+2. Controlar o tempo: Stop, Live (dia de 24 min), Hours, Seasons e Years.
+3. Descer até uma vila e ver pessoas com rotina: plantar, cortar lenha, construir, pescar, conversar, rezar, dormir, fugir e lutar.
+4. Tocar em uma pessoa, animal, vila ou exército e ver quem é.
+5. Abrir a crônica: reinos, história com data e lugar (tocar leva até lá), espécies e a era do mundo.
+6. Usar poderes em quatro grupos: **Land** (Etapa 1), **Life** (povos, animais, bênção, inspiração, guerra, paz), **Sky** (chuva, neve, tempestade, neblina, céu limpo) e **Wrath** (raio, fogo, meteoro, terremoto, vulcão, tornado, maremoto, praga).
+
+**Como funciona**
+- **Calendário:** 1 dia = 1 estação, 4 dias = 1 ano. Em Years, um ano leva 2,5 s (um século em cerca de 4 min) e a luz fica parada.
+- **Macro** (`src/life/`): vilas, reinos, exércitos, rebanhos, clima e eras do mundo, em passos de um mês. Custa menos de 1 ms por quadro, então roda na página, sem worker. É JavaScript puro, testável fora do navegador.
+- **Micro** (`src/life/crowd.js`): perto da câmera, a população da vila, do exército e do rebanho vira indivíduos com corpo e comportamento.
+- **Eras dos povos:** Stone, Bronze, Iron, Castles, Sails. Mudam casas, roupas, armas, muros e barcos.
+- **Eras do mundo:** Calm, Sun, Rain, Ice, Ash, Wonder, Beasts. Mudam temperatura, colheita, clima e bichos. Alternam sozinhas ou ficam na que você escolher.
+- **Criaturas** (`src/creatures/`): um genoma (coluna, cabeça, cauda, pernas, asas, nadadeiras, enfeites, cores, dieta, habitat) vira malha com ossos e animação procedural. É o mesmo formato que o gerador (Etapa 4) e o Workshop (Etapa 5) usarão.
+- **Pessoas:** modelo próprio, fora do genoma, com rosto, cabelo, roupa e ferramentas por era e ofício.
+- **Escala por zoom:** casas, rebanhos e exércitos seguem a regra das árvores: de longe, poucos e grandes.
+- **Desastres** alteram o relevo de verdade. Undo devolve a terra, não as vidas.
+
+**Limites do preset Low nesta etapa:** até 200 draw calls e 220 mil triângulos num quadro com sombras. Medido numa cidade murada: 143 e 202 mil.
+
+**Fica para depois:** complexos subterrâneos (3), cadeia alimentar completa e crescimento orgânico (4), barcos pilotáveis, quests e comércio do jogador (6).
+
+# Etapa 3 — Demigod
+
+A Etapa 2 foi aprovada ("gostei de tudo"). Junto vieram dois pedidos, feitos antes desta etapa: pixels mais nítidos (**Fine** refeito e **Ultra** novo) e um layout folgado para o celular deitado.
+
+**O que você poderá fazer**
+1. **Descer** da visão de deus para um corpo, em qualquer ponto do mundo, e **subir** de volta quando quiser.
+2. **Criar a sua forma:** corpo, pele, cabelo, roupa, cores, capa, coroa. Fica salva na caixa e pode mudar a qualquer hora.
+3. **Andar, correr, pular, nadar e voar**, em 3ª ou 1ª pessoa. O voo acelera até passar a barreira do som e fura montanhas: o túnel fica.
+4. **Usar os poderes no corpo a corpo com o mundo:**
+   - *Strength:* soco que arremessa gente, bichos, árvores e casas. Segurar carrega o golpe e abre uma cratera.
+   - *Heat vision:* raios dos olhos que queimam, derretem e cavam.
+   - *Mind:* telecinese. Pega pessoa, animal, árvore, pedaço de chão ou casa inteira, carrega e arremessa.
+   - *Stagger:* stagger absoluto. Ninguém fica de pé, nem quem voa; exércitos perdem a formação.
+   - *Sky* e *Earth:* clima e geologia no ponto mirado, com as mesmas regras dos poderes de deus.
+   - *Senses:* super sentidos. O mundo escurece e os vivos brilham através da pedra, com nomes e distâncias; lugares escondidos aparecem.
+   - *Time:* parar o tempo e andar por ele.
+5. **Ser invulnerável:** quedas viram crateras, armas não ferem. O povo reage: ajoelha, foge ou, se você matou gente dele, ataca em vão.
+6. **Explorar os subterrâneos:** minas, criptas e salões perdidos, com entrada na superfície, corredores, salas, luz de tochas e cristais. A crônica ganha a aba **Depths** com a lista deles.
+
+**Como funciona**
+- **Corpo** (`src/hero/hero.js`): JavaScript puro, testável fora do navegador. Anda sobre a mesma função de densidade que gera a malha, então cavernas, túneis e buracos valem para os pés e para os olhos. Acima de 50 m/s a rocha não segura: cada trecho vira uma escavação, e o voo inteiro é um único Undo.
+- **Escala:** no corpo, a escala vertical é 1. Ao ganhar altura, árvores e casas seguem a mesma regra de zoom do deus, então o custo não cresce.
+- **Subterrâneos** (`src/world/deep.js`): cada complexo é uma lista de salas e corredores somada à densidade. São planejados uma vez, longe de vilas e água, e gravados na caixa. Caixas antigas ganham os seus ao serem abertas, sem mover nada do que já existe na superfície.
+- **Tempo:** no corpo, só Stop ou Live. Estações e anos continuam sendo coisa de deus.
+- **Vidas:** quem morre pela mão do avatar sai da população de verdade, e a fé da vila cai.
+- **Toque:** alavanca na esquerda, arrastar na direita olha, botões de ação sob o polegar. **Teclado e mouse:** W A S D, mouse preso à mira (ou arrastar, se o navegador recusar).
+
+**Limites do preset Low:** os mesmos da Etapa 2 (200 draw calls, 220 mil triângulos), também debaixo da terra e em voo. Medido numa cidade grande: 153 e 209 mil; num salão subterrâneo: 50 e 104 mil.
+
+**Fica para depois:** habitantes e tesouros dos subterrâneos, diálogos e missões (6); criaturas geradas (4).
+
+# Etapa 4 — Living Nature
+
+A Etapa 3 foi aprovada ("ficou bom"). Dois ajustes vieram antes: o **Fine** ficou leve (desenhava até 4 vezes os pontos do Normal) e o jogador passou a definir a **velocidade máxima de voo**.
+
+**O que você poderá ver e fazer**
+1. **Árvores que crescem galho a galho.** Cada galho disputa luz. O favorecido ramifica, o sombreado seca, fica nu na árvore e cai. Uma árvore sozinha abre a copa; dentro da mata ela sobe com o tronco limpo.
+2. **Uma vida inteira:** muda, jovem, adulta, velha, tronco seco, e outra muda no lugar. Em Years dá para assistir. As folhas mudam de cor no outono, caem no inverno e voltam na primavera.
+3. **Flora própria de cada mundo:** as espécies de árvore, arbusto, trepadeira e planta rasteira nascem da semente do mundo e do clima, com nome.
+4. **Árvores que sofrem:** animais altos comem as folhas e quebram galhos, lenhadores derrubam, vento, raio e os seus poderes arrancam pedaços. O que foi quebrado fica quebrado, e a árvore se refaz em volta.
+5. **Criaturas nativas:** cada mundo gera as suas, em 17 ordens. Cada ordem tem regras próprias de corpo, tamanho, dieta, defesa, cor e andar, e o clima muda o resultado.
+6. **Cadeia alimentar completa:** plantas, herbívoros, predadores e carniceiros. Rebanhos seguem o verde, passam fome, são caçados, se extinguem, e de tempos em tempos surge uma espécie nova a partir de outra.
+7. **Fichas:** toque numa planta ou bicho para saber a espécie, a idade e o que está fazendo. A crônica mostra o retrato de cada espécie, o que ela come e quem a come.
+
+**Como funciona**
+- **Crescimento** (`src/plants/grow.js`): um modelo de competição por luz. Uma grade de sombra diz quanta luz chega a cada gema, a árvore reparte a energia entre os galhos, e os que não se pagam morrem. É determinístico: a mesma semente e os mesmos cortes dão a mesma árvore. Por isso uma árvore ferida cabe em poucos números no save.
+- **Flora** (`src/plants/flora.js`): cada tipo de planta do mapa vira uma espécie daquele mundo, com parâmetros sorteados dentro das regras do clima.
+- **Desenho:** todas as formas ficam numa só textura e saem em poucas chamadas de desenho, quantas espécies houver. É isso que permite centenas de formas no preset Low.
+- **Indivíduos** (`src/plants/grove.js`): só as árvores que sofreram algo guardam estado próprio.
+- **Ordens** (`src/creatures/orders.js`): cada ordem é um conjunto de regras que gera um genoma no mesmo formato dos animais modelados. O Workshop (Etapa 5) usará o mesmo formato, então o genoma inteiro fica gravado na caixa.
+- **Ecossistema** (`src/life/web.js`): cada célula do mundo guarda quanto verde e quanta carniça há. As regras de quem come quem vêm do corpo: tamanho, velocidade, defesa, bando, hábitat.
+
+**Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos). Medido numa cidade grande: 146 e 199 mil.
+
+**Fica para depois:** oficina de criaturas (5); domar, caçar e colher como mortal (6).
+
+# Etapa 5 — Workshop
+
+**Ideia central.** A oficina não tem um formato próprio de corpo. Uma criatura da oficina é um *plano*: o genoma pronto de qualquer espécie (modelada, nativa de uma caixa ou inventada na hora) mais uma lista de ajustes. O jogo aplica os ajustes ao genoma e o resultado passa pelo mesmo construtor de corpos, pela mesma animação e pela mesma cadeia alimentar de todas as outras. Por isso qualquer bicho serve de ponto de partida e nada no mundo precisa saber que ele foi feito à mão.
+
+**Plano** (`src/workshop/plan.js`, funções puras)
+- `base`: genoma de partida, inteiro dentro do plano (o save não depende de outra espécie).
+- `m`: ajustes do corpo, todos com valor neutro: comprimento, altura e largura do tronco, barriga, arco, inclinação; pescoço; cabeça, focinho, boca, olhos, dentes; pares de pernas (0 a 4), comprimento, grossura, abertura, pé, garras; braços; cauda.
+- `parts`: peças presas ao corpo (chifres, galhada, presas, tromba, bico, crista, juba, vela, placas, espinhos, casco, asas, nadadeiras, lã...), cada uma com tamanho, forma e cor.
+- `col`: cores e desenho da pele. `size`: altura em metros.
+- `life`: meio (terra, água, ar), dieta, tamanho do grupo, temperamento, onde vive, hábitos.
+- `voice`: os números da voz.
+- Peças e pernas acompanham o corpo: seus pontos de apoio passam pela mesma transformação do tronco e da cabeça.
+
+**O que o corpo decide.** Velocidade, perigo, armadura, massa e se alcança as folhas altas saem do corpo, com as mesmas regras das ordens nativas. O jogador escolhe dieta e hábitos; a oficina mostra na hora quem ele caçaria e quem o caçaria.
+
+**Bancada** (`src/workshop/bench.js`, `src/ui/workshop.js`)
+- Cena no porão: mesa, base giratória, luminária que faz sombra de verdade, régua e um boneco de papel de 1,75 m para comparar tamanhos.
+- Dois jeitos de modelar: controles por abas e pontos para arrastar direto no corpo. O ponto segue o dedo porque o jogo calcula quanto cada ajuste move aquele ponto na tela.
+- A criatura fica viva o tempo todo: andar, correr, comer, chamar, atacar, descansar.
+- Desfazer guarda cada mudança. Tudo funciona com mouse, toque e teclado, em pé e deitado.
+
+**Voz.** Uma voz é um punhado de números (tom, duração, força, aspereza, curva, repetição, sopro) que alimenta o sintetizador. Toda espécie ganha uma, tirada do tamanho, do meio e da ordem, então os bichos do mundo passam a soar diferentes entre si.
+
+**Coleção e caixas**
+- A coleção fica no mesmo banco dos saves e pode ser exportada e importada por arquivo.
+- Soltar: direto da oficina em qualquer caixa ocupada (a manada chega quando a caixa abrir) ou, dentro da caixa, pela ferramenta Beasts, grupo "Yours".
+- A espécie solta é copiada para o save da caixa. Mudar o plano depois não altera quem já vive lá.
+- Uma espécie nativa pode ser levada para a oficina pela página dela.
+
+# Etapa 6 — Mortal
+
+A Etapa 5 foi aprovada ("ficou ótimo"). Junto veio um pedido, feito antes: a **velocidade máxima** do voo e a da super velocidade ficam num mostrador ao lado da ampulheta, cada uma com seu limite.
+
+**Ideia central.** O mundo não ganha uma cópia "de RPG". O mortal vive no mesmo mundo do deus: as vilas, reinos, guerras, manadas, árvores e subterrâneos que já existem viram comércio, trabalho, perigo e lugar para explorar. O que ele faz fica: quem morre sai da população, árvore derrubada continua no chão, túnel cavado continua aberto.
+
+**Começar e terminar uma vida**
+- Descer oferece dois caminhos: como deus num corpo ou como mortal. O avatar também pode abrir mão dos poderes onde estiver.
+- Uma vida nova é a de um **estranho** (nome e aparência à escolha) ou a de **alguém que já mora ali** (tocar na pessoa e escolher "Live this life"): você herda nome, idade, ofício, ferramentas e conhecidos.
+- Dá para largar a vida e voltar a ser deus a qualquer hora; ela espera onde parou.
+- Morrer devolve a divindade. O corpo fica no lugar com tudo que carregava, e outra vida pode ir buscar.
+
+**O corpo**
+- Vida, fôlego e fome. Cair machuca, nadar cansa, frio e fogo ferem. Dormir passa a noite.
+- Sem voo e sem poderes. Habilidades crescem com o uso: lâminas, arco, mineração, madeira, caça, fala, ofício, magia e navegação.
+
+**Fazer**
+- **Combate:** golpe leve e pesado, bloqueio, esquiva, arco. Cada bicho e pessoa tem vida tirada do corpo e do ofício, foge ou revida conforme o temperamento.
+- **Minerar:** a picareta cava o terreno de verdade. Veios de carvão, cobre, estanho, ferro, prata, ouro e gemas aparecem na rocha conforme a profundidade.
+- **Colher, derrubar, pescar, esfolar**, e fabricar na mão, na fogueira, na bancada ou na forja. Acampamento próprio: fogueira, tenda, bancada, fornalha, baú.
+- **Montar e domar:** quem alimenta um animal pode conquistá-lo. Vale para nativos e para criaturas da oficina; as que voam levam o mortal pelo ar.
+- **Barcos:** jangada e veleiro, comprados no cais ou construídos.
+
+**Gente**
+- Conversar, negociar, presentear, cortejar (só entre adultos), casar, chamar para andar junto. Cada pessoa lembra de você.
+- **Trabalho:** missões nascem do estado do mundo: lobos perto da vila, falta de ferro, carta para outro reino, relíquia numa cripta, bandidos na estrada, tratado de paz entre reinos em guerra.
+- **Lei:** crime vira recompensa pela sua cabeça naquele reino. Guardas cobram multa ou prendem; caçadores vêm atrás de quem foge.
+- Feras caçam o mortal como caçam qualquer presa, e à noite são mais ousadas.
+
+**Magia do mundo.** Poderes de mortal vêm de **fontes** espalhadas pela caixa, de seis elementos ligados ao lugar (brasa, gelo, raiz, tempestade, maré, estrela). Beber de uma fonte ensina feitiços, e a energia volta mais rápido na terra daquele elemento. Mundos estranhos e a Era das Maravilhas fortalecem a magia.
+
+**Subterrâneos habitados.** Criptas têm mortos que andam, minas têm ninhos, salões têm guardiões de pedra. Cada lugar tem um chefe e um tesouro, e fica vazio depois de vencido.
+
+**Como funciona**
+- `src/mortal/`: JavaScript puro, testável fora do navegador: itens e receitas (`items`), a pessoa (`self`), veios (`ore`), preços (`trade`), conversas (`talk`), missões (`quests`), feitiços e fontes (`magic`), moradores dos subterrâneos, tesouros e bandidos (`lairs`), o que a caixa lembra dos seus mortais (`book`). `hands` liga tudo ao corpo, no lugar dos poderes do avatar, e `stead` desenha o que foi construído.
+- Inimigos e companheiros entram na mesma multidão das pessoas e bichos, então desenho, física e poderes de deus valem para eles.
+- Tudo cabe no save da caixa: a pessoa, o que construiu, o que limpou, quem conhece.
+
+**Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos).
+
+**Decisões tomadas ao construir**
+- O mundo para enquanto uma folha (bolsa, conversa, comércio) está aberta.
+- Uma vida por vez em cada caixa. Começar outra encerra a que esperava e deixa um túmulo com a bolsa.
+- Os anos que passam enquanto o mortal espera contam: ele pode morrer de velhice.
+- Entregas são pagas por quem recebe, na hora; os outros trabalhos, por quem pediu.
+- Romance e casamento só entre adultos e sem cena. Só dá para viver a vida de quem tem 18 anos ou mais.
+- Moradores das criptas e bandidos aparecem só para mortais. Para o deus e o avatar, os subterrâneos seguem vazios.
+- A cada três anos os bandidos mudam de lugar.
+- Raios, meteoros e tornados ferem o mortal como ferem todo mundo.
+
+# Etapa 7 — Infinite
+
+A Etapa 6 foi aprovada ("ficou ótimo"). Quatro ajustes vieram antes: minérios em 3D com forma própria, ícones em pixel art, pássaros só a céu aberto e longe do mar, e bichos em volta de quem anda.
+
+**Ideia central.** O tamanho *Infinite* não é um mapa maior, é um universo dentro da caixa. Ele é feito de quatro escalas, uma dentro da outra: **universo → galáxia → sistema → planeta**. Nada é guardado além do que você tocou: tudo sai da semente e de um endereço curto (galáxia, estrela, planeta, lua), então o universo não acaba e o mesmo endereço dá sempre o mesmo mundo. O planeta em que você pousa é um mundo completo, com tudo que as caixas finitas já têm.
+
+**O que você poderá fazer**
+1. Criar uma caixa *Infinite*. Na mesa, ela guarda uma galáxia de lampadinhas.
+2. Afastar o zoom de um planeta até o sistema, a galáxia e as outras galáxias, e mergulhar em qualquer outra. Cada estrela é uma lâmpada pendurada no vazio.
+3. Ver na ficha o que há em cada mundo antes de descer: ar, água, frio ou calor, vida, gente, ruínas.
+4. Pousar. Visto da órbita ele é uma esfera; ao descer, o mapa se desenrola, e quem anda sempre em frente volta ao ponto de partida.
+5. **Como avatar:** voar para fora da atmosfera, cruzar o sistema, sair dele, atravessar a galáxia e pousar em outro lugar, sem menu.
+6. **Como mortal:** cada mundo com ar tem um **portão** antigo. Cristais o acendem e ele leva a outros mundos. A bolsa e as habilidades vão junto; o que foi construído fica.
+7. **Como deus do espaço:** puxar a cordinha de uma estrela (apaga e acende), quebrar um planeta em pedaços, dar vida a um mundo morto.
+
+**Mundos**
+- Tipos: jardim, oceano, selva, deserto, gelo, vulcânico, estranho, rocha morta (sem ar, crateras, céu preto de dia) e gigante gasoso (sem chão, só luas).
+- Cada planeta tem a sua cor de céu, de água, de solo e de folhas, a cor da sua estrela, a sua flora e a sua própria fauna nativa. Nenhuma espécie se repete entre planetas. Animais da Terra só no primeiro mundo.
+- Civilização: alguns têm vilas e reinos, outros só bichos, outros só ruínas de quem já se foi.
+
+**Como funciona**
+- **Universo** (`src/cosmos/universe.js`, puro): galáxias numa grade sem fim, estrelas, planetas e luas a partir de `semente + endereço`.
+- **Planeta** (`src/cosmos/planet.js`, puro): transforma o endereço nos parâmetros do gerador que já existe. O gerador ganha um modo *toro*: placas, ruído, erosão, rios e clima dão a volta, e os dois polos são frios.
+- **Dar a volta.** O terreno desenha cópias além da borda. Ao cruzá-la, quem anda e tudo em volta são deslocados de uma vez, sem que nada mude na tela. Vilas e subterrâneos ficam longe da emenda.
+- **Curvatura.** Um passo no desenho dobra o mapa em volta de quem olha: pouco no chão, uma bola inteira do alto. A física continua plana.
+- **Espaço** (`src/cosmos/space.js`): uma cena por escala. As esferas usam o mapa real do planeta quando você chega perto, e um esboço com os mesmos continentes de longe.
+- **Saves:** a caixa guarda onde você está e o que mudou no espaço. Cada planeta visitado tem o seu próprio registro, no mesmo formato de uma caixa. Exportar leva todos juntos.
+
+**Regras que escolhi**
+- Um mundo descansa enquanto ninguém está nele, como uma caixa fechada.
+- O dia tem 24 minutos em todos.
+- Mortais não descem em mundos sem ar.
+- Criaturas da oficina enviadas a uma caixa infinita chegam no próximo mundo em que você pousar.
+
+**Limites do preset Low:** os mesmos (200 draw calls, 220 mil triângulos), também no espaço.
+
+**Decisões tomadas ao construir**
+- Planetas têm mapas de 1, 2 ou 4 km de lado. A altura do ar é de 80% disso (entre 700 e 1700 m); acima começa o espaço.
+- A curvatura cresce com a altura para que nunca apareça mais do que existe no mapa.
+- No espaço, distâncias e velocidades são mostradas 100 vezes maiores do que são desenhadas.
+- Apagar uma estrela congela os seus mundos; acender de novo derrete a neve aos poucos.
+- Dar vida a uma rocha morta traz ar, chuva e uma fauna própria, e as crateras ficam.
+- Um planeta quebrado perde o registro para sempre. As luas dele continuam girando em volta dos pedaços.
+- O portão fica perto de uma vila, se houver. Mesma estrela custa 1 cristal; as quatro estrelas mais próximas, 3.
+- Quem atravessa leva bolsa, habilidades e feitiços. Laços, dívidas, tarefas e animais ficam naquele mundo e estão lá na volta.
+
+# Etapa 8 — Finish
+
+Antes dela, dois pedidos do jogador:
+- **Visão de calor em cinco níveis** (`src/hero/heat.js`): *Burn* só queima; *Cut* é a de sempre e a padrão; *Melt* derrete a rocha em valas e poças de lava, que escorre ladeira abaixo; *Vaporize* corta 34 m e não deixa nada dos vivos; *Split worlds* corta até o fundo do mundo e corre sozinha até o horizonte. Nesse nível, olhar para um planeta ou lua no céu o parte em dois. Num planeta do infinito, segurar no chão faz o corte dar a volta e o mundo sob os pés se quebra, com aviso antes. No espaço, o avatar corta mirando. Na caixa de papelão o corte para na parede: a caixa aguenta.
+  - O corte de um planeta é um anel que cresce dos dois lados do ponto tocado (`src/cosmos/seam.js`, só números). Soltar cedo fecha a ferida. Fechado o anel, as metades se afastam, esfarelam e viram os mesmos destroços do "Shatter it".
+  - Cortes largos usam o pincel `gash`, que baixa o terreno em linha reta com paredes íngremes. Não gastam a lista de buracos e aparecem de longe. O fundo com lava fica seco mesmo abaixo do nível do mar.
+- **Thunderclap** no lugar do Stagger (`src/hero/clap.js`): um anel corre pelo chão e derruba todos quando passa por eles, de 48 a 185 m; o trovão vai na direção do olhar, de 130 a 560 m, e fura a montanha que estiver na frente.
+
+## O que entra
+- **Música** (`src/audio/score.js` compõe, `music.js` toca). Tudo sintetizado, sem arquivos. A caixa de música toca o tema do jogo; cada mundo tem o seu próprio motivo, tirado da semente. Os climas são porão, dia e noite de cima, campo, vila, subterrâneo, perigo, guerra, oficina, espaço e fim de um mundo. Entre uma peça e outra há silêncio, para se ouvir o ambiente. Volume separado.
+- **Primeiros passos** (`src/ui/guide.js`): um cartão com um passo de cada vez, que se cumpre fazendo, para deus, avatar, mortal, espaço e oficina. Aponta o botão certo, fala a língua do aparelho (toque ou teclado), pode ser pulado e refeito nas configurações.
+- **Handbook**: tudo o que se pode fazer, em páginas curtas, no menu e nas configurações.
+- **Equilíbrio**: medir séculos de história em vários mundos e a primeira semana de um mortal; ajustar o que sair da curva; escolha de dificuldade para a vida mortal (Gentle, Fair, Harsh).
+- **Desempenho**: medir carga, memória ao abrir e fechar mundos, custo por quadro no Low com o processador 4 vezes mais lento; quando baixar a resolução não basta, o jogo passa a cortar detalhes sozinho.
+- **Acabamento**: memória de vídeo tomada pelo aparelho (o jogo salva e oferece reabrir), escuridão sob cavernas ainda não montadas no lugar do céu, a lista final abaixo, a opção de tremor da tela e o que aparecer nas verificações.
+
+## Decisões tomadas ao construir
+- O nível da visão de calor volta ao *Cut* a cada visita, para ninguém partir um planeta sem querer; *Split worlds* explica o que faz na primeira vez.
+- No espaço a visão de calor é sempre a mais forte: as outras não alcançam. O sol-lâmpada também apaga se for olhado por uns dois segundos, e pode ser religado pela corda.
+- Crianças continuam a salvo de todos os níveis: são encontradas ao lado do corte.
+- Quebrar um planeta não tem volta (o *Undo* só vale para o terreno). As luas de um planeta quebrado continuam em órbita, e os destroços ficam no céu delas.
+- O corte que dá a volta leva uns 10 segundos em qualquer planeta, e avisa aos 22%.
+- Impérios sem rival se cansam depois de 25 anos e as cidades se rebelam. Antes, em mundos pequenos, um reino só podia mandar em tudo por 310 anos; medido em seis mundos, o máximo agora fica perto de 120.
+- A dificuldade muda dano, fome, cura e a distância em que caçadores notam alguém. Preços e tarefas não mudam. Quem já vivia continua no *Fair*, e dá para trocar nas configurações.
+- A música é composta por regras (escala do mundo, quatro frases, a melodia pousa no acorde) e tocada com osciladores. Não há como eu ouvir: conferi volume, afinação e quantidade de vozes por medição.
+- Os primeiros passos aparecem para todos, também para quem já tinha caixas, e um toque no X dispensa cada capítulo.
+
+# Lista final (Etapa 8)
+
+Acertos pequenos, combinados para o fim:
+- ~~Grama e arbustos nascem no ar sobre ravinas e bocas de caverna.~~ Resolvido na Etapa 2: a checagem de chão firme das vilas serviu também às plantas.
+- ~~Pontinhos de sombra quando a luz está muito rasante.~~ Procurados na Etapa 8 ao amanhecer e ao entardecer, em campo e em montanha com neve: não aparecem mais.
+- ~~A mesma caixa aberta em duas abas fica com o último save.~~ Resolvido na Etapa 8: só uma aba tem a chave de cada caixa (`src/save/lock.js`).
+

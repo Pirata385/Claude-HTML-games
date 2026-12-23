@@ -1,0 +1,3 @@
+import { ICON } from './icons.js';
+export const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) { const v = props[k]; if (v === undefined || v === null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); } e.append(...kids.filter((q) => q !== null && q !== undefined && q !== false)); return e; };
+export const icon = (name, label, onclick, extra = {}) => el('button', { class: 'icon', html: ICON[name], onclick, title: label, 'aria-label': label, ...extra });

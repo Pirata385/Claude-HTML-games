@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateMacro, defaultParams } from '../src/world/worldgen.js';
+import { World, NOWATER } from '../src/world/world.js';
+import { Edits } from '../src/world/edits.js';
+import { B } from '../src/world/biomes.js';
+const macro = generateMacro({ ...defaultParams(), seed: 'lamp', size: 'small' }), fresh = () => new World(macro, new Edits());
+const land = (w) => { for (let i = 0; i < 4000; i++) { const x = -200 + (i * 37) % 400, z = -200 + (i * 91) % 400, s = w.sample(x, z, 1); if (s.h > 8 && s.h < 25 && s.water < s.h - 5 && s.rug < 0.2) return [x, z]; } throw new Error('no land'); };
+const line = (w, x, z, n, ctx, r = 4) => { w.edits.act('cut', () => { for (let i = 0; i < n; i++) { const h = w.sample(x + i * 2, z, 1).h0; w.edits.stamp(w, 'gash', x + i * 2, z, r, 1, { top: ctx.top === undefined ? h : ctx.top, depth: ctx.depth, dry: ctx.dry }); } }); };
+
+test('a gash goes straight down to its depth and leaves the land beside it alone', () => { const w = fresh(), [x, z] = land(w), a = w.height(x, z), side = w.height(x, z + 9); line(w, x, z, 1, { depth: 20 }); assert.ok(Math.abs(a - 20 - w.height(x, z)) < 1.5, `${a} -> ${w.height(x, z)}`); assert.equal(w.height(x, z + 9), side); assert.ok(w.height(x, z + 1) < a - 14, 'the floor is wide, not a funnel'); });
+test('cutting twice over the same place does not go deeper than asked', () => { const w = fresh(), [x, z] = land(w), a = w.height(x, z); for (let i = 0; i < 6; i++) line(w, x, z, 4, { depth: 12, top: a }); assert.ok(w.height(x, z) > a - 14, `${a} -> ${w.height(x, z)}`); });
+test('the bottom of the world holds', () => { const w = fresh(), [x, z] = land(w); line(w, x, z, 1, { depth: 900 }, 12); assert.ok(w.height(x, z) >= w.floor); assert.ok(w.height(x, z) < w.floor + 12); });
+test('a dry cut keeps the sea out below its level, a wet one lets it in', () => { const w = fresh(), [x, z] = land(w); line(w, x, z, 1, { depth: 45, dry: true }, 8); let s = w.sample(x, z, 1); assert.ok(s.h < -8 && s.water < s.h, `dry: ${s.h} under ${s.water}`); const v = fresh(); line(v, x, z, 1, { depth: 45 }, 8); s = v.sample(x, z, 1); assert.ok(s.water > s.h, 'the sea came in'); });
+test('the sea itself is not boiled away', () => { const w = fresh(); let at = null; for (let i = 0; i < 6000 && !at; i++) { const x = -240 + (i * 31) % 480, z = -240 + (i * 77) % 480, s = w.sample(x, z, 1); if (s.water === 0 && s.h < -3) at = [x, z]; } assert.ok(at); line(w, ...at, 1, { depth: 10, dry: true }); const s = w.sample(...at, 1); assert.ok(s.water === 0 && s.h < -3); });
+test('a dry cut with lava in it survives saving, and undo closes it', () => { const w = fresh(), [x, z] = land(w), a = w.height(x, z); line(w, x, z, 3, { depth: 45, dry: true }, 8); w.edits.act('cut', () => w.edits.stamp(w, 'biome', x, z, 6, 1, { biome: B.LAVA })); const v = new World(macro, Edits.parse(w.edits.serialize())), s = v.sample(x, z, 1); assert.ok(s.water < s.h && s.h < -8); assert.equal(v.landBiome(x, z, 1), B.LAVA); w.edits.undo(); assert.equal(w.height(x, z), a); void NOWATER; });
+test('ash laid down later does not cover the lava that is there, whatever its grain', () => { const w = fresh(), [x, z] = land(w); w.edits.act('a', () => { w.edits.stamp(w, 'biome', x, z, 8, 1, { biome: B.LAVA }); w.edits.stamp(w, 'biome', x + 5, z, 13, 1, { biome: B.ASH, keep: B.LAVA }); }); assert.equal(w.landBiome(x, z, 1), B.LAVA); assert.equal(w.landBiome(x + 14, z, 1), B.ASH); });

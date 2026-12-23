@@ -1,0 +1,238 @@
+# My Boxed Universe
+
+A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
+
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done.** The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+
+## What you can do
+
+**Getting started**
+- **First steps** show one small thing to do at a time, in every part of the game: as a god, in a body, as a mortal, in space and in the workshop. They speak of thumbs or of keys, can be skipped, and come back from the handbook.
+- The **Handbook**, in the menu and in the settings, explains everything on short pages.
+- **Music** is written while you play. The basement has a theme; every world has a tune of its own, taken from its seed, and it changes with the place, the hour, danger and war. In between it is quiet. Sound and music have separate volumes.
+
+**The box**
+- Three boxes, three worlds. Each has a name, a seed, a size (512 m to 32 km wide, or infinite) and its own hour. Rename, export to a file, import, or throw away.
+- Fly from the whole box down to eye height in the grass.
+- Shape the land: raise, lower, smooth, flatten, dig real holes that open caves, paint water, biomes and forests. Undo goes back 24 steps.
+
+**The infinite**
+- The size *Infinite* holds a universe instead of a map. Zoom out of a planet to its system, its galaxy and the galaxies around it, and into any other. There is no edge: galaxies go on in every direction, and the same seed always gives the same ones.
+- Every star is a light bulb that hangs in the dark. There are five kinds, from ember to blue, and each colours the days of its worlds.
+- Planets and moons of nine kinds: garden, ocean, jungle, desert, ice, volcanic with rivers of lava, strange, dead rock without air (craters, a black sky at noon), and gas giants with no ground at all. Each has its own colours, plants and beasts. Some have realms of people, some only beasts, some only the ruins of whoever lived there.
+- From space a planet is a ball. Go down and its map unrolls: the ground curves away around you, and whoever keeps walking comes back to where they started. A planet can do everything the other boxes can.
+- **As the avatar,** fly up until the air ends, cross to another world and dive into it, or leave the system and pick another bulb.
+- **As a mortal,** find the old gate that every world with air has. Crystals wake it, and it leads to other worlds. Bag and skills go along; friends, debts and animals wait where they are.
+- **As a god in space,** pull the cord of a star and its worlds freeze, shatter a planet, or give life to a dead one.
+
+**The workshop**
+- A bench in the basement where you make creatures of your own. Start from any species, from a body nobody has heard of, or from chance.
+- Pull the points on the body, or use the sliders: trunk, neck, head, snout, eyes, teeth, legs (none to four pairs), feet, claws, arms, tail, and 36 extras such as horns, antlers, trunks, sails, plates, shells, wool, fins and three kinds of wings. Paint it and choose a pattern.
+- It moves while you work on it: walk, run, eat, call, attack, rest. Nothing is recorded; the gait follows the legs it has.
+- Decide where it lives (land, water, air), what it eats, its temper, its group and its habits. Speed, danger and armour come from the body, and the page tells you at once what it would hunt and what would hunt it.
+- Give it a voice from seven numbers. Every other creature has a voice of its own too.
+- Creatures stay on your shelf by themselves. Set them free in any box, take a native home as a copy, or share them as a file.
+
+**Peoples**
+- A box starts with a past: choose how many peoples it holds and how many years they lived before you came.
+- Towns grow, found new towns, trade, fall ill, rebel. Realms go through five eras (Stone, Bronze, Iron, Castles, Sails), quarrel, make friends and besiege each other. Three building styles and six cultures.
+- Go down to a town and people have a day of their own: they till, cut wood, build, fish, trade, pray, sit by the fire and sleep. Tap one to see who it is, and follow them.
+- The **Chronicle** keeps the realms, the history with dates and places, the beasts and the age of the world.
+
+**Nature**
+- Trees grow branch by branch. Every branch competes for light: the favoured ones fork, the shaded ones dry out, hang bare for a while and fall. A tree on its own spreads; in a wood it climbs. It is a sapling, young, grown, old and at last dead wood, and then another one takes its place. Speed time up to Years and watch.
+- Leaves turn in autumn, fall in winter and come back. Every world has its own flora with its own names: trees, bushes, ferns, flowers, creepers, climbers on cliffs and on abandoned houses.
+- What breaks a tree leaves its mark: tall beasts tear off branches, woodcutters fell trunks, and so do storms, lightning and your own hands. The box remembers it.
+- **Native creatures.** Every world breeds its own, in 17 orders (hoofkin, highnecks, thornbacks, titans, burrowers, fangrunners, stalkers, striders, hoppers, mirelurks, serpents, skitterers, featherwings, skinwings, gleamwings, finfolk, leviathans). Each order has its own rules for body, size, diet, defence, colours and gait, and the climate changes the result. Strange worlds have beasts with six legs.
+- **A whole food web.** Grass and leaves are eaten and grow back; herds follow the green, go hungry, are hunted, and the dead feed the scavengers. Kinds die out, and now and then a herd that lives apart becomes a new species.
+- Tap a tree or a beast to read about it. The Chronicle has a page for every species with a moving portrait, what it eats and who eats it.
+
+**Beasts**
+- Besides the natives, 47 wild kinds from Earth's past, from trilobites and Dunkleosteus to dinosaurs, mammoths and today's animals, each with a body, a gait and habits. Herds graze, flee, hunt and can die out.
+
+**Powers**
+- **Life:** call a people, set down herds, bless, inspire a realm into its next era, start and end wars.
+- **Sky:** rain, snow, storm, fog, heat, clear weather. Seasons come by themselves, and seven ages of the world change the climate.
+- **Wrath:** lightning, fire, meteor, earthquake, volcano, tornado, great wave, plague. Craters, cracks and mountains stay. Undo gives the land back, not the lives.
+
+**A body of your own**
+- Come down from the sky into a body anywhere in the world, in third or first person, and rise again when you like. Give it a face, hair, clothes, a cape and a crown; it stays with the box.
+- Walk, run, jump, swim and fly. The flight speeds up past the sound barrier and goes straight through mountains, leaving the tunnel behind.
+- **Strength** throws people, beasts, trees and houses. **Heat vision** has five levels, see below. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. **Thunderclap** sends a ring over the land that takes everybody off their feet, even in the air, and a thunder that digs its way through any mountain you look at. **Sky** and **Earth** bring weather and geology to where you look.
+- **Heat vision, five levels.** *Burn* sets grass, trees, roofs and clothes alight. *Cut* slices people, beasts, trees and houses along the line you draw and ploughs the ground. *Melt* turns rock into trenches and pools of lava, which runs downhill. *Vaporize* cuts 34 m deep and leaves nothing of the living. *Split worlds* cuts to the bottom of everything and runs on to the horizon.
+- **Cutting planets.** In an infinite box, look at a moon or a planet in the sky, or at any world from space, and hold: a glowing line closes around it and it comes apart in two halves. Held on the ground of a planet, the cut goes all the way round and the world breaks under your feet; you are warned before.
+- **Super senses** darken the world and show the living through rock, with the names and distances of herds, armies and hidden places. **Stop time** and walk through it.
+- Blood and gore can be switched off in the settings.
+- Nothing can hurt you in this form. The faithful kneel, the frightened run, and a realm you wronged sends its guards in vain. Whoever dies by your hand is gone from their town.
+
+**A mortal life**
+- Come down without powers, as a wanderer with a name and a face, or tap anybody of 18 or more and live their life: their trade, their tools, the people they know. The avatar can also give up its powers on the spot.
+- The body has health, breath and food. Falls, cold, fire and drowning hurt. Skills grow by use.
+- **Fight** with quick and heavy blows, a shield raised at the right moment, a step aside, a bow. Beasts and people have as much life as their bodies suggest; some run, some come back with the pack. At night predators grow bold, and a fire keeps them off.
+- **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore grow out of the rock, each at its own depth and in its own shape: gold, copper and silver in raised veins, iron in rough lumps, coal in slabs, crystals and gems in clusters. Fifty things to make, by hand, at a fire, a bench or a forge. Set up a camp: fire, tent, workbench, furnace, chest.
+- **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them.
+- **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
+- **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
+- **Below the ground** crypts have their dead, mines their nests, halls their stone guardians, each with a master and a chest.
+- **Magic** belongs to the world. Wells of six elements (ember, frost, root, storm, tide, star) teach twelve spells, which are cheaper on land of their own kind.
+- **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. Build or buy a raft or a sailing boat.
+- Choose how rough the world is: Gentle, Fair or Harsh.
+- Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
+
+**Under the ground**
+- Every box hides mines, crypts and lost halls, with a gate on the surface, corridors, rooms, torches and crystals. The Chronicle lists them under **Depths**.
+
+**Time** runs at five speeds, from standing still to a year every 2.5 seconds. At Live, one hour lasts one real minute, so a day is 24 minutes. A day is a season and four days are a year. A closed box stands still.
+
+The game saves by itself every minute, when you leave the tab and when you close the box. A box can be open in one tab at a time. Saves live in the browser (IndexedDB): export a box before clearing browser data. Boxes from earlier stages come to life, and get their natives, when you open them.
+
+## Controls
+
+| | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Move | Drag, or W A S D | One finger (Move tool) |
+| Zoom | Wheel, or + and − | Pinch |
+| Turn and tilt | Right drag, or Q E and R F | Twist two fingers; tilt buttons |
+| Fly closer | Double click (Move tool) | Double tap |
+| See who it is | Click somebody (Move tool) | Tap somebody |
+| Use a tool | Pick it (1 to 9, 0) and hold | Pick it and hold |
+| Next group of tools | X | Tap the group |
+| Brush size | [ and ], or Ctrl + wheel | Size slider |
+| Undo | Z | Undo button |
+| Stop or go on | Space | Clock panel |
+| Slower, faster | , and . | Arrows on the left |
+| Chronicle, realms on the map | C, M | Buttons on the left |
+| Hold the bulb | P | Clock panel |
+| Hide the panels | H | Eye button |
+| Come down in a body, rise again | G | Figure button, Rise |
+
+In a body:
+
+| | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Look | Mouse (click to capture it) | Drag on the right |
+| Walk | W A S D | Left thumb |
+| Run, boost in flight | Shift | Double arrow |
+| Jump, climb in flight | Space | Up arrow |
+| Fly or land | F, or Space twice | Wings |
+| Down in flight | C | Down arrow |
+| Use the power | Left button; hold to charge | Large button |
+| Put down what you hold | Right button | Pick another power |
+| Choose a power, its kind or level | 1 to 7, R | Tap it |
+| Super senses, stop time | Q, T | Buttons at the top |
+| First or third person, distance | V, wheel | Camera button |
+| Top speed of flight and of super speed | Dial beside the hourglass; [ and ] or Shift + wheel | Dial beside the hourglass |
+
+As a mortal:
+
+| | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Walk, run, jump | W A S D, Shift, Space | Left thumb, double arrow, up arrow |
+| Strike, hard blow | Left button, hold it | Large button, hold it |
+| Work at a tree or rock | Hold the left button | Hold the large button |
+| Bow | Hold to draw, let go to shoot | The same with the large button |
+| Block, step aside | Right button (or Q), C | Shield, triple arrow |
+| Do what the label says | E | Tap the label |
+| Things at hand | 1 to 5 | Tap them |
+| Cast, next spell | F, R | Round button, spell on the belt |
+| Bag, make, work | I, K, J | Buttons at the top |
+| Skills, people, magic | L, P, M | Pages of the bag |
+| Choose an answer in a talk | 1 to 9 | Tap it |
+| Climb and sink on a flying beast | Space, C | Up and down arrows |
+| Come down as a mortal, leave this life | B, G | Figure button, arrow at the top |
+
+In space:
+
+| | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Turn the view (among galaxies: move) | Drag, or W A S D | One finger |
+| Closer, further out | Wheel, or + and − | Pinch |
+| See what it is, go there | Click it, Enter or click again | Tap it, tap again |
+| Next world of this bulb | Left and right arrows | Tap it |
+| One size up | Backspace, or the path at the top | The path at the top |
+| Take a body and fly, let it go | G | Figure button, Rise |
+| Fly, faster, up, down | W A S D and the mouse, Shift, Space, C | Left thumb, double arrow, arrows |
+| Cut the world you look at | Hold the left button | Hold the large button |
+| Worlds you have seen | C | Book button |
+
+On a planet, zoom out as far as it goes, or press the button with its name, to get back into space.
+
+In the workshop:
+
+| | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Shape the body | Pull a point, or the sliders | The same |
+| Turn it | Drag beside it, or arrow keys | Drag beside it |
+| Look closer | Wheel, or + and − | Pinch |
+| Undo | Z | Undo button |
+| Pages of the editor | 1 to 7 | Tap the page |
+
+Where a page is not allowed to capture the mouse, the pointer aims and a right drag looks around.
+
+The fullscreen button is in the main menu, in the box view and in the settings.
+
+## Running on weak devices
+
+Settings has three presets. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and about 220 thousand triangles in a frame, shadows included (a canyon cut a moment ago can add a quarter to that), and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
+
+It needs WebGL 2. Opening `index.html` straight from disk works.
+
+## Code
+
+```
+src/core       random numbers and noise (integer hashes: a seed gives the same world on every device)
+src/world      generation (plates, erosion, rivers, climate, biomes), sampling at any detail, edits and undo, and the
+               mines, crypts and halls (deep)
+src/terrain    squares of land: a height mesh far away, a volume with caves near the camera
+src/worker     generation and meshing off the main thread
+src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
+               near the camera (crowd), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
+               on the ground, and living.js, which ties it to the picture
+src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
+               hand-made people
+src/build      models of houses and everything else people build
+src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
+src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles
+src/basement   room, boxes, the small worlds on the table
+src/god        camera, tools and powers, disasters, input
+src/cosmos     the infinite: galaxies, stars and planets from an address (universe, planet), balls seen from space
+               (globe), the four sizes on screen (space), flying between them (voyage), the sky over a planet
+               (heavens), landing, leaving and what is remembered (cosmos, log), worlds cut in two (seam, sunder)
+src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, heat vision
+               (heat), thunderclap (clap), things torn loose, looks
+src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
+               (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
+               road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead)
+src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
+src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
+               the collection (shelf), and the bench they are shaped on
+src/audio      synthesised sound (sound, chorus), the composer (score), the band that plays it (music) and what it listens to (scene)
+src/ui         interface, first steps (steps, guide) and the handbook
+dist           the built game (committed: the menu opens it without a build step)
+```
+
+```
+npm install      once
+npm run build    src/ -> dist/ (add -- --dev for a readable bundle)
+npm test         world, edits, meshes, plants, life, food web, crowds, weather, bodies, natives, the workshop, the avatar, the
+                 depths, mortal life, the infinite, worlds that go round and the save file
+npm run e2e      the whole game in a real browser (needs Playwright); add names to run only some scenarios
+```
+
+A save keeps the seed, the edits and the state of life, not the world. If generation changes in a way that moves land, raise `GEN_VERSION` in `src/world/worldgen.js` and keep the old path working for old boxes. `src/life/life.js`, `crowd.js`, `sky.js`, `src/hero/hero.js` and `src/world/deep.js` never touch the page, so they run in plain Node.
+
+A box stores only the gate and the seed of each underground place. If `buildDeep` in `src/world/deep.js` changes the shape of a seed, places in existing boxes change with it.
+
+Nothing of an infinite box is stored but what was touched: the box remembers where the player is and what was changed in space, and every planet somebody stood on has a record of its own, in the form of a box. `src/cosmos/universe.js` and `planet.js` turn an address into the orders for the same generator the finite boxes use. Changing them, or the `wrap` paths in `worldgen.js`, moves land on planets that already exist.
+
+A planet is a flat map that meets itself. `World.at` brings any place back into the map and `World.way` gives the shortest way; whoever crosses the seam is shifted by one map together with everything near (`App._seam`). The curve is only drawn: `roll()` in the shaders bends every point around the viewer, and `src/render/bend.js` does the same sums for aiming and labels. Physics stays flat.
+
+A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet. A new order goes into `src/creatures/orders.js`. Natives are saved whole (facts and genome), so changing an order changes only new boxes. What a creature may eat is never written down: `eats` in `src/life/web.js` works it out from the bodies.
+
+A creature of the workshop is a plan: the genome of the species it started from and what was changed. `src/workshop/plan.js` turns it into the same facts and genome a native has, so nothing else in the game treats it differently. A box keeps its own copy.
+
+A thing a mortal can carry is one line in `src/mortal/items.js`, a recipe another, and its picture one in `src/ui/glyphs.js`; the tests check that everything can be had somehow. Ore is a function of the seed and the place (`oreAt`), read both by the mesh that colours the rock and by the pick.
+
+A hurt tree is saved as a list of cut branches, counted in the order they grew. If `src/plants/grow.js` or `flora.js` changes how trees grow, old cuts land on other branches; nothing breaks.
+
+Libraries and fonts, with their licences in [`licenses/`](licenses/): three.js (MIT), Saira Stencil One and Barlow Semi Condensed (SIL OFL).

@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Shock, force } from '../src/hero/clap.js';
+test('a gathered clap reaches much further than a quick one, and any of them further than the old stagger', () => { const a = force(0), b = force(1); assert.ok(a.wide >= 45 && b.wide >= 170, `${a.wide}, ${b.wide}`); assert.ok(b.reach > 500 && a.reach > 100); assert.ok(b.r > a.r); });
+test('the front goes straight ahead without leaving gaps, and ends at its reach', () => { const s = new Shock([0, 10, 0], [0.6, 0, 0.8], { reach: 300, r: 6, wide: 100 }); let was = [0, 10, 0], n = 0, t = 0; while (!s.done && t < 5) { for (const p of s.step(0.033)) { assert.ok(Math.hypot(p[0] - was[0], p[1] - was[1], p[2] - was[2]) < 6.01); assert.ok(Math.abs(p[0] * 0.8 - p[2] * 0.6) < 1e-6); was = p; n++; } t += 0.033; } assert.ok(s.done); assert.ok(Math.hypot(...was) > 285 + 0); assert.ok(n >= 50); assert.ok(t < 2, `${t} s`); });
+test('the ring on the ground widens with the front and never beyond its width', () => { const s = new Shock([0, 0, 0], [1, 0, 0], { reach: 300, r: 6, wide: 80 }); let last = 0; for (let i = 0; i < 60; i++) { s.step(0.033); assert.ok(s.ring >= last && s.ring <= 80); last = s.ring; } assert.equal(last, 80); });
+test('a slow picture never asks for more than it can bear at once', () => { const s = new Shock([0, 0, 0], [1, 0, 0], { reach: 600, r: 4, wide: 80 }); for (let i = 0; i < 20; i++) assert.ok(s.step(0.1).length <= 14); });
+test('a wall of cardboard stops it', () => { const s = new Shock([0, 0, 0], [1, 0, 0], { reach: 600, r: 4, wide: 80, edge: 100 }); for (let i = 0; i < 60; i++) for (const p of s.step(0.05)) assert.ok(p[0] <= 100); assert.ok(s.done); });

@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Orders } from '../src/worker/orders.js';
+const settled = async (p) => { let v = 'waiting'; p.then((q) => { v = q; }, (e) => { v = e.message; }); await new Promise((r) => setTimeout(r, 0)); return v; };
+test('a map asked for later does not make the earlier one wait for ever', async () => { const sent = [], o = new Orders((m) => sent.push(m)), a = o.ask({ seed: 'a' }), b = o.ask({ seed: 'b' }); assert.equal(sent.length, 2); o.done(sent[0].epoch, 'map a'); assert.equal(await settled(a), 'map a'); assert.equal(await settled(b), 'waiting'); o.done(sent[1].epoch, 'map b'); assert.equal(await settled(b), 'map b'); assert.equal(o.busy, false); });
+test('a failure reaches the one who asked, and only that one', async () => { const sent = [], o = new Orders((m) => sent.push(m)), a = o.ask({}), b = o.ask({}); assert.equal(o.fail(sent[0].epoch, new Error('no')), true); assert.equal(await settled(a), 'no'); assert.equal(await settled(b), 'waiting'); assert.equal(o.fail(999, new Error('x')), false); });
+test('when the workers start anew, everything still open is asked for again', async () => { const sent = [], o = new Orders((m) => sent.push(m)); o.ask({ seed: 'a' }); const b = o.ask({ seed: 'b' }); o.done(sent[0].epoch, 1); sent.length = 0; assert.equal(o.again(), true); assert.equal(sent.length, 1); o.done(sent[0].epoch, 'b'); assert.equal(await settled(b), 'b'); assert.equal(o.again(), false); });

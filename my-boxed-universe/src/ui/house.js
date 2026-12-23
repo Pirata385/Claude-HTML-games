@@ -1,4 +1,5 @@
 // Belonging somewhere, on paper: joining a realm, buying land, building, furnishing, and the call to arms.
+import { TownUi } from './town.js';
 import { raceOf } from '../life/races.js';
 import { el } from './dom.js';
 import { glyph } from './glyphs.js';
@@ -12,10 +13,11 @@ import { PAINTS, FLOORS } from '../render/inside.js';
 import { SPECIES } from '../creatures/species.js';
 const rgb = (c) => `rgb(${c.join()})`;
 export class HouseUi {
-  constructor(M) { this.M = M; this.app = M.app; this.bar = null; this.group = 'rest'; this.was = ''; }
+  constructor(M) { this.M = M; this.app = M.app; this.bar = null; this.group = 'rest'; this.was = ''; this.town = new TownUi(this); }
   get V() { return this.app.rider.visit; } get F() { return this.V.furnish; } get homes() { return this.app.living.stead.homes; } get l() { return this.app.living.life; } get m() { return this.M.m; }
   // ---- what one may ask somebody. T: { a, town, k, tie, say, opts, btn, back, wanted }
   asks(T) {
+    if (T.k && T.town && this.m.realm === T.k.id) { const t = T.town; return [T.btn('How is the town?', () => { this.M.close(); this.town.open(t); })]; }
     const m = this.m, l = this.l, k = T.k, O = []; if (!k || !T.town || T.wanted || !JUDGES.has(T.a.job)) return O; if (!isOne(m, l, k.id)) O.push(T.btn(raceOf(k.cul).apart ? 'May I live among you?' : 'May I belong to your realm?', () => this._join(T))); else { if (T.a.job !== 'guard' && !raceOf(k.cul).apart) { const h = this.homes.of(T.town); if (!h) O.push(T.btn('I want to build a house here', () => this._land(T))); } if (['ruler', 'elder'].includes(T.a.job)) O.push(T.btn(raceOf(k.cul).apart ? 'I want to go my own way' : 'I want to leave the realm', () => { T.say('Think twice. Your name leaves the book, and so do your rights.'); T.opts.replaceChildren(T.btn('Strike my name', () => { leave(m, l, k.id); T.say('As you wish. Go in peace.'); this.app.changed(); T.back(); }), T.btn('I will stay', T.back, 'main')); })); } return O;
   }
   _join(T) {
@@ -56,7 +58,7 @@ export class HouseUi {
   }
   // ---- what the year brings
   tell(e) {
-    const M = this.M, m = this.m, l = this.l; if (e.k === 'tax') M.say(`The ${e.r.name} takes its yearly tax: ${e.v} coins.`); else if (e.k === 'late') M.say(`You owe the ${e.r.name} ${e.v} coins in taxes${e.n > 1 ? '. Next year they will strike your name from the book.' : '.'}`, true); else if (e.k === 'driven') { M.say(`You no longer belong to the ${e.r.name}${e.tax ? ': too many years without tax' : '. They do not forgive what you did'}.`, true); this.app.sound.play('horn', 0.6); } else if (e.k === 'fallen') M.say('The realm you belonged to is no more.', true); else if (e.k === 'war') {
+    const M = this.M, m = this.m, l = this.l; if (e.k === 'income') M.say(`The ${e.r.name} brings you ${e.v} coins this year.`, true); else if (e.k === 'tax') M.say(`The ${e.r.name} takes its yearly tax: ${e.v} coins.`); else if (e.k === 'late') M.say(`You owe the ${e.r.name} ${e.v} coins in taxes${e.n > 1 ? '. Next year they will strike your name from the book.' : '.'}`, true); else if (e.k === 'driven') { M.say(`You no longer belong to the ${e.r.name}${e.tax ? ': too many years without tax' : '. They do not forgive what you did'}.`, true); this.app.sound.play('horn', 0.6); } else if (e.k === 'fallen') M.say('The realm you belonged to is no more.', true); else if (e.k === 'war') {
       const n = 3 + Math.floor(Math.random() * 3), pay = 90 + e.r.era * 45; this.app.sound.play('horn', 1); M.sheet('war', 'small', `The ${e.r.name} calls you`, el('p', {}, e.ours ? `We march on ${e.t.name}. Every hand that can hold a spear is needed against the ${e.foe.name}.` : `The ${e.foe.name} are coming for ${e.t.name}. Every hand that can hold a spear is needed on the walls.`), el('p', { class: 'note' }, `Bring down ${n} of theirs, and the realm pays ${pay} coins. Nobody is forced to go.`), el('div', { class: 'end' }, el('button', { onclick: () => { m.deeds[e.r.id] = Math.max(0, (m.deeds[e.r.id] || 0) - 1); M.close(); M.say('They will remember who stayed at home.'); } }, 'I will not go'), el('button', { class: 'main', onclick: () => { M.close(); m.quests.push({ id: `w${Math.floor(l.year * 1000)}`, k: 'war', from: '', who: e.r.name, town: e.r.capital, tname: '', to: e.t.id, toName: e.t.name, a: e.r.id, b: e.foe.id, n, got: 0, done: 0, pay, title: `War with the ${e.foe.name}`, text: e.ours ? `Join the army before ${e.t.name}.` : `Hold ${e.t.name} against them.` }); M.goalT = 0; M.say(`${e.t.name} is marked on your compass.`, true); this.app.changed(); } }, 'I will come')));
     }
   }

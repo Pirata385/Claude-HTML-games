@@ -9,10 +9,12 @@ export const U = {
   uFate: { value: blank() }, uSide: f(1), uFires: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector4(0, -1e5, 0, 1)) }, uLamps: f(0), uCrisp: f(0), uUnder: f(0), uSense: f(0), uSeason: v3(0, 0, 0), uRealm: { value: blank() }, uBorders: f(0),
   // uBend: where a round world is bent around (x, z), how much (1 / radius), and how flat its hills get from high up. uSea: colour of its water, and whether it is molten.
   uBend: v4(0, 0, 0, 1), uCap: f(0), uSea: v4(1, 1, 1, 0), uStars: v3(1, 1, 1),
+  // uPane: what one sees through the windows of a house from inside.
+  uPane: v3(),
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex,uFate,uRealm; uniform float uSide,uLamps,uBorders,uFlash,uCrisp,uUnder,uSense; uniform vec3 uSeason; uniform vec4 uFires[8]; uniform vec4 uBend,uSea; uniform float uCap;
+uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex,uFate,uRealm; uniform float uSide,uLamps,uBorders,uFlash,uCrisp,uUnder,uSense; uniform vec3 uSeason; uniform vec4 uFires[8]; uniform vec4 uBend,uSea; uniform float uCap; uniform vec3 uPane;
 vec4 fateAt(vec2 p){ return textureLod(uFate,p/uSide+.5,0.); }
 float warmth(vec3 w){ float s=0.; for(int i=0;i<8;i++){ if(uFires[i].w<=1.) continue; vec3 d=uFires[i].xyz-w; float k=max(0.,1.-length(d)/uFires[i].w); s+=k*k; } return s; }
 `;
@@ -186,6 +188,8 @@ export const stainMaterial = () => mat({ name: 'stain', depthWrite: false, side:
 const DEEP_V = (depth) => `in vec4 aN,aC,a0,a1; ${depth ? '' : 'out vec3 vW,vN,vC,vL; out float vNear,vH,vCode,vOut;'} void main(){ float s=a0.w*(a1.z>.5?pow(uZoom,.84):1.), c=cos(a1.x),k=sin(a1.x); vec3 p=position; p.y-=p.z*a1.w; vec3 q=vec3(p.x*c-p.z*k,p.y,p.x*k+p.z*c)*s, B=vec3(a0.x,a0.y*uVex,a0.z); ${depth ? '' : 'vC=aC.rgb; vCode=aC.a; if(vCode>.3&&vCode<.7){ float C=a1.y; vC*=vec3(floor(C/65536.),mod(floor(C/256.),256.),mod(C,256.))/255.; } vN=vec3(aN.x*c-aN.z*k,aN.y,aN.x*k+aN.z*c); vW=B+q; vL=p*a0.w; vNear=length(vW-uCam); vOut=a1.z; vH=warmth(vW);'} gl_Position=roll(vec4(B+q,1.)); }`;
 export const deepMaterial = () => mat({ name: 'deep', v: DEEP_V(false), f: `in vec3 vW,vN,vC,vL; in float vNear,vH,vCode,vOut; void main(){ vec3 n=normalize(vN); vec4 t=texel(vL*1.3,n,vNear,bayer()); vec3 alb=vC*vC*(1.+(t.g-.5)*.7*uDetail); vec3 c=lit(alb,n,vW,mix(.06,1.,vOut))+alb*FIRELIGHT*vH*(.75+.25*n.y); if(vCode>.7) c=vC*vC*(1.7+.35*sin(uTime*13.+vW.x*7.)); else if(vCode>.3){ float g=.32+.14*sin(uTime*.9+vW.x*.7+vW.z); vec3 V=normalize(uCam-vW); c+=alb*g*(1.+2.*pow(1.-abs(dot(n,V)),2.)); } o_=done(haze(c,vW)); }` });
 export const deepDepth = () => mat({ name: 'deepDepth', v: DEEP_V(true), f: 'void main(){ o_=vec4(1.); }', side: THREE.DoubleSide });
+// Rooms: light from the windows is everywhere, flames are worked out for every point, so that large walls need no small faces.
+export const insideMaterial = () => mat({ name: 'inside', v: DEEP_V(false), f: `in vec3 vW,vN,vC,vL; in float vNear,vH,vCode,vOut; void main(){ vec3 n=normalize(vN); float b=bayer(); vec4 t=texel(vL*1.35,n,vNear,b); vec3 alb=vC*vC*(1.+(t.g-.5)*.62*uDetail); vec3 amb=mix(uGnd,uSky,n.y*.5+.5)*(.8+.2*dot(n,vec3(.42,.36,.83))); float h=warmth(vW+n*.05); h=floor(h*22.+b)/22.; vec3 c=alb*amb+alb*FIRELIGHT*h*(.72+.28*n.y); if(vCode>.9) c=vC*vC*(1.7+.35*sin(uTime*13.+vW.x*7.)); else if(vCode>.7) c=uPane*(.82+.3*t.r); o_=done(c); }` });
 export const boltMaterial = (u) => mat({ name: 'bolt', u, side: THREE.DoubleSide, blend: THREE.AdditiveBlending, depthWrite: false, v: `void main(){ gl_Position=roll(vec4(position,1.)); }`, f: `uniform float uPow; void main(){ o_=vec4(vec3(.85,.92,1.)*uPow,1.); }` });
 
 // ---- the infinite: planets, rings, galaxies and stars seen from space. Nothing here is bent; the bulb (uBulb) stands in the middle.

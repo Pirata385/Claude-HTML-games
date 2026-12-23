@@ -15,7 +15,7 @@ add('ARMCHAIR', 0.9, 0.85, 0.48, { use: 'sit', at: [0, 0.48, 0.08], n: 'Armchair
 add('TABLE', 1.5, 0.9, 0.78, { n: 'Table', cat: 'store', need: { wood: 4 } });
 add('LONG', 3.2, 1, 0.78, { n: 'Long table', cat: 'store', need: { wood: 8 } });
 add('DESK', 1.4, 0.7, 0.78, { wall: 1, use: 'write', at: [0, 0, 0.75], n: 'Desk', cat: 'store', need: { wood: 5 } });
-add('CHEST', 1.16, 0.8, 0.68, { wall: 1, use: 'store', at: [0, 0, 0.8], n: 'Chest', cat: 'store', need: { wood: 6 } });
+add('CHEST', 1.2, 0.8, 0.68, { wall: 1, use: 'store', at: [0, 0, 0.8], n: 'Chest', cat: 'store', need: { wood: 6 } });
 add('SHELF', 1.3, 0.42, 1.9, { wall: 1, n: 'Shelf', cat: 'store', need: { wood: 4 } });
 add('BOOKS', 1.3, 0.42, 2.1, { wall: 1, use: 'read', at: [0, 0, 0.7], n: 'Bookcase', cat: 'store', need: { wood: 6, hide: 2 } });
 add('WARDROBE', 1.2, 0.62, 2, { wall: 1, n: 'Wardrobe', cat: 'store', need: { wood: 8 } });
@@ -38,10 +38,10 @@ add('BRAZIER', 0.95, 0.95, 1.05, { light: [0, 1.35, 0, 13], n: 'Brazier', cat: '
 add('RUG', 2.4, 1.6, 0.02, { flat: 1, n: 'Rug', cat: 'decor', need: { cloth: 2 }, tint: 1 }); add('RUG2', 3.6, 2.4, 0.02, { flat: 1, n: 'Large rug', cat: 'decor', need: { cloth: 4 }, tint: 1 });
 add('TAPESTRY', 1.5, 0.08, 1.9, { hang: 0.9, n: 'Tapestry', cat: 'decor', need: { cloth: 3 }, tint: 1 }); add('PAINTING', 1, 0.08, 0.75, { hang: 1.35, n: 'Painting', cat: 'decor', need: { cloth: 1, wood: 1, herb: 2 }, tint: 1 }); add('MIRROR', 0.6, 0.08, 1, { hang: 1.1, n: 'Mirror', cat: 'decor', need: { silver: 1, wood: 1 } });
 add('ANTLERS', 0.9, 0.4, 0.8, { hang: 1.7, n: 'Antlers', cat: 'decor', need: { horn: 1, wood: 1 } }); add('ARMS', 1.1, 0.12, 0.9, { hang: 1.35, n: 'Crossed blades', cat: 'decor', need: { iron: 2, wood: 1 } });
-add('PLANT', 0.55, 0.55, 1.1, { n: 'Potted plant', cat: 'decor', need: { stone: 1, herb: 2 } }); add('STATUE', 0.85, 0.85, 2.2, { n: 'Statue', cat: 'decor', need: { stone: 20 } }); add('GLOBE', 0.7, 0.7, 1.2, { n: 'Box of the world', cat: 'decor', need: { wood: 2, gem: 1 } });
+add('PLANT', 0.55, 0.55, 1.1, { n: 'Potted plant', cat: 'decor', need: { stone: 1, herb: 2 } }); add('STATUE', 1.2, 1.2, 2.2, { n: 'Statue', cat: 'decor', need: { stone: 20 } }); add('GLOBE', 0.7, 0.7, 1.2, { n: 'Box of the world', cat: 'decor', need: { wood: 2, gem: 1 } });
 add('RACK', 1.5, 0.45, 1.8, { wall: 1, n: 'Weapon rack', cat: 'decor', need: { wood: 5 } }); add('STAND', 0.65, 0.6, 1.8, { wall: 1, n: 'Armour stand', cat: 'decor', need: { wood: 3, iron: 2 } });
 // ---- places of power and prayer
-add('THRONE', 1.4, 1.2, 0.7, { wall: 1, use: 'sit', at: [0, 0.7, 0.1], n: 'Throne', cat: 'rest', need: { wood: 12, gold: 2, cloth: 2 }, tint: 1 }); add('ALTAR', 2.2, 1.2, 1.02, { use: 'pray', at: [0, 0, 1.6], light: [0, 1.7, 0, 12] }); add('PEW', 2.6, 0.55, 0.46, { use: 'pew', at: [0, 0.46, 0.05] }); add('PILLAR', 0.9, 0.9, 9, {}); add('BARS', 2.4, 0.16, 3, {}); add('BANNER', 1.1, 0.1, 2.4, { hang: 1.8, tint: 1 });
+add('THRONE', 1.4, 1.2, 0.7, { wall: 1, use: 'sit', at: [0, 0.7, 0.1], n: 'Throne', cat: 'rest', need: { wood: 12, gold: 2, cloth: 2 }, tint: 1 }); add('ALTAR', 2.6, 1.5, 1.02, { use: 'pray', at: [0, 0, 1.6], light: [0, 1.7, 0, 12] }); add('PEW', 2.6, 0.55, 0.46, { use: 'pew', at: [0, 0.46, 0.05] }); add('PILLAR', 0.9, 0.9, 9, {}); add('BARS', 2.4, 0.16, 3, {}); add('BANNER', 1.1, 0.1, 2.4, { hang: 1.8, tint: 1 });
 export const KIT = K, KIT_IDS = Object.keys(K);
 export const GROUPS = { rest: 'Rest', store: 'Tables and storage', work: 'Work', light: 'Light', decor: 'Decoration' };
 // Quarter turns only: how much of the floor a thing covers, in its place.

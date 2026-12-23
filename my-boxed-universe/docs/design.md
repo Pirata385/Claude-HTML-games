@@ -409,3 +409,6 @@ Correções pedidas depois da 1.1:
 - **Terreno** é um lugar do plano da vila que ninguém ocupou, então nenhuma casa do povo sai do lugar.
 - **Crianças** nunca são feridas por golpes. Só correm.
 - **Limites:** nenhum interior passa de 45 desenhos e cerca de 25 mil triângulos.
+
+# Versão 1.2.1
+- **Câmera tremendo perto de parede e teto.** O braço da câmera crescia a cada quadro e a parte livre era medida em passos cujo tamanho dependia do próprio braço, então ele encurtava e crescia sem parar. Agora (`src/hero/arm.js`) a linha medida é sempre a mesma, da cabeça até onde a câmera quer ficar, com o ponto de parada achado por bisseção. Encurta na hora, volta devagar. Quem encosta numa parede não conta como dentro dela.

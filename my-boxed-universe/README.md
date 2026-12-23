@@ -53,14 +53,18 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 **Powers**
 - **Life:** call a people, set down herds, bless, inspire a realm into its next era, start and end wars.
 - **Sky:** rain, snow, storm, fog, heat, clear weather. Seasons come by themselves, and seven ages of the world change the climate.
-- **Wrath:** lightning, fire, meteor, earthquake, volcano, tornado, great wave, plague. Craters, cracks and mountains stay. Undo gives the land back, not the lives.
+- **Wrath:** lightning, fire, meteor, earthquake, volcano, tornado, great wave, plague. The wave comes in from the sea as a wall of water, runs over the place you point at and leaves it flooded for a moment; without a sea the ground gives the water. Craters, cracks and mountains stay. Undo gives the land back, not the lives.
 
 **A body of your own**
 - Come down from the sky into a body anywhere in the world, in third or first person, and rise again when you like. Give it a face, hair, clothes, a cape and a crown; it stays with the box.
-- Walk, run, jump, swim and fly. The flight speeds up past the sound barrier and goes straight through mountains, leaving the tunnel behind.
-- **Strength** throws people, beasts, trees and houses. **Heat vision** has five levels, see below. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. **Thunderclap** sends a ring over the land that takes everybody off their feet, even in the air, and a thunder that digs its way through any mountain you look at. **Sky** and **Earth** bring weather and geology to where you look.
+- Walk, run, jump, swim and fly. The flight speeds up past the sound barrier and goes straight through mountains, leaving the tunnel behind. In first person you see your own hands: they swing, strike, clap, cast and hold what you carry.
+- **Strength** throws people, beasts, trees and houses. **Heat vision** has five levels, see below. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Breaking the sound barrier,** in the air or on foot, turns the air white, opens rings of pressed air and sends a crack over the land that takes people off their feet. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. **Thunderclap** sends a ring over the land that takes everybody off their feet, even in the air, and a thunder that digs its way through any mountain you look at. **Sky** and **Earth** bring weather and geology to where you look.
 - **Heat vision, five levels.** *Burn* sets grass, trees, roofs and clothes alight. *Cut* slices people, beasts, trees and houses along the line you draw and ploughs the ground. *Melt* turns rock into trenches and pools of lava, which runs downhill. *Vaporize* cuts 34 m deep and leaves nothing of the living. *Split worlds* cuts to the bottom of everything and runs on to the horizon.
-- **Cutting planets.** In an infinite box, look at a moon or a planet in the sky, or at any world from space, and hold: a glowing line closes around it and it comes apart in two halves. Held on the ground of a planet, the cut goes all the way round and the world breaks under your feet; you are warned before.
+- **Slicing planets.** In an infinite box, draw a line across a moon or a planet in the sky, or across any world from space. The cut goes exactly where you look: a zigzag leaves two pieces with teeth that fit into each other. A short scratch closes again, a long one runs on by itself, and a gaze held still cuts from top to bottom. Held on the ground of a planet, the cut goes all the way round, you are thrown out into space and see the pieces part; you are warned before.
+- The pieces stay in the sky for good. You can land on them, and a canyon of fire marks the cut. A world bears three cuts; the fourth leaves only rubble.
+- **Too near.** Whoever stands at your fist when a gathered blow lands, beside you when you clap, or under you when you come down hard, bursts. Children are only pushed aside.
+- **Hands.** Put your powers aside and do all that a mortal does: talk, trade, court, take on tasks, gather, make things, wear and wield them, ride beasts, drink from wells and cast spells. You feel no hunger and cannot die. Bag, skills and spells stay with the box and come along to other worlds.
+- **Torches** go into the ground or onto the wall you look at, so that you find the way out of a cave. A god has as many as it likes, a mortal makes them from sticks. They burn for good, can be taken back, and fall when the rock behind them is gone.
 - **Super senses** darken the world and show the living through rock, with the names and distances of herds, armies and hidden places. **Stop time** and walk through it.
 - Blood and gore can be switched off in the settings.
 - Nothing can hurt you in this form. The faithful kneel, the frightened run, and a realm you wronged sends its guards in vain. Whoever dies by your hand is gone from their town.
@@ -96,14 +100,14 @@ The game saves by itself every minute, when you leave the tab and when you close
 | Fly closer | Double click (Move tool) | Double tap |
 | See who it is | Click somebody (Move tool) | Tap somebody |
 | Use a tool | Pick it (1 to 9, 0) and hold | Pick it and hold |
-| Next group of tools | X | Tap the group |
+| Other groups of tools | X, or click the group | Tap the group, choose another |
 | Brush size | [ and ], or Ctrl + wheel | Size slider |
 | Undo | Z | Undo button |
 | Stop or go on | Space | Clock panel |
-| Slower, faster | , and . | Arrows on the left |
-| Chronicle, realms on the map | C, M | Buttons on the left |
+| Slower, faster | , and . | Arrows beside the clock |
+| Chronicle, realms on the map | C, M | Buttons at the top left |
 | Hold the bulb | P | Clock panel |
-| Hide the panels | H | Eye button |
+| Hide the panels, fullscreen, settings | H, or the button with three lines | The button with three lines |
 | Come down in a body, rise again | G | Figure button, Rise |
 
 In a body:
@@ -119,9 +123,14 @@ In a body:
 | Use the power | Left button; hold to charge | Large button |
 | Put down what you hold | Right button | Pick another power |
 | Choose a power, its kind or level | 1 to 7, R | Tap it |
+| Hands, and back to the powers | 8 | Tap the open hand |
+| With hands: use, cast, take from the belt, next spell | Left button, right button, 1 to 5, R | Large button, spell on the belt, tap them |
+| Do what the label says | E | Tap the label |
+| Bag, make, work, skills, people, magic | I, K, J, L, P, M | Bag button, its pages |
+| Set a torch | X | Torch button |
 | Super senses, stop time | Q, T | Buttons at the top |
-| First or third person, distance | V, wheel | Camera button |
-| Top speed of flight and of super speed | Dial beside the hourglass; [ and ] or Shift + wheel | Dial beside the hourglass |
+| First or third person, distance | V, wheel | In the menu with three lines |
+| Top speed of flight and of super speed | In the menu; [ and ] or Shift + wheel | In the menu |
 
 As a mortal:
 
@@ -135,11 +144,12 @@ As a mortal:
 | Do what the label says | E | Tap the label |
 | Things at hand | 1 to 5 | Tap them |
 | Cast, next spell | F, R | Round button, spell on the belt |
-| Bag, make, work | I, K, J | Buttons at the top |
+| Bag, make, work | I, K, J | Bag button, menu with three lines |
+| Set a torch | X | Torch beside the belt |
 | Skills, people, magic | L, P, M | Pages of the bag |
 | Choose an answer in a talk | 1 to 9 | Tap it |
 | Climb and sink on a flying beast | Space, C | Up and down arrows |
-| Come down as a mortal, leave this life | B, G | Figure button, arrow at the top |
+| Come down as a mortal, leave this life | B, G | Figure button, menu with three lines |
 
 In space:
 
@@ -152,7 +162,7 @@ In space:
 | One size up | Backspace, or the path at the top | The path at the top |
 | Take a body and fly, let it go | G | Figure button, Rise |
 | Fly, faster, up, down | W A S D and the mouse, Shift, Space, C | Left thumb, double arrow, arrows |
-| Cut the world you look at | Hold the left button | Hold the large button |
+| Slice the world you look at | Hold the left button and draw | Hold the large button and slide |
 | Worlds you have seen | C | Book button |
 
 On a planet, zoom out as far as it goes, or press the button with its name, to get back into space.
@@ -169,7 +179,7 @@ In the workshop:
 
 Where a page is not allowed to capture the mouse, the pointer aims and a right drag looks around.
 
-The fullscreen button is in the main menu, in the box view and in the settings.
+The fullscreen button is in the main menu, in the menu with three lines of every screen and in the settings.
 
 ## Running on weak devices
 
@@ -194,15 +204,18 @@ src/build      models of houses and everything else people build
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
 src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles
 src/basement   room, boxes, the small worlds on the table
-src/god        camera, tools and powers, disasters, input
+src/god        camera, tools and powers, disasters, the great wave (surge), input
 src/cosmos     the infinite: galaxies, stars and planets from an address (universe, planet), balls seen from space
                (globe), the four sizes on screen (space), flying between them (voyage), the sky over a planet
-               (heavens), landing, leaving and what is remembered (cosmos, log), worlds cut in two (seam, sunder)
+               (heavens), landing, leaving and what is remembered (cosmos, log), worlds that were
+               sliced: the line and its sides (seam), who cuts (sunder), how the pieces look (pieces), the canyon (canyon)
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, heat vision
-               (heat), thunderclap (clap), things torn loose, looks
+               (heat), thunderclap (clap), sonic boom (boom), who bursts (crush), where the hands are in first person (grasp),
+               things torn loose, looks
 src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
                (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
-               road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead)
+               road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead),
+               where torches go (torch), and the person inside the avatar (soul)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
                the collection (shelf), and the bench they are shaped on

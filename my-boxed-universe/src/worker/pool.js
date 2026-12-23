@@ -14,6 +14,8 @@ export class Pool {
   }
   all(m) { for (const u of this.units) u.send(m); }
   // The unit with the most room, or null when every queue is full.
+  // Would there still be one with nothing to do if another one got work?
+  spare() { return this.units.length < 2 || this.units.filter((u) => !u.busy).length > 1; }
   // fond: the unit that would do it quickest, because it did it before; it may have one more waiting than the others.
   free(depth = 2, fond = -1) { let best = null; const load = (u) => u.busy - (u.id === fond ? 1.1 : 0); for (const u of this.units) if (u.busy < depth && (!best || load(u) < load(best))) best = u; return best; }
 }

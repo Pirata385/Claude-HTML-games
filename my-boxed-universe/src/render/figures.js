@@ -47,7 +47,7 @@ export class Figures {
     this.actors.put(b.kind, far, a.x, a.y, a.z, a.size * s, a.yaw, at, 1.6 / Math.max(0.5, big), a.tint, 0);
   }
   _drawPerson(a, d, s, q, life) {
-    const far = d > q.actNear ? 1 : 0, at = this.actors.room(16); if (at < 0) return; const [w, hold] = this._dress(a, life); this._personPose(a, hold, this.actors.bones, at * 4); this.actors.put(this._people(w.mask, hold), far, a.x, a.y, a.z, w.scale * s, a.yaw, at, 1.5, w.tints, w.mask, hold);
+    const far = d > q.actNear ? 1 : 0, at = this.actors.room(16); if (at < 0) return; const [w, hold] = this._dress(a, life); this._personPose(a, hold, this.actors.bones, at * 4); this.actors.put(this._people(w.mask, hold), far, a.x, a.y, a.z, w.scale * s * (a.pinch || 1), a.yaw, at, 1.5, w.tints, w.mask, hold);
   }
   _icons(life, crowd, see, Z, c, focal, q) {
     const w = life.w, sc = Math.pow(Z, 0.84), taken = [], fit = Math.min(1, (Z - 1.25) * 3); let n = 0; const near = crowd.list.length ? crowd.near * 0.8 : 0; const list = life.herds.map((h) => [SPECIES[h.s].big * (1 + Math.min(h.n, 8) * 0.03), h]).sort((a, b) => b[0] - a[0]);

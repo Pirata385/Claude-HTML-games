@@ -3,7 +3,7 @@ const KEYS = { w: 'f', ArrowUp: 'f', s: 'b', ArrowDown: 'b', a: 'l', ArrowLeft: 
 export class Pad {
   constructor(app, rider) {
     this.app = app; this.r = rider; this.el = app.gfx.canvas; this.keys = new Set(); this.stick = null; this.looks = new Map(); this.btn = new Set(); this.boost = false; this.jumped = false; this.free = false; this.at = null;
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.el; if (!this.locked) { this.r.use(false); if (this.bits & 2) this.r.alt(false); this.bits = 0; this.keys.clear(); } });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.el; if (!this.locked) { this.r.use(false); this.r.crush(false); if (this.bits & 2) this.r.alt(false); this.bits = 0; this.keys.clear(); } });
   }
   get locked() { return this._l || false; } set locked(v) { this._l = v; this.app.ui.root.classList.toggle('locked', v); }
   get touch() { return this.app.ui.root.classList.contains('touch'); }

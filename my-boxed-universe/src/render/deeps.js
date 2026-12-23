@@ -48,7 +48,7 @@ export class Deeps {
   }
   // by: kind -> [{ x, y, z, yaw, s, hue, out, tilt }]
   _fill(by) {
-    for (const [id, l] of by) { const e = this._kind(id); if (l.length > e.cap) { e.cap = Math.ceil(l.length * 1.5); if (e.buf) e.geo.dispose(); e.buf = new THREE.InstancedInterleavedBuffer(new Float32Array(e.cap * N), N, 1); e.buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 2; i++) e.geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(e.buf, 4, i * 4)); } const a = e.buf.array; l.forEach((p, i) => { const h = p.c || HUES[p.hue || 0]; a.set([p.x, p.y, p.z, p.s, -p.yaw, h[0] * 65536 + h[1] * 256 + h[2], p.out ? 1 : 0, p.tilt || 0], i * N); }); e.buf.needsUpdate = true; e.geo.instanceCount = l.length; e.mesh.visible = true; }
+    for (const [id, l] of by) { const e = this._kind(id); if (l.length > e.cap) { e.cap = Math.ceil(l.length * 1.5); if (e.buf) e.geo.dispose(); e.buf = new THREE.InstancedInterleavedBuffer(new Float32Array(e.cap * N), N, 1); e.buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 2; i++) e.geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(e.buf, 4, i * 4)); } const a = e.buf.array; l.forEach((p, i) => { const h = p.c || HUES[p.hue || 0]; a.set([p.x, p.y, p.z, p.s, -p.yaw, h[0] * 65536 + h[1] * 256 + h[2], p.ghost || (p.out ? 1 : 0), p.tilt || 0], i * N); }); e.buf.needsUpdate = true; e.geo.instanceCount = l.length; e.mesh.visible = true; }
   }
   shadow(r, cam) { if (!this.deep) return; for (const e of this.kinds.values()) e.mesh.material = this.depth; r.render(this.group, cam); for (const e of this.kinds.values()) e.mesh.material = this.mat; }
   render(r, cam) { if (this.deep) r.render(this.group, cam); }

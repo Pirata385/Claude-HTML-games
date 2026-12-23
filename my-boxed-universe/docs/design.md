@@ -466,3 +466,11 @@ Correções pedidas depois da 1.1:
 ## Jogar como um
 - Escolha da raça ao nascer, ou assumir a vida de um que já existe. Voo e força gastam fôlego e fome. Ainda se fere e morre.
 - Na caixa infinita, quem sobe até o ar acabar escolhe outro planeta do mesmo sistema.
+
+## O que ficou decidido na construção
+- **Fôlego:** cerca de 95 s de voo de cruzeiro (até 16 m/s) ou 33 s a toda (58 m/s). Sem fôlego, cai. Queda até 40 m/s não machuca; bater numa montanha a mais de 22 m/s, sim.
+- **Resistência:** o jogador sente 30% de cada golpe. Os NPCs têm 4,5 vezes a vida de um humano, e um golpe que estouraria um humano só os derruba na primeira vez.
+- **Força:** de mãos vazias, arranca árvores e levanta pedras, anda mais devagar com elas e as arremessa. Quem destrói casas assim responde pelo crime.
+- **Casas:** torres redondas com uma beirada e porta no alto, um andar de quartos e uma sala com telescópio. No centro, uma fogueira; perto, um círculo de pedras onde alguns flutuam à noite.
+- **Convivência:** humanos não podem morar na vila. Quem é da raça entra sem pagar, e lá não há imposto.
+- **Caixa nova:** a opção *Astranthropus* vem ligada. Na infinita, o primeiro mundo sempre os tem e cerca de 30% dos outros com vida também.

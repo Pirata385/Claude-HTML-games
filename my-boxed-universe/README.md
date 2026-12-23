@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, and the ages of steam and electricity. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, and a second people, the Astranthropus. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do
 
@@ -50,6 +50,15 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Drive and fly:** buy or build a motor car, a car, a steamship or a propeller plane, or take a car from the street and hope that nobody sees it. A plane needs a run-up, goes where you look and lands on flat ground or water.
 - **Firearms:** revolver, pistol, shotgun and rifle, bought or made, with ammunition. Guards and soldiers of these ages shoot too. Shots never hurt children, and the setting for blood counts here as everywhere.
 
+**The Astranthropus**
+- Not everybody in a box is human. The Astranthropus look almost like it, but their eyes shine a little, their freckles are like stars, and their hair is white, blue, violet or teal.
+- They live in villages of three to six families in round towers on high and lonely places. They have no realm, no roads, no wars and no use for a new age, and trade little. When a village grows too large, a family takes to the air and founds another one.
+- They fly, though never faster than sound, run like the wind, carry boulders and whole trunks overhead, and bear blows that would kill a human. They have none of the powers of the avatar. An army that climbs up to them comes back without its weapons.
+- At night some of them hang in the air above a ring of stones and look at the sky.
+- In an infinite box families leave for other worlds and arrive from them, and the chronicle tells where they went.
+- New worlds can be born with them. In any other box the tool **People** calls them: choose the race first.
+- **Be one of them:** choose the race when you begin a mortal life, or take over the life of somebody in a village. Jump twice to fly, lift trees and rocks with empty hands and throw them. All of it costs breath and makes hungry; whoever runs out of breath falls. In an infinite box, fly up until the sky turns black and choose another world under the same bulb, no gate needed.
+
 **Nature**
 - Trees grow branch by branch. Every branch competes for light: the favoured ones fork, the shaded ones dry out, hang bare for a while and fall. A tree on its own spreads; in a wood it climbs. It is a sapling, young, grown, old and at last dead wood, and then another one takes its place. Speed time up to Years and watch.
 - Leaves turn in autumn, fall in winter and come back. Every world has its own flora with its own names: trees, bushes, ferns, flowers, creepers, climbers on cliffs and on abandoned houses.
@@ -62,7 +71,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Besides the natives, 47 wild kinds from Earth's past, from trilobites and Dunkleosteus to dinosaurs, mammoths and today's animals, each with a body, a gait and habits. Herds graze, flee, hunt and can die out.
 
 **Powers**
-- **Life:** call a people, set down herds, bless, inspire a realm into its next era, start and end wars.
+- **Life:** call a people, human or Astranthropus, set down herds, bless, inspire a realm into its next era, start and end wars.
 - **Sky:** rain, snow, storm, fog, heat, clear weather. Seasons come by themselves, and seven ages of the world change the climate.
 - **Wrath:** lightning, fire, meteor, earthquake, volcano, tornado, great wave, plague. The wave comes in from the sea as a wall of water, runs over the place you point at and leaves it flooded for a moment; without a sea the ground gives the water. Craters, cracks and mountains stay. Undo gives the land back, not the lives.
 
@@ -101,7 +110,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - At night strangers find the doors shut. They can be forced, which wakes the house. Taking things from a chest is theft when somebody sees it.
 - The avatar has only its hands in there. A building that falls puts whoever is inside back into the street.
 - **Citizens.** A ruler, an elder, a priest or a guard takes you into their realm if you are liked, have done three tasks for it, or pay. Citizens may buy land, trade at better prices, pay a yearly tax and are called when war comes; nobody is forced to go. Grave crimes or three unpaid years end it.
-- **A house of your own.** Buy a plot in a town and build with your own wood and stone, or pay for builders: hut, cottage, house, manor, and in the late ages a town house and a penthouse with electric light. The outside grows with it. Furnish it with 54 kinds of things from a list with pictures; the piece floats before you, green where it fits, and can be turned, coloured, moved and put away. Paint the walls and choose the floor. Beds, chests, benches and fires work, whoever you marry lives there, and animals can stay. If the house is lost, a chest in the ruins keeps what was in it. Houses stay with the box from one life to the next.
+- **A house of your own.** Buy a plot in a town and build with your own wood and stone, or pay for builders: hut, cottage, house, manor, and in the late ages a town house and a penthouse with electric light. The outside grows with it. Furnish it with 55 kinds of things from a list with pictures; the piece floats before you, green where it fits, and can be turned, coloured, moved and put away. Paint the walls and choose the floor. Beds, chests, benches and fires work, whoever you marry lives there, and animals can stay. If the house is lost, a chest in the ruins keeps what was in it. Houses stay with the box from one life to the next.
 
 **Under the ground**
 - Every box hides mines, crypts and lost halls, with a gate on the surface, corridors, rooms, torches and crystals. The Chronicle lists them under **Depths**.
@@ -270,6 +279,8 @@ A planet is a flat map that meets itself. `World.at` brings any place back into 
 A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet. A new order goes into `src/creatures/orders.js`. Natives are saved whole (facts and genome), so changing an order changes only new boxes. What a creature may eat is never written down: `eats` in `src/life/web.js` works it out from the bodies.
 
 A creature of the workshop is a plan: the genome of the species it started from and what was changed. `src/workshop/plan.js` turns it into the same facts and genome a native has, so nothing else in the game treats it differently. A box keeps its own copy.
+
+A race that is not human is one entry in `src/life/races.js` (how it lives, how strong and how fast it is) and one culture in `src/life/names.js`. How its people spend the day is in `src/life/starfolk.js`, its houses in `src/build/kin.js`, what the player can do in such a body in `src/mortal/star.js`, and who is under way between worlds in `src/cosmos/kin.js`.
 
 A piece of furniture is one line in `src/inside/kit.js` and one shape in `src/render/furniture.js`; the tests check its size, that it has no holes and no flickering faces. A new kind of building gets its rooms in `src/inside/plan.js`; the tests walk through every one of them.
 

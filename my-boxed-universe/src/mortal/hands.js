@@ -25,7 +25,6 @@ import { Guns } from './guns.js';
 import { Garage } from './garage.js';
 import { reach } from '../hero/arm.js';
 import { Star } from './star.js';
-import { raceOf } from '../life/races.js';
 const R = Math.random, face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // How those of the depths and the road are dressed.
 const gear = (g, tints, scale) => { const [mask, hold] = bits(...g); return { mask, hold, tints: tints.map((c) => pack(c)), scale }; }, BONE = [226, 218, 196], GREY = [150, 150, 154];
@@ -229,7 +228,7 @@ export class Hands extends Powers {
     m.mana -= c; this.cool = 0.5; this.act = { id: 'spell', a: 0 }; this.learn('magic', 2 + c * 0.12); this.hud.fresh();
   }
   // ---- the end
-  _die() { if (this.dying) return; const m = this.m, h = this.h; this.dying = 0.01; if (this.mount) this.dismount(); this.garage.end(); if (h.boat) h.ashore(); this.held = this.aiming = false; this.guns.stop(); this.guardT = -1; this.L.slow = 0.35; this.r.body.st.whole = 'dead'; this.r.body.st.wa = 0; this.app.sound.play('cry', 0.6); if (this.app.settings.gore !== false && m.dead !== 'hunger' && m.dead !== 'the cold') this.L.remains.stain(h.x, h.z, 1, [150, 14, 20], h.y); this.hud.fallen(m.dead); }
+  _die() { if (this.dying) return; const m = this.m, h = this.h; this.dying = 0.01; this.star.stop(); if (this.mount) this.dismount(); this.garage.end(); if (h.boat) h.ashore(); this.held = this.aiming = false; this.guns.stop(); this.guardT = -1; this.L.slow = 0.35; this.r.body.st.whole = 'dead'; this.r.body.st.wa = 0; this.app.sound.play('cry', 0.6); if (this.app.settings.gore !== false && m.dead !== 'hunger' && m.dead !== 'the cold') this.L.remains.stain(h.x, h.z, 1, [150, 14, 20], h.y); this.hud.fallen(m.dead); }
   _fade(dt) { this.dying += dt; this.r.body.st.wa += dt; this.L.slow = 0.3; if (this.dying > 4.4 && !this.buried) { this.buried = true; this.bury(); } }
   // The body stays where it fell, with everything it carried.
   bury(quiet) { const m = this.m, h = this.r.visit.street || this.h, S = this.S.book, y = this.L.life.year, by = m.dead || 'old age'; m.buried = true; const at = { x: h.x, y: this.r.depth > 1.5 && !this.r.visit.on ? h.y : this.w.footing(h.x, h.z), z: h.z }; S.graves.push({ ...at, yaw: this.r.body.yaw, name: m.name, age: Math.floor(m.age), by, y1: y, gold: m.gold, bag: m.bag.map((e) => e.slice()) }); if (S.graves.length > 12) S.graves.shift(); S.past.unshift({ name: m.name, age: Math.floor(m.age), by, y, done: m.done }); S.past.length = Math.min(30, S.past.length); S.me = null; if (/^t\d+\./.test(m.key)) S.done[m.key] = y; this.L.life.tell('town', `${m.name} died at ${Math.floor(m.age)}, ${endOf(by)}.`, h.x, h.z, true); const p = /^t(\d+)\./.exec(m.key), t = p && this.L.life.town(+p[1]); if (t) t.pop = Math.max(0, t.pop - 1); if (!quiet) this.app.ui.mortal.epitaph(m, by); this.buried = false; this.dying = 0; }

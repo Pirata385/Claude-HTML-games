@@ -3,7 +3,7 @@
 import { Rng, hashInt } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 import { HUMANS } from '../life/races.js';
-import { personName, townName, CULTURES } from '../life/names.js';
+import { personName, townName } from '../life/names.js';
 export const DEEP_KINDS = { mine: { name: 'Mine', note: 'Timbered drifts that follow the ore.' }, crypt: { name: 'Crypt', note: 'Chapels and tombs under a stone gate.' }, hall: { name: 'Lost hall', note: 'The great hall of a people nobody remembers.' } };
 const CELL = 32, key = (i, j) => (i + 32768) * 65536 + j + 32768;
 // ---- the shape of one complex. Local axes: v goes in from the entrance, u to the right of it.

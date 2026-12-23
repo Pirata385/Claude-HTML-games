@@ -7,9 +7,9 @@ export const CHAPTERS = {
     { id: 'close', touch: 'Pinch to come closer, down to the grass if you like.', keys: 'Scroll to come closer, down to the grass if you like.', done: (n) => n.D < 160 },
     { id: 'shape', touch: 'Choose Raise below, then press on the land and hold.', keys: 'Choose Raise below, then hold the mouse on the land.', point: '[data-tool=raise]', done: (n, w) => n.strokes > w.strokes },
     { id: 'meet', touch: 'Take the hand again and tap a person, a beast or a town to get to know it.', keys: 'Take the hand again (0) and click a person, a beast or a town to get to know it.', point: '[data-tool=hand]', done: (n) => n.card },
-    { id: 'time', touch: 'The arrows on the left speed up time. Let some years go by.', keys: 'The arrows on the left, or the full stop key, speed up time. Let some years go by.', point: '.flow button', done: (n) => n.flow > 1 },
-    { id: 'miracle', touch: 'Open Sky and send rain, or lightning if you are in that mood.', keys: 'Open Sky and send rain, or lightning if you are in that mood.', point: '[data-group=sky]', done: (n, w) => n.casts > w.casts },
-    { id: 'down', touch: 'The figure on the left takes you down there: as a god in a body, or as a mortal.', keys: 'The figure on the left, or G, takes you down there: as a god in a body, or as a mortal.', point: '.descend', done: (n) => !!n.came },
+    { id: 'time', touch: 'The arrows beside the clock change the pace of time. Speed it up and let some years go by.', keys: 'The arrows beside the clock, or the full stop key, speed up time. Let some years go by.', point: '.flow button:last-child', done: (n) => n.flow > 1 },
+    { id: 'miracle', touch: 'Tap Land below to see the other tools. Open Sky and send rain.', keys: 'Click Land below to see the other tools. Open Sky and send rain.', point: '.groups', done: (n, w) => n.casts > w.casts },
+    { id: 'down', touch: 'The figure at the top left takes you down there: as a god in a body, or as a mortal.', keys: 'The figure at the top left, or G, takes you down there: as a god in a body, or as a mortal.', point: '.descend', done: (n) => !!n.came },
   ] },
   hero: { name: 'A god in a body', end: 'Nothing here can stop you now. Rise whenever you want to be a god above again.', steps: [
     { id: 'walk', touch: 'The left thumb walks, the right one looks. Take a few steps.', keys: 'Click to hold the mouse, then walk with W A S D.', done: (n, w) => far(n, w) > 8 },
@@ -18,6 +18,7 @@ export const CHAPTERS = {
     { id: 'burn', touch: 'Choose Heat vision, hold the big button and draw a line across something.', keys: 'Press 2 for Heat vision, hold the mouse button and draw a line across something.', point: '[data-power=heatray]', done: (n, w) => n.burnt > w.burnt },
     { id: 'level', touch: 'It has five strengths. Choose another one above the powers and try it.', keys: 'It has five strengths. R goes through them; try another one.', point: '.kinds', done: (n, w) => n.heat !== w.heat && n.burnt > w.burnt },
     { id: 'clap', touch: 'Choose Thunderclap, hold the big button, look at a hill and let go.', keys: 'Press 4 for Thunderclap, hold the mouse button, look at a hill and let go.', point: '[data-power=clap]', done: (n, w) => n.claps > w.claps },
+    { id: 'hands', touch: 'Choose Hands, and you can do all that a mortal does: talk, trade, make things, learn magic. The bag is at the top.', keys: 'Press 8 for Hands, and you can do all that a mortal does: talk with E, trade, make things, learn magic. I opens the bag.', point: '[data-power=hands]', done: (n) => !!n.hands },
   ] },
   mortal: { name: 'A mortal life', end: 'The rest is yours to find out. Look after yourself.', steps: [
     { id: 'walk', touch: 'The left thumb walks, the right one looks. Find a tree.', keys: 'W A S D walks, the mouse looks. Find a tree.', done: (n, w) => far(n, w) > 10 },

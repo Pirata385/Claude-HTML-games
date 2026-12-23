@@ -5701,23 +5701,23 @@
     	 * @param {boolean} [reversedDepth=false] - Whether to use a reversed depth.
     	 * @return {Matrix4} A reference to this matrix.
     	 */
-    makePerspective(left, right, top, bottom, near2, far5, coordinateSystem = WebGLCoordinateSystem, reversedDepth = false) {
+    makePerspective(left, right, top, bottom, near3, far5, coordinateSystem = WebGLCoordinateSystem, reversedDepth = false) {
       const te = this.elements;
-      const x = 2 * near2 / (right - left);
-      const y = 2 * near2 / (top - bottom);
+      const x = 2 * near3 / (right - left);
+      const y = 2 * near3 / (top - bottom);
       const a = (right + left) / (right - left);
       const b = (top + bottom) / (top - bottom);
       let c, d;
       if (reversedDepth) {
-        c = near2 / (far5 - near2);
-        d = far5 * near2 / (far5 - near2);
+        c = near3 / (far5 - near3);
+        d = far5 * near3 / (far5 - near3);
       } else {
         if (coordinateSystem === WebGLCoordinateSystem) {
-          c = -(far5 + near2) / (far5 - near2);
-          d = -2 * far5 * near2 / (far5 - near2);
+          c = -(far5 + near3) / (far5 - near3);
+          d = -2 * far5 * near3 / (far5 - near3);
         } else if (coordinateSystem === WebGPUCoordinateSystem) {
-          c = -far5 / (far5 - near2);
-          d = -far5 * near2 / (far5 - near2);
+          c = -far5 / (far5 - near3);
+          d = -far5 * near3 / (far5 - near3);
         } else {
           throw new Error("THREE.Matrix4.makePerspective(): Invalid coordinate system: " + coordinateSystem);
         }
@@ -5754,7 +5754,7 @@
     	 * @param {boolean} [reversedDepth=false] - Whether to use a reversed depth.
     	 * @return {Matrix4} A reference to this matrix.
     	 */
-    makeOrthographic(left, right, top, bottom, near2, far5, coordinateSystem = WebGLCoordinateSystem, reversedDepth = false) {
+    makeOrthographic(left, right, top, bottom, near3, far5, coordinateSystem = WebGLCoordinateSystem, reversedDepth = false) {
       const te = this.elements;
       const x = 2 / (right - left);
       const y = 2 / (top - bottom);
@@ -5762,15 +5762,15 @@
       const b = -(top + bottom) / (top - bottom);
       let c, d;
       if (reversedDepth) {
-        c = 1 / (far5 - near2);
-        d = far5 / (far5 - near2);
+        c = 1 / (far5 - near3);
+        d = far5 / (far5 - near3);
       } else {
         if (coordinateSystem === WebGLCoordinateSystem) {
-          c = -2 / (far5 - near2);
-          d = -(far5 + near2) / (far5 - near2);
+          c = -2 / (far5 - near3);
+          d = -(far5 + near3) / (far5 - near3);
         } else if (coordinateSystem === WebGPUCoordinateSystem) {
-          c = -1 / (far5 - near2);
-          d = -near2 / (far5 - near2);
+          c = -1 / (far5 - near3);
+          d = -near3 / (far5 - near3);
         } else {
           throw new Error("THREE.Matrix4.makeOrthographic(): Invalid coordinate system: " + coordinateSystem);
         }
@@ -7128,10 +7128,10 @@
       }
       output.object = object;
       return output;
-      function extractFromCache(cache) {
+      function extractFromCache(cache2) {
         const values = [];
-        for (const key3 in cache) {
-          const data = cache[key3];
+        for (const key3 in cache2) {
+          const data = cache2[key3];
           delete data.metadata;
           values.push(data);
         }
@@ -11811,10 +11811,10 @@
       if (this.flatShading !== void 0) data.flatShading = this.flatShading;
       if (this.fog !== void 0) data.fog = this.fog;
       if (Object.keys(this.userData).length > 0) data.userData = this.userData;
-      function extractFromCache(cache) {
+      function extractFromCache(cache2) {
         const values = [];
-        for (const key3 in cache) {
-          const data2 = cache[key3];
+        for (const key3 in cache2) {
+          const data2 = cache2[key3];
           delete data2.metadata;
           values.push(data2);
         }
@@ -15624,13 +15624,13 @@
      * @param {number} [near=0.1] - The camera's near plane.
      * @param {number} [far=2000] - The camera's far plane.
      */
-    constructor(fov2 = 50, aspect2 = 1, near2 = 0.1, far5 = 2e3) {
+    constructor(fov2 = 50, aspect2 = 1, near3 = 0.1, far5 = 2e3) {
       super();
       this.isPerspectiveCamera = true;
       this.type = "PerspectiveCamera";
       this.fov = fov2;
       this.zoom = 1;
-      this.near = near2;
+      this.near = near3;
       this.far = far5;
       this.focus = 10;
       this.aspect = aspect2;
@@ -15807,8 +15807,8 @@
      * camera properties.
      */
     updateProjectionMatrix() {
-      const near2 = this.near;
-      let top = near2 * Math.tan(DEG2RAD * 0.5 * this.fov) / this.zoom;
+      const near3 = this.near;
+      let top = near3 * Math.tan(DEG2RAD * 0.5 * this.fov) / this.zoom;
       let height = 2 * top;
       let width = this.aspect * height;
       let left = -0.5 * width;
@@ -15821,8 +15821,8 @@
         height *= view.height / fullHeight;
       }
       const skew = this.filmOffset;
-      if (skew !== 0) left += near2 * skew / this.getFilmWidth();
-      this.projectionMatrix.makePerspective(left, left + width, top, top - height, near2, this.far, this.coordinateSystem, this.reversedDepth);
+      if (skew !== 0) left += near3 * skew / this.getFilmWidth();
+      this.projectionMatrix.makePerspective(left, left + width, top, top - height, near3, this.far, this.coordinateSystem, this.reversedDepth);
       this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
     }
     toJSON(meta) {
@@ -15850,7 +15850,7 @@
      * @param {number} [near=0.1] - The camera's near plane.
      * @param {number} [far=2000] - The camera's far plane.
      */
-    constructor(left = -1, right = 1, top = 1, bottom = -1, near2 = 0.1, far5 = 2e3) {
+    constructor(left = -1, right = 1, top = 1, bottom = -1, near3 = 0.1, far5 = 2e3) {
       super();
       this.isOrthographicCamera = true;
       this.type = "OrthographicCamera";
@@ -15860,7 +15860,7 @@
       this.right = right;
       this.top = top;
       this.bottom = bottom;
-      this.near = near2;
+      this.near = near3;
       this.far = far5;
       this.updateProjectionMatrix();
     }
@@ -16017,28 +16017,28 @@
      * @param {number} far - The camera's far plane.
      * @param {(WebGLCubeRenderTarget|CubeRenderTarget)} renderTarget - The cube render target.
      */
-    constructor(near2, far5, renderTarget) {
+    constructor(near3, far5, renderTarget) {
       super();
       this.type = "CubeCamera";
       this.renderTarget = renderTarget;
       this.coordinateSystem = null;
       this.activeMipmapLevel = 0;
-      const cameraPX = new PerspectiveCamera(fov, aspect, near2, far5);
+      const cameraPX = new PerspectiveCamera(fov, aspect, near3, far5);
       cameraPX.layers = this.layers;
       this.add(cameraPX);
-      const cameraNX = new PerspectiveCamera(fov, aspect, near2, far5);
+      const cameraNX = new PerspectiveCamera(fov, aspect, near3, far5);
       cameraNX.layers = this.layers;
       this.add(cameraNX);
-      const cameraPY = new PerspectiveCamera(fov, aspect, near2, far5);
+      const cameraPY = new PerspectiveCamera(fov, aspect, near3, far5);
       cameraPY.layers = this.layers;
       this.add(cameraPY);
-      const cameraNY = new PerspectiveCamera(fov, aspect, near2, far5);
+      const cameraNY = new PerspectiveCamera(fov, aspect, near3, far5);
       cameraNY.layers = this.layers;
       this.add(cameraNY);
-      const cameraPZ = new PerspectiveCamera(fov, aspect, near2, far5);
+      const cameraPZ = new PerspectiveCamera(fov, aspect, near3, far5);
       cameraPZ.layers = this.layers;
       this.add(cameraPZ);
-      const cameraNZ = new PerspectiveCamera(fov, aspect, near2, far5);
+      const cameraNZ = new PerspectiveCamera(fov, aspect, near3, far5);
       cameraNZ.layers = this.layers;
       this.add(cameraNZ);
     }
@@ -18480,7 +18480,7 @@
       return false;
     }
     function saveCache(object, geometry, program, index) {
-      const cache = {};
+      const cache2 = {};
       const attributes2 = geometry.attributes;
       let attributesNum = 0;
       const programAttributes = program.getAttributes();
@@ -18497,11 +18497,11 @@
           if (attribute && attribute.data) {
             data.data = attribute.data;
           }
-          cache[name] = data;
+          cache2[name] = data;
           attributesNum++;
         }
       }
-      currentState.attributes = cache;
+      currentState.attributes = cache2;
       currentState.attributesNum = attributesNum;
       currentState.index = index;
     }
@@ -18967,7 +18967,7 @@
      * @param {Vector3} [options.position=origin] - The position of the internal cube camera that renders the scene.
      * @return {WebGLCubeRenderTarget} The resulting PMREM.
      */
-    fromScene(scene2, sigma = 0, near2 = 0.1, far5 = 100, options = {}) {
+    fromScene(scene2, sigma = 0, near3 = 0.1, far5 = 100, options = {}) {
       const {
         size: size2 = 256,
         position = _origin
@@ -18989,7 +18989,7 @@
       renderer.autoClearDepth = true;
       renderer.autoClearStencil = true;
       if (background === null) scene2.background = renderer.getClearColor(_clearColor);
-      const cubeCamera = new CubeCamera(near2, far5, sourceTarget);
+      const cubeCamera = new CubeCamera(near3, far5, sourceTarget);
       cubeCamera.position.copy(position);
       cubeCamera.update(renderer, scene2);
       renderer.autoClear = autoClear;
@@ -20112,206 +20112,206 @@
     return r;
   }
   function setValueV1f(gl, v) {
-    const cache = this.cache;
-    if (cache[0] === v) return;
+    const cache2 = this.cache;
+    if (cache2[0] === v) return;
     gl.uniform1f(this.addr, v);
-    cache[0] = v;
+    cache2[0] = v;
   }
   function setValueV2f(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     if (v.x !== void 0) {
-      if (cache[0] !== v.x || cache[1] !== v.y) {
+      if (cache2[0] !== v.x || cache2[1] !== v.y) {
         gl.uniform2f(this.addr, v.x, v.y);
-        cache[0] = v.x;
-        cache[1] = v.y;
+        cache2[0] = v.x;
+        cache2[1] = v.y;
       }
     } else {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniform2fv(this.addr, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     }
   }
   function setValueV3f(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     if (v.x !== void 0) {
-      if (cache[0] !== v.x || cache[1] !== v.y || cache[2] !== v.z) {
+      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z) {
         gl.uniform3f(this.addr, v.x, v.y, v.z);
-        cache[0] = v.x;
-        cache[1] = v.y;
-        cache[2] = v.z;
+        cache2[0] = v.x;
+        cache2[1] = v.y;
+        cache2[2] = v.z;
       }
     } else if (v.r !== void 0) {
-      if (cache[0] !== v.r || cache[1] !== v.g || cache[2] !== v.b) {
+      if (cache2[0] !== v.r || cache2[1] !== v.g || cache2[2] !== v.b) {
         gl.uniform3f(this.addr, v.r, v.g, v.b);
-        cache[0] = v.r;
-        cache[1] = v.g;
-        cache[2] = v.b;
+        cache2[0] = v.r;
+        cache2[1] = v.g;
+        cache2[2] = v.b;
       }
     } else {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniform3fv(this.addr, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     }
   }
   function setValueV4f(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     if (v.x !== void 0) {
-      if (cache[0] !== v.x || cache[1] !== v.y || cache[2] !== v.z || cache[3] !== v.w) {
+      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z || cache2[3] !== v.w) {
         gl.uniform4f(this.addr, v.x, v.y, v.z, v.w);
-        cache[0] = v.x;
-        cache[1] = v.y;
-        cache[2] = v.z;
-        cache[3] = v.w;
+        cache2[0] = v.x;
+        cache2[1] = v.y;
+        cache2[2] = v.z;
+        cache2[3] = v.w;
       }
     } else {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniform4fv(this.addr, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     }
   }
   function setValueM2(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const elements = v.elements;
     if (elements === void 0) {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniformMatrix2fv(this.addr, false, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     } else {
-      if (arraysEqual(cache, elements)) return;
+      if (arraysEqual(cache2, elements)) return;
       mat2array.set(elements);
       gl.uniformMatrix2fv(this.addr, false, mat2array);
-      copyArray(cache, elements);
+      copyArray(cache2, elements);
     }
   }
   function setValueM3(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const elements = v.elements;
     if (elements === void 0) {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniformMatrix3fv(this.addr, false, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     } else {
-      if (arraysEqual(cache, elements)) return;
+      if (arraysEqual(cache2, elements)) return;
       mat3array.set(elements);
       gl.uniformMatrix3fv(this.addr, false, mat3array);
-      copyArray(cache, elements);
+      copyArray(cache2, elements);
     }
   }
   function setValueM4(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const elements = v.elements;
     if (elements === void 0) {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniformMatrix4fv(this.addr, false, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     } else {
-      if (arraysEqual(cache, elements)) return;
+      if (arraysEqual(cache2, elements)) return;
       mat4array.set(elements);
       gl.uniformMatrix4fv(this.addr, false, mat4array);
-      copyArray(cache, elements);
+      copyArray(cache2, elements);
     }
   }
   function setValueV1i(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     v = Number(v);
-    if (cache[0] === v) return;
+    if (cache2[0] === v) return;
     gl.uniform1i(this.addr, v);
-    cache[0] = v;
+    cache2[0] = v;
   }
   function setValueV2i(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     if (v.x !== void 0) {
-      if (cache[0] !== v.x || cache[1] !== v.y) {
+      if (cache2[0] !== v.x || cache2[1] !== v.y) {
         gl.uniform2i(this.addr, v.x, v.y);
-        cache[0] = v.x;
-        cache[1] = v.y;
+        cache2[0] = v.x;
+        cache2[1] = v.y;
       }
     } else {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniform2iv(this.addr, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     }
   }
   function setValueV3i(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     if (v.x !== void 0) {
-      if (cache[0] !== v.x || cache[1] !== v.y || cache[2] !== v.z) {
+      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z) {
         gl.uniform3i(this.addr, v.x, v.y, v.z);
-        cache[0] = v.x;
-        cache[1] = v.y;
-        cache[2] = v.z;
+        cache2[0] = v.x;
+        cache2[1] = v.y;
+        cache2[2] = v.z;
       }
     } else {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniform3iv(this.addr, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     }
   }
   function setValueV4i(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     if (v.x !== void 0) {
-      if (cache[0] !== v.x || cache[1] !== v.y || cache[2] !== v.z || cache[3] !== v.w) {
+      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z || cache2[3] !== v.w) {
         gl.uniform4i(this.addr, v.x, v.y, v.z, v.w);
-        cache[0] = v.x;
-        cache[1] = v.y;
-        cache[2] = v.z;
-        cache[3] = v.w;
+        cache2[0] = v.x;
+        cache2[1] = v.y;
+        cache2[2] = v.z;
+        cache2[3] = v.w;
       }
     } else {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniform4iv(this.addr, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     }
   }
   function setValueV1ui(gl, v) {
-    const cache = this.cache;
-    if (cache[0] === v) return;
+    const cache2 = this.cache;
+    if (cache2[0] === v) return;
     gl.uniform1ui(this.addr, v);
-    cache[0] = v;
+    cache2[0] = v;
   }
   function setValueV2ui(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     if (v.x !== void 0) {
-      if (cache[0] !== v.x || cache[1] !== v.y) {
+      if (cache2[0] !== v.x || cache2[1] !== v.y) {
         gl.uniform2ui(this.addr, v.x, v.y);
-        cache[0] = v.x;
-        cache[1] = v.y;
+        cache2[0] = v.x;
+        cache2[1] = v.y;
       }
     } else {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniform2uiv(this.addr, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     }
   }
   function setValueV3ui(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     if (v.x !== void 0) {
-      if (cache[0] !== v.x || cache[1] !== v.y || cache[2] !== v.z) {
+      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z) {
         gl.uniform3ui(this.addr, v.x, v.y, v.z);
-        cache[0] = v.x;
-        cache[1] = v.y;
-        cache[2] = v.z;
+        cache2[0] = v.x;
+        cache2[1] = v.y;
+        cache2[2] = v.z;
       }
     } else {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniform3uiv(this.addr, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     }
   }
   function setValueV4ui(gl, v) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     if (v.x !== void 0) {
-      if (cache[0] !== v.x || cache[1] !== v.y || cache[2] !== v.z || cache[3] !== v.w) {
+      if (cache2[0] !== v.x || cache2[1] !== v.y || cache2[2] !== v.z || cache2[3] !== v.w) {
         gl.uniform4ui(this.addr, v.x, v.y, v.z, v.w);
-        cache[0] = v.x;
-        cache[1] = v.y;
-        cache[2] = v.z;
-        cache[3] = v.w;
+        cache2[0] = v.x;
+        cache2[1] = v.y;
+        cache2[2] = v.z;
+        cache2[3] = v.w;
       }
     } else {
-      if (arraysEqual(cache, v)) return;
+      if (arraysEqual(cache2, v)) return;
       gl.uniform4uiv(this.addr, v);
-      copyArray(cache, v);
+      copyArray(cache2, v);
     }
   }
   function initShadowTexture(texture) {
@@ -20322,11 +20322,11 @@
     return texture;
   }
   function setValueT1(gl, v, textures) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const unit2 = textures.allocateTextureUnit();
-    if (cache[0] !== unit2) {
+    if (cache2[0] !== unit2) {
       gl.uniform1i(this.addr, unit2);
-      cache[0] = unit2;
+      cache2[0] = unit2;
     }
     let emptyTexture2D;
     if (this.type === gl.SAMPLER_2D_SHADOW) {
@@ -20337,20 +20337,20 @@
     textures.setTexture2D(v || emptyTexture2D, unit2);
   }
   function setValueT3D1(gl, v, textures) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const unit2 = textures.allocateTextureUnit();
-    if (cache[0] !== unit2) {
+    if (cache2[0] !== unit2) {
       gl.uniform1i(this.addr, unit2);
-      cache[0] = unit2;
+      cache2[0] = unit2;
     }
     textures.setTexture3D(v || empty3dTexture, unit2);
   }
   function setValueT6(gl, v, textures) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const unit2 = textures.allocateTextureUnit();
-    if (cache[0] !== unit2) {
+    if (cache2[0] !== unit2) {
       gl.uniform1i(this.addr, unit2);
-      cache[0] = unit2;
+      cache2[0] = unit2;
     }
     let emptyTextureCube;
     if (this.type === gl.SAMPLER_CUBE_SHADOW) {
@@ -20361,11 +20361,11 @@
     textures.setTextureCube(v || emptyTextureCube, unit2);
   }
   function setValueT2DArray1(gl, v, textures) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const unit2 = textures.allocateTextureUnit();
-    if (cache[0] !== unit2) {
+    if (cache2[0] !== unit2) {
       gl.uniform1i(this.addr, unit2);
-      cache[0] = unit2;
+      cache2[0] = unit2;
     }
     textures.setTexture2DArray(v || emptyArrayTexture, unit2);
   }
@@ -20506,12 +20506,12 @@
     gl.uniform4uiv(this.addr, v);
   }
   function setValueT1Array(gl, v, textures) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache, units)) {
+    if (!arraysEqual(cache2, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache, units);
+      copyArray(cache2, units);
     }
     let emptyTexture2D;
     if (this.type === gl.SAMPLER_2D_SHADOW) {
@@ -20524,24 +20524,24 @@
     }
   }
   function setValueT3DArray(gl, v, textures) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache, units)) {
+    if (!arraysEqual(cache2, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache, units);
+      copyArray(cache2, units);
     }
     for (let i = 0; i !== n; ++i) {
       textures.setTexture3D(v[i] || empty3dTexture, units[i]);
     }
   }
   function setValueT6Array(gl, v, textures) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache, units)) {
+    if (!arraysEqual(cache2, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache, units);
+      copyArray(cache2, units);
     }
     let emptyTextureCube;
     if (this.type === gl.SAMPLER_CUBE_SHADOW) {
@@ -20554,12 +20554,12 @@
     }
   }
   function setValueT2DArrayArray(gl, v, textures) {
-    const cache = this.cache;
+    const cache2 = this.cache;
     const n = v.length;
     const units = allocTexUnits(textures, n);
-    if (!arraysEqual(cache, units)) {
+    if (!arraysEqual(cache2, units)) {
       gl.uniform1iv(this.addr, units);
-      copyArray(cache, units);
+      copyArray(cache2, units);
     }
     for (let i = 0; i !== n; ++i) {
       textures.setTexture2DArray(v[i] || emptyArrayTexture, units[i]);
@@ -21374,20 +21374,20 @@
       this.materialCache.clear();
     }
     _getShaderCacheForMaterial(material) {
-      const cache = this.materialCache;
-      let set = cache.get(material);
+      const cache2 = this.materialCache;
+      let set = cache2.get(material);
       if (set === void 0) {
         set = /* @__PURE__ */ new Set();
-        cache.set(material, set);
+        cache2.set(material, set);
       }
       return set;
     }
     _getShaderStage(code) {
-      const cache = this.shaderCache;
-      let stage = cache.get(code);
+      const cache2 = this.shaderCache;
+      let stage = cache2.get(code);
       if (stage === void 0) {
         stage = new WebGLShaderStage(code);
-        cache.set(code, stage);
+        cache2.set(code, stage);
       }
       return stage;
     }
@@ -22177,7 +22177,7 @@
     return (lightB.castShadow ? 2 : 0) - (lightA.castShadow ? 2 : 0) + (lightB.map ? 1 : 0) - (lightA.map ? 1 : 0);
   }
   function WebGLLights(extensions) {
-    const cache = new UniformsCache();
+    const cache2 = new UniformsCache();
     const shadowCache = ShadowUniformsCache();
     const state = {
       version: 0,
@@ -22256,7 +22256,7 @@
           g6 += color.g * intensity;
           b += color.b * intensity;
         } else if (light.isSunLight) {
-          const uniforms = cache.get(light);
+          const uniforms = cache2.get(light);
           uniforms.color.copy(light.color).multiplyScalar(light.intensity);
           if (light.castShadow) {
             const shadow = light.shadow;
@@ -22279,7 +22279,7 @@
           state.sun[sunLength] = uniforms;
           sunLength++;
         } else if (light.isDirectionalLight) {
-          const uniforms = cache.get(light);
+          const uniforms = cache2.get(light);
           uniforms.color.copy(light.color).multiplyScalar(light.intensity);
           if (light.castShadow) {
             const shadow = light.shadow;
@@ -22297,7 +22297,7 @@
           state.directional[directionalLength] = uniforms;
           directionalLength++;
         } else if (light.isSpotLight) {
-          const uniforms = cache.get(light);
+          const uniforms = cache2.get(light);
           uniforms.position.setFromMatrixPosition(light.matrixWorld);
           uniforms.color.copy(color).multiplyScalar(intensity);
           uniforms.distance = distance;
@@ -22326,14 +22326,14 @@
           }
           spotLength++;
         } else if (light.isRectAreaLight) {
-          const uniforms = cache.get(light);
+          const uniforms = cache2.get(light);
           uniforms.color.copy(color).multiplyScalar(intensity);
           uniforms.halfWidth.set(light.width * 0.5, 0, 0);
           uniforms.halfHeight.set(0, light.height * 0.5, 0);
           state.rectArea[rectAreaLength] = uniforms;
           rectAreaLength++;
         } else if (light.isPointLight) {
-          const uniforms = cache.get(light);
+          const uniforms = cache2.get(light);
           uniforms.color.copy(light.color).multiplyScalar(light.intensity);
           uniforms.distance = light.distance;
           uniforms.decay = light.decay;
@@ -22355,7 +22355,7 @@
           state.point[pointLength] = uniforms;
           pointLength++;
         } else if (light.isHemisphereLight) {
-          const uniforms = cache.get(light);
+          const uniforms = cache2.get(light);
           uniforms.skyColor.copy(light.color).multiplyScalar(intensity);
           uniforms.groundColor.copy(light.groundColor).multiplyScalar(intensity);
           state.hemi[hemiLength] = uniforms;
@@ -22876,12 +22876,12 @@
       const material = event.target;
       material.removeEventListener("dispose", onMaterialDispose);
       for (const id2 in _materialCache) {
-        const cache = _materialCache[id2];
+        const cache2 = _materialCache[id2];
         const uuid = event.target.uuid;
-        if (uuid in cache) {
-          const shadowMaterial = cache[uuid];
+        if (uuid in cache2) {
+          const shadowMaterial = cache2[uuid];
           shadowMaterial.dispose();
-          delete cache[uuid];
+          delete cache2[uuid];
         }
       }
     }
@@ -25248,7 +25248,7 @@ void main() {
       let referenceSpaceType = "local-floor";
       let foveation = 1;
       let customReferenceSpace = null;
-      let pose = null;
+      let pose2 = null;
       let glBinding = null;
       let glProjLayer = null;
       let glBaseLayer = null;
@@ -25601,10 +25601,10 @@ void main() {
       };
       let onAnimationFrameCallback = null;
       function onAnimationFrame(time, frame) {
-        pose = frame.getViewerPose(customReferenceSpace || referenceSpace);
+        pose2 = frame.getViewerPose(customReferenceSpace || referenceSpace);
         xrFrame = frame;
-        if (pose !== null) {
-          const views = pose.views;
+        if (pose2 !== null) {
+          const views = pose2.views;
           if (glBaseLayer !== null) {
             renderer.setRenderTargetFramebuffer(newRenderTarget, glBaseLayer.framebuffer);
             renderer.setRenderTarget(newRenderTarget);
@@ -26059,22 +26059,22 @@ void main() {
     function updateBufferData(uniformsGroup) {
       const buffer = buffers2[uniformsGroup.id];
       const uniforms = uniformsGroup.uniforms;
-      const cache = uniformsGroup.__cache;
+      const cache2 = uniformsGroup.__cache;
       gl.bindBuffer(gl.UNIFORM_BUFFER, buffer);
       for (let i = 0, il = uniforms.length; i < il; i++) {
         const uniformItem = uniforms[i];
         if (Array.isArray(uniformItem)) {
           for (let j = 0, jl = uniformItem.length; j < jl; j++) {
-            updateUniform(uniformItem[j], i, j, cache);
+            updateUniform(uniformItem[j], i, j, cache2);
           }
         } else {
-          updateUniform(uniformItem, i, 0, cache);
+          updateUniform(uniformItem, i, 0, cache2);
         }
       }
       gl.bindBuffer(gl.UNIFORM_BUFFER, null);
     }
-    function updateUniform(uniform, index, indexArray, cache) {
-      if (hasUniformChanged(uniform, index, indexArray, cache) === true) {
+    function updateUniform(uniform, index, indexArray, cache2) {
+      if (hasUniformChanged(uniform, index, indexArray, cache2) === true) {
         const offset = uniform.__offset;
         const value = uniform.value;
         if (Array.isArray(value)) {
@@ -26113,35 +26113,35 @@ void main() {
         value.toArray(data, offset);
       }
     }
-    function hasUniformChanged(uniform, index, indexArray, cache) {
+    function hasUniformChanged(uniform, index, indexArray, cache2) {
       const value = uniform.value;
       const indexString = index + "_" + indexArray;
       if (Array.isArray(value)) {
-        if (cache[indexString] === void 0) cache[indexString] = [];
-        const cachedArray = cache[indexString];
+        if (cache2[indexString] === void 0) cache2[indexString] = [];
+        const cachedArray = cache2[indexString];
         let changed = false;
         for (let k8 = 0; k8 < value.length; k8++) {
           if (hasValueChanged(value[k8], cachedArray, k8) === true) changed = true;
         }
         return changed;
       }
-      return hasValueChanged(value, cache, indexString);
+      return hasValueChanged(value, cache2, indexString);
     }
-    function hasValueChanged(value, cache, key3) {
-      if (cache[key3] === void 0) {
+    function hasValueChanged(value, cache2, key3) {
+      if (cache2[key3] === void 0) {
         if (typeof value === "number" || typeof value === "boolean") {
-          cache[key3] = value;
+          cache2[key3] = value;
         } else if (ArrayBuffer.isView(value)) {
-          cache[key3] = value.slice();
+          cache2[key3] = value.slice();
         } else {
-          cache[key3] = value.clone();
+          cache2[key3] = value.clone();
         }
         return true;
       } else {
-        const cachedObject = cache[key3];
+        const cachedObject = cache2[key3];
         if (typeof value === "number" || typeof value === "boolean") {
           if (cachedObject !== value) {
-            cache[key3] = value;
+            cache2[key3] = value;
             return true;
           }
         } else if (ArrayBuffer.isView(value)) {
@@ -28647,6 +28647,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   ${depth ? "" : `vec3 n=aN.xyz/127.; n=vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n)); int sl=int(aC.a); vC=aC.rgb/255.; if(sl==1) vC*=rgb(a2.x)*1.02; else if(sl==2) vC*=rgb(a2.y)*1.02; else if(sl==3) vC*=rgb(a2.z)*1.02; else if(sl==4) vC*=rgb(a2.w)*1.02; vN=vec3(n.x*c-n.z*k,n.y,n.x*k+n.z*c); vW=W; vL=position*a1.z; vNear=length(W-uCam)/a0.w; vF=fateAt(a0.xz)*vec4(.35,1.,.0,0.); vH=warmth(W);`}
   gl_Position=roll(vec4(W,1.)); }`;
   var actorMaterial = (u) => mat({ name: "actor", u, v: ACTOR_V(false), f: `in vec3 vW,vN,vC,vL; in float vNear,vH; in vec4 vF; void main(){ vec3 n=normalize(vN); vec4 t=texel(vL,n,vNear,bayer()); vec3 alb=vC*vC*(1.+(t.a*.6+t.r*.4-.5)*.5*uDetail); alb=weathered(alb,n,vF,t.r); vec3 c=lit(alb,n,vW,1.-.92*uUnder)+alb*(FIRELIGHT*vH+(uSun*.05+uSky*.12)*(1.-uUnder)); o_=done(haze(c,vW)); }` });
+  var handMaterial = (u) => mat({ name: "hand", u, v: `in vec3 aN; in vec4 aC; uniform mat4 uLens; out vec3 vW,vN,vC,vL; out float vH,vHot; void main(){ mat3 E=transpose(mat3(viewMatrix)); vW=uCam+E*position; vN=E*aN; vC=aC.rgb/255.; vHot=step(128.,aC.a); vL=position*3.; vH=warmth(vW); gl_Position=uLens*vec4(position,1.); gl_Position.z=gl_Position.z*.02-gl_Position.w*.975; }`, f: `in vec3 vW,vN,vC,vL; in float vH,vHot; void main(){ vec3 n=normalize(vN); vec3 alb=vC*vC*(.93+.14*texture(uTex,vL.xy*.9+vL.z*.4).a*uDetail); vec3 c=lit(alb,n,vW,1.-.92*uUnder)+alb*(FIRELIGHT*vH+(uSun*.05+uSky*.14)*(1.-uUnder)); if(vHot>.5) c=vC*vC*vec3(2.4,2.,1.5); o_=done(c); }` });
   var senseMaterial = (u) => mat({ name: "sense", u, blend: AdditiveBlending, depthTest: false, depthWrite: false, v: ACTOR_V(false), f: `in vec3 vW,vN,vC,vL; in float vNear,vH; in vec4 vF; void main(){ vec3 n=normalize(vN),v=normalize(uCam-vW); float d=length(uCam-vW), r=1.-abs(dot(n,v)); float a=(.3+.7*r*r+.4*smoothstep(20.,90.,d))*(1.-smoothstep(200.,320.,d)); a=floor(a*7.+bayer())/7.; o_=vec4(mix(vec3(1.,.56,.16),vec3(1.,.85,.5),r)*a*uSense,1.); }` });
   var actorDepth = (u) => mat({ name: "actorDepth", u, v: ACTOR_V(true), f: "void main(){ o_=vec4(1.); }", side: DoubleSide });
   var moteMaterial = () => mat({ name: "mote", side: DoubleSide, v: `in vec4 a0,a1,a2; out vec2 vP; out vec4 vC; out vec3 vW; out float vG,vR; void main(){ vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),T=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); float c=cos(a2.y),s=sin(a2.y); vec2 p=vec2(position.x*c-position.y*s,position.x*s+position.y*c); vP=position.xy; vC=a1; vG=a2.x; vR=a2.z; float near=length(a0.xyz-uCam); vW=a0.xyz+(R*p.x+T*p.y)*min(a0.w,near*.035+.02); gl_Position=roll(vec4(vW,1.)); }`, f: `in vec2 vP; in vec4 vC; in vec3 vW; in float vG,vR; void main(){ float d=mix(max(abs(vP.x),abs(vP.y)),length(vP),vR); float a=vC.a*(1.-smoothstep(.55,1.,d)*vR); if(d>1.||a<=bayer()) discard; vec3 alb=vC.rgb*vC.rgb; vec3 c=vG>.5?alb*vG*1.3:alb*(uSky*1.3+uSun*.75+uFlash+FIRELIGHT*warmth(vW)*.6); o_=done(haze(c,vW)); }` });
@@ -29348,9 +29349,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       let at3 = star.r + r.range(6, 11);
       for (let i = 0; i < n; i++) {
         const first = home && i === 2, far5 = i / Math.max(3, n - 1), heat = first ? 0 : clamp2(0.95 * warm - 0.12 - far5 * 1.75 + r.range(-0.22, 0.22), -1, 1), kind = first ? "garden" : pick(heat, r, false), b = body(`${key3}.${i}`, kind, heat, r, names2, 0, first);
-        const M2 = first ? 1 : kind === "gas" ? 1 + r.int(4) : r.next() < 0.45 ? 1 + r.int(2) : 0;
+        const M3 = first ? 1 : kind === "gas" ? 1 + r.int(4) : r.next() < 0.45 ? 1 + r.int(2) : 0;
         let o = b.r * (b.ring ? 2.5 : 1.5) + 0.8;
-        for (let m2 = 0; m2 < M2; m2++) {
+        for (let m2 = 0; m2 < M3; m2++) {
           const mk2 = first ? "rock" : pick(heat, r, true), q2 = body(`${b.id}.${m2}`, mk2, clamp2(heat - 0.05, -1, 1), r, names2, 1, false);
           q2.orbit = o + q2.r + r.range(0.5, 1.4);
           o = q2.orbit + q2.r;
@@ -29447,12 +29448,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Rough ball; detail 0 = 20 faces, 1 = 80. squash flattens it, bump roughens it.
     blob(o, r, col, leaf = 1, detail = 0, squash = 0.85, bump = 0.12, seed = 1) {
-      const t = 1.618, V2 = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]], F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+      const t = 1.618, V4 = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]], F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
       const unit2 = (v) => {
         const l = Math.hypot(...v);
         return v.map((q2) => q2 / l);
       }, mid = (a, b) => unit2([a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
-      let f2 = F.map((q2) => q2.map((i) => unit2(V2[i])));
+      let f2 = F.map((q2) => q2.map((i) => unit2(V4[i])));
       for (let i = 0; i < detail; i++) f2 = f2.flatMap(([a, b, c]) => {
         const x = mid(a, b), y = mid(b, c), z = mid(c, a);
         return [[a, x, z], [x, b, y], [z, y, c], [x, y, z]];
@@ -29689,11 +29690,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Ellipsoid. detail 0 = 20 facets, 1 = 80.
     blob(o, r, col, bone, detail = 0, slot = 0, bump = 0, keep2 = null) {
-      const t = 1.618, V2 = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]], F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]], unit2 = (v) => {
+      const t = 1.618, V4 = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]], F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]], unit2 = (v) => {
         const l = Math.hypot(...v);
         return v.map((q2) => q2 / l);
       }, mid = (a, b) => unit2([a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
-      let f2 = F.map((q2) => q2.map((i) => unit2(V2[i])));
+      let f2 = F.map((q2) => q2.map((i) => unit2(V4[i])));
       for (let i = 0; i < detail; i++) f2 = f2.flatMap(([a, b, c]) => {
         const x = mid(a, b), y = mid(b, c), z = mid(c, a);
         return [[a, x, z], [x, b, y], [z, y, c], [x, y, z]];
@@ -29727,18 +29728,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
             if (k8 === first) break;
           }
           if (loop.length < 3 || P2 && k8 !== first) continue;
-          const V2 = loop.map((i) => [this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2], this.b[i * 4], this.b[i * 4 + 1], this.b[i * 4 + 2] / 255]), votes = /* @__PURE__ */ new Map(), c = [0, 0, 0], col = [0, 0, 0];
-          for (const [j, v] of V2.entries()) {
+          const V4 = loop.map((i) => [this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2], this.b[i * 4], this.b[i * 4 + 1], this.b[i * 4 + 2] / 255]), votes = /* @__PURE__ */ new Map(), c = [0, 0, 0], col = [0, 0, 0];
+          for (const [j, v] of V4.entries()) {
             const b2 = v[5] >= 0.5 ? v[3] : v[4];
             votes.set(b2, (votes.get(b2) || 0) + 1);
             for (let e = 0; e < 3; e++) {
-              c[e] += v[e] / V2.length;
-              col[e] += this.c[loop[j] * 4 + e] * shade2 / V2.length;
+              c[e] += v[e] / V4.length;
+              col[e] += this.c[loop[j] * 4 + e] * shade2 / V4.length;
             }
           }
           const b = [...votes].sort((p, q2) => q2[1] - p[1])[0][0], slot = o.col ? 0 : this.c[loop[0] * 4 + 3], mid = [...c, b, b, 1], n = [0, 0, 0];
-          for (let j = 0; j < V2.length; j++) {
-            const A3 = V2[(j + 1) % V2.length], B3 = V2[j];
+          for (let j = 0; j < V4.length; j++) {
+            const A3 = V4[(j + 1) % V4.length], B3 = V4[j];
             this.tri(A3, B3, mid, o.col ? o.col(j, g6) : col, slot);
             if (o.lids) {
               const u = [B3[0] - A3[0], B3[1] - A3[1], B3[2] - A3[2]], v = [c[0] - A3[0], c[1] - A3[1], c[2] - A3[2]];
@@ -30138,15 +30139,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return o;
   }
   function human(d) {
-    const s2 = new Skin(), B3 = HB, one = (b) => [b, b, 1], n = d ? 8 : 5, body2 = (st, sides, col, slot, caps, turn5) => s2.loft(st.map(([y, w, dz, z, b]) => ({ o: [0, y, z || 0], u: [w, 0, 0], v: [0, 0, -dz], b })), sides, col, slot, caps, turn5), box = (x0, y0, z0, x1, y1, z1, c, b, slot = 0) => {
-      const V4 = (x, y, z) => [x, y, z, ...one(b)];
-      s2.quad(V4(x0, y0, z1), V4(x1, y0, z1), V4(x1, y1, z1), V4(x0, y1, z1), c, slot).quad(V4(x1, y0, z0), V4(x0, y0, z0), V4(x0, y1, z0), V4(x1, y1, z0), c, slot).quad(V4(x1, y0, z1), V4(x1, y0, z0), V4(x1, y1, z0), V4(x1, y1, z1), c, slot).quad(V4(x0, y0, z0), V4(x0, y0, z1), V4(x0, y1, z1), V4(x0, y1, z0), c, slot).quad(V4(x0, y1, z1), V4(x1, y1, z1), V4(x1, y1, z0), V4(x0, y1, z0), c, slot).quad(V4(x0, y0, z0), V4(x1, y0, z0), V4(x1, y0, z1), V4(x0, y0, z1), c, slot);
+    const s2 = new Skin(), B3 = HB, one = (b) => [b, b, 1], n = d ? 8 : 5, body3 = (st, sides, col, slot, caps, turn5) => s2.loft(st.map(([y, w, dz, z, b]) => ({ o: [0, y, z || 0], u: [w, 0, 0], v: [0, 0, -dz], b })), sides, col, slot, caps, turn5), box = (x0, y0, z0, x1, y1, z1, c, b, slot = 0) => {
+      const V5 = (x, y, z) => [x, y, z, ...one(b)];
+      s2.quad(V5(x0, y0, z1), V5(x1, y0, z1), V5(x1, y1, z1), V5(x0, y1, z1), c, slot).quad(V5(x1, y0, z0), V5(x0, y0, z0), V5(x0, y1, z0), V5(x1, y1, z0), c, slot).quad(V5(x1, y0, z1), V5(x1, y0, z0), V5(x1, y1, z0), V5(x1, y1, z1), c, slot).quad(V5(x0, y0, z0), V5(x0, y0, z1), V5(x0, y1, z1), V5(x0, y1, z0), c, slot).quad(V5(x0, y1, z1), V5(x1, y1, z1), V5(x1, y1, z0), V5(x0, y1, z0), c, slot).quad(V5(x0, y0, z0), V5(x1, y0, z0), V5(x1, y0, z1), V5(x0, y0, z1), c, slot);
     };
     const H2 = one(B3.HEAD);
-    body2([[1.505, 0.034, 0.034, 0.055, H2], [1.535, 0.058, 0.066, 0.026, H2], [1.6, 0.076, 0.088, 0.012, H2], [1.67, 0.08, 0.094, 6e-3, H2], [1.725, 0.07, 0.084, 0, H2], [1.765, 0.038, 0.046, -4e-3, H2]].filter((_, i) => d || i % 2 === 0 || i === 5), d ? 9 : 5, (i, j, a) => k(i < 1 ? 0.92 : 1 - 0.04 * Math.abs(Math.cos(a))), 1, 3, d ? Math.PI / 2 - Math.PI / 9 : 0.3);
+    body3([[1.505, 0.034, 0.034, 0.055, H2], [1.535, 0.058, 0.066, 0.026, H2], [1.6, 0.076, 0.088, 0.012, H2], [1.67, 0.08, 0.094, 6e-3, H2], [1.725, 0.07, 0.084, 0, H2], [1.765, 0.038, 0.046, -4e-3, H2]].filter((_, i) => d || i % 2 === 0 || i === 5), d ? 9 : 5, (i, j, a) => k(i < 1 ? 0.92 : 1 - 0.04 * Math.abs(Math.cos(a))), 1, 3, d ? Math.PI / 2 - Math.PI / 9 : 0.3);
     if (d) {
-      const V4 = (x, y, z) => [x, y, z, ...H2], q2 = (x0, y0, x1, y1, z, c, sl = 0) => s2.quad(V4(x0, y0, z), V4(x1, y0, z), V4(x1, y1, z), V4(x0, y1, z), c, sl);
-      s2.tri(V4(-0.014, 1.602, 0.098), V4(0.014, 1.602, 0.098), V4(0, 1.606, 0.127), k(0.92), 1).tri(V4(0.014, 1.602, 0.098), V4(0, 1.655, 0.1), V4(0, 1.606, 0.127), k(0.97), 1).tri(V4(0, 1.655, 0.1), V4(-0.014, 1.602, 0.098), V4(0, 1.606, 0.127), k(1), 1);
+      const V5 = (x, y, z) => [x, y, z, ...H2], q2 = (x0, y0, x1, y1, z, c, sl = 0) => s2.quad(V5(x0, y0, z), V5(x1, y0, z), V5(x1, y1, z), V5(x0, y1, z), c, sl);
+      s2.tri(V5(-0.014, 1.602, 0.098), V5(0.014, 1.602, 0.098), V5(0, 1.606, 0.127), k(0.92), 1).tri(V5(0.014, 1.602, 0.098), V5(0, 1.655, 0.1), V5(0, 1.606, 0.127), k(0.97), 1).tri(V5(0, 1.655, 0.1), V5(-0.014, 1.602, 0.098), V5(0, 1.606, 0.127), k(1), 1);
       for (const x of [-1, 1]) {
         const a = x * 0.018, b = x * 0.046, l = Math.min(a, b), r = Math.max(a, b);
         q2(l, 1.632, r, 1.652, 0.1, [244, 240, 232]);
@@ -30159,38 +30160,38 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     s2.tube([[0, 1.42, -5e-3], [0, 1.545, 8e-3]], [0.05, 0.046], d ? 7 : 4, k(0.93), [[B3.CHEST, B3.HEAD, 0.8], [B3.HEAD, B3.CHEST, 0.8]], 1, 0);
     s2.group = G.SHORT;
-    body2([[1.62, 0.083, 0.05, -0.05, H2], [1.675, 0.09, 0.1, -8e-3, H2], [1.735, 0.082, 0.096, -4e-3, H2], [1.785, 0.044, 0.052, -8e-3, H2]], d ? 8 : 5, (i, j) => k(0.9 + 0.1 * (i + j & 1)), 4, 3);
+    body3([[1.62, 0.083, 0.05, -0.05, H2], [1.675, 0.09, 0.1, -8e-3, H2], [1.735, 0.082, 0.096, -4e-3, H2], [1.785, 0.044, 0.052, -8e-3, H2]], d ? 8 : 5, (i, j) => k(0.9 + 0.1 * (i + j & 1)), 4, 3);
     if (d) for (const x of [-0.05, 0, 0.05]) s2.tri([x - 0.03, 1.735, 0.09, ...H2], [x + 0.03, 1.735, 0.09, ...H2], [x + 0.012, 1.69, 0.108, ...H2], k(0.95), 4);
     s2.group = G.LONG;
-    body2([[1.38, 0.085, 0.03, -0.1, [B3.HEAD, B3.CHEST, 0.45]], [1.5, 0.1, 0.05, -0.07, [B3.HEAD, B3.CHEST, 0.8]], [1.62, 0.096, 0.06, -0.045, H2], [1.69, 0.094, 0.104, -8e-3, H2], [1.745, 0.08, 0.094, -4e-3, H2], [1.79, 0.04, 0.05, -8e-3, H2]], d ? 8 : 5, (i, j) => k(0.88 + 0.12 * (i + j & 1)), 4, 3);
+    body3([[1.38, 0.085, 0.03, -0.1, [B3.HEAD, B3.CHEST, 0.45]], [1.5, 0.1, 0.05, -0.07, [B3.HEAD, B3.CHEST, 0.8]], [1.62, 0.096, 0.06, -0.045, H2], [1.69, 0.094, 0.104, -8e-3, H2], [1.745, 0.08, 0.094, -4e-3, H2], [1.79, 0.04, 0.05, -8e-3, H2]], d ? 8 : 5, (i, j) => k(0.88 + 0.12 * (i + j & 1)), 4, 3);
     if (d) for (const x of [-1, 1]) s2.tri([x * 0.01, 1.76, 0.08, ...H2], [x * 0.085, 1.72, 0.06, ...H2], [x * 0.078, 1.6, 0.062, ...H2], k(0.95), 4).tri([x * 0.085, 1.72, 0.06, ...H2], [x * 0.01, 1.76, 0.08, ...H2], [x * 0.078, 1.6, 0.062, ...H2], k(0.8), 4);
     s2.group = G.BUN;
-    body2([[1.62, 0.082, 0.05, -0.05, H2], [1.68, 0.09, 0.102, -8e-3, H2], [1.74, 0.08, 0.095, -4e-3, H2], [1.785, 0.042, 0.05, -8e-3, H2]], d ? 8 : 5, (i, j) => k(0.9 + 0.1 * (i + j & 1)), 4, 3);
+    body3([[1.62, 0.082, 0.05, -0.05, H2], [1.68, 0.09, 0.102, -8e-3, H2], [1.74, 0.08, 0.095, -4e-3, H2], [1.785, 0.042, 0.05, -8e-3, H2]], d ? 8 : 5, (i, j) => k(0.9 + 0.1 * (i + j & 1)), 4, 3);
     s2.blob([0, 1.74, -0.12], 0.05, k(0.94), B3.HEAD, 0, 4);
     if (d) s2.tube([[0.03, 1.6, -0.09], [0.06, 1.5, -0.09], [0.07, 1.36, -0.05]], [0.024, 0.022, 8e-3], 5, k(0.9), [H2, [B3.HEAD, B3.CHEST, 0.6], one(B3.CHEST)], 4);
     s2.group = G.BEARD;
-    if (d) body2([[1.44, 0.02, 0.02, 0.085, H2], [1.5, 0.05, 0.05, 0.05, H2], [1.56, 0.07, 0.072, 0.032, H2], [1.6, 0.079, 0.05, 0.02, H2]], 8, (i, j) => k(0.88 + 0.12 * (i + j & 1)), 4, 1);
+    if (d) body3([[1.44, 0.02, 0.02, 0.085, H2], [1.5, 0.05, 0.05, 0.05, H2], [1.56, 0.07, 0.072, 0.032, H2], [1.6, 0.079, 0.05, 0.02, H2]], 8, (i, j) => k(0.88 + 0.12 * (i + j & 1)), 4, 1);
     else s2.blob([0, 1.51, 0.07], [0.05, 0.05, 0.04], k(0.95), B3.HEAD, 0, 4);
     s2.group = G.HOOD;
-    body2([[1.43, 0.13, 0.12, -0.02, one(B3.CHEST)], [1.52, 0.105, 0.075, -0.04, [B3.HEAD, B3.CHEST, 0.6]], [1.64, 0.102, 0.08, -0.045, H2], [1.74, 0.09, 0.1, -0.01, H2], [1.81, 0.04, 0.06, -0.03, H2]], d ? 8 : 5, () => k(0.82), 3, 2);
+    body3([[1.43, 0.13, 0.12, -0.02, one(B3.CHEST)], [1.52, 0.105, 0.075, -0.04, [B3.HEAD, B3.CHEST, 0.6]], [1.64, 0.102, 0.08, -0.045, H2], [1.74, 0.09, 0.1, -0.01, H2], [1.81, 0.04, 0.06, -0.03, H2]], d ? 8 : 5, () => k(0.82), 3, 2);
     s2.group = G.CAP;
-    body2([[1.69, 0.098, 0.108, -6e-3, H2], [1.76, 0.095, 0.105, -8e-3, H2], [1.8, 0.06, 0.07, -0.01, H2]], d ? 8 : 5, (i) => i ? k(0.95) : k(0.75), 3, 3);
+    body3([[1.69, 0.098, 0.108, -6e-3, H2], [1.76, 0.095, 0.105, -8e-3, H2], [1.8, 0.06, 0.07, -0.01, H2]], d ? 8 : 5, (i) => i ? k(0.95) : k(0.75), 3, 3);
     s2.group = G.HELM;
-    body2([[1.64, 0.098, 0.106, -0.01, H2], [1.7, 0.1, 0.11, -6e-3, H2], [1.77, 0.084, 0.092, -6e-3, H2], [1.83, 0.02, 0.022, -6e-3, H2]], d ? 8 : 5, (i) => i ? STEEL : IRON, 0, 3);
+    body3([[1.64, 0.098, 0.106, -0.01, H2], [1.7, 0.1, 0.11, -6e-3, H2], [1.77, 0.084, 0.092, -6e-3, H2], [1.83, 0.02, 0.022, -6e-3, H2]], d ? 8 : 5, (i) => i ? STEEL : IRON, 0, 3);
     if (d) box(-0.012, 1.6, 0.098, 0.012, 1.7, 0.112, IRON, B3.HEAD);
     s2.group = G.STRAW;
-    body2([[1.7, 0.21, 0.21, 0, H2], [1.715, 0.11, 0.115, 0, H2], [1.8, 0.07, 0.075, 0, H2]], d ? 9 : 5, (i) => i ? STRAW : STRAW.map((v) => v * 0.9), 0, 3);
+    body3([[1.7, 0.21, 0.21, 0, H2], [1.715, 0.11, 0.115, 0, H2], [1.8, 0.07, 0.075, 0, H2]], d ? 9 : 5, (i) => i ? STRAW : STRAW.map((v) => v * 0.9), 0, 3);
     s2.group = G.CROWN;
-    body2([[1.715, 0.096, 0.106, -4e-3, H2], [1.765, 0.102, 0.112, -4e-3, H2]], 8, () => GOLD, 0, 0);
+    body3([[1.715, 0.096, 0.106, -4e-3, H2], [1.765, 0.102, 0.112, -4e-3, H2]], 8, () => GOLD, 0, 0);
     for (let i = 0; i < (d ? 8 : 4); i++) {
       const a = i / (d ? 8 : 4) * 6.283, w = 0.28, P2 = (t, y) => [Math.cos(t) * 0.102, y, Math.sin(t) * 0.112 - 4e-3, ...H2];
       s2.both(P2(a - w, 1.765), P2(a + w, 1.765), P2(a, 1.815), GOLD);
     }
-    const C2 = one(B3.CHEST), M2 = [B3.CHEST, B3.HIPS, 0.5], P0 = one(B3.HIPS), belt = (i) => i === 1 && d ? LEATHER : null;
+    const C2 = one(B3.CHEST), M3 = [B3.CHEST, B3.HIPS, 0.5], P0 = one(B3.HIPS), belt = (i) => i === 1 && d ? LEATHER : null;
     s2.group = G.MAN;
-    body2([[0.9, 0.142, 0.1, 0, P0], [1, 0.142, 0.1, 0, P0], [1.035, 0.138, 0.097, 0, M2], [1.12, 0.143, 0.1, 4e-3, M2], [1.28, 0.176, 0.12, 6e-3, C2], [1.4, 0.176, 0.104, -2e-3, C2], [1.455, 0.11, 0.075, -6e-3, C2], [1.48, 0.06, 0.055, -4e-3, C2]].filter((_, i) => d || i % 2 === 1 || i === 0), n, (i, j, a) => belt(i) || k(1 - 0.05 * Math.abs(Math.cos(a))), 2, 3, d ? 0.39 : 0);
+    body3([[0.9, 0.142, 0.1, 0, P0], [1, 0.142, 0.1, 0, P0], [1.035, 0.138, 0.097, 0, M3], [1.12, 0.143, 0.1, 4e-3, M3], [1.28, 0.176, 0.12, 6e-3, C2], [1.4, 0.176, 0.104, -2e-3, C2], [1.455, 0.11, 0.075, -6e-3, C2], [1.48, 0.06, 0.055, -4e-3, C2]].filter((_, i) => d || i % 2 === 1 || i === 0), n, (i, j, a) => belt(i) || k(1 - 0.05 * Math.abs(Math.cos(a))), 2, 3, d ? 0.39 : 0);
     s2.group = G.WOMAN;
-    body2([[0.9, 0.156, 0.112, -4e-3, P0], [1, 0.146, 0.104, -2e-3, P0], [1.05, 0.118, 0.086, 0, M2], [1.13, 0.116, 0.085, 2e-3, M2], [1.27, 0.146, 0.122, 0.018, C2], [1.37, 0.156, 0.1, 4e-3, C2], [1.45, 0.095, 0.068, -6e-3, C2], [1.48, 0.052, 0.05, -4e-3, C2]].filter((_, i) => d || i % 2 === 1 || i === 0), n, (i, j, a) => belt(i) || k(1 - 0.05 * Math.abs(Math.cos(a))), 2, 3, d ? 0.39 : 0);
+    body3([[0.9, 0.156, 0.112, -4e-3, P0], [1, 0.146, 0.104, -2e-3, P0], [1.05, 0.118, 0.086, 0, M3], [1.13, 0.116, 0.085, 2e-3, M3], [1.27, 0.146, 0.122, 0.018, C2], [1.37, 0.156, 0.1, 4e-3, C2], [1.45, 0.095, 0.068, -6e-3, C2], [1.48, 0.052, 0.05, -4e-3, C2]].filter((_, i) => d || i % 2 === 1 || i === 0), n, (i, j, a) => belt(i) || k(1 - 0.05 * Math.abs(Math.cos(a))), 2, 3, d ? 0.39 : 0);
     const skirt = (rows, sl, c) => {
       for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n; j++) {
         const at3 = (r, q2) => {
@@ -30221,33 +30222,33 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (d) s2.quad(F(-a * 0.95, 0.075, 0.03), F(a * 0.95, 0.075, 0.03), F(a, 0.09, -0.06), F(-a, 0.09, -0.06), L);
     }
     s2.group = G.ARMOUR;
-    body2([[1, 0.152, 0.112, 0, P0], [1.12, 0.156, 0.112, 4e-3, M2], [1.28, 0.186, 0.132, 6e-3, C2], [1.41, 0.17, 0.112, -2e-3, C2]], n, (i, j) => i + j & 1 ? STEEL : STEEL.map((v) => v * 0.9), 0, 0, d ? 0.39 : 0);
+    body3([[1, 0.152, 0.112, 0, P0], [1.12, 0.156, 0.112, 4e-3, M3], [1.28, 0.186, 0.132, 6e-3, C2], [1.41, 0.17, 0.112, -2e-3, C2]], n, (i, j) => i + j & 1 ? STEEL : STEEL.map((v) => v * 0.9), 0, 0, d ? 0.39 : 0);
     for (const x of [1, -1]) s2.blob([x * 0.195, 1.42, 0], [0.075, 0.055, 0.08], IRON, x > 0 ? B3.UAL : B3.UAR, 0);
     s2.group = G.CAPE;
     {
       const cp = one(B3.CAPE), c = [[1.45, 0.13, -0.1], [1.15, 0.19, -0.15], [0.8, 0.23, -0.19], [0.45, 0.25, -0.22]];
       for (let i = 0; i < 3; i++) {
-        const [y, w, z] = c[i], [Y2, X2, Z] = c[i + 1], A3 = [-w, y, z, ...cp], Bq = [w, y, z, ...cp], D2 = [X2, Y2, Z, ...cp], E = [-X2, Y2, Z, ...cp];
-        s2.quad(A3, E, D2, Bq, k(0.8), 3).quad(A3, Bq, D2, E, k(0.95), 3);
+        const [y, w, z] = c[i], [Y2, X2, Z] = c[i + 1], A3 = [-w, y, z, ...cp], Bq = [w, y, z, ...cp], D2 = [X2, Y2, Z, ...cp], E2 = [-X2, Y2, Z, ...cp];
+        s2.quad(A3, E2, D2, Bq, k(0.8), 3).quad(A3, Bq, D2, E2, k(0.95), 3);
       }
     }
     s2.group = G.PACK;
     box(-0.12, 1.05, -0.26, 0.12, 1.4, -0.1, [150, 112, 70], B3.CHEST);
     if (d) box(-0.13, 1.36, -0.27, 0.13, 1.44, -0.09, [178, 138, 90], B3.CHEST);
-    const T2 = one(B3.TOOL), O = one(B3.OFF), hx = J[13][1], hy = J[13][2], hz2 = J[13][3] + 0.03, pole = (y0, y1, r = 0.014, c = WOOD, z = 0) => s2.tube([[hx, hy + y0, hz2 + z], [hx, hy + y1, hz2 + z]], r, d ? 5 : 3, c, T2), V2 = (x, y, z) => [hx + x, hy + y, hz2 + z, ...T2];
+    const T2 = one(B3.TOOL), O = one(B3.OFF), hx = J[13][1], hy = J[13][2], hz2 = J[13][3] + 0.03, pole = (y0, y1, r = 0.014, c = WOOD, z = 0) => s2.tube([[hx, hy + y0, hz2 + z], [hx, hy + y1, hz2 + z]], r, d ? 5 : 3, c, T2), V4 = (x, y, z) => [hx + x, hy + y, hz2 + z, ...T2];
     s2.group = G.AXE;
     pole(-0.3, 0.42);
-    s2.quad(V2(0.012, 0.28, 0.01), V2(4e-3, 0.24, 0.15), V2(4e-3, 0.44, 0.15), V2(0.012, 0.4, 0.01), STEEL).quad(V2(-0.012, 0.4, 0.01), V2(-4e-3, 0.44, 0.15), V2(-4e-3, 0.24, 0.15), V2(-0.012, 0.28, 0.01), STEEL);
+    s2.quad(V4(0.012, 0.28, 0.01), V4(4e-3, 0.24, 0.15), V4(4e-3, 0.44, 0.15), V4(0.012, 0.4, 0.01), STEEL).quad(V4(-0.012, 0.4, 0.01), V4(-4e-3, 0.44, 0.15), V4(-4e-3, 0.24, 0.15), V4(-0.012, 0.28, 0.01), STEEL);
     s2.group = G.HOE;
     pole(-0.5, 0.75);
-    s2.both(V2(-0.06, 0.74, 0.02), V2(0.06, 0.74, 0.02), V2(0.06, 0.66, 0.2), IRON).both(V2(-0.06, 0.74, 0.02), V2(0.06, 0.66, 0.2), V2(-0.06, 0.66, 0.2), IRON);
+    s2.both(V4(-0.06, 0.74, 0.02), V4(0.06, 0.74, 0.02), V4(0.06, 0.66, 0.2), IRON).both(V4(-0.06, 0.74, 0.02), V4(0.06, 0.66, 0.2), V4(-0.06, 0.66, 0.2), IRON);
     s2.group = G.SPEAR;
     pole(-0.8, 1.15);
     s2.tube([[hx, hy + 1.12, hz2], [hx, hy + 1.22, hz2], [hx, hy + 1.42, hz2]], [0.012, 0.034, 2e-3], 4, STEEL, T2);
     s2.group = G.SWORD;
     pole(-0.07, 0.05, 0.016, LEATHER);
     box(hx - 0.02, hy + 0.05, hz2 - 0.075, hx + 0.02, hy + 0.075, hz2 + 0.075, GOLD, B3.TOOL);
-    s2.quad(V2(6e-3, 0.07, -0.025), V2(6e-3, 0.07, 0.025), V2(4e-3, 0.72, 0.016), V2(4e-3, 0.72, -0.016), STEEL).quad(V2(-6e-3, 0.07, 0.025), V2(-6e-3, 0.07, -0.025), V2(-4e-3, 0.72, -0.016), V2(-4e-3, 0.72, 0.016), STEEL).both(V2(0, 0.72, -0.018), V2(0, 0.72, 0.018), V2(0, 0.82, 0), STEEL);
+    s2.quad(V4(6e-3, 0.07, -0.025), V4(6e-3, 0.07, 0.025), V4(4e-3, 0.72, 0.016), V4(4e-3, 0.72, -0.016), STEEL).quad(V4(-6e-3, 0.07, 0.025), V4(-6e-3, 0.07, -0.025), V4(-4e-3, 0.72, -0.016), V4(-4e-3, 0.72, 0.016), STEEL).both(V4(0, 0.72, -0.018), V4(0, 0.72, 0.018), V4(0, 0.82, 0), STEEL);
     s2.group = G.HAMMER;
     pole(-0.16, 0.26);
     box(hx - 0.035, hy + 0.22, hz2 - 0.08, hx + 0.035, hy + 0.3, hz2 + 0.08, IRON, B3.TOOL);
@@ -30273,9 +30274,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     {
       const m2 = d ? 9 : 5;
       for (let i = 0; i < m2; i++) {
-        const a = i / m2 * 6.283, b = (i + 1) / m2 * 6.283, R13 = 0.33, Q4 = (t, r, X2) => [ox + 0.05 + X2, oy + 0.12 + Math.cos(t) * r, oz + Math.sin(t) * r, ...O];
-        s2.tri(Q4(a, R13, 0), Q4(b, R13, 0), Q4(0, 0, 0.07), i % 2 ? k(1) : k(0.86), 3);
-        s2.tri(Q4(b, R13, 0), Q4(a, R13, 0), Q4(0, 0, 0), WOOD);
+        const a = i / m2 * 6.283, b = (i + 1) / m2 * 6.283, R13 = 0.33, Q5 = (t, r, X2) => [ox + 0.05 + X2, oy + 0.12 + Math.cos(t) * r, oz + Math.sin(t) * r, ...O];
+        s2.tri(Q5(a, R13, 0), Q5(b, R13, 0), Q5(0, 0, 0.07), i % 2 ? k(1) : k(0.86), 3);
+        s2.tri(Q5(b, R13, 0), Q5(a, R13, 0), Q5(0, 0, 0), WOOD);
       }
       s2.blob([ox + 0.12, oy + 0.12, oz], 0.06, IRON, B3.OFF, 0);
     }
@@ -31054,9 +31055,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return ((12.2 - a / TAU * 24) % 24 + 24) % 24;
   };
   function mapOf(m2, n) {
-    const h = new Float32Array(n * n), c = new Uint8Array(n * n * 3), b = new Uint8Array(n * n), M2 = m2.N - 1;
+    const h = new Float32Array(n * n), c = new Uint8Array(n * n * 3), b = new Uint8Array(n * n), M3 = m2.N - 1;
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const i = Math.round(y / n * M2) * m2.N + Math.round(x / n * M2), k8 = y * n + x, q2 = BIOMES[m2.B[i]].tones[0];
+      const i = Math.round(y / n * M3) * m2.N + Math.round(x / n * M3), k8 = y * n + x, q2 = BIOMES[m2.B[i]].tones[0];
       h[k8] = m2.W[i] > -9e3 && m2.H[i] > 0 ? 0 : m2.H[i];
       b[k8] = m2.B[i];
       c.set(q2, k8 * 3);
@@ -31066,7 +31067,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var SEA = [58, 150, 205];
   var DEEP = [26, 84, 158];
   function globe(map, W10, H2, params) {
-    const { n, h, c, b, relief } = map, own2 = params.planet || {}, tint2 = tinter(own2), V2 = (W10 + 1) * (H2 + 1), pos = new Float32Array(V2 * 3), col = new Uint8Array(V2 * 4), idx = [], sea = own2.sea || [1, 1, 1], hot = own2.molten;
+    const { n, h, c, b, relief } = map, own2 = params.planet || {}, tint2 = tinter(own2), V4 = (W10 + 1) * (H2 + 1), pos = new Float32Array(V4 * 3), col = new Uint8Array(V4 * 4), idx = [], sea = own2.sea || [1, 1, 1], hot = own2.molten;
     let q2 = 0;
     for (let j = 0; j <= H2; j++) for (let i = 0; i <= W10; i++, q2++) {
       const pole = j === 0 || j === H2, y = Math.min(n - 1, Math.round(j / H2 * n)) % n, x = pole ? 0 : Math.round(i / W10 * n) % n, k8 = y * n + x, e = h[k8], wet = e <= 0, r = 1 + (wet ? 0 : Math.min(1.1, e / relief) * 0.085), d = overGlobe(i / W10 * TAU - PI, PI / 2 - j / H2 * PI);
@@ -31087,7 +31088,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (j) idx.push(a, f2, e);
       if (j < H2 - 1) idx.push(e, f2, g6);
     }
-    return { pos, col, idx: V2 > 65535 ? Uint32Array.from(idx) : Uint16Array.from(idx) };
+    return { pos, col, idx: V4 > 65535 ? Uint32Array.from(idx) : Uint16Array.from(idx) };
   }
 
   // src/cosmos/space.js
@@ -31188,7 +31189,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this._shards(o);
         return;
       }
-      const live = b.life > 0 || over.given.has(b.id), gas = b.kind === "gas", A3 = new Rng(hashInt(b.id.length, Math.floor(b.bands * 1e6))), tone3 = (q2) => q2.map((v) => 0.35 + 0.6 * v), ca = tone3([A3.next(), A3.next() * 0.8, A3.next() * 0.7]), cb = tone3([0.5 + A3.next() * 0.5, 0.4 + A3.next() * 0.5, A3.next() * 0.8]);
+      const live = b.life > 0 || over.given.has(b.id), gas = b.kind === "gas", A3 = new Rng(hashInt(b.id.length, Math.floor(b.bands * 1e6))), tone4 = (q2) => q2.map((v) => 0.35 + 0.6 * v), ca = tone4([A3.next(), A3.next() * 0.8, A3.next() * 0.7]), cb = tone4([0.5 + A3.next() * 0.5, 0.4 + A3.next() * 0.5, A3.next() * 0.8]);
       const cover = gas || !b.air ? 0 : { ocean: 0.95, jungle: 1, garden: 0.85, strange: 0.7, ice: 0.75, desert: 0.35, lava: 0.6 }[b.kind] || 0.5, air = b.air ? b.sky.map((v, i) => v * [0.35, 0.62, 1][i]) : gas ? cb.map((v) => v * 0.6) : [0, 0, 0];
       o.u = { uAir: { value: new Vector3(...air) }, uA: { value: new Vector3(...ca) }, uB: { value: new Vector3(...cb) }, uLook: { value: new Vector4(live || cover < 0.5 ? cover : cover * 0.6, b.folk === "many" ? 1 : b.folk === "few" ? 0.45 : 0, gas ? 1 : 0, 0) }, uCut: { value: new Vector4(1, 0, 0, 9) }, uCutA: { value: new Vector4(0, 0, 1, 0) }, uPart: { value: new Vector2(0, 0) } };
       o.mat = globeMaterial(o.u);
@@ -31263,8 +31264,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (o.split) this._halves(o, s2);
     }
     _part(o, s2) {
-      const n = new Vector3(...s2.n), u = new Vector3(o.u.uCutA.value.x, o.u.uCutA.value.y, o.u.uCutA.value.z), v = n.clone().cross(u), R13 = Math.sqrt(1 - s2.c * s2.c) * 0.985, P2 = [], at3 = (a) => n.clone().multiplyScalar(s2.c).addScaledVector(u, Math.cos(a) * R13).addScaledVector(v, Math.sin(a) * R13), M2 = 44, mid = n.clone().multiplyScalar(s2.c);
-      for (let i = 0; i < M2; i++) for (const p of [mid, at3(i / M2 * 6.2832), at3((i + 1) / M2 * 6.2832)]) P2.push(p.x, p.y, p.z);
+      const n = new Vector3(...s2.n), u = new Vector3(o.u.uCutA.value.x, o.u.uCutA.value.y, o.u.uCutA.value.z), v = n.clone().cross(u), R13 = Math.sqrt(1 - s2.c * s2.c) * 0.985, P2 = [], at3 = (a) => n.clone().multiplyScalar(s2.c).addScaledVector(u, Math.cos(a) * R13).addScaledVector(v, Math.sin(a) * R13), M3 = 44, mid = n.clone().multiplyScalar(s2.c);
+      for (let i = 0; i < M3; i++) for (const p of [mid, at3(i / M3 * 6.2832), at3((i + 1) / M3 * 6.2832)]) P2.push(p.x, p.y, p.z);
       const lid = new BufferGeometry();
       lid.setAttribute("position", new BufferAttribute(Float32Array.from(P2), 3));
       const shell2 = o.b.kind === "gas" ? o.u.uB.value.clone() : new Vector3(...BLANK[o.b.kind].map((q2) => q2 / 255));
@@ -31587,7 +31588,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.u.uEdge.value.set(...k8.edge);
       this.u.uCore.value.set(...k8.core);
       this.u.uHalo.value = k8.halo || 0;
-      const c = cam.position, a = this.mesh.geometry.attributes.position, v = a.array, near2 = Math.hypot(c.x - to[0], c.y - to[1], c.z - to[2]), W10 = Math.max(0.06, near2 * 45e-4) * k8.wide * (0.85 + Math.random() * 0.3), w = thin * Math.sqrt(k8.wide);
+      const c = cam.position, a = this.mesh.geometry.attributes.position, v = a.array, near3 = Math.hypot(c.x - to[0], c.y - to[1], c.z - to[2]), W10 = Math.max(0.06, near3 * 45e-4) * k8.wide * (0.85 + Math.random() * 0.3), w = thin * Math.sqrt(k8.wide);
       let i = 0;
       for (const f2 of from) for (const [wide] of LAYERS) {
         const d = [to[0] - f2[0], to[1] - f2[1], to[2] - f2[2]], side = (p, m2) => {
@@ -31600,8 +31601,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           v[i++] = q2[j][2];
         }
       }
-      const M2 = cam.matrixWorld.elements, S4 = W10 * 3.4;
-      for (const [x, y] of CORNERS) for (const e of [0, 1, 2]) v[i++] = to[e] + (M2[e] * x + M2[4 + e] * y) * S4 + M2[8 + e] * W10;
+      const M3 = cam.matrixWorld.elements, S4 = W10 * 3.4;
+      for (const [x, y] of CORNERS) for (const e of [0, 1, 2]) v[i++] = to[e] + (M3[e] * x + M3[4 + e] * y) * S4 + M3[8 + e] * W10;
       a.needsUpdate = true;
       this.mesh.visible = true;
     }
@@ -32494,8 +32495,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const s2 = a.type === "b" ? SPECIES[a.spec] : null, big = s2 ? s2.big : a.kid ? 1.2 : 1.75;
         T2.push({ id: a.key, body: a, x: a.x, z: a.z, y0: s2 && s2.realm !== "land" ? a.y - big * 0.3 : a.y, y1: s2 && s2.realm !== "land" ? a.y + big * 0.3 : a.y + big, r: s2 ? big * 0.42 : 0.3 });
       }
-      const near2 = Math.min(60, far5);
-      for (const q2 of this.app.terrain.treesNear(e[0] + d[0] * near2 * 0.5, e[2] + d[2] * near2 * 0.5, near2 * 0.5 + 4).slice(0, 60)) {
+      const near3 = Math.min(60, far5);
+      for (const q2 of this.app.terrain.treesNear(e[0] + d[0] * near3 * 0.5, e[2] + d[2] * near3 * 0.5, near3 * 0.5 + 4).slice(0, 60)) {
         const p = this.app.terrain.propAt(q2[0], q2[1]);
         if (!p) continue;
         const f2 = this.L.woods.flora[p.type];
@@ -32977,7 +32978,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
   }
   function raise(P2, Z, N7, craters) {
-    const { side: S4, relief: R13, freq } = Z, n = N7 * N7, W10 = !!P2.wrap, per = W10 ? goRound(freq) : (fn, u, v, a = u, b = v) => fn(a, b), near2 = W10 ? (d) => d - freq * Math.round(d / freq) : (d) => d;
+    const { side: S4, relief: R13, freq } = Z, n = N7 * N7, W10 = !!P2.wrap, per = W10 ? goRound(freq) : (fn, u, v, a = u, b = v) => fn(a, b), near3 = W10 ? (d) => d - freq * Math.round(d / freq) : (d) => d;
     const s2 = seedFrom(P2.seed), rng = new Rng(s2 ^ 5370206), H2 = new Float32Array(n), U2 = new Float32Array(n), C2 = new Float32Array(n);
     const pl = [];
     for (let i = 0; i < Z.plates; i++) {
@@ -32995,7 +32996,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const wx = u + 0.3 * per((p, q3) => fbm2(s2 + 11, p * 1.3, q3 * 1.3, 3), u, v), wy = v + 0.3 * per((p, q3) => fbm2(s2 + 12, p * 1.3, q3 * 1.3, 3), u, v);
       let a = null, b = null, da = 1e9, db = 1e9;
       for (const q3 of pl) {
-        const X2 = near2(q3[0] - wx), Y2 = near2(q3[1] - wy), d = X2 * X2 + Y2 * Y2;
+        const X2 = near3(q3[0] - wx), Y2 = near3(q3[1] - wy), d = X2 * X2 + Y2 * Y2;
         if (d < da) {
           db = da;
           b = a;
@@ -33006,7 +33007,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           b = q3;
         }
       }
-      const ex = W10 ? near2(b[0] - wx) - near2(a[0] - wx) : b[0] - a[0], ey = W10 ? near2(b[1] - wy) - near2(a[1] - wy) : b[1] - a[1], len2 = Math.sqrt(ex * ex + ey * ey) || 1, edge = (db - da) / (2 * len2), conv = ((a[2] - b[2]) * ex + (a[3] - b[3]) * ey) / len2, q2 = edge / width;
+      const ex = W10 ? near3(b[0] - wx) - near3(a[0] - wx) : b[0] - a[0], ey = W10 ? near3(b[1] - wy) - near3(a[1] - wy) : b[1] - a[1], len2 = Math.sqrt(ex * ex + ey * ey) || 1, edge = (db - da) / (2 * len2), conv = ((a[2] - b[2]) * ex + (a[3] - b[3]) * ey) / len2, q2 = edge / width;
       U2[i] = Math.max(0, conv + 0.15) / ((1 + q2 * q2) * (1 + q2 * q2));
       C2[i] = per((p, w) => fbm2(s2 + 21, p * 0.8, w * 0.8, 5), u, v, wx, wy);
     }
@@ -33037,7 +33038,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       all.sort((a, b) => b[2] - a[2]);
       const list3 = all.slice(0, Math.round(150 * craters));
       for (const [cx, cz, q2] of list3) {
-        const i0 = Math.floor((cx + S4 / 2 - q2 * 2.2) / m2), i1 = Math.ceil((cx + S4 / 2 + q2 * 2.2) / m2), j0 = Math.floor((cz + S4 / 2 - q2 * 2.2) / m2), j1 = Math.ceil((cz + S4 / 2 + q2 * 2.2) / m2), M2 = N7 - 1, at3 = (i, j) => (j % M2 + M2) % M2 * N7 + (i % M2 + M2) % M2, dep = Math.min(q2 * 0.3, R13 * 0.22);
+        const i0 = Math.floor((cx + S4 / 2 - q2 * 2.2) / m2), i1 = Math.ceil((cx + S4 / 2 + q2 * 2.2) / m2), j0 = Math.floor((cz + S4 / 2 - q2 * 2.2) / m2), j1 = Math.ceil((cz + S4 / 2 + q2 * 2.2) / m2), M3 = N7 - 1, at3 = (i, j) => (j % M3 + M3) % M3 * N7 + (i % M3 + M3) % M3, dep = Math.min(q2 * 0.3, R13 * 0.22);
         let sum = 0, cnt = 0;
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
           const d = Math.hypot(i * m2 - S4 / 2 - cx, j * m2 - S4 / 2 - cz) / q2;
@@ -33167,7 +33168,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     const isLake = (i) => W10[i] > NOWATER;
-    const T2 = new Float32Array(n), M2 = new Float32Array(n);
+    const T2 = new Float32Array(n), M3 = new Float32Array(n);
     for (let y = 0; y < N7; y++) {
       let wet = 0.6;
       for (let lap = round4 ? 0 : 1; lap < 2; lap++) for (let x = 0; x < N7; x++) {
@@ -33175,24 +33176,24 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (H2[i] <= 0 || isLake(i)) wet += (1 - wet) * 6 / N7;
         const drop = wet * (1.4 / N7 + up * 2.2);
         wet = Math.max(0, wet - drop);
-        M2[i] = wet * 0.6 + drop * 9;
+        M3[i] = wet * 0.6 + drop * 9;
       }
     }
-    if (round4) seal(M2, N7);
-    blur(M2, N7, 4 + (N7 >> 6), round4);
-    const ms = quantile(M2, 0.5, 2), sp = Math.max(1e-3, quantile(M2, 0.9, 2) - quantile(M2, 0.1, 2));
+    if (round4) seal(M3, N7);
+    blur(M3, N7, 4 + (N7 >> 6), round4);
+    const ms = quantile(M3, 0.5, 2), sp = Math.max(1e-3, quantile(M3, 0.9, 2) - quantile(M3, 0.1, 2));
     const hotSouth = hash2(s2, 5, 5) < 0.5 ? 1 : -1;
     for (let y = 0; y < N7; y++) for (let x = 0; x < N7; x++) {
       const i = y * N7 + x, u = x / (N7 - 1) * freq, v = y / (N7 - 1) * freq;
-      M2[i] = clamp2((M2[i] - ms) / sp * 0.7 + 0.85 * per((p, q2) => fbm2(s2 + 51, p * 1.6, q2 * 1.6, 4), u, v) + P2.rain * 0.9 + 0.05, -1, 1);
+      M3[i] = clamp2((M3[i] - ms) / sp * 0.7 + 0.85 * per((p, q2) => fbm2(s2 + 51, p * 1.6, q2 * 1.6, 4), u, v) + P2.rain * 0.9 + 0.05, -1, 1);
       T2[i] = clamp2((round4 ? polar(P2, y / (N7 - 1)) : P2.heat * 0.9 + 0.12 + hotSouth * (y / (N7 - 1) - 0.5) * 1.35) + 0.5 * per((p, q2) => fbm2(s2 + 52, p * 1.2, q2 * 1.2, 3), u, v) - Math.max(0, H2[i]) / R13 * 0.85, -1, 1);
     }
-    for (let i = 0; i < n; i++) A3[i] = 0.35 + 0.65 * (M2[i] + 1);
+    for (let i = 0; i < n; i++) A3[i] = 0.35 + 0.65 * (M3[i] + 1);
     for (let q2 = cnt - 1; q2 >= 0; q2--) {
       const i = order[q2];
       if (rcv[i] !== i) A3[rcv[i]] += A3[i];
     }
-    const qMin = dry && !own2.molten ? 1e12 : (own2.kind === "desert" ? 7 : 1) * 130 * Math.sqrt(N7 / 192) * (1 - 0.35 * P2.rain), lev = new Float32Array(n), Q4 = new Float32Array(n);
+    const qMin = dry && !own2.molten ? 1e12 : (own2.kind === "desert" ? 7 : 1) * 130 * Math.sqrt(N7 / 192) * (1 - 0.35 * P2.rain), lev = new Float32Array(n), Q5 = new Float32Array(n);
     const wide = (i) => 0.8 * Math.sqrt(Math.sqrt(A3[i] * m2 * m2)) + 0.8;
     for (let q2 = 0; q2 < cnt; q2++) {
       const i = order[q2];
@@ -33205,13 +33206,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         continue;
       }
       lev[i] = Math.max(H2[i] - 0.35 - 0.05 * wide(i), lev[rcv[i]]);
-      if (A3[i] >= qMin) Q4[i] = A3[i];
+      if (A3[i] >= qMin) Q5[i] = A3[i];
     }
     const px = new Float32Array(n), py = new Float32Array(n), main = new Int32Array(n).fill(-1);
     for (let i = 0; i < n; i++) {
       px[i] = i % N7 + (hash2(s2 + 61, i, 0) - 0.5) * 0.7;
       py[i] = (i / N7 | 0) + (hash2(s2 + 62, i, 0) - 0.5) * 0.7;
-      if (Q4[i] && rcv[i] !== i) {
+      if (Q5[i] && rcv[i] !== i) {
         const j = rcv[i];
         if (main[j] < 0 || A3[main[j]] < A3[i]) main[j] = i;
       }
@@ -33219,7 +33220,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const by = round4 ? (a, i, j) => a[j] + M1 * Math.round((a[i] - a[j]) / M1) : (a, i, j) => a[j];
     for (let p = 0; p < 3; p++) for (let q2 = 0; q2 < cnt; q2++) {
       const i = order[q2];
-      if (!Q4[i]) continue;
+      if (!Q5[i]) continue;
       const j = rcv[i], k22 = main[i];
       if (k22 >= 0) {
         px[i] = 0.5 * px[i] + 0.25 * (by(px, i, j) + by(px, i, k22));
@@ -33229,7 +33230,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const seg = [], from = [], to = [], half = S4 / 2;
     for (let q2 = 0; q2 < cnt; q2++) {
       const i = order[q2];
-      if (!Q4[i]) continue;
+      if (!Q5[i]) continue;
       const j = rcv[i];
       if (j === i) continue;
       seg.push(px[i] * m2 - half, py[i] * m2 - half, lev[i], by(px, i, j) * m2 - half, by(py, i, j) * m2 - half, lev[j], wide(i) / 2, wide(j) / 2);
@@ -33242,7 +33243,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const i = y * N7 + x, h = H2[i], u = x / (N7 - 1) * freq, v = y / (N7 - 1) * freq, sx = round4 ? H2[y * N7 + wr(x + 1)] - H2[y * N7 + wr(x - 1)] : H2[y * N7 + Math.min(N7 - 1, x + 1)] - H2[y * N7 + Math.max(0, x - 1)], sy = round4 ? H2[wr(y + 1) * N7 + x] - H2[wr(y - 1) * N7 + x] : H2[Math.min(N7 - 1, y + 1) * N7 + x] - H2[Math.max(0, y - 1) * N7 + x], slope = Math.sqrt(sx * sx + sy * sy) / (2 * m2);
       rug[i] = clamp2(Math.round((0.75 * U2[i] * smooth(0.12, 0.5, h / R13) + 0.5 * smooth(0.25, 0.9, slope)) * 255), 0, 255);
       let b, odd = 0;
-      const t = T2[i], w = M2[i], hr = h / R13;
+      const t = T2[i], w = M3[i], hr = h / R13;
       if (h <= 0) b = B2.OCEAN;
       else {
         let sea = false;
@@ -33283,13 +33284,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       }
     }
-    if (round4) for (const a of [Bm, rug, Wd, T2, M2, H2, lev, Q4]) seal(a, N7);
+    if (round4) for (const a of [Bm, rug, Wd, T2, M3, H2, lev, Q5]) seal(a, N7);
     const Ti = new Int8Array(n), Mi = new Int8Array(n);
     for (let i = 0; i < n; i++) {
       Ti[i] = T2[i] * 127;
-      Mi[i] = M2[i] * 127;
+      Mi[i] = M3[i] * 127;
     }
-    const macro = { version: GEN_VERSION, params: P2, N: N7, side: S4, relief: R13, cell: m2, seed: s2, floor: -(24 + 0.3 * R13), H: H2, B: Bm, W: Wd, rug, T: Ti, M: Mi, riv, Q: Q4, lev, ...round4 ? { wrap: true, dry, craters } : {} };
+    const macro = { version: GEN_VERSION, params: P2, N: N7, side: S4, relief: R13, cell: m2, seed: s2, floor: -(24 + 0.3 * R13), H: H2, B: Bm, W: Wd, rug, T: Ti, M: Mi, riv, Q: Q5, lev, ...round4 ? { wrap: true, dry, craters } : {} };
     onStage("done", H2, Bm);
     return macro;
   }
@@ -33901,7 +33902,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (nx && nx[0] - q2 < soft) return [b, nx[1], 0.5 + 0.5 * (nx[0] - q2) / soft];
       return [b, b, 1];
     };
-    const seg = (G7.rings || 1) * (detail ? 1 : 0.5), body2 = [], arc = (p) => {
+    const seg = (G7.rings || 1) * (detail ? 1 : 0.5), body3 = [], arc = (p) => {
       let a = 0;
       return p.map((q2, i) => a += i ? dist(q2, p[i - 1]) : 0);
     };
@@ -33914,19 +33915,19 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         tz /= l;
         ty /= l;
         const x = t * (path.length - 1), a = Math.floor(Math.min(x, path.length - 1.001));
-        body2.push({ o: [0, q2[1], q2[0]], u: [Math.max(4e-3, q2[2]), 0, 0], v: [0, Math.max(4e-3, q2[3]) * tz, -Math.max(4e-3, q2[3]) * ty], b: w((L[a] + (L[a + 1] - L[a]) * (x - a)) / total), t });
+        body3.push({ o: [0, q2[1], q2[0]], u: [Math.max(4e-3, q2[2]), 0, 0], v: [0, Math.max(4e-3, q2[3]) * tz, -Math.max(4e-3, q2[3]) * ty], b: w((L[a] + (L[a + 1] - L[a]) * (x - a)) / total), t });
       }
     };
     if (tb) {
       const w = chain(rig.tail.map((b, i) => [i / tb * 0.95 - (i ? 0 : 1e-4), b, 0.3])), part = [];
-      const keep2 = body2.length;
+      const keep2 = body3.length;
       put2(tPath, Math.max(2, Math.round((tail2.length + 1) * seg)), 1, (q2) => q2 < 0.12 ? [rig.tail[0], rig.hips, 0.5 + q2 * 4] : w(q2), -1);
-      part.push(...body2.splice(keep2));
-      body2.push(...part.reverse());
+      part.push(...body3.splice(keep2));
+      body3.push(...part.reverse());
     }
-    const tailRings = body2.length, cAt = (cz - spine[0][0]) / (che[0] - spine[0][0]);
+    const tailRings = body3.length, cAt = (cz - spine[0][0]) / (che[0] - spine[0][0]);
     put2(spine, Math.max(2, Math.round((spine.length - 1) * (detail ? 1.25 : 0.8) * (G7.rings || 1))), 0, chain([[-0.01, rig.hips], [cAt, rig.chest, 1 - cAt]]), 1);
-    const bodyRings = body2.length;
+    const bodyRings = body3.length;
     if (nb) {
       const w = chain([...rig.neck.map((b, i) => [i / nb * 0.94, b]), [1.001, rig.head]]);
       put2(nPath, Math.max(2, Math.round(neck.length * (detail ? 1.4 : 0.8) * (G7.rings || 1))), 1, (q2) => q2 < 0.16 ? [rig.neck[0], rig.chest, 0.5 + q2 * 3] : w(q2), 1);
@@ -33934,21 +33935,21 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const paint4 = (i, j, a, n = 1) => {
       const up = Math.sin(a);
       let c = up > 0.5 ? C2.back : up < -0.45 ? C2.belly || C2.back : C2.side || C2.back;
-      const M2 = C2.mark, p = C2.pat;
-      if (M2 && up > -0.4) {
-        if (p === "stripe" && i & 1) c = M2;
-        else if (p === "band" && i % 3 === 1 && up > 0) c = M2;
-        else if (p === "spot" && hash2(3, i, j) < 0.36) c = M2;
-        else if (p === "patch" && hash2(5, i, j) < 0.62) c = M2;
-        else if (p === "cow" && hash2(8, i >> 1, j >> 1) < 0.5) c = M2;
-        else if (p === "saddle" && up > 0.2) c = mix2(M2, c, 0.2);
-        else if (p === "fleck" && hash2(4, i, j) < 0.2) c = M2;
+      const M3 = C2.mark, p = C2.pat;
+      if (M3 && up > -0.4) {
+        if (p === "stripe" && i & 1) c = M3;
+        else if (p === "band" && i % 3 === 1 && up > 0) c = M3;
+        else if (p === "spot" && hash2(3, i, j) < 0.36) c = M3;
+        else if (p === "patch" && hash2(5, i, j) < 0.62) c = M3;
+        else if (p === "cow" && hash2(8, i >> 1, j >> 1) < 0.5) c = M3;
+        else if (p === "saddle" && up > 0.2) c = mix2(M3, c, 0.2);
+        else if (p === "fleck" && hash2(4, i, j) < 0.2) c = M3;
       }
       return k2(c, n * (0.95 + 0.1 * hash2(6, i, j)));
     };
-    if (C2.neck && nb) s2.loft(body2.slice(0, bodyRings), sides, paint4, 1, 1);
-    else s2.loft(body2, sides, paint4, 1, nb ? 1 : 3);
-    if (C2.neck && nb) s2.loft(body2.slice(bodyRings - 1), sides, (i, j, a) => k2(Math.sin(a) < -0.45 ? C2.throat || C2.neck : C2.neck, 0.95 + 0.1 * hash2(7, i, j)), 1, 0);
+    if (C2.neck && nb) s2.loft(body3.slice(0, bodyRings), sides, paint4, 1, 1);
+    else s2.loft(body3, sides, paint4, 1, nb ? 1 : 3);
+    if (C2.neck && nb) s2.loft(body3.slice(bodyRings - 1), sides, (i, j, a) => k2(Math.sin(a) < -0.45 ? C2.throat || C2.neck : C2.neck, 0.95 + 0.1 * hash2(7, i, j)), 1, 0);
     const H2 = G7.head, hb = [rig.head, rig.head, 1], ct = Math.cos(H2.tilt || 0), st = Math.sin(H2.tilt || 0), hp = (d, h, x = 0) => [x, end[1] + h * ct - d * st, end[0] + d * ct + h * st], ring3 = (q2, b) => ({ o: hp(q2[0], q2[1]), u: [q2[2], 0, 0], v: [0, q2[3] * ct, q2[3] * st], b });
     const hc = C2.head || C2.neck || C2.back;
     s2.loft((detail ? H2.st : H2.st.filter((_, i) => i % 2 === 0 || i === H2.st.length - 1)).map((q2) => ring3(q2, hb)), detail ? H2.sides || 7 : 4, (i, j, a) => {
@@ -33998,10 +33999,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       f2(1);
       f2(-1);
     }, topAt = (t) => {
-      const i = Math.round(t * (body2.length - 1)), r = body2[i];
+      const i = Math.round(t * (body3.length - 1)), r = body3[i];
       return { z: r.o[2], y: r.o[1] + r.v[1], b: r.b, w: r.u[0], h: r.v[1], cy: r.o[1] };
     };
-    const cx = { s: s2, rig, C: C2, G: G7, detail, add: add3, pivot, both: both3, topAt, hp, hb, end, body: body2, tailRings, bodyRings, k: k2, mix: mix2 };
+    const cx = { s: s2, rig, C: C2, G: G7, detail, add: add3, pivot, both: both3, topAt, hp, hb, end, body: body3, tailRings, bodyRings, k: k2, mix: mix2 };
     for (const p of G7.parts || []) {
       const f2 = PARTS[p.k];
       if (!f2) throw new Error(`unknown part ${p.k}`);
@@ -34039,18 +34040,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var PARTS = {
     ears({ s: s2, hp, hb, both: both3, C: C2, k: K3 }, p) {
       both3((x) => {
-        const [d, h, X2] = p.at, c = p.col || C2.back, L = p.l, w = p.w || L * 0.4, o = p.out === void 0 ? 0.5 : p.out, b = p.lean || 0, B3 = hp(d, h, x * X2), tip = [B3[0] + x * L * o, B3[1] + L * (1 - o * 0.5), B3[2] - L * b], f2 = [B3[0], B3[1], B3[2] + w * 0.5], e = [B3[0] + x * w * 0.3, B3[1], B3[2] - w * 0.5], m2 = p.round ? [[(f2[0] + tip[0]) / 2, (f2[1] + tip[1]) / 2 + L * 0.18, f2[2] + w * 0.2], [(e[0] + tip[0]) / 2, (e[1] + tip[1]) / 2 + L * 0.18, e[2] - w * 0.2]] : null, V2 = (q2) => [...q2, ...hb];
+        const [d, h, X2] = p.at, c = p.col || C2.back, L = p.l, w = p.w || L * 0.4, o = p.out === void 0 ? 0.5 : p.out, b = p.lean || 0, B3 = hp(d, h, x * X2), tip = [B3[0] + x * L * o, B3[1] + L * (1 - o * 0.5), B3[2] - L * b], f2 = [B3[0], B3[1], B3[2] + w * 0.5], e = [B3[0] + x * w * 0.3, B3[1], B3[2] - w * 0.5], m2 = p.round ? [[(f2[0] + tip[0]) / 2, (f2[1] + tip[1]) / 2 + L * 0.18, f2[2] + w * 0.2], [(e[0] + tip[0]) / 2, (e[1] + tip[1]) / 2 + L * 0.18, e[2] - w * 0.2]] : null, V4 = (q2) => [...q2, ...hb];
         if (m2) {
-          s2.both(V2(f2), V2(m2[0]), V2(tip), c, 1).both(V2(f2), V2(tip), V2(m2[1]), c, 1).both(V2(f2), V2(m2[1]), V2(e), c, 1);
+          s2.both(V4(f2), V4(m2[0]), V4(tip), c, 1).both(V4(f2), V4(tip), V4(m2[1]), c, 1).both(V4(f2), V4(m2[1]), V4(e), c, 1);
         } else {
-          s2.tri(V2(f2), V2(e), V2(tip), c, 1).tri(V2(e), V2(f2), V2(tip), p.in || K3(c, 0.75), 0);
-          s2.tri(V2([B3[0] - x * w * 0.2, B3[1], B3[2]]), V2(tip), V2(f2), c, 1).tri(V2([B3[0] - x * w * 0.2, B3[1], B3[2]]), V2(f2), V2(tip), c, 1);
+          s2.tri(V4(f2), V4(e), V4(tip), c, 1).tri(V4(e), V4(f2), V4(tip), p.in || K3(c, 0.75), 0);
+          s2.tri(V4([B3[0] - x * w * 0.2, B3[1], B3[2]]), V4(tip), V4(f2), c, 1).tri(V4([B3[0] - x * w * 0.2, B3[1], B3[2]]), V4(f2), V4(tip), c, 1);
         }
       });
     },
     flap({ s: s2, hp, hb, both: both3, C: C2 }, p) {
       both3((x) => {
-        const [d, h, X2] = p.at, c = p.col || C2.back, L = p.l, V2 = (a, b, e) => [...hp(d + a, h + b, x * (X2 + e)), ...hb], q2 = [V2(0, L * 0.45, 0), V2(-L * 0.5, L * 0.62, L * 0.35), V2(-L * 0.85, L * 0.15, L * 0.5), V2(-L * 0.6, -L * 0.5, L * 0.35), V2(-L * 0.08, -L * 0.75, L * 0.12), V2(0, -L * 0.2, 0)];
+        const [d, h, X2] = p.at, c = p.col || C2.back, L = p.l, V4 = (a, b, e) => [...hp(d + a, h + b, x * (X2 + e)), ...hb], q2 = [V4(0, L * 0.45, 0), V4(-L * 0.5, L * 0.62, L * 0.35), V4(-L * 0.85, L * 0.15, L * 0.5), V4(-L * 0.6, -L * 0.5, L * 0.35), V4(-L * 0.08, -L * 0.75, L * 0.12), V4(0, -L * 0.2, 0)];
         for (let i = 1; i < q2.length - 1; i++) s2.both(q2[0], q2[i], q2[i + 1], c, 1);
       });
     },
@@ -34073,13 +34074,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     antlers({ s: s2, hp, hb, both: both3, detail }, p) {
       const c = p.col || [178, 148, 108];
       both3((x) => {
-        const [d, h, X2] = p.at, L = p.l, V2 = (a, b, e) => hp(d + a * L, h + b * L, x * (X2 + e * L));
-        s2.tube([V2(0, 0, 0), V2(-0.22, 0.35, 0.28), V2(-0.1, 0.75, 0.42), V2(0.12, 1, 0.36)], [p.r, p.r * 0.85, p.r * 0.6, 4e-3], detail ? 4 : 3, c, hb);
+        const [d, h, X2] = p.at, L = p.l, V4 = (a, b, e) => hp(d + a * L, h + b * L, x * (X2 + e * L));
+        s2.tube([V4(0, 0, 0), V4(-0.22, 0.35, 0.28), V4(-0.1, 0.75, 0.42), V4(0.12, 1, 0.36)], [p.r, p.r * 0.85, p.r * 0.6, 4e-3], detail ? 4 : 3, c, hb);
         if (p.palm) {
-          const q2 = [V2(-0.2, 0.32, 0.26), V2(-0.45, 0.6, 0.6), V2(-0.35, 0.85, 0.95), V2(-0.05, 0.95, 0.9), V2(0.15, 0.7, 0.6)].map((e) => [...e, ...hb]);
+          const q2 = [V4(-0.2, 0.32, 0.26), V4(-0.45, 0.6, 0.6), V4(-0.35, 0.85, 0.95), V4(-0.05, 0.95, 0.9), V4(0.15, 0.7, 0.6)].map((e) => [...e, ...hb]);
           for (let i = 1; i < 4; i++) s2.both(q2[0], q2[i], q2[i + 1], c);
           for (let i = 1; i < 5; i++) s2.tube([q2[i].slice(0, 3), [q2[i][0] + x * 0.05 * L, q2[i][1] + 0.26 * L, q2[i][2] + 0.04]], [p.r * 0.5, 4e-3], 3, c, hb, 0, 0);
-        } else for (const [a, b] of detail ? [[[-0.1, 0.2, 0.15], [0.28, 0.42, 0.18]], [[-0.18, 0.5, 0.36], [0.2, 0.72, 0.52]], [[-0.12, 0.7, 0.42], [-0.42, 0.98, 0.5]]] : []) s2.tube([V2(...a), V2(...b)], [p.r * 0.6, 4e-3], 3, c, hb, 0, 0);
+        } else for (const [a, b] of detail ? [[[-0.1, 0.2, 0.15], [0.28, 0.42, 0.18]], [[-0.18, 0.5, 0.36], [0.2, 0.72, 0.52]], [[-0.12, 0.7, 0.42], [-0.42, 0.98, 0.5]]] : []) s2.tube([V4(...a), V4(...b)], [p.r * 0.6, 4e-3], 3, c, hb, 0, 0);
       });
     },
     trunk({ s: s2, rig, add: add3, hp, C: C2, k: K3, detail }, p) {
@@ -34099,18 +34100,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     },
     plates({ s: s2, topAt, C: C2, detail }, p) {
       for (let i = 0; i < p.n; i++) {
-        const t = p.from + (p.to - p.from) * i / (p.n - 1), q2 = topAt(t), h = p.h * (0.35 + 0.65 * Math.sin(Math.PI * (i + 0.7) / p.n)), x = (i % 2 ? 1 : -1) * (p.off === void 0 ? q2.w * 0.35 : p.off), w = h * (p.w || 0.48), V2 = (a, b) => [x * (1 + b * 0.3), q2.y - q2.h * 0.12 + b * h, q2.z + a * w, ...q2.b], P2 = [V2(-0.7, 0), V2(-1, 0.5), V2(-0.15, 1.05), V2(0.75, 0.6), V2(0.7, 0)];
+        const t = p.from + (p.to - p.from) * i / (p.n - 1), q2 = topAt(t), h = p.h * (0.35 + 0.65 * Math.sin(Math.PI * (i + 0.7) / p.n)), x = (i % 2 ? 1 : -1) * (p.off === void 0 ? q2.w * 0.35 : p.off), w = h * (p.w || 0.48), V4 = (a, b) => [x * (1 + b * 0.3), q2.y - q2.h * 0.12 + b * h, q2.z + a * w, ...q2.b], P2 = [V4(-0.7, 0), V4(-1, 0.5), V4(-0.15, 1.05), V4(0.75, 0.6), V4(0.7, 0)];
         for (let e = 1; e < 4; e++) s2.both(P2[0], P2[e], P2[e + 1], e === 2 && detail ? p.tip || C2.mark || C2.back : p.col || C2.mark || C2.back, 1);
       }
     },
-    sail({ s: s2, body: body2, C: C2, k: K3, detail }, p) {
-      const n = body2.length, a = Math.round(p.from * (n - 1)), b = Math.round(p.to * (n - 1)), st = detail ? 1 : 2, top = (i) => {
-        const t = (i - a) / (b - a), r = body2[i], y = r.o[1] + r.v[1] * 0.85, h = p.h * Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * t)), p.pow || 0.6);
+    sail({ s: s2, body: body3, C: C2, k: K3, detail }, p) {
+      const n = body3.length, a = Math.round(p.from * (n - 1)), b = Math.round(p.to * (n - 1)), st = detail ? 1 : 2, top = (i) => {
+        const t = (i - a) / (b - a), r = body3[i], y = r.o[1] + r.v[1] * 0.85, h = p.h * Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * t)), p.pow || 0.6);
         return [[0, y, r.o[2], ...r.b], [0, y + h, r.o[2] - h * 0.08, ...r.b]];
       };
       for (let i = a; i < b; i += st) {
-        const e = Math.min(b, i + st), [A3, B3] = top(i), [X2, Y2] = top(e), m2 = (u, v) => u.map((q2, j) => j < 3 ? (q2 + v[j]) / 2 : q2), M2 = m2(A3, B3), N7 = m2(X2, Y2);
-        s2.both(A3, X2, N7, p.col || C2.mark, 1).both(A3, N7, M2, p.col || C2.mark, 1).both(M2, N7, Y2, p.tip || K3(p.col || C2.mark, 1.2), 1).both(M2, Y2, B3, p.tip || K3(p.col || C2.mark, 1.2), 1);
+        const e = Math.min(b, i + st), [A3, B3] = top(i), [X2, Y2] = top(e), m2 = (u, v) => u.map((q2, j) => j < 3 ? (q2 + v[j]) / 2 : q2), M3 = m2(A3, B3), N7 = m2(X2, Y2);
+        s2.both(A3, X2, N7, p.col || C2.mark, 1).both(A3, N7, M3, p.col || C2.mark, 1).both(M3, N7, Y2, p.tip || K3(p.col || C2.mark, 1.2), 1).both(M3, Y2, B3, p.tip || K3(p.col || C2.mark, 1.2), 1);
       }
     },
     spikes({ s: s2, rig, topAt, pivot, both: both3 }, p) {
@@ -34144,8 +34145,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (p.rim) {
         const n = detail ? 12 : 6;
         for (let i = 0; i < n; i++) {
-          const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, e = 1.06, V2 = (q2, r, Y2) => [Math.cos(q2) * w * r, y + Y2, z + Math.sin(q2) * l * r, p.b || 0, 1, 0.5];
-          s2.quad(V2(a, 0.9, h * 0.1), V2(b, 0.9, h * 0.1), V2(b, e, -h * 0.18), V2(a, e, -h * 0.18), p.rim, 1).quad(V2(a, e, -h * 0.18), V2(b, e, -h * 0.18), V2(b, 0.7, -h * 0.25), V2(a, 0.7, -h * 0.25), p.rim, 1);
+          const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, e = 1.06, V4 = (q2, r, Y2) => [Math.cos(q2) * w * r, y + Y2, z + Math.sin(q2) * l * r, p.b || 0, 1, 0.5];
+          s2.quad(V4(a, 0.9, h * 0.1), V4(b, 0.9, h * 0.1), V4(b, e, -h * 0.18), V4(a, e, -h * 0.18), p.rim, 1).quad(V4(a, e, -h * 0.18), V4(b, e, -h * 0.18), V4(b, 0.7, -h * 0.25), V4(a, 0.7, -h * 0.25), p.rim, 1);
         }
       }
     },
@@ -34164,9 +34165,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (rig.neck.length && p.deep) s2.blob([0, end[1] - p.r * 0.7, end[0] - p.r * 0.9], [p.r * 0.75, p.r * 0.95, p.r * 0.8], c.map((v) => v * 0.9), rig.neck[0], 0, 0, 0.1);
       void hp;
     },
-    crestmane({ s: s2, body: body2, bodyRings, C: C2 }, p) {
-      for (let i = bodyRings - 1; i < body2.length - 1; i++) {
-        const a = body2[i], b = body2[i + 1], T2 = (r, h) => [0, r.o[1] + r.v[1] * (1 + h), r.o[2] + r.v[2] * (1 + h), ...r.b], c = p.col || C2.mark;
+    crestmane({ s: s2, body: body3, bodyRings, C: C2 }, p) {
+      for (let i = bodyRings - 1; i < body3.length - 1; i++) {
+        const a = body3[i], b = body3[i + 1], T2 = (r, h) => [0, r.o[1] + r.v[1] * (1 + h), r.o[2] + r.v[2] * (1 + h), ...r.b], c = p.col || C2.mark;
         s2.both(T2(a, -0.1), T2(b, -0.1), T2(b, p.h), c).both(T2(a, -0.1), T2(b, p.h), T2(a, p.h), c);
       }
     },
@@ -34199,84 +34200,84 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const [d, h] = p.at;
       s2.tube([hp(d, h), hp(d - p.l * 0.25, h - p.l)], [p.l * 0.28, 4e-3], 4, p.col, hb, 0, 0);
     },
-    wool({ s: s2, body: body2, tailRings, bodyRings, C: C2, detail }, p) {
+    wool({ s: s2, body: body3, tailRings, bodyRings, C: C2, detail }, p) {
       const n = bodyRings - tailRings;
       for (let i = 0; i < n; i++) {
-        const r = body2[tailRings + i];
+        const r = body3[tailRings + i];
         if (!detail && i % 2) continue;
         for (const a of detail ? [0.2, 1.1, 2.04, 2.94] : [0.5, 2.6]) s2.blob([Math.cos(a) * r.u[0] * 0.75, r.o[1] + Math.sin(a) * r.v[1] * 0.75, r.o[2]], [p.r, p.r * 0.85, p.r], p.col || C2.back, r.b, 0, 1, 0.14);
       }
     },
     // Long hair hanging from the flanks.
-    shag({ s: s2, body: body2, tailRings, bodyRings, C: C2, detail, k: K3 }, p) {
+    shag({ s: s2, body: body3, tailRings, bodyRings, C: C2, detail, k: K3 }, p) {
       const st = detail ? 1 : 2;
       for (let i = tailRings; i < bodyRings - 1; i += st) {
-        const a = body2[i], b = body2[Math.min(bodyRings - 1, i + st)];
+        const a = body3[i], b = body3[Math.min(bodyRings - 1, i + st)];
         for (const x of [1, -1]) for (const [h, l, f2] of detail ? [[0.35, 0.75, 1], [-0.25, 1, 0.86]] : [[0.1, 1, 0.92]]) {
-          const V2 = (r, y, o, z = 0) => [x * r.u[0] * o, r.o[1] + r.v[1] * y, r.o[2] + z, ...r.b], c = K3(p.col || C2.back, f2 * (0.94 + 0.12 * (i & 1))), m2 = { ...a, o: [0, (a.o[1] + b.o[1]) / 2, (a.o[2] + b.o[2]) / 2], u: [(a.u[0] + b.u[0]) / 2, 0, 0], v: [0, (a.v[1] + b.v[1]) / 2, 0], b: a.b };
-          s2.both(V2(a, h, 1.02), V2(m2, h - l * p.l, 1.06), V2(b, h, 1.02), c, 1);
-          s2.both(V2(a, h, 1.02), V2(a, h - l * p.l * 0.8, 1.04), V2(m2, h - l * p.l, 1.06), K3(c, 0.92), 1);
+          const V4 = (r, y, o, z = 0) => [x * r.u[0] * o, r.o[1] + r.v[1] * y, r.o[2] + z, ...r.b], c = K3(p.col || C2.back, f2 * (0.94 + 0.12 * (i & 1))), m2 = { ...a, o: [0, (a.o[1] + b.o[1]) / 2, (a.o[2] + b.o[2]) / 2], u: [(a.u[0] + b.u[0]) / 2, 0, 0], v: [0, (a.v[1] + b.v[1]) / 2, 0], b: a.b };
+          s2.both(V4(a, h, 1.02), V4(m2, h - l * p.l, 1.06), V4(b, h, 1.02), c, 1);
+          s2.both(V4(a, h, 1.02), V4(a, h - l * p.l * 0.8, 1.04), V4(m2, h - l * p.l, 1.06), K3(c, 0.92), 1);
         }
       }
     },
     // Fins. dorsal: on the back; fluke: at the tail tip, flat for mammals and upright for fish; paddles: pairs that beat.
     dorsal({ s: s2, topAt, C: C2 }, p) {
-      const q2 = topAt(p.t), V2 = (z, y) => [0, q2.y - q2.h * 0.15 + y * p.h, q2.z + z * p.l, ...q2.b], c = p.col || C2.back;
-      s2.both(V2(0.5, 0), V2(-0.35 - (p.sweep || 0.3), 1), V2(-0.5, 0), c, 1);
-      if (p.long) s2.both(V2(0.5, 0), V2(0.2, 0.7), V2(-0.35 - (p.sweep || 0.3), 1), c, 1);
+      const q2 = topAt(p.t), V4 = (z, y) => [0, q2.y - q2.h * 0.15 + y * p.h, q2.z + z * p.l, ...q2.b], c = p.col || C2.back;
+      s2.both(V4(0.5, 0), V4(-0.35 - (p.sweep || 0.3), 1), V4(-0.5, 0), c, 1);
+      if (p.long) s2.both(V4(0.5, 0), V4(0.2, 0.7), V4(-0.35 - (p.sweep || 0.3), 1), c, 1);
     },
-    fluke({ s: s2, rig, body: body2, C: C2 }, p) {
-      const r = body2[0], b = rig.tail[rig.tail.length - 1], y = r.o[1], z = r.o[2] + p.l * 0.2, c = p.col || C2.back, V2 = p.flat ? (e, a) => [e, y, z + a, b, b, 1] : (e, a) => [0, y + e, z + a, b, b, 1], w = p.w;
+    fluke({ s: s2, rig, body: body3, C: C2 }, p) {
+      const r = body3[0], b = rig.tail[rig.tail.length - 1], y = r.o[1], z = r.o[2] + p.l * 0.2, c = p.col || C2.back, V4 = p.flat ? (e, a) => [e, y, z + a, b, b, 1] : (e, a) => [0, y + e, z + a, b, b, 1], w = p.w;
       for (const x of [1, -1]) {
         const g6 = x < 0 && p.low !== void 0 ? p.low : 1;
-        s2.both(V2(0, p.l * 0.3), V2(x * w * g6, -p.l * 0.75), V2(0, -p.l * 0.2), c, 1);
+        s2.both(V4(0, p.l * 0.3), V4(x * w * g6, -p.l * 0.75), V4(0, -p.l * 0.2), c, 1);
       }
     },
     paddles({ s: s2, rig, add: add3, C: C2, both: both3, detail }, p) {
       both3((x) => {
-        const [z, y, X2] = p.at, b = add3(p.on === "hips" ? rig.hips : rig.chest, x * X2, y, z), L = p.l, w = p.w, d = p.drop === void 0 ? 0.35 : p.drop, c = p.col || C2.leg || C2.back, V2 = (a, e) => [x * (X2 + a * L), y - a * L * d, z + e - a * L * (p.sweep === void 0 ? 0.5 : p.sweep), b, b, 1];
+        const [z, y, X2] = p.at, b = add3(p.on === "hips" ? rig.hips : rig.chest, x * X2, y, z), L = p.l, w = p.w, d = p.drop === void 0 ? 0.35 : p.drop, c = p.col || C2.leg || C2.back, V4 = (a, e) => [x * (X2 + a * L), y - a * L * d, z + e - a * L * (p.sweep === void 0 ? 0.5 : p.sweep), b, b, 1];
         rig.fins.push({ b, side: x, on: p.on === "hips" ? 1 : 0 });
-        const q2 = [V2(-0.1, w * 0.5), V2(0.55, w * 0.42), V2(1, -w * 0.05), V2(0.6, -w * 0.5), V2(-0.1, -w * 0.4)];
+        const q2 = [V4(-0.1, w * 0.5), V4(0.55, w * 0.42), V4(1, -w * 0.05), V4(0.6, -w * 0.5), V4(-0.1, -w * 0.4)];
         for (let i = 1; i < 4; i++) s2.both(q2[0], q2[i], q2[i + 1], i === 2 && detail ? c.map((v) => v * 0.9) : c, 1);
       });
     },
     // Wings of two bones. bird: feathers, skin: a membrane down to the hip, bug: glassy blades.
     wings({ s: s2, rig, add: add3, C: C2, both: both3, detail }, p) {
       both3((x) => {
-        const [z, y, X2] = p.at, S4 = p.span, w = p.chord, a = add3(rig.chest, x * X2, y, z), e = add3(a, x * (X2 + S4 * 0.42), y, z + (p.kink || 0.1) * S4 * 0.4), c = p.col || C2.back, t = p.tip || C2.mark || c, u = p.under || C2.belly || c, V2 = (f2, d, b) => [x * (X2 + S4 * f2), y, z + d, ...b], A3 = [a, a, 1], M2 = [a, e, 0.5], E = [e, e, 1], lead = (f2) => (f2 < 0.42 ? f2 / 0.42 : 1 - (f2 - 0.42) * (p.rake || 1.2)) * (p.kink || 0.1) * S4 * 0.4;
+        const [z, y, X2] = p.at, S4 = p.span, w = p.chord, a = add3(rig.chest, x * X2, y, z), e = add3(a, x * (X2 + S4 * 0.42), y, z + (p.kink || 0.1) * S4 * 0.4), c = p.col || C2.back, t = p.tip || C2.mark || c, u = p.under || C2.belly || c, V4 = (f2, d, b) => [x * (X2 + S4 * f2), y, z + d, ...b], A3 = [a, a, 1], M3 = [a, e, 0.5], E2 = [e, e, 1], lead = (f2) => (f2 < 0.42 ? f2 / 0.42 : 1 - (f2 - 0.42) * (p.rake || 1.2)) * (p.kink || 0.1) * S4 * 0.4;
         rig.wings.push({ a, e, side: x });
-        const two = (P2, Q4, R13, col) => {
-          s2.tri(P2, x > 0 ? R13 : Q4, x > 0 ? Q4 : R13, col, 1);
-          s2.tri(P2, x > 0 ? Q4 : R13, x > 0 ? R13 : Q4, u, 1);
+        const two = (P2, Q5, R13, col) => {
+          s2.tri(P2, x > 0 ? R13 : Q5, x > 0 ? Q5 : R13, col, 1);
+          s2.tri(P2, x > 0 ? Q5 : R13, x > 0 ? R13 : Q5, u, 1);
         }, strip = (f0, f1, b0, b1, c0, c1, col) => {
-          const P2 = V2(f0, lead(f0), b0), Q4 = V2(f1, lead(f1), b1), R13 = V2(f1, lead(f1) - c1, b1), T2 = V2(f0, lead(f0) - c0, b0);
-          two(P2, R13, Q4, col);
+          const P2 = V4(f0, lead(f0), b0), Q5 = V4(f1, lead(f1), b1), R13 = V4(f1, lead(f1) - c1, b1), T2 = V4(f0, lead(f0) - c0, b0);
+          two(P2, R13, Q5, col);
           two(P2, T2, R13, col);
         };
         if (p.kind === "bug") {
           for (const o of [0, -w * 1.3]) {
             const V22 = (f2, d, b) => [x * (X2 + S4 * f2), y + (o ? -0.01 : 0.01), z + d + o, ...b];
-            s2.both(V22(0, 0.02, A3), V22(0.42, w * 0.35, M2), V22(0.42, -w * 0.3, M2), c, 1).both(V22(0.42, w * 0.35, M2), V22(1, 0, E), V22(0.42, -w * 0.3, M2), c, 1);
+            s2.both(V22(0, 0.02, A3), V22(0.42, w * 0.35, M3), V22(0.42, -w * 0.3, M3), c, 1).both(V22(0.42, w * 0.35, M3), V22(1, 0, E2), V22(0.42, -w * 0.3, M3), c, 1);
           }
           return;
         }
         strip(-0.03, 0.2, A3, A3, w * (p.kind === "skin" ? 1.5 : 1), w * 1.02, c);
-        strip(0.2, 0.42, A3, M2, w * 1.02, w * 0.92, c);
+        strip(0.2, 0.42, A3, M3, w * 1.02, w * 0.92, c);
         if (p.kind === "skin") {
-          strip(0.42, 0.7, M2, E, w * 0.92, w * 0.42, c);
-          strip(0.7, 1, E, E, w * 0.42, 0.01, c);
-          if (detail) s2.tube([[x * X2, y + 0.02, z], [x * (X2 + S4 * 0.42), y + 0.02, z + lead(0.42)], [x * (X2 + S4), y + 0.02, z + lead(1)]], [w * 0.09, w * 0.07, 0.01], 4, C2.leg || C2.back, [A3, M2, E], 1);
+          strip(0.42, 0.7, M3, E2, w * 0.92, w * 0.42, c);
+          strip(0.7, 1, E2, E2, w * 0.42, 0.01, c);
+          if (detail) s2.tube([[x * X2, y + 0.02, z], [x * (X2 + S4 * 0.42), y + 0.02, z + lead(0.42)], [x * (X2 + S4), y + 0.02, z + lead(1)]], [w * 0.09, w * 0.07, 0.01], 4, C2.leg || C2.back, [A3, M3, E2], 1);
         } else {
-          strip(0.42, 0.68, M2, E, w * 0.92, w * 0.8, c);
-          strip(0.68, 1, E, E, w * 0.8, w * 0.12, t);
+          strip(0.42, 0.68, M3, E2, w * 0.92, w * 0.8, c);
+          strip(0.68, 1, E2, E2, w * 0.8, w * 0.12, t);
         }
       });
     },
     fan({ s: s2, rig, topAt, C: C2, detail }, p) {
-      const q2 = topAt(0), b = rig.tail.length ? rig.tail[rig.tail.length - 1] : rig.hips, n = detail ? p.n || 4 : 2, V2 = (a, r) => [Math.sin(a) * r, q2.cy + (p.up || 0) * r, q2.z + 0.02 - Math.cos(a) * r, b, b, 1];
+      const q2 = topAt(0), b = rig.tail.length ? rig.tail[rig.tail.length - 1] : rig.hips, n = detail ? p.n || 4 : 2, V4 = (a, r) => [Math.sin(a) * r, q2.cy + (p.up || 0) * r, q2.z + 0.02 - Math.cos(a) * r, b, b, 1];
       for (let i = 0; i < n; i++) {
         const a = -p.w + 2 * p.w * i / n, e = -p.w + 2 * p.w * (i + 1) / n;
-        s2.both([0, q2.cy, q2.z + 0.04, b, b, 1], V2(a, p.l), V2(e, p.l), i % 2 ? p.col || C2.back : p.alt || C2.mark || C2.back, 1);
+        s2.both([0, q2.cy, q2.z + 0.04, b, b, 1], V4(a, p.l), V4(e, p.l), i % 2 ? p.col || C2.back : p.alt || C2.mark || C2.back, 1);
       }
     },
     stubs({ s: s2, rig, both: both3, C: C2 }, p) {
@@ -34286,10 +34287,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       });
     },
     // Many small legs along the body, for things that crawl.
-    crawlers({ s: s2, rig, add: add3, body: body2, tailRings, bodyRings, C: C2, detail }, p) {
+    crawlers({ s: s2, rig, add: add3, body: body3, tailRings, bodyRings, C: C2, detail }, p) {
       const n = detail ? p.n : Math.ceil(p.n / 2), a = tailRings, b = bodyRings - 1;
       for (let i = 0; i < n; i++) {
-        const r = body2[Math.round(a + (b - a) * (i + 0.5) / n)];
+        const r = body3[Math.round(a + (b - a) * (i + 0.5) / n)];
         for (const x of [1, -1]) {
           const w = r.u[0], y = r.o[1] - r.v[1] * 0.3, q2 = p.bones && i % 2 === 0 ? add3(r.b[0], x * w * 0.8, y, r.o[2]) : -1;
           if (q2 >= 0) rig.fins.push({ b: q2, side: x, crawl: i / n });
@@ -34298,11 +34299,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       }
     },
-    ribs({ s: s2, body: body2, tailRings, bodyRings, C: C2, k: K3 }, p) {
+    ribs({ s: s2, body: body3, tailRings, bodyRings, C: C2, k: K3 }, p) {
       for (let i = tailRings; i < bodyRings; i++) {
-        const r = body2[i], w = r.u[0] * (p.w || 1.25), h = r.v[1];
-        const V2 = (x, y, z) => [x, r.o[1] + y, r.o[2] + z, ...r.b], l = p.l, c = i % 2 ? K3(p.col || C2.back, 1.08) : p.col || C2.back;
-        s2.quad(V2(-w, h * 0.3, -l), V2(-w * 0.95, h * 0.3, l), V2(0, h * 1.25, l * 0.8), V2(0, h * 1.25, -l), c, 1).quad(V2(0, h * 1.25, -l), V2(0, h * 1.25, l * 0.8), V2(w * 0.95, h * 0.3, l), V2(w, h * 0.3, -l), K3(c, 0.94), 1).quad(V2(-w, h * 0.3, -l), V2(0, h * 1.25, -l), V2(w, h * 0.3, -l), V2(0, 0, -l * 0.5), K3(c, 0.6), 1);
+        const r = body3[i], w = r.u[0] * (p.w || 1.25), h = r.v[1];
+        const V4 = (x, y, z) => [x, r.o[1] + y, r.o[2] + z, ...r.b], l = p.l, c = i % 2 ? K3(p.col || C2.back, 1.08) : p.col || C2.back;
+        s2.quad(V4(-w, h * 0.3, -l), V4(-w * 0.95, h * 0.3, l), V4(0, h * 1.25, l * 0.8), V4(0, h * 1.25, -l), c, 1).quad(V4(0, h * 1.25, -l), V4(0, h * 1.25, l * 0.8), V4(w * 0.95, h * 0.3, l), V4(w, h * 0.3, -l), K3(c, 0.94), 1).quad(V4(-w, h * 0.3, -l), V4(0, h * 1.25, -l), V4(w, h * 0.3, -l), V4(0, 0, -l * 0.5), K3(c, 0.6), 1);
       }
     },
     feelers({ s: s2, hp, hb, both: both3, C: C2 }, p) {
@@ -34656,7 +34657,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var trim = (q2) => ({ f: round(q2.f), g: round(q2.g) });
   var KIN = [[GRASS2, SAVANNA2, GLASS2], [DESERT2, BADLANDS2, SAVANNA2, ASH2], [FOREST2, AUTUMN2, TAIGA2, GLOAM2, JUNGLE2], [SWAMP2, JUNGLE2, BEACH2, GLOAM2], [TUNDRA2, SNOW2, TAIGA2, ALPINE2], [GRASS2, FOREST2, AUTUMN2, GLASS2]];
   var range = (O, home, lands, g6) => {
-    const near2 = new Set(KIN.filter((q2) => q2.includes(home)).flat()), o = [home, ...O.lives.filter((b) => b !== home && near2.has(b) && Math.abs((WARM[b] || 0) - (WARM[home] || 0)) < 0.75 && (lands[b] || 0) > 4e-3)];
+    const near3 = new Set(KIN.filter((q2) => q2.includes(home)).flat()), o = [home, ...O.lives.filter((b) => b !== home && near3.has(b) && Math.abs((WARM[b] || 0) - (WARM[home] || 0)) < 0.75 && (lands[b] || 0) > 4e-3)];
     return O.realm === "sea" ? [OCEAN2] : o.slice(0, 2 + Math.round(g6("roam", 0, 3)));
   };
   function breed(order, opt) {
@@ -35019,7 +35020,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return best;
   }
   function planDeep(world, avoid = []) {
-    const M2 = world.m, side = M2.side, r = new Rng(hashInt(M2.seed, 707)), want = Math.round(4 * Math.pow(side / 512, 0.62)), gap = Math.max(80, side * 0.075), out2 = [], built = [], cults = CULTURES.length, H2 = world.inner;
+    const M3 = world.m, side = M3.side, r = new Rng(hashInt(M3.seed, 707)), want = Math.round(4 * Math.pow(side / 512, 0.62)), gap = Math.max(80, side * 0.075), out2 = [], built = [], cults = CULTURES.length, H2 = world.inner;
     let tries = want * 420;
     while (out2.length < want && tries-- > 0) {
       let x = Math.round(r.range(-H2 + 40, H2 - 40)), z = Math.round(r.range(-H2 + 40, H2 - 40));
@@ -35104,17 +35105,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var costOf = (s2, land, strange, skill) => Math.max(3, Math.round(s2.cost * (ELEMENTS[s2.el].lands.includes(land) ? 0.62 : 1) * (1 - 0.25 * clamp2(strange, 0, 1)) * (1 - skill * 6e-3)));
   var mightOf = (strange, skill) => (1 + skill * 0.025) * (1 + 0.5 * clamp2(strange, 0, 1));
   function planWells(w, towns = []) {
-    const side = w.m.side, r = new Rng(hashInt(w.m.seed, 717)), want = clamp2(Math.round(6 * Math.pow(side / 512, 0.55)), 6, 24), out2 = [], H2 = w.inner - 24, gap = clamp2(side * 0.07, 45, 400), near2 = clamp2(side * 0.06, 65, 260), order = Object.keys(ELEMENTS);
+    const side = w.m.side, r = new Rng(hashInt(w.m.seed, 717)), want = clamp2(Math.round(6 * Math.pow(side / 512, 0.55)), 6, 24), out2 = [], H2 = w.inner - 24, gap = clamp2(side * 0.07, 45, 400), near3 = clamp2(side * 0.06, 65, 260), order = Object.keys(ELEMENTS);
     for (let k8 = 0; k8 < want; k8++) {
-      const el2 = order[k8 % order.length], E = ELEMENTS[el2];
+      const el2 = order[k8 % order.length], E2 = ELEMENTS[el2];
       for (let i = 0; i < 260; i++) {
         const x = Math.round(r.range(-H2, H2)), z = Math.round(r.range(-H2, H2)), s2 = w.sample(x, z, 1), h = s2.h;
         if (h < s2.water + 1.2) continue;
         const b = w.landBiome(x, z, 1);
-        if (!E.lands.includes(b) && !(i > 200 && out2.length < 4)) continue;
+        if (!E2.lands.includes(b) && !(i > 200 && out2.length < 4)) continue;
         if (Math.abs(w.height(x + 4, z) - h) > 1.8 || Math.abs(w.height(x, z + 4) - h) > 1.8 || w.open(x, z) || w.deep && w.deep.gate(x, z, 26)) continue;
-        if (out2.some((o) => Math.hypot(o.x - x, o.z - z) < gap) || towns.some((t) => Math.hypot(t.x - x, t.z - z) < near2)) continue;
-        out2.push({ id: `w${k8}`, el: el2, x, z, name: `${E.well[r.int(E.well.length)]} Well` });
+        if (out2.some((o) => Math.hypot(o.x - x, o.z - z) < gap) || towns.some((t) => Math.hypot(t.x - x, t.z - z) < near3)) continue;
+        out2.push({ id: `w${k8}`, el: el2, x, z, name: `${E2.well[r.int(E2.well.length)]} Well` });
         break;
       }
     }
@@ -35148,11 +35149,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }, D2 = w.deep ? w.deep.list : [];
     for (const d of D2.slice().sort((a, b) => Math.hypot(a.x - at3.x, a.z - at3.z) - Math.hypot(b.x - at3.x, b.z - at3.z)).slice(0, 3)) add3(2, { t: { mine: `They say ${d.name} was left overnight, ${wayTo(at3, d)}. Something nested in it.`, crypt: `Do not go near the ${d.name}, ${wayTo(at3, d)}. The dead there do not keep still.`, hall: `My grandmother spoke of the ${d.name}, ${wayTo(at3, d)}. Stone men guard it.` }[d.k], x: d.x, z: d.z, name: d.name });
     for (const q2 of (o.wells || []).slice().sort((a, b) => Math.hypot(a.x - at3.x, a.z - at3.z) - Math.hypot(b.x - at3.x, b.z - at3.z)).slice(0, 3)) add3(2, { t: `There is a well ${wayTo(at3, q2)} that nobody dug. The ${q2.name}. ${ELEMENTS[q2.el].n} runs in it, and it teaches those who drink.`, x: q2.x, z: q2.z, name: q2.name });
-    const near2 = l.herds.filter((h) => {
+    const near3 = l.herds.filter((h) => {
       const s2 = SPECIES[h.s];
       return s2 && s2.realm === "land" && s2.fang >= 3 && Math.hypot(h.x - at3.x, h.z - at3.z) < 700;
     });
-    for (const h of near2.slice(0, 3)) {
+    for (const h of near3.slice(0, 3)) {
       const s2 = SPECIES[h.s];
       add3(2, { t: `${s2.plural} have been seen ${wayTo(at3, h)}. Do not walk there alone.`, x: h.x, z: h.z, name: s2.plural });
     }
@@ -35505,9 +35506,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const q2 = b.id !== id2 && good(b);
       if (q2) o.push({ b: q2, cost: 1, star: me.star });
     }
-    const s2 = me.star, near2 = g6.stars.filter((q2) => q2.id !== s2.id).sort((a, b) => (a.x - s2.x) ** 2 + (a.y - s2.y) ** 2 + (a.z - s2.z) ** 2 - (b.x - s2.x) ** 2 - (b.y - s2.y) ** 2 - (b.z - s2.z) ** 2);
+    const s2 = me.star, near3 = g6.stars.filter((q2) => q2.id !== s2.id).sort((a, b) => (a.x - s2.x) ** 2 + (a.y - s2.y) ** 2 + (a.z - s2.z) ** 2 - (b.x - s2.x) ** 2 - (b.y - s2.y) ** 2 - (b.z - s2.z) ** 2);
     let n = 0;
-    for (const q2 of near2) {
+    for (const q2 of near3) {
       const l = bodies(systemOf(seed, q2.id)).map(good).filter(Boolean).sort((a, b) => (b.folk !== "none") - (a.folk !== "none") || b.life - a.life)[0];
       if (l) {
         o.push({ b: l, cost: 3, star: q2 });
@@ -36458,7 +36459,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Looks at one world, wherever it is.
     visit(id2) {
-      const S4 = this.S, near2 = () => {
+      const S4 = this.S, near3 = () => {
         S4.at = id2;
         this.sel = id2;
         const [lo] = this.focus();
@@ -36468,7 +36469,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.app.ui.sky.card();
       };
       if (S4.level === "system" && S4.star === up3(id2)) {
-        near2();
+        near3();
         return;
       }
       this.go("system", () => {
@@ -36477,7 +36478,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         S4.at = id2;
         this.show();
         this._stand();
-        near2();
+        near3();
         this.cam.D = this.goal.D * 3;
       });
     }
@@ -36635,6 +36636,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (r.on) {
         r.quit();
         r.on = false;
+        a.living.grip.hide();
         a.living.figures.hero = null;
       }
       a.terrain.clear();
@@ -36791,7 +36793,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     async breakHere(at3, to) {
       const a = this.app, id2 = a.planet && a.planet.id;
       if (!id2 || this.busy) return;
-      const P2 = overGlobe(...at3), Q4 = overGlobe(...to), n = [P2[1] * Q4[2] - P2[2] * Q4[1], P2[2] * Q4[0] - P2[0] * Q4[2], P2[0] * Q4[1] - P2[1] * Q4[0]];
+      const P2 = overGlobe(...at3), Q5 = overGlobe(...to), n = [P2[1] * Q5[2] - P2[2] * Q5[1], P2[2] * Q5[0] - P2[0] * Q5[2], P2[0] * Q5[1] - P2[1] * Q5[0]];
       a.sound.play("rumble", 1);
       await this.depart("hero", true);
       if (this.hero && !this.over.gone.has(id2)) this.sunder.split(id2, Math.hypot(...n) > 1e-4 ? n : [1, 0, 0], 0, P2);
@@ -37301,7 +37303,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         x = this.at(x);
         z = this.at(z);
       }
-      const S4 = this.S, M2 = this.m, m2 = M2.cell, N7 = M2.N, rug = this._rug(x, z);
+      const S4 = this.S, M3 = this.m, m2 = M3.cell, N7 = M3.N, rug = this._rug(x, z);
       let h = this._macro(x, z), water = NOWATER, bank = 0;
       let wl = m2 * 2.6, amp = 0;
       const rough = this.edits.any ? this.edits.rough(x, z) : 1, lowest = Math.max(5, 2 * c);
@@ -37317,7 +37319,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         h += amp * rough * (0.15 + 0.85 * shore) * (h > 0 ? 1 : 0.6);
       }
       const X2 = clamp2(Math.floor((x + this.half) / m2), 0, N7 - 1), Y2 = clamp2(Math.floor((z + this.half) / m2), 0, N7 - 1), i = Y2 * N7 + X2;
-      const W10 = M2.W;
+      const W10 = M3.W;
       {
         const X1 = X2 < N7 - 1 ? 1 : 0, Y1 = Y2 < N7 - 1 ? N7 : 0;
         water = Math.max(W10[i], W10[i + X1], W10[i + Y1], W10[i + X1 + Y1]);
@@ -37328,8 +37330,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           s2 *= 2;
           k8++;
         }
-        const mp = k8 ? this.mips[k8 - 1] : { n: N7, q: M2.Q, l: M2.lev }, xx = Math.min(mp.n - 1, Math.floor((x + this.half) / s2 + (k8 ? 0 : 0.5))), yy = Math.min(mp.n - 1, Math.floor((z + this.half) / s2 + (k8 ? 0 : 0.5))), j = yy * mp.n + xx;
-        if (mp.q[j] > M2.riv.qMin * (1 << 2 * k8) * 0.55 && mp.l[j] < h + 0.12 * c + 3) {
+        const mp = k8 ? this.mips[k8 - 1] : { n: N7, q: M3.Q, l: M3.lev }, xx = Math.min(mp.n - 1, Math.floor((x + this.half) / s2 + (k8 ? 0 : 0.5))), yy = Math.min(mp.n - 1, Math.floor((z + this.half) / s2 + (k8 ? 0 : 0.5))), j = yy * mp.n + xx;
+        if (mp.q[j] > M3.riv.qMin * (1 << 2 * k8) * 0.55 && mp.l[j] < h + 0.12 * c + 3) {
           water = Math.max(water, mp.l[j]);
           h = Math.min(h, mp.l[j] - 0.4 - 0.05 * c);
           bank = 1;
@@ -37591,11 +37593,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return Math.sin(X2 + q2) * Math.cos(Y2) + Math.sin(Y2 - q2) * Math.cos(Z) + Math.sin(Z) * Math.cos(X2 + q2);
   };
   function growOre({ fine = 2, pos, nor, idx, x0, z0, seed, dep, sky, vein }) {
-    const n = pos.length / 3, V2 = new Array(n), at3 = (x, y, z) => vein(x0 + x, y, z0 + z, dep(x, y, z));
+    const n = pos.length / 3, V4 = new Array(n), at3 = (x, y, z) => vein(x0 + x, y, z0 + z, dep(x, y, z));
     let any = false;
     for (let e = 0; e < n; e++) {
-      V2[e] = at3(pos[e * 3], pos[e * 3 + 1], pos[e * 3 + 2]);
-      if (V2[e]) any = true;
+      V4[e] = at3(pos[e * 3], pos[e * 3 + 1], pos[e * 3 + 2]);
+      if (V4[e]) any = true;
     }
     if (!any) return null;
     const o = { pos: [], nor: [], col: [], glow: [], sky: [], idx: [] };
@@ -37617,31 +37619,31 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (let i = 2; i < b.length; i++) o.idx.push(b[0], b[i - 1], b[i]);
     };
     const cut = (P2, N7, S4, k8, L) => {
-      const M2 = SHAPES[k8], a = L.f * 1.37 + S4 % 997 * 0.013, g6 = P2.map((p) => sheet(x0 + p[0], p[1], z0 + p[2], L.f, a)), X2 = [];
+      const M3 = SHAPES[k8], a = L.f * 1.37 + S4 % 997 * 0.013, g6 = P2.map((p) => sheet(x0 + p[0], p[1], z0 + p[2], L.f, a)), X2 = [];
       for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) if (g6[i] > 0 !== g6[j] > 0) {
         const t = g6[i] / (g6[i] - g6[j]), p = [0, 1, 2].map((e) => lerp2(P2[i][e], P2[j][e], t)), q2 = norm([0, 1, 2].map((e) => lerp2(N7[i][e], N7[j][e], t)));
         X2.push([p, q2]);
       }
       if (X2.length < 2) return;
-      const E = X2.slice(0, 2).map(([p, q2]) => {
+      const E2 = X2.slice(0, 2).map(([p, q2]) => {
         const v = at3(...p), s2 = v && v.k === k8 ? clamp2((v.s - L.from) / 0.25, 0, 1) : 0, x = x0 + p[0], y = p[1], z = z0 + p[2], e = 0.05, w0 = sheet(x, y, z, L.f, a), d = [sheet(x + e, y, z, L.f, a) - w0, sheet(x, y + e, z, L.f, a) - w0, sheet(x, y, z + e, L.f, a) - w0], u = d[0] * q2[0] + d[1] * q2[1] + d[2] * q2[2], t = norm([d[0] - q2[0] * u, d[1] - q2[1] * u, d[2] - q2[2] * u]), r = 0.72 + 0.5 * noise3(seed + 5, x * 1.9, y * 1.9, z * 1.9);
-        return { p, q: q2, t, s: s2, w: L.w * s2 * r, h: L.h * (0.35 + 0.65 * s2) * r * (s2 > 0 ? 1 : 0), m: M2.patina ? clamp2(0.5 + 1.6 * noise3(seed + 9, x * 0.9, y * 0.9, z * 0.9), 0, 1) : 0 };
+        return { p, q: q2, t, s: s2, w: L.w * s2 * r, h: L.h * (0.35 + 0.65 * s2) * r * (s2 > 0 ? 1 : 0), m: M3.patina ? clamp2(0.5 + 1.6 * noise3(seed + 9, x * 0.9, y * 0.9, z * 0.9), 0, 1) : 0 };
       });
-      const [A3, B3] = E;
+      const [A3, B3] = E2;
       if (A3.s <= 0 && B3.s <= 0) return;
       const put4 = (e) => {
-        const c = M2.patina ? mix4(M2.c, M2.c2, e.m * 0.85) : M2.c, dark = M2.patina ? mul(c, 0.78) : M2.c2, l = (f2, r) => [0, 1, 2].map((i) => e.p[i] + e.t[i] * f2 + e.q[i] * r), sl = norm([0, 1, 2].map((i) => e.q[i] * 0.55 - e.t[i])), sr = norm([0, 1, 2].map((i) => e.q[i] * 0.55 + e.t[i]));
+        const c = M3.patina ? mix4(M3.c, M3.c2, e.m * 0.85) : M3.c, dark = M3.patina ? mul(c, 0.78) : M3.c2, l = (f2, r) => [0, 1, 2].map((i) => e.p[i] + e.t[i] * f2 + e.q[i] * r), sl = norm([0, 1, 2].map((i) => e.q[i] * 0.55 - e.t[i])), sr = norm([0, 1, 2].map((i) => e.q[i] * 0.55 + e.t[i]));
         return [put2(l(-e.w, -0.012), sl, dark), put2(l(0, e.h), norm([0, 1, 2].map((i) => sl[i] + e.q[i])), c), put2(l(0, e.h), norm([0, 1, 2].map((i) => sr[i] + e.q[i])), c), put2(l(e.w, -0.012), sr, dark)];
       }, a4 = put4(A3), b4 = put4(B3), quad4 = (a2, b, c, d, out2) => {
-        const Q4 = (i) => [o.pos[i * 3], o.pos[i * 3 + 1], o.pos[i * 3 + 2]], q2 = cross2(Q4(b).map((v, i) => v - Q4(a2)[i]), Q4(c).map((v, i) => v - Q4(a2)[i]));
+        const Q5 = (i) => [o.pos[i * 3], o.pos[i * 3 + 1], o.pos[i * 3 + 2]], q2 = cross2(Q5(b).map((v, i) => v - Q5(a2)[i]), Q5(c).map((v, i) => v - Q5(a2)[i]));
         if (q2[0] * out2[0] + q2[1] * out2[1] + q2[2] * out2[2] > 0) o.idx.push(a2, b, c, a2, c, d);
         else o.idx.push(a2, c, b, a2, d, c);
       };
       quad4(a4[0], b4[0], b4[1], a4[1], A3.q);
       quad4(a4[2], b4[2], b4[3], a4[3], A3.q);
-      if (M2.bead && A3.s > 0.5) {
+      if (M3.bead && A3.s > 0.5) {
         const h = hash2(seed + 3, Math.round((x0 + A3.p[0]) * 9) + Math.round(A3.p[1] * 9) * 131, Math.round((z0 + A3.p[2]) * 9));
-        if (h < M2.bead) lumpOf.bead(A3.p, A3.q, 0.055 + h / M2.bead * 0.05, hashInt(seed, Math.round(h * 1e6)), M2.c);
+        if (h < M3.bead) lumpOf.bead(A3.p, A3.q, 0.055 + h / M3.bead * 0.05, hashInt(seed, Math.round(h * 1e6)), M3.c);
       }
     };
     const frame = (q2, a) => {
@@ -37700,8 +37702,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         shine = 0.42;
         const h = (i) => hash2(S4, i, 3), [u, v] = frame(q2, h(1) * TAU2), L = few(3 + Math.floor(h(2) * 3 * s2 + 0.5), 3);
         for (let m2 = 0; m2 < L; m2++) {
-          const a = m2 * 2.4 + h(m2 + 4), d = m2 ? 0.1 + 0.05 * m2 : 0, r = 0.075 + 0.075 * h(m2 + 10), P2 = [0, 1, 2].map((e) => p[e] + u[e] * Math.cos(a) * d + v[e] * Math.sin(a) * d), t = [h(m2 + 20) - 0.5, h(m2 + 30) - 0.5], Q4 = norm([0, 1, 2].map((e) => q2[e] + u[e] * t[0] * 0.9 + v[e] * t[1] * 0.9));
-          hump(P2, Q4, 4, [[r * 1.3, -0.05], [r * 1.3, r * 1.5]], [r * 1.52, 0, 0], h(m2 + 40) * 6, () => 0, (i, k8) => k8 ? [206, 212, 216] : mul([150, 156, 160], 0.8 + 0.1 * i));
+          const a = m2 * 2.4 + h(m2 + 4), d = m2 ? 0.1 + 0.05 * m2 : 0, r = 0.075 + 0.075 * h(m2 + 10), P2 = [0, 1, 2].map((e) => p[e] + u[e] * Math.cos(a) * d + v[e] * Math.sin(a) * d), t = [h(m2 + 20) - 0.5, h(m2 + 30) - 0.5], Q5 = norm([0, 1, 2].map((e) => q2[e] + u[e] * t[0] * 0.9 + v[e] * t[1] * 0.9));
+          hump(P2, Q5, 4, [[r * 1.3, -0.05], [r * 1.3, r * 1.5]], [r * 1.52, 0, 0], h(m2 + 40) * 6, () => 0, (i, k8) => k8 ? [206, 212, 216] : mul([150, 156, 160], 0.8 + 0.1 * i));
         }
         shine = 0;
       },
@@ -37721,8 +37723,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         shine = 0.85;
         const L = few(3 + Math.floor(h(3) * 3), 3);
         for (let m2 = 0; m2 < L; m2++) {
-          const a = m2 / L * TAU2 + h(4), d = m2 ? r * 0.42 : 0, z = 0.055 + 0.04 * h(m2 + 10), P2 = [0, 1, 2].map((e) => p[e] + u[e] * Math.cos(a) * d + v[e] * Math.sin(a) * d), Q4 = norm([0, 1, 2].map((e) => q2[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * 0.35 * (m2 ? 1 : 0)));
-          hump(P2, Q4, 6, [[z, 0.06], [z * 1.15, 0.08 + z * 1.4]], [0.08 + z * 2.7, 0, 0], h(m2 + 20) * 6, () => 0, (i, k8) => mix4(mul(c, 0.72 + 0.1 * (i % 3)), [255, 255, 255], k8 ? 0.22 + 0.12 * (i & 1) : 0));
+          const a = m2 / L * TAU2 + h(4), d = m2 ? r * 0.42 : 0, z = 0.055 + 0.04 * h(m2 + 10), P2 = [0, 1, 2].map((e) => p[e] + u[e] * Math.cos(a) * d + v[e] * Math.sin(a) * d), Q5 = norm([0, 1, 2].map((e) => q2[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * 0.35 * (m2 ? 1 : 0)));
+          hump(P2, Q5, 6, [[z, 0.06], [z * 1.15, 0.08 + z * 1.4]], [0.08 + z * 2.7, 0, 0], h(m2 + 20) * 6, () => 0, (i, k8) => mix4(mul(c, 0.72 + 0.1 * (i % 3)), [255, 255, 255], k8 ? 0.22 + 0.12 * (i & 1) : 0));
         }
         shine = 0;
         void s2;
@@ -37732,38 +37734,38 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const h = (i) => hash2(S4, i, 6), [u, v] = frame(q2, h(1) * TAU2), L = few(3 + Math.floor(h(2) * 3), 3);
         shine = 0.8;
         for (let m2 = 0; m2 < L; m2++) {
-          const a = m2 * 2.2 + h(m2 + 3), lean2 = m2 ? 0.45 + 0.35 * h(m2 + 6) : 0.1, l = (m2 ? 0.26 : 0.46) + 0.3 * h(m2 + 9) * (0.4 + s2), r = 0.045 + 0.035 * h(m2 + 12), Q4 = norm([0, 1, 2].map((e) => q2[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * lean2)), P2 = [0, 1, 2].map((e) => p[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * (m2 ? 0.07 : 0)), c = [[176, 122, 246], [146, 104, 232], [206, 168, 255]][m2 % 3];
-          hump(P2, Q4, 6, [[r * 0.8, -0.05], [r, l * 0.72]], [l, 0, 0], h(m2 + 15) * 6, () => 0, (i, k8) => mul(c, k8 ? 1.08 : 0.74 + 0.1 * (i % 3)));
+          const a = m2 * 2.2 + h(m2 + 3), lean2 = m2 ? 0.45 + 0.35 * h(m2 + 6) : 0.1, l = (m2 ? 0.26 : 0.46) + 0.3 * h(m2 + 9) * (0.4 + s2), r = 0.045 + 0.035 * h(m2 + 12), Q5 = norm([0, 1, 2].map((e) => q2[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * lean2)), P2 = [0, 1, 2].map((e) => p[e] + (u[e] * Math.cos(a) + v[e] * Math.sin(a)) * (m2 ? 0.07 : 0)), c = [[176, 122, 246], [146, 104, 232], [206, 168, 255]][m2 % 3];
+          hump(P2, Q5, 6, [[r * 0.8, -0.05], [r, l * 0.72]], [l, 0, 0], h(m2 + 15) * 6, () => 0, (i, k8) => mul(c, k8 ? 1.08 : 0.74 + 0.1 * (i % 3)));
         }
         shine = 0;
       }
     };
     const P3 = (e) => [pos[e * 3], pos[e * 3 + 1], pos[e * 3 + 2]], N32 = (e) => [nor[e * 3], nor[e * 3 + 1], nor[e * 3 + 2]], half = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
     for (let i = 0; i < idx.length; i += 3) {
-      const T2 = [idx[i], idx[i + 1], idx[i + 2]], v = T2.map((e) => V2[e]).find((q2) => q2 && SHAPES[q2.k].line);
+      const T2 = [idx[i], idx[i + 1], idx[i + 2]], v = T2.map((e) => V4[e]).find((q2) => q2 && SHAPES[q2.k].line);
       if (!v) continue;
-      const M2 = SHAPES[v.k];
+      const M3 = SHAPES[v.k];
       light = sky(T2[0]);
-      shine = M2.glow;
+      shine = M3.glow;
       let L = [[T2.map(P3), T2.map(N32)]];
       for (let k8 = 0; k8 < fine; k8++) L = L.flatMap(([P2, N7]) => {
         const p = [half(P2[0], P2[1]), half(P2[1], P2[2]), half(P2[2], P2[0])], q2 = [norm(half(N7[0], N7[1])), norm(half(N7[1], N7[2])), norm(half(N7[2], N7[0]))];
         return [[[P2[0], p[0], p[2]], [N7[0], q2[0], q2[2]]], [[p[0], P2[1], p[1]], [q2[0], N7[1], q2[1]]], [[p[2], p[1], P2[2]], [q2[2], q2[1], N7[2]]], [[p[0], p[1], p[2]], [q2[0], q2[1], q2[2]]]];
       });
-      for (const net of fine > 1 ? M2.line : M2.line.slice(0, 1)) for (const [P2, N7] of L) cut(P2, N7, v.id, v.k, net);
+      for (const net of fine > 1 ? M3.line : M3.line.slice(0, 1)) for (const [P2, N7] of L) cut(P2, N7, v.id, v.k, net);
     }
     shine = 0;
     const taken = [];
     for (let e = 0; e < n; e++) {
-      const v = V2[e], M2 = v && SHAPES[v.k];
-      if (!M2 || !M2.lump) continue;
+      const v = V4[e], M3 = v && SHAPES[v.k];
+      if (!M3 || !M3.lump) continue;
       const p = P3(e);
       if (p[0] < 0 || p[0] >= 32 || p[2] < 0 || p[2] >= 32) continue;
       const S4 = hashInt(seed + 41, Math.round((x0 + p[0]) * 2), Math.round(p[1] * 2), Math.round((z0 + p[2]) * 2));
-      if ((S4 & 255) / 255 > 0.55 + v.s * 0.8 || taken.some((q2) => Math.hypot(q2[0] - p[0], q2[1] - p[1], q2[2] - p[2]) < M2.every * (fine > 1 ? 1 : 1.3))) continue;
+      if ((S4 & 255) / 255 > 0.55 + v.s * 0.8 || taken.some((q2) => Math.hypot(q2[0] - p[0], q2[1] - p[1], q2[2] - p[2]) < M3.every * (fine > 1 ? 1 : 1.3))) continue;
       taken.push(p);
       light = sky(e);
-      lumpOf[M2.lump](p, N32(e), v.s, M2.lump === "geode" ? ((S4 & ~3) >>> 0) + (v.id >>> 4 & 3) : S4);
+      lumpOf[M3.lump](p, N32(e), v.s, M3.lump === "geode" ? ((S4 & ~3) >>> 0) + (v.id >>> 4 & 3) : S4);
     }
     return o.idx.length ? o : null;
   }
@@ -37851,9 +37853,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var TILLED = [118, 82, 50];
   var out = { r: 0, g: 0, b: 0, w0: 0, w1: 0, w2: 0, glow: 0 };
   function paint(world, x, z, c, ny, bio, S4) {
-    const b = BIOMES[bio], s2 = world.s2, l = 13 * Math.max(4, c), v = world.n2(s2 + 31, x, z, l) + 0.35 * world.n2(s2 + 32, x, z, l, 3.3), tone3 = b.tones[v > 0.2 ? 2 : v < -0.24 ? 1 : 0];
-    let [r, g6, bl] = tone3, w0 = b.tex[0], w1 = b.tex[1], w2 = b.tex[2];
-    const mix5 = (q2, t, a0, a1, a2) => {
+    const b = BIOMES[bio], s2 = world.s2, l = 13 * Math.max(4, c), v = world.n2(s2 + 31, x, z, l) + 0.35 * world.n2(s2 + 32, x, z, l, 3.3), tone4 = b.tones[v > 0.2 ? 2 : v < -0.24 ? 1 : 0];
+    let [r, g6, bl] = tone4, w0 = b.tex[0], w1 = b.tex[1], w2 = b.tex[2];
+    const mix6 = (q2, t, a0, a1, a2) => {
       r += (q2[0] - r) * t;
       g6 += (q2[1] - g6) * t;
       bl += (q2[2] - bl) * t;
@@ -37862,20 +37864,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       w2 += (a2 - w2) * t;
     };
     const hr = S4.h / world.m.relief, steep = 1 - ny;
-    if (bio === B2.ALPINE && hr > 0.62 && world.m.T[S4.mi] < 30) mix5(BIOMES[B2.SNOW].tones[0], smooth(0.3, 0.12, steep), 0, 0, 0);
-    if (bio !== B2.OCEAN) mix5(b.side, smooth(0.16, 0.3, steep) * 0.9, 0, 1, 0);
+    if (bio === B2.ALPINE && hr > 0.62 && world.m.T[S4.mi] < 30) mix6(BIOMES[B2.SNOW].tones[0], smooth(0.3, 0.12, steep), 0, 0, 0);
+    if (bio !== B2.OCEAN) mix6(b.side, smooth(0.16, 0.3, steep) * 0.9, 0, 1, 0);
     const above = S4.h - S4.water;
     if (S4.water > NOWATER) {
-      if (above < 0) mix5(SAND, 0.7, 0, 0, 1);
-      else if (S4.bank > 0.35 && above < 1.1 + 0.1 * c) mix5(b.side, 0.75 * smooth(1.2 + 0.1 * c, 0.3, above), 0, 0.3, 0.7);
-      else if (above < 0.7) mix5(SAND, 0.6, 0, 0, 1);
+      if (above < 0) mix6(SAND, 0.7, 0, 0, 1);
+      else if (S4.bank > 0.35 && above < 1.1 + 0.1 * c) mix6(b.side, 0.75 * smooth(1.2 + 0.1 * c, 0.3, above), 0, 0.3, 0.7);
+      else if (above < 0.7) mix6(SAND, 0.6, 0, 0, 1);
     }
     if (world.marks && above >= 0) {
       const m2 = world.marks.paint(x, z, c);
       if (m2) {
-        if (m2[0] === 2) mix5(TILLED, 0.85, 0.2, 0, 0.8);
-        else if (m2[0] === 3) mix5([44, 38, 38], m2[1], 0.3, 0, 0.7);
-        else mix5(EARTH, m2[1] * 0.85, 0, 0, 1);
+        if (m2[0] === 2) mix6(TILLED, 0.85, 0.2, 0, 0.8);
+        else if (m2[0] === 3) mix6([44, 38, 38], m2[1], 0.3, 0, 0.7);
+        else mix6(EARTH, m2[1] * 0.85, 0, 0, 1);
       }
     }
     if (c > 6 && b.density > 0.4 && bio !== B2.OCEAN) {
@@ -37921,7 +37923,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     } else flat2 = false;
     if (!any) return null;
     const st = flat2 ? 8 : 1, map = new Int32Array(n * n).fill(-1), pos = [], idx = [];
-    const near2 = (i, j) => {
+    const near3 = (i, j) => {
       let best = NOWATER;
       for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
         const X2 = i + a, Y2 = j + b;
@@ -37932,7 +37934,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const vert = (i, j) => {
       const k8 = j * n + i;
       if (map[k8] < 0) {
-        const w = W10[k8] > BOILED ? W10[k8] : near2(i, j);
+        const w = W10[k8] > BOILED ? W10[k8] : near3(i, j);
         map[k8] = pos.length / 4;
         pos.push(i * step, w, j * step, w - H2[k8]);
       }
@@ -38392,10 +38394,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       if (dep2 < 1.7 && nr[1] > 0.3) paint(world, wx, wz, 1, nr[1], tones[q2], c);
       else {
-        const wob2 = world.n2(world.s2 + 60, wx, wz, 23) * 3, band = STONE[Math.floor((py + wob2) / 3.2) & 3], f2 = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s2 = BIOMES[tones[q2]].side, near3 = smooth(7, 1, dep2) * 0.8;
-        out.r = (band[0] + (s2[0] - band[0]) * near3) * f2;
-        out.g = (band[1] + (s2[1] - band[1]) * near3) * f2;
-        out.b = (band[2] + (s2[2] - band[2]) * near3) * f2;
+        const wob2 = world.n2(world.s2 + 60, wx, wz, 23) * 3, band = STONE[Math.floor((py + wob2) / 3.2) & 3], f2 = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s2 = BIOMES[tones[q2]].side, near4 = smooth(7, 1, dep2) * 0.8;
+        out.r = (band[0] + (s2[0] - band[0]) * near4) * f2;
+        out.g = (band[1] + (s2[1] - band[1]) * near4) * f2;
+        out.b = (band[2] + (s2[2] - band[2]) * near4) * f2;
         out.w0 = 0;
         out.w1 = 1;
         out.w2 = 0;
@@ -38425,13 +38427,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const all = any ? shown.concat(hid) : null, dep = (x, y, z) => {
       const i = clamp2(Math.round(x + 1), 0, N7 - 1), k8 = clamp2(Math.round(z + 1), 0, N7 - 1);
       return cols[k8 * N7 + i].h0 - y;
-    }, near2 = /* @__PURE__ */ new Set();
+    }, near3 = /* @__PURE__ */ new Set();
     if (any) {
-      for (let e = 0; e < vn; e++) if (plain2[e]) near2.add(e);
+      for (let e = 0; e < vn; e++) if (plain2[e]) near3.add(e);
     }
     const rock = any ? all.filter((_, i) => {
       const t = i - i % 3;
-      return near2.has(all[t]) && near2.has(all[t + 1]) && near2.has(all[t + 2]);
+      return near3.has(all[t]) && near3.has(all[t + 1]) && near3.has(all[t + 2]);
     }) : null, G7 = rock && rock.length ? growOre({ fine, pos, nor, idx: rock, x0, z0, seed: world.m.seed, dep, sky: (e) => o.mat[e * 4 + 3], vein: (x, y, z, d) => veinAt(world.m.seed, x, y, z, d) }) : null, gn = G7 ? G7.pos.length / 3 : 0;
     let P2 = pos;
     if (G7) {
@@ -38913,11 +38915,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var AT = [4, 7, 11, 14, 14];
   var LEAF = 1;
   var ICO = (() => {
-    const t = 1.618, V2 = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map((v) => {
+    const t = 1.618, V4 = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map((v) => {
       const l = Math.hypot(...v);
       return v.map((q2) => q2 / l);
     }), F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-    return { V: V2, F };
+    return { V: V4, F };
   })();
   function puff(q2, o, r, shade2, seed, leaf = LEAF, bump = 0.16) {
     const v = ICO.V.map((n, i) => {
@@ -39903,7 +39905,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Under the ground (this.under) the rock is asked for down to the floor of the world, closed caves included, and
     // squares are chosen by their distance on the map: how far up the surface is must not matter.
-    update(cam, focal, dt, near2) {
+    update(cam, focal, dt, near3) {
       if (!this.world) return;
       this.now = performance.now() / 1e3;
       this.hot = Math.max(0, (this.hot || 0) - dt);
@@ -39913,7 +39915,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.frustum.setFromProjectionMatrix(this.m4);
       const want = [], list3 = [], W10 = this.world, far5 = W10.wrap ? horizon(W10, c.y) : 1e9;
       const ask = (n, d, seen2, dig) => {
-        const leaf = n.l === this.leaf, mid = Math.hypot(n.x0 + n.T / 2 - c.x, n.z0 + n.T / 2 - c.z), vol = leaf && mid < (n.tile && n.tile.vol ? near2 + 24 : near2), full = vol && this.under && mid < q2.deep + 23, inside = vol && (full || mid < q2.encl || this._holes(n) || this.under && this._rooms(n)), grass = leaf && q2.grass && zoom < 1.5 && mid < q2.grassFar + 32 ? q2.grass : 0, lev = full && this.tall ? Math.floor(c.y / 24) : 0, ore = !!inside && mid < q2.oreFar, sig = { air: full ? 2 : inside ? 1 : 0, lev, grass, ore };
+        const leaf = n.l === this.leaf, mid = Math.hypot(n.x0 + n.T / 2 - c.x, n.z0 + n.T / 2 - c.z), vol = leaf && mid < (n.tile && n.tile.vol ? near3 + 24 : near3), full = vol && this.under && mid < q2.deep + 23, inside = vol && (full || mid < q2.encl || this._holes(n) || this.under && this._rooms(n)), grass = leaf && q2.grass && zoom < 1.5 && mid < q2.grassFar + 32 ? q2.grass : 0, lev = full && this.tall ? Math.floor(c.y / 24) : 0, ore = !!inside && mid < q2.oreFar, sig = { air: full ? 2 : inside ? 1 : 0, lev, grass, ore };
         const o = n.opt, rush = !!(n.dirty && n.tile && leaf || dig && !n.tile), quick = rush && vol, late = n.rough && this.now - n.rough > 0.35 && (this.hot < 1.8 || this.now - n.rough > 4), stale = !n.tile || n.dirty || late || leaf && (vol !== n.tile.vol || inside && !o.air || full && (o.air < 2 || o.lev !== lev) || grass && !o.grass || ore && !o.ore);
         if (!stale || n.pending && !(rush && n.jobs < 2 && n.sent < n.dirty)) return;
         want.push([n, (n.tile ? n.dirty ? 60 : late ? 4 : 3 : dig ? 50 : 10) * (seen2 ? 1 : 0.15) * n.T / (d + n.T * 0.2), { vol, enclosed: inside, deep: full ? this.tall ? [lev * 24 - 32, lev * 24 + 56] : [-1e9, 1e9] : null, grass, ore, dense: q2.dense, quick }, sig, rush]);
@@ -41253,8 +41255,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       this.cam.lookAt(this.target);
       this.inside = R13 ? 1 : 1 - smooth(0.2, 0.62, c.D / S4);
-      const near2 = clamp2(this.alt * 0.12, 0.12, c.D * 0.08 + 0.05);
-      this.cam.near = near2;
+      const near3 = clamp2(this.alt * 0.12, 0.12, c.D * 0.08 + 0.05);
+      this.cam.near = near3;
       this.cam.far = Math.max(S4 * 5, c.D * 4);
       this.cam.updateProjectionMatrix();
       this.cam.updateMatrixWorld();
@@ -41867,6 +41869,383 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
   };
 
+  // src/hero/grasp.js
+  var TAU3 = Math.PI * 2;
+  var mix5 = (a, b, k8) => a.map((v, i) => lerp2(v, b[i], k8));
+  var pose = (p, r, curl = 0.35, spread = 0, tool = [-0.35, 0.1, 0.12]) => ({ p, r, curl, spread, tool });
+  var blend = (a, b, k8) => ({ p: mix5(a.p, b.p, k8), r: mix5(a.r, b.r, k8), curl: lerp2(a.curl, b.curl, k8), spread: lerp2(a.spread, b.spread, k8), tool: mix5(a.tool, b.tool, k8) });
+  var mirror = (h) => ({ p: [-h.p[0], h.p[1], h.p[2]], r: [h.r[0], -h.r[1], -h.r[2]], curl: h.curl, spread: h.spread, tool: [h.tool[0], -h.tool[1], -h.tool[2]] });
+  var FIST = [0.1, 0.1, -0.25];
+  var BACK = pose([0.3, -0.15, -0.31], [0.25, 0.1, -0.5], 1);
+  var SIDE = pose([0.45, -0.07, -0.52], [0.15, 0, -1.57], 0.05, 0.3);
+  var REINS = pose([0.09, -0.2, -0.46], [0.1, 0.15, -1.2], 0.95);
+  var OPEN2 = pose([0.19, -0.05, -0.55], [1.25, 0.1, 0], 0.14, 0.8);
+  var LOW2 = pose([0.3, -0.3, -0.42], [0.1, 0, -0.9], 0.9);
+  function grasp(st) {
+    const { act, a, t } = st, u = clamp2(a / (st.k || 0.5), 0, 1), c = st.charge || 0, held = !!st.right, off = !!st.left, w = clamp2(st.sp / 4, 0, 1), run = st.run || 0, s2 = Math.sin(st.ph * TAU3), breath = Math.sin(t * 1.6) * 4e-3;
+    let R13 = held ? pose([0.23, -0.19, -0.48], FIST, 1) : pose([0.24, -0.215, -0.47], [0.4, 0.2, -0.55], 0.4), L = off ? pose([0.27, -0.2, -0.5], FIST, 1, 0, [-0.12, 0.6, 0.12]) : pose([0.25, -0.225, -0.46], [0.4, 0.2, -0.55], 0.4);
+    if (st.air === "swim") {
+      const m2 = 0.3 + 0.7 * clamp2(st.sp / 2, 0, 1), q2 = (st.ph * 1 + 0) % 1, e = q2 < 0.35 ? smooth(0, 0.35, q2) * 0 : smooth(0.35, 0.85, q2), f2 = pose([0.07 + 0.34 * e * m2, -0.12 - 0.06 * e, -0.68 + 0.26 * e], [0.05, -0.5 * e, -0.3 - 0.9 * e], 0.08);
+      R13 = blend(R13, f2, 0.95);
+      if (!off) L = blend(L, f2, 0.95);
+    } else if (st.air === "fly") {
+      const b = clamp2(st.boost || 0, 0, 1), h = pose([0.32, -0.2 + 0.012 * Math.sin(t * 1.9), -0.44], [0.15, -0.1, -1.1], 0.22, 0.4);
+      R13 = blend(held ? R13 : h, pose([0.1, -0.13 + 6e-3 * Math.sin(t * 17), -0.68], [0.12, 0.08, -0.15], 1), b);
+      L = blend(off ? L : h, pose([0.3, -0.3, -0.36], [0, 0, -0.9], 0.9), b);
+    } else {
+      const sway = 0.013 * w + 0.012 * run, pump = 0.085 * run;
+      for (const [h, d] of [[R13, 1], [L, -1]]) {
+        h.p[0] += s2 * sway * d;
+        h.p[1] += Math.abs(s2) * sway * 1.1 + breath + 0.035 * run;
+        h.p[2] += s2 * pump * d;
+        if (run && !(d > 0 ? held : off)) {
+          h.curl = lerp2(h.curl, 0.9, run);
+          h.r[2] = lerp2(h.r[2], -1.3, run);
+        }
+      }
+    }
+    const shiver = (n) => 4e-3 * n * Math.sin(t * 61), out2 = (h, d) => d ? L = h : R13 = h;
+    switch (act) {
+      case "charge":
+        R13 = blend(R13, BACK, 0.35 + 0.65 * smooth(0, 0.35, c));
+        R13.p[0] += shiver(c);
+        R13.p[1] += shiver(c * 0.7);
+        R13.curl = 1;
+        if (!off) L = blend(L, pose([0.2, -0.17, -0.55], [0.3, 0.3, -0.8], 0.8), smooth(0, 0.4, c));
+        break;
+      case "punch": {
+        const go = smooth(0, 0.07, a), home = smooth(0.17, 0.42, a);
+        R13 = blend(blend(BACK, pose([0.05, -0.06, -0.88], [0.05, 0.1, -0.1], 1), go), R13, home);
+        if (!home) R13.curl = 1;
+        if (!off) L = blend(L, LOW2, go * (1 - home));
+        break;
+      }
+      case "slam": {
+        const go = smooth(0.02, 0.1, a), home = smooth(0.35, 0.75, a), up = pose([0.12, 0.1, -0.48], [0.9, 0, 0], 1), down = pose([0.1, -0.36, -0.6], [-0.9, 0, 0], 1);
+        R13 = blend(blend(up, down, go), R13, home);
+        break;
+      }
+      case "spread": {
+        const k8 = 0.3 + 0.7 * smooth(0, 0.5, c);
+        R13 = blend(R13, SIDE, k8);
+        L = blend(L, SIDE, k8);
+        R13.p[1] += shiver(c);
+        L.p[1] -= shiver(c);
+        break;
+      }
+      case "clap": {
+        const go = smooth(0, 0.13, a), home = smooth(0.34, 0.95, a), meet = pose([0.026, -0.08, -0.52], [0.35, 0, -1.57], 0.04);
+        R13 = blend(blend(SIDE, meet, go), R13, home);
+        L = blend(blend(SIDE, meet, go), L, home);
+        break;
+      }
+      case "heat":
+        R13 = blend(R13, LOW2, 0.8);
+        L = blend(L, LOW2, 0.8);
+        break;
+      case "cast":
+        R13 = { ...OPEN2, p: [OPEN2.p[0], OPEN2.p[1] + 0.012 * Math.sin(t * 5), OPEN2.p[2]] };
+        if (!off) L = blend(L, OPEN2, 0.55);
+        break;
+      case "mind":
+        R13 = pose([0.11 + shiver(1), -0.1 + 8e-3 * Math.sin(t * 2.3), -0.64], [0.75, 0.12, -0.1], 0.28, 1);
+        break;
+      case "throw": {
+        const go = smooth(0, 0.1, a), home = smooth(0.22, 0.5, a);
+        R13 = blend(blend(pose([0.24, -0.02, -0.34], [1.2, 0, -0.2], 0.4), pose([0.06, -0.07, -0.82], [0.5, 0.1, 0], 0.05, 0.6), go), R13, home);
+        break;
+      }
+      case "set": {
+        const go = smooth(0, 0.14, a), home = smooth(0.24, 0.45, a), q2 = blend(L, pose([0.09, -0.13, -0.78], [0.2, 0.2, -1.2], 0.9), go * (1 - home));
+        L = q2;
+        break;
+      }
+      case "slash": {
+        const from = pose([0.33, -0.01, -0.42], FIST, 1, 0, [0.35, -0.5, -0.75]), to = pose([-0.15, -0.17, -0.55], FIST, 1, 0, [-1.15, 0.7, 1.25]), A3 = st.turn2 ? pose([-0.12, -0.05, -0.44], FIST, 1, 0, [-0.1, 0.4, 1.35]) : from, Z = st.turn2 ? pose([0.36, -0.15, -0.56], FIST, 1, 0, [-1.2, -0.7, -1.1]) : to;
+        R13 = blend(blend(blend(R13, A3, smooth(0, 0.22, u)), Z, smooth(0.28, 0.58, u)), R13, smooth(0.68, 1, u));
+        break;
+      }
+      case "hew": {
+        const A3 = pose([0.17, 0.07, -0.37], FIST, 1, 0, [0.75, 0, -0.15]), Z = pose([0.1, -0.24, -0.62], FIST, 1, 0, [-1.7, 0.05, 0.12]);
+        R13 = blend(blend(blend(R13, A3, smooth(0, 0.28, u)), Z, smooth(0.32, 0.56, u)), R13, smooth(0.66, 1, u));
+        if (!off) L = blend(L, { ...R13, p: [-R13.p[0] + 0.1, R13.p[1] - 0.09, R13.p[2] + 0.05], r: [0.3, 0.3, -1.2], curl: 1 }, 0.5 * smooth(0, 0.2, u) * (1 - smooth(0.7, 1, u)));
+        break;
+      }
+      case "thrust": {
+        const A3 = pose([0.22, -0.15, -0.28], FIST, 1, 0, [-1.5, 0.05, 0]), Z = pose([0.09, -0.11, -0.8], FIST, 1, 0, [-1.55, 0.08, 0]);
+        R13 = blend(blend(blend(R13, A3, smooth(0, 0.25, u)), Z, smooth(0.3, 0.5, u)), R13, smooth(0.62, 1, u));
+        break;
+      }
+      case "fist": {
+        const go = smooth(0.12, 0.42, u), home = smooth(0.55, 1, u), h = st.turn2 && !off ? L : R13;
+        out2(blend(blend(pose([0.25, -0.15, -0.34], [0.2, 0.1, -0.5], 1), pose([0.06, -0.07, -0.8], [0.05, 0.12, -0.1], 1), go), h, home), st.turn2 && !off);
+        break;
+      }
+      case "guard":
+        if (off) L = pose([0.11, -0.13, -0.47], FIST, 1, 0, [0, 1.4, 0]);
+        else {
+          R13 = held ? pose([0.12, -0.13, -0.42], FIST, 1, 0, [-0.15, 0, 1.15]) : pose([0.09, -0.08, -0.42], [1.25, 0.25, -0.5], 1);
+          if (!held) L = pose([0.1, -0.11, -0.4], [1.25, 0.25, -0.5], 1);
+        }
+        break;
+      case "draw": {
+        L = pose([0.05, -0.06, -0.62], FIST, 1, 0, [0, 0, 0.14]);
+        R13 = pose([0.035, -0.07, -0.53 + 0.29 * c], [0.1, 0.1, -1.4], 0.8);
+        if (c > 0.95) R13.p[0] += shiver(1);
+        break;
+      }
+      case "angle":
+        R13 = pose([0.15, -0.18, -0.47], FIST, 1, 0, [-0.35, 0.08, 0.05]);
+        break;
+      case "reel": {
+        const k8 = smooth(0, 0.18, a) * (1 - smooth(0.4, 0.8, a));
+        R13 = blend(pose([0.15, -0.18, -0.47], FIST, 1, 0, [-0.35, 0.08, 0.05]), pose([0.15, -0.07, -0.42], FIST, 1, 0, [0.5, 0.08, 0.05]), k8);
+        break;
+      }
+      case "eat": {
+        const k8 = smooth(0, 0.2, a) * (1 - smooth(0.65, 0.9, a));
+        R13 = blend(R13, pose([0.03, -0.12 + 0.012 * Math.sin(a * 26), -0.27], [1.15, 0.5, -0.4], 0.75), k8);
+        break;
+      }
+      case "bend": {
+        const k8 = smooth(0, 0.25, a) * (1 - smooth(0.45, 0.8, a));
+        R13 = blend(R13, pose([0.08, -0.27, -0.7], [-0.45, 0.15, -0.2], 0.25 + 0.6 * smooth(0.25, 0.45, a)), k8);
+        break;
+      }
+      case "spell": {
+        const k8 = smooth(0, 0.1, a) * (1 - smooth(0.4, 0.7, a)), h = pose([0.08, -0.05, -0.7], [1.2, 0.1, 0.1], 0.08, 1);
+        if (off) R13 = blend(R13, h, k8);
+        else L = blend(L, h, k8);
+        break;
+      }
+      default:
+        if (st.whole === "ride" || st.whole === "sit") {
+          if (!held) R13 = REINS;
+          if (!off) L = REINS;
+        }
+    }
+    return { R: R13, L: mirror(L) };
+  }
+
+  // src/render/grip.js
+  var ROOM = 5200;
+  var PARTS2 = 12;
+  var FINGERS = [[-0.031, 0.036, 0.031], [-0.0105, 0.041, 0.037], [0.0105, 0.039, 0.034], [0.031, 0.031, 0.026]];
+  var KNUCKLE = -0.044;
+  var THUMB = [-0.036, -6e-3, 0.014];
+  var Soup = class {
+    constructor() {
+      this.p = [];
+      this.n = [];
+      this.c = [];
+      this.part = [];
+      this.at = 0;
+    }
+    // c: r, g, b, slot (1 skin, 2 cloth, 3 trim, 9 glows)
+    tri(a, b, c, col) {
+      const u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1;
+      for (const q2 of [a, b, c]) {
+        this.p.push(...q2);
+        this.n.push(n[0] / l, n[1] / l, n[2] / l);
+        this.c.push(...col);
+        this.part.push(this.at);
+      }
+    }
+    // A block between two rectangles: [x, y, z, half width, half height] at each end.
+    bar(a, b, slot, lids = 3) {
+      const S4 = (q2) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [q2[0] + x * q2[3], q2[1] + y * q2[4], q2[2]]), A3 = S4(a), B3 = S4(b), out2 = b[2] > a[2], f2 = (p, q2, r, s2, k8) => {
+        const C2 = [255 * k8, 255 * k8, 255 * k8, slot];
+        if (out2) {
+          this.tri(p, q2, r, C2);
+          this.tri(p, r, s2, C2);
+        } else {
+          this.tri(p, r, q2, C2);
+          this.tri(p, s2, r, C2);
+        }
+      };
+      [0.8, 0.92, 1, 0.92].forEach((k8, i) => {
+        const j = (i + 1) % 4;
+        f2(A3[i], A3[j], B3[j], B3[i], k8);
+      });
+      if (lids & 1) f2(A3[3], A3[2], A3[1], A3[0], 0.9);
+      if (lids & 2) f2(B3[0], B3[1], B3[2], B3[3], 0.9);
+      return this;
+    }
+  };
+  function handGeometry() {
+    const s2 = new Soup();
+    s2.at = 0;
+    s2.bar([0, 0, 0.05, 0.027, 0.0165], [0, 2e-3, 4e-3, 0.041, 0.017], 1).bar([0, 2e-3, 4e-3, 0.041, 0.017], [0, 0, KNUCKLE, 0.042, 0.013], 1);
+    FINGERS.forEach(([, a, b], i) => {
+      s2.at = 1 + i;
+      s2.bar([0, 0, 4e-3, 98e-4, 0.0105], [0, 0, -a, 92e-4, 98e-4], 1);
+      s2.at = 5 + i;
+      s2.bar([0, 0, 3e-3, 91e-4, 97e-4], [0, -5e-4, -b, 72e-4, 74e-4], 1);
+      s2.bar([0, 68e-4, -b * 0.55, 55e-4, 22e-4], [0, 55e-4, -b * 1.02, 5e-3, 18e-4], 4);
+    });
+    s2.at = 9;
+    s2.bar([0, 0, 0.012, 0.015, 0.0125], [0, 0, -0.034, 0.0112, 0.011], 1);
+    s2.at = 10;
+    s2.bar([0, 0, 3e-3, 0.011, 0.0108], [0, 0, -0.03, 88e-4, 82e-4], 1);
+    s2.bar([0, 75e-4, -0.015, 65e-4, 22e-4], [0, 66e-4, -0.031, 58e-4, 18e-4], 4);
+    s2.at = 11;
+    s2.bar([0, 0, -0.012, 0.026, 0.0185], [0, 0, 0.12, 0.034, 0.029], 1);
+    s2.bar([0, 0, 0.12, 0.034, 0.029], [0, 0, 0.3, 0.042, 0.038], 1);
+    s2.bar([0, 0, 0.1, 0.043, 0.037], [0, 0, 0.128, 0.045, 0.039], 3);
+    s2.bar([0, 0, 0.128, 0.041, 0.036], [0, 0, 0.34, 0.058, 0.054], 2);
+    s2.bar([0, 0, 0.34, 0.058, 0.054], [0, 0, 1.1, 0.07, 0.066], 2, 1);
+    return s2;
+  }
+  var body2 = null;
+  var cache = /* @__PURE__ */ new Map();
+  function toolGeometry(g6, left) {
+    const key3 = `${g6}/${left ? 1 : 0}`;
+    let t = cache.get(key3);
+    if (t) return t;
+    body2 = body2 || buildHuman(1);
+    const o = humanRig.bones[left ? HB.OFF : HB.TOOL];
+    t = { p: [], n: [], c: [] };
+    for (let i = 0; i < body2.count; i += 3) {
+      if (body2.n[i * 4 + 3] !== g6) continue;
+      const hot = (g6 === G.LIGHT || g6 === G.TORCH || g6 === G.STAFF) && body2.c[i * 4] > 250 && body2.c[i * 4 + 1] > 180;
+      for (let v = i; v < i + 3; v++) {
+        t.p.push(-(body2.p[v * 3] - o.x), body2.p[v * 3 + 1] - o.y, -(body2.p[v * 3 + 2] - o.z));
+        t.n.push(-body2.n[v * 4] / 127, body2.n[v * 4 + 1] / 127, -body2.n[v * 4 + 2] / 127);
+        t.c.push(body2.c[v * 4], body2.c[v * 4 + 1], body2.c[v * 4 + 2], hot ? 9 : body2.c[v * 4 + 3] === 3 ? 3 : 0);
+      }
+    }
+    cache.set(key3, t);
+    return t;
+  }
+  var SIZE2 = { [G.SHIELD]: 0.6, [G.LIGHT]: 0.66, [G.TORCH]: 0.66, [G.SPEAR]: 0.8, [G.STAFF]: 0.8, [G.BOW]: 0.85 };
+  var BIG = new Vector3();
+  var M2 = () => new Matrix4();
+  var E = new Euler();
+  var V2 = new Vector3();
+  var Q3 = new Quaternion();
+  var ONE = new Vector3(1, 1, 1);
+  var tone = (C2) => [Math.floor(C2 / 65536) / 255, Math.floor(C2 / 256) % 256 / 255, C2 % 256 / 255];
+  var near = (a, b, k8) => {
+    for (const f2 of ["p", "r", "tool"]) for (let i = 0; i < 3; i++) a[f2][i] += (b[f2][i] - a[f2][i]) * k8;
+    a.curl += (b.curl - a.curl) * k8;
+    a.spread += (b.spread - a.spread) * k8;
+  };
+  var Grip = class {
+    constructor() {
+      this.hand = handGeometry();
+      this.pos = new Float32Array(ROOM * 3);
+      this.nor = new Float32Array(ROOM * 3);
+      this.col = new Uint8Array(ROOM * 4);
+      const g6 = this.geo = new BufferGeometry();
+      g6.setAttribute("position", new BufferAttribute(this.pos, 3).setUsage(DynamicDrawUsage));
+      g6.setAttribute("aN", new BufferAttribute(this.nor, 3).setUsage(DynamicDrawUsage));
+      g6.setAttribute("aC", new BufferAttribute(this.col, 4).setUsage(DynamicDrawUsage));
+      this.u = { uLens: { value: new Matrix4() } };
+      this.mesh = new Mesh(g6, handMaterial(this.u));
+      this.mesh.frustumCulled = false;
+      this.mesh.matrixAutoUpdate = false;
+      this.mesh.visible = false;
+      this.R = this.L = null;
+      this.m = Array.from({ length: PARTS2 + 1 }, M2);
+      this.a = M2();
+      this.b = M2();
+      this.n = 0;
+      this.lag = [0, 0];
+      this.was = null;
+    }
+    _turn(m2, x, y, z, rx, ry, rz) {
+      E.set(rx, ry, rz, "YXZ");
+      return m2.compose(V2.set(x, y, z), Q3.setFromEuler(E), ONE);
+    }
+    // One corner list through its matrices into the buffers.
+    _lay(s2, mats, flip, paint4, t) {
+      const P2 = s2.p, N7 = s2.n, C2 = s2.c, n = P2.length / 3;
+      for (let i = 0; i < n; i++) {
+        const o = this.n + (flip ? i - i % 3 + 2 - i % 3 : i);
+        if (o >= ROOM) return;
+        const e = mats(s2.part ? s2.part[i] : 0).elements, sx = flip ? -1 : 1, hot = C2[i * 4 + 3] === 9, x = P2[i * 3] * sx, y = P2[i * 3 + 1] * (hot && P2[i * 3 + 1] > 0.5 ? 1 + 0.05 * Math.sin(t * 19) : 1), z = P2[i * 3 + 2], a = N7[i * 3] * sx, b = N7[i * 3 + 1], c = N7[i * 3 + 2];
+        for (let k8 = 0; k8 < 3; k8++) {
+          this.pos[o * 3 + k8] = e[k8] * x + e[4 + k8] * y + e[8 + k8] * z + e[12 + k8];
+          this.nor[o * 3 + k8] = e[k8] * a + e[4 + k8] * b + e[8 + k8] * c;
+        }
+        const q2 = paint4[C2[i * 4 + 3]] || ONEC;
+        for (let k8 = 0; k8 < 3; k8++) this.col[o * 4 + k8] = Math.min(255, C2[i * 4 + k8] * q2[k8]);
+        this.col[o * 4 + 3] = hot ? 255 : 0;
+      }
+      this.n += n;
+    }
+    _one(h, side, item, squeeze, paint4, t) {
+      const m2 = this.m, x = h.p[0] * squeeze, y = h.p[1], z = h.p[2];
+      if (item) {
+        this._turn(m2[PARTS2], x, y, z, ...h.tool);
+        this.b.copy(m2[PARTS2]).scale(BIG.setScalar(SIZE2[item] || 0.85));
+        this._lay(toolGeometry(item, side < 0), () => this.b, false, paint4, t);
+        this._turn(this.a, 0, 0, 0, 0, 0, -1.5708 * side);
+        this.b.multiplyMatrices(m2[PARTS2], this.a);
+        this._turn(this.a, 0, 0.027, 0.066, 0, 0, 0);
+        m2[0].multiplyMatrices(this.b, this.a);
+      } else this._turn(m2[0], x, y, z, ...h.r);
+      FINGERS.forEach(([fx, len2], i) => {
+        const c2 = h.curl * (1 + 0.06 * (i - 1.5)), s2 = h.spread * 0.16 * (i - 1.5);
+        this._turn(this.a, fx * side, 0, KNUCKLE, -1.42 * c2, -s2 * side, 0);
+        m2[1 + i].multiplyMatrices(m2[0], this.a);
+        this._turn(this.a, 0, 0, -len2, -1.72 * c2, 0, 0);
+        m2[5 + i].multiplyMatrices(m2[1 + i], this.a);
+      });
+      const c = h.curl;
+      this._turn(this.a, THUMB[0] * side, THUMB[1] - 8e-3 * c, THUMB[2] - 6e-3 * c, -0.35 - 0.55 * c, (0.75 + 0.25 * h.spread - 1.15 * c) * side, -0.5 * side);
+      m2[9].multiplyMatrices(m2[0], this.a);
+      this._turn(this.a, 0, 0, -0.034, -0.25 * c, -0.75 * c * side, 0);
+      m2[10].multiplyMatrices(m2[9], this.a);
+      const e = m2[0].elements, w = [e[12] + e[8] * 0.05, e[13] + e[9] * 0.05, e[14] + e[10] * 0.05], bx = 0.33 * side * squeeze + (x - 0.25 * side * squeeze) * 0.55, by = -0.5 + (y + 0.2) * 0.45, bz = 0.02 + (z + 0.47) * 0.5;
+      const d = V2.set(bx - w[0], by - w[1], bz - w[2]).normalize(), px = new Vector3(0, 1, 0).cross(d).normalize(), py = new Vector3().crossVectors(d, px);
+      m2[11].makeBasis(px, py, d).setPosition(w[0], w[1], w[2]);
+      this._lay(this.hand, (i) => m2[i], side < 0, paint4, t);
+    }
+    // st: how the body stands and what it does; dress: its colours; turn: how fast the view turns
+    update(st, dress3, dt, aspect2, yaw, pitch) {
+      const items = [];
+      for (const g6 of [G.AXE, G.SPEAR, G.SWORD, G.BOW, G.HAMMER, G.ROD, G.TORCH, G.PICK, G.CLUB, G.STAFF, G.SHIELD, G.LIGHT]) if (g6 > 15 && dress3.hold & 1 << g6 - 16) items.push(g6);
+      const left = items.find((g6) => g6 === G.SHIELD || g6 === G.LIGHT || g6 === G.BOW) || 0, right = items.find((g6) => g6 !== left) || 0, q2 = grasp({ ...st, right, left });
+      if (!this.R) {
+        this.R = q2.R;
+        this.L = q2.L;
+      }
+      const k8 = 1 - Math.exp(-dt * (st.act ? 26 : 11));
+      near(this.R, q2.R, k8);
+      near(this.L, q2.L, k8);
+      if (this.was) {
+        const dy = Math.atan2(Math.sin(yaw - this.was[0]), Math.cos(yaw - this.was[0])), f2 = 1 - Math.exp(-dt * 9), g6 = dt > 0 ? 1 / Math.max(dt, 8e-3) : 0;
+        this.lag[0] += (Math.max(-0.05, Math.min(0.05, dy * g6 * 0.012)) - this.lag[0]) * f2;
+        this.lag[1] += (Math.max(-0.035, Math.min(0.035, (pitch - this.was[1]) * g6 * -0.01)) - this.lag[1]) * f2;
+      }
+      this.was = [yaw, pitch];
+      const tall = aspect2 < 1, fov2 = tall ? 74 : 48, half = Math.tan(fov2 * Math.PI / 360) * 0.5 * aspect2, squeeze = Math.min(1.1, Math.max(0.42, half / 0.4)), P2 = this.u.uLens.value;
+      P2.makePerspective(-half * 0.1, half * 0.1, half / aspect2 * 0.1, -half / aspect2 * 0.1, 0.05, 4);
+      P2.elements[12] = this.lag[0];
+      P2.elements[13] = this.lag[1];
+      const T2 = dress3.tints.map(tone), metal = dress3.mask & 1 << G.ARMOUR, steel = [0.62, 0.65, 0.7], paint4 = [null, metal ? steel : T2[0], metal ? steel : T2[1], metal ? steel : T2[2], (metal ? steel : T2[0]).map((v) => Math.min(1, v * 1.12 + 0.05))];
+      paint4[9] = [1, 1, 1];
+      this.n = 0;
+      this._one(this.R, 1, right, squeeze, paint4, st.t);
+      this._one(this.L, -1, left, squeeze, paint4, st.t);
+      for (const a of ["position", "aN", "aC"]) {
+        const b = this.geo.getAttribute(a);
+        b.clearUpdateRanges();
+        b.addUpdateRange(0, this.n * b.itemSize);
+        b.needsUpdate = true;
+      }
+      this.geo.setDrawRange(0, this.n);
+      this.mesh.visible = true;
+    }
+    hide() {
+      this.mesh.visible = false;
+      this.R = this.L = null;
+      this.was = null;
+    }
+  };
+  var ONEC = [1, 1, 1];
+
   // src/life/eras.js
   var ERAS = [
     { name: "Stone Age", at: 0, cap: 0.36, army: 0.5, boats: false, reach: 0.55 },
@@ -42133,27 +42512,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.dead[i] *= 0.72;
       }
       for (const h of l.herds.slice()) {
-        const s2 = SPECIES[h.s], M2 = mass(s2), top = s2.group * 1.7 * room, at3 = L.cellOf(h.x, h.z), home = s2.realm === "sea" ? L.wet[at3] === 2 : s2.realm === "air" || s2.home.includes(L.bio[at3]);
+        const s2 = SPECIES[h.s], M3 = mass(s2), top = s2.group * 1.7 * room, at3 = L.cellOf(h.x, h.z), home = s2.realm === "sea" ? L.wet[at3] === 2 : s2.realm === "air" || s2.home.includes(L.bio[at3]);
         if (h.f === void 0) h.f = 0.8;
         let fed = 0;
         if (s2.low) fed = 1;
         else if (s2.diet === "plant" || s2.diet === "both") {
-          const need = h.n * M2 * (s2.diet === "both" ? 10 : 20), reach2 = clamp2(40 + 5 * Math.sqrt(h.n * M2), 40, 170), a = s2.browse ? this._take(this.leaf, h.x, h.z, reach2, need) : 0;
+          const need = h.n * M3 * (s2.diet === "both" ? 10 : 20), reach2 = clamp2(40 + 5 * Math.sqrt(h.n * M3), 40, 170), a = s2.browse ? this._take(this.leaf, h.x, h.z, reach2, need) : 0;
           fed = (a + (a < need ? this._take(this.green, h.x, h.z, reach2, need - a) : 0)) / need;
         } else if (s2.diet === "fish") {
-          const need = h.n * M2 * 5;
+          const need = h.n * M3 * 5;
           fed = this._take(this.green, h.x, h.z, 110, need, 1) / need;
         }
         if (s2.scav || s2.diet === "both") {
-          const need = h.n * M2 * TEETH * 40;
+          const need = h.n * M3 * TEETH * 40;
           fed = Math.max(fed, this._take(this.dead, h.x, h.z, 170, need) / need * 1.6);
         }
-        if (s2.diet === "meat" || (s2.diet === "both" || s2.diet === "fish") && (m2 + h.id) % 4 === 0) fed = Math.max(fed, this._hunt(h, s2, M2));
+        if (s2.diet === "meat" || (s2.diet === "both" || s2.diet === "fish") && (m2 + h.id) % 4 === 0) fed = Math.max(fed, this._hunt(h, s2, M3));
         if (s2.diet === "meat") fed = Math.max(fed, MICE * this.green[at3] / 0.6);
         h.f = clamp2(h.f + (Math.min(1, fed * 1.6) - h.f) * (s2.diet === "meat" ? 0.09 : 0.2), 0, 1);
         const quick = clamp2(s2.big ** -0.35, 0.7, 1.7), was = h.n;
         h.n += h.n * (0.018 * quick * smooth(0.25, 0.6, h.f) * (1 - h.n / top) * (home || h.n >= top ? 1 : -0.35) - Math.max(0, 0.32 - h.f) * 0.26);
-        this.fall(h.x, h.z, (h.n * 6e-3 + Math.max(0, was - h.n)) * M2);
+        this.fall(h.x, h.z, (h.n * 6e-3 + Math.max(0, was - h.n)) * M3);
         if (h.n > s2.group * 1.45 && l.herds.length < l.herdCap && r.next() < 0.02 * quick) {
           const half = h.n / 2;
           h.n -= half;
@@ -42164,7 +42543,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (m2 % 12 === 0) this._branch();
     }
     // One month of hunting: from 0, nothing, to 1, all they wanted.
-    _hunt(h, s2, M2) {
+    _hunt(h, s2, M3) {
       const l = this.l, far5 = 170 + l.land.cell * 1.5 + s2.run * 10;
       let best = null, m2 = 0;
       for (const p of l.herds) {
@@ -42180,7 +42559,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       }
       if (!best) return 0;
-      const q2 = SPECIES[best.s], P2 = mass(q2), need = h.n * M2 * TEETH, plenty = clamp2(best.n / q2.group - 0.3, 0, 1), got = Math.min(need, best.n * 0.08 * P2) * Math.sqrt(this.taste(s2, q2)) * plenty * (1.25 - 0.25 * best.f);
+      const q2 = SPECIES[best.s], P2 = mass(q2), need = h.n * M3 * TEETH, plenty = clamp2(best.n / q2.group - 0.3, 0, 1), got = Math.min(need, best.n * 0.08 * P2) * Math.sqrt(this.taste(s2, q2)) * plenty * (1.25 - 0.25 * best.f);
       best.n -= got / P2;
       this.fall(best.x, best.z, got * 0.5);
       if (best.n < 1) l.gone(best);
@@ -42295,8 +42674,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.wet = new Uint8Array(n);
       this.fresh = new Uint8Array(n);
       this.deep = new Float32Array(n);
-      const { N: N7, Q: Q4, W: W10, H: H2 } = world.m, f2 = N7 / R13;
-      for (let i = 0; i < N7 * N7; i++) if (Q4[i] > 0 || W10[i] > NOWATER && H2[i] > 0) this.fresh[Math.min(R13 - 1, Math.floor((i / N7 | 0) / f2)) * R13 + Math.min(R13 - 1, Math.floor(i % N7 / f2))] = 1;
+      const { N: N7, Q: Q5, W: W10, H: H2 } = world.m, f2 = N7 / R13;
+      for (let i = 0; i < N7 * N7; i++) if (Q5[i] > 0 || W10[i] > NOWATER && H2[i] > 0) this.fresh[Math.min(R13 - 1, Math.floor((i / N7 | 0) / f2)) * R13 + Math.min(R13 - 1, Math.floor(i % N7 / f2))] = 1;
       this.river = this.fresh.slice();
       this.refresh(-1e9, -1e9, 1e9, 1e9);
     }
@@ -42540,17 +42919,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const a = i * 2.39996 + base, d = 26 + Math.sqrt(i) * 4.6, x = q(Math.cos(a) * d), z = q(Math.sin(a) * d), t = turn2(base + (r.next() < 0.5 ? 0 : 1.571) + r.range(-0.08, 0.08));
       if (spread(x, z, 6) < 1.7 && far5(plots, x, z, 17) && far5(slots, x, z, 13) && far5(big, x, z, 18) && !onStreet(x, z, 9)) plots.push([x, z, t]);
     }
-    let dock = null, near2 = 82;
+    let dock = null, near3 = 82;
     for (let k8 = 0; k8 < 28; k8++) {
       const a = base + k8 / 28 * 6.283, c = Math.cos(a), s2 = Math.sin(a);
-      for (let d = 14; d < near2; d += 2) {
+      for (let d = 14; d < near3; d += 2) {
         if (dry(cx + c * d, cz + s2 * d) !== null) continue;
         const deep = (e) => {
           const S4 = world.sample(cx + c * (d + e), cz + s2 * (d + e), 1);
           return S4.water > S4.h + 0.7;
         };
         if (Math.abs(cx + c * (d + 18)) < world.inner && Math.abs(cz + s2 * (d + 18)) < world.inner && deep(5) && deep(10) && deep(17)) {
-          near2 = d;
+          near3 = d;
           dock = [q(c * (d - 1)), q(s2 * (d - 1)), turn2(face2(c, s2))];
         }
         break;
@@ -42732,7 +43111,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Beasts to start with. Natives come first, then the creatures of Earth's past, in turns.
     _populate(beasts, late = false) {
-      const b = BEASTS[beasts] || BEASTS.all, r = this.rng, full = late ? this.herds.length + Math.max(8, Math.round(this.herdCap * 0.35)) : this.herdCap * 0.8 * (this.own ? 0.25 + 0.75 * this.own.life : 1), mix5 = (l) => {
+      const b = BEASTS[beasts] || BEASTS.all, r = this.rng, full = late ? this.herds.length + Math.max(8, Math.round(this.herdCap * 0.35)) : this.herdCap * 0.8 * (this.own ? 0.25 + 0.75 * this.own.life : 1), mix6 = (l) => {
         for (let i = l.length - 1; i > 0; i--) {
           const j = r.int(i + 1);
           [l[i], l[j]] = [l[j], l[i]];
@@ -42744,7 +43123,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.kinds = this.natives.length;
         enroll(this.natives);
       }
-      const own2 = mix5(this.natives.map((q2) => q2.f)), earth = late ? [] : mix5(wild(beasts)), put2 = (s2) => {
+      const own2 = mix6(this.natives.map((q2) => q2.f)), earth = late ? [] : mix6(wild(beasts)), put2 = (s2) => {
         for (let k8 = 0; k8 < 70; k8++) {
           const c = r.int(this.land.fert.length);
           if (!this.suits(s2, c)) continue;
@@ -44110,7 +44489,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
 
   // src/life/crowd.js
   var wrap2 = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  var TAU3 = Math.PI * 2;
+  var TAU4 = Math.PI * 2;
   var face4 = (dx, dz) => Math.atan2(-dx, dz);
   var WORK = { farmer: 5, gatherer: 3, woodcutter: 2, builder: 2, fisher: 1.4, trader: 1.2, guard: 1.6, priest: 0.6, smith: 0.6 };
   var LIFE = 66;
@@ -44179,7 +44558,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return { name: ruler ? k8.rule.name : personName(t.cul, new Rng(roll * 1e9 | 0)), sex: ruler ? k8.rule.sex : sex, age: ruler ? Math.floor(l.year - k8.rule.born) : Math.max(1, Math.floor(age)), job: job2, roll };
     }
     _add(key3, o) {
-      const a = { key: key3, x: 0, z: 0, y: 0, yaw: this.rnd() * TAU3, sp: 0, want: 0, tx: 0, tz: 0, ph: this.rnd(), act: "", a: 0, wait: 0, seed: this.rnd() * 9, run: 0, dead: 0, gone: 0, fade: 0, fear: 0, look: 0, hx: 1e9, hz: 0, alt: 0, ...o };
+      const a = { key: key3, x: 0, z: 0, y: 0, yaw: this.rnd() * TAU4, sp: 0, want: 0, tx: 0, tz: 0, ph: this.rnd(), act: "", a: 0, wait: 0, seed: this.rnd() * 9, run: 0, dead: 0, gone: 0, fade: 0, fear: 0, look: 0, hx: 1e9, hz: 0, alt: 0, ...o };
       a.tx = a.x;
       a.tz = a.z;
       const g6 = this.env.ground(a.x, a.z);
@@ -44273,14 +44652,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     _beast(key3, h, i) {
-      const s2 = SPECIES[h.s], r = 3 + s2.big * (1 + Math.sqrt(h.n)) * 1.3, a = this.rnd() * TAU3, d = Math.sqrt(this.rnd()) * r;
+      const s2 = SPECIES[h.s], r = 3 + s2.big * (1 + Math.sqrt(h.n)) * 1.3, a = this.rnd() * TAU4, d = Math.sqrt(this.rnd()) * r;
       let x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d;
       const g6 = this.env.ground(x, z), wet = g6.water > g6.h;
       if (s2.realm === "land" === wet && s2.realm !== "air") {
         x = h.x;
         z = h.z;
       }
-      this._add(key3, { type: "b", spec: h.s, herd: h, home: h, x, z, size: 0.88 + this.rnd() * 0.2 - (h.n > 3 && i % 5 === 4 ? 0.35 : 0), alt: s2.realm === "air" ? s2.low ? 1.6 : 9 + this.rnd() * 14 : 0, water: s2.realm === "sea", orbit: this.rnd() * TAU3 });
+      this._add(key3, { type: "b", spec: h.s, herd: h, home: h, x, z, size: 0.88 + this.rnd() * 0.2 - (h.n > 3 && i % 5 === 4 ? 0.35 : 0), alt: s2.realm === "air" ? s2.low ? 1.6 : 9 + this.rnd() * 14 : 0, water: s2.realm === "sea", orbit: this.rnd() * TAU4 });
     }
     _marcher(key3, u, i) {
       const [x, z] = this._rank(u, i), job2 = u.kind === "army" ? i === 0 ? "captain" : i % 4 === 3 ? "archer" : "soldier" : u.kind === "caravan" ? "trader" : i % 5 === 4 ? "child" : "gatherer";
@@ -44311,7 +44690,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     _plan(a) {
       const t = a.town, r = this.rnd, h = this.hour, late = (hash2(t.seed, a.i, 7) - 0.5) * 1.4, night = h + late > 21.2 || h + late < 5.3, ev = !night && h > 17.8, mid = h > 11.8 && h < 13, job2 = a.job, by = (x, z, d) => {
-        const q2 = r() * TAU3;
+        const q2 = r() * TAU4;
         return [x + Math.cos(q2) * d, z + Math.sin(q2) * d];
       };
       a.carry = false;
@@ -44333,12 +44712,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return;
       }
       if (job2 === "guard") {
-        const q2 = r() * TAU3, R13 = t.wall ? t.wall[0] - 4 : 26;
+        const q2 = r() * TAU4, R13 = t.wall ? t.wall[0] - 4 : 26;
         this._go(a, t.x + Math.cos(q2) * R13, t.z + Math.sin(q2) * R13, "", 3 + r() * 5);
         return;
       }
       if (ev || mid && r() < 0.5) {
-        const q2 = r() * TAU3, f2 = r();
+        const q2 = r() * TAU4, f2 = r();
         if (f2 < 0.5) {
           const d = 2.6 + r() * 1.4;
           this._go(a, t.x + Math.cos(q2) * d, t.z + Math.sin(q2) * d, ev && f2 < 0.16 ? "dance" : f2 < 0.36 ? "sit" : "talk", 9 + r() * 12, face4(-Math.cos(q2), -Math.sin(q2)));
@@ -44361,7 +44740,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       a.hurry = false;
       if (job2 === "elder") {
-        const q2 = r() * TAU3;
+        const q2 = r() * TAU4;
         if (r() < 0.6) this._go(a, t.x + Math.cos(q2) * 2.8, t.z + Math.sin(q2) * 2.8, "sit", 20 + r() * 20, face4(-Math.cos(q2), -Math.sin(q2)));
         else this._chat(a);
         return;
@@ -44389,7 +44768,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           this.woods.set(t.id, w);
         }
         if (w.length) {
-          const q2 = w[Math.floor(r() * Math.min(w.length, 60))], g6 = r() * TAU3;
+          const q2 = w[Math.floor(r() * Math.min(w.length, 60))], g6 = r() * TAU4;
           a.load = true;
           this._go(a, q2[0] + Math.cos(g6) * 1.05, q2[1] + Math.sin(g6) * 1.05, "chop", 12 + r() * 10, face4(-Math.cos(g6), -Math.sin(g6)));
           return;
@@ -44398,7 +44777,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (job2 === "builder") {
         const s2 = t.b.find((b) => b.p >= 0 && b.p < 1) || t.b[1 + Math.floor(r() * (t.b.length - 1))];
         if (s2 && s2.t !== "dock") {
-          const q2 = r() * TAU3, d = (YARD[s2.t] || 4) * 0.98;
+          const q2 = r() * TAU4, d = (YARD[s2.t] || 4) * 0.98;
           this._go(a, s2.x + Math.cos(q2) * d, s2.z + Math.sin(q2) * d, "hammer", 9 + r() * 9, face4(-Math.cos(q2), -Math.sin(q2)));
           return;
         }
@@ -44464,7 +44843,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this._go(a, h.x + (r() - 0.5) * a.pen * 2, h.z + (r() - 0.5) * a.pen * 1.6, r() < 0.7 ? "graze" : "", 4 + r() * 8);
         return;
       }
-      const R13 = 3 + s2.big * (1 + Math.sqrt(h.n)) * 1.2, q2 = r() * TAU3, d = Math.sqrt(r()) * R13;
+      const R13 = 3 + s2.big * (1 + Math.sqrt(h.n)) * 1.2, q2 = r() * TAU4, d = Math.sqrt(r()) * R13;
       let x = h.x + Math.cos(q2) * d, z = h.z + Math.sin(q2) * d;
       if ((s2.diet === "meat" || s2.diet === "both" || s2.scav) && s2.realm === "land" && a.meal === void 0) a.meal = (15 + r() * 60) * (0.4 + (h.f === void 0 ? 0.6 : h.f));
       const g6 = this.env.ground(x, z), wet = g6.water > g6.h - (s2.realm === "sea" ? (s2.deep || 1) * 0.6 : 0);
@@ -44477,7 +44856,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           x = a.x + (h.x - a.x) * 0.5;
           z = a.z + (h.z - a.z) * 0.5;
           for (let i = 0; i < 4 && !dry(x, z); i++) {
-            const q3 = r() * TAU3, d2 = 2 + r() * R13 * 0.7;
+            const q3 = r() * TAU4, d2 = 2 + r() * R13 * 0.7;
             x = a.x + Math.cos(q3) * d2;
             z = a.z + Math.sin(q3) * d2;
           }
@@ -45636,9 +46015,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           for (let i = 0; i < n; i++) {
             const a = i / n * 6.283, cx = Math.cos(a) * R13, cz = Math.sin(a) * R13, x = t.x + cx, z = t.z + cz, s2 = l.w.sample(x, z, 1);
             if (s2.water > s2.h + 0.4 || gates.some((g6) => Math.hypot(g6[0] - cx, g6[1] - cz) < 4)) continue;
-            const near2 = gates.some((g6) => Math.hypot(g6[0] - cx, g6[1] - cz) < 9), rot2 = Math.atan2(-Math.cos(a), Math.sin(a));
+            const near3 = gates.some((g6) => Math.hypot(g6[0] - cx, g6[1] - cz) < 9), rot2 = Math.atan2(-Math.cos(a), Math.sin(a));
             c.list.push(this._entry(lv > 1 ? K2.RAMPART : K2.PALISADE, x, z, rot2, 0.6, 0, 0.5, flag3));
-            if (lv > 1 && (near2 || i % 7 === 3)) c.list.push(this._entry(K2.TOWER, x, z, rot2, 1.1, pack2(look({ t: "home", l: realm.era }, style, 0.3)[1]), 0.5, flag3));
+            if (lv > 1 && (near3 || i % 7 === 3)) c.list.push(this._entry(K2.TOWER, x, z, rot2, 1.1, pack2(look({ t: "home", l: realm.era }, style, 0.3)[1]), 0.5, flag3));
           }
           c.r = Math.max(c.r, R13 + 8);
         }
@@ -45754,14 +46133,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (const u of l.units) {
         const far5 = Math.hypot(u.x - c.x, u.z - c.z), r = l.realm(u.k);
         if (!r || far5 > 60 * D2 + 900) continue;
-        const flag3 = pack2(BANNERS[r.color]), p = u.path, i = Math.min(u.leg * 2, p.length - 4), dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], rot2 = Math.atan2(-dx, dz), s2 = l.w.sample(u.x, u.z, 1), sea = s2.water > s2.h + 0.7, y = sea ? s2.water : s2.h, near2 = far5 / Z < q2.houseNear ? 0 : 1, scale = 1 + clamp2(Math.log2(Z), 0, 6) * 0.18;
+        const flag3 = pack2(BANNERS[r.color]), p = u.path, i = Math.min(u.leg * 2, p.length - 4), dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], rot2 = Math.atan2(-dx, dz), s2 = l.w.sample(u.x, u.z, 1), sea = s2.water > s2.h + 0.7, y = sea ? s2.water : s2.h, near3 = far5 / Z < q2.houseNear ? 0 : 1, scale = 1 + clamp2(Math.log2(Z), 0, 6) * 0.18;
         u.sea = sea;
-        if (sea) this._put(u.kind === "army" || r.era > 2 ? K2.SHIP : K2.BOAT, near2, this._entry(0, u.x, u.z, rot2, 12, 0, 0.5, flag3, 99, 0, scale, y - 0.1).a);
-        else if (u.kind === "caravan" && r.era) this._put(K2.CART, near2, this._entry(0, u.x, u.z, rot2, 12, 0, 0.5, flag3, 99, 0, 1, y).a);
-        else if (u.kind !== "caravan") this._put(K2.BANNER, near2, this._entry(0, u.x, u.z, cam.rotation.y || rot2, 12, 0, 0.5, flag3, 99, 0, (u.kind === "army" ? 1 : 0.7) * scale, y).a);
+        if (sea) this._put(u.kind === "army" || r.era > 2 ? K2.SHIP : K2.BOAT, near3, this._entry(0, u.x, u.z, rot2, 12, 0, 0.5, flag3, 99, 0, scale, y - 0.1).a);
+        else if (u.kind === "caravan" && r.era) this._put(K2.CART, near3, this._entry(0, u.x, u.z, rot2, 12, 0, 0.5, flag3, 99, 0, 1, y).a);
+        else if (u.kind !== "caravan") this._put(K2.BANNER, near3, this._entry(0, u.x, u.z, cam.rotation.y || rot2, 12, 0, 0.5, flag3, 99, 0, (u.kind === "army" ? 1 : 0.7) * scale, y).a);
         if (u.state === "siege" && !sea && Z < 4) for (let q3 = 0; q3 < 4; q3++) {
           const a = q3 * 0.7 + rot2 + 2.1, x = u.x + Math.cos(a) * 60, z = u.z + Math.sin(a) * 60, e = l.w.sample(x, z, 1);
-          if (e.h > e.water) this._put(K2.CAMP, near2, this._entry(0, x, z, a, 0.5, 0, 0.5, flag3, 99, 0, 1, e.h).a);
+          if (e.h > e.water) this._put(K2.CAMP, near3, this._entry(0, x, z, a, 0.5, 0, 0.5, flag3, 99, 0, 1, e.h).a);
         }
       }
       for (const t of MOVING) for (const k8 of this.kinds[t]) if (k8) this._send(k8);
@@ -45776,9 +46155,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     // ext: half width of the shadow map. Houses drawn in their far shape stand outside it when it is small; crops cast nothing.
-    shadow(r, cam, ext, near2) {
+    shadow(r, cam, ext, near3) {
       if (!this.life) return;
-      const all = ext * 1.2 > near2;
+      const all = ext * 1.2 > near3;
       this.kinds.forEach((p, t) => p.forEach((k8, far5) => {
         if (!k8) return;
         k8.vis = k8.mesh.visible;
@@ -45894,13 +46273,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // One body as it stands now, for whoever has to take it apart: bones, size, colours, clothes.
     bodyOf(a, life, far5) {
       if (a.type === "b") {
-        const b = this._body(a.spec), rig = b.rig[far5], M3 = new Float32Array(rig.bones.length * 12);
-        this._beastPose(a, b, rig, M3, 0);
-        return { rig, M: M3, scale: a.size, yaw: a.yaw, tints: a.tint || WHITE2, mask: 0, hold: 0 };
+        const b = this._body(a.spec), rig = b.rig[far5], M5 = new Float32Array(rig.bones.length * 12);
+        this._beastPose(a, b, rig, M5, 0);
+        return { rig, M: M5, scale: a.size, yaw: a.yaw, tints: a.tint || WHITE2, mask: 0, hold: 0 };
       }
-      const [w, hold] = this._dress(a, life), M2 = new Float32Array(16 * 12);
-      this._personPose(a, hold, M2, 0);
-      return { rig: null, M: M2, scale: w.scale, yaw: a.yaw, tints: w.tints, mask: w.mask, hold };
+      const [w, hold] = this._dress(a, life), M3 = new Float32Array(16 * 12);
+      this._personPose(a, hold, M3, 0);
+      return { rig: null, M: M3, scale: w.scale, yaw: a.yaw, tints: w.tints, mask: w.mask, hold };
     }
     _drawBeast(a, d, big, s2, q2) {
       const b = this._body(a.spec), far5 = d > q2.actNear * (0.7 + big * 0.55) ? 1 : 0, rig = b.rig[far5], at3 = this.actors.room(rig.bones.length);
@@ -45928,12 +46307,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _icons(life, crowd, see, Z, c, focal, q2) {
       const w = life.w, sc = Math.pow(Z, 0.84), taken = [], fit2 = Math.min(1, (Z - 1.25) * 3);
       let n = 0;
-      const near2 = crowd.list.length ? crowd.near * 0.8 : 0;
+      const near3 = crowd.list.length ? crowd.near * 0.8 : 0;
       const list3 = life.herds.map((h) => [SPECIES[h.s].big * (1 + Math.min(h.n, 8) * 0.03), h]).sort((a, b) => b[0] - a[0]);
       for (const [, h] of list3) {
         if (n >= q2.icons) break;
         const s2 = SPECIES[h.s], r = (s2.big * 1.1 + 3.5) * sc;
-        if (near2 && Math.hypot(h.x - crowd.cx, h.z - crowd.cz) < near2) continue;
+        if (near3 && Math.hypot(h.x - crowd.cx, h.z - crowd.cz) < near3) continue;
         const d = Math.hypot(h.x - c.x, h.z - c.z, c.y), px = s2.big * sc * focal / d;
         if (px < 3.2 || !see(h.x, 0, h.z, r + w.m.relief * 0.4)) continue;
         if (taken.some((t) => (t[0] - h.x) ** 2 + (t[1] - h.z) ** 2 < (r + t[2]) ** 2)) continue;
@@ -45952,7 +46331,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       for (const u of life.units) {
         if (u.kind !== "army" || u.sea || n >= q2.icons + 12) continue;
-        if (near2 && Math.hypot(u.x - crowd.cx, u.z - crowd.cz) < near2) continue;
+        if (near3 && Math.hypot(u.x - crowd.cx, u.z - crowd.cz) < near3) continue;
         const k8 = life.realm(u.k);
         if (!k8 || !see(u.x, 0, u.z, 20 * sc + w.m.relief)) continue;
         const d = Math.hypot(u.x - c.x, u.z - c.z, c.y);
@@ -46436,14 +46815,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // Everything of the complexes nearby when somebody is down there, otherwise only the gates.
     update(cam, inside, Z) {
       if (!this.deep) return;
-      const c = cam.position, near2 = [], gates = [];
+      const c = cam.position, near3 = [], gates = [];
       for (const b of this.deep.all) {
         const d = Math.hypot(b.d.x - c.x, b.d.z - c.z);
         if (d < 900 * Z && (Z < 30 || this.deep.all.length < 40)) gates.push(b);
-        if (c.x > b.x0 - 34 && c.x < b.x1 + 34 && c.z > b.z0 - 34 && c.z < b.z1 + 34 && Z < 1.3) near2.push(b);
+        if (c.x > b.x0 - 34 && c.x < b.x1 + 34 && c.z > b.z0 - 34 && c.z < b.z1 + 34 && Z < 1.3) near3.push(b);
       }
-      this.lights = near2.flatMap((b) => b.lights);
-      const cell2 = inside ? `${Math.round(c.x / 10)},${Math.round(c.z / 10)}` : "", sig = `${gates.map((b) => b.d.seed).join()}|${near2.map((b) => b.d.seed).join()}|${cell2}|${inside}`;
+      this.lights = near3.flatMap((b) => b.lights);
+      const cell2 = inside ? `${Math.round(c.x / 10)},${Math.round(c.z / 10)}` : "", sig = `${gates.map((b) => b.d.seed).join()}|${near3.map((b) => b.d.seed).join()}|${cell2}|${inside}`;
       if (sig === this.sig) return;
       this.sig = sig;
       const by = /* @__PURE__ */ new Map(), put2 = (p) => {
@@ -46453,7 +46832,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         l.push(p);
       };
       for (const b of gates) for (const p of b.props) if (p.out) put2(p);
-      for (const b of near2) for (const p of b.props) if (!p.out && !p.gone && Math.hypot(p.x - c.x, p.z - c.z) < (inside ? 74 : 26)) put2(p);
+      for (const b of near3) for (const p of b.props) if (!p.out && !p.gone && Math.hypot(p.x - c.x, p.z - c.z) < (inside ? 74 : 26)) put2(p);
       for (const [id2, e] of this.kinds) if (!by.has(id2)) e.mesh.visible = false;
       this._fill(by);
     }
@@ -46996,13 +47375,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     const used = [...new Set(at3)].sort((a, b) => a - b), no = new Map(used.map((k8, i) => [k8, i]));
     for (let i = 0; i < s2.count; i += 3) {
-      const k8 = no.get(at3[i / 3]), V2 = [0, 1, 2].map((e) => {
+      const k8 = no.get(at3[i / 3]), V4 = [0, 1, 2].map((e) => {
         const q2 = (i + e) * 3, p = [s2.p[q2], s2.p[q2 + 1], s2.p[q2 + 2]];
         P2[at3[i / 3]].push(p);
         return [...p, k8, k8, 1];
       });
       T2.group = s2.n[i * 4 + 3];
-      T2.tri(...V2, [s2.c[i * 4], s2.c[i * 4 + 1], s2.c[i * 4 + 2]], s2.c[i * 4 + 3]);
+      T2.tri(...V4, [s2.c[i * 4], s2.c[i * 4 + 1], s2.c[i * 4 + 2]], s2.c[i * 4 + 3]);
     }
     T2.group = 0;
     const parts2 = used.map((k8) => ({ name: L[k8][0], bone: L[k8][1], ...measure(P2[k8]) })), lids = [], red = flesh(o.blood);
@@ -47050,13 +47429,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return T2;
   }
   function cutSoup(s2, P2, o = {}) {
-    const A3 = new Skin(), B3 = new Skin(), D2 = (v) => s2.p[v * 3] * P2[0] + s2.p[v * 3 + 1] * P2[1] + s2.p[v * 3 + 2] * P2[2] - P2[3], V2 = (v) => [s2.p[v * 3], s2.p[v * 3 + 1], s2.p[v * 3 + 2], 0, 0, 1], less2 = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2], mix5 = (a, da, b, db) => {
-      if (less2(a, b) > 0) return mix5(b, db, a, da);
+    const A3 = new Skin(), B3 = new Skin(), D2 = (v) => s2.p[v * 3] * P2[0] + s2.p[v * 3 + 1] * P2[1] + s2.p[v * 3 + 2] * P2[2] - P2[3], V4 = (v) => [s2.p[v * 3], s2.p[v * 3 + 1], s2.p[v * 3 + 2], 0, 0, 1], less2 = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2], mix6 = (a, da, b, db) => {
+      if (less2(a, b) > 0) return mix6(b, db, a, da);
       const t = da / (da - db);
       return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 0, 0, 1];
     };
     for (let i = 0; i < s2.count; i += 3) {
-      const d = [D2(i), D2(i + 1), D2(i + 2)], q2 = [V2(i), V2(i + 1), V2(i + 2)], up = d.map((v) => v >= 0), n = up[0] + up[1] + up[2], col = [s2.c[i * 4], s2.c[i * 4 + 1], s2.c[i * 4 + 2]], sl = s2.c[i * 4 + 3];
+      const d = [D2(i), D2(i + 1), D2(i + 2)], q2 = [V4(i), V4(i + 1), V4(i + 2)], up = d.map((v) => v >= 0), n = up[0] + up[1] + up[2], col = [s2.c[i * 4], s2.c[i * 4 + 1], s2.c[i * 4 + 2]], sl = s2.c[i * 4 + 3];
       A3.group = B3.group = s2.n[i * 4 + 3];
       if (n === 3) {
         A3.tri(...q2, col, sl);
@@ -47066,7 +47445,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         B3.tri(...q2, col, sl);
         continue;
       }
-      const k8 = n === 1 ? up.indexOf(true) : up.indexOf(false), a = q2[k8], b = q2[(k8 + 1) % 3], c = q2[(k8 + 2) % 3], x = mix5(a, d[k8], b, d[(k8 + 1) % 3]), y = mix5(a, d[k8], c, d[(k8 + 2) % 3]), one = n === 1 ? A3 : B3, two = n === 1 ? B3 : A3;
+      const k8 = n === 1 ? up.indexOf(true) : up.indexOf(false), a = q2[k8], b = q2[(k8 + 1) % 3], c = q2[(k8 + 2) % 3], x = mix6(a, d[k8], b, d[(k8 + 1) % 3]), y = mix6(a, d[k8], c, d[(k8 + 2) % 3]), one = n === 1 ? A3 : B3, two = n === 1 ? B3 : A3;
       one.tri(a, x, y, col, sl);
       two.tri(x, b, c, col, sl);
       two.tri(x, c, y, col, sl);
@@ -47156,12 +47535,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.low = floor;
       if (deep > 0) {
         p[1] += deep * 0.7;
-        const V2 = Math.hypot(...v), W10 = Math.hypot(...w), lazy = V2 < 0.9 && W10 * Math.sqrt(this.i) < 0.45, k8 = Math.exp(-dt * (lazy ? 9 : 1.2));
+        const V4 = Math.hypot(...v), W10 = Math.hypot(...w), lazy = V4 < 0.9 && W10 * Math.sqrt(this.i) < 0.45, k8 = Math.exp(-dt * (lazy ? 9 : 1.2));
         for (let e = 0; e < 3; e++) {
           w[e] *= k8;
           if (lazy) v[e] *= k8;
         }
-        const slow = V2 < 0.6 && W10 * Math.sqrt(this.i) < 0.3;
+        const slow = V4 < 0.6 && W10 * Math.sqrt(this.i) < 0.3;
         this.calm = slow ? this.calm + dt : 0;
         if (this.calm > 0.35) {
           p[1] += deep * 0.3;
@@ -47178,7 +47557,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var R7 = Math.random;
   var RED2 = [150, 14, 20];
   var M4 = new Matrix4();
-  var Q3 = new Quaternion();
+  var Q4 = new Quaternion();
   var V3 = new Vector3();
   var S3 = new Vector3();
   var STAINS = 220;
@@ -47186,8 +47565,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var bloodOf = (s2) => !s2 ? RED2 : s2.order === "skitterer" || s2.id === "arthropleura" ? [138, 156, 44] : s2.order === "gleamwing" || s2.id === "meganeura" ? s2.glow ? [120, 236, 170] : [176, 166, 60] : s2.id === "trilobite" || s2.id === "anomalocaris" ? [66, 104, 176] : RED2;
   var quat = (m2) => {
     M4.set(m2[0], m2[1], m2[2], 0, m2[3], m2[4], m2[5], 0, m2[6], m2[7], m2[8], 0, 0, 0, 0, 1);
-    Q3.setFromRotationMatrix(M4);
-    return [Q3.x, Q3.y, Q3.z, Q3.w];
+    Q4.setFromRotationMatrix(M4);
+    return [Q4.x, Q4.y, Q4.z, Q4.w];
   };
   var Remains = class {
     constructor(living) {
@@ -47322,9 +47701,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const m3 = B3.M, o = q2.bone * 12, l = [0, 1, 2].map((e) => m3[o + e * 4] * q2.c[0] + m3[o + e * 4 + 1] * q2.c[1] + m3[o + e * 4 + 2] * q2.c[2] + m3[o + e * 4 + 3]), row = (e, j) => m3[o + e * 4 + j], rot2 = [0, 1, 2].flatMap((e) => [0, 1, 2].map((j) => e === 0 ? row(0, j) * c - row(2, j) * k8 : e === 1 ? row(1, j) : row(0, j) * k8 + row(2, j) * c)), off = [(l[0] * c - l[2] * k8) * S4, l[1] * S4, (l[0] * k8 + l[2] * c) * S4], light = clamp2(0.5 / (q2.r * S4 + 0.12), 0.35, 1.9), out2 = [off[0], off[1] - big * 0.35, off[2]], ol = Math.hypot(...out2) || 1, f2 = (0.25 + R7() * 0.5) * light, u = (2.5 + 4.5 * power * R7()) * Math.min(1.6, light);
         parts2.push(new Chunk({ p: [a.x + off[0], a.y + off[1] + 0.05, a.z + off[2]], q: quat(rot2), v: [push[0] * f2 + out2[0] / ol * u + (R7() - 0.5) * 3, Math.abs(push[1]) * f2 + 2 + R7() * 5 * power + pl * 0.05 * R7(), push[2] * f2 + out2[2] / ol * u + (R7() - 0.5) * 3], w: [(R7() - 0.5) * 22, (R7() - 0.5) * 22, (R7() - 0.5) * 22], pts: q2.pts.map((v) => v.map((e) => e * S4)) }));
       }
-      const body2 = { kind, t: 0, x: a.x, y: a.y, z: a.z, scale: S4, parts: parts2, def: t.parts, tints: B3.tints, mask: B3.mask, hold: B3.hold, col, big, size: 1.6 / Math.max(0.5, big) };
+      const body3 = { kind, t: 0, x: a.x, y: a.y, z: a.z, scale: S4, parts: parts2, def: t.parts, tints: B3.tints, mask: B3.mask, hold: B3.hold, col, big, size: 1.6 / Math.max(0.5, big) };
       this._take(a);
-      this.bodies.push(body2);
+      this.bodies.push(body3);
       if (this.bodies.length > this.most) this.bodies.shift();
       const m2 = Math.min(5, big), at3 = [a.x, a.y * vex + big * 0.45, a.z], fly = push.map((v) => v * 0.3);
       fx.emit("blood", ...at3, Math.round(40 + 22 * m2), { spread: big * 0.25, speed: 6 + 2 * m2, up: 3, scale: 0.8 + m2 * 0.35, push: fly, col });
@@ -47373,8 +47752,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // Any still mesh: a tree, a house, or a piece that was cut before. o: x, y, z, q, scale, stay (the lower half keeps standing).
     cutThing(mesh2, plane, o) {
       const q2 = o.q || [0, 0, 0, 1];
-      Q3.set(-q2[0], -q2[1], -q2[2], q2[3]);
-      V3.set(plane[0], plane[1], plane[2]).applyQuaternion(Q3);
+      Q4.set(-q2[0], -q2[1], -q2[2], q2[3]);
+      V3.set(plane[0], plane[1], plane[2]).applyQuaternion(Q4);
       const S4 = o.scale || 1, d = (plane[3] - plane[0] * o.x - plane[1] * o.y - plane[2] * o.z) / S4, H2 = cutSoup(mesh2, [V3.x, V3.y, V3.z, d], { flesh: o.flesh });
       if (!H2) return null;
       const away = o.away || [0, 0], slope = Math.hypot(plane[0], plane[2]);
@@ -47404,8 +47783,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       mesh2.matrixAutoUpdate = false;
       this.group.add(mesh2);
       const S4 = o.scale || 1, q2 = o.q;
-      Q3.set(...q2);
-      V3.set(m2.c[0] * S4, m2.c[1] * S4, m2.c[2] * S4).applyQuaternion(Q3);
+      Q4.set(...q2);
+      V3.set(m2.c[0] * S4, m2.c[1] * S4, m2.c[2] * S4).applyQuaternion(Q4);
       const s2 = { id: `slab${++this.no}`, mesh: mesh2, u, skin, o, r: m2.r * S4, S: S4, t: 0, life: o.still ? 45 : LIFE2, col: o.col, blood: o.blood || 0, c: new Chunk({ p: [o.x + V3.x, o.y + V3.y, o.z + V3.z], q: q2, v: o.v, w: o.w, still: o.still, pts: m2.pts.map((v) => v.map((e) => e * S4)) }) };
       this.slabs.push(s2);
       if (this.slabs.length > Math.max(10, this.most * 1.3)) this._drop(this.slabs.find((e) => !e.o.still) || this.slabs[0]);
@@ -47421,8 +47800,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     _place(s2, k8) {
       const c = s2.c;
-      Q3.set(...c.q);
-      s2.mesh.matrix.compose(V3.set(c.p[0], c.p[1] * U.uVex.value, c.p[2]), Q3, S3.setScalar(s2.S * k8));
+      Q4.set(...c.q);
+      s2.mesh.matrix.compose(V3.set(c.p[0], c.p[1] * U.uVex.value, c.p[2]), Q4, S3.setScalar(s2.S * k8));
       s2.mesh.matrixWorld.copy(s2.mesh.matrix);
     }
     // Upright things among the pieces that the beam can cut once more.
@@ -47433,7 +47812,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (s2.r < 0.1 || s2.t < 0.35 || Math.hypot(p[0] - x, p[2] - z) > far5) continue;
         let lo = 0, hi = 0, r = 0;
         for (const q2 of s2.c.pts) {
-          V3.set(...q2).applyQuaternion(Q3.set(...s2.c.q));
+          V3.set(...q2).applyQuaternion(Q4.set(...s2.c.q));
           lo = Math.min(lo, V3.y);
           hi = Math.max(hi, V3.y);
           r = Math.max(r, Math.hypot(V3.x, V3.z));
@@ -47547,7 +47926,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
 
   // src/god/surge.js
-  var TAU4 = Math.PI * 2;
+  var TAU5 = Math.PI * 2;
   var HILL = 0.55;
   var place = (a, x, z) => {
     const X2 = x - a.x, Z = z - a.z;
@@ -47555,7 +47934,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
   var levelAt = (a, s2, c) => a.H * smooth(0, 26, s2) * (1 - (1 - HILL) * clamp2((s2 - a.shore) / Math.max(1, a.reach - a.shore), 0, 1)) * (1 - smooth(0.72, 1, Math.abs(c)));
   function planWave(w, p, r, k8, facing = [1, 0]) {
-    const E = w.edge - 4, ok = (x2, z2) => Math.abs(x2) < E && Math.abs(z2) < E, at3 = (x2, z2) => {
+    const E2 = w.edge - 4, ok = (x2, z2) => Math.abs(x2) < E2 && Math.abs(z2) < E2, at3 = (x2, z2) => {
       const s2 = w.sample(x2, z2, 1);
       return { h: s2.h, water: s2.water, deep: s2.water - s2.h };
     }, H2 = clamp2((8 + 0.13 * r + 0.012 * w.m.relief) * (0.62 + 0.75 * k8), 9, w.m.relief * 0.72);
@@ -47564,7 +47943,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       for (let d2 = 12; d2 < far5; d2 += d2 < 200 ? 12 : 24) {
         const n = Math.min(64, Math.ceil(d2 * 0.5) + 8), o = d2 * 0.7;
         for (let i = 0; i < n; i++) {
-          const q2 = i / n * TAU4 + o, a2 = X2 + Math.cos(q2) * d2, b = Z + Math.sin(q2) * d2;
+          const q2 = i / n * TAU5 + o, a2 = X2 + Math.cos(q2) * d2, b = Z + Math.sin(q2) * d2;
           if (ok(a2, b) && fits2(at3(a2, b))) return [a2, b, d2];
         }
       }
@@ -47637,7 +48016,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
 
   // src/god/wrath.js
   var R8 = Math.random;
-  var near = (list3, x, z) => list3.reduce((a, b) => !a || (b.x - x) ** 2 + (b.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? b : a, null);
+  var near2 = (list3, x, z) => list3.reduce((a, b) => !a || (b.x - x) ** 2 + (b.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? b : a, null);
   var Wrath = class {
     shift(dx, dz) {
       for (const a of this.acts) {
@@ -47725,7 +48104,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (kind === "people" || kind === "beasts") return "Nobody can breathe here. Give this world life from space first.";
       }
       if (own2 && this.w.wrap && ["people", "beasts", "bless", "plague", "inspire", "war", "peace"].includes(kind) && (this.w.at(x) !== x || this.w.at(z) !== z)) return this.cast(kind, { ...p, x: this.w.at(x), z: this.w.at(z) }, r, k8);
-      const y = this.y(x, z), S4 = this._scale(), t = near(l.towns, x, z), inTown = t && Math.hypot(t.x - x, t.z - z) < Math.max(80, r + 40) ? t : null;
+      const y = this.y(x, z), S4 = this._scale(), t = near2(l.towns, x, z), inTown = t && Math.hypot(t.x - x, t.z - z) < Math.max(80, r + 40) ? t : null;
       switch (kind) {
         case "rain":
         case "snow":
@@ -48553,14 +48932,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // The things near the eye. extra: arrows, floats and sparks of this moment.
     update(cam, dt, fx) {
       if (!this.world) return;
-      const c = cam.position, near2 = (q2, r) => Math.abs(q2.x - c.x) < r && Math.abs(q2.z - c.z) < r, l = [], S4 = this.book;
+      const c = cam.position, near3 = (q2, r) => Math.abs(q2.x - c.x) < r && Math.abs(q2.z - c.z) < r, l = [], S4 = this.book;
       this.lights = [];
       for (const q2 of S4.placed) {
-        if (!near2(q2, 170)) continue;
+        if (!near3(q2, 170)) continue;
         l.push({ k: PLACED[q2.k], x: q2.x, y: q2.y, z: q2.z, yaw: q2.yaw, tilt: q2.tilt || 0, out: this._out(q2) });
         if (q2.k === "campfire" || q2.k === "furnace") {
           this.lights.push([q2.x, q2.y + 0.9, q2.z, 13]);
-          if (dt > 0 && near2(q2, 70)) {
+          if (dt > 0 && near3(q2, 70)) {
             if (q2.k === "campfire" && Math.random() < dt * 14) fx.emit("flame", q2.x, q2.y + 0.35, q2.z, 1, { spread: 0.22, scale: 0.8, up: 1.3 });
             if (Math.random() < dt * 3) fx.emit("ember", q2.x, q2.y + 0.7, q2.z, 1, { spread: 0.2, up: 1.4 });
             if (Math.random() < dt * 1.6) fx.emit("smoke", q2.x, q2.y + 1.2, q2.z, 1, { spread: 0.15, up: 0.9, scale: 0.8 });
@@ -48568,25 +48947,25 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       }
       this._torches(c, dt, fx, l);
-      for (const q2 of S4.graves) if (near2(q2, 110)) l.push({ k: "GRAVE", x: q2.x, y: q2.y, z: q2.z, yaw: q2.yaw, out: this._out(q2) });
-      for (const q2 of this.wells) if (near2(q2, 260)) {
-        const E = ELEMENTS[q2.el];
-        l.push({ k: "WELL", x: q2.x, y: q2.y, z: q2.z, yaw: q2.x % 6, c: E.c, out: 1 });
-        if (near2(q2, 60)) {
+      for (const q2 of S4.graves) if (near3(q2, 110)) l.push({ k: "GRAVE", x: q2.x, y: q2.y, z: q2.z, yaw: q2.yaw, out: this._out(q2) });
+      for (const q2 of this.wells) if (near3(q2, 260)) {
+        const E2 = ELEMENTS[q2.el];
+        l.push({ k: "WELL", x: q2.x, y: q2.y, z: q2.z, yaw: q2.x % 6, c: E2.c, out: 1 });
+        if (near3(q2, 60)) {
           this.lights.push([q2.x, q2.y + 1, q2.z, 11]);
-          if (dt > 0 && Math.random() < dt * 5) fx.emit("light", q2.x, q2.y + 0.4, q2.z, 1, { spread: 0.9, up: 0.8, scale: 0.6, col: E.c });
+          if (dt > 0 && Math.random() < dt * 5) fx.emit("light", q2.x, q2.y + 0.4, q2.z, 1, { spread: 0.9, up: 0.8, scale: 0.6, col: E2.c });
         }
       }
       const G7 = this.gate;
-      if (G7 && near2(G7, 420)) {
+      if (G7 && near3(G7, 420)) {
         G7.awake = Math.max(0, G7.awake - dt * 0.5);
         l.push({ k: G7.awake > 0.05 ? "GATEWAY" : "GATE", x: G7.x, y: G7.y, z: G7.z, yaw: G7.yaw, c: [120, 210, 255], out: 1 });
-        if (near2(G7, 60)) {
+        if (near3(G7, 60)) {
           this.lights.push([G7.x, G7.y + 3, G7.z, 9 + 8 * G7.awake]);
           if (dt > 0 && Math.random() < dt * (3 + 26 * G7.awake)) fx.emit("light", G7.x, G7.y + 2.9, G7.z, 1, { spread: 1.8, up: 0.5, scale: 0.6, col: [140, 215, 255] });
         }
       }
-      for (const q2 of this.camps) if (near2(q2, 170)) {
+      for (const q2 of this.camps) if (near3(q2, 170)) {
         l.push({ k: "CAMPFIRE", x: q2.x, y: q2.y === void 0 ? q2.y = this.world.sample(q2.x, q2.z, 1).h : q2.y, z: q2.z, out: 1 });
         for (let i = 0; i < 2; i++) {
           const a = q2.x + i * 2.4, X2 = q2.x + Math.cos(a) * 5.2, Z = q2.z + Math.sin(a) * 5.2;
@@ -48718,6 +49097,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.app = app;
       this.portraits = new Portraits(app.gfx);
       this.builds = new Builds();
+      this.grip = new Grip();
       this.figures = new Figures();
       this.fx = new Effects();
       this.deeps = new Deeps();
@@ -49255,6 +49635,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.remains.shadow(r, cam);
     }
     render(r, cam) {
+      if (this.grip.mesh.visible) r.render(this.grip.mesh, cam);
       this.builds.render(r, cam);
       this.deeps.render(r, cam);
       this.stead.render(r, cam);
@@ -49450,10 +49831,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _call(t, voice, vol, pan = 0) {
       const c = this.ctx, v = cleanVoice(voice);
       for (const q2 of callOf(v, Math.random())) {
-        const a = t + q2.t, end = a + q2.len, g6 = c.createGain(), tear2 = c.createGain(), f2 = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : null, top = Math.max(q2.f0, q2.f1, q2.f2), V2 = vol * q2.vol * (1 + 0.5 * (1 - v.pitch));
+        const a = t + q2.t, end = a + q2.len, g6 = c.createGain(), tear2 = c.createGain(), f2 = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : null, top = Math.max(q2.f0, q2.f1, q2.f2), V4 = vol * q2.vol * (1 + 0.5 * (1 - v.pitch));
         g6.gain.setValueAtTime(1e-4, a);
-        g6.gain.linearRampToValueAtTime(V2, a + Math.min(0.05, q2.len * 0.25));
-        g6.gain.setValueAtTime(V2, a + q2.len * 0.55);
+        g6.gain.linearRampToValueAtTime(V4, a + Math.min(0.05, q2.len * 0.25));
+        g6.gain.setValueAtTime(V4, a + q2.len * 0.55);
         g6.gain.exponentialRampToValueAtTime(1e-4, end);
         f2.type = "lowpass";
         f2.Q.value = 2.5;
@@ -49528,203 +49909,203 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     play(name, k8 = 0.5, vol = 1) {
       if (!this.ctx || this.ctx.state !== "running" || vol < 0.02) return;
-      const t = this.ctx.currentTime, V2 = vol;
+      const t = this.ctx.currentTime, V4 = vol;
       if (name === "thunder") {
-        this._burst(t, 2600, 0.5, 0.12, 0.9 * V2 * k8, "bandpass", 700);
-        this._burst(t + 0.05, 260, 0.4, 1.6, 1.5 * V2 * k8, "lowpass", 50);
-        this._burst(t + 0.5, 150, 0.4, 2.2, 0.9 * V2 * k8, "lowpass", 40);
+        this._burst(t, 2600, 0.5, 0.12, 0.9 * V4 * k8, "bandpass", 700);
+        this._burst(t + 0.05, 260, 0.4, 1.6, 1.5 * V4 * k8, "lowpass", 50);
+        this._burst(t + 0.5, 150, 0.4, 2.2, 0.9 * V4 * k8, "lowpass", 40);
         return;
       }
       if (name === "boom") {
-        this._burst(t, 420, 0.4, 1.8, 2 * V2, "lowpass", 38);
-        this._tone(t, 92, 26, 1.1, 0.7 * V2);
-        this._burst(t, 3e3, 0.5, 0.25, 0.8 * V2, "bandpass", 500);
-        this._burst(t + 0.3, 900, 0.5, 1.6, 0.35 * V2, "bandpass", 200);
+        this._burst(t, 420, 0.4, 1.8, 2 * V4, "lowpass", 38);
+        this._tone(t, 92, 26, 1.1, 0.7 * V4);
+        this._burst(t, 3e3, 0.5, 0.25, 0.8 * V4, "bandpass", 500);
+        this._burst(t + 0.3, 900, 0.5, 1.6, 0.35 * V4, "bandpass", 200);
         return;
       }
       if (name === "rumble") {
-        for (let i = 0; i < 5; i++) this._burst(t + i * 0.7 + Math.random() * 0.3, 95, 0.6, 1.3, 1.6 * V2, "lowpass", 45);
+        for (let i = 0; i < 5; i++) this._burst(t + i * 0.7 + Math.random() * 0.3, 95, 0.6, 1.3, 1.6 * V4, "lowpass", 45);
         return;
       }
       if (name === "fall") {
-        this._tone(t, 1300, 170, 1.55, 0.13 * V2, "sawtooth");
-        this._burst(t, 2200, 0.8, 1.6, 0.5 * V2, "bandpass", 420);
+        this._tone(t, 1300, 170, 1.55, 0.13 * V4, "sawtooth");
+        this._burst(t, 2200, 0.8, 1.6, 0.5 * V4, "bandpass", 420);
         return;
       }
       if (name === "wave") {
-        this._burst(t, 240, 0.4, 5, 1.1 * V2, "lowpass", 520);
-        this._burst(t + 1.4, 1700, 0.4, 4.5, 0.4 * V2, "bandpass", 800);
+        this._burst(t, 240, 0.4, 5, 1.1 * V4, "lowpass", 520);
+        this._burst(t + 1.4, 1700, 0.4, 4.5, 0.4 * V4, "bandpass", 800);
         return;
       }
       if (name === "wind") {
-        this._burst(t, 380 + Math.random() * 200, 1.4, 0.7, 0.5 * V2, "bandpass", 620);
+        this._burst(t, 380 + Math.random() * 200, 1.4, 0.7, 0.5 * V4, "bandpass", 620);
         return;
       }
       if (name === "fire") {
-        this._burst(t, 500, 0.6, 0.5, 0.45 * V2, "bandpass", 1100);
+        this._burst(t, 500, 0.6, 0.5, 0.45 * V4, "bandpass", 1100);
         return;
       }
       if (name === "step") {
-        this._burst(t, 240 + 200 * Math.random(), 0.8, 0.07, 0.35 * V2 * k8, "lowpass", 120);
-        this._burst(t, 2400, 0.8, 0.04, 0.05 * V2 * k8);
+        this._burst(t, 240 + 200 * Math.random(), 0.8, 0.07, 0.35 * V4 * k8, "lowpass", 120);
+        this._burst(t, 2400, 0.8, 0.04, 0.05 * V4 * k8);
         return;
       }
       if (name === "jump") {
-        this._burst(t, 300, 0.7, 0.16, 0.3 * V2, "bandpass", 700);
+        this._burst(t, 300, 0.7, 0.16, 0.3 * V4, "bandpass", 700);
         return;
       }
       if (name === "gust") {
-        this._burst(t, 260, 0.6, 0.6, 0.7 * V2 * k8, "bandpass", 900);
+        this._burst(t, 260, 0.6, 0.6, 0.7 * V4 * k8, "bandpass", 900);
         return;
       }
       if (name === "thud") {
-        this._burst(t, 190, 0.6, 0.25, 0.9 * V2 * k8, "lowpass", 60);
-        this._tone(t, 90, 42, 0.2, 0.25 * V2 * k8);
+        this._burst(t, 190, 0.6, 0.25, 0.9 * V4 * k8, "lowpass", 60);
+        this._tone(t, 90, 42, 0.2, 0.25 * V4 * k8);
         return;
       }
       if (name === "mach") {
         for (const [a, k22] of [[0, 1], [0.11, 0.8]]) {
-          this._burst(t + a, 5200, 0.5, 0.035, 1.5 * V2 * k22, "highpass", 1500);
-          this._burst(t + a, 760, 0.35, 0.12, 2.3 * V2 * k22, "lowpass", 90);
-          this._tone(t + a, 92, 26, 0.7, 0.85 * V2 * k22);
+          this._burst(t + a, 5200, 0.5, 0.035, 1.5 * V4 * k22, "highpass", 1500);
+          this._burst(t + a, 760, 0.35, 0.12, 2.3 * V4 * k22, "lowpass", 90);
+          this._tone(t + a, 92, 26, 0.7, 0.85 * V4 * k22);
         }
-        this._burst(t + 0.05, 260, 0.4, 2.4, 1.9 * V2, "lowpass", 38);
-        this._burst(t + 0.02, 2600, 0.4, 0.7, 0.55 * V2, "bandpass", 420);
-        for (let i = 0; i < 3; i++) this._burst(t + 0.65 + i * 0.6, 170 - i * 30, 0.5, 1.2, 0.7 * V2 * 0.55 ** i, "lowpass", 40);
+        this._burst(t + 0.05, 260, 0.4, 2.4, 1.9 * V4, "lowpass", 38);
+        this._burst(t + 0.02, 2600, 0.4, 0.7, 0.55 * V4, "bandpass", 420);
+        for (let i = 0; i < 3; i++) this._burst(t + 0.65 + i * 0.6, 170 - i * 30, 0.5, 1.2, 0.7 * V4 * 0.55 ** i, "lowpass", 40);
         return;
       }
       if (name === "punch") {
-        this._burst(t, 1100, 0.6, 0.08, 0.9 * V2, "bandpass", 260);
-        this._tone(t, 150, 46, 0.18, 0.4 * V2 * k8);
+        this._burst(t, 1100, 0.6, 0.08, 0.9 * V4, "bandpass", 260);
+        this._tone(t, 150, 46, 0.18, 0.4 * V4 * k8);
         return;
       }
       if (name === "crash") {
-        for (let i = 0; i < 6; i++) this._burst(t + i * 0.06 + Math.random() * 0.05, 500 + Math.random() * 1500, 0.9, 0.16, 0.6 * V2, "bandpass", 240);
-        this._burst(t, 160, 0.5, 0.7, 1.1 * V2, "lowpass", 55);
+        for (let i = 0; i < 6; i++) this._burst(t + i * 0.06 + Math.random() * 0.05, 500 + Math.random() * 1500, 0.9, 0.16, 0.6 * V4, "bandpass", 240);
+        this._burst(t, 160, 0.5, 0.7, 1.1 * V4, "lowpass", 55);
         return;
       }
       if (name === "crack") {
-        for (let i = 0; i < 4; i++) this._burst(t + i * 0.05, 1900 - i * 250, 2.4, 0.05, 0.7 * V2, "bandpass", 700);
+        for (let i = 0; i < 4; i++) this._burst(t + i * 0.05, 1900 - i * 250, 2.4, 0.05, 0.7 * V4, "bandpass", 700);
         return;
       }
       if (name === "thunderclap") {
-        this._burst(t, 6200, 0.5, 0.05, 1.3 * V2, "highpass", 2400);
-        this._burst(t, 1500, 0.4, 0.14, 1.5 * V2, "bandpass", 260);
-        this._tone(t, 128, 21, 1.6, 1 * V2);
-        this._burst(t + 0.02, 520, 0.3, 1.9, 2.1 * V2 * (0.6 + 0.4 * k8), "lowpass", 36);
-        for (let i = 0; i < 4; i++) this._burst(t + 0.55 + i * 0.5 + Math.random() * 0.2, 190 - i * 28, 0.5, 1.1, 0.75 * V2 * k8 * 0.62 ** i, "lowpass", 42);
+        this._burst(t, 6200, 0.5, 0.05, 1.3 * V4, "highpass", 2400);
+        this._burst(t, 1500, 0.4, 0.14, 1.5 * V4, "bandpass", 260);
+        this._tone(t, 128, 21, 1.6, 1 * V4);
+        this._burst(t + 0.02, 520, 0.3, 1.9, 2.1 * V4 * (0.6 + 0.4 * k8), "lowpass", 36);
+        for (let i = 0; i < 4; i++) this._burst(t + 0.55 + i * 0.5 + Math.random() * 0.2, 190 - i * 28, 0.5, 1.1, 0.75 * V4 * k8 * 0.62 ** i, "lowpass", 42);
         return;
       }
       if (name === "lift") {
-        this._tone(t, 90, 260, 0.7, 0.12 * V2, "triangle");
-        this._tone(t + 0.05, 182, 524, 0.7, 0.05 * V2);
+        this._tone(t, 90, 260, 0.7, 0.12 * V4, "triangle");
+        this._tone(t + 0.05, 182, 524, 0.7, 0.05 * V4);
         return;
       }
       if (name === "throw") {
-        this._burst(t, 420, 0.7, 0.35, 0.8 * V2, "bandpass", 1500);
-        this._tone(t, 260, 80, 0.3, 0.12 * V2, "triangle");
+        this._burst(t, 420, 0.7, 0.35, 0.8 * V4, "bandpass", 1500);
+        this._tone(t, 260, 80, 0.3, 0.12 * V4, "triangle");
         return;
       }
       if (name === "bore") {
-        this._burst(t, 220, 0.5, 0.4, 1.3 * V2 * (0.5 + k8), "lowpass", 70);
-        this._burst(t, 1200, 0.7, 0.2, 0.35 * V2, "bandpass", 400);
+        this._burst(t, 220, 0.5, 0.4, 1.3 * V4 * (0.5 + k8), "lowpass", 70);
+        this._burst(t, 1200, 0.7, 0.2, 0.35 * V4, "bandpass", 400);
         return;
       }
       if (name === "pop") {
-        this._burst(t, 3200, 0.5, 0.03, 1.2 * V2 * k8, "highpass", 900);
-        this._tone(t, 420, 60, 0.09, 0.7 * V2 * k8);
-        this._burst(t + 0.01, 900, 0.5, 0.12, 0.9 * V2 * k8, "lowpass", 160);
+        this._burst(t, 3200, 0.5, 0.03, 1.2 * V4 * k8, "highpass", 900);
+        this._tone(t, 420, 60, 0.09, 0.7 * V4 * k8);
+        this._burst(t + 0.01, 900, 0.5, 0.12, 0.9 * V4 * k8, "lowpass", 160);
         return;
       }
       if (name === "splat") {
-        this._burst(t, 520, 0.8, 0.16, 1.1 * V2 * k8, "lowpass", 140);
-        this._burst(t + 0.02, 1500, 1.6, 0.09, 0.5 * V2, "bandpass", 480);
-        for (let i = 0; i < 4; i++) this._burst(t + 0.08 + i * 0.05 + Math.random() * 0.05, 700 + Math.random() * 700, 3, 0.05, 0.3 * V2, "bandpass", 300);
-        this._tone(t, 120, 38, 0.16, 0.35 * V2);
+        this._burst(t, 520, 0.8, 0.16, 1.1 * V4 * k8, "lowpass", 140);
+        this._burst(t + 0.02, 1500, 1.6, 0.09, 0.5 * V4, "bandpass", 480);
+        for (let i = 0; i < 4; i++) this._burst(t + 0.08 + i * 0.05 + Math.random() * 0.05, 700 + Math.random() * 700, 3, 0.05, 0.3 * V4, "bandpass", 300);
+        this._tone(t, 120, 38, 0.16, 0.35 * V4);
         return;
       }
       if (name === "slice") {
-        this._burst(t, 5200, 0.8, 0.22, 0.3 * V2, "highpass", 2200);
-        this._tone(t, 1500, 320, 0.2, 0.07 * V2 * k8, "sawtooth");
+        this._burst(t, 5200, 0.8, 0.22, 0.3 * V4, "highpass", 2200);
+        this._tone(t, 1500, 320, 0.2, 0.07 * V4 * k8, "sawtooth");
         return;
       }
       if (name === "steam") {
-        this._burst(t, 5200, 0.5, 0.7, 0.34 * V2, "highpass", 1600);
-        this._burst(t, 800, 0.8, 0.4, 0.4 * V2, "bandpass", 2600);
+        this._burst(t, 5200, 0.5, 0.7, 0.34 * V4, "highpass", 1600);
+        this._burst(t, 800, 0.8, 0.4, 0.4 * V4, "bandpass", 2600);
         return;
       }
       if (name === "sunder") {
-        this._burst(t, 5200, 0.6, 0.5, 0.5 * V2, "highpass", 900);
-        this._tone(t, 64, 18, 3.4, 0.9 * V2);
-        this._tone(t + 0.1, 41, 16, 4.4, 0.7 * V2, "triangle");
-        this._burst(t, 380, 0.3, 3.6, 2.1 * V2, "lowpass", 30);
-        for (let i = 0; i < 9; i++) this._burst(t + 0.5 + i * 0.38 + Math.random() * 0.2, 260 + Math.random() * 500, 0.7, 0.5, 0.8 * V2 * (1 - i / 11), "lowpass", 60);
+        this._burst(t, 5200, 0.6, 0.5, 0.5 * V4, "highpass", 900);
+        this._tone(t, 64, 18, 3.4, 0.9 * V4);
+        this._tone(t + 0.1, 41, 16, 4.4, 0.7 * V4, "triangle");
+        this._burst(t, 380, 0.3, 3.6, 2.1 * V4, "lowpass", 30);
+        for (let i = 0; i < 9; i++) this._burst(t + 0.5 + i * 0.38 + Math.random() * 0.2, 260 + Math.random() * 500, 0.7, 0.5, 0.8 * V4 * (1 - i / 11), "lowpass", 60);
         return;
       }
       if (name === "sizzle") {
-        this._burst(t, 4200, 0.7, 0.12, 0.16 * V2, "highpass", 5200);
+        this._burst(t, 4200, 0.7, 0.12, 0.16 * V4, "highpass", 5200);
         return;
       }
       if (name === "clang") {
-        for (const f2 of [1240, 1873, 2711]) this._tone(t, f2, f2 * 0.98, 0.3, 0.05 * V2, "triangle", Math.random() - 0.5);
-        this._burst(t, 3200, 1.2, 0.05, 0.3 * V2);
+        for (const f2 of [1240, 1873, 2711]) this._tone(t, f2, f2 * 0.98, 0.3, 0.05 * V4, "triangle", Math.random() - 0.5);
+        this._burst(t, 3200, 1.2, 0.05, 0.3 * V4);
         return;
       }
       if (name === "sense") {
-        this._tone(t, 880, 220, 0.7, 0.08 * V2);
-        this._tone(t, 1320, 330, 0.7, 0.04 * V2);
+        this._tone(t, 880, 220, 0.7, 0.08 * V4);
+        this._tone(t, 1320, 330, 0.7, 0.04 * V4);
         return;
       }
       if (name === "heart") {
-        this._tone(t, 62, 38, 0.13, 0.35 * V2);
-        this._tone(t + 0.2, 54, 34, 0.16, 0.25 * V2);
+        this._tone(t, 62, 38, 0.13, 0.35 * V4);
+        this._tone(t + 0.2, 54, 34, 0.16, 0.25 * V4);
         return;
       }
       if (name === "halt") {
-        this._tone(t, 620, 60, 0.6, 0.12 * V2, "triangle");
-        this._burst(t, 1800, 0.8, 0.5, 0.25 * V2, "bandpass", 160);
+        this._tone(t, 620, 60, 0.6, 0.12 * V4, "triangle");
+        this._burst(t, 1800, 0.8, 0.5, 0.25 * V4, "bandpass", 160);
         return;
       }
       if (name === "wall") {
-        this._burst(t, 260, 0.6, 0.4, 1.4 * V2, "lowpass", 70);
-        this._burst(t, 900, 0.7, 0.18, 0.7 * V2, "bandpass", 350);
+        this._burst(t, 260, 0.6, 0.4, 1.4 * V4, "lowpass", 70);
+        this._burst(t, 900, 0.7, 0.18, 0.7 * V4, "bandpass", 350);
         return;
       }
       if (name === "horn") {
         for (const [f2, d] of [[146.8, 0], [220, 0.55], [220, 0.95]]) {
-          this._tone(t + d, f2 * 0.985, f2, 0.75, 0.13 * V2, "sawtooth");
-          this._tone(t + d, f2 * 0.5, f2 * 0.5, 0.75, 0.1 * V2, "square");
+          this._tone(t + d, f2 * 0.985, f2, 0.75, 0.13 * V4, "sawtooth");
+          this._tone(t + d, f2 * 0.5, f2 * 0.5, 0.75, 0.1 * V4, "square");
         }
         return;
       }
       if (name === "bless") {
         [523.3, 659.3, 784, 1046.5].forEach((f2, i) => {
-          this._tone(t + i * 0.09, f2, f2, 1.7, 0.05 * V2);
-          this._tone(t + i * 0.09, f2 * 2.01, f2 * 2, 0.9, 0.018 * V2);
+          this._tone(t + i * 0.09, f2, f2, 1.7, 0.05 * V4);
+          this._tone(t + i * 0.09, f2 * 2.01, f2 * 2, 0.9, 0.018 * V4);
         });
         return;
       }
       if (name === "cry") {
         const f2 = 420 + Math.random() * 260;
-        this._tone(t, f2, f2 * 0.6, 0.25, 0.09 * V2, "sawtooth", Math.random() - 0.5);
+        this._tone(t, f2, f2 * 0.6, 0.25, 0.09 * V4, "sawtooth", Math.random() - 0.5);
         return;
       }
       if (name === "chop") {
-        this._burst(t, 900, 2, 0.07, 0.6 * V2, "bandpass", 420);
+        this._burst(t, 900, 2, 0.07, 0.6 * V4, "bandpass", 420);
         return;
       }
       if (name === "tap") {
-        this._tone(t, 1700 + Math.random() * 300, 1500, 0.06, 0.05 * V2, "triangle");
-        this._burst(t, 2600, 2, 0.04, 0.22 * V2);
+        this._tone(t, 1700 + Math.random() * 300, 1500, 0.06, 0.05 * V4, "triangle");
+        this._burst(t, 2600, 2, 0.04, 0.22 * V4);
         return;
       }
       if (name === "swing") {
-        this._burst(t, 1500 + 500 * Math.random(), 0.8, 0.16, 0.22 * V2 * (0.5 + k8), "bandpass", 420);
+        this._burst(t, 1500 + 500 * Math.random(), 0.8, 0.16, 0.22 * V4 * (0.5 + k8), "bandpass", 420);
         return;
       }
       if (name === "bow") {
-        this._tone(t, 210, 120, 0.09, 0.2 * V2 * k8, "triangle");
-        this._burst(t + 0.01, 2400, 0.9, 0.12, 0.2 * V2 * k8, "bandpass", 900);
+        this._tone(t, 210, 120, 0.09, 0.2 * V4 * k8, "triangle");
+        this._burst(t + 0.01, 2400, 0.9, 0.12, 0.2 * V4 * k8, "bandpass", 900);
         return;
       }
       if (name === "click") {
@@ -49829,7 +50210,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return s2.high > 0.5 ? "day" : "wild";
   }
   function compose(mood, seed, n = 0, kind = "") {
-    const M2 = MOODS[mood], home = mood === "basement", h = home ? 11 : str2(seed), r = new Rng(hashInt(h, n + 1, str2(mood))), scale = TINTED.has(mood) && KIND2[kind] ? KIND2[kind] : M2.scale, S4 = SCALES[scale], root = M2.root === void 0 ? h % 12 : M2.root, bpm = M2.bpm * (home ? 1 : 0.94 + h % 97 / 97 * 0.12), tune = home ? THEME : motifOf(seed), notes = [], chords = [];
+    const M3 = MOODS[mood], home = mood === "basement", h = home ? 11 : str2(seed), r = new Rng(hashInt(h, n + 1, str2(mood))), scale = TINTED.has(mood) && KIND2[kind] ? KIND2[kind] : M3.scale, S4 = SCALES[scale], root = M3.root === void 0 ? h % 12 : M3.root, bpm = M3.bpm * (home ? 1 : 0.94 + h % 97 / 97 * 0.12), tune = home ? THEME : motifOf(seed), notes = [], chords = [];
     const step = (k8, oct) => {
       const o = Math.floor(k8 / 7);
       return root + S4[(k8 % 7 + 7) % 7] + 12 * (o + oct);
@@ -49838,46 +50219,46 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       while (f2 < 28) f2 += 12;
       notes.push({ t, d, f: f2, v: Math.min(1, v), i, ...lead ? { lead: true } : {} });
     }, hit = (i, t, v) => notes.push({ t, d: 0.25, f: 0, v, i });
-    const plan = [0, 1, 2, 0], bars = plan.flatMap((q2, i) => M2.chords[i === 3 ? 3 : q2]), beats = bars.length * 4;
+    const plan = [0, 1, 2, 0], bars = plan.flatMap((q2, i) => M3.chords[i === 3 ? 3 : q2]), beats = bars.length * 4;
     for (const c of bars) chords.push([0, 2, 4].map((k8) => (step(c + k8, 0) % 12 + 12) % 12));
-    let near2 = 60 + root % 5;
+    let near3 = 60 + root % 5;
     const voiced = (c) => {
       const o = [0, 2, 4].map((k8) => {
         let f2 = step(c + k8, 4);
-        while (f2 > near2 + 6) f2 -= 12;
-        while (f2 < near2 - 6) f2 += 12;
+        while (f2 > near3 + 6) f2 -= 12;
+        while (f2 < near3 - 6) f2 += 12;
         return f2;
       }).sort((a, b) => a - b);
-      near2 = near2 * 0.6 + (o[0] + o[1] + o[2]) / 3 * 0.4;
+      near3 = near3 * 0.6 + (o[0] + o[1] + o[2]) / 3 * 0.4;
       return o;
     };
     bars.forEach((c, b) => {
-      const t = b * 4, last = b === bars.length - 1, soft = b < 1 || last ? 0.7 : 1, V2 = voiced(c);
-      if (M2.pad && (b % 2 === 0 || bars[b - 1] !== c)) V2.forEach((f2) => {
-        put2(M2.pad, t, bars[b + 1] === c && b % 2 === 0 ? 8 : 4, f2, 0.32 * soft);
+      const t = b * 4, last = b === bars.length - 1, soft = b < 1 || last ? 0.7 : 1, V4 = voiced(c);
+      if (M3.pad && (b % 2 === 0 || bars[b - 1] !== c)) V4.forEach((f2) => {
+        put2(M3.pad, t, bars[b + 1] === c && b % 2 === 0 ? 8 : 4, f2, 0.32 * soft);
       });
-      if (M2.bass) {
+      if (M3.bass) {
         const f2 = step(c, 2) + (step(c, 2) < 34 ? 12 : 0);
-        if (M2.bass === "pulse") for (let i = 0; i < 8; i += M2.slow ? 2 : 1) put2("pulse", t + i * 0.5, 0.4, f2, i % 4 ? 0.42 : 0.62);
-        else if (M2.bass === "drone") {
+        if (M3.bass === "pulse") for (let i = 0; i < 8; i += M3.slow ? 2 : 1) put2("pulse", t + i * 0.5, 0.4, f2, i % 4 ? 0.42 : 0.62);
+        else if (M3.bass === "drone") {
           if (b % 2 === 0) put2("drone", t, 8, f2, 0.4);
         } else {
           put2("bass", t, 2, f2, 0.5 * soft);
-          if (!last && r.next() < 0.35 + M2.busy * 0.5) put2("bass", t + 2, 1.5, r.next() < 0.6 ? f2 : step(c + 4, 2) + (step(c + 4, 2) < 34 ? 12 : 0), 0.38);
+          if (!last && r.next() < 0.35 + M3.busy * 0.5) put2("bass", t + 2, 1.5, r.next() < 0.6 ? f2 : step(c + 4, 2) + (step(c + 4, 2) < 34 ? 12 : 0), 0.38);
         }
       }
-      if (M2.keys && !last) {
-        const run = [V2[0], V2[1], V2[2], V2[1] + 12, V2[2], V2[1]], grid = M2.busy > 0.7 ? 0.5 : 1;
-        for (let i = 0; i * grid < 4; i++) if (r.next() < M2.busy + (i ? 0 : 0.3)) put2(M2.keys, t + i * grid, grid * 1.5, run[i % 6], (i ? 0.26 : 0.36) * soft);
+      if (M3.keys && !last) {
+        const run = [V4[0], V4[1], V4[2], V4[1] + 12, V4[2], V4[1]], grid = M3.busy > 0.7 ? 0.5 : 1;
+        for (let i = 0; i * grid < 4; i++) if (r.next() < M3.busy + (i ? 0 : 0.3)) put2(M3.keys, t + i * grid, grid * 1.5, run[i % 6], (i ? 0.26 : 0.36) * soft);
       }
-      if (M2.drum) {
-        const D2 = { dance: [[0, "drum", 0.6], [1, "shake", 0.25], [1.5, "drum", 0.35], [2, "drum", 0.5], [3, "shake", 0.3], [3.5, "shake", 0.2]], hunt: [[0, "drum", 0.9], [0.75, "drum", 0.5], [1.5, "drum", 0.7], [2, "shake", 0.3], [2.5, "drum", 0.6], [3.25, "drum", 0.55]], march: [[0, "drum", 0.85], [1, "drum", 0.4], [1.5, "drum", 0.4], [2, "drum", 0.75], [3, "drum", 0.45], [3.5, "shake", 0.3]], tick: [[0, "tick", 0.4], [1, "tick", 0.2], [2, "tick", 0.35], [3, "tick", 0.2]], toll: [[0, "drum", 1]] }[M2.drum];
+      if (M3.drum) {
+        const D2 = { dance: [[0, "drum", 0.6], [1, "shake", 0.25], [1.5, "drum", 0.35], [2, "drum", 0.5], [3, "shake", 0.3], [3.5, "shake", 0.2]], hunt: [[0, "drum", 0.9], [0.75, "drum", 0.5], [1.5, "drum", 0.7], [2, "shake", 0.3], [2.5, "drum", 0.6], [3.25, "drum", 0.55]], march: [[0, "drum", 0.85], [1, "drum", 0.4], [1.5, "drum", 0.4], [2, "drum", 0.75], [3, "drum", 0.45], [3.5, "shake", 0.3]], tick: [[0, "tick", 0.4], [1, "tick", 0.2], [2, "tick", 0.35], [3, "tick", 0.2]], toll: [[0, "drum", 1]] }[M3.drum];
         for (const [q2, i, v] of D2) if (q2 === 0 || r.next() < 0.9) hit(i, t + q2, v * soft);
       }
     });
-    if (M2.lead) for (let p = 0; p < 4; p++) {
+    if (M3.lead) for (let p = 0; p < 4; p++) {
       const t0 = p * 16, part = plan[p];
-      if (part === 2 && M2.thin > 0.3 && r.next() < 0.5) continue;
+      if (part === 2 && M3.thin > 0.3 && r.next() < 0.5) continue;
       const shapes2 = part === 2 ? [tune.map(([s2, d]) => [4 - s2, d]), tune] : [tune, tune];
       for (let half = 0; half < 2; half++) {
         let t = t0 + half * 8;
@@ -49897,14 +50278,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
             }
             k8 = best;
           }
-          const len2 = Math.min(d, end - t), skip = !strong && !final && M2.thin && i && (part === 0 && half === 0 ? (i * 37 + 11) % 100 / 100 < M2.thin * 0.5 : r.next() < M2.thin);
-          if (!skip) put2(M2.lead, t, final ? Math.max(len2, 3) : len2 * 1.05, step(k8, 3 + M2.up), (strong ? 0.62 : 0.5) * (p === 0 ? 0.85 : 1), true);
+          const len2 = Math.min(d, end - t), skip = !strong && !final && M3.thin && i && (part === 0 && half === 0 ? (i * 37 + 11) % 100 / 100 < M3.thin * 0.5 : r.next() < M3.thin);
+          if (!skip) put2(M3.lead, t, final ? Math.max(len2, 3) : len2 * 1.05, step(k8, 3 + M3.up), (strong ? 0.62 : 0.5) * (p === 0 ? 0.85 : 1), true);
           t += len2;
         }
       }
     }
     notes.sort((a, b) => a.t - b.t || a.f - b.f);
-    return { mood, bpm, beats, phrase: 16, scale, root, chords, notes, rest: M2.rest };
+    return { mood, bpm, beats, phrase: 16, scale, root, chords, notes, rest: M3.rest };
   }
 
   // src/audio/music.js
@@ -50016,16 +50397,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this._beat(bus, t, q2);
         return;
       }
-      const I2 = VOICE2[q2.i], f2 = hz(q2.f), g6 = c.createGain(), V2 = q2.v * I2.v * (q2.f > 80 ? 0.75 : 1), held = I2.hold ? Math.max(I2.a, d) : 0, end = t + held + I2.r;
+      const I2 = VOICE2[q2.i], f2 = hz(q2.f), g6 = c.createGain(), V4 = q2.v * I2.v * (q2.f > 80 ? 0.75 : 1), held = I2.hold ? Math.max(I2.a, d) : 0, end = t + held + I2.r;
       let into = g6;
       g6.gain.setValueAtTime(1e-4, t);
       if (I2.hold) {
-        g6.gain.linearRampToValueAtTime(V2, t + I2.a);
-        g6.gain.setValueAtTime(V2, t + Math.max(I2.a, held * 0.6));
-        g6.gain.linearRampToValueAtTime(V2 * I2.hold, t + held);
+        g6.gain.linearRampToValueAtTime(V4, t + I2.a);
+        g6.gain.setValueAtTime(V4, t + Math.max(I2.a, held * 0.6));
+        g6.gain.linearRampToValueAtTime(V4 * I2.hold, t + held);
         g6.gain.exponentialRampToValueAtTime(1e-4, end);
       } else {
-        g6.gain.linearRampToValueAtTime(V2, t + I2.a);
+        g6.gain.linearRampToValueAtTime(V4, t + I2.a);
         g6.gain.exponentialRampToValueAtTime(1e-4, end);
       }
       if (I2.cut) {
@@ -50097,18 +50478,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     if (app.mode === "bench") return { mode: "bench" };
     if (app.mode === "space") return { mode: "space", doom: cut };
     if (app.mode !== "play" || !app.world || !app.living.life) return null;
-    const L = app.living, r = app.rider, h = r.on ? r.hero : null, c = app.gfx.cam.position, near2 = (q2, d) => Math.hypot(q2.x - c.x, q2.z - c.z) < d, alt = r.on ? h.y - Math.max(0, app.world.sample(h.x, h.z, 1).h) : app.god.alt, low = alt < 220, run = h && !r.mortal && r.powers.heat && r.powers.heat.run, own2 = app.planet && app.world.m.params.planet;
+    const L = app.living, r = app.rider, h = r.on ? r.hero : null, c = app.gfx.cam.position, near3 = (q2, d) => Math.hypot(q2.x - c.x, q2.z - c.z) < d, alt = r.on ? h.y - Math.max(0, app.world.sample(h.x, h.z, 1).h) : app.god.alt, low = alt < 220, run = h && !r.mortal && r.powers.heat && r.powers.heat.run, own2 = app.planet && app.world.m.params.planet;
     let hunted = false, battle2 = false;
     for (const a of L.crowd.list) {
-      if (a.dead || a.gone || !near2(a, 45)) continue;
+      if (a.dead || a.gone || !near3(a, 45)) continue;
       if (r.mortal && a.hate > 0 && a.role !== "friend" && a.role !== "pet") {
         hunted = true;
         break;
       }
     }
-    if (h && !r.mortal && r.powers.anger && r.powers.anger.size) battle2 = L.crowd.list.some((a) => a.type === "p" && !a.dead && near2(a, 40) && a.hate > 0);
+    if (h && !r.mortal && r.powers.anger && r.powers.anger.size) battle2 = L.crowd.list.some((a) => a.type === "p" && !a.dead && near3(a, 40) && a.hate > 0);
     if (low) {
-      for (const u of L.life.units) if (u.kind === "army" && u.state === "siege" && near2(u, 190)) battle2 = true;
+      for (const u of L.life.units) if (u.kind === "army" && u.state === "siege" && near3(u, 190)) battle2 = true;
     }
     let town = 0;
     if (alt < 130) for (const t of L.life.towns) {
@@ -50119,7 +50500,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
 
   // src/ui/icons.js
-  var s = (body2) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">${body2}</svg>`;
+  var s = (body3) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">${body3}</svg>`;
   var ICON = {
     more: s('<path d="M4 6h16M4 12h16M4 18h16"/>'),
     torch: s('<path d="M10 12h4l-1 9h-2zM12 2c1 3 4 4 4 7a4 4 0 0 1-8 0c0-2 2-3 2-5 1 1 1 1 2-2z"/>'),
@@ -50241,9 +50622,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       { id: "close", touch: "Pinch to come closer, down to the grass if you like.", keys: "Scroll to come closer, down to the grass if you like.", done: (n) => n.D < 160 },
       { id: "shape", touch: "Choose Raise below, then press on the land and hold.", keys: "Choose Raise below, then hold the mouse on the land.", point: "[data-tool=raise]", done: (n, w) => n.strokes > w.strokes },
       { id: "meet", touch: "Take the hand again and tap a person, a beast or a town to get to know it.", keys: "Take the hand again (0) and click a person, a beast or a town to get to know it.", point: "[data-tool=hand]", done: (n) => n.card },
-      { id: "time", touch: "The arrows on the left speed up time. Let some years go by.", keys: "The arrows on the left, or the full stop key, speed up time. Let some years go by.", point: ".flow button", done: (n) => n.flow > 1 },
-      { id: "miracle", touch: "Open Sky and send rain, or lightning if you are in that mood.", keys: "Open Sky and send rain, or lightning if you are in that mood.", point: "[data-group=sky]", done: (n, w) => n.casts > w.casts },
-      { id: "down", touch: "The figure on the left takes you down there: as a god in a body, or as a mortal.", keys: "The figure on the left, or G, takes you down there: as a god in a body, or as a mortal.", point: ".descend", done: (n) => !!n.came }
+      { id: "time", touch: "The arrows beside the clock change the pace of time. Speed it up and let some years go by.", keys: "The arrows beside the clock, or the full stop key, speed up time. Let some years go by.", point: ".flow button:last-child", done: (n) => n.flow > 1 },
+      { id: "miracle", touch: "Tap Land below to see the other tools. Open Sky and send rain.", keys: "Click Land below to see the other tools. Open Sky and send rain.", point: ".groups", done: (n, w) => n.casts > w.casts },
+      { id: "down", touch: "The figure at the top left takes you down there: as a god in a body, or as a mortal.", keys: "The figure at the top left, or G, takes you down there: as a god in a body, or as a mortal.", point: ".descend", done: (n) => !!n.came }
     ] },
     hero: { name: "A god in a body", end: "Nothing here can stop you now. Rise whenever you want to be a god above again.", steps: [
       { id: "walk", touch: "The left thumb walks, the right one looks. Take a few steps.", keys: "Click to hold the mouse, then walk with W A S D.", done: (n, w) => far2(n, w) > 8 },
@@ -50251,7 +50632,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       { id: "fast", touch: "The double arrow makes you fast. Mountains will not stop you.", keys: "Hold Shift in flight. Mountains will not stop you.", point: ".thumb.boost", done: (n) => n.speed > 90 },
       { id: "burn", touch: "Choose Heat vision, hold the big button and draw a line across something.", keys: "Press 2 for Heat vision, hold the mouse button and draw a line across something.", point: "[data-power=heatray]", done: (n, w) => n.burnt > w.burnt },
       { id: "level", touch: "It has five strengths. Choose another one above the powers and try it.", keys: "It has five strengths. R goes through them; try another one.", point: ".kinds", done: (n, w) => n.heat !== w.heat && n.burnt > w.burnt },
-      { id: "clap", touch: "Choose Thunderclap, hold the big button, look at a hill and let go.", keys: "Press 4 for Thunderclap, hold the mouse button, look at a hill and let go.", point: "[data-power=clap]", done: (n, w) => n.claps > w.claps }
+      { id: "clap", touch: "Choose Thunderclap, hold the big button, look at a hill and let go.", keys: "Press 4 for Thunderclap, hold the mouse button, look at a hill and let go.", point: "[data-power=clap]", done: (n, w) => n.claps > w.claps },
+      { id: "hands", touch: "Choose Hands, and you can do all that a mortal does: talk, trade, make things, learn magic. The bag is at the top.", keys: "Press 8 for Hands, and you can do all that a mortal does: talk with E, trade, make things, learn magic. I opens the bag.", point: "[data-power=hands]", done: (n) => !!n.hands }
     ] },
     mortal: { name: "A mortal life", end: "The rest is yours to find out. Look after yourself.", steps: [
       { id: "walk", touch: "The left thumb walks, the right one looks. Find a tree.", keys: "W A S D walks, the mouse looks. Find a tree.", done: (n, w) => far2(n, w) > 10 },
@@ -50403,9 +50785,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           } else {
             S4.fly = h.mode === "fly";
             S4.speed = h.speed;
-            S4.heat = r.powers.kind.heatray;
-            S4.burnt = r.powers.heat.used;
-            S4.claps = r.powers.clap.no;
+            S4.heat = r.gods.kind.heatray;
+            S4.burnt = r.gods.heat.used;
+            S4.claps = r.gods.clap.no;
+            S4.hands = r.powers === r.hands;
           }
         }
       } else if (a.mode === "space") {
@@ -50613,7 +50996,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       ui.closeModal();
       a.living.follow = null;
       a.god.set({ x, z, D: Math.min(a.god.goal.D, D2 || 150), pitch: Math.max(0.5, a.god.goal.pitch) });
-    }, body2 = el("div", { class: "pages" }), tabs = [["realms", "Realms"], ["history", "History"], ["beasts", "Beasts"], ["depths", "Depths"], ["ages", "World"]];
+    }, body3 = el("div", { class: "pages" }), tabs = [["realms", "Realms"], ["history", "History"], ["beasts", "Beasts"], ["depths", "Depths"], ["ages", "World"]];
     const row = (...kids) => el("button", { class: "line", ...kids.shift() }, ...kids), empty = (t) => el("p", { class: "none" }, t);
     const pages = {
       realms: () => {
@@ -50650,11 +51033,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     };
     const head = el("div", { class: "choice tabs", role: "tablist" }), draw2 = (t) => {
       head.replaceChildren(...tabs.map(([id2, n]) => el("button", { role: "tab", "aria-selected": id2 === t ? "true" : "false", "aria-checked": id2 === t ? "true" : "false", onclick: () => draw2(id2) }, n)));
-      body2.replaceChildren(...pages[t]());
-      body2.scrollTop = 0;
+      body3.replaceChildren(...pages[t]());
+      body3.scrollTop = 0;
     };
     draw2(tab);
-    ui.dialog("wide tall", "Chronicle", head, body2);
+    ui.dialog("wide tall", "Chronicle", head, body3);
   }
   function realmPanel(ui, id2) {
     const a = ui.app, l = a.living.life, k8 = l.realm(id2);
@@ -51549,7 +51932,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           this.vz *= k8;
         }
       } else {
-        const swim = this.mode === "swim", M2 = this.mount, want = this.human ? (swim ? M2 && M2.realm === "sea" ? i.run ? M2.run : M2.walk * 1.3 : i.run ? 2.5 : 1.7 : M2 ? i.run ? M2.run : Math.max(2.6, M2.walk * 1.5) : i.run ? SPRINT : AFOOT) * (i.slow || 1) : swim ? i.run ? 13 : 3.2 : i.run ? RUN : WALK, k8 = this.dashT > 0 ? 0 : 1 - Math.exp(-dt * (this.ground || swim ? M2 ? 4 : 10 : 2.2));
+        const swim = this.mode === "swim", M3 = this.mount, want = this.human ? (swim ? M3 && M3.realm === "sea" ? i.run ? M3.run : M3.walk * 1.3 : i.run ? 2.5 : 1.7 : M3 ? i.run ? M3.run : Math.max(2.6, M3.walk * 1.5) : i.run ? SPRINT : AFOOT) * (i.slow || 1) : swim ? i.run ? 13 : 3.2 : i.run ? RUN : WALK, k8 = this.dashT > 0 ? 0 : 1 - Math.exp(-dt * (this.ground || swim ? M3 ? 4 : 10 : 2.2));
         this.vx += ((fx * i.mz + rx * i.mx) * want - this.vx) * k8;
         this.vz += ((fz * i.mz + rz * i.mx) * want - this.vz) * k8;
         if (swim) {
@@ -51970,7 +52353,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
 
   // src/hero/powers.js
   var houses2 = null;
-  var tone = (C2) => [Math.floor(C2 / 65536) / 255, Math.floor(C2 / 256) % 256 / 255, C2 % 256 / 255];
+  var tone2 = (C2) => [Math.floor(C2 / 65536) / 255, Math.floor(C2 / 256) % 256 / 255, C2 % 256 / 255];
   var WOOD5 = [206, 164, 104];
   var POWERS = [{ id: "fist", name: "Strength" }, { id: "heatray", name: "Heat vision" }, { id: "mind", name: "Mind" }, { id: "clap", name: "Thunderclap" }, { id: "sky", name: "Sky" }, { id: "earth", name: "Earth" }, { id: "speed", name: "Super speed" }, { id: "hands", name: "Hands" }];
   var KINDS6 = { heatray: LEVELS2.map((l) => [l.id, l.name]), sky: [["lightning", "Lightning"], ["rain", "Rain"], ["snow", "Snow"], ["storm", "Storm"], ["tornado", "Tornado"], ["fog", "Fog"], ["heat", "Heat"], ["clear", "Clear"]], earth: [["raise", "Raise"], ["lower", "Sink"], ["quake", "Crack"], ["volcano", "Erupt"], ["wave", "Great wave"]] };
@@ -52054,7 +52437,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.sense = false;
     }
     tone(c) {
-      return tone(c);
+      return tone2(c);
     }
     choose(id2) {
       if (this.held) this.use(false);
@@ -52128,12 +52511,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         o.ground = true;
         o.wet = this.w.S.water > this.w.S.h && g6.y > this.w.S.h + 0.3;
       } else o.sky = true;
-      const near2 = Math.max(0.3, this.r.dist * 0.9), wide = pad.touch ? 0.022 : 9e-3;
+      const near3 = Math.max(0.3, this.r.dist * 0.9), wide = pad.touch ? 0.022 : 9e-3;
       let best = 1e9;
       for (const b of this.L.crowd.list) {
         if (b.hide || b.gone || b.dead || b.held) continue;
         const big = b.type === "b" ? SPECIES[b.spec].big : 1.75, q2 = bent({ x: b.x, y: b.y + big * 0.5, z: b.z }), x = q2.x - c.x, y = q2.y - c.y, z = q2.z - c.z, t = x * d.x + y * d.y + z * d.z;
-        if (t < near2 || t > o.t + 1.5) continue;
+        if (t < near3 || t > o.t + 1.5) continue;
         const m2 = Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t) - big * 0.45 - t * wide;
         if (m2 < 0 && t + m2 < best) {
           best = t + m2;
@@ -52152,7 +52535,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
             const r = (YARD[b.t] || 4) * 0.62, X2 = b.x - c.x, Z = b.z - c.z, hh = d.x * d.x + d.z * d.z || 1e-6, t1 = (X2 * d.x + Z * d.z) / hh, m2 = (X2 - d.x * t1) ** 2 + (Z - d.z * t1) ** 2;
             if (m2 > r * r) continue;
             const s2 = t1 - Math.sqrt((r * r - m2) / hh);
-            if (s2 < near2 || s2 > o.t + r) continue;
+            if (s2 < near3 || s2 > o.t + r) continue;
             const y = c.y + d.y * s2, y0 = b.y || (b.y = this.w.sample(b.x, b.z, 1).h), [k8] = look(b, style, 0.5);
             if (y < y0 - 1 || y > y0 + (HIGH[k8] || 5.5)) continue;
             o.t = s2;
@@ -52164,7 +52547,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           const w = Math.min(o.t, 60), px = c.x + d.x * w * 0.5, pz = c.z + d.z * w * 0.5;
           for (const q2 of this.app.terrain.treesNear(px, pz, w * 0.5 + 3)) {
             const X2 = q2[0] - c.x, Z = q2[1] - c.z, hh = d.x * d.x + d.z * d.z || 1e-6, t = (X2 * d.x + Z * d.z) / hh;
-            if (t < near2 || t > o.t + 1) continue;
+            if (t < near3 || t > o.t + 1) continue;
             if (Math.hypot(X2 - d.x * t, Z - d.z * t) > 0.7 + t * wide) continue;
             const gy = this.w.sample(q2[0], q2[1], 1).h, y = c.y + d.y * t;
             if (y < gy - 0.5 || y > gy + 6) continue;
@@ -52394,7 +52777,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     _splinter(p, v) {
       const s2 = this.L.woods.fell(p), g6 = p.scale * s2.grow;
-      this._shatter(s2.make(), { x: p.x, y: p.y, z: p.z, q: [0, -Math.sin(p.rot / 2), 0, Math.cos(p.rot / 2)], scale: g6, tint: tone(p.tint), flesh: WOOD5, mid: s2.d.tall * p.scale * 0.35 }, v, 4);
+      this._shatter(s2.make(), { x: p.x, y: p.y, z: p.z, q: [0, -Math.sin(p.rot / 2), 0, Math.cos(p.rot / 2)], scale: g6, tint: tone2(p.tint), flesh: WOOD5, mid: s2.d.tall * p.scale * 0.35 }, v, 4);
       this.fx.emit("leaf", p.x, p.y + 3, p.z, 16, { spread: 1.6, speed: 6, up: 2, push: [v[0] * 0.3, 1, v[2] * 0.3] });
       this.fx.emit("chip", p.x, p.y + 1, p.z, 18, { spread: 0.5, speed: 8, up: 3, scale: 2 });
       this._sound("crack", p.x, p.z, 1);
@@ -52844,7 +53227,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (!a.tools.undo()) ui.toast("Nothing left to undo.");
       }], ["eye", "Hide the panels", () => ui.hide()], ["full", "Fullscreen", () => ui.full()], ["gear", "Settings", () => ui.settings()]]);
       ui.mortal.parts();
-      const M2 = ui.mortal, top = el("div", { class: "htop" }, el("button", { class: "back", onclick: () => r.rise(), title: "Back to the god (G)", html: `${ICON.rise}<span>Rise</span>` }), icon("bag", "Bag (I)", () => M2.self("bag")), this.bSense, this.bTime, menu.b);
+      const M3 = ui.mortal, top = el("div", { class: "htop" }, el("button", { class: "back", onclick: () => r.rise(), title: "Back to the god (G)", html: `${ICON.rise}<span>Rise</span>` }), icon("bag", "Bag (I)", () => M3.self("bag")), this.bSense, this.bTime, menu.b);
       const hold = (name, label, cls, key3) => {
         const b = el("button", { class: `thumb ${cls}`, "aria-label": label, html: ICON[name] }), end = (e) => {
           if (b.pid !== e.pointerId) return;
@@ -52884,8 +53267,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.bUse = hold("fist", "Use the power", "use", "use");
       this.bJump = hold("jump", "Jump or climb", "jump", "jump");
       ui.layer.className = "layer hero";
-      ui.layer.replaceChildren(this.sight, this.who, M2.foe, M2.way, top, menu.box, M2.log, this.num, this.top, this.nub, el("div", { class: "thumbs" }, this.bBoost, this.bFly, this.bDown, this.bJump, this.bUse), el("div", { class: "dock hdock" }, M2.act, this.tip, this.kinds, M2.belt, el("div", { class: "bar" }, this.bar, this.bTorch)), M2.veil);
-      M2.fresh();
+      ui.layer.replaceChildren(this.sight, this.who, M3.foe, M3.way, top, menu.box, M3.log, this.num, this.top, this.nub, el("div", { class: "thumbs" }, this.bBoost, this.bFly, this.bDown, this.bJump, this.bUse), el("div", { class: "dock hdock" }, M3.act, this.tip, this.kinds, M3.belt, el("div", { class: "bar" }, this.bar, this.bTorch)), M3.veil);
+      M3.fresh();
       this.pick(r.powers.id, true);
       this.was = "";
       this.sync();
@@ -53009,7 +53392,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // ---- the mirror
     mirror() {
-      const r = this.r, ui = this.ui, a = this.app, l = { ...r.look }, body2 = el("div", { class: "pages" });
+      const r = this.r, ui = this.ui, a = this.app, l = { ...r.look }, body3 = el("div", { class: "pages" });
       if (r.pad.locked) document.exitPointerLock();
       const put2 = (k8, v) => {
         l[k8] = v;
@@ -53020,16 +53403,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       };
       const colours = (label, k8, list3) => el("div", { class: "field" }, el("span", { class: "name" }, label), el("div", { class: "dabs", role: "radiogroup", "aria-label": label }, ...list3.map((c, i) => el("button", { role: "radio", "aria-checked": l[k8] === i ? "true" : "false", "aria-label": `${label} ${i + 1}`, style: `--a:${rgb3(c)}`, onclick: () => put2(k8, i) })))), pick3 = (label, k8, list3) => ui.choice(label, list3.map((n, i) => [i, n]), l[k8], (v) => put2(k8, v), "wrap");
       const draw2 = () => {
-        const y = body2.scrollTop;
-        body2.replaceChildren(pick3("Body", "body", BODIES), colours("Skin", "skin", SKIN), pick3("Hair", "hair", HAIRS), colours("Hair colour", "hue", HUES), ui.toggle("Beard", l.beard, (v) => put2("beard", v)), pick3("Clothes", "outfit", OUTFITS), colours("Main colour", "main", CLOTHS), colours("Second colour", "second", CLOTHS), ui.toggle("Cape", l.cape, (v) => put2("cape", v)), pick3("Head", "head", HEADS), el("div", { class: "end" }, el("button", { onclick: () => {
+        const y = body3.scrollTop;
+        body3.replaceChildren(pick3("Body", "body", BODIES), colours("Skin", "skin", SKIN), pick3("Hair", "hair", HAIRS), colours("Hair colour", "hue", HUES), ui.toggle("Beard", l.beard, (v) => put2("beard", v)), pick3("Clothes", "outfit", OUTFITS), colours("Main colour", "main", CLOTHS), colours("Second colour", "second", CLOTHS), ui.toggle("Cape", l.cape, (v) => put2("cape", v)), pick3("Head", "head", HEADS), el("div", { class: "end" }, el("button", { onclick: () => {
           Object.assign(l, randomLook());
           put2("body", l.body);
         } }, "Surprise me"), el("button", { class: "main", onclick: () => ui.closeModal() }, "Done")), el("button", { class: "give", onclick: () => ui.mortal.newLife({ title: "Give up your powers?", text: "No flight, no strength, no way back except through death or your own wish. The world will not be gentle.", look: { ...l }, name: null, button: "Become mortal" }) }, "Give up your powers and live as a mortal"));
-        body2.scrollTop = y;
+        body3.scrollTop = y;
       };
       draw2();
       r.facing = true;
-      ui.dialog("mirror", "Your form", body2);
+      ui.dialog("mirror", "Your form", body3);
       ui.modal.classList.add("clearshade");
       ui.modal.gone = () => {
         r.facing = false;
@@ -53654,8 +54037,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const m2 = this.m;
       if (!m2.spells.length) return [el("p", { class: "none" }, "You know no magic."), el("p", { class: "note" }, "Wells that nobody dug rise all over the world. Whoever drinks from one learns what it knows. People may tell you where to look.")];
       return [el("p", { class: "sum" }, `Magic ${m2.skill("magic")}. ${Math.floor(m2.mana)} of ${m2.maxMana}. A spell costs less on land of its own element.`), ...m2.spells.map((k8) => {
-        const S4 = SPELLS[k8], E = ELEMENTS[S4.el], on = m2.spell === k8;
-        return el("div", { class: `recipe${on ? " chosen" : ""}` }, el("div", { class: "pic night", html: spellGlyph(S4.el) }), el("div", { class: "grow" }, el("b", {}, S4.n), el("p", { class: "step" }, `${S4.note} ${E.n}. Costs ${this.H.price(k8)} here.`)), el("button", { "aria-pressed": on ? "true" : "false", onclick: () => {
+        const S4 = SPELLS[k8], E2 = ELEMENTS[S4.el], on = m2.spell === k8;
+        return el("div", { class: `recipe${on ? " chosen" : ""}` }, el("div", { class: "pic night", html: spellGlyph(S4.el) }), el("div", { class: "grow" }, el("b", {}, S4.n), el("p", { class: "step" }, `${S4.note} ${E2.n}. Costs ${this.H.price(k8)} here.`)), el("button", { "aria-pressed": on ? "true" : "false", onclick: () => {
           m2.spell = k8;
           this.fresh();
           draw2();
@@ -53895,8 +54278,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (this.stalls.size > 60) this.stalls.clear();
         this.stalls.set(id2, S4 = { list: stockOf(town, p, era, this.l.year), purse: purseOf(p, era) });
       }
-      const tie = () => m2.tie(p.key), sp = () => m2.skill("speech"), body2 = el("div", { class: "pages" }), many2 = { v: 1 }, draw2 = () => {
-        const y = body2.scrollTop, L = [...new Set(m2.bag.map((e) => e[0]))].filter((i) => ITEMS[i].k !== "quest" && ITEMS[i].v > 0), deal = (w) => {
+      const tie = () => m2.tie(p.key), sp = () => m2.skill("speech"), body3 = el("div", { class: "pages" }), many2 = { v: 1 }, draw2 = () => {
+        const y = body3.scrollTop, L = [...new Set(m2.bag.map((e) => e[0]))].filter((i) => ITEMS[i].k !== "quest" && ITEMS[i].v > 0), deal = (w) => {
           this.H.learn("speech", 0.4 + w * 0.02);
           if (w > 8) m2.bond(p.key, Math.min(2, w * 0.03));
           this.app.sound.play("tap", 0.6);
@@ -53939,16 +54322,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           note.textContent = `Sold ${n} \xD7 ${ITEMS[i].n}.`;
           deal(c * n);
         };
-        body2.replaceChildren(el("div", { class: "stall" }, el("section", {}, el("h3", {}, `${p.name}, ${S4.purse} coins`), S4.list.length ? el("div", { class: "grid" }, ...S4.list.map(([i, n]) => this.slot(i, n, () => buy(i), { price: buyPrice(i, tie(), sp()) }))) : el("p", { class: "none" }, "Nothing to sell, but coins to spend.")), el("section", {}, el("h3", {}, `You, ${m2.gold.toLocaleString("en-US")} coins`), el("div", { class: "grid" }, ...L.map((i) => this.slot(i, m2.count(i), () => sell(i), { price: sellPrice(i, tie(), sp()), worn: Object.values(m2.gear).includes(i) }))))));
-        body2.scrollTop = y;
+        body3.replaceChildren(el("div", { class: "stall" }, el("section", {}, el("h3", {}, `${p.name}, ${S4.purse} coins`), S4.list.length ? el("div", { class: "grid" }, ...S4.list.map(([i, n]) => this.slot(i, n, () => buy(i), { price: buyPrice(i, tie(), sp()) }))) : el("p", { class: "none" }, "Nothing to sell, but coins to spend.")), el("section", {}, el("h3", {}, `You, ${m2.gold.toLocaleString("en-US")} coins`), el("div", { class: "grid" }, ...L.map((i) => this.slot(i, m2.count(i), () => sell(i), { price: sellPrice(i, tie(), sp()), worn: Object.values(m2.gear).includes(i) }))))));
+        body3.scrollTop = y;
       }, note = el("p", { class: "note", role: "status" }, "Tap a thing to buy or sell it. Friends and good talkers get better prices.");
       draw2();
       this.sheet("trade", "wide tall trade", "Trade", el("div", { class: "above" }, note, this.ui.choice("At a time", [[1, "1"], [5, "5"], [99, "All"]], 1, (v) => {
         many2.v = v;
-      }, "tight")), body2);
+      }, "tight")), body3);
     }
     chest(q2) {
-      const m2 = this.m, body2 = el("div", { class: "pages" }), move = (from, to, id2) => {
+      const m2 = this.m, body3 = el("div", { class: "pages" }), move = (from, to, id2) => {
         const e = from.find((x) => x[0] === id2);
         if (!e) return;
         const n = e[1];
@@ -53971,13 +54354,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this.app.sound.play("tap", 0.4);
         draw2();
       }, draw2 = () => {
-        body2.replaceChildren(el("div", { class: "stall" }, el("section", {}, el("h3", {}, "In the chest"), q2.bag.length ? el("div", { class: "grid" }, ...q2.bag.map(([i, n]) => this.slot(i, n, () => move(q2.bag, m2.bag, i)))) : el("p", { class: "none" }, "Empty.")), el("section", {}, el("h3", {}, "In your bag"), el("div", { class: "grid" }, ...[...new Set(m2.bag.map((e) => e[0]))].filter((i) => ITEMS[i].k !== "quest").map((i) => this.slot(i, m2.count(i), () => move(m2.bag, q2.bag, i), { worn: Object.values(m2.gear).includes(i) }))))));
+        body3.replaceChildren(el("div", { class: "stall" }, el("section", {}, el("h3", {}, "In the chest"), q2.bag.length ? el("div", { class: "grid" }, ...q2.bag.map(([i, n]) => this.slot(i, n, () => move(q2.bag, m2.bag, i)))) : el("p", { class: "none" }, "Empty.")), el("section", {}, el("h3", {}, "In your bag"), el("div", { class: "grid" }, ...[...new Set(m2.bag.map((e) => e[0]))].filter((i) => ITEMS[i].k !== "quest").map((i) => this.slot(i, m2.count(i), () => move(m2.bag, q2.bag, i), { worn: Object.values(m2.gear).includes(i) }))))));
       };
       draw2();
       this.sheet("chest", "wide tall trade", "Chest", el("div", { class: "above" }, el("p", { class: "note" }, "Tap a thing to move it."), el("button", { onclick: () => {
         this.close();
         this.H.unset(q2);
-      } }, "Take the chest along")), body2);
+      } }, "Take the chest along")), body3);
     }
     make(p) {
       this.self("make", { placed: p });
@@ -54306,12 +54689,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
   var extraOf = (e) => (e.x ? EXTRAS[e.x] : Object.values(EXTRAS).find((q2) => q2.k === e.k)) || { name: { stubs: "Small wings", armour: "Head armour" }[e.k] || e.k, k: e.k };
   function addExtra(P2, x) {
-    const E = EXTRAS[x], q2 = size(P2), p = E.make(q2);
+    const E2 = EXTRAS[x], q2 = size(P2), p = E2.make(q2);
     for (const k8 of Object.keys(p)) if (p[k8] === void 0) delete p[k8];
-    if (E.tail && !(P2.m.tail > 0.04)) P2.m.tail = 1;
-    if (E.k === "wings") P2.parts = P2.parts.filter((e) => e.k !== "wings");
-    P2.parts.push({ k: E.k, x, p: { k: E.k, ...p }, s: 1, e: 0 });
-    if (E.k === "crawlers" && !(P2.m.pairs > 0) && P2.life.realm === "land") P2.m.pairs = 0;
+    if (E2.tail && !(P2.m.tail > 0.04)) P2.m.tail = 1;
+    if (E2.k === "wings") P2.parts = P2.parts.filter((e) => e.k !== "wings");
+    P2.parts.push({ k: E2.k, x, p: { k: E2.k, ...p }, s: 1, e: 0 });
+    if (E2.k === "crawlers" && !(P2.m.pairs > 0) && P2.life.realm === "land") P2.m.pairs = 0;
     return P2;
   }
   function bend(p, e) {
@@ -54628,9 +55011,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
   var LIGHT = ["feelers", "beard", "comb", "spikes", "tuft", "ears", "crest", "stubs", "fan", "horn", "antlers", "mane", "frill", "plates", "ribs", "dorsal", "paddles", "wool", "shag", "crawlers", "flap", "club", "hump", "armour"];
   function made(P2, id2) {
-    const whole2 = genome(P2), g6 = { ...whole2, legs: whole2.legs.map((l) => ({ ...l })), parts: whole2.parts.map((p) => ({ ...p })) }, small = g6.parts.filter((p) => LIGHT.includes(p.k) && !p.fine).sort((a, b) => LIGHT.indexOf(a.k) - LIGHT.indexOf(b.k)), heavy = (near3) => Math.max(near3.skin.count / 4800, buildBody(g6, 0).skin.count / 1740);
-    let near2 = buildBody(g6, 1);
-    for (let t = 0, w, was = 9; t < 12 && (w = heavy(near2)) > 1 && (w < was * 0.985 || small.length); t++) {
+    const whole2 = genome(P2), g6 = { ...whole2, legs: whole2.legs.map((l) => ({ ...l })), parts: whole2.parts.map((p) => ({ ...p })) }, small = g6.parts.filter((p) => LIGHT.includes(p.k) && !p.fine).sort((a, b) => LIGHT.indexOf(a.k) - LIGHT.indexOf(b.k)), heavy = (near4) => Math.max(near4.skin.count / 4800, buildBody(g6, 0).skin.count / 1740);
+    let near3 = buildBody(g6, 1);
+    for (let t = 0, w, was = 9; t < 12 && (w = heavy(near3)) > 1 && (w < was * 0.985 || small.length); t++) {
       was = w;
       g6.rings = (g6.rings || 1) * clamp2(0.94 / w, 0.55, 0.9);
       if (t) {
@@ -54638,7 +55021,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         for (const l of g6.legs) l.sides = Math.max(4, (l.sides || 6) - 1);
       }
       if (t > 1 && small.length && buildBody(g6, 0).skin.count > 1740) small.shift().fine = true;
-      near2 = buildBody(g6, 1);
+      near3 = buildBody(g6, 1);
     }
     const L = P2.life, d = powers(P2, whole2), R13 = P2.ref && P2.ref.realm === L.realm ? P2.ref : null, by = (n) => R13 ? R13[n] * d[n] / Math.max(0.01, R13.d[n]) : d[n], big = by("big"), shield = clamp2(R13 ? R13.shield + d.shield - R13.d.shield : d.shield, 0, 0.92), raw = R13 ? R13.fang + d.fang - R13.d.fang : d.fang < 0.75 ? 0 : d.fang, fang = clamp2(Math.round(raw), L.diet === "meat" && !(R13 && R13.fang === 0 && R13.d.big > 0 && L.realm === "air") ? 1 : 0, 12), run = clamp2(by("run"), 0.2, 16), walk = clamp2(by("walk"), 0.1, 9);
     const f2 = { id: id2, name: P2.name, plural: plural2(P2.name), era: "Made", realm: L.realm, home: L.realm === "sea" ? [B2.OCEAN] : [...new Set(L.homes.flatMap((h) => HOMES2[h].b).concat(L.realm === "air" && L.homes.includes("wetland") ? [B2.OCEAN] : []))], group: L.group, diet: L.diet, big: round3(clamp2(big, 0.09, 16)), walk: round3(Math.min(walk, run)), run: round3(run), fang, voice: P2.voice };
@@ -54681,10 +55064,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
   var NAMES = [["Snag", "Mossy ", "Long", "Bog", "Dusk", "Grum", "Thistle", "Wobble", "Bram", "Quill", "Ember", "Marsh", "Tin", "Hollow", "Rumble", "Fen"], ["back", "snout", "hopper", "maw", "tail", "strider", "beast", "grazer", "horn", "whistler", "foot", "lurker", "jaw", "shade", "crest", "wanderer"]];
   var HUES3 = [[150, 88, 48], [92, 98, 58], [70, 92, 118], [186, 104, 62], [120, 72, 96], [84, 76, 72], [206, 166, 96], [58, 104, 104], [168, 60, 50], [222, 216, 204], [104, 82, 144], [60, 58, 66], [216, 140, 60], [96, 132, 84]];
-  var tone2 = (c, f2) => c.map((v) => clamp2(v * f2, 8, 250));
+  var tone3 = (c, f2) => c.map((v) => clamp2(v * f2, 8, 250));
   var paint3 = (P2, back) => {
-    const mix5 = (a, b, t) => a.map((v, i) => Math.round(lerp2(v, b[i], t)));
-    Object.assign(P2.col, { back: back.map(Math.round), side: tone2(back, 1.18).map(Math.round), belly: mix5(tone2(back, 1.2), [236, 220, 188], 0.6), leg: tone2(back, 0.94).map(Math.round) });
+    const mix6 = (a, b, t) => a.map((v, i) => Math.round(lerp2(v, b[i], t)));
+    Object.assign(P2.col, { back: back.map(Math.round), side: tone3(back, 1.18).map(Math.round), belly: mix6(tone3(back, 1.2), [236, 220, 188], 0.6), leg: tone3(back, 0.94).map(Math.round) });
     for (const k8 of ["head", "neck", "shin", "face", "chin", "throat", "paw"]) delete P2.col[k8];
     return P2;
   };
@@ -54703,7 +55086,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const keys = Object.keys(EXTRAS).filter((k8) => !q2.parts.some((p) => p.k === EXTRAS[k8].k));
       for (let i = 0; i < 1 + Math.round(amount) && keys.length; i++) if (r.next() < 0.6 && q2.parts.length < 9) addExtra(q2, keys.splice(r.int(keys.length), 1)[0]);
       paint3(q2, HUES3[r.int(HUES3.length)].map((v) => clamp2(v * r.range(0.85, 1.15), 10, 245)));
-      q2.col.mark = r.next() < 0.6 ? tone2(q2.col.back, r.next() < 0.7 ? 0.42 : 1.9).map(Math.round) : HUES3[r.int(HUES3.length)].slice();
+      q2.col.mark = r.next() < 0.6 ? tone3(q2.col.back, r.next() < 0.7 ? 0.42 : 1.9).map(Math.round) : HUES3[r.int(HUES3.length)].slice();
       if (r.next() < 0.55) q2.col.pat = COATS[1 + r.int(COATS.length - 1)];
       else delete q2.col.pat;
       q2.size = Math.max(0.25, Math.pow(2, r.range(-1.2, 1.2))) * (P2.size || 1);
@@ -55009,9 +55392,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       A3.put(A3.kinds.get("it"), 0, x, y0 + this.up * k8, z, k8, yaw, at3, 1.6 * clamp2(k8, 0.4, 3), WHITE4, 0);
       A3.end();
       this.plate.rotation.y = -yaw;
-      const M2 = Math.min(k8, 6 / 1.75);
-      this.man.scale.setScalar(M2);
-      this.man.position.set(-1.28 - 0.16 * M2, 0, -0.72 - 0.1 * M2);
+      const M3 = Math.min(k8, 6 / 1.75);
+      this.man.scale.setScalar(M3);
+      this.man.position.set(-1.28 - 0.16 * M3, 0, -0.72 - 0.1 * M3);
       this.man.rotation.y = 0.35;
       this.group.updateMatrixWorld(true);
       g6.shadowDirty = true;
@@ -55595,8 +55978,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const show = this.view === "edit" && this.bench.act === "stand" && !this.ui.modal;
       if (this.field) this.field.hidden = !show;
       if (!show) return;
-      const seen2 = /* @__PURE__ */ new Set(), Q4 = this.bench.points(), held = Q4.find((q2) => this._knob(q2).held);
-      for (let i = 0; i < 6; i++) for (const a of Q4) for (const b of Q4) {
+      const seen2 = /* @__PURE__ */ new Set(), Q5 = this.bench.points(), held = Q5.find((q2) => this._knob(q2).held);
+      for (let i = 0; i < 6; i++) for (const a of Q5) for (const b of Q5) {
         const dx = b.xy[0] - a.xy[0], dy = b.xy[1] - a.xy[1], d = Math.hypot(dx, dy);
         if (a === b || d > 33) continue;
         const k8 = (33 - d) / (d || 1) * 0.5, ux = d ? dx * k8 : 9, uy = d ? dy * k8 : 9;
@@ -55609,7 +55992,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           b.xy[1] += uy;
         }
       }
-      for (const q2 of Q4) {
+      for (const q2 of Q5) {
         const b = this._knob(q2);
         b.style.transform = `translate(${q2.xy[0].toFixed(1)}px,${q2.xy[1].toFixed(1)}px)`;
         b.hidden = false;
@@ -55668,13 +56051,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     _extras() {
       const P2 = this.plan, rows = P2.parts.map((e, i) => {
-        const E = extraOf(e), open = this.openPart === i, col = e.c || e.p.col || P2.col.back;
+        const E2 = extraOf(e), open = this.openPart === i, col = e.c || e.p.col || P2.col.back;
         return el("div", { class: `part${open ? " open" : ""}` }, el("div", { class: "line" }, el("button", { class: "grow", "aria-expanded": open ? "true" : "false", onclick: () => {
           this.openPart = open ? -1 : i;
           this.again();
-        } }, el("i", { class: "dab", style: `background:${css(col)}` }), el("b", {}, E.name)), icon("close", `Take ${E.name.toLowerCase()} off`, () => {
+        } }, el("i", { class: "dab", style: `background:${css(col)}` }), el("b", {}, E2.name)), icon("close", `Take ${E2.name.toLowerCase()} off`, () => {
           P2.parts.splice(i, 1);
-          if (E.k === "wings" && P2.life.realm === "air") {
+          if (E2.k === "wings" && P2.life.realm === "air") {
             setRealm(P2, "land");
             this.ui.toast("Without wings it walks.");
           }
@@ -55684,7 +56067,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         })), open ? el("div", { class: "more" }, this.ui.slider("Size", e.s, 0.25, 3, 0.01, (v) => {
           e.s = v;
           this.touch();
-        }), E.twist ? this.ui.slider(E.twist, e.e, -1, 1, 0.01, (v) => {
+        }), E2.twist ? this.ui.slider(E2.twist, e.e, -1, 1, 0.01, (v) => {
           e.e = v;
           this.touch();
         }) : null, this._palette(col, (c) => {
@@ -55694,13 +56077,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         })) : null);
       });
       const have = P2.parts.length >= 16;
-      return [rows.length ? el("h3", {}, "On the body") : null, ...rows, el("h3", {}, "Add"), have ? el("p", { class: "note" }, "There is no room for more. Take something off first.") : el("div", { class: "chips" }, ...Object.entries(EXTRAS).map(([x, E]) => el("button", { onclick: () => {
+      return [rows.length ? el("h3", {}, "On the body") : null, ...rows, el("h3", {}, "Add"), have ? el("p", { class: "note" }, "There is no room for more. Take something off first.") : el("div", { class: "chips" }, ...Object.entries(EXTRAS).map(([x, E2]) => el("button", { onclick: () => {
         addExtra(P2, x);
         this.openPart = P2.parts.length - 1;
         this.touch();
         this.again();
         this.page.querySelector(".part.open").scrollIntoView({ block: "nearest" });
-      } }, E.name)))];
+      } }, E2.name)))];
     }
     _palette(now, on) {
       const hex = `#${now.map((v) => Math.round(clamp2(v, 0, 255)).toString(16).padStart(2, "0")).join("")}`;
@@ -55806,8 +56189,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
 
   // src/ui/sky.js
-  var BIG = 100;
-  var far4 = (m2) => `${Math.max(1, Math.round(m2 * BIG / 1e3)).toLocaleString("en-US")} km`;
+  var BIG2 = 100;
+  var far4 = (m2) => `${Math.max(1, Math.round(m2 * BIG2 / 1e3)).toLocaleString("en-US")} km`;
   var up22 = (id2) => id2.split(".").slice(0, 2).join(".");
   var SkyUi = class {
     constructor(ui) {
@@ -56000,7 +56383,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     frame() {
       const C2 = this.c, S4 = C2.S, sp = C2.space, cam = this.app.gfx.cam, W10 = window.innerWidth, H2 = window.innerHeight, c = cam.position, P2 = C2.voyage.p, l = [];
       if (C2.hero) {
-        const v = C2.voyage.speed, n = C2.voyage.near, name = n && this.name(n.id), kmh = Math.round(v * BIG * 3.6 / 1e3) * 1e3, cut = C2.voyage.cut, t = cut ? `Cutting ${this.name(cut.id)}, ${Math.floor(cut.k * 100)}%` : `${kmh > 0 ? `${kmh.toLocaleString("en-US")} km/h` : "Floating"}${name ? `, ${name} ${far4(Math.max(0, n.d))}` : ""}`;
+        const v = C2.voyage.speed, n = C2.voyage.near, name = n && this.name(n.id), kmh = Math.round(v * BIG2 * 3.6 / 1e3) * 1e3, cut = C2.voyage.cut, t = cut ? `Cutting ${this.name(cut.id)}, ${Math.floor(cut.k * 100)}%` : `${kmh > 0 ? `${kmh.toLocaleString("en-US")} km/h` : "Floating"}${name ? `, ${name} ${far4(Math.max(0, n.d))}` : ""}`;
         if (t !== this.was) {
           this.was = t;
           this.num.textContent = t;
@@ -57332,7 +57715,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     // What the act button would do now: { t: words, go() }.
     _offer() {
-      const h = this.h, m2 = this.m, t = this.target, C2 = this.L.crowd, near2 = (x, z) => Math.hypot(x - h.x, z - h.z), f2 = [-Math.sin(this.r.yaw), -Math.cos(this.r.yaw)];
+      const h = this.h, m2 = this.m, t = this.target, C2 = this.L.crowd, near3 = (x, z) => Math.hypot(x - h.x, z - h.z), f2 = [-Math.sin(this.r.yaw), -Math.cos(this.r.yaw)];
       if (h.boat) return { t: "Leave the boat", go: () => {
         h.ashore();
         this.r.eye = h.y;
@@ -57369,10 +57752,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         if (I2.store) return { t: "Open the chest", go: () => this.app.ui.mortal.chest(p) };
         return { t: { campfire: "Cook", workbench: "Work at the bench", furnace: "Use the furnace" }[p.k], go: () => this.app.ui.mortal.make(p) };
       }
-      for (const q2 of this.S.book.graves) if (near2(q2.x, q2.z) < 2.2 && Math.abs(q2.y - h.y) < 4) return { t: `Open the grave of ${q2.name}`, go: () => this._grave(q2) };
-      for (const q2 of this.S.wells) if (near2(q2.x, q2.z) < 2.9) return { t: `Drink from the ${q2.name}`, go: () => this._drink(q2) };
+      for (const q2 of this.S.book.graves) if (near3(q2.x, q2.z) < 2.2 && Math.abs(q2.y - h.y) < 4) return { t: `Open the grave of ${q2.name}`, go: () => this._grave(q2) };
+      for (const q2 of this.S.wells) if (near3(q2.x, q2.z) < 2.9) return { t: `Drink from the ${q2.name}`, go: () => this._drink(q2) };
       const G7 = this.S.gate;
-      if (G7 && near2(G7.x, G7.z) < 3.6 && Math.abs(G7.y - h.y) < 3) {
+      if (G7 && near3(G7.x, G7.z) < 3.6 && Math.abs(G7.y - h.y) < 3) {
         G7.awake = Math.min(1, Math.max(G7.awake, m2.has("crystal") ? 0.9 : 0.2));
         return { t: "Wake the gate", go: () => this.app.ui.mortal.ways(G7) };
       }
@@ -57380,7 +57763,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         let g7 = null, k8 = 2.4;
         for (const o of this.w.deep.near(h.x, h.z, 2)) o.props.forEach((q2, i) => {
           if (q2.gone || !["CHEST", "URN", "SARCO", "BONES"].includes(q2.k) || Math.abs(q2.y - h.y) > 2.2 || this.S.book.opened[`${o.d.seed}:${i}`]) return;
-          const d = near2(q2.x, q2.z) - (q2.k === "SARCO" ? 0.8 : 0);
+          const d = near3(q2.x, q2.z) - (q2.k === "SARCO" ? 0.8 : 0);
           if (d < k8) {
             k8 = d;
             g7 = { q: q2, i, o };
@@ -57388,7 +57771,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         });
         if (g7) return { t: { CHEST: "Open the chest", URN: "Break the urn", SARCO: "Open the tomb", BONES: "Search the bones" }[g7.q.k], go: () => this._plunder(g7) };
       }
-      if (t && t.body && t.body.type === "b" && !t.body.dead && !t.body.pet && t.body.role !== "foe" && !(t.body.hate > 0) && near2(t.body.x, t.body.z) < 13) {
+      if (t && t.body && t.body.type === "b" && !t.body.dead && !t.body.pet && t.body.role !== "foe" && !(t.body.hate > 0) && near3(t.body.x, t.body.z) < 13) {
         const id2 = this._treat(t.body);
         if (id2 && SPECIES[t.body.spec].realm !== "sea") return { t: `Throw ${ITEMS[id2].n.toLowerCase()} to the ${SPECIES[t.body.spec].name.toLowerCase()}`, go: () => this._feed(t.body, id2) };
       }
@@ -58534,7 +58917,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this.hud.puff("mana");
         return;
       }
-      const t = this.target || this.aim(), e = this.r.head, d = this._line(e, k8 === "lance" ? 40 : 27, k8 === "lance" ? 1.5 : 3), C2 = this.L.crowd, E = ELEMENTS[SPELLS[k8].el].c, pow = mightOf((this.w.m.params.strange || 0) + (this.L.life.age.id === "wonder" ? 0.5 : 0), m2.skill("magic")), near2 = (r) => C2.list.filter((a) => !a.dead && !a.gone && !a.hide && !a.pet && a.role !== "friend" && Math.hypot(a.x - h.x, a.z - h.z) < r && Math.abs(a.y - h.y) < 4), shoot = (kind, v, dmg, g6) => this.arrows.push({ k: kind, x: e[0] + d[0] * 0.7, y: e[1] - 0.25 + d[1] * 0.7, z: e[2] + d[2] * 0.7, vx: d[0] * v, vy: d[1] * v + (g6 && !t.body ? 0.6 : 0), vz: d[2] * v, g: g6, dmg, mine: true, t: 0, c: E });
+      const t = this.target || this.aim(), e = this.r.head, d = this._line(e, k8 === "lance" ? 40 : 27, k8 === "lance" ? 1.5 : 3), C2 = this.L.crowd, E2 = ELEMENTS[SPELLS[k8].el].c, pow = mightOf((this.w.m.params.strange || 0) + (this.L.life.age.id === "wonder" ? 0.5 : 0), m2.skill("magic")), near3 = (r) => C2.list.filter((a) => !a.dead && !a.gone && !a.hide && !a.pet && a.role !== "friend" && Math.hypot(a.x - h.x, a.z - h.z) < r && Math.abs(a.y - h.y) < 4), shoot = (kind, v, dmg, g6) => this.arrows.push({ k: kind, x: e[0] + d[0] * 0.7, y: e[1] - 0.25 + d[1] * 0.7, z: e[2] + d[2] * 0.7, vx: d[0] * v, vy: d[1] * v + (g6 && !t.body ? 0.6 : 0), vz: d[2] * v, g: g6, dmg, mine: true, t: 0, c: E2 });
       if (k8 === "bolt") shoot("BOLT", 27, 34 * pow, 3);
       else if (k8 === "lance") shoot("SHARD", 40, 30 * pow, 1.5);
       else if (k8 === "blaze") {
@@ -58542,12 +58925,12 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
           const a = i / 40 * 6.28;
           this.fx.emit("flame", h.x + Math.cos(a) * 2.6, h.y + 0.4, h.z + Math.sin(a) * 2.6, 1, { speed: 3, up: 2, scale: 1.8 });
         }
-        for (const a of near2(5)) this._hit(a, 32 * pow, { push: 7, stun: 0.6 });
+        for (const a of near3(5)) this._hit(a, 32 * pow, { push: 7, stun: 0.6 });
         this.app.sound.play("fire", 1);
       } else if (k8 === "winter") {
         this.fx.emit("spark", h.x, h.y + 0.8, h.z, 60, { spread: 1, speed: 8, col: [200, 236, 255], scale: 1.2 });
         this.fx.emit("smoke", h.x, h.y + 0.5, h.z, 14, { ring: 2.5, speed: 3, scale: 1.4 });
-        for (const a of near2(7)) {
+        for (const a of near3(7)) {
           this._hit(a, 8 * pow, { stun: 5 * pow });
         }
         this.app.sound.play("gust", 1);
@@ -58555,7 +58938,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         m2.hp = Math.min(m2.maxHp, m2.hp + 45 * pow);
         m2.ill = 0;
         for (const a of this.hosts) if ((a.pet || a.role === "friend") && !a.dead) a.hp = Math.min(this.F.health(a), (a.hp === void 0 ? 1e9 : a.hp) + 60 * pow);
-        this.fx.emit("light", h.x, h.y + 0.6, h.z, 24, { spread: 0.7, up: 1.8, col: E });
+        this.fx.emit("light", h.x, h.y + 0.6, h.z, 24, { spread: 0.7, up: 1.8, col: E2 });
         this.app.sound.play("bless", 0.6);
       } else if (k8 === "bond") {
         const a = t.body;
@@ -58567,7 +58950,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         a.fear = 0;
         a.hunting = false;
         a.trust = (a.trust || 0) + 0.45 * pow;
-        this.fx.emit("light", a.x, a.y + SPECIES[a.spec].big * 0.6, a.z, 20, { spread: 0.6, up: 1, col: E });
+        this.fx.emit("light", a.x, a.y + SPECIES[a.spec].big * 0.6, a.z, 20, { spread: 0.6, up: 1, col: E2 });
         if (a.trust >= 1 && Math.hypot(a.x - h.x, a.z - h.z) < 14) this.tame(a);
         else this.say(`The ${SPECIES[a.spec].name.toLowerCase()} is calm.`);
       } else if (k8 === "thunder") {
@@ -58609,14 +58992,14 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
           y = Y2;
           z = Z;
         }
-        this.fx.emit("spark", h.x, h.y + 1, h.z, 20, { speed: 4, col: E });
+        this.fx.emit("spark", h.x, h.y + 1, h.z, 20, { speed: 4, col: E2 });
         h.x = x;
         h.y = y;
         h.z = z;
         h.ground = false;
         this.soft = 1.5;
         this.r.eye = y;
-        this.fx.emit("spark", x, y + 1, z, 20, { speed: 4, col: E });
+        this.fx.emit("spark", x, y + 1, z, 20, { speed: 4, col: E2 });
         this.app.sound.play("throw", 0.5);
       }
       m2.mana -= c;
@@ -58945,6 +59328,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.pad.reset();
       this.on = false;
       this.body.show = false;
+      a.living.grip.hide();
       a.living.figures.hero = null;
       a.terrain.under = a.terrain.buried = false;
       U.uUnder.value = 0;
@@ -59142,18 +59526,18 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       s2.k = act.k;
       s2.heavy = act.heavy;
       s2.turn2 = act.turn2;
-      const M2 = this.hands.mount, boat = h.boat, walks = this.mortal ? 4.6 : 6;
-      if (this.mortal && !this.hands.dying) s2.whole = M2 ? "ride" : boat ? "sit" : "";
-      this.lift += ((M2 ? Math.max(0, M2.seat) : boat ? 0.25 : 0) - this.lift) * k8;
-      if (M2 || boat) {
-        b.y = h.y + (M2 ? M2.seat : 0.18);
+      const M3 = this.hands.mount, boat = h.boat, walks = this.mortal ? 4.6 : 6;
+      if (this.mortal && !this.hands.dying) s2.whole = M3 ? "ride" : boat ? "sit" : "";
+      this.lift += ((M3 ? Math.max(0, M3.seat) : boat ? 0.25 : 0) - this.lift) * k8;
+      if (M3 || boat) {
+        b.y = h.y + (M3 ? M3.seat : 0.18);
         s2.sp = 0;
         s2.run = 0;
         s2.air = "";
         s2.tilt = 0;
         s2.roll = 0;
         s2.look = 0;
-        const way = boat ? face6(-Math.sin(boat.yaw), -Math.cos(boat.yaw)) : M2.a.yaw;
+        const way = boat ? face6(-Math.sin(boat.yaw), -Math.cos(boat.yaw)) : M3.a.yaw;
         if (boat) {
           b.x += Math.sin(boat.yaw) * 1.1;
           b.z += Math.cos(boat.yaw) * 1.1;
@@ -59232,6 +59616,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         cam.updateProjectionMatrix();
         cam.updateMatrixWorld();
         this.body.show = true;
+        a.living.grip.hide();
         this.dist = this.zoom;
         this.dir = [dx, dy, dz];
         a.living.figures.clear = 3;
@@ -59272,6 +59657,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       cam.updateMatrixWorld();
       this.dir = [dx, dy, dz];
       this.body.show = !this.first && this.dist > 0.95;
+      const G1 = a.living.grip;
+      if (this.first && !this.body.st.dead) G1.update(this.body.st, this.body.dress, dt, a.gfx.w / a.gfx.h, this.yaw, this.pitch);
+      else if (G1.mesh.visible) G1.hide();
       const s2 = a.world.sample(c.x, c.z, 1), ground = Math.max(s2.h, s2.water), alt = Math.max(0, c.y - ground), D2 = clamp2(this.zoom * 0.8 + 3 + alt * 1.1, 7, g6.S * 0.55);
       g6.alt = Math.max(0.5, alt);
       g6.inside = 1;
@@ -59795,9 +60183,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       }
     }
     // Down on a planet of an infinite box. as: a god, the avatar falling out of the sky, or back to where the player was.
-    async arrive(box, macro, fresh, { x, z, as, flight, mortal, body: body2 }) {
+    async arrive(box, macro, fresh, { x, z, as, flight, mortal, body: body3 }) {
       const { came, lost } = await this._wake(box, macro, fresh), world = this.world, god = this.god, A3 = airOf(macro.side);
-      this.planet = body2;
+      this.planet = body3;
       if (lost.length) this.cosmos.box.guests = [...this.cosmos.box.guests || [], ...box.guests.filter((q2) => lost.includes(q2.f.plural))];
       this.rider.dressUp(box.hero && box.hero.look);
       this.time = box.time;
@@ -59815,7 +60203,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         z = G7.z + Math.cos(G7.yaw) * 3.4;
         god.set({ x, z, D: 30, pitch: 0.4 }, true);
       }
-      if (!this.cosmos.lit(body2.id)) {
+      if (!this.cosmos.lit(body3.id)) {
         const k8 = this.living.sky;
         k8.frost = -0.85;
         for (let i = 0; i < 12; i++) k8._ground(999, 3);
@@ -59845,10 +60233,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         Object.assign(mortal, { x, y: Y2, z });
         this.rider.dropIn(x, z, null, { yaw: G7 ? Math.PI - G7.yaw : 0 }, mortal);
         if (G7) G7.awake = 1;
-        this.ui.mortal.say(`${body2.name}. ${fresh ? "No footprint but yours." : "You have been here before."}`, true);
+        this.ui.mortal.say(`${body3.name}. ${fresh ? "No footprint but yours." : "You have been here before."}`, true);
       } else if (!low) god.set({ D: A3 * 0.3, pitch: 0.75 });
       if (came.length) this.ui.toast(`${came.slice(0, 3).join(", ")}${came.length > 3 ? " and others" : ""} came along from the shelf.`, 6e3);
-      else if (fresh && as !== "mortal") this.ui.toast(body2.first ? "The first world. Zoom all the way out to leave it again." : `${body2.name}. Nobody has set foot here before you.`, 6e3);
+      else if (fresh && as !== "mortal") this.ui.toast(body3.first ? "The first world. Zoom all the way out to leave it again." : `${body3.name}. Nobody has set foot here before you.`, 6e3);
     }
     changed() {
       this.dirty = true;
@@ -60250,8 +60638,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         su.uInside.value = inside;
       }
       void bulb;
-      const near2 = c.D < 150 ? this.q.vol : 0;
-      this.terrain.update(g6.cam, g6.lod, dt, near2);
+      const near3 = c.D < 150 ? this.q.vol : 0;
+      this.terrain.update(g6.cam, g6.lod, dt, near3);
       if (this.rider.on) this.rider.mood(sun, su);
       this.clouds.update(this.living.flow ? dt : 0, this.god, sun, this.q, this.living.sky);
       this.living.frame(dt, g6.cam);

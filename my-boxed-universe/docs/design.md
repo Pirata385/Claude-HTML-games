@@ -439,3 +439,30 @@ Correções pedidas depois da 1.1:
 - **Veículos:** carro, trem com destino à escolha, navio a vapor e avião.
 - **Armas de fogo:** pistola, revólver, rifle e espingarda, com munição. Compradas ou feitas. Não ferem crianças.
 - Todo prédio novo tem interior, e a casa própria ganha mais dois níveis nessas eras.
+
+# Ajustes antes da etapa 12
+- **Água e buracos** (`src/world/pools.js`): um rio acaba onde seu leito sumiu, e cai em cascata pela borda. Um buraco ligado a um rio ou lago enche até a borda mais baixa, com no máximo 12 mil m³. O cálculo vem em fatias de 3 ms, um instante depois da escavação, e entra no mesmo passo de desfazer. Caixas antigas são revistas ao abrir.
+- **Thunderclap:** depois do primeiro anel, um segundo (1,9 s). No topo: cone de 860 m, nuvens abertas ao meio por 55 s (`src/render/gap.js`) e, entre 240 e 900 m, todos surdos e atordoados por 26 s.
+- **Ragdoll** (`src/life/doll.js`): o esqueleto vira pontos e hastes, com peso, chão e um resto de tônus. Vale para pessoas e bichos. `dolls.js` escolhe quem é simulado: 12 corpos ao mesmo tempo no Low, 26 no Medium, 44 no High. Quem parou não custa nada.
+- **Mira por cima do ombro** (`src/hero/sight.js`): se a linha da câmera acaba ao lado ou atrás da cabeça, os próprios olhos miram. Casas contam pelas paredes reais, não por um círculo.
+
+# Etapa 12 — Astranthropus (1.4)
+
+## Raças
+- `src/life/races.js` descreve cada raça em dados: tamanho das vilas, força, voo, modo de vida. Uma cultura pode ter uma raça; as seis culturas humanas não mudam. O próximo povo é uma linha em `races.js` e uma cultura em `names.js`.
+
+## Vilas
+- De 3 a 6 famílias, em lugares altos, longe das cidades. Cada vila é seu próprio clã: sem reino maior, estradas, guerras, liga ou eras.
+- Quando há famílias demais, uma parte voa para fundar outra vila. Cada tamanho de caixa comporta um número pequeno delas.
+- Quase não negociam: às vezes alguém desce a uma cidade vizinha. Exércitos que sobem até lá voltam sem armas.
+
+## Corpo
+- Humano com marcas: olhos que brilham de leve, sardas como estrelas, cabelos brancos, azuis, violeta ou verde-água.
+- Voam sem romper a barreira do som, correm muito rápido, carregam pedras e troncos e resistem a golpes que matariam um humano. Sem visão de calor nem outros poderes.
+
+## Surgimento
+- Mundos novos podem nascer com eles. Caixas antigas os recebem pela ferramenta **People**, que ganha a escolha da raça, ou por migração na caixa infinita, onde famílias trocam de planeta.
+
+## Jogar como um
+- Escolha da raça ao nascer, ou assumir a vida de um que já existe. Voo e força gastam fôlego e fome. Ainda se fere e morre.
+- Na caixa infinita, quem sobe até o ar acabar escolhe outro planeta do mesmo sistema.

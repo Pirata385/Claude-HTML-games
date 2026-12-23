@@ -8,6 +8,8 @@ export const CULTURES = [
   { name: 'Okanu', style: 'reed', warm: 0.6, wet: 0.6, on: words('o m k t n p y l b w ch'), v: words('a o e i u'), co: words('n l k m t'), town: words('ani oko ato ulu emba ira'), cloth: [[204, 72, 58], [226, 168, 56], [58, 130, 96]] },
   { name: 'Veshti', style: 'adobe', warm: 0.35, wet: -0.1, on: words('v p l c f g t r s m'), v: words('e i a o ia'), co: words('n r l s st ll'), town: words('ia ona essa ora enza alis'), cloth: [[232, 226, 210], [118, 58, 98], [90, 126, 150]] },
   { name: 'Tiyeh', style: 'timber', warm: -0.05, wet: 0.45, on: words('sh t y k h m s l x n'), v: words('i u e a ai'), co: words('n ng m h k'), town: words('shan yu kai lin mori to'), cloth: [[60, 66, 96], [168, 52, 62], [202, 178, 128]] },
+  // Not human: see races.js.
+  { name: 'Astranthropus', race: 'astran', style: 'star', warm: 0, wet: 0, on: words('l v s z th n el c ph r q m'), v: words('ae ei i ia e a y o'), co: words('n l r s th nd x'), town: words('ael iath orin elys ira une aris'), cloth: [[214, 220, 234], [66, 74, 132], [136, 116, 178]] },
 ];
 // skin, hair: shared by everyone; a culture only leans towards one end of the skin list.
 export const SKIN = [[244, 208, 180], [232, 188, 154], [214, 164, 124], [190, 136, 96], [158, 106, 72], [122, 80, 56], [92, 60, 44]];
@@ -20,7 +22,7 @@ export function personName(cul, r) { const c = CULTURES[cul]; let s = syl(c, r, 
 export function townName(cul, r) { const c = CULTURES[cul]; let s = syl(c, r, r.next() < 0.6); if (r.next() < 0.45) s = join(s, syl(c, r, true)); s = join(s, r.pick(c.town)); if (s.length < 4) s += 'en'; return cap(tidy(s)); }
 // towns: how many it holds. The same people call their state something else as it grows.
 export function realmName(cul, seat, era, towns, r) {
-  if (era === 0) return `${CULTURES[cul].name} of ${seat}`; const big = towns >= 6 && era >= 2 && era < 6 ? ['Empire of', 'High Realm of'] : era === 1 ? ['Chiefdom of', 'League of'] : era < 4 ? ['Kingdom of', 'Crown of', 'Duchy of'] : era === 4 ? ['Kingdom of', 'Republic of', 'Free Cities of'] : era === 5 ? ['Kingdom of', 'Republic of', 'Union of'] : ['Republic of', 'Federation of', 'United Cities of']; return `${r.pick(big)} ${seat}`;
+  if (CULTURES[cul].race) return `Kin of ${seat}`; if (era === 0) return `${CULTURES[cul].name} of ${seat}`; const big = towns >= 6 && era >= 2 && era < 6 ? ['Empire of', 'High Realm of'] : era === 1 ? ['Chiefdom of', 'League of'] : era < 4 ? ['Kingdom of', 'Crown of', 'Duchy of'] : era === 4 ? ['Kingdom of', 'Republic of', 'Free Cities of'] : era === 5 ? ['Kingdom of', 'Republic of', 'Union of'] : ['Republic of', 'Federation of', 'United Cities of']; return `${r.pick(big)} ${seat}`;
 }
 export const BANNERS = [[196, 52, 44], [48, 96, 176], [226, 170, 42], [58, 138, 80], [132, 66, 150], [230, 116, 40], [44, 150, 160], [222, 214, 196], [60, 58, 70], [214, 96, 134], [128, 160, 52], [120, 74, 44], [96, 112, 214], [168, 32, 78], [140, 196, 196], [196, 144, 96]];
 export const TRAITS = {

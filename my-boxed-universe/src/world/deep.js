@@ -2,6 +2,7 @@
 // seed; rooms, corridors, furniture and lights follow from that. Page and workers carve the same rooms into the density.
 import { Rng, hashInt } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
+import { HUMANS } from '../life/races.js';
 import { personName, townName, CULTURES } from '../life/names.js';
 export const DEEP_KINDS = { mine: { name: 'Mine', note: 'Timbered drifts that follow the ore.' }, crypt: { name: 'Crypt', note: 'Chapels and tombs under a stone gate.' }, hall: { name: 'Lost hall', note: 'The great hall of a people nobody remembers.' } };
 const CELL = 32, key = (i, j) => (i + 32768) * 65536 + j + 32768;
@@ -52,7 +53,7 @@ export class Deep {
 function steepest(world, x, z) { const L = world.inner - 40; let best = [x, z], top = 0; for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 14 * Math.sqrt(i) * (1 + world.m.side / 3000), X = clamp(Math.round(x + Math.cos(a) * d), -L, L), Z = clamp(Math.round(z + Math.sin(a) * d), -L, L), g = Math.hypot(world.height(X + 7, Z, 4) - world.height(X - 7, Z, 4), world.height(X, Z + 7, 4) - world.height(X, Z - 7, 4)) / 14; if (g > top && g < 0.9) { top = g; best = [X, Z]; } } return best; }
 // ---- where they are. avoid: [{x, z}] places to stay away from, such as the towns of an older box.
 export function planDeep(world, avoid = []) {
-  const M = world.m, side = M.side, r = new Rng(hashInt(M.seed, 707)), want = Math.round(4 * Math.pow(side / 512, 0.62)), gap = Math.max(80, side * 0.075), out = [], built = [], cults = CULTURES.length, H = world.inner; let tries = want * 420; while (out.length < want && tries-- > 0) {
+  const M = world.m, side = M.side, r = new Rng(hashInt(M.seed, 707)), want = Math.round(4 * Math.pow(side / 512, 0.62)), gap = Math.max(80, side * 0.075), out = [], built = [], cults = HUMANS.length, H = world.inner; let tries = want * 420; while (out.length < want && tries-- > 0) {
     let x = Math.round(r.range(-H + 40, H - 40)), z = Math.round(r.range(-H + 40, H - 40)); const roll = r.next(), turn = r.next() * 6.283, seed = r.int(1e9); if (roll < 0.4) [x, z] = steepest(world, x, z); const s = world.sample(x, z, 1), h = s.h0; if (h < Math.max(0, s.water) + 3 || s.bank > 0.05 || out.some((d) => Math.hypot(d.x - x, d.z - z) < gap) || avoid.some((t) => Math.hypot(t.x - x, t.z - z) < 82) || world.open(x, z)) continue;
     const gx = (world.height(x + 7, z) - world.height(x - 7, z)) / 14, gz = (world.height(x, z + 7) - world.height(x, z - 7)) / 14, g = Math.hypot(gx, gz); const picky = tries > want * 90; let k, yaw; if (g > 0.22 && g < 1.1 && (roll < 0.4 || !picky)) { k = 'mine'; yaw = Math.atan2(gx, gz); } else if (g < 0.2 && (roll >= 0.4 || !picky)) { k = roll < 0.76 ? 'crypt' : 'hall'; yaw = turn; } else continue; const d = { k, x, y: Math.round(h * 100) / 100, z, yaw: Math.round(yaw * 1000) / 1000, seed }; const b = fits(world, d, avoid, built); if (!b) continue; built.push(b);
     const q = new Rng(seed ^ 0x5bd1), c = q.int(cults); d.name = k === 'mine' ? `${townName(c, q)} Mine` : k === 'crypt' ? `Crypt of ${personName(c, q)}` : `Halls of ${townName(c, q)}`; out.push(d);

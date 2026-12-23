@@ -11,12 +11,12 @@ export const humanRig = { bones: J.map(([p, x, y, z]) => ({ p, x, y, z })), legs
 // Wearable groups. 0 is always there.
 export const G = { SHORT: 1, LONG: 2, BUN: 3, BEARD: 4, HOOD: 5, HELM: 6, STRAW: 7, CROWN: 8, MAN: 9, WOMAN: 10, TUNIC: 11, ROBE: 12, ARMOUR: 13, CAPE: 14, PACK: 15, AXE: 16, HOE: 17, SPEAR: 18, SWORD: 19, SHIELD: 20, BOW: 21, HAMMER: 22, ROD: 23, TORCH: 24, BUNDLE: 25, STAFF: 26, MUSKET: 27, CAP: 28, PICK: 29, CLUB: 30, LIGHT: 31,
   // held (up to 39) and worn (from 40) in the ages of steam and of asphalt
-  RIFLE: 32, PISTOL: 33, REVOLVER: 34, SHOTGUN: 35, CASE: 36, WRENCH: 37, TOPHAT: 40, COAT: 41, HARDHAT: 42, SKIRT: 43, PEAK: 44, HELMET: 45, SCARF: 46,
+  RIFLE: 32, PISTOL: 33, REVOLVER: 34, SHOTGUN: 35, CASE: 36, WRENCH: 37, BOULDER: 38, LOG: 39, TOPHAT: 40, COAT: 41, HARDHAT: 42, SKIRT: 43, PEAK: 44, HELMET: 45, SCARF: 46,
   // eyes that shine and freckles like stars: colour slot 5 gives light of its own
   STARS: 47 };
 export const GUNS = [G.MUSKET, G.RIFLE, G.PISTOL, G.REVOLVER, G.SHOTGUN];
 const W = [255, 255, 255], k = (f) => W.map((v) => v * f), WOOD = [122, 84, 54], STEEL = [176, 182, 192], IRON = [104, 106, 116], GOLD = [240, 196, 84], LEATHER = [106, 70, 46], STRAW = [226, 192, 108];
-const FAR_PARTS = new Set([0, G.TUNIC, G.ROBE, G.HELM, G.SPEAR, G.SWORD, G.SHIELD, G.CAPE, G.STRAW, G.STAFF, G.MUSKET, G.RIFLE, G.TOPHAT, G.COAT, G.HARDHAT, G.SKIRT, G.HELMET, G.STARS]);
+const FAR_PARTS = new Set([0, G.TUNIC, G.ROBE, G.HELM, G.SPEAR, G.SWORD, G.SHIELD, G.CAPE, G.STRAW, G.STAFF, G.MUSKET, G.RIFLE, G.TOPHAT, G.COAT, G.HARDHAT, G.SKIRT, G.HELMET, G.STARS, G.BOULDER, G.LOG]);
 // From afar the groups that nobody could make out are never built; hair and trunk are the same for all.
 // age: 0 only what the first five ages wear and hold, 1 only what is needed with something of the last two, 2 everything.
 const OLD_ONLY = new Set([G.HELM, G.CROWN, G.ARMOUR, G.TUNIC, G.SPEAR, G.SWORD, G.SHIELD, G.BOW, G.MUSKET, G.TORCH]), KEPT = [(g) => g < 32 || g === G.STARS, (g) => !OLD_ONLY.has(g), () => true];
@@ -81,6 +81,8 @@ function human(d) {
   s.group = G.STAFF; pole(-0.85, 0.85, 0.016); s.blob([hx, hy + 0.93, hz], 0.07, [255, 220, 140], B.TOOL, 0); s.group = G.MUSKET; pole(-0.35, 0.95, 0.017, IRON); box(hx - 0.02, hy - 0.42, hz - 0.05, hx + 0.02, hy + 0.35, hz + 0.02, WOOD, B.TOOL);
   const ox = J[14][1], oy = J[14][2], oz = J[14][3]; s.group = G.SHIELD; { const m = d ? 9 : 5; for (let i = 0; i < m; i++) { const a = i / m * 6.283, b = (i + 1) / m * 6.283, R = 0.33, Q = (t, r, X) => [ox + 0.05 + X, oy + 0.12 + Math.cos(t) * r, oz + Math.sin(t) * r, ...O]; s.tri(Q(a, R, 0), Q(b, R, 0), Q(0, 0, 0.07), i % 2 ? k(1) : k(0.86), 3); s.tri(Q(b, R, 0), Q(a, R, 0), Q(0, 0, 0), WOOD); } s.blob([ox + 0.12, oy + 0.12, oz], 0.06, IRON, B.OFF, 0); } s.group = G.BOW; s.tube([[ox, oy + 0.62, oz - 0.12], [ox, oy + 0.32, oz + 0.05], [ox, oy, oz + 0.08], [ox, oy - 0.32, oz + 0.05], [ox, oy - 0.62, oz - 0.12]], [0.006, 0.014, 0.017, 0.014, 0.006], 4, WOOD, O); s.tube([[ox, oy + 0.62, oz - 0.12], [ox, oy - 0.62, oz - 0.12]], [0.003, 0.003], 3, [230, 220, 200], O);
   s.group = G.LIGHT; s.tube([[ox, oy - 0.2, oz + 0.03], [ox, oy + 0.4, oz + 0.03]], 0.018, d ? 5 : 3, WOOD, O); s.blob([ox, oy + 0.47, oz + 0.03], [0.05, 0.09, 0.05], [255, 190, 70], B.OFF, 0);
+  // what no human lifts, over the head
+  s.group = G.BOULDER; s.blob([0, 2.5, 0.02], [0.62, 0.5, 0.56], [150, 146, 142], B.CHEST, d ? 1 : 0); s.group = G.LOG; s.tube([[-1.9, 2.24, 0.03], [1.9, 2.24, 0.03]], [0.2, 0.24], d ? 7 : 4, [118, 86, 60], C); if (d) s.tube([[0.9, 2.3, 0.03], [1.25, 2.62, 0.1]], [0.07, 0.04], 4, [118, 86, 60], C);
   s.group = G.BUNDLE; s.tube([[-0.2, 1.02, 0.28], [0.2, 1.02, 0.28]], [0.12, 0.12], d ? 7 : 4, STRAW, C); if (d) for (let i = 0; i < 3; i++) s.tube([[-0.3, 1.1 + (i % 2) * 0.07, 0.24 + i * 0.05], [0.3, 1.1 + (i % 2) * 0.07, 0.24 + i * 0.05]], [0.035, 0.035], 4, WOOD, C);
   // ---- the ages of steam and of asphalt: hats, coats, guns
   const m2 = d ? 8 : 5, hat = (g, rows, col, slot = 0) => { s.group = g; body(rows.map(([y, w, dz, z]) => [y, w, dz, z === undefined ? -0.006 : z, H]), m2, col, slot, 3); }; hat(G.TOPHAT, [[1.722, 0.15, 0.165], [1.734, 0.152, 0.167], [1.738, 0.094, 0.104], [1.92, 0.1, 0.11]], (i) => (i === 1 ? [62, 56, 64] : [44, 40, 46])); hat(G.HARDHAT, [[1.7, 0.116, 0.142, 0.008], [1.712, 0.114, 0.138, 0.006], [1.76, 0.1, 0.112], [1.812, 0.062, 0.07], [1.828, 0.016, 0.018]], (i) => (i ? [246, 196, 62] : [214, 160, 44]));
@@ -168,6 +170,7 @@ function heroArms(st, tilt) {
   if (st.act === 'punch') { const p = a < 0.09 ? a / 0.09 : 1 - smooth(0.2, 0.42, a); R(B.CHEST, 0, 0.55 * p); R(B.UAR, fwd * p, 0, -0.05); R(B.FAR, -0.05 - 1.2 * (1 - p)); R(B.UAL, 0.5 * p - 0.3, 0, 0.2); R(B.FAL, -1.4); return [0.25 * p * (tilt ? 0 : 1), -0.05 * p]; }
   if (st.act === 'slam') { const p = 1 - smooth(0.35, 0.75, a); R(B.UAR, -0.75 * p, 0, -0.1); R(B.FAR, -0.1); R(B.UAL, 0.9 * p, 0, 0.7 * p); R(B.HEAD, -0.5 * p); return [0.75 * p, -0.42 * p]; }
   if (st.act === 'heat') { LOC[B.HEAD * 3] = -clamp(aim, -0.9, 0.7) - tilt * 0.8; LOC[B.HEAD * 3 + 1] = 0; R(B.UAL, 0.35, 0, 0.42); R(B.UAR, 0.35, 0, -0.42); R(B.FAL, -0.7); R(B.FAR, -0.7); return [0.12, 0]; }
+  if (st.act === 'bear') { const q = Math.sin(st.t * 2.2) * 0.02; R(B.UAL, -2.95 - tilt + q, 0, 0.16); R(B.UAR, -2.95 - tilt - q, 0, -0.16); R(B.FAL, -0.22); R(B.FAR, -0.22); return [0, -0.03]; }
   if (st.act === 'mind') { const q = Math.sin(st.t * 3) * 0.05; R(B.UAR, fwd + q, 0, -0.08); R(B.FAR, -0.12); R(B.UAL, -0.3, 0, 0.35); R(B.FAL, -0.8); return [0, 0]; }
   if (st.act === 'throw') { const p = a < 0.1 ? a / 0.1 : 1 - smooth(0.18, 0.5, a); R(B.CHEST, 0, 0.6 * p); R(B.UAR, fwd * (0.6 + 0.4 * p), 0, 0.1); R(B.FAR, -0.1); return [0.3 * p * (tilt ? 0 : 1), 0]; }
   // Thunderclap: the arms go wide and back while force gathers, then the palms meet and stay there while the air rings.

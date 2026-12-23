@@ -25,6 +25,7 @@ export function grasp(st) {
     case 'clap': { const go = smooth(0, 0.13, a), home = smooth(0.34, 0.95, a), meet = pose([0.026, -0.08, -0.52], [0.35, 0, -1.57], 0.04); R = blend(blend(SIDE, meet, go), R, home); L = blend(blend(SIDE, meet, go), L, home); break; }
     case 'heat': R = blend(R, LOW, 0.8); L = blend(L, LOW, 0.8); break;
     case 'cast': R = { ...OPEN, p: [OPEN.p[0], OPEN.p[1] + 0.012 * Math.sin(t * 5), OPEN.p[2]] }; if (!off) L = blend(L, OPEN, 0.55); break;
+    case 'bear': { const b = 0.006 * Math.sin(t * 2.2); R = pose([0.33, 0.27 + b, -0.6], [1.35, 0.1, -0.25], 0.12, 1); L = mirror(pose([0.33, 0.27 - b, -0.6], [1.35, 0.1, -0.25], 0.12, 1)); break; }
     case 'mind': R = pose([0.11 + shiver(1), -0.1 + 0.008 * Math.sin(t * 2.3), -0.64], [0.75, 0.12, -0.1], 0.28, 1); break;
     case 'throw': { const go = smooth(0, 0.1, a), home = smooth(0.22, 0.5, a); R = blend(blend(pose([0.24, -0.02, -0.34], [1.2, 0, -0.2], 0.4), pose([0.06, -0.07, -0.82], [0.5, 0.1, 0], 0.05, 0.6), go), R, home); break; }
     case 'set': { const go = smooth(0, 0.14, a), home = smooth(0.24, 0.45, a), q = blend(L, pose([0.09, -0.13, -0.78], [0.2, 0.2, -1.2], 0.9), go * (1 - home)); L = q; break; }

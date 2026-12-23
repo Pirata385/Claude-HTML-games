@@ -102,7 +102,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 .panel .hint{flex:1 1 100%;text-align:center;font-size:15px}
 .panel .slide{width:180px;margin:0}
 .panel .field{margin:0;display:flex;align-items:center;gap:10px}
-.panel .choice button{min-width:70px}
+.panel .choice button{min-width:70px;flex:1 0 auto}
 .panel output{font-weight:500}
 .biomes{flex-direction:column;gap:2px!important}
 .swatches{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}

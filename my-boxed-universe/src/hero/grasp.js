@@ -41,5 +41,5 @@ export function grasp(st) {
     case 'spell': { const k = smooth(0, 0.1, a) * (1 - smooth(0.4, 0.7, a)), h = pose([0.08, -0.05, -0.7], [1.2, 0.1, 0.1], 0.08, 1); if (off) R = blend(R, h, k); else L = blend(L, h, k); break; }
     default: if (st.whole === 'ride' || st.whole === 'sit') { if (!held) R = REINS; if (!off) L = REINS; }
   }
-  return { R, L: mirror(L) };
+  return { R, L: mirror(L), gun: !!st.gun };
 }

@@ -14,7 +14,7 @@ class Layer { // one spacing of one kind
 }
 
 export class Edits {
-  constructor() { this.layers = [[], [], [], [], []]; this.ops = []; this.buckets = new Map(); this.any = false; this.dirty = new Set(); this.opsSent = 0; this.opsReset = false; this.history = []; this.stroke = null; this.turn = 0; }
+  constructor() { this.layers = [[], [], [], [], []]; this.ops = []; this.buckets = new Map(); this.any = false; this.dirty = new Set(); this.opsSent = 0; this.opsReset = false; this.history = []; this.stroke = null; this.turn = 0; this.moved = []; this.undone = 0; }
   _layer(kind, L, make) { const list = this.layers[kind]; let l = list.find((q) => q.L === L); if (!l && make) { l = new Layer(kind, L); list.push(l); list.sort((a, b) => a.L - b.L); } return l; }
   // turn counts every change but plain digging: whoever remembers a piece of land asks whether it is still the same.
   _set(l, i, j, v) {
@@ -52,7 +52,7 @@ export class Edits {
   _grow(b) { const s = this.stroke; if (s) s.area = s.area ? { x0: Math.min(s.area.x0, b.x0), z0: Math.min(s.area.z0, b.z0), x1: Math.max(s.area.x1, b.x1), z1: Math.max(s.area.z1, b.z1) } : { x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 }; return b; }
   commit() { const s = this.stroke; this.stroke = null; if (!s || (!s.chunks.size && s.ops === this.ops.length)) return false; this.history.push(s); if (this.history.length > 24) this.history.shift(); return true; }
   undo() {
-    const s = this.history.pop(); if (!s) return null;
+    const s = this.history.pop(); if (!s) return null; this.undone++;
     for (const [id, arr] of s.chunks) { const [k, L, key] = id.split('|').map(Number); this._put(k, L, key, arr); this.dirty.add(id); }
     if (this.ops.length > s.ops) { this.ops.length = s.ops; this.opsReset = true; this._index(); } this._refresh(); return s.area || true;
   }
@@ -60,7 +60,8 @@ export class Edits {
 
   // On a round world (side set) a stroke over the seam lands on both ends of the map.
   _images(x, z, r) { const S = this.side, H = S / 2, X = x - S * Math.floor((x + H) / S), Z = z - S * Math.floor((z + H) / S), l = [[X, Z]]; for (const a of [0, -S, S]) for (const b of [0, -S, S]) if ((a || b) && X + a - r < H && X + a + r > -H && Z + b - r < H && Z + b + r > -H) l.push([X + a, Z + b]); return l; }
-  stamp(world, tool, x, z, r, strength, ctx) {
+  stamp(world, tool, x, z, r, strength, ctx) { const b = this._press(world, tool, x, z, r, strength, ctx); if (tool !== 'biome' && tool !== 'forest' && tool !== 'water' && tool !== 'gash') this._stir(b); return b; }
+  _press(world, tool, x, z, r, strength, ctx) {
     if (!this.side) return this._stamp(world, tool, x, z, r, strength, ctx); const l = this._images(x, z, r + 5 * 2 ** Edits.spacing(r) + 8), first = this._stamp(world, tool, l[0][0], l[0][1], r, strength, ctx); for (const [X, Z] of l.slice(1)) first.samples += this._stamp(world, tool, X, Z, r, strength, ctx, true).samples; return first;
   }
   _stamp(world, tool, x, z, r, strength, ctx, again) {
@@ -97,7 +98,10 @@ export class Edits {
     } else if (tool === 'forest') { const l = this._layer(VEG, L, true); each((i, j, d) => { const f = (1 - smooth(0.6, 1, d)) * (0.15 + 0.4 * strength) * (ctx.clear ? -1 : 1); this._set(l, i, j, clamp(l.get(i, j) + f, -1, 1)); }); }
     this._refresh(); const e = reach + 3 * cell, done = (b) => (again ? b : this._grow(b)); return done({ samples, x0: x - e, z0: z - e, x1: x + e, z1: z + e });
   }
-  dig(x, y, z, r) {
+  // Ground that was taken away or moved, for the water to look at.
+  _stir(b) { if (b && this.moved.length < 200) this.moved.push({ x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 }); return b; }
+  dig(x, y, z, r) { return this._stir(this._hole(x, y, z, r)); }
+  _hole(x, y, z, r) {
     if (this.side) { const l = this._images(x, z, r + 40); let a = null; for (const [X, Z] of l) { const b = this._dig(X, y, Z, r, a ? null : this.ops[this.lastDig]); if (!a) { if (!b) return null; a = b; this.lastDig = this.ops.length - 1; } } return a; }
     return this._dig(x, y, z, r, this.ops[this.ops.length - 1]);
   }

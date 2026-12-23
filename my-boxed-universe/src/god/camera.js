@@ -21,6 +21,8 @@ export class GodCamera {
   _height(x, z) { const s = this.world.sample(x, z, Math.max(1, this.cur.D * 0.012)); return Math.max(s.h, s.water); }
   // Slide the ground under the cursor by a screen distance, in low-res-independent CSS pixels.
   pan(dx, dy, viewH) { const g = this.goal, k = 2 * Math.tan(this.cam.fov * Math.PI / 360) * g.D / viewH, s = Math.sin(g.yaw), c = Math.cos(g.yaw), f = Math.min(3, 1 / Math.max(0.3, Math.sin(g.pitch))); g.x += (-dx * c - dy * s * f) * k; g.z += (dx * s - dy * c * f) * k; this._limit(); }
+  // Glides to the view from straight above (1) or along the ground to the horizon (0).
+  tip(up) { this.goal.pitch = up ? 1.5 : 0; this._limit(); }
   turn(dyaw, dpitch) { this.goal.yaw += dyaw; this.goal.pitch += dpitch; this._limit(); }
   // Zoom by a factor; `at` (a ground point) stays where it is on screen.
   zoom(f, at) { const g = this.goal, was = g.D; if (f > 1 && this.world.wrap && g.D >= this.maxD * 0.985) { if (this.onTop) this.onTop(); return; } g.D = clamp(g.D * f, 3.2, this.maxD); const k = 1 - g.D / was; if (at && k > 0) { g.x += (at.x - g.x) * k; g.z += (at.z - g.z) * k; } else if (k < 0 && !this.world.wrap) { const t = smooth(0.5, 1.1, g.D / this.S) * Math.min(1, -k * 2); g.x *= 1 - t; g.z *= 1 - t; } const nat = lerp(0.42, 0.72, smooth(0.02, 0.6, g.D / this.S)); g.pitch += (nat - g.pitch) * Math.min(0.35, Math.abs(k) * 0.5); this._limit(); }

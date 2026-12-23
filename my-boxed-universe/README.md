@@ -73,7 +73,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Heat vision, five levels.** *Burn* sets grass, trees, roofs and clothes alight. *Cut* slices people, beasts, trees and houses along the line you draw and ploughs the ground. *Melt* turns rock into trenches and pools of lava, which runs downhill. *Vaporize* cuts 34 m deep and leaves nothing of the living. *Split worlds* cuts to the bottom of everything and runs on to the horizon.
 - **Slicing planets.** In an infinite box, draw a line across a moon or a planet in the sky, or across any world from space. The cut goes exactly where you look: a zigzag leaves two pieces with teeth that fit into each other. A short scratch closes again, a long one runs on by itself, and a gaze held still cuts from top to bottom. Held on the ground of a planet, the cut goes all the way round, you are thrown out into space and see the pieces part; you are warned before.
 - The pieces stay in the sky for good. You can land on them, and a canyon of fire marks the cut. A world bears three cuts; the fourth leaves only rubble.
-- **Thunderclap, four strengths.** A *tap* bursts the heads of those right beside you and leaves the ground whole. *A little* gathered, it scoops out the ground before you and tears off the upper half of whoever is in reach. *Half* gathered, the hole opens like a cone. At *full* strength everything in reach bursts, and the cone runs on for hundreds of metres, through mountains too.
+- **Thunderclap, two rings of charge.** A *tap* bursts the heads of those right beside you and leaves the ground whole. *A little* gathered, it scoops out the ground before you and tears off the upper half of whoever is in reach. *Half* gathered, the hole opens like a cone. At *full* strength everything in reach bursts, and the cone runs on for hundreds of metres, through mountains too. Keep holding and a *second ring* fills: the cone grows to some 860 metres, and at the very end the clouds part along its way and people far out of reach are left deaf and dazed for a while.
 - **Too near.** Whoever stands at your fist when a gathered blow lands, or under you when you come down hard, bursts. Children are only pushed aside.
 - **Hands.** Put your powers aside and do all that a mortal does: talk, trade, court, take on tasks, gather, make things, wear and wield them, ride beasts, drink from wells and cast spells. You feel no hunger and cannot die. Bag, skills and spells stay with the box and come along to other worlds.
 - **Torches** go into the ground or onto the wall you look at, so that you find the way out of a cave. A god has as many as it likes, a mortal makes them from sticks. They burn for good, can be taken back, and fall when the rock behind them is gone.
@@ -116,7 +116,8 @@ The game saves by itself every minute, when you leave the tab and when you close
 | --- | --- | --- |
 | Move | Drag, or W A S D | One finger (Move tool) |
 | Zoom | Wheel, or + and − | Pinch |
-| Turn and tilt | Right drag, or Q E and R F | Twist two fingers; tilt buttons |
+| Turn and tilt | Right drag, or Q E and R F | Twist two fingers |
+| See it from above, look to the horizon | Buttons on the right; hold to tilt slowly | The same |
 | Fly closer | Double click (Move tool) | Double tap |
 | See who it is | Click somebody (Move tool) | Tap somebody |
 | Use a tool | Pick it (1 to 9, 0) and hold | Pick it and hold |

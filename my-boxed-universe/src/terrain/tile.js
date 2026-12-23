@@ -35,10 +35,12 @@ function paint(world, x, z, c, ny, bio, S) {
 let tint = (c) => c; // colours of the planet this square lies on
 const put = (o, i, n, sky) => { const k = i * 4; { const c = tint([out.r, out.g, out.b], out.glow ? 0 : out.w0); out.r = c[0]; out.g = c[1]; out.b = c[2]; } o.col[k] = clamp(out.r, 0, 255); o.col[k + 1] = clamp(out.g, 0, 255); o.col[k + 2] = clamp(out.b, 0, 255); o.col[k + 3] = 255 - out.glow * 255; o.nrm[k] = Math.round(n[0] * 127); o.nrm[k + 1] = Math.round(n[1] * 127); o.nrm[k + 2] = Math.round(n[2] * 127); o.mat[k] = out.w0 * 255; o.mat[k + 1] = out.w1 * 255; o.mat[k + 2] = out.w2 * 255; o.mat[k + 3] = sky; };
 
-function waterMesh(x0, step, H, W, n, g) { // H, W: (RES+1)^2 grids; emits only cells that touch water
+// H, W: (RES+1)^2 grids; emits only cells that touch water. F: the ground where a river has lost its bed: there the water
+// falls over the edge instead of standing out from it.
+function waterMesh(x0, step, H, W, n, F) {
   let any = false, flat = true, lv = null; for (let i = 0; i < n * n; i++) if (W[i] > H[i]) { any = true; if (lv === null) lv = W[i]; else if (Math.abs(lv - W[i]) > 0.02) flat = false; } else flat = false; if (!any) return null;
   const st = flat ? 8 : 1, map = new Int32Array(n * n).fill(-1), pos = [], idx = []; const near = (i, j) => { let best = NOWATER; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = i + a, Y = j + b; if (X >= 0 && Y >= 0 && X < n && Y < n) best = Math.max(best, W[Y * n + X]); } return best; };
-  const vert = (i, j) => { const k = j * n + i; if (map[k] < 0) { const w = W[k] > BOILED ? W[k] : near(i, j); map[k] = pos.length / 4; pos.push(i * step, w, j * step, w - H[k]); } return map[k]; };
+  const vert = (i, j) => { const k = j * n + i; if (map[k] < 0 && F && F[k] > NOWATER) { map[k] = pos.length / 4; pos.push(i * step, F[k] + 0.15, j * step, 0.7); } if (map[k] < 0) { const w = W[k] > BOILED ? W[k] : near(i, j); map[k] = pos.length / 4; pos.push(i * step, w, j * step, w - H[k]); } return map[k]; };
   for (let j = 0; j < RES; j += st) for (let i = 0; i < RES; i += st) { const a = j * n + i, b = a + st, c = a + st * n, d = c + st; if (!(W[a] > H[a] || W[b] > H[b] || W[c] > H[c] || W[d] > H[d])) continue; const A = vert(i, j), Bv = vert(i + st, j), C = vert(i, j + st), D = vert(i + st, j + st); idx.push(A, C, Bv, Bv, C, D); }
   return { pos: Float32Array.from(pos), idx: Uint16Array.from(idx) };
 }
@@ -84,7 +86,7 @@ export function buildTile(world, lvl, ix, iz, opt = {}) {
   const own = world.m.params && world.m.params.planet; tint = tinter(own);
   const side = world.m.side, T = side / 2 ** lvl, step = T / RES, x0 = -side / 2 + ix * T, z0 = -side / 2 + iz * T, n = RES + 1;
   const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep, opt.ore === false || opt.quick ? 0 : opt.dense === false ? 1 : 2)) || heights(world, x0, z0, step);
-  t.water = waterMesh(x0, step, t.H, t.W, n); delete t.H; delete t.W;
+  t.water = waterMesh(x0, step, t.H, t.W, n, t.F); delete t.H; delete t.W; delete t.F;
   // quick: only the ground itself, for a hole somebody is waiting to see. Trees, grass and ore follow in a moment.
   if (opt.quick) { t.quick = true; t.props = t.start = null; } else { const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; } t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE);
   let min = 1e9, max = -1e9; for (let i = 1; i < t.pos.length; i += 3) { const v = t.pos[i]; if (v < min) min = v; if (v > max) max = v; } t.min = min; t.max = Math.max(max, t.water ? 0 : max); return t;
@@ -93,7 +95,7 @@ export function buildTile(world, lvl, ix, iz, opt = {}) {
 function heights(world, x0, z0, step) {
   const n = RES + 1, m = n + 2, G = new Float32Array(m * m), W = new Float32Array(n * n), H = new Float32Array(n * n), verts = n * n + 4 * n, o = { pos: new Float32Array(verts * 3), nrm: new Int8Array(verts * 4), col: new Uint8Array(verts * 4), mat: new Uint8Array(verts * 4) };
   const lim = world.half; for (let j = 0; j < m; j++) { G[j * m] = world.height(world.wrap ? x0 - step : clamp(x0 - step, -lim, lim), z0 + (j - 1) * step, step); G[j * m + m - 1] = world.height(x0 + n * step, z0 + (j - 1) * step, step); } for (let i = 1; i < m - 1; i++) { G[i] = world.height(x0 + (i - 1) * step, z0 - step, step); G[(m - 1) * m + i] = world.height(x0 + (i - 1) * step, z0 + n * step, step); }
-  const SS = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const S = world.sample(x0 + i * step, z0 + j * step, step), k = j * n + i; H[k] = S.h; W[k] = S.water; G[(j + 1) * m + i + 1] = S.h; SS.push({ h: S.h, h0: S.h0, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug }); }
+  const SS = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const S = world.sample(x0 + i * step, z0 + j * step, step), k = j * n + i; H[k] = S.h; W[k] = S.water; G[(j + 1) * m + i + 1] = S.h; SS.push({ h: S.h, h0: S.h0, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, lost: S.lost }); }
   const nr = [0, 1, 0]; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const k = j * n + i, g = (j + 1) * m + i + 1, dx = (G[g + 1] - G[g - 1]) / (2 * step), dz = (G[g + m] - G[g - m]) / (2 * step), l = 1 / Math.sqrt(dx * dx + dz * dz + 1); nr[0] = -dx * l; nr[1] = l; nr[2] = -dz * l;
     const x = x0 + i * step, z = z0 + j * step; Object.assign(world.S, SS[k]); paint(world, x, z, step, l, world.landBiome(x, z, step), SS[k]); o.pos[k * 3] = i * step; o.pos[k * 3 + 1] = H[k]; o.pos[k * 3 + 2] = j * step; put(o, k, nr, 255);
@@ -101,8 +103,8 @@ function heights(world, x0, z0, step) {
   const idx = new Uint16Array((RES * RES + 4 * RES) * 6); let q = 0; for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; if ((i + j) & 1) { idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; } else { idx[q++] = a; idx[q++] = c; idx[q++] = d; idx[q++] = a; idx[q++] = d; idx[q++] = b; } }
   let v = n * n; const drop = step * 1.6 + 0.4; const skirt = (at, flip) => { const s = v; for (let i = 0; i < n; i++) { const k = at(i); o.pos[v * 3] = o.pos[k * 3]; o.pos[v * 3 + 1] = o.pos[k * 3 + 1] - drop; o.pos[v * 3 + 2] = o.pos[k * 3 + 2]; for (let e = 0; e < 4; e++) { o.nrm[v * 4 + e] = o.nrm[k * 4 + e]; o.col[v * 4 + e] = o.col[k * 4 + e]; o.mat[v * 4 + e] = o.mat[k * 4 + e]; } v++; } for (let i = 0; i < RES; i++) { const a = at(i), b = at(i + 1), c = s + i, d = c + 1; if (flip) { idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = d; idx[q++] = c; } else { idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; } } };
   skirt((i) => i, true); skirt((i) => RES * n + i, false); skirt((i) => i * n, false); skirt((i) => i * n + RES, true);
-  for (let k = 0; k < n * n; k++) if (!(W[k] > H[k])) H[k] = SS[k].h0; // depth for the water: a dry hole counts as its old ground
-  return { plain: true, pos: o.pos, nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: idx.length, H, W, bottom: 0 };
+  let F = null; for (let k = 0; k < n * n; k++) if (!(W[k] > H[k])) { if (SS[k].lost) { F = F || new Float32Array(n * n).fill(NOWATER); F[k] = H[k]; } H[k] = SS[k].h0; if (SS[k].lost) W[k] = NOWATER; } // depth for the water: a dry hole counts as its old ground
+  return { plain: true, pos: o.pos, nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: idx.length, H, W, F, bottom: 0 };
 }
 
 // Surface nets over a 34 x 34 column of 1 m samples. Enclosed caves go to the end of the index list (from `hidden`).
@@ -115,7 +117,7 @@ function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
   const N = 34, n = RES + 1, ed = world.edits, ny0 = (lo) => Math.floor((Math.max(Math.floor(world.floor) - 2, Math.floor(span ? Math.min(lo - 8, span[0]) : lo - depth))) / 8) * 8, top = (lo, hi) => (span && lo - 8 > span[1] ? Math.ceil(span[1]) : Math.ceil(hi) + 2), at = (i, j, k) => (k * N + i) * ny + j;
   // What was worked out before is kept: a hole that is dug changes a few cells of it, and nothing has to be asked anew.
   const key = `${x0}|${z0}|${depth}|${span ? span.join() : ''}`, reaches = (o) => o[0] + o[3] + 2 > x0 - 2 && o[0] - o[3] - 2 < x0 + 34 && o[2] + o[3] + 2 > z0 - 2 && o[2] - o[3] - 2 < z0 + 34; let memo = MEMO.get(key); if (memo && (memo.world !== world || memo.turn !== ed.turn || memo.count > ed.ops.length)) memo = null; let news = null; if (memo) { news = ed.ops.slice(memo.count).filter(reaches); let lo = memo.lo; for (const o of news) lo = Math.min(lo, o[1] - o[3]); if (ny0(lo) !== memo.y0 || top(lo, memo.hi) !== memo.y1) memo = null; else memo.lo = lo; }
-  const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : [], col = (i, k) => { const S = world.sample(x0 + i - 1, z0 + k - 1, 1); return { h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: 0 }; }; let cols, y0, y1, ny, D, ops;
+  const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : [], col = (i, k) => { const S = world.sample(x0 + i - 1, z0 + k - 1, 1); return { h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: 0, lost: S.lost }; }; let cols, y0, y1, ny, D, ops;
   if (memo) {
     ({ cols, y0, y1, D } = memo); ny = y1 - y0 + 1; for (const o of news) { const [ox, oy, oz, r] = o, i0 = Math.max(0, Math.floor(ox - x0 + 1 - r - 2)), i1 = Math.min(N - 1, Math.ceil(ox - x0 + 1 + r + 2)), k0 = Math.max(0, Math.floor(oz - z0 + 1 - r - 2)), k1 = Math.min(N - 1, Math.ceil(oz - z0 + 1 + r + 2)); for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
       const q = k * N + i, was = cols[q], c = col(i, k); c.roof = was.roof; cols[q] = c; const x = x0 + i - 1, z = z0 + k - 1, dx = x - ox, dz = z - oz; for (let j = Math.max(0, Math.floor(oy - r - 2 - y0)), e = Math.min(ny - 1, Math.ceil(oy + r + 2 - y0)); j <= e; j++) { const y = y0 + j, p = at(i, j, k); if (c.h0 - y <= -40) continue; const dy = y - oy, s = Math.sqrt(dx * dx + dy * dy + dz * dz) - r; let d = D[p]; if (!(s < d && s < 2)) continue; d = s; const bed = world.floor - y; if (bed > d) d = bed; if (j < 2) d = Math.max(d, 1); if (d === 0) d = 1e-4; D[p] = d; } } }
@@ -136,7 +138,7 @@ function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
     }
     if (enclosed) { MEMO.set(key, { world, turn: ed.turn, count: ed.ops.length, cols, y0, y1, D, lo, hi }); while (MEMO.size > 10) MEMO.delete(MEMO.keys().next().value); }
   }
-  const H = new Float32Array(n * n), W = new Float32Array(n * n); for (let k = 1; k < N; k++) for (let i = 1; i < N; i++) { const c = cols[k * N + i]; H[(k - 1) * n + i - 1] = c.water > c.h ? c.h : c.h0; W[(k - 1) * n + i - 1] = c.water; }
+  const H = new Float32Array(n * n), W = new Float32Array(n * n); let F = null; for (let k = 1; k < N; k++) for (let i = 1; i < N; i++) { const c = cols[k * N + i], q = (k - 1) * n + i - 1; H[q] = c.water > c.h ? c.h : c.h0; W[q] = c.water; if (c.lost && !(c.water > c.h)) { F = F || new Float32Array(n * n).fill(NOWATER); F[q] = c.h; } }
   // Which air reaches the sky from inside this column
   // (when the camera is far, only the first metres behind a cave mouth; the rest is walled up).
   const seen = new Uint8Array(D.length), deepest = enclosed ? 1e9 : 10; let ring = []; for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) for (let j = ny - 1, q = at(i, 0, k); j >= 0 && D[q + j] < 0; j--) { seen[q + j] = 1; ring.push(q + j); }
@@ -182,7 +184,7 @@ function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
   const Big = vn + gn > 65535 ? Uint32Array : Uint16Array, idx = new Big(shown.length + hid.length); idx.set(shown); idx.set(hid, shown.length);
   // From afar its shadow is cast by a coarse sheet over the ground.
   let cast = null; if (!enclosed) { const g = RES / 2 + 1; cast = new Float32Array(g * g * 3); for (let k = 0; k < g; k++) for (let i = 0; i < g; i++) { const e = (k * g + i) * 3; cast[e] = i * 2; cast[e + 1] = cols[(k * 2 + 1) * N + i * 2 + 1].h - 0.35; cast[e + 2] = k * 2; } }
-  return { ore: G ? G.idx.length / 3 : 0, pos: Float32Array.from(P), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, bottom: y0, cast };
+  return { ore: G ? G.idx.length / 3 : 0, pos: Float32Array.from(P), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, F, bottom: y0, cast };
 }
 // cube edges: corner a, corner b, start xyz, direction xyz. Corner bits: 1 = x, 2 = y, 4 = z
 const EDGES = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) EDGES.push([a, a | b, a & 1, (a >> 1) & 1, (a >> 2) & 1, b === 1 ? 1 : 0, b === 2 ? 1 : 0, b === 4 ? 1 : 0]);

@@ -13,7 +13,7 @@ export class World {
   constructor(macro, edits = new Edits()) {
     this.m = macro; this.edits = edits; this.half = macro.side / 2; this.floor = macro.floor; const s = macro.seed;
     this.s1 = hashInt(s, 101) | 0; this.s2 = hashInt(s, 102) | 0; this.s3 = hashInt(s, 103) | 0; this.s4 = hashInt(s, 104) | 0; this.s5 = hashInt(s, 105) | 0;
-    this.S = { h: 0, h0: 0, water: NOWATER, bio: 0, rug: 0, bank: 0 };
+    this.S = { h: 0, h0: 0, water: NOWATER, bio: 0, rug: 0, bank: 0, lost: 0 };
     // A round world: walking out of one side leads in at the other. Any x or z is brought back to -half..half.
     this.wrap = !!macro.wrap; // edge: how far anyone can go. inner: where places that must not lie across the seam may be.
     this.edge = this.wrap ? 1e9 : this.half; this.inner = this.wrap ? this.half - Math.min(96, macro.side * 0.1) : this.half; this.bend = null; this.dry = !!macro.dry; this.M = this.wrap ? macro.N - 1 : 0; if (this.wrap) this.edits.side = macro.side; this.deep = null; this.indoor = null; this._rivers(); this.caveCache = new Map();
@@ -57,7 +57,7 @@ export class World {
   }
   // Fills this.S for a column. c is the spacing of the caller's grid: finer detail than that is skipped.
   sample(x, z, c = 1) {
-    if (this.wrap) { x = this.at(x); z = this.at(z); } const S = this.S, M = this.m, m = M.cell, N = M.N, rug = this._rug(x, z); let h = this._macro(x, z), water = NOWATER, bank = 0;
+    if (this.wrap) { x = this.at(x); z = this.at(z); } const S = this.S, M = this.m, m = M.cell, N = M.N, rug = this._rug(x, z); let h = this._macro(x, z), water = NOWATER, bank = 0, riv = false;
     // Detail between macro cells and about 5 m
     let wl = m * 2.6, amp = 0; const rough = this.edits.any ? this.edits.rough(x, z) : 1, lowest = Math.max(5, 2 * c);
     if (rough > 0.01) {
@@ -71,7 +71,7 @@ export class World {
     if (c > m * 1.05) {
       let k = 0, s = m; while (s * 1.5 < c && k < this.mips.length) { s *= 2; k++; }
       const mp = k ? this.mips[k - 1] : { n: N, q: M.Q, l: M.lev }, xx = Math.min(mp.n - 1, Math.floor((x + this.half) / s + (k ? 0 : 0.5))), yy = Math.min(mp.n - 1, Math.floor((z + this.half) / s + (k ? 0 : 0.5))), j = yy * mp.n + xx;
-      if (mp.q[j] > M.riv.qMin * (1 << (2 * k)) * 0.55 && mp.l[j] < h + 0.12 * c + 3) { water = Math.max(water, mp.l[j]); h = Math.min(h, mp.l[j] - 0.4 - 0.05 * c); bank = 1; }
+      if (mp.q[j] > M.riv.qMin * (1 << (2 * k)) * 0.55 && mp.l[j] < h + 0.12 * c + 3) { riv = mp.l[j] >= water; water = Math.max(water, mp.l[j]); h = Math.min(h, mp.l[j] - 0.4 - 0.05 * c); bank = 1; }
     } else {
       const a = this.rs[i], b = this.rs[i + 1], d = this.rd; let best = 1e9, lv = 0, hw = 0;
       for (let q = a; q < b; q++) {
@@ -83,13 +83,14 @@ export class World {
         if (dist < hw + bw) {
           const dep = 0.7 + hw * 0.16; if (best < 1) { h = Math.min(h, lv + 0.12 - (dep + 0.12) * (1 - best * best)); }
           else { const t = smooth(0, 1, (dist - hw) / bw); h = Math.max(h, lv + 0.12) * t + (1 - t) * (lv + 0.12); }
-          if (water < lv && h < lv + 1.5) water = lv; bank = 1 - smooth(hw * 0.9, hw + bw * 0.7, dist);
+          if (water < lv && h < lv + 1.5) { water = lv; riv = true; } bank = 1 - smooth(hw * 0.9, hw + bw * 0.7, dist);
         }
       }
     }
-    if (this.edits.any) { h += this.edits.lift(x, z, c); const w = this.edits.water(x, z); if (w > NOWATER) water = w; }
+    // A river sinks a little with its bed; it keeps its level where only the ground beside it was filled or drained.
+    let bed = h, set = false; if (this.edits.any) { const up = this.edits.lift(x, z, c), w = this.edits.water(x, z); if (riv && up < 0 && up > -3) { water += up; bed += up; } h += up; if (w > NOWATER && !(riv && w < water - 0.3 && this.edits.carve(x, z, h, c) >= bed - 0.8)) { water = w; set = true; } } S.lost = 0;
     if (water <= NOWATER && h < 1.5 + c * 0.2 && !this.dry) water = 0;
-    S.h0 = h; if (this.edits.any) { h = this.edits.carve(x, z, h, c); if (h < S.h0 && S.h0 >= water && water !== BOILED) water = NOWATER; } // a hole beside a river stays dry, below sea level it floods
+    S.h0 = h; if (this.edits.any) { h = this.edits.carve(x, z, h, c); if (h < S.h0 && S.h0 >= water && !set && water !== BOILED) water = NOWATER; /* a hole beside a river stays dry until pools.js fills it, below sea level it floods */ if (riv && !set && h < bed - 0.8) { water = NOWATER; S.lost = 1; } }
     if (h < this.floor) h = this.floor; if (h < 0 && water <= NOWATER && !this.dry) water = 0;
     S.h = h; S.water = water; S.rug = rug; S.bank = bank; S.mi = i; return S;
   }

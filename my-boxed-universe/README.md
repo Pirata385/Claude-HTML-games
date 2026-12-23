@@ -86,6 +86,14 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Choose how rough the world is: Gentle, Fair or Harsh.
 - Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
 
+**Behind doors**
+- Houses, shops, forges, mills, halls, temples, churches, forts and castles can be entered. The screen darkens at the door and opens on rooms that may be larger than the walls outside: from a tent with a fire in the middle to a castle with a throne room, a library, barracks, bedrooms upstairs and a dungeon below. Every building has an inside of its own, in the style and the era of its people.
+- Whoever lives there is there: families eat, cook, weave and sleep, smiths hammer, priests pray, rulers sit on their throne. Talk, trade and take on tasks as in the street. Hearths, benches, forges, books, altars and chairs can be used.
+- At night strangers find the doors shut. They can be forced, which wakes the house. Taking things from a chest is theft when somebody sees it.
+- The avatar has only its hands in there. A building that falls puts whoever is inside back into the street.
+- **Citizens.** A ruler, an elder, a priest or a guard takes you into their realm if you are liked, have done three tasks for it, or pay. Citizens may buy land, trade at better prices, pay a yearly tax and are called when war comes; nobody is forced to go. Grave crimes or three unpaid years end it.
+- **A house of your own.** Buy a plot in a town and build with your own wood and stone, or pay for builders: hut, cottage, house, manor. The outside grows with it. Furnish it with 42 kinds of things from a list with pictures; the piece floats before you, green where it fits, and can be turned, coloured, moved and put away. Paint the walls and choose the floor. Beds, chests, benches and fires work, whoever you marry lives there, and animals can stay. If the house is lost, a chest in the ruins keeps what was in it. Houses stay with the box from one life to the next.
+
 **Under the ground**
 - Every box hides mines, crypts and lost halls, with a gate on the surface, corridors, rooms, torches and crystals. The Chronicle lists them under **Depths**.
 
@@ -215,6 +223,8 @@ src/cosmos     the infinite: galaxies, stars and planets from an address (univer
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, heat vision
                (heat), thunderclap (clap), sonic boom (boom), who bursts (crush), where the hands are in first person (grasp),
                things torn loose, looks
+src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), the hollow the body walks in (hall), ways (walk),
+               who is at home (folk), going in and out (visit), houses of one's own (homes, furnish)
 src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
                (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead),
@@ -246,6 +256,8 @@ A planet is a flat map that meets itself. `World.at` brings any place back into 
 A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet. A new order goes into `src/creatures/orders.js`. Natives are saved whole (facts and genome), so changing an order changes only new boxes. What a creature may eat is never written down: `eats` in `src/life/web.js` works it out from the bodies.
 
 A creature of the workshop is a plan: the genome of the species it started from and what was changed. `src/workshop/plan.js` turns it into the same facts and genome a native has, so nothing else in the game treats it differently. A box keeps its own copy.
+
+A piece of furniture is one line in `src/inside/kit.js` and one shape in `src/render/furniture.js`; the tests check its size, that it has no holes and no flickering faces. A new kind of building gets its rooms in `src/inside/plan.js`; the tests walk through every one of them.
 
 A thing a mortal can carry is one line in `src/mortal/items.js`, a recipe another, and its picture one in `src/ui/glyphs.js`; the tests check that everything can be had somehow. Ore is a function of the seed and the place (`oreAt`), read both by the mesh that colours the rock and by the pick.
 

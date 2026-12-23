@@ -12,6 +12,7 @@ import { look } from '../build/kinds.js';
 import { doorOf } from '../build/foot.js';
 import { CULTURES, BANNERS } from '../life/names.js';
 import { hash2, hashInt } from '../core/rng.js';
+import { realmOf } from '../mortal/citizen.js';
 import { SPECIES } from '../creatures/species.js';
 import { clamp, lerp } from '../core/noise.js';
 const R = Math.random, face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), DEEP = 90, LIE = ['BED', 'BED2', 'BEDROLL'];
@@ -29,7 +30,7 @@ export class Visit {
   site(x, z) { for (const q of this.L.stead.homes.list) { if (Math.abs(q.x - x) > 6 || Math.abs(q.z - z) > 6 || Math.hypot(q.x - x, q.z - z) > 5.6) continue; const b = this.L.stead.homes.building(q); if (!b || b.p >= 1 || b.p < 0) return null; return b.own ? { t: `The house is ${Math.round(b.p * 100)}% done`, go: () => this.H.say('It goes up on its own. Come back in a few hours, or sleep somewhere.') } : { t: 'Build your house', go: () => this.app.ui.mortal.house.open(q) }; } return null; }
   // Whose house it is, and whether it opens.
   look(d) {
-    const { t, b, name } = d, S = this.L.stead; if (b.own !== undefined) S.homes.sync(); const own = S.homes.at(t, b), m = this.r.me, k = this.life.realm(t.k), home = isHome(name), fam = home && !own ? this._kin(t, b) : [], kin = !!own || fam.some((p) => m && (p.key === m.key || p.key === m.spouse)), wanted = !!(m && k && m.law[k.id] >= 25), siege = this.life.units.some((u) => u.state === 'siege' && u.to === t.id), war = !!(k && m && this.r.mortal && (() => { const h = this.life.town(m.town); return h && h.k !== t.k && this.life.enemies(h.k).some((q) => q.id === t.k); })()), late = shut(name, this.app.time, { mine: kin, wanted, siege: siege && !kin, war });
+    const { t, b, name } = d, S = this.L.stead; if (b.own !== undefined) S.homes.sync(); const own = S.homes.at(t, b), m = this.r.me, k = this.life.realm(t.k), home = isHome(name), fam = home && !own ? this._kin(t, b) : [], kin = !!own || fam.some((p) => m && (p.key === m.key || p.key === m.spouse)), wanted = !!(m && k && m.law[k.id] >= 25), siege = this.life.units.some((u) => u.state === 'siege' && u.to === t.id), mine = m ? realmOf(m, this.life) : null, war = mine !== null && mine !== t.k && this.life.enemies(mine).some((q) => q.id === t.k), late = shut(name, this.app.time, { mine: kin, wanted, siege: siege && !kin, war });
     const head = headOf(fam), title = own ? 'your house' : kin ? 'home' : home ? (head ? `${of(head)} house` : 'the house') : TITLES[name]; return { ...d, own, kin, fam, title, shut: late, k };
   }
   // The family of a house, looked up again every hour or when the town has changed.
@@ -55,13 +56,15 @@ export class Visit {
   paint() { const { t, b } = this, own = this.own, k = this.life.realm(t.k), L = lookOf(this.name, CULTURES[t.cul].style, b.l); this.view.open(this.hall, own ? { ...L, ...(own.wall >= 0 ? { wall: PAINTS[own.wall], wain: null } : {}), ...(own.floor >= 0 ? { floor: FLOORS[own.floor] } : {}) } : L, k ? BANNERS[k.color] : [176, 62, 54]); }
   // Something was moved.
   refit() { this.hall.changed(); this.paths.changed(); this.lights = this.hall.lights; this.view.refresh(); }
+  // After a night in this house everybody is where the new hour puts them.
+  morning() { if (!this.on) return; const keep = this.folk.filter((a) => a.own2 || a.dead || a.hate > 0); for (const a of this.folk) if (!keep.includes(a)) this.L.crowd.dismiss(a); this.folk = keep; this.gone.clear(); for (const p of this.crew) if (!this.dead.has(p.key) && this._may(p)) this._person(p, true); }
   // Animals that live here lie about the house; the others came along.
   pets() { const m = this.r.me, H = this.H; if (!this.own || !m) return; for (const p of m.pets) { const a = H.hosts.find((e) => e.pet === p && !e.gone), here = p.home === this.t.id; if (here && !a) { const q = this.hall.plan.rooms.filter((e) => e.y === 0), e = q[Math.floor(R() * q.length)], g = this.paths.g.get(0), k = this.paths._near(g, lerp(e.x0 + 1, e.x1 - 1, R()), lerp(e.z0 + 1, e.z1 - 1, R()), null), [x, z] = k >= 0 ? this.paths._mid(g, k) : [0, -1.5], n = H._bring(p, true); if (n) Object.assign(n, { x: this.hall.x + x, z: this.hall.z + z, y: this.hall.y, cave: true, stay: true, lies: true, yaw: R() * 6.28 }); } else if (a) { a.stay = here; a.lies = here; } } }
   _may(p) { const m = this.r.me; return !(m && (p.key === m.key || p.key === m.friend || p.key === m.spouse && this.own)) && !this.L.stead.lost.includes(p.key) && due(this.name, p, this.app.time, this.t.seed); }
   // ---- out. now: without a fade, for whoever leaves the body or the box
   leave(now) { if (!this.on) return; if (now) { this.next = null; this._out(); return; } if (this.next) return; this.app.sound.play('tap', 0.8); this.next = () => this._out(); this.r.pad.reset(); }
   _out() {
-    const r = this.r, h = r.hero, s = this.street, a = this.app, w = a.world; w.indoor = null; this.furnish.stop(); for (const e of this.folk) this.L.crowd.dismiss(e); this.folk = []; for (const e of this.H.hosts) if (e.lies) this.L.crowd.dismiss(e); this.own = null; this.hall = null; this.seat = null; r.body.st.whole = r.mortal && this.H.dying ? r.body.st.whole : ''; if (this.view) this.view.close(); this.L.crowd.within = null; this.L.crowd.below = false; this.L.crowd.jump = true;
+    const r = this.r, h = r.hero, s = this.street, a = this.app, w = a.world; w.indoor = null; this.furnish.stop(); for (const e of this.folk) this.L.crowd.dismiss(e); this.folk = []; for (const e of this.H.hosts) if (e.lies) this.L.crowd.dismiss(e); this.own = null; this.hall = null; this.seat = null; this.late = null; r.body.st.whole = r.mortal && this.H.dying ? r.body.st.whole : ''; if (this.view) this.view.close(); this.L.crowd.within = null; this.L.crowd.below = false; this.L.crowd.jump = true;
     if (h) { h.place(s.x, s.z); h.vx = h.vy = h.vz = 0; r.near.x = undefined; r.yaw = s.yaw; r.pitch = -0.1; r.eye = h.y; r.body.yaw = face(-Math.sin(s.yaw), -Math.cos(s.yaw)); r.zoom = this.zoomWas || r.zoom; r.depth = r.under = r.cover = 0; for (const e of this.H.hosts) { if (e.waits) { e.stay = false; e.waits = false; } if (e.role === 'friend' || e.role === 'pet') { if (e.y < w.floor - 5) { e.x = s.x + (R() - 0.5) * 2; e.z = s.z + (R() - 0.5) * 2; e.y = h.y; } e.cave = false; e.hx = 1e9; } } if (this.wasGods && !r.mortal && r.soul) { r.wield(false); a.ui.hud.pick(r.gods.id, true); } a.ui.hud.sync(); } this.wasGods = false; this.street = null; a.shadowKick = true; a.gfx.shadowDirty = true; a.changed();
   }
   shift(dx, dz) { if (!this.on) return; for (const q of this.lights) { q[0] += dx; q[2] += dz; } this.hall.x += dx; this.hall.z += dz; this.street.x += dx; this.street.z += dz; this.paint(); }

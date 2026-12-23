@@ -398,3 +398,14 @@ Correções pedidas depois da 1.1:
 - Terreno comprado no lugar de uma casa da vila. Obra com materiais ou com construtores pagos. Quatro níveis; o lado de fora acompanha.
 - Móveis escolhidos numa lista, com prévia, giro e encaixe de 25 cm. Cama, baú, bancada e lareira funcionam.
 - Se a casa cai, o que havia nela fica num baú nos escombros.
+
+## Decisões da 1.2
+- **Por que um bolso sob o chão do mundo:** corpo, câmera, lutas, luz, sangue e flechas já perguntam ao mundo "aqui é sólido?". A casa só responde no lugar dele. Ela fica 90 m abaixo do fundo do mundo, não entra no que é salvo e nunca aparece de fora.
+- **O interior nasce do tipo, do nível e da semente da construção.** A mesma casa é sempre igual, e uma casa que sobe de nível muda por dentro também.
+- **Móveis são colocados com regra, não no acaso:** cada peça só fica se todas as portas, escadas e lugares de uso continuarem ao alcance. O teste anda com o corpo por todos os cômodos.
+- **Moradores são os mesmos da rua.** Quem está fora quando se entra não está em casa. Mortos pelo jogador não voltam.
+- **Cidadania vale por mundo**, como amigos e dívidas. Quem nasce numa vila já é do reino dela.
+- **A casa é da caixa, não da vida.** A próxima vida a encontra como estava. No máximo quatro por caixa, uma por vila.
+- **Terreno** é um lugar do plano da vila que ninguém ocupou, então nenhuma casa do povo sai do lugar.
+- **Crianças** nunca são feridas por golpes. Só correm.
+- **Limites:** nenhum interior passa de 45 desenhos e cerca de 25 mil triângulos.

@@ -3,10 +3,11 @@
 // yaw and pitch follow the camera: at yaw 0 forward is -z, a positive pitch looks up. y is where the feet are.
 import { airOf } from './air.js';
 import { clamp } from '../core/noise.js';
+import { gapTo } from '../build/foot.js';
 export const MACH = 343, BREAK = 50; // m/s: the speed of sound, and the speed above which rock gives way
 const G = 22, WALK = 4.6, RUN = 19, RUSH = 480, CRUISE = 16, STEP = 0.75, TALL = 1.8, WIDE = 0.35, AFOOT = 3.3, SPRINT = 6.3;
 export class Hero {
-  // env.near(x, z) -> [{x, z, r, top, id}]: round things that stand in the way (houses, trunks)
+  // env.near(x, z) -> [{x, z, top, low, id} with r, or with hx, hz, c, s]: what stands in the way (trunks, walls of houses)
   constructor(world, env = {}) { this.w = world; this.env = env; this.x = this.y = this.z = 0; this.vx = this.vy = this.vz = 0; this.mode = 'walk'; this.ground = false; this.wet = false; this.speed = 0; this.top = 0; this.sonic = false; this.inRock = 0; this.bored = 1e9; this.touch = new Set(); this.hitAt = new Map(); this.t = 0; this.push = 0; this.aim = null; this.limit = Infinity; this.pace = Infinity; this.human = false; this.mount = null; this.boat = null; this.dashT = 0; } // push: how long a boost has been held against rock
   // human: a mortal. mount: { realm, walk, run } of the beast it sits on. boat: { x, z, yaw, top } while it sails.
   get wings() { return !this.human || !!(this.mount && this.mount.realm === 'air'); }
@@ -77,9 +78,9 @@ export class Hero {
   // Houses and trunks: a walk goes around them or lands on their roofs, a fast flight goes through.
   _stand(ev) {
     const l = this.env.near ? this.env.near(this.x, this.z) : null; if (!l) return; const v = Math.hypot(this.vx, this.vy, this.vz); for (const o of l) {
-      const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz) || 1e-6, r = o.r + WIDE; if (d > r || this.y > o.top || this.y < o.low) continue; if (v > (o.tree ? 22 : 32) && (this.mode === 'fly' || this.rushing)) { if (!(this.hitAt.get(o.id) > this.t - 1.5)) { this.hitAt.set(o.id, this.t); ev.push({ k: 'smash', o, v }); } continue; }
+      if (this.y > o.top || this.y < o.low) continue; const { d, nx, nz } = gapTo(o, this.x, this.z); if (d > WIDE) continue; if (v > (o.tree ? 22 : 32) && (this.mode === 'fly' || this.rushing)) { if (!(this.hitAt.get(o.id) > this.t - 1.5)) { this.hitAt.set(o.id, this.t); ev.push({ k: 'smash', o, v }); } continue; }
       if (this.y > o.top - 0.9 - Math.max(0, -this.vy) * 0.05 && this.vy <= 0 && o.flat) { this.y = o.top; if (this.mode === 'walk') { if (!this.ground && this.vy < -4) ev.push({ k: 'land', v: -this.vy, roof: o }); this.ground = true; this.vy = 0; } continue; }
-      this.x = o.x + dx / d * r; this.z = o.z + dz / d * r; const q = (this.vx * dx + this.vz * dz) / d; if (q < 0) { this.vx -= dx / d * q; this.vz -= dz / d * q; }
+      this.x += nx * (WIDE - d); this.z += nz * (WIDE - d); const q = this.vx * nx + this.vz * nz; if (q < 0) { this.vx -= nx * q; this.vz -= nz * q; }
     }
   }
 }

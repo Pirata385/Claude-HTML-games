@@ -98,15 +98,17 @@ export const plantDepth = (u) => mat({ name: 'plantDepth', u, v: PLANT_V(true), 
 export const propDepth = () => mat({ name: 'propDepth', v: PROP_V(true), f: 'void main(){ o_=vec4(1.); }', side: THREE.DoubleSide });
 
 // Houses, walls, crops, boats. a2 = banner colour, height reached while building, window phase, soot.
-const BUILD_V = (depth) => `in vec4 aN,aC,a0,a1,a2; ${depth ? '' : 'out vec3 vW,vN,vC,vL; out float vNear,vH,vLit,vKind; out vec4 vF;'} vec3 rgb(float C){ return vec3(floor(C/65536.),mod(floor(C/256.),256.),mod(C,256.))/255.; } void main(){
-  float need=log2(max(uZoom,1.))-1., vis=smoothstep(-.35,.35,a1.y+a1.w*.5-.25-need+(uZoom<1.02?9.:0.)); vec3 base=vec3(a0.x,a0.y*uVex,a0.z), p=position, n=aN.xyz; float code=aC.a; p.y=min(p.y,a2.y);
+// cut: a house on its way up ends where its walls are now, and one can look into it.
+const BUILD_V = (depth, cut) => `${cut ? 'out float vCut; ' : ''}in vec4 aN,aC,a0,a1,a2; ${depth ? '' : 'out vec3 vW,vN,vC,vL; out float vNear,vH,vLit,vKind; out vec4 vF;'} vec3 rgb(float C){ return vec3(floor(C/65536.),mod(floor(C/256.),256.),mod(C,256.))/255.; } void main(){
+  float need=log2(max(uZoom,1.))-1., vis=smoothstep(-.35,.35,a1.y+a1.w*.5-.25-need+(uZoom<1.02?9.:0.)); vec3 base=vec3(a0.x,a0.y*uVex,a0.z), p=position, n=aN.xyz; float code=aC.a; if(code>.95) p.y*=clamp(a2.y/1.32,0.,1.);
   if(code>.55&&code<.65){ float t=uTime*.7*uWind+a1.w*6.3,c=cos(t),k=sin(t); p.y-=7.6; p.xy=vec2(p.x*c-p.y*k,p.x*k+p.y*c); n.xy=vec2(n.x*c-n.y*k,n.x*k+n.y*c); p.y+=7.6; }
   if(code>.95) p.x+=sin(uTime*1.6+base.x*.3+p.x*.6)*.09*p.y*uWind;
+  ${cut ? 'vCut=a2.y-p.y;' : ''}
   float s=a0.w*pow(uZoom,.84)*vis,c=cos(a1.x),k=sin(a1.x); vec3 q=vec3(p.x*c-p.z*k,p.y,p.x*k+p.z*c)*s;
   ${depth ? '' : `vC=aC.rgb; if(code>.95||(code>.1&&code<.3)) vC*=rgb(a1.z)*1.08; else if(code>.3&&code<.5) vC*=rgb(a2.x)*1.12; vLit=step(.7,code)*step(code,.9)*step(a2.z,uLamps); vKind=code; vN=vec3(n.x*c-n.z*k,n.y,n.x*k+n.z*c); vW=base+q; vL=p*a0.w; vNear=length(base-uCam); vF=fateAt(base.xz); vF.b=max(vF.b*.4,a2.w); vH=warmth(vW);`}
   gl_Position=vis<.02?vec4(2.,2.,2.,1.):roll(vec4(base+q,1.)); }`;
-export const buildMaterial = () => mat({ name: 'build', v: BUILD_V(false), f: `in vec3 vW,vN,vC,vL; in float vNear,vH,vLit,vKind; in vec4 vF; void main(){ vec3 n=normalize(vN); vec4 t=texel(vL*1.4,n,vNear/max(uZoom,1.),bayer()); float w=vKind>.1&&vKind<.3?t.a:t.r; vec3 alb=vC*vC*(1.+(w-.5)*.75*uDetail); alb=weathered(alb,n,vF,w); vec3 c=lit(alb,n,vW,1.)+alb*FIRELIGHT*vH; c=mix(c,vec3(1.75,.95,.34)*(.75+.35*t.b),vLit); o_=done(haze(c,vW)); }` });
-export const buildDepth = () => mat({ name: 'buildDepth', v: BUILD_V(true), f: 'void main(){ o_=vec4(1.); }', side: THREE.DoubleSide });
+export const buildMaterial = (cut = false) => mat({ name: cut ? 'rising' : 'build', side: cut ? THREE.DoubleSide : THREE.FrontSide, v: BUILD_V(false, cut), f: `${cut ? 'in float vCut; ' : ''}in vec3 vW,vN,vC,vL; in float vNear,vH,vLit,vKind; in vec4 vF; void main(){ ${cut ? 'if(vCut<0.) discard; ' : ''}vec3 n=normalize(vN)${cut ? '*(gl_FrontFacing?1.:-1.)' : ''}; vec4 t=texel(vL*1.4,n,vNear/max(uZoom,1.),bayer()); float w=vKind>.1&&vKind<.3?t.a:t.r; vec3 alb=vC*vC*(1.+(w-.5)*.75*uDetail); alb=weathered(alb,n,vF,w); ${cut ? 'if(!gl_FrontFacing) alb*=.5; ' : ''}vec3 c=lit(alb,n,vW,1.)+alb*FIRELIGHT*vH; c=mix(c,vec3(1.75,.95,.34)*(.75+.35*t.b),vLit); o_=done(haze(c,vW)); }` });
+export const buildDepth = (cut = false) => mat({ name: cut ? 'risingDepth' : 'buildDepth', v: BUILD_V(true, cut), f: `${cut ? 'in float vCut; ' : ''}void main(){ ${cut ? 'if(vCut<0.) discard; ' : ''}o_=vec4(1.); }`, side: THREE.DoubleSide });
 
 export const skyMaterial = (u) => mat({ name: 'sky', depthWrite: false, u, v: `out vec3 vD; uniform mat4 uInv; void main(){ vec4 a=uInv*vec4(position.xy,1.,1.); vD=a.xyz/a.w-uCam; gl_Position=vec4(position.xy,1.,1.); }`, f: `in vec3 vD; uniform vec3 uZen,uHor; uniform float uInside,uNight,uVoid,uMilky; 
   float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }

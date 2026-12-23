@@ -11,10 +11,9 @@ import { cleanLook, dressHero, dressMortal } from './look.js';
 import { U } from '../render/shaders.js';
 import { saveSettings } from '../save/settings.js';
 import { zoomScale } from '../god/camera.js';
-import { HIGH, look as shapeOf } from '../build/kinds.js';
+import { solidsOf, meets } from '../build/foot.js';
 import { soulOf, keepSoul } from '../mortal/soul.js';
 import { CULTURES, BANNERS } from '../life/names.js';
-import { YARD } from '../life/marks.js';
 import { bendTo } from '../render/bend.js';
 import { clamp, lerp, smooth } from '../core/noise.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), face = (dx, dz) => Math.atan2(-dx, dz);
@@ -62,7 +61,7 @@ export class Rider {
   // Houses and trunks around the avatar; asked for again after every few metres.
   _near(x, z) {
     if (this.app.living.stead.v !== this.near.v) { this.near.v = this.app.living.stead.v; this.near.x = undefined; }
-    const n = this.near, l = this.app.living.life; if (n.x !== undefined && Math.hypot(x - n.x, z - n.z) < 5 && this.hero.t - n.t < 0.6 && this.hero.t >= n.t) return n.l; n.x = x; n.z = z; n.t = this.hero.t; const o = n.l = [], w = this.app.world; for (const t of l.towns) { if (!t.b || Math.hypot(t.x - x, t.z - z) > 190) continue; const style = CULTURES[t.cul].style; for (const b of t.b) { if (b.p < 0 || b.t === 'fire' || b.t === 'dock' || b.t === 'market' || Math.hypot(b.x - x, b.z - z) > 26) continue; const [k] = shapeOf(b, style, 0.5), high = HIGH[k] || (b.t === 'well' || b.t === 'idol' || b.t === 'store' ? 3 : 2.6 + (b.l || 0) * 0.9); o.push({ x: b.x, z: b.z, r: (YARD[b.t] || 4) * (b.t === 'forge' ? 0.45 : 0.66), top: w.sample(b.x, b.z, 1).h + high, flat: true, id: b, b, t }); } }
+    const n = this.near, l = this.app.living.life; if (n.x !== undefined && Math.hypot(x - n.x, z - n.z) < 5 && this.hero.t - n.t < 0.6 && this.hero.t >= n.t) return n.l; n.x = x; n.z = z; n.t = this.hero.t; const o = n.l = [], w = this.app.world; for (const t of l.towns) { if (!t.b || Math.hypot(t.x - x, t.z - z) > 190) continue; const style = CULTURES[t.cul].style; for (const b of t.b) { if (b.p < 0 || Math.hypot(b.x - x, b.z - z) > 26) continue; const y = w.sample(b.x, b.z, 1).h; for (const s of solidsOf(b, t.seed, style)) o.push({ ...s, top: y + s.top, low: y + s.low, flat: true, id: b, b, t }); } }
     for (const [X, Z] of this.app.terrain.treesNear(x, z, 12)) o.push({ x: X, z: Z, r: 0.12, top: w.sample(X, Z, 1).h + 4.5, id: `${X.toFixed(1)}|${Z.toFixed(1)}`, tree: true }); this.app.living.stead.blocks(x, z, o); return o;
   }
   // ---- frame
@@ -89,7 +88,7 @@ export class Rider {
   // How open the way from a to b is, 0..1, through real density.
   _clear(ax, ay, az, bx, by, bz, pad = 0.2) { const w = this.app.world, l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(2, Math.ceil(l / 0.35)); for (let i = 1; i <= n; i++) { const t = i / n; if (w.density(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t) > -pad) return Math.max(0, (i - 1.2) / n); } return 1; }
   // The same for houses, which are not part of the ground.
-  _free(ax, ay, az, bx, by, bz) { let m = 1; for (const o of this.near.l) { if (!o.b && !(o.id && o.id.k)) continue; const dx = bx - ax, dz = bz - az, fx = ax - o.x, fz = az - o.z, r = o.r * 0.98 + 0.25, A = dx * dx + dz * dz, B = fx * dx + fz * dz, C = fx * fx + fz * fz - r * r; if (A < 1e-6 || C < 0) continue; const D = B * B - A * C; if (D < 0) continue; const t = (-B - Math.sqrt(D)) / A; if (t < 0 || t >= m || ay + (by - ay) * t > o.top) continue; m = t; } return m; }
+  _free(ax, ay, az, bx, by, bz) { let m = 1; for (const o of this.near.l) { if (!o.b && !(o.id && o.id.k)) continue; const t = meets(o, ax, az, bx, bz, 0.25), y = ay + (by - ay) * t; if (t < m && y < o.top && !(y < o.low)) m = t; } return m; }
   _camera(dt) {
     const a = this.app, h = this.hero, g = a.god, cam = a.gfx.cam, cp = Math.cos(this.pitch), dx = -Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = -Math.cos(this.yaw) * cp, rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), fast = clamp(h.speed / 420, 0, 1); this.eye += (h.y - this.eye) * (1 - Math.exp(-dt * (h.ground ? 16 : 60))); if (Math.abs(this.eye - h.y) > 1.5) this.eye = h.y; const swim = h.mode === 'swim', ey = this.eye + (swim ? 1.5 : 1.62) + this.lift; this.head = [h.x, ey, h.z]; const tall = a.gfx.w < a.gfx.h, base = tall ? 64 : 54, want = base + 20 * smooth(0.15, 1, fast); this.fov += (want - this.fov) * (1 - Math.exp(-dt * 4)); a.gfx.lens(this.fov);
     if (this.facing) { const y = this.body.yaw, tallv = tall, D = tallv ? 4.6 : 3.7, X = h.x - Math.sin(y) * D, Z = h.z + Math.cos(y) * D, s = a.world.sample(X, Z, 1), Y = Math.max(h.y + 1.35, s.h + 0.4), f = [h.x - X, h.z - Z], l = Math.hypot(...f), ox = tallv ? 0 : -f[1] / l * 0.85, oz = tallv ? 0 : f[0] / l * 0.85; cam.position.set(X, Y, Z); cam.lookAt(this.v.set(h.x + ox, h.y + (tallv ? 0.15 : 0.95), h.z + oz)); cam.near = 0.1; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.body.show = true; a.living.grip.hide(); this.dist = this.zoom; this.dir = [dx, dy, dz]; a.living.figures.clear = 3; return; } a.living.figures.clear = 0.8;

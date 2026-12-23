@@ -5,6 +5,7 @@ import { planWells, ELEMENTS } from './magic.js';
 import { planCamps } from './lairs.js';
 import { cleanBook, PLACED } from './book.js';
 import { planGate } from './gate.js';
+import { SHAPE, MOST as LITTER } from './drops.js';
 import { holds, MOST } from './torch.js';
 import { Homes } from '../inside/homes.js';
 const SOLID = { tent: [1.05, 1.5], workbench: [0.8, 0.95], furnace: [0.8, 1.6], chest: [0.45, 0.7] };
@@ -19,7 +20,7 @@ export class Stead {
   update(cam, dt, fx) {
     if (!this.world) return; const c = cam.position, near = (q, r) => Math.abs(q.x - c.x) < r && Math.abs(q.z - c.z) < r, l = [], S = this.book; this.lights = []; for (const q of S.placed) { if (!near(q, 170) || PLACED[q.k] === 'CRAFT') continue; /* those are drawn with the traffic */ l.push({ k: PLACED[q.k], x: q.x, y: q.y, z: q.z, yaw: q.yaw, tilt: q.tilt || 0, out: this._out(q) }); if (q.k === 'campfire' || q.k === 'furnace') { this.lights.push([q.x, q.y + 0.9, q.z, 13]); if (dt > 0 && near(q, 70)) { if (q.k === 'campfire' && Math.random() < dt * 14) fx.emit('flame', q.x, q.y + 0.35, q.z, 1, { spread: 0.22, scale: 0.8, up: 1.3 }); if (Math.random() < dt * 3) fx.emit('ember', q.x, q.y + 0.7, q.z, 1, { spread: 0.2, up: 1.4 }); if (Math.random() < dt * 1.6) fx.emit('smoke', q.x, q.y + 1.2, q.z, 1, { spread: 0.15, up: 0.9, scale: 0.8 }); } } }
     this._torches(c, dt, fx, l);
-    for (const q of S.graves) if (near(q, 110)) l.push({ k: 'GRAVE', x: q.x, y: q.y, z: q.z, yaw: q.yaw, out: this._out(q) }); for (const q of this.wells) if (near(q, 260)) { const E = ELEMENTS[q.el]; l.push({ k: 'WELL', x: q.x, y: q.y, z: q.z, yaw: q.x % 6, c: E.c, out: 1 }); if (near(q, 60)) { this.lights.push([q.x, q.y + 1, q.z, 11]); if (dt > 0 && Math.random() < dt * 5) fx.emit('light', q.x, q.y + 0.4, q.z, 1, { spread: 0.9, up: 0.8, scale: 0.6, col: E.c }); } } const G = this.gate; if (G && near(G, 420)) { G.awake = Math.max(0, G.awake - dt * 0.5); l.push({ k: G.awake > 0.05 ? 'GATEWAY' : 'GATE', x: G.x, y: G.y, z: G.z, yaw: G.yaw, c: [120, 210, 255], out: 1 }); if (near(G, 60)) { this.lights.push([G.x, G.y + 3, G.z, 9 + 8 * G.awake]); if (dt > 0 && Math.random() < dt * (3 + 26 * G.awake)) fx.emit('light', G.x, G.y + 2.9, G.z, 1, { spread: 1.8, up: 0.5, scale: 0.6, col: [140, 215, 255] }); } }
+    for (const q of S.drops) if (near(q, 90)) l.push({ k: SHAPE[q.k], x: q.x, y: q.y, z: q.z, yaw: q.yaw, out: this._out(q) }); for (const q of S.graves) if (near(q, 110)) l.push({ k: 'GRAVE', x: q.x, y: q.y, z: q.z, yaw: q.yaw, out: this._out(q) }); for (const q of this.wells) if (near(q, 260)) { const E = ELEMENTS[q.el]; l.push({ k: 'WELL', x: q.x, y: q.y, z: q.z, yaw: q.x % 6, c: E.c, out: 1 }); if (near(q, 60)) { this.lights.push([q.x, q.y + 1, q.z, 11]); if (dt > 0 && Math.random() < dt * 5) fx.emit('light', q.x, q.y + 0.4, q.z, 1, { spread: 0.9, up: 0.8, scale: 0.6, col: E.c }); } } const G = this.gate; if (G && near(G, 420)) { G.awake = Math.max(0, G.awake - dt * 0.5); l.push({ k: G.awake > 0.05 ? 'GATEWAY' : 'GATE', x: G.x, y: G.y, z: G.z, yaw: G.yaw, c: [120, 210, 255], out: 1 }); if (near(G, 60)) { this.lights.push([G.x, G.y + 3, G.z, 9 + 8 * G.awake]); if (dt > 0 && Math.random() < dt * (3 + 26 * G.awake)) fx.emit('light', G.x, G.y + 2.9, G.z, 1, { spread: 1.8, up: 0.5, scale: 0.6, col: [140, 215, 255] }); } }
     for (const q of this.camps) if (near(q, 170)) { l.push({ k: 'CAMPFIRE', x: q.x, y: q.y === undefined ? (q.y = this.world.sample(q.x, q.z, 1).h) : q.y, z: q.z, out: 1 }); for (let i = 0; i < 2; i++) { const a = q.x + i * 2.4, X = q.x + Math.cos(a) * 5.2, Z = q.z + Math.sin(a) * 5.2; l.push({ k: 'TENT', x: X, y: this.world.sample(X, Z, 1).h, z: Z, yaw: Math.atan2(q.x - X, q.z - Z), out: 1 }); } this.lights.push([q.x, q.y + 0.9, q.z, 13]); if (dt > 0 && Math.random() < dt * 12) fx.emit('flame', q.x, q.y + 0.35, q.z, 1, { spread: 0.22, scale: 0.8, up: 1.3 }); } for (const q of this.extra) l.push(q); this.things.show(l);
   }
   // ---- torches: [x, y, z, yaw, on a wall]
@@ -36,6 +37,8 @@ export class Stead {
   }
   // Under the open sky, where the bulb lights it?
   _out(q) { return this.world.sample(q.x, q.z, 1).h0 - q.y < 2 ? 1 : 0; }
+  // Something falls to the ground here.
+  drop(l) { const w = this.world, D = this.book.drops; for (const q of l) { const s = w.sample(q.x, q.z, 1); D.push({ ...q, y: Math.max(s.h, s.water - 0.12) }); } while (D.length > LITTER) D.shift(); }
   // Round things to walk around.
   blocks(x, z, o) { const put = (q, r, h) => { if (Math.hypot(q.x - x, q.z - z) < 14) o.push({ x: q.x, z: q.z, r, top: q.y + h, low: q.y - 1, id: q, flat: h < 2 }); }; for (const q of this.book.placed) if (SOLID[q.k]) put(q, ...SOLID[q.k]); for (const q of this.wells) put(q, 1.45, 0.6); const G = this.gate; if (G) for (const s of [2.5, -2.5]) put({ x: G.x + Math.cos(G.yaw) * s, z: G.z + Math.sin(G.yaw) * s, y: G.y }, 0.55, 5.6); }
   // People who died with the player inside them are not seen in their town again.

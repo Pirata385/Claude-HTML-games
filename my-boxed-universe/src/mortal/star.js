@@ -3,6 +3,8 @@
 import { raceOf } from '../life/races.js';
 import { airOf } from '../hero/air.js';
 import { clamp } from '../core/noise.js';
+import { Quaternion, Vector3 } from 'three';
+import { logsOf, scatter } from './drops.js';
 import { P } from '../plants/types.js';
 import { SPECIES } from '../creatures/species.js';
 const R = Math.random;
@@ -38,10 +40,15 @@ export class Star {
   }
   get empty() { const g = this.H.m.gear.hand; return !g; } // tools are for those who work; empty hands lift
   _pay(n) { if (this.H.m.tired(n)) return true; this.H.hud.puff(); return false; }
-  pull(q) { if (!this._pay(14)) return; const b = this.H._uproot(q); if (b) this.lift(b, true); }
+  pull(q) { if (!this._pay(14)) return; const p = this.H.app.terrain.propAt(q[0], q[1]), F = p && this.L.woods.flora[p.type], b = this.H._uproot(q); if (!b) return; if (F) b.logs = logsOf(F.tall * p.scale, p.type === P.DEAD || p.type === P.CACTUS, this.H.m.skill('wood')); this.lift(b, true); }
   dig(q) { if (!this._pay(12)) return; const H = this.H, x = q.x, z = q.z, y = this.H.w.sample(x, z, 1).h, s = clamp(q.scale * 1.1, 0.75, 1.25); H.tag = `star${++H.n}`; H._shape(H.tag, (o) => { o.dig(x, y - 0.1, z, 1.3); }); H.fx.emit('dust', x, y + 0.2, z, 10, { ring: 1.2, speed: 3 }); H.fx.emit('rock', x, y + 0.2, z, 8, { spread: 0.8, speed: 3, up: 2 }); this.lift(this.L.loose.add('rock', 0, x, y, z, { tint: H._turf(x, z), r: s, scale: s, low: 0 }), true); }
   lift(b, paid) { if (!paid && !this._pay(10)) return; b.held = true; b.rest = 0; b.vx = b.vy = b.vz = b.sx = b.sz = 0; this.load = b; this.k = 0; this.h.laden = 0.5; this.H.app.sound.play('lift', 0.8); this.H.act = { id: 'bear', a: 0 }; if (!this.told) { this.told = true; this.H.say(this.H.r.pad.touch ? 'Hold the fist and let go to throw it.' : 'Hold the left button and let go to throw it.', true); } this.H.hud.sync(); }
-  put(v) { const b = this.load; this.load = null; if (this.h) this.h.laden = 1; if (!b) return; const hard = Math.hypot(...v) > 6; b.held = false; b.vx = v[0]; b.vy = v[1]; b.vz = v[2]; b.rest = 0; const tree = b.kind === 'tree', spin = tree ? 0.5 : 4; /* a trunk lies on its side: its foot, by which it is known, may be below the ground */ b.sag = tree ? Math.max(0, b.low * b.scale - 0.45) : 0; if (hard) { b.thrown = true; b.sx = (R() - 0.5) * spin; b.sz = (R() - 0.5) * spin; } else if (this.h) { const f = this.H.r.yaw; b.x = this.h.x - Math.sin(f) * (1 + b.r); b.z = this.h.z - Math.cos(f) * (1 + b.r); } if (this.H.act.id === 'bear') this.H.act = { id: '', a: 0 }; this.H.hud.sync(); }
+  put(v) { const b = this.load; this.load = null; if (this.h) this.h.laden = 1; if (!b) return; const hard = Math.hypot(...v) > 6; b.held = false; b.vx = v[0]; b.vy = v[1]; b.vz = v[2]; b.rest = 0; const tree = b.kind === 'tree', spin = tree ? 0.5 : 4; /* a trunk lies on its side: its foot, by which it is known, may be below the ground */ b.sag = tree ? Math.max(0, b.low * b.scale - 0.45) : 0; b.starry = tree; if (hard) { b.thrown = true; b.sx = (R() - 0.5) * spin; b.sz = (R() - 0.5) * spin; } else if (this.h) { const f = this.H.r.yaw; b.x = this.h.x - Math.sin(f) * (1 + b.r); b.z = this.h.z - Math.cos(f) * (1 + b.r); } if (this.H.act.id === 'bear') this.H.act = { id: '', a: 0 }; this.H.hud.sync(); }
+  // A trunk that was overhead comes down, thrown or let go: it breaks, and wood and sticks lie about.
+  split(b, v, wet) {
+    const H = this.H, M = b.mesh.matrix, at = new Vector3(), q = new Quaternion(), s = new Vector3(); M.decompose(at, q, s); const long = b.low * b.scale * 2, heart = [b.x, b.y + b.low * b.scale, b.z], hard = clamp(v / 24, 0.35, 1.3), f = [b.vx || 0, 0, b.vz || 0]; if (!b.make || !H._shatter(b.make(), { x: at.x, y: at.y, z: at.z, q: [q.x, q.y, q.z, q.w], scale: b.scale, tint: H.tone(b.tint || 0xffffff), flesh: [196, 152, 100], heart }, [f[0] * 0.3, 2.5 * hard, f[2] * 0.3], 5)) H.fx.emit('chip', heart[0], heart[1], heart[2], 10, { spread: 1, speed: 4, up: 2 });
+    H.fx.emit('leaf', heart[0], heart[1] + 0.6, heart[2], 14, { spread: long * 0.3, speed: 3 + 3 * hard, up: 2 }); H.fx.emit('chip', heart[0], heart[1], heart[2], Math.round(14 * hard), { spread: long * 0.2, speed: 6 * hard, up: 3, scale: 1.6 }); H._sound(wet ? 'water' : 'crack', b.x, b.z, 0.9); H.S.drop(scatter(b.x, b.z, b.yaw, long, b.logs || logsOf(5, false))); this.L.loose._drop(b); H.learn('wood', 3); H.app.changed();
+  }
   // charge 0..1
   hurl(charge) { if (!this.load || !this._pay(8 + 8 * charge)) return; const d = this.H.aim().dir || this.H.r.dir, v = 15 + 24 * charge; this.H.tag = `star${++this.H.n}`; this.put([d[0] * v, d[1] * v + 3.5, d[2] * v]); this.H.act = { id: 'throw', a: 0 }; this.H.app.sound.play('throw', 0.5 + charge * 0.4); }
   // Whoever is in the way of somebody this fast is thrown aside; children are only pushed.

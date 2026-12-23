@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done.** The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, and the ages of steam and electricity. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do
 
@@ -34,12 +34,21 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Creatures stay on your shelf by themselves. Set them free in any box, take a native home as a copy, or share them as a file.
 
 **Peoples**
-- A box starts with a past: choose how many peoples it holds and how many years they lived before you came.
-- Towns grow, found new towns, trade, fall ill, rebel. Realms go through five eras (Stone, Bronze, Iron, Castles, Sails), quarrel, make friends and besiege each other. Three building styles and six cultures.
+- A box starts with a past: choose how many peoples it holds, in which age they begin and how many years they lived before you came.
+- Towns grow, found new towns, trade, fall ill, rebel. Realms go through seven eras (Stone, Bronze, Iron, Castles, Sails, Industrial, Modern), quarrel, make friends and besiege each other. Three building styles and six cultures.
 - Towns build behind scaffolds and fence themselves in. A fence or wall follows the ground: it bends around holes, water and fields, stands only on firm soil, and opens in a gate where a street, a road or a bridge goes through. Roads cross rivers and ravines on bridges that carry people, caravans, armies, beasts and you. A hard blow breaks a wall; it is mended after a season.
 - Everybody finds the way: around houses, through gates, over bridges.
 - Go down to a town and people have a day of their own: they till, cut wood, build, fish, trade, pray, sit by the fire and sleep. Tap one to see who it is, and follow them.
 - The **Chronicle** keeps the realms, the history with dates and places, the beasts and the age of the world.
+
+**The late ages**
+- After some six centuries come steam and factories, after some eight electricity, cars and tower blocks. Inspire gets a realm there faster.
+- Towns keep their old centre and grow new quarters around it: terraced houses, factories that smoke, a station, a school, then blocks of flats, skyscrapers, a hospital, a power station and an airport, all in the three building styles. Gas lamps and later street lights burn at night, and so do the windows. Trodden streets become cobbles, then asphalt.
+- Railways run around towns and over valleys on viaducts one can walk on. Trains, cars, steamships and planes are under way all the time, between places that are really there.
+- The world grows together: linked towns learn from each other, peoples mix, and realms found a league. War is rarer then, but it draws in every ally, with rifles, cannons and tanks.
+- **Travel** from any platform, quay or airfield to any place that can be reached. The way is really travelled, and can be skipped.
+- **Drive and fly:** buy or build a motor car, a car, a steamship or a propeller plane, or take a car from the street and hope that nobody sees it. A plane needs a run-up, goes where you look and lands on flat ground or water.
+- **Firearms:** revolver, pistol, shotgun and rifle, bought or made, with ammunition. Guards and soldiers of these ages shoot too. Shots never hurt children, and the setting for blood counts here as everywhere.
 
 **Nature**
 - Trees grow branch by branch. Every branch competes for light: the favoured ones fork, the shaded ones dry out, hang bare for a while and fall. A tree on its own spreads; in a wood it climbs. It is a sapling, young, grown, old and at last dead wood, and then another one takes its place. Speed time up to Years and watch.
@@ -76,7 +85,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Come down without powers, as a wanderer with a name and a face, or tap anybody of 18 or more and live their life: their trade, their tools, the people they know. The avatar can also give up its powers on the spot.
 - The body has health, breath and food. Falls, cold, fire and drowning hurt. Skills grow by use.
 - **Fight** with quick and heavy blows, a shield raised at the right moment, a step aside, a bow. Beasts and people have as much life as their bodies suggest; some run, some come back with the pack. At night predators grow bold, and a fire keeps them off.
-- **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore grow out of the rock, each at its own depth and in its own shape: gold, copper and silver in raised veins, iron in rough lumps, coal in slabs, crystals and gems in clusters. Fifty things to make, by hand, at a fire, a bench or a forge. Set up a camp: fire, tent, workbench, furnace, chest.
+- **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore grow out of the rock, each at its own depth and in its own shape: gold, copper and silver in raised veins, iron in rough lumps, coal in slabs, crystals and gems in clusters. Sixty things to make, by hand, at a fire, a bench or a forge. Set up a camp: fire, tent, workbench, furnace, chest.
 - **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them.
 - **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
 - **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
@@ -87,12 +96,12 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
 
 **Behind doors**
-- Houses, shops, forges, mills, halls, temples, churches, forts and castles can be entered. The screen darkens at the door and opens on rooms that may be larger than the walls outside: from a tent with a fire in the middle to a castle with a throne room, a library, barracks, bedrooms upstairs and a dungeon below. Every building has an inside of its own, in the style and the era of its people.
+- Houses, shops, forges, mills, halls, temples, churches, forts and castles can be entered, and in the late ages factories, stations, schools, offices, hospitals, power stations, airports and garages too. The screen darkens at the door and opens on rooms that may be larger than the walls outside: from a tent with a fire in the middle to a castle with a throne room, a library, barracks, bedrooms upstairs and a dungeon below. Every building has an inside of its own, in the style and the era of its people.
 - Whoever lives there is there: families eat, cook, weave and sleep, smiths hammer, priests pray, rulers sit on their throne. Talk, trade and take on tasks as in the street. Hearths, benches, forges, books, altars and chairs can be used.
 - At night strangers find the doors shut. They can be forced, which wakes the house. Taking things from a chest is theft when somebody sees it.
 - The avatar has only its hands in there. A building that falls puts whoever is inside back into the street.
 - **Citizens.** A ruler, an elder, a priest or a guard takes you into their realm if you are liked, have done three tasks for it, or pay. Citizens may buy land, trade at better prices, pay a yearly tax and are called when war comes; nobody is forced to go. Grave crimes or three unpaid years end it.
-- **A house of your own.** Buy a plot in a town and build with your own wood and stone, or pay for builders: hut, cottage, house, manor. The outside grows with it. Furnish it with 42 kinds of things from a list with pictures; the piece floats before you, green where it fits, and can be turned, coloured, moved and put away. Paint the walls and choose the floor. Beds, chests, benches and fires work, whoever you marry lives there, and animals can stay. If the house is lost, a chest in the ruins keeps what was in it. Houses stay with the box from one life to the next.
+- **A house of your own.** Buy a plot in a town and build with your own wood and stone, or pay for builders: hut, cottage, house, manor, and in the late ages a town house and a penthouse with electric light. The outside grows with it. Furnish it with 54 kinds of things from a list with pictures; the piece floats before you, green where it fits, and can be turned, coloured, moved and put away. Paint the walls and choose the floor. Beds, chests, benches and fires work, whoever you marry lives there, and animals can stay. If the house is lost, a chest in the ruins keeps what was in it. Houses stay with the box from one life to the next.
 
 **Under the ground**
 - Every box hides mines, crypts and lost halls, with a gate on the surface, corridors, rooms, torches and crystals. The Chronicle lists them under **Depths**.
@@ -151,6 +160,9 @@ As a mortal:
 | Strike, hard blow | Left button, hold it | Large button, hold it |
 | Work at a tree or rock | Hold the left button | Hold the large button |
 | Bow | Hold to draw, let go to shoot | The same with the large button |
+| Gun: fire, aim, load | Left button, right button, R | Large button, shield; it loads itself when empty |
+| Drive or steam | W, S to brake, A and D, Shift for more | Stick, double arrow for more |
+| Fly a plane | W and S for speed, look where to go | Stick for speed, drag to look where to go |
 | Block, step aside | Right button (or Q), C | Shield, triple arrow |
 | Do what the label says | E | Tap the label |
 | Things at hand | 1 to 5 | Tap them |
@@ -207,11 +219,12 @@ src/world      generation (plates, erosion, rivers, climate, biomes), sampling a
 src/terrain    squares of land: a height mesh far away, a volume with caves near the camera
 src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
-               near the camera (crowd), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
+               near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
+               flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
                on the ground, and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
                hand-made people
-src/build      models of houses and everything else people build
+src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
 src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles
 src/basement   room, boxes, the small worlds on the table
@@ -221,13 +234,13 @@ src/cosmos     the infinite: galaxies, stars and planets from an address (univer
                (heavens), landing, leaving and what is remembered (cosmos, log), worlds that were
                sliced: the line and its sides (seam), who cuts (sunder), how the pieces look (pieces), the canyon (canyon)
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, heat vision
-               (heat), thunderclap (clap), sonic boom (boom), who bursts (crush), where the hands are in first person (grasp),
+               (heat), thunderclap (clap), sonic boom (boom), who bursts (crush), cars and planes (wheels), where the hands are in first person (grasp),
                things torn loose, looks
 src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), the hollow the body walks in (hall), ways (walk),
                who is at home (folk), going in and out (visit), houses of one's own (homes, furnish)
 src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
                (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
-               road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead),
+               road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
                where torches go (torch), and the person inside the avatar (soul)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,

@@ -80,6 +80,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Walk, run, jump, swim and fly. The flight speeds up past the sound barrier and goes straight through mountains, leaving the tunnel behind. In first person you see your own hands: they swing, strike, clap, cast and hold what you carry.
 - **Strength** throws people, beasts, trees and houses. **Heat vision** has five levels, see below. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Breaking the sound barrier,** in the air or on foot, turns the air white, opens rings of pressed air and sends a crack over the land that takes people off their feet. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. A tap of strength only knocks people and trees over; bursting bodies and craters take a gathered blow. **Thunderclap** sends a ring over the land that takes everybody off their feet, even in the air, and has four strengths, see below. **Sky** and **Earth** bring weather and geology to where you look.
 - **Heat vision, five levels.** *Burn* sets grass, trees, roofs and clothes alight. *Cut* slices people, beasts, trees and houses along the line you draw and ploughs the ground. *Melt* turns rock into trenches and pools of lava, which runs downhill. *Vaporize* cuts 34 m deep and leaves nothing of the living. *Split worlds* cuts to the bottom of everything and runs on to the horizon.
+- **Crushing.** While Mind holds something, hold R (or the button above the large one) and the hand of the mind closes. Rock is drawn out into a spike that goes through people, houses and hills when it is thrown, a tree becomes a stake, a house a heavy block, and whoever holds on to the end sees it burst. Moons and planets shrink and crack, and break only at full power, from space or from the ground of a neighbour; let go earlier and they recover.
 - **Slicing planets.** In an infinite box, draw a line across a moon or a planet in the sky, or across any world from space. The cut goes exactly where you look: a zigzag leaves two pieces with teeth that fit into each other. A short scratch closes again, a long one runs on by itself, and a gaze held still cuts from top to bottom. Held on the ground of a planet, the cut goes all the way round, you are thrown out into space and see the pieces part; you are warned before.
 - The pieces stay in the sky for good. You can land on them, and a canyon of fire marks the cut. A world bears three cuts; the fourth leaves only rubble.
 - **Thunderclap, two rings of charge.** A *tap* bursts the heads of those right beside you and leaves the ground whole. *A little* gathered, it scoops out the ground before you and tears off the upper half of whoever is in reach. *Half* gathered, the hole opens like a cone. At *full* strength everything in reach bursts, and the cone runs on for hundreds of metres, through mountains too. Keep holding and a *second ring* fills: the cone grows to some 860 metres, and at the very end the clouds part along its way and people far out of reach are left deaf and dazed for a while.
@@ -154,6 +155,7 @@ In a body:
 | Down in flight | C | Down arrow |
 | Use the power | Left button; hold to charge | Large button |
 | Put down what you hold | Right button | Pick another power |
+| Crush what Mind holds, or a world in the sky | Hold R | Hold the button above the large one |
 | Choose a power, its kind or level | 1 to 7, R | Tap it |
 | Hands, and back to the powers | 8 | Tap the open hand |
 | With hands: use, cast, take from the belt, next spell | Left button, right button, 1 to 5, R | Large button, spell on the belt, tap them |
@@ -246,9 +248,9 @@ src/god        camera, tools and powers, disasters, the great wave (surge), inpu
 src/cosmos     the infinite: galaxies, stars and planets from an address (universe, planet), balls seen from space
                (globe), the four sizes on screen (space), flying between them (voyage), the sky over a planet
                (heavens), landing, leaving and what is remembered (cosmos, log), worlds that were
-               sliced: the line and its sides (seam), who cuts (sunder), how the pieces look (pieces), the canyon (canyon)
+               sliced: the line and its sides (seam), who cuts (sunder), who crushes (clench), how the pieces look (pieces), the canyon (canyon)
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, heat vision
-               (heat), thunderclap (clap), sonic boom (boom), who bursts (crush), cars and planes (wheels), where the hands are in first person (grasp),
+               (heat), the closing hand of the mind (clutch, squeeze), thunderclap (clap), sonic boom (boom), who bursts (crush), cars and planes (wheels), where the hands are in first person (grasp),
                things torn loose, looks
 src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), the hollow the body walks in (hall), ways (walk),
                who is at home (folk), going in and out (visit), houses of one's own (homes, furnish)

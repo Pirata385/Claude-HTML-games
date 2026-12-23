@@ -501,3 +501,12 @@ Correções pedidas depois da 1.1:
 - Quem herdou pode passar adiante: cada poder tem 50% de chance de seguir para o filho.
 - Ao lado do jogador, o filho adulto usa os poderes contra quem ameaça. Quem joga como ele paga cada poder com fôlego e alcança só uma parte da força do semideus.
 - Crianças continuam sem poder ser feridas.
+
+# Etapa 14 — A mão que fecha (1.6)
+
+- Com algo na telecinese, segurar **R** (ou o botão novo no celular) esmaga aos poucos. As regras e as formas estão em `src/hero/squeeze.js`, e a ligação com o jogo em `src/hero/clutch.js`.
+- **Rocha:** a partir de cerca de 30% vira uma lança. **Árvore:** a copa se dobra sobre o tronco e vira uma estaca. **Casa:** amassa até virar um bloco pesado. **Seres vivos:** encolhem e estouram no fim. A mão não fecha em crianças.
+- Ao soltar R, a forma fica. No fim explode, com onda de choque.
+- **Lança arremessada:** voa quase reta, abre um túnel e atravessa casas, árvores e pessoas. Vai de 12 a 95 m de rocha, conforme a pressão. Quando perde a força, fica cravada.
+- **Planetas e luas:** `src/cosmos/clench.js`. O anel da mira enche duas vezes: na primeira o mundo racha, e só no fim da segunda, a potência máxima, ele implode e se despedaça. Leva cerca de 7 s num planeta, menos numa lua e mais num gigante gasoso. Soltando antes, ele se recupera. Funciona do espaço e do chão de um mundo vizinho.
+- **Herdeiros** do semideus com o poder Mind chegam a 70%: fazem a lança, mas não a explosão nem planetas. Esmagar gasta mais fôlego.

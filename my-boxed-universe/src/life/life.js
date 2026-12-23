@@ -16,6 +16,7 @@ import { Web } from './web.js';
 import { Land } from './land.js';
 import { findPath, pathLength } from './path.js';
 import { planTown, flatness } from './layout.js';
+import { bridges } from './marks.js';
 
 const MONTH = 1 / 12, KEEP = 500;
 const LIMITS = { small: [10, 26], medium: [15, 40], large: [30, 60], massive: [56, 80], immense: [90, 100], titanic: [130, 120], colossal: [180, 140] }; // towns, herds
@@ -198,7 +199,11 @@ export class Life {
   }
 
   // ---- buildings of the towns the player has come close to
-  ensure(t) { if (t.b) return t; t.plan = planTown(this.w, t.x, t.z, t.seed); t.b = []; const e = this.realm(t.k).era; for (let i = 0; i < 90; i++) { const w = this._want(t); if (!w) break; t.b.push({ ...w, p: 1, l: e }); } this._ring(t); t.v++; return t; }
+  // Bridges of a road.
+  spansOf(r) { if (!r.spans) Object.defineProperty(r, 'spans', { value: bridges(this, r), enumerable: false, configurable: true, writable: true }); return r.spans; }
+  // The plan of a town, whether or not anybody has looked at it yet.
+  planOf(t) { if (t.plan) return t.plan; if (!t._plan) Object.defineProperty(t, '_plan', { value: planTown(this.w, t.x, t.z, t.seed), enumerable: false, configurable: true, writable: true }); return t._plan; }
+  ensure(t) { if (t.b) return t; t.plan = this.planOf(t); t.b = []; const e = this.realm(t.k).era; for (let i = 0; i < 90; i++) { const w = this._want(t); if (!w) break; t.b.push({ ...w, p: 1, l: e }); } this._ring(t); t.v++; return t; }
   _want(t) { // the next thing to build, or null
     const k = this.realm(t.k), e = k.era, has = (q) => t.b.some((b) => b.t === q && b.p >= 0), homes = t.b.filter((b) => b.t === 'home' && b.p >= 0).length, P = t.plan, at = (q, s, i) => ({ t: q, s: i, x: t.x + s[0], z: t.z + s[1], r: s[2] }), used = new Set(t.b.map((b) => b.s)), slot = () => { const i = P.slots.findIndex((_, j) => !used.has(j)); return i < 0 ? null : i; }, big = (q) => { const i = P.big.findIndex((_, j) => !used.has(-2 - j)); return i < 0 ? null : at(q, P.big[i], -2 - i); }, small = (q) => { const i = slot(); return i === null ? null : at(q, P.slots[i], i); };
     if (!has('fire')) return at('fire', [0, 0, 0], -1); if (homes < 2) return small('home'); if (homes < Math.min(P.slots.length - 7, Math.ceil(t.pop / 6.5))) return small('home');
@@ -215,7 +220,7 @@ export class Life {
   _break(t, b) { b.p = -0.5; t.v++; if (this.onBreak) this.onBreak(b, t); }
   // Rebuilds plans after the land under a town was changed; houses left hanging or drowned are lost.
   shaken(x0, z0, x1, z1, read = false) {
-    if (!read) this.land.refresh(x0, z0, x1, z1); let lost = 0; for (const t of this.towns.slice()) { if (t.x < x0 - 90 || t.x > x1 + 90 || t.z < z0 - 90 || t.z > z1 + 90) continue; const s = this.w.sample(t.x, t.z, 1); if (t.b) { for (const b of t.b) if (b.p >= 0 && b.t !== 'dock' && b.t !== 'fire') { const q = this.w.sample(b.x, b.z, 1); if (q.water > q.h + 0.2 || q.h < q.h0 - 1) { this._break(t, b); lost++; } } t.plan = planTown(this.w, t.x, t.z, t.seed); t.v++; } if (s.water > s.h + 0.5) { this.tell('wrath', `The waters close over ${t.name}.`, t.x, t.z, true); t.pop *= 0.2; const n = this.near(t.x, t.z, this.minDist * 3).find((q) => q !== t); if (n) n.pop += t.pop; this._ruin(t, ''); this._sweep(); lost++; } } return lost;
+    if (!read) this.land.refresh(x0, z0, x1, z1); let lost = 0; for (const t of this.towns.slice()) { if (t.x < x0 - 90 || t.x > x1 + 90 || t.z < z0 - 90 || t.z > z1 + 90) continue; const s = this.w.sample(t.x, t.z, 1); if (t._plan) t._plan = null; if (t.b) { for (const b of t.b) if (b.p >= 0 && b.t !== 'dock' && b.t !== 'fire') { const q = this.w.sample(b.x, b.z, 1); if (q.water > q.h + 0.2 || q.h < q.h0 - 1) { this._break(t, b); lost++; } } t.plan = planTown(this.w, t.x, t.z, t.seed); t.v++; } if (s.water > s.h + 0.5) { this.tell('wrath', `The waters close over ${t.name}.`, t.x, t.z, true); t.pop *= 0.2; const n = this.near(t.x, t.z, this.minDist * 3).find((q) => q !== t); if (n) n.pop += t.pop; this._ruin(t, ''); this._sweep(); lost++; } } return lost;
   }
 
   // ---- the hand of the god

@@ -2,6 +2,7 @@
 // earth and leave the trees out. Six numbers each: [0 town, x, z, radius, 0, 0], [1 path, x0, z0, x1, z1, width],
 // [2 field, x, z, turn, half width, half depth], [3 yard, x, z, radius, 0, 0], [4 burnt, x, z, radius, 0, 0].
 import { noise2, smooth } from '../core/noise.js';
+import { ringOf } from './ring.js';
 const G = 32, key = (i, j) => (i + 32768) * 65536 + (j + 32768);
 export class Marks {
   constructor() { this.items = new Map(); this.grid = new Map(); this.towns = []; }
@@ -28,11 +29,30 @@ export class Marks {
 export const YARD = { home: 4.4, fire: 7, shrine: 7.5, keep: 9.5, hall: 8, market: 5.5, store: 4.6, forge: 4.8, mill: 5, well: 3, idol: 3.2 };
 export function townMarks(life, t) {
   const o = [], f = (v) => Math.round(v * 8) / 8; let far = 12; for (const b of t.b) { if (b.p <= -1 || b.t === 'dock') continue; o.push(3, f(b.x), f(b.z), YARD[b.t] || 4, 0, 0); far = Math.max(far, Math.hypot(b.x - t.x, b.z - t.z)); }
-  for (const l of t.plan.streets) for (let i = 0; i < l.length - 2; i += 2) { if (Math.hypot(l[i], l[i + 1]) > far + 2) break; o.push(1, t.x + l[i], t.z + l[i + 1], t.x + l[i + 2], t.z + l[i + 3], 3); } for (const l of t.plan.streets) o.push(1, t.x, t.z, t.x + l[0], t.z + l[1], 3.4); const n = life.fields(t); for (let i = 0; i < n; i++) { const p = t.plan.plots[i]; o.push(2, t.x + p[0], t.z + p[1], p[2], 7.5, 5.5); far = Math.max(far, Math.hypot(p[0], p[1]) * 0.8); } o.push(0, t.x, t.z, Math.round(Math.min(far + 6, 64)), 0, 0); return o;
+  for (const l of t.plan.streets) for (let i = 0; i < l.length - 2; i += 2) { if (Math.hypot(l[i], l[i + 1]) > far + 2) break; o.push(1, t.x + l[i], t.z + l[i + 1], t.x + l[i + 2], t.z + l[i + 3], 3); } for (const l of t.plan.streets) o.push(1, t.x, t.z, t.x + l[0], t.z + l[1], 3.4); const n = life.fields(t); for (let i = 0; i < n; i++) { const p = t.plan.plots[i]; o.push(2, t.x + p[0], t.z + p[1], p[2], 7.5, 5.5); far = Math.max(far, Math.hypot(p[0], p[1]) * 0.8); } const W = ringOf(life, t); if (W) for (const q of W.pieces) o.push(1, f(q.a[0]), f(q.a[1]), f(q.b[0]), f(q.b[1]), 1.2); o.push(0, t.x, t.z, Math.round(Math.min(far + 6, 64)), 0, 0); return o;
 }
-export function roadMarks(life, r) {
-  const o = [], w = life.w, p = r.p, seed = r.a * 31 + r.b, big = Math.min(5, 1.5 + life.land.cell * 0.02), pts = []; let s = 0; for (let i = 0; i < p.length - 2; i += 2) { const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.max(1, Math.ceil(l / 9)), nx = -(p[i + 3] - p[i + 1]) / (l || 1), nz = (p[i + 2] - p[i]) / (l || 1); for (let k = 0; k < n; k++) { const t = k / n, off = noise2(seed, (s + l * t) / 42, 0.5) * big * (i || k ? 1 : 0); pts.push([p[i] + (p[i + 2] - p[i]) * t + nx * off, p[i + 1] + (p[i + 3] - p[i + 1]) * t + nz * off]); } s += l; } pts.push([p[p.length - 2], p[p.length - 1]]);
-  const wet = pts.map(([x, z]) => { const q = w.sample(x, z, 1); return q.water > q.h + 0.3; }), f = (v) => Math.round(v * 8) / 8; for (let i = 0; i < pts.length - 1; i++) if (!wet[i] && !wet[i + 1]) o.push(1, f(pts[i][0]), f(pts[i][1]), f(pts[i + 1][0]), f(pts[i + 1][1]), 2.4); return o;
+// The line of a road, point by point. It leaves a town by one of its streets instead of through its houses.
+export function roadLine(life, r) {
+  if (r.line) return r.line; const ends = [r.a, r.b].map((id) => life.towns.find((t) => t.id === id)); let l = wind(life, r); if (ends[0]) l = joined(life, ends[0], l); if (ends[1]) l = joined(life, ends[1], l.slice().reverse()).reverse(); Object.defineProperty(r, 'line', { value: l, enumerable: false, configurable: true, writable: true }); return l;
 }
-// Where a road crosses water: [x, z, turn, length] of each bridge.
-export function bridges(life, r) { const m = roadMarks(life, r), o = [], w = life.w; for (let i = 0; i < m.length - 6; i += 6) { const x = m[i + 3], z = m[i + 4], X = m[i + 7], Z = m[i + 8], l = Math.hypot(X - x, Z - z); if (l > 2 && l < 60) { const a = w.sample(x, z, 1).h, b = w.sample(X, Z, 1).h; o.push([(x + X) / 2, (z + Z) / 2, Math.atan2(-(X - x), Z - z), l + 3, Math.max(a, b)]); } } return o; }
+function joined(life, t, l) {
+  const P = life.planOf(t); if (!P || !P.streets.length) return l; const rim = 20 + Math.max(20, ...P.slots.map((s) => Math.hypot(s[0], s[1]))); let best = null, m = 1e9, i = 0; l.forEach((p, k) => { if (k < l.length - 1 && Math.hypot(p[0] - t.x, p[1] - t.z) < rim) i = k + 1; }); const q = l[i]; for (const s of P.streets) { const e = [t.x + s[s.length - 2], t.z + s[s.length - 1]], d = Math.hypot(q[0] - e[0], q[1] - e[1]), out = Math.hypot(e[0] - t.x, e[1] - t.z) || 1; let v = d * (1.6 - 0.6 * ((q[0] - e[0]) * (e[0] - t.x) + (q[1] - e[1]) * (e[1] - t.z)) / (d * out || 1)); const n = Math.ceil(d / 3); for (let k = 0; k <= n; k++) { const x = e[0] + (q[0] - e[0]) * k / n, z = e[1] + (q[1] - e[1]) * k / n; if (P.slots.some((o) => Math.hypot(t.x + o[0] - x, t.z + o[1] - z) < 6) || P.big.some((o) => Math.hypot(t.x + o[0] - x, t.z + o[1] - z) < 10)) v += 40; if (hollow(life.w, x, z)) v += 8; } if (v < m) { m = v; best = [e, d]; } }
+  const [e, d] = best, n = Math.max(1, Math.ceil(d / 9)), o = []; for (let k = 0; k < n; k++) o.push([e[0] + (q[0] - e[0]) * k / n, e[1] + (q[1] - e[1]) * k / n]); return o.concat(l.slice(i));
+}
+// Water, or the mouth of a cave.
+const hollow = (w, x, z) => { const s = w.sample(x, z, 1); return s.water > s.h + 0.3 || w.open(x, z); };
+function wind(life, r) {
+  const p = r.p, seed = r.a * 31 + r.b, big = Math.min(5, 1.5 + life.land.cell * 0.02), pts = []; let s = 0; for (let i = 0; i < p.length - 2; i += 2) { const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), n = Math.max(1, Math.ceil(l / 9)), nx = -(p[i + 3] - p[i + 1]) / (l || 1), nz = (p[i + 2] - p[i]) / (l || 1); for (let k = 0; k < n; k++) { const t = k / n, off = noise2(seed, (s + l * t) / 42, 0.5) * big * (i || k ? 1 : 0); pts.push([p[i] + (p[i + 2] - p[i]) * t + nx * off, p[i + 1] + (p[i + 3] - p[i + 1]) * t + nz * off]); } s += l; } pts.push([p[p.length - 2], p[p.length - 1]]); return pts;
+}
+// A road is trodden earth where the ground holds, and a bridge from bank to bank where it does not.
+function parts(life, r) {
+  const w = life.w, l = roadLine(life, r), at = [], earth = [], spans = []; for (let i = 0; i < l.length - 1; i++) { const [x, z] = l[i], [X, Z] = l[i + 1], n = Math.max(1, Math.round(Math.hypot(X - x, Z - z) / 1.2)); for (let k = 0; k < n; k++) at.push([x + (X - x) * k / n, z + (Z - z) * k / n]); } at.push(l[l.length - 1]); const gone = at.map((q) => hollow(w, ...q)); let last = -9; gone.forEach((g, i) => { if (!g) return; if (i - last > 1 && i - last <= 4) for (let k = last + 1; k < i; k++) gone[k] = true; last = i; });
+  for (let i = 0; i < at.length;) { let j = i; while (j < at.length && gone[j] === gone[i]) j++; if (!gone[i]) { for (let k = i; k < j - 1; k += 6) earth.push([at[k], at[Math.min(j - 1, k + 6)]]); } else if (i > 0 && j < at.length) { const a = at[Math.max(0, i - 2)], b = at[Math.min(at.length - 1, j + 1)], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 64) spans.push([a, b, len]); } i = j; } return { earth, spans };
+}
+export function roadMarks(life, r) { const f = (v) => Math.round(v * 8) / 8, o = []; for (const [a, b] of parts(life, r).earth) o.push(1, f(a[0]), f(a[1]), f(b[0]), f(b[1]), 2.4); return o; }
+// Where a road crosses water or a hole. a, b: its ends on firm ground, ha, hb: the ground there, up: how far the middle rises.
+export function bridges(life, r) {
+  const w = life.w; return parts(life, r).spans.map(([a, b, len]) => { const ha = w.footing(...a), hb = w.footing(...b), o = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, rot: Math.atan2(-(b[0] - a[0]), b[1] - a[1]), a, b, len, ha, hb, up: 0.45 }; for (let i = 1; i < 12; i++) { const f = i / 12, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f, s = w.sample(x, z, 1), low = ha + (hb - ha) * f, wet = s.water + 0.75, dry = s.h + 0.1, need = Math.max(wet, w.open(x, z) ? -1e9 : dry), k = 1 - (2 * f - 1) ** 4; if (need > low + 0.06) o.up = Math.max(o.up, Math.min(3, (need - low - 0.06) / k)); } return o; });
+}
+// Height of the boards at a share of the way across.
+export const boards = (b, f) => b.ha + (b.hb - b.ha) * f + 0.06 + b.up * (1 - (2 * f - 1) ** 4);

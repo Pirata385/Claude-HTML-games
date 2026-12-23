@@ -374,3 +374,9 @@ Correções pedidas depois da 1.1:
 - **Obras** (`BUILD_V` em `src/render/shaders.js`): a casa que sobe é cortada na altura das paredes, em vez de achatada, com andaime em volta. Só as casas em obra usam esse material, que é mais caro.
 - **Modelos fechados** (`src/build/models.js`): poço, ruínas, forte visto de longe, barcos, carroça e beirais tinham faces abertas. Um teste procura faces abertas e sobrepostas em todos os modelos.
 - **Porão**: a galáxia era desenhada sempre no centro da tela; agora acompanha a caixa dela. As setas voltaram cada uma ao seu lado nas telas de toque.
+
+# Versão 1.1.2
+
+- **Soco**: um toque (menos de um terço da carga) só derruba e lança a poucos passos, e tomba árvores. Ninguém morre disso e o chão fica inteiro, mesmo em voo rápido. Estourar e abrir cratera pedem carga.
+- **Thunderclap em quatro forças** (`force` em `src/hero/clap.js`): o toque estoura a cabeça de quem está ao lado; com pouca carga cava uma concha rasa e leva a metade de cima do corpo; com meia carga o buraco se abre em cone; com carga total tudo no alcance estoura e o cone segue por 420 m, até 36 m de raio.
+- **Corpo pela metade** (`rend` em `src/life/remains.js`): um plano no pescoço ou na cintura separa o que estoura do que cai inteiro.

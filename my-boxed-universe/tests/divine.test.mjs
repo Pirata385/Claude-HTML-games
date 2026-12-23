@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Mortal, cleanMortal } from '../src/mortal/self.js';
+import { soulOf, keepSoul } from '../src/mortal/soul.js';
+import { cleanBox } from '../src/save/file.js';
+import { POWERS } from '../src/hero/powers.js';
+const calm = { cold: 1, heat: 1, burn: 1, swim: true, sprint: true };
+test('the person inside the avatar never hungers, tires, bleeds or drowns, but draws magic anew', () => { const m = soulOf(null, null); assert.ok(m.divine); m.spells.push('bolt'); m.spell = 'bolt'; m.mana = 0; for (let i = 0; i < 3000; i++) assert.deepEqual(m.tick(0.1, calm), []); assert.equal(m.dead, undefined || m.dead); assert.ok(!m.dead); assert.equal(m.hp, m.maxHp); assert.equal(m.breath, 100); assert.equal(m.food, 100); assert.ok(m.mana > 30); assert.ok(m.tired(500)); assert.equal(m.hurt(900, 'x').dealt, 0); assert.ok(!m.dead); });
+test('it can carry, make, learn and wear what any mortal can', () => { const m = soulOf(null, null); m.add('stick', 4); assert.ok(m.has('stick', 4)); m.gain('craft', 50); assert.ok(m.skill('craft') > 0); m.add('sword_iron', 1); m.wear('sword_iron'); assert.equal(m.gear.hand, 'sword_iron'); });
+test('what it owns and knows is kept with the box', () => { const m = soulOf(null, null); m.add('gem', 2); m.gold = 77; m.spells.push('leap'); const box = cleanBox({ params: { size: 'small', seed: 'a' }, hero: { look: {}, me: JSON.parse(JSON.stringify(keepSoul(m))) } }), q = soulOf(box.hero.me, null); assert.equal(q.count('gem'), 2); assert.equal(q.gold, 77); assert.deepEqual(q.spells, ['leap']); assert.ok(q.divine); assert.ok(cleanMortal(box.hero.me)); assert.equal(cleanBox({ params: { size: 'small', seed: 'a' }, hero: { look: {}, me: { name: 5 } } }).hero.me, null); });
+test('on another world its things come along, its friends and quests stay where they are', () => { const m = soulOf(null, '0.0.0.1'); m.add('gem', 1); m.bond('t1.2', 50); m.quests.push({ k: 'chest', id: 'q' }); const there = soulOf(JSON.parse(JSON.stringify(keepSoul(m))), '0.0.0.2'); assert.equal(there.count('gem'), 1); assert.equal(there.tie('t1.2'), 0); assert.equal(there.quests.length, 0); const back = soulOf(JSON.parse(JSON.stringify(keepSoul(there))), '0.0.0.1'); assert.equal(back.tie('t1.2'), 50); assert.equal(back.quests.length, 1); });
+test('hands stand among the powers', () => { assert.equal(POWERS.length, 8); assert.equal(POWERS[7].id, 'hands'); assert.ok(!new Mortal({ name: 'x' }).divine); });

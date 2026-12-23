@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateMacro, defaultParams } from '../src/world/worldgen.js';
+import { World } from '../src/world/world.js';
+import { Edits } from '../src/world/edits.js';
+import { Seam } from '../src/cosmos/seam.js';
+import { course, dig, WIDE } from '../src/cosmos/canyon.js';
+import { ringPoints } from '../src/hero/heat.js';
+import { B } from '../src/world/biomes.js';
+const ring = () => Seam.ground([[-0.3, 0.02, 0.95], [0, -0.02, 1], [0.3, 0.02, 0.95]].map((p) => { const l = Math.hypot(...p); return p.map((v) => v / l); })).cut;
+test('a cut becomes a line on the map without gaps, once around', () => { const S = 1024, l = course(ring(), S), way = (d) => d - S * Math.round(d / S); assert.ok(l.length > 60 && l.length < 900, `${l.length}`); let worst = 0; for (let i = 1; i < l.length; i++) { if (Math.abs(l[i][1]) > S * 0.42) continue; worst = Math.max(worst, Math.hypot(way(l[i][0] - l[i - 1][0]), l[i][1] - l[i - 1][1])); } assert.ok(worst < WIDE * 1.6, `${worst}`); const xs = l.map((p) => p[0]); assert.ok(Math.max(...xs) - Math.min(...xs) > S * 0.9); });
+test('on the ground it is a canyon with fire at the bottom, dug in moderate time', () => { const w = new World(generateMacro({ ...defaultParams(), seed: 'x3', size: 'medium' }), new Edits()), t0 = performance.now(), { box, way } = dig(w, ring()), ms = performance.now() - t0; assert.ok(box && way.length); let deep = 0, fire = 0, n = 0; for (const [x, z] of way) { if (Math.abs(x) > w.edge - 4 || Math.abs(z) > w.edge - 4) continue; n++; const s = w.sample(x, z, 1); if (s.h < w.floor + 14) deep++; if (w.landBiome(x, z, 1) === B.LAVA) fire++; } assert.ok(deep > n * 0.9, `${deep} of ${n}`); assert.ok(fire > n * 0.9, `${fire} of ${n}`); assert.equal(w.edits.undo ? w.edits.history.length : 0, 0, 'nobody can undo it'); assert.ok(ms < 4000, `${ms} ms`); console.log(`# ${way.length} places in ${ms.toFixed(0)} ms`); });
+test('what was drawn on the ground stays in the middle of the cut, which runs on both ways', () => { const l = ringPoints([[0, 0], [30, 20], [60, -20]], [1, 0], 1000); assert.deepEqual(l, [[-90, 0], [0, 0], [30, 20], [60, -20], [150, -20]]); });

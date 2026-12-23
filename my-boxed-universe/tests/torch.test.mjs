@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateMacro, defaultParams } from '../src/world/worldgen.js';
+import { World } from '../src/world/world.js';
+import { Edits } from '../src/world/edits.js';
+import { spotFor, holds, MOST } from '../src/mortal/torch.js';
+import { cleanBook } from '../src/mortal/book.js';
+import { ITEMS } from '../src/mortal/items.js';
+const make = () => new World(generateMacro({ ...defaultParams(), seed: 'x3', size: 'small' }), new Edits()), dry = (w) => { for (let i = 0; i < 4000; i++) { const x = Math.sin(i * 12.9) * 180, z = Math.cos(i * 7.3) * 180, s = w.sample(x, z, 1); if (s.h > s.water + 3 && s.h > 14 && s.rug < 0.4) return [x, z, s.h]; } throw new Error('none'); };
+const look = (yaw, pitch) => [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+test('on open land it goes into the ground a step or two ahead, upright', () => { const w = make(), [x, z, y] = dry(w); for (const p of [-0.9, -0.3, 0, 0.6]) { const q = spotFor(w, [x, y + 1.62, z], look(0.4, p), y); assert.ok(q, `pitch ${p}`); assert.equal(q.wall, 0); assert.ok(Math.abs(q.y - w.height(q.x, q.z)) < 0.3, `${q.y} on ${w.height(q.x, q.z)}`); assert.ok(Math.hypot(q.x - x, q.z - z) < 4.6 && Math.hypot(q.x - x, q.z - z) > 0.4); } });
+// A room under the ground: twelve metres long, four wide.
+const cave = () => { const w = make(), [x, z, y] = dry(w), d = y - 11; w.edits.begin(); for (let i = -6; i <= 6; i += 1) w.edits.dig(x + i, d + 1.4, z, 2.3); return { w, x, z, eye: [x, d + 1.1, z], feet: d - 0.6 }; };
+test('in a tunnel it is fixed to the wall that one looks at and points away from the rock', () => { const { w, eye, feet } = cave(); for (const yaw of [0, Math.PI]) { const q = spotFor(w, eye, look(yaw, 0.05), feet); assert.ok(q); assert.equal(q.wall, 1); assert.ok(w.density(q.x + Math.sin(q.yaw) * 0.4, q.y, q.z + Math.cos(q.yaw) * 0.4) < 0, 'its head is in the open'); assert.ok(w.density(q.x - Math.sin(q.yaw) * 0.4, q.y, q.z - Math.cos(q.yaw) * 0.4) > 0, 'its foot is in the rock'); assert.ok(Math.sign(Math.cos(q.yaw)) === (yaw ? -1 : 1), 'it looks back at the player'); } });
+test('looking down in a tunnel sets it on the floor; looking at the roof does not hang it there', () => { const { w, eye, feet } = cave(); const a = spotFor(w, eye, look(Math.PI / 2, -0.9), feet); assert.equal(a.wall, 0); assert.ok(a.y < eye[1] - 0.8); const b = spotFor(w, eye, look(0.2, 1.4), feet); assert.ok(!b || b.wall === 0 || b.y < eye[1] + 1.6); });
+test('none burns under water', () => { const w = make(); let at = null; for (let i = 0; i < 4000 && !at; i++) { const x = Math.sin(i * 3.1) * 200, z = Math.cos(i * 5.7) * 200, s = w.sample(x, z, 1); if (s.water > s.h + 4) at = [x, z, s.h]; } assert.ok(at); assert.equal(spotFor(w, [at[0], at[2] + 1.6, at[1]], look(0, -0.5), at[2]), null); });
+test('it falls when the rock behind it is dug away', () => { const { w, eye, feet } = cave(), q = spotFor(w, eye, look(0, 0.05), feet); assert.ok(holds(w, q)); w.edits.dig(q.x - Math.sin(q.yaw) * 1, q.y, q.z - Math.cos(q.yaw) * 1, 1.6); assert.ok(!holds(w, q)); });
+test('they are kept with the box, broken entries are dropped, and there is a limit', () => { const b = cleanBook({ torches: [[1, 2, 3, 0.5, 1], [1, 'x', 3, 0, 0], null, [4, 5, 6, 7, 9]] }); assert.deepEqual(b.torches, [[1, 2, 3, 0.5, 1], [4, 5, 6, 7, 0]]); const m = cleanBook({ torches: Array.from({ length: 5000 }, (_, i) => [i, 1, 2, 0, 0]) }); assert.equal(m.torches.length, MOST); assert.deepEqual(cleanBook({}).torches, []); assert.ok(ITEMS.torch.light); });

@@ -83,9 +83,10 @@ function scatter(world, x0, z0, T, step, o) {
 export function buildTile(world, lvl, ix, iz, opt = {}) {
   const own = world.m.params && world.m.params.planet; tint = tinter(own);
   const side = world.m.side, T = side / 2 ** lvl, step = T / RES, x0 = -side / 2 + ix * T, z0 = -side / 2 + iz * T, n = RES + 1;
-  const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep, opt.ore === false ? 0 : opt.dense === false ? 1 : 2)) || heights(world, x0, z0, step);
+  const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep, opt.ore === false || opt.quick ? 0 : opt.dense === false ? 1 : 2)) || heights(world, x0, z0, step);
   t.water = waterMesh(x0, step, t.H, t.W, n); delete t.H; delete t.W;
-  const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE);
+  // quick: only the ground itself, for a hole somebody is waiting to see. Trees, grass and ore follow in a moment.
+  if (opt.quick) { t.quick = true; t.props = t.start = null; } else { const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; } t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE);
   let min = 1e9, max = -1e9; for (let i = 1; i < t.pos.length; i += 3) { const v = t.pos[i]; if (v < min) min = v; if (v > max) max = v; } t.min = min; t.max = Math.max(max, t.water ? 0 : max); return t;
 }
 
@@ -106,22 +107,36 @@ function heights(world, x0, z0, step) {
 
 // Surface nets over a 34 x 34 column of 1 m samples. Enclosed caves go to the end of the index list (from `hidden`).
 // span: [low, high] when the camera is under the ground: the rock is needed between these heights, wherever the surface is.
+const MEMO = new Map();
+export const forget = () => MEMO.clear();
+// Takes away what stood in the ground that holes have removed. props: eight numbers each, the fourth is the size.
+export function unroot(props, ops) { for (let i = 0; i < props.length; i += 8) for (const o of ops) { const x = props[i] - o[0], y = props[i + 1] - o[1], z = props[i + 2] - o[2], r = o[3] + 0.35; if (x * x + y * y + z * z < r * r) { props[i + 3] = 0; break; } } }
 function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
-  const N = 34, n = RES + 1, cols = [], H = new Float32Array(n * n), W = new Float32Array(n * n), ed = world.edits; let lo = 1e9, hi = -1e9; const ops = ed.any ? ed.opsIn(x0 - 2, z0 - 2, x0 + 34, z0 + 34) : [];
-  for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const x = x0 + i - 1, z = z0 + k - 1, S = world.sample(x, z, 1); cols.push({ h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: world.roof(x, z, S) }); if (S.h < lo) lo = S.h; if (S.h0 > hi) hi = S.h0; if (i && k) { H[(k - 1) * n + i - 1] = S.water > S.h ? S.h : S.h0; W[(k - 1) * n + i - 1] = S.water; } }
-  const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : []; for (const p of deep) lo = Math.min(lo, p.y0 + depth - 6); for (const o of ops) lo = Math.min(lo, o[1] - o[3]); const y0 = Math.max(Math.floor(world.floor) - 2, Math.floor(span ? Math.min(lo - 8, span[0]) : lo - depth)), y1 = span && lo - 8 > span[1] ? Math.ceil(span[1]) : Math.ceil(hi) + 2, ny = y1 - y0 + 1, D = new Float32Array(N * N * ny), at = (i, j, k) => (k * N + i) * ny + j;
-  // cave lattice
-  const cx = Math.floor((x0 - 1) / 4), cz = Math.floor((z0 - 1) / 4), cy = Math.floor(y0 / 4), cn = 11, cm = Math.ceil(ny / 4) + 3, C = new Float32Array(cn * cn * cm); for (let k = 0; k < cn; k++) for (let i = 0; i < cn; i++) for (let j = 0; j < cm; j++) C[(k * cn + i) * cm + j] = world._caveNode(cx + i, cy + j, cz + k);
-  for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
-    const c = cols[k * N + i], x = x0 + i - 1, z = z0 + k - 1, u = x / 4 - cx, w = z / 4 - cz, a = Math.floor(u), b = Math.floor(w), fx = u - a, fz = w - b, A = (b * cn + a) * cm, Bq = A + cm, Cq = A + cn * cm, Dq = Cq + cm;
-    for (let j = 0; j < ny; j++) {
-      const y = y0 + j, dep = c.h0 - y; let d = dep;
-      if (dep > -2) { const v = y / 4 - cy, e = Math.floor(v), fy = v - e, f = (q) => C[q + e] * (1 - fy) + C[q + e + 1] * fy, cv = Math.min((f(A) * (1 - fx) + f(Bq) * fx) * (1 - fz) + (f(Cq) * (1 - fx) + f(Dq) * fx) * fz, dep - c.roof, y - world.floor - 3); if (-cv < d) d = -cv; }
-      if (deep.length) d = carveParts(deep, x, y, z, d, dep);
-      if (ops.length && dep > -40) for (const o of ops) { const dx = x - o[0], dy = y - o[1], dz = z - o[2], s = Math.sqrt(dx * dx + dy * dy + dz * dz) - o[3]; if (s < d && s < 2) d = s; }
-      const bed = world.floor - y; if (bed > d) d = bed; if (j < 2) d = Math.max(d, 1); if (d === 0) d = 1e-4; D[at(i, j, k)] = d;
+  const N = 34, n = RES + 1, ed = world.edits, ny0 = (lo) => Math.floor((Math.max(Math.floor(world.floor) - 2, Math.floor(span ? Math.min(lo - 8, span[0]) : lo - depth))) / 8) * 8, top = (lo, hi) => (span && lo - 8 > span[1] ? Math.ceil(span[1]) : Math.ceil(hi) + 2), at = (i, j, k) => (k * N + i) * ny + j;
+  // What was worked out before is kept: a hole that is dug changes a few cells of it, and nothing has to be asked anew.
+  const key = `${x0}|${z0}|${depth}|${span ? span.join() : ''}`, reaches = (o) => o[0] + o[3] + 2 > x0 - 2 && o[0] - o[3] - 2 < x0 + 34 && o[2] + o[3] + 2 > z0 - 2 && o[2] - o[3] - 2 < z0 + 34; let memo = MEMO.get(key); if (memo && (memo.world !== world || memo.turn !== ed.turn || memo.count > ed.ops.length)) memo = null; let news = null; if (memo) { news = ed.ops.slice(memo.count).filter(reaches); let lo = memo.lo; for (const o of news) lo = Math.min(lo, o[1] - o[3]); if (ny0(lo) !== memo.y0 || top(lo, memo.hi) !== memo.y1) memo = null; else memo.lo = lo; }
+  const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : [], col = (i, k) => { const S = world.sample(x0 + i - 1, z0 + k - 1, 1); return { h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: 0 }; }; let cols, y0, y1, ny, D, ops;
+  if (memo) {
+    ({ cols, y0, y1, D } = memo); ny = y1 - y0 + 1; for (const o of news) { const [ox, oy, oz, r] = o, i0 = Math.max(0, Math.floor(ox - x0 + 1 - r - 2)), i1 = Math.min(N - 1, Math.ceil(ox - x0 + 1 + r + 2)), k0 = Math.max(0, Math.floor(oz - z0 + 1 - r - 2)), k1 = Math.min(N - 1, Math.ceil(oz - z0 + 1 + r + 2)); for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+      const q = k * N + i, was = cols[q], c = col(i, k); c.roof = was.roof; cols[q] = c; const x = x0 + i - 1, z = z0 + k - 1, dx = x - ox, dz = z - oz; for (let j = Math.max(0, Math.floor(oy - r - 2 - y0)), e = Math.min(ny - 1, Math.ceil(oy + r + 2 - y0)); j <= e; j++) { const y = y0 + j, p = at(i, j, k); if (c.h0 - y <= -40) continue; const dy = y - oy, s = Math.sqrt(dx * dx + dy * dy + dz * dz) - r; let d = D[p]; if (!(s < d && s < 2)) continue; d = s; const bed = world.floor - y; if (bed > d) d = bed; if (j < 2) d = Math.max(d, 1); if (d === 0) d = 1e-4; D[p] = d; } } }
+    memo.count = ed.ops.length; MEMO.delete(key); MEMO.set(key, memo); if (!enclosed) D = D.slice(); ops = ed.ops.length ? ed.opsIn(x0 - 2, z0 - 2, x0 + 34, z0 + 34) : [];
+  } else {
+    let lo = 1e9, hi = -1e9; cols = []; for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const c = col(i, k); c.roof = world.roof(x0 + i - 1, z0 + k - 1, world.S); cols.push(c); if (c.h < lo) lo = c.h; if (c.h0 > hi) hi = c.h0; } ops = ed.any ? ed.opsIn(x0 - 2, z0 - 2, x0 + 34, z0 + 34) : []; for (const p of deep) lo = Math.min(lo, p.y0 + depth - 6); for (const o of ops) lo = Math.min(lo, o[1] - o[3]); y0 = ny0(lo); y1 = top(lo, hi); ny = y1 - y0 + 1; D = new Float32Array(N * N * ny);
+    // cave lattice
+    const cx = Math.floor((x0 - 1) / 4), cz = Math.floor((z0 - 1) / 4), cy = Math.floor(y0 / 4), cn = 11, cm = Math.ceil(ny / 4) + 3, C = new Float32Array(cn * cn * cm); for (let k = 0; k < cn; k++) for (let i = 0; i < cn; i++) for (let j = 0; j < cm; j++) C[(k * cn + i) * cm + j] = world._caveNode(cx + i, cy + j, cz + k);
+    for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
+      const c = cols[k * N + i], x = x0 + i - 1, z = z0 + k - 1, u = x / 4 - cx, w = z / 4 - cz, a = Math.floor(u), b = Math.floor(w), fx = u - a, fz = w - b, A = (b * cn + a) * cm, Bq = A + cm, Cq = A + cn * cm, Dq = Cq + cm;
+      for (let j = 0; j < ny; j++) {
+        const y = y0 + j, dep = c.h0 - y; let d = dep;
+        if (dep > -2) { const v = y / 4 - cy, e = Math.floor(v), fy = v - e, f = (q) => C[q + e] * (1 - fy) + C[q + e + 1] * fy, cv = Math.min((f(A) * (1 - fx) + f(Bq) * fx) * (1 - fz) + (f(Cq) * (1 - fx) + f(Dq) * fx) * fz, dep - c.roof, y - world.floor - 3); if (-cv < d) d = -cv; }
+        if (deep.length) d = carveParts(deep, x, y, z, d, dep);
+        if (ops.length && dep > -40) for (const o of ops) { const dx = x - o[0], dy = y - o[1], dz = z - o[2], s = Math.sqrt(dx * dx + dy * dy + dz * dz) - o[3]; if (s < d && s < 2) d = s; }
+        const bed = world.floor - y; if (bed > d) d = bed; if (j < 2) d = Math.max(d, 1); if (d === 0) d = 1e-4; D[at(i, j, k)] = d;
+      }
     }
+    if (enclosed) { MEMO.set(key, { world, turn: ed.turn, count: ed.ops.length, cols, y0, y1, D, lo, hi }); while (MEMO.size > 10) MEMO.delete(MEMO.keys().next().value); }
   }
+  const H = new Float32Array(n * n), W = new Float32Array(n * n); for (let k = 1; k < N; k++) for (let i = 1; i < N; i++) { const c = cols[k * N + i]; H[(k - 1) * n + i - 1] = c.water > c.h ? c.h : c.h0; W[(k - 1) * n + i - 1] = c.water; }
   // Which air reaches the sky from inside this column
   // (when the camera is far, only the first metres behind a cave mouth; the rest is walled up).
   const seen = new Uint8Array(D.length), deepest = enclosed ? 1e9 : 10; let ring = []; for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) for (let j = ny - 1, q = at(i, 0, k); j >= 0 && D[q + j] < 0; j--) { seen[q + j] = 1; ring.push(q + j); }

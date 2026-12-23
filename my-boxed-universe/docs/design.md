@@ -341,3 +341,24 @@ Acertos pequenos, combinados para o fim:
 - ~~Pontinhos de sombra quando a luz está muito rasante.~~ Procurados na Etapa 8 ao amanhecer e ao entardecer, em campo e em montanha com neve: não aparecem mais.
 - ~~A mesma caixa aberta em duas abas fica com o último save.~~ Resolvido na Etapa 8: só uma aba tem a chave de cada caixa (`src/save/lock.js`).
 
+
+# Versão 1.1
+
+Pedidos do jogador depois da 1.0, na ordem em que foram feitos:
+- **Bichos perto da água** (`src/life/crowd.js`): giravam porque o caminho e o desvio brigavam a cada quadro. Agora escolhem um lado e o seguem, e desistem com calma. Caçadores não freiam mais diante da presa.
+- **Terreno mais rápido** (`src/terrain/tile.js`, `manager.js`): a rocha de cada quadrado perto fica na memória, e um buraco só muda as células que toca. Quadrados cavados vêm primeiro e sem plantas; grama, árvores e minério seguem quando as mãos descansam. Uma linha de trabalho fica livre enquanto alguém mexe na terra.
+- **Grande onda** (`src/god/surge.js`): era uma ondulação de 4 a 8 m que só saía perto do mar. Agora é uma parede de água reta, de 9 m para cima, que vem do mar mais próximo, passa pelo ponto apontado e deixa a terra alagada por uns segundos. Sem mar, brota do chão.
+- **Perto demais** (`src/hero/crush.js`): soco carregado, Thunderclap e pouso forte estouram quem está a poucos metros. Crianças são só empurradas e caem sem se ferir.
+- **Barreira do som** (`src/hero/boom.js`): névoa antes, cone, três anéis, estalo duplo e uma onda no chão. A super velocidade agora chega a Mach 1,4 e também rompe a barreira.
+- **Tochas** (`src/mortal/torch.js`): no chão ou na parede para onde se olha, até 400 por mundo. O cenário passou a aceitar oito luzes de fogo em vez de quatro.
+- **Avatar como mortal** (`src/mortal/soul.js`): há uma pessoa dentro do avatar, com bolsa, habilidades, feitiços, laços e bichos, salva com a aparência dele. A opção *Hands* na barra de poderes usa as mesmas mãos do mortal. Não sente fome, não se cansa e não morre; a mana volta depressa e os golpes valem por quatro.
+- **Mãos em primeira pessoa** (`src/hero/grasp.js`, `src/render/grip.js`): malha própria com cinco dedos, pose por números para cada ato, e a ferramenta tirada do corpo que já existia. São desenhadas na frente de tudo, então parede nenhuma as corta.
+- **Mundos fatiados** (`src/cosmos/seam.js`, `pieces.js`, `canyon.js`): quem corta vê um disco, e a linha desenhada nele é o fio de uma lâmina que segue a linha de visão até o outro lado. Um mapa de 96 x 96 pontos diz de que lado cada ponto está; as paredes internas saem da própria linha. Os pedaços se afastam 17% do raio e ficam. O corte feito do chão usa o traço desenhado ali e dá a volta.
+- **Telas menores** (`src/ui/style.css`): o que se usa pouco foi para um menu de três linhas. Em telas com menos de 560 px de altura ou 640 px de largura os ícones têm 36 px, com área de toque maior que o desenho, e as ferramentas só mostram a figura.
+
+## Decisões tomadas ao construir
+- Mundo fatiado não some do save e aceita pouso. Só o quarto corte, ou o "Shatter it" do deus, o desfaz de vez.
+- Um risco curto cicatriza; passando da metade do disco, o corte termina sozinho. Olhar parado corta de cima a baixo.
+- Vilas no caminho do corte são perdidas quando alguém pousa pela primeira vez depois dele.
+- O avatar não é caçado por bichos selvagens, mas bandidos e guardiões atacam, sem efeito.
+- As mãos do avatar não abrem portão entre mundos: ele voa.

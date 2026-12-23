@@ -5,6 +5,7 @@ import { planWells, ELEMENTS } from './magic.js';
 import { planCamps } from './lairs.js';
 import { cleanBook, PLACED } from './book.js';
 import { planGate } from './gate.js';
+import { holds, MOST } from './torch.js';
 const SOLID = { tent: [1.05, 1.5], workbench: [0.8, 0.95], furnace: [0.8, 1.6], chest: [0.45, 0.7] };
 export class Stead {
   constructor(living) { this.L = living; this.things = new Things(); this.extra = []; this.lights = []; this.clear(); }
@@ -16,8 +17,21 @@ export class Stead {
   // The things near the eye. extra: arrows, floats and sparks of this moment.
   update(cam, dt, fx) {
     if (!this.world) return; const c = cam.position, near = (q, r) => Math.abs(q.x - c.x) < r && Math.abs(q.z - c.z) < r, l = [], S = this.book; this.lights = []; for (const q of S.placed) { if (!near(q, 170)) continue; l.push({ k: PLACED[q.k], x: q.x, y: q.y, z: q.z, yaw: q.yaw, tilt: q.tilt || 0, out: this._out(q) }); if (q.k === 'campfire' || q.k === 'furnace') { this.lights.push([q.x, q.y + 0.9, q.z, 13]); if (dt > 0 && near(q, 70)) { if (q.k === 'campfire' && Math.random() < dt * 14) fx.emit('flame', q.x, q.y + 0.35, q.z, 1, { spread: 0.22, scale: 0.8, up: 1.3 }); if (Math.random() < dt * 3) fx.emit('ember', q.x, q.y + 0.7, q.z, 1, { spread: 0.2, up: 1.4 }); if (Math.random() < dt * 1.6) fx.emit('smoke', q.x, q.y + 1.2, q.z, 1, { spread: 0.15, up: 0.9, scale: 0.8 }); } } }
+    this._torches(c, dt, fx, l);
     for (const q of S.graves) if (near(q, 110)) l.push({ k: 'GRAVE', x: q.x, y: q.y, z: q.z, yaw: q.yaw, out: this._out(q) }); for (const q of this.wells) if (near(q, 260)) { const E = ELEMENTS[q.el]; l.push({ k: 'WELL', x: q.x, y: q.y, z: q.z, yaw: q.x % 6, c: E.c, out: 1 }); if (near(q, 60)) { this.lights.push([q.x, q.y + 1, q.z, 11]); if (dt > 0 && Math.random() < dt * 5) fx.emit('light', q.x, q.y + 0.4, q.z, 1, { spread: 0.9, up: 0.8, scale: 0.6, col: E.c }); } } const G = this.gate; if (G && near(G, 420)) { G.awake = Math.max(0, G.awake - dt * 0.5); l.push({ k: G.awake > 0.05 ? 'GATEWAY' : 'GATE', x: G.x, y: G.y, z: G.z, yaw: G.yaw, c: [120, 210, 255], out: 1 }); if (near(G, 60)) { this.lights.push([G.x, G.y + 3, G.z, 9 + 8 * G.awake]); if (dt > 0 && Math.random() < dt * (3 + 26 * G.awake)) fx.emit('light', G.x, G.y + 2.9, G.z, 1, { spread: 1.8, up: 0.5, scale: 0.6, col: [140, 215, 255] }); } }
     for (const q of this.camps) if (near(q, 170)) { l.push({ k: 'CAMPFIRE', x: q.x, y: q.y === undefined ? (q.y = this.world.sample(q.x, q.z, 1).h) : q.y, z: q.z, out: 1 }); for (let i = 0; i < 2; i++) { const a = q.x + i * 2.4, X = q.x + Math.cos(a) * 5.2, Z = q.z + Math.sin(a) * 5.2; l.push({ k: 'TENT', x: X, y: this.world.sample(X, Z, 1).h, z: Z, yaw: Math.atan2(q.x - X, q.z - Z), out: 1 }); } this.lights.push([q.x, q.y + 0.9, q.z, 13]); if (dt > 0 && Math.random() < dt * 12) fx.emit('flame', q.x, q.y + 0.35, q.z, 1, { spread: 0.22, scale: 0.8, up: 1.3 }); } for (const q of this.extra) l.push(q); this.things.show(l);
+  }
+  // ---- torches: [x, y, z, yaw, on a wall]
+  light(q) { const T = this.book.torches; if (T.length >= MOST) return false; T.push([q.x, q.y, q.z, q.yaw, q.wall ? 1 : 0].map((v) => Math.round(v * 1000) / 1000)); return true; }
+  // The one at hand, in the direction f.
+  torchAt(x, y, z, f, r = 2.4) { let best = null, m = r; for (const q of this.book.torches) { const X = q[0] - x, Z = q[2] - z, d = Math.hypot(X, Z); if (d > m || Math.abs(q[1] - y - 0.8) > 2.4 || (d > 0.7 && (X * f[0] + Z * f[1]) / d < 0.6)) continue; m = d; best = q; } return best; }
+  unlight(q) { const i = this.book.torches.indexOf(q); if (i >= 0) this.book.torches.splice(i, 1); return i >= 0; }
+  _torches(c, dt, fx, l) {
+    const w = this.world, T = this.book.torches, S = w.wrap ? w.m.side : 0; if (!T.length) return; const check = dt > 0 && (this.holdT = (this.holdT || 0) - dt) < 0; if (check) this.holdT = 0.5; for (const q of T.slice()) {
+      let X = q[0] - c.x, Z = q[2] - c.z; if (S) { X -= S * Math.round(X / S); Z -= S * Math.round(Z / S); } if (Math.abs(X) > 130 || Math.abs(Z) > 130) continue; const x = c.x + X, z = c.z + Z, wall = q[4] === 1, lean = wall ? 0.26 : 0, d = Math.hypot(X, q[1] - c.y, Z), fx1 = x + Math.sin(q[3]) * lean, fz1 = z + Math.cos(q[3]) * lean, y1 = q[1] + (wall ? 0.5 : 1.25);
+      if (check && d < 50 && !holds(w, { x, y: q[1], z, yaw: q[3], wall })) { this.unlight(q); fx.emit('ember', fx1, y1, fz1, 14, { spread: 0.1, speed: 2, up: 1 }); fx.emit('smoke', fx1, y1, fz1, 4, { spread: 0.1, scale: 0.6 }); continue; }
+      l.push({ k: wall ? 'SCONCE' : 'STAKE', x, y: q[1], z, yaw: q[3], out: this._out({ x, y: q[1], z }) }); if (d < 90) this.lights.push([x + Math.sin(q[3]) * (wall ? 0.7 : 0), y1 + 0.35, z + Math.cos(q[3]) * (wall ? 0.7 : 0), 13.5, 1]); if (dt > 0 && d < 24) { if (Math.random() < dt * 9) fx.emit('flame', fx1, y1, fz1, 1, { spread: 0.05, scale: 0.42, up: 0.9 }); if (Math.random() < dt * 1.4) fx.emit('ember', fx1, y1 + 0.2, fz1, 1, { spread: 0.05, up: 1 }); }
+    }
   }
   // Under the open sky, where the bulb lights it?
   _out(q) { return this.world.sample(q.x, q.z, 1).h0 - q.y < 2 ? 1 : 0; }

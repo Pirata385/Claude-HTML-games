@@ -85,7 +85,9 @@ export class Rider {
   // The same for super speed.
   setPace(f, quiet) { const a = this.app, [lo, hi] = Hero.sprint; f = clamp(f, 0, 1); this.hero.pace = lo * Math.pow(hi / lo, f); if (quiet) return; a.settings.rush = f; saveSettings(a.settings); a.ui.hud.limited(true); }
   // The brackets and the wheel change whichever of the two is in use.
-  faster(d) { if (this.powers.id === 'speed' && this.hero.mode !== 'fly') this.setPace(this.app.settings.rush + d); else this.setLimit(this.app.settings.flight + d); }
+  // The same for one of the Astranthropus: k is 'wings' or 'feet', f a share of what its breath allows.
+  setKin(k, f) { const a = this.app; a.settings[k] = clamp(f, 0, 1); saveSettings(a.settings); if (this.hero.star) this.hands.star.tops(); a.ui.hud.limited(k === 'feet'); }
+  faster(d) { if (this.mortal) { if (this.hero.star) { const k = this.hero.mode === 'fly' ? 'wings' : 'feet'; this.setKin(k, this.app.settings[k] + d); } return; } if (this.powers.id === 'speed' && this.hero.mode !== 'fly') this.setPace(this.app.settings.rush + d); else this.setLimit(this.app.settings.flight + d); }
   setLimit(f, quiet) { const a = this.app, top = Hero.fastest(a.world.m.side); f = clamp(f, 0, 1); this.hero.limit = 6 * Math.pow(top / 6, f); if (quiet) return; a.settings.flight = f; saveSettings(a.settings); a.ui.hud.limited(); }
   toggleFly() { const h = this.hero; if (!this.on || !h.wings || h.boat) return; if (h.mode === 'fly') { h.fly(false); this.pad.boost = false; } else { h.fly(true); if (h.vy < 5) h.vy = 5; this.app.sound.play('gust', 0.6); } this.app.ui.hud.sync(); }
   _pose(dt, i) {

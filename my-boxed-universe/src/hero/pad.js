@@ -24,7 +24,7 @@ export class Pad {
     const q = this.looks.get(e.pointerId); if (q) { const dx = e.clientX - q[0], dy = e.clientY - q[1]; q[0] = e.clientX; q[1] = e.clientY; this.turn(dx, dy, e.pointerType === 'mouse' ? 0.005 : 0.0062); }
   }
   up(e) { if (e.pointerType === 'mouse') { if (this.bits) this._mouse(e); else if (e.button === 0) this.r.use(false); } this.looks.delete(e.pointerId); if (this.stick && this.stick.id === e.pointerId) { this.stick = null; this.app.ui.hud.stick(null); } }
-  wheel(d) { if (this.keys.has('run') && !this.r.mortal && (this.r.hero.mode === 'fly' || this.r.powers.id === 'speed')) { this.r.faster(-d * 0.0005); return; } this.r.zoomBy(Math.exp(d * 0.0016)); }
+  wheel(d) { if (this.keys.has('run') && (this.r.mortal ? this.r.hero.star : this.r.hero.mode === 'fly' || this.r.powers.id === 'speed')) { this.r.faster(-d * 0.0005); return; } this.r.zoomBy(Math.exp(d * 0.0016)); }
   // Returns true when the key belongs to the avatar.
   key(k, on, repeat) { const q = KEYS[k]; if (q === 'down' && this.r.mortal && this.r.hero && this.r.hero.mode !== 'fly') { if (on) this.r.powers.dodge(); return true; } if (q) { if (on) { if (q === 'jump' && !repeat && !this.keys.has('jump')) this.jumped = true; this.keys.add(q); } else this.keys.delete(q); return true; } return false; }
   press(name, on) { if (on) { if (name === 'jump' && !this.btn.has('jump')) this.jumped = true; this.btn.add(name); } else this.btn.delete(name); }

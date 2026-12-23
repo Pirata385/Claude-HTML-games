@@ -15,6 +15,6 @@ export function cleanBook(b) {
 // Years somebody may reach.
 export const lifespan = (m) => 68 + m.roll * 26;
 // Somebody comes back to a life that was left waiting.
-export function lived(me, year) { const d = fin(me.left) ? Math.max(0, year - me.left) : 0, o = { ...me, age: me.age + d }; if (d > 0.02) { o.hp = Math.max(o.hp, 70); o.food = Math.max(o.food, 50); o.breath = 100; o.ill = 0; } delete o.left; return { me: o, dead: o.age > lifespan(o) }; }
+export function lived(me, year) { const d = fin(me.left) ? Math.max(0, year - me.left) : 0, o = { ...me, age: me.age + d }; if (d > 0.02) { o.hp = Math.max(o.hp, 70); o.food = Math.max(o.food, 50); o.breath = 400; o.ill = 0; } delete o.left; return { me: o, dead: o.age > lifespan(o) }; }
 // How somebody's end is told.
 export const endOf = (by) => ({ hunger: 'of hunger', 'the cold': 'of the cold', drowning: 'by drowning', fire: 'in the fire', 'a fall': 'of a fall', 'old age': 'of old age', 'the anger of the sky': 'when the sky came down', 'a wish': 'by their own wish', 'being forgotten': 'forgotten', 'a bad stomach': 'of a bad stomach' }[by] || `killed by ${by}`);

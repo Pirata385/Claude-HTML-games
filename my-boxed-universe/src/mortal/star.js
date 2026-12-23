@@ -4,26 +4,33 @@ import { raceOf } from '../life/races.js';
 import { airOf } from '../hero/air.js';
 import { clamp } from '../core/noise.js';
 import { P } from '../plants/types.js';
+import { SPECIES } from '../creatures/species.js';
 const R = Math.random;
 export const WAKE = 14; // breath it takes to rise again
-// Breath a second. e.fly: 1 hanging in the air, 2 cruising, 3 at full speed; e.load: something heavy overhead
-export const tireOf = (e) => [0, 0.45, 1.05, 3][e.fly || 0] + (e.load ? 2 : 0);
+// How fast somebody of race R with this much training gets, metres a second: every level is worth the same step.
+export const topsOf = (level, R) => { const k = clamp(level / 50, 0, 1); return { fly: R.fly * Math.pow((R.flyMost || R.fly) / R.fly, k), run: R.run * Math.pow((R.runMost || R.run) / R.run, k) }; };
+// Breath a second. e.fly: 1 hanging in the air, 2 cruising, 3 at full speed; e.v: how fast; e.load: something heavy overhead
+export const tireOf = (e) => [0, 0.45, 1.05, 3 * Math.pow(Math.max(1, (e.v || 0) / 58), 0.7)][e.fly || 0] + (e.load ? 2 : 0);
 export const hungerOf = (e) => [0, 0.075, 0.1, 0.17][e.fly || 0] + (e.load ? 0.05 : 0);
 // What is left of the wish to fly: { fall, jump, run }
 export function breathe(m, h, i) { const air = h.mode === 'fly'; return { fall: air && m.breath <= 0, jump: !!i.jump && (air || h.ground || m.breath >= WAKE), run: !!i.run && (!air || m.breath > 4) }; }
+const EASY = 16, STROLL = 6; // the least the regulator lets through, in the air and on foot
 export class Star {
   constructor(H) { this.H = H; this.load = null; this.told = false; this.k = 0; }
   get on() { const m = this.H.m; return !!(m && !m.divine && raceOf(m.cul).fly); } get L() { return this.H.L; } get h() { return this.H.h; }
-  begin() { this.load = null; this.warned = 0; this.told = false; this.h.laden = 1; this.hint = this.on ? 2.5 : 0; }
+  begin() { this.was = null; this.sore = 0; this.load = null; this.warned = 0; this.told = false; this.h.laden = 1; this.hint = this.on ? 2.5 : 0; }
   stop() { if (this.load) this.put([0, 0, 0]); if (this.h) this.h.laden = 1; }
   // Before the body moves.
   steer(i) {
     if (!this.on || this.h.boat || this.h.mount) return; const m = this.H.m, h = this.h, q = breathe(m, h, i); if (q.fall) { h.fly(false); this.H.r.pad.boost = false; this.H.hud.puff(); this.H.say('You are out of breath, and the air lets go of you.', true); } if (i.jump && !q.jump) { i.jump = false; this.H.hud.puff(); } i.run = q.run;
-    if (h.mode === 'fly' && m.breath < 22 && !(this.warned > h.t)) { this.warned = h.t + 12; this.H.say('Your breath runs short. Come down.', true); } this.up = h.mode === 'fly' ? (i.run && (i.mx || i.mz || i.up) ? 3 : i.mx || i.mz || i.up ? 2 : 1) : 0;
+    this.tops(); if (h.mode === 'fly' && m.breath < m.maxBreath * 0.18 && !(this.warned > h.t)) { this.warned = h.t + 12; this.H.say('Your breath runs short. Come down.', true); } this.up = h.mode === 'fly' ? (i.run && (i.mx || i.mz || i.up) ? 3 : i.mx || i.mz || i.up ? 2 : 1) : 0;
   }
-  feel() { return this.on ? { fly: this.h.mode === 'fly' ? this.up || 1 : 0, load: !!this.load } : null; }
+  // What the training allows and the regulator lets through. most: what the training alone allows
+  get most() { return topsOf(this.H.m.skill('breath'), raceOf(this.H.m.cul)); }
+  tops() { const S = this.H.app.settings, T = this.most; this.h.tops = { fly: EASY * Math.pow(T.fly / EASY, S.wings), run: STROLL * Math.pow(T.run / STROLL, S.feet) }; return this.h.tops; }
+  feel() { return this.on ? { v: this.h.speed, fly: this.h.mode === 'fly' ? this.up || 1 : 0, load: !!this.load } : null; }
   // Into a wall, or out of the sky.
-  felt(e) { if (e.k !== 'bump' && e.k !== 'wall') return; const v = e.v - 22; this.H.app.sound.play('thud', clamp(e.v / 40, 0.2, 1)); this.H.app.god.shake = Math.max(this.H.app.god.shake || 0, clamp(e.v / 90, 0.05, 0.6)); this.H.fx.emit('dust', this.h.x, this.h.y + 1, this.h.z, 8, { spread: 0.5, speed: 3 }); if (v > 0) { const d = Math.pow(v, 1.1) * 4; this.H._pain(this.H.m.hurt(d, 'a fall', { raw: true }), d); } }
+  felt(e) { if (e.k !== 'bump' && e.k !== 'wall') return; const v = e.v - 22; this.H.app.sound.play('thud', clamp(e.v / 40, 0.2, 1)); this.H.app.god.shake = Math.max(this.H.app.god.shake || 0, clamp(e.v / 90, 0.05, 0.6)); this.H.fx.emit('dust', this.h.x, this.h.y + 1, this.h.z, 8, { spread: 0.5, speed: 3 }); if (v > 0 && !(this.sore > this.h.t)) { this.sore = this.h.t + 1.5; /* one blow, not one for every frame */ const d = Math.min(e.k === 'wall' ? 80 : 210 /* cardboard gives way a little, rock does not */, Math.pow(v, 1.1) * 4); this.H._pain(this.H.m.hurt(d, 'a fall', { raw: true }), d); } }
   // What the act button would do for the strong. t: what is in front
   offer(t) {
     if (!this.on || this.h.boat || this.h.mount || this.H.r.visit.on) return null; const h = this.h, w = this.H.w; if (this.load) return { t: 'Put it down', go: () => this.put([0, 0, 0]) }; if (h.mode === 'fly' && w.wrap && h.y > airOf(w.m.side) * 0.5) return { t: 'Leave this world', go: () => this.H.app.ui.mortal.ways(null) };
@@ -37,7 +44,12 @@ export class Star {
   put(v) { const b = this.load; this.load = null; if (this.h) this.h.laden = 1; if (!b) return; const hard = Math.hypot(...v) > 6; b.held = false; b.vx = v[0]; b.vy = v[1]; b.vz = v[2]; b.rest = 0; const tree = b.kind === 'tree', spin = tree ? 0.5 : 4; /* a trunk lies on its side: its foot, by which it is known, may be below the ground */ b.sag = tree ? Math.max(0, b.low * b.scale - 0.45) : 0; if (hard) { b.thrown = true; b.sx = (R() - 0.5) * spin; b.sz = (R() - 0.5) * spin; } else if (this.h) { const f = this.H.r.yaw; b.x = this.h.x - Math.sin(f) * (1 + b.r); b.z = this.h.z - Math.cos(f) * (1 + b.r); } if (this.H.act.id === 'bear') this.H.act = { id: '', a: 0 }; this.H.hud.sync(); }
   // charge 0..1
   hurl(charge) { if (!this.load || !this._pay(8 + 8 * charge)) return; const d = this.H.aim().dir || this.H.r.dir, v = 15 + 24 * charge; this.H.tag = `star${++this.H.n}`; this.put([d[0] * v, d[1] * v + 3.5, d[2] * v]); this.H.act = { id: 'throw', a: 0 }; this.H.app.sound.play('throw', 0.5 + charge * 0.4); }
+  // Whoever is in the way of somebody this fast is thrown aside; children are only pushed.
+  _sweep() {
+    const h = this.h, was = this.was || [h.x, h.y, h.z]; this.was = [h.x, h.y, h.z]; if (!(h.speed >= 24) || h.boat || h.mount) return; const d = [h.x - was[0], h.y - was[1], h.z - was[2]], dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; if (dd > 1e4) return; for (const a of this.L.crowd.list) { if (a.hide || a.gone || a.dead || a.held || a.v || a.pet || a.role === 'friend') continue; const big = a.type === 'b' ? SPECIES[a.spec].big : 1.75, x = a.x - was[0], y = a.y + big * 0.45 - was[1] - 0.9, z = a.z - was[2], t = dd > 1e-6 ? clamp((x * d[0] + y * d[1] + z * d[2]) / dd, 0, 1) : 0; if (Math.hypot(x - d[0] * t, Math.max(0, Math.abs(y - d[1] * t) - big * 0.45), z - d[2] * t) > 0.6 + big * 0.28) continue; const l = Math.hypot(h.vx, h.vz) || 1; if (a.kid) { const s = R() < 0.5 ? 1 : -1; a.x += h.vz / l * 1.8 * s; a.z -= h.vx / l * 1.8 * s; a.fear = 6; a.fx = h.x; a.fz = h.z; continue; } if (big > 3.2) { const v = h.speed; h.vx *= 0.15; h.vy *= 0.15; h.vz *= 0.15; this.felt({ k: 'bump', v }); continue; } const v = Math.min(h.speed, 60); this.H._hit(a, v * 0.55, { push: 3, stun: 1.6, w: null }); if (!a.dead) this.L.crowd.toss(a, [h.vx / l * v * 0.4, 4 + v * 0.08, h.vz / l * v * 0.4]); }
+  }
   update(dt) {
+    if (this.on) this._sweep();
     if (this.hint > 0 && (this.hint -= dt) <= 0) this.H.say(this.H.r.pad.touch ? 'Jump, and jump again in the air to fly. With empty hands you lift trees and rocks. Both cost breath.' : 'Space twice to fly, C to go down, Shift to hurry. With empty hands you lift trees and rocks. Both cost breath.', true); const b = this.load; if (!b) return; const h = this.h; if (b.gone || h.mode === 'swim' || h.boat || this.H.r.visit.on) { this.put([0, 0, 0]); return; } if (this.H.m.breath <= 0) { this.H.say('Your arms give way.', true); this.put([0, 0, 0]); return; }
     this.k = Math.min(1, this.k + dt * 3); const k = 1 - Math.exp(-dt * (8 + 30 * this.k)), tree = b.kind === 'tree', top = h.y + 2.12 + (tree ? 0.25 : b.scale * 0.72) - (tree ? b.low * b.scale : 0), yaw = this.H.r.body.yaw + (tree ? Math.PI / 2 : 0); b.x += (h.x - b.x) * k; b.z += (h.z - b.z) * k; b.y += (top - b.y) * k; b.yaw += Math.atan2(Math.sin(yaw - b.yaw), Math.cos(yaw - b.yaw)) * k; b.rx += ((tree ? 1.52 : 0) - b.rx) * k; b.rz += (0 - b.rz) * k; if (!this.H.act.id) this.H.act = { id: 'bear', a: 0 };
   }

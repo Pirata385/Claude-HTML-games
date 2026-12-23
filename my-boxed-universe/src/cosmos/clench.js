@@ -1,7 +1,7 @@
 // A whole world in the grip of the mind. It shrinks and cracks; let go too early it breathes again, and only at full power
 // does it fall in on itself and fly apart. The second half of the ring is that full power.
 import * as THREE from 'three';
-import { U, boltMaterial } from '../render/shaders.js';
+import { U, flareMaterial } from '../render/shaders.js';
 import { smooth } from '../core/noise.js';
 import { Rng } from '../core/rng.js';
 export const MOST = 2; // the ring around the sight fills twice
@@ -13,7 +13,7 @@ export class Clench {
   get over() { return this.k <= 0; }
   get size() { return 1 - 0.09 * Math.min(1, this.k) - 0.21 * smooth(1, MOST, this.k); }
 }
-const WALKS = 13, STEPS = 34;
+const WALKS = 19, STEPS = 34;
 // Glowing lines on the skin, as places on a ball of radius one. Every walk goes on from where it was when the force grows.
 export function cracks(seed, k) {
   const o = [], r = new Rng(seed * 31 + 5); if (k <= 0) return o; for (let i = 0; i < WALKS; i++) {
@@ -38,11 +38,11 @@ export class Clenches {
   _burst(id, e) {
     const C = this.c, a = C.app, b = C.body(id), folk = b && b.folk !== 'none'; e.bloom = 0; a.sound.play('sunder', 1); a.sound.play('boom', 1); C.flash = 1.1; C.quake = 1; if (a.mode === 'play') { U.uFlash.value = 1; a.god.shake = Math.max(a.god.shake || 0, 0.8); } C.shatter(id, true); if (b) a.ui.toast(`${b.name} falls in on itself and flies apart.${folk ? ' Everybody who lived there is gone.' : ''}`, 5200);
   }
-  _flare(o) { if (!this.shell) { const g = new THREE.IcosahedronGeometry(1, 3); this.shell = { g, u: { uPow: { value: 0 } } }; this.shell.m = boltMaterial(this.shell.u); } if (!o.flare) { o.flare = new THREE.Mesh(this.shell.g, this.shell.m); o.flare.frustumCulled = false; o.group.add(o.flare); } }
+  _flare(o) { if (!this.shell) { const g = new THREE.IcosahedronGeometry(1, 3); this.shell = { g, u: { uPow: { value: 0 } } }; this.shell.m = flareMaterial(this.shell.u); } if (!o.flare) { o.flare = new THREE.Mesh(this.shell.g, this.shell.m); o.flare.frustumCulled = false; o.group.add(o.flare); } }
   tick(dt) {
     const sp = this.c.space, out = this.c.app.mode === 'space'; for (const [id, e] of [...this.on]) {
       const o = sp.of(id); if (!o) { if (e.bloom === undefined) this.on.delete(id); else if ((e.bloom += dt) > BLOOM) this.on.delete(id); continue; }
-      if (e.bloom !== undefined) { e.bloom += dt; const t = e.bloom / BLOOM; if (t >= 1) { this._free(o); this.on.delete(id); continue; } o.pinch = 0.06 + 0.94 * (1 - (1 - t) ** 3); this._flare(o); o.wide = 0.2 + 5.2 * (1 - (1 - t) ** 2); this.shell.u.uPow.value = 0.9 * (1 - t) ** 2.2; if (out) sp.size(o, o.r); continue; }
+      if (e.bloom !== undefined) { e.bloom += dt; const t = e.bloom / BLOOM; if (t >= 1) { this._free(o); this.on.delete(id); continue; } o.pinch = 0.06 + 0.94 * (1 - (1 - t) ** 3); this._flare(o); o.wide = 0.2 + (out ? 5.2 : 3.4) * (1 - (1 - t) ** 2); this.shell.u.uPow.value = 0.9 * (1 - t) ** 2.2; if (out) sp.size(o, o.r); continue; }
       if (o.gone) { this.on.delete(id); continue; } let s; if (e.fall !== undefined) { e.fall += dt; const t = Math.min(1, e.fall / FALL); s = e.c.size * (1 - 0.9 * t * t); if (t >= 1) { this._free(o); this._burst(id, e); continue; } } else { if (e.lit > 0) e.lit -= dt; else e.c.rest(dt); if (e.c.over) { this._free(o); this.on.delete(id); continue; } s = e.c.size * (1 + (Math.random() - 0.5) * 0.012 * e.c.k); }
       o.pinch = s; if (o.hu) o.hu.uSize.value = o.r * s; if (out) sp.size(o, o.r); if (o.u) sp.trace(o, cracks(Math.floor(o.b.phase * 1e4), e.c.k));
     }

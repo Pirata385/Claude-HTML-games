@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done.** The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, and towns and children of one's own. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do
 
@@ -34,10 +34,30 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Creatures stay on your shelf by themselves. Set them free in any box, take a native home as a copy, or share them as a file.
 
 **Peoples**
-- A box starts with a past: choose how many peoples it holds and how many years they lived before you came.
-- Towns grow, found new towns, trade, fall ill, rebel. Realms go through five eras (Stone, Bronze, Iron, Castles, Sails), quarrel, make friends and besiege each other. Three building styles and six cultures.
+- A box starts with a past: choose how many peoples it holds, in which age they begin and how many years they lived before you came.
+- Towns grow, found new towns, trade, fall ill, rebel. Realms go through seven eras (Stone, Bronze, Iron, Castles, Sails, Industrial, Modern), quarrel, make friends and besiege each other. Three building styles and six cultures.
+- Towns build behind scaffolds and fence themselves in. A fence or wall follows the ground: it bends around holes, water and fields, stands only on firm soil, and opens in a gate where a street, a road or a bridge goes through. Roads cross rivers and ravines on bridges that carry people, caravans, armies, beasts and you. A hard blow breaks a wall; it is mended after a season.
+- Everybody finds the way: around houses, through gates, over bridges.
 - Go down to a town and people have a day of their own: they till, cut wood, build, fish, trade, pray, sit by the fire and sleep. Tap one to see who it is, and follow them.
 - The **Chronicle** keeps the realms, the history with dates and places, the beasts and the age of the world.
+
+**The late ages**
+- After some six centuries come steam and factories, after some eight electricity, cars and tower blocks. Inspire gets a realm there faster.
+- Towns keep their old centre and grow new quarters around it: terraced houses, factories that smoke, a station, a school, then blocks of flats, skyscrapers, a hospital, a power station and, where there is room for a runway, an airport, all in the three building styles. Towns near the sea build a harbour. Gas lamps and later street lights burn at night, and so do the windows. Trodden streets become cobbles, then asphalt.
+- Railways run around towns and over valleys on viaducts one can walk on. Trains, cars, steamships and planes are under way all the time, between places that are really there.
+- The world grows together: linked towns learn from each other, peoples mix, and realms found a league. War is rarer then, but it draws in every ally, with rifles, cannons and tanks.
+- **Travel** from any platform, quay or airfield to any place that can be reached. The way is really travelled, and can be skipped.
+- **Drive and fly:** buy or build a motor car, a car, a steamship or a propeller plane, or take a car from the street and hope that nobody sees it. A plane needs a run-up, goes where you look and lands on flat ground or water.
+- **Firearms:** revolver, pistol, shotgun and rifle, bought or made, with ammunition. Guards and soldiers of these ages shoot too. Shots never hurt children, and the setting for blood counts here as everywhere.
+
+**The Astranthropus**
+- Not everybody in a box is human. The Astranthropus look almost like it, but their eyes shine a little, their freckles are like stars, and their hair is white, blue, violet or teal.
+- They live in villages of three to six families in round towers on high and lonely places. They have no realm, no roads, no wars and no use for a new age, and trade little. When a village grows too large, a family takes to the air and founds another one.
+- They fly, though never faster than sound, run like the wind, carry boulders and whole trunks overhead, and bear blows that would kill a human. They have none of the powers of the avatar. An army that climbs up to them comes back without its weapons.
+- At night some of them hang in the air above a ring of stones and look at the sky.
+- In an infinite box families leave for other worlds and arrive from them, and the chronicle tells where they went.
+- New worlds can be born with them. In any other box the tool **People** calls them: choose the race first.
+- **Be one of them:** choose the race when you begin a mortal life, or take over the life of somebody in a village. Jump twice to fly, lift trees and rocks with empty hands and throw them. All of it costs breath and makes hungry; whoever runs out of breath falls. In an infinite box, fly up until the sky turns black and choose another world under the same bulb, no gate needed. A trunk that hits the ground breaks into wood and sticks. They have more breath than humans and recover faster, and the skill Breath makes them faster, up to the speed of sound in the air and 456 km/h on foot. The dial in the corner sets how much of it is used.
 
 **Nature**
 - Trees grow branch by branch. Every branch competes for light: the favoured ones fork, the shaded ones dry out, hang bare for a while and fall. A tree on its own spreads; in a wood it climbs. It is a sapling, young, grown, old and at last dead wood, and then another one takes its place. Speed time up to Years and watch.
@@ -51,18 +71,20 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Besides the natives, 47 wild kinds from Earth's past, from trilobites and Dunkleosteus to dinosaurs, mammoths and today's animals, each with a body, a gait and habits. Herds graze, flee, hunt and can die out.
 
 **Powers**
-- **Life:** call a people, set down herds, bless, inspire a realm into its next era, start and end wars.
+- **Life:** call a people, human or Astranthropus, set down herds, bless, inspire a realm into its next era, start and end wars.
 - **Sky:** rain, snow, storm, fog, heat, clear weather. Seasons come by themselves, and seven ages of the world change the climate.
 - **Wrath:** lightning, fire, meteor, earthquake, volcano, tornado, great wave, plague. The wave comes in from the sea as a wall of water, runs over the place you point at and leaves it flooded for a moment; without a sea the ground gives the water. Craters, cracks and mountains stay. Undo gives the land back, not the lives.
 
 **A body of your own**
 - Come down from the sky into a body anywhere in the world, in third or first person, and rise again when you like. Give it a face, hair, clothes, a cape and a crown; it stays with the box.
 - Walk, run, jump, swim and fly. The flight speeds up past the sound barrier and goes straight through mountains, leaving the tunnel behind. In first person you see your own hands: they swing, strike, clap, cast and hold what you carry.
-- **Strength** throws people, beasts, trees and houses. **Heat vision** has five levels, see below. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Breaking the sound barrier,** in the air or on foot, turns the air white, opens rings of pressed air and sends a crack over the land that takes people off their feet. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. **Thunderclap** sends a ring over the land that takes everybody off their feet, even in the air, and a thunder that digs its way through any mountain you look at. **Sky** and **Earth** bring weather and geology to where you look.
+- **Strength** throws people, beasts, trees and houses. **Heat vision** has five levels, see below. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Breaking the sound barrier,** in the air or on foot, turns the air white, opens rings of pressed air and sends a crack over the land that takes people off their feet. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. A tap of strength only knocks people and trees over; bursting bodies and craters take a gathered blow. **Thunderclap** sends a ring over the land that takes everybody off their feet, even in the air, and has four strengths, see below. **Sky** and **Earth** bring weather and geology to where you look.
 - **Heat vision, five levels.** *Burn* sets grass, trees, roofs and clothes alight. *Cut* slices people, beasts, trees and houses along the line you draw and ploughs the ground. *Melt* turns rock into trenches and pools of lava, which runs downhill. *Vaporize* cuts 34 m deep and leaves nothing of the living. *Split worlds* cuts to the bottom of everything and runs on to the horizon.
+- **Crushing.** While Mind holds something, hold R (or the button above the large one) and the hand of the mind closes. Rock is drawn out into a spike that goes through people, houses and hills when it is thrown, a tree becomes a stake, a house a heavy block, and whoever holds on to the end sees it burst. Moons and planets shrink and crack, and break only at full power, from space or from the ground of a neighbour; let go earlier and they recover.
 - **Slicing planets.** In an infinite box, draw a line across a moon or a planet in the sky, or across any world from space. The cut goes exactly where you look: a zigzag leaves two pieces with teeth that fit into each other. A short scratch closes again, a long one runs on by itself, and a gaze held still cuts from top to bottom. Held on the ground of a planet, the cut goes all the way round, you are thrown out into space and see the pieces part; you are warned before.
 - The pieces stay in the sky for good. You can land on them, and a canyon of fire marks the cut. A world bears three cuts; the fourth leaves only rubble.
-- **Too near.** Whoever stands at your fist when a gathered blow lands, beside you when you clap, or under you when you come down hard, bursts. Children are only pushed aside.
+- **Thunderclap, two rings of charge.** A *tap* bursts the heads of those right beside you and leaves the ground whole. *A little* gathered, it scoops out the ground before you and tears off the upper half of whoever is in reach. *Half* gathered, the hole opens like a cone. At *full* strength everything in reach bursts, and the cone runs on for hundreds of metres, through mountains too. Keep holding and a *second ring* fills: the cone grows to some 860 metres, and at the very end the clouds part along its way and people far out of reach are left deaf and dazed for a while.
+- **Too near.** Whoever stands at your fist when a gathered blow lands, or under you when you come down hard, bursts. Children are only pushed aside.
 - **Hands.** Put your powers aside and do all that a mortal does: talk, trade, court, take on tasks, gather, make things, wear and wield them, ride beasts, drink from wells and cast spells. You feel no hunger and cannot die. Bag, skills and spells stay with the box and come along to other worlds.
 - **Torches** go into the ground or onto the wall you look at, so that you find the way out of a cave. A god has as many as it likes, a mortal makes them from sticks. They burn for good, can be taken back, and fall when the rock behind them is gone.
 - **Super senses** darken the world and show the living through rock, with the names and distances of herds, armies and hidden places. **Stop time** and walk through it.
@@ -71,9 +93,9 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 
 **A mortal life**
 - Come down without powers, as a wanderer with a name and a face, or tap anybody of 18 or more and live their life: their trade, their tools, the people they know. The avatar can also give up its powers on the spot.
-- The body has health, breath and food. Falls, cold, fire and drowning hurt. Skills grow by use.
+- The body has health, breath and food. Falls, cold, fire and drowning hurt. Skills grow by use. **Breath** is one of them: running trains it, other hard work a little.
 - **Fight** with quick and heavy blows, a shield raised at the right moment, a step aside, a bow. Beasts and people have as much life as their bodies suggest; some run, some come back with the pack. At night predators grow bold, and a fire keeps them off.
-- **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore grow out of the rock, each at its own depth and in its own shape: gold, copper and silver in raised veins, iron in rough lumps, coal in slabs, crystals and gems in clusters. Fifty things to make, by hand, at a fire, a bench or a forge. Set up a camp: fire, tent, workbench, furnace, chest.
+- **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore grow out of the rock, each at its own depth and in its own shape: gold, copper and silver in raised veins, iron in rough lumps, coal in slabs, crystals and gems in clusters. Sixty things to make, by hand, at a fire, a bench or a forge. Set up a camp: fire, tent, workbench, furnace, chest.
 - **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them.
 - **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
 - **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
@@ -82,6 +104,16 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. Build or buy a raft or a sailing boat.
 - Choose how rough the world is: Gentle, Fair or Harsh.
 - Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
+
+**Behind doors**
+- Houses, shops, forges, mills, halls, temples, churches, forts and castles can be entered, and in the late ages factories, stations, schools, offices, hospitals, power stations, airports and garages too. The screen darkens at the door and opens on rooms that may be larger than the walls outside: from a tent with a fire in the middle to a castle with a throne room, a library, barracks, bedrooms upstairs and a dungeon below. Every building has an inside of its own, in the style and the era of its people.
+- Whoever lives there is there: families eat, cook, weave and sleep, smiths hammer, priests pray, rulers sit on their throne. Talk, trade and take on tasks as in the street. Hearths, benches, forges, books, altars and chairs can be used.
+- At night strangers find the doors shut. They can be forced, which wakes the house. Taking things from a chest is theft when somebody sees it.
+- The avatar has only its hands in there. A building that falls puts whoever is inside back into the street.
+- **Citizens.** A ruler, an elder, a priest or a guard takes you into their realm if you are liked, have done three tasks for it, or pay. Citizens may buy land, trade at better prices, pay a yearly tax and are called when war comes; nobody is forced to go. Grave crimes or three unpaid years end it.
+- **A house of your own.** Buy a plot in a town and build with your own wood and stone, or pay for builders: hut, cottage, house, manor, and in the late ages a town house and a penthouse with electric light. The outside grows with it. Furnish it with 55 kinds of things from a list with pictures; the piece floats before you, green where it fits, and can be turned, coloured, moved and put away. Paint the walls and choose the floor. Beds, chests, benches and fires work, whoever you marry lives there, and animals can stay. If the house is lost, a chest in the ruins keeps what was in it. Houses stay with the box from one life to the next.
+- **A town of your own.** Craft a claim banner and plant it on dry, even land outside every border. People arrive, build and pay you a yearly income; more banners widen the town or found the next one. You can call families, give wood and stone, deal with neighbours, rename it, or leave for good. Then the oldest takes over, and where nobody is left, ruins remain.
+- **Children.** Raise children with whoever you marry. They live in town, grow up in three years, walk with you as adults and take over your banners when you die; you can go on as one of them. Children of the avatar inherit up to two of its powers: strength, flight, speed, heat vision, mind, thunderclap, lightning or earth.
 
 **Under the ground**
 - Every box hides mines, crypts and lost halls, with a gate on the surface, corridors, rooms, torches and crystals. The Chronicle lists them under **Depths**.
@@ -96,7 +128,8 @@ The game saves by itself every minute, when you leave the tab and when you close
 | --- | --- | --- |
 | Move | Drag, or W A S D | One finger (Move tool) |
 | Zoom | Wheel, or + and − | Pinch |
-| Turn and tilt | Right drag, or Q E and R F | Twist two fingers; tilt buttons |
+| Turn and tilt | Right drag, or Q E and R F | Twist two fingers |
+| See it from above, look to the horizon | Buttons on the right; hold to tilt slowly | The same |
 | Fly closer | Double click (Move tool) | Double tap |
 | See who it is | Click somebody (Move tool) | Tap somebody |
 | Use a tool | Pick it (1 to 9, 0) and hold | Pick it and hold |
@@ -122,6 +155,7 @@ In a body:
 | Down in flight | C | Down arrow |
 | Use the power | Left button; hold to charge | Large button |
 | Put down what you hold | Right button | Pick another power |
+| Crush what Mind holds, or a world in the sky | Hold R | Hold the button above the large one |
 | Choose a power, its kind or level | 1 to 7, R | Tap it |
 | Hands, and back to the powers | 8 | Tap the open hand |
 | With hands: use, cast, take from the belt, next spell | Left button, right button, 1 to 5, R | Large button, spell on the belt, tap them |
@@ -140,12 +174,17 @@ As a mortal:
 | Strike, hard blow | Left button, hold it | Large button, hold it |
 | Work at a tree or rock | Hold the left button | Hold the large button |
 | Bow | Hold to draw, let go to shoot | The same with the large button |
+| Gun: fire, aim, load | Left button, right button, R | Large button, shield; it loads itself when empty |
+| Drive or steam | W, S to brake, A and D, Shift for more | Stick, double arrow for more |
+| Fly a plane | W and S for speed, look where to go | Stick for speed, drag to look where to go |
 | Block, step aside | Right button (or Q), C | Shield, triple arrow |
 | Do what the label says | E | Tap the label |
 | Things at hand | 1 to 5 | Tap them |
 | Cast, next spell | F, R | Round button, spell on the belt |
 | Bag, make, work | I, K, J | Bag button, menu with three lines |
 | Set a torch | X | Torch beside the belt |
+| Top speed, for an Astranthropus or a gifted child of the avatar | [ and ], or the dial in the corner | Dial in the corner |
+| Inherited power, and back to the hands | Z | Round button beside the belt |
 | Skills, people, magic | L, P, M | Pages of the bag |
 | Choose an answer in a talk | 1 to 9 | Tap it |
 | Climb and sink on a flying beast | Space, C | Up and down arrows |
@@ -183,7 +222,7 @@ The fullscreen button is in the main menu, in the menu with three lines of every
 
 ## Running on weak devices
 
-Settings has three presets. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and about 220 thousand triangles in a frame, shadows included (a canyon cut a moment ago can add a quarter to that), and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
+Settings has three presets. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and about 220 thousand triangles in a frame, shadows included (up to 250 thousand in the streets of a large town; a canyon cut a moment ago can add a quarter), and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
 
 It needs WebGL 2. Opening `index.html` straight from disk works.
 
@@ -196,11 +235,12 @@ src/world      generation (plates, erosion, rivers, climate, biomes), sampling a
 src/terrain    squares of land: a height mesh far away, a volume with caves near the camera
 src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
-               near the camera (crowd), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
-               on the ground, and living.js, which ties it to the picture
+               near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
+               flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
+               on the ground, towns of the player's own (claim), and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
                hand-made people
-src/build      models of houses and everything else people build
+src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
 src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles
 src/basement   room, boxes, the small worlds on the table
@@ -208,19 +248,21 @@ src/god        camera, tools and powers, disasters, the great wave (surge), inpu
 src/cosmos     the infinite: galaxies, stars and planets from an address (universe, planet), balls seen from space
                (globe), the four sizes on screen (space), flying between them (voyage), the sky over a planet
                (heavens), landing, leaving and what is remembered (cosmos, log), worlds that were
-               sliced: the line and its sides (seam), who cuts (sunder), how the pieces look (pieces), the canyon (canyon)
+               sliced: the line and its sides (seam), who cuts (sunder), who crushes (clench), how the pieces look (pieces), the canyon (canyon)
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, heat vision
-               (heat), thunderclap (clap), sonic boom (boom), who bursts (crush), where the hands are in first person (grasp),
+               (heat), the closing hand of the mind (clutch, squeeze), thunderclap (clap), sonic boom (boom), who bursts (crush), cars and planes (wheels), where the hands are in first person (grasp),
                things torn loose, looks
+src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), the hollow the body walks in (hall), ways (walk),
+               who is at home (folk), going in and out (visit), houses of one's own (homes, furnish)
 src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
                (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
-               road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead),
-               where torches go (torch), and the person inside the avatar (soul)
+               road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
+               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star) and children (kin)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
                the collection (shelf), and the bench they are shaped on
 src/audio      synthesised sound (sound, chorus), the composer (score), the band that plays it (music) and what it listens to (scene)
-src/ui         interface, first steps (steps, guide) and the handbook
+src/ui         interface, first steps (steps, guide), the handbook, and buttons that answer a second finger (taps)
 dist           the built game (committed: the menu opens it without a build step)
 ```
 
@@ -243,6 +285,10 @@ A planet is a flat map that meets itself. `World.at` brings any place back into 
 A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet. A new order goes into `src/creatures/orders.js`. Natives are saved whole (facts and genome), so changing an order changes only new boxes. What a creature may eat is never written down: `eats` in `src/life/web.js` works it out from the bodies.
 
 A creature of the workshop is a plan: the genome of the species it started from and what was changed. `src/workshop/plan.js` turns it into the same facts and genome a native has, so nothing else in the game treats it differently. A box keeps its own copy.
+
+A race that is not human is one entry in `src/life/races.js` (how it lives, how strong and how fast it is) and one culture in `src/life/names.js`. How its people spend the day is in `src/life/starfolk.js`, its houses in `src/build/kin.js`, what the player can do in such a body in `src/mortal/star.js`, and who is under way between worlds in `src/cosmos/kin.js`.
+
+A piece of furniture is one line in `src/inside/kit.js` and one shape in `src/render/furniture.js`; the tests check its size, that it has no holes and no flickering faces. A new kind of building gets its rooms in `src/inside/plan.js`; the tests walk through every one of them.
 
 A thing a mortal can carry is one line in `src/mortal/items.js`, a recipe another, and its picture one in `src/ui/glyphs.js`; the tests check that everything can be had somehow. Ore is a function of the seed and the place (`oreAt`), read both by the mesh that colours the rock and by the pick.
 

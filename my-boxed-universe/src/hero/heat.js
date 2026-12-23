@@ -1,5 +1,6 @@
 // Heat vision. Five levels: a look that only sets things alight, one that cuts, one that melts rock, one that goes deep and
 // leaves nothing of the living, and one that splits whole worlds: the one underfoot, or any that hangs in the sky.
+import { inTown } from '../life/district.js';
 import { SPECIES } from '../creatures/species.js';
 import { CULTURES } from '../life/names.js';
 import { YARD } from '../life/marks.js';
@@ -53,7 +54,7 @@ export class Heat {
   // Also when the eyes are at rest: whoever caught fire runs, and falls.
   tick(dt) { if (!dt || !this.lit.size || !this.L.flow) return; for (const [a, t] of this.lit) { if (a.dead || a.gone || a.held) { this.lit.delete(a); continue; } const s = this.w.sample(a.x, a.z, 1); if (s.water > s.h + 0.2 || (this.L.here && this.L.here.rain > 0.5)) { this.lit.delete(a); this.fx.emit('smoke', a.x, a.y + 1, a.z, 8, { spread: 0.4, up: 1.5 }); continue; } a.fear = Math.max(a.fear, 2); if (R() < dt * 26) this.fx.emit('flame', a.x, a.y + 0.7, a.z, 1, { spread: 0.35, scale: 1.3, up: 1.2 }); if (t - dt <= 0) { this.lit.delete(a); a.mine = true; this.L.crowd._die(a); this.fx.emit('soot', a.x, a.y + 1, a.z, 5, { spread: 0.4, up: 1.5, scale: 0.6 }); } else this.lit.set(a, t - dt); } }
   _sear(b, dt, K) {
-    const s = b.type === 'b' ? SPECIES[b.spec] : null, big = s ? s.big : 1, fx = this.fx; if (!s || s.realm === 'land') { b.fear = Math.max(b.fear, 2); b.fx = this.p.h.x; b.fz = this.p.h.z; } if (b.kid && this.n) return; if (this.n > 2) { this._vapor(b); return; } b.burn = (b.burn || 0) + dt; if (!this.n) { if (b.burn > 0.35 + big * 0.05 && !this.lit.has(b) && !b.kid) this.lit.set(b, K.burn + big * 0.5 + 1.5); return; }
+    const s = b.type === 'b' ? SPECIES[b.spec] : null, big = s ? s.big : 1, fx = this.fx; if (!s || s.realm === 'land') { b.fear = Math.max(b.fear, 2); b.fx = this.p.h.x; b.fz = this.p.h.z; } if (b.kid && this.n) return; if (this.n > 2) { this._vapor(b); return; } b.burn = (b.burn || 0) + dt * (b.star ? 0.3 : 1); if (!this.n) { if (b.burn > 0.35 + big * 0.05 && !this.lit.has(b) && !b.kid) this.lit.set(b, K.burn + big * 0.5 + 1.5); return; }
     if (b.burn > K.burn + big * 0.12) { b.mine = true; this.L.crowd._die(b); fx.emit('flame', b.x, b.y + 0.8, b.z, 16, { spread: 0.5, up: 2, scale: 2 }); fx.emit('soot', b.x, b.y + 1, b.z, 5, { spread: 0.4, up: 1.5, scale: 0.6 }); }
   }
   // Nothing stays of a body but a breath of hot air. Children are never harmed; they are found standing beside it.
@@ -101,7 +102,7 @@ export class Heat {
     const c = this.app.gfx.cam.position, e = [c.x, c.y, c.z], was = this.line || d; this.line = d; const far = (o.ground ? o.t : 220) + 3, T = [], ahead = (x, z, r) => { const X = x - e[0], Z = z - e[2], q = Math.hypot(X, Z); return q < far && (q < 6 + r || (X * d[0] + Z * d[2]) > -q * 0.2); };
     for (const a of this.L.crowd.list) { if (a.hide || a.gone || a.dead || a.held || !ahead(a.x, a.z, 1)) continue; const s = a.type === 'b' ? SPECIES[a.spec] : null, big = s ? s.big : a.kid ? 1.2 : 1.75; T.push({ id: a.key, body: a, x: a.x, z: a.z, y0: s && s.realm !== 'land' ? a.y - big * 0.3 : a.y, y1: s && s.realm !== 'land' ? a.y + big * 0.3 : a.y + big, r: s ? big * 0.42 : 0.3 }); }
     const near = Math.min(60, far); for (const q of this.app.terrain.treesNear(e[0] + d[0] * near * 0.5, e[2] + d[2] * near * 0.5, near * 0.5 + 4).slice(0, 60)) { const p = this.app.terrain.propAt(q[0], q[1]); if (!p) continue; const f = this.L.woods.flora[p.type]; T.push({ id: `${q[0]}|${q[1]}`, tree: p, x: p.x, z: p.z, y0: p.y, y1: p.y + f.tall * p.scale * 0.8, r: Math.max(0.3, (f.girth || 0.3) * p.scale * 1.3) }); }
-    for (const t of this.L.life.towns) { if (!t.b || Math.hypot(t.x - e[0], t.z - e[2]) > 260) continue; const style = CULTURES[t.cul].style; for (const b of t.b) { if (b.p < 0.99 || b.t === 'fire' || b.t === 'dock' || b.t === 'market' || !ahead(b.x, b.z, 4)) continue; const y = b.y || (b.y = this.w.sample(b.x, b.z, 1).h), [k] = shapeOf(b, style, 0.5); T.push({ id: b, house: b, town: t, x: b.x, z: b.z, y0: y, y1: y + (HIGH[k] || 5), r: (YARD[b.t] || 4) * 0.55 }); } }
+    for (const t of this.L.life.towns) { if (!inTown(t, e[0], e[2], 260)) continue; const style = CULTURES[t.cul].style; for (const b of t.b) { if (b.p < 0.99 || b.t === 'fire' || b.t === 'dock' || b.t === 'market' || !ahead(b.x, b.z, 4)) continue; const y = b.y || (b.y = this.w.sample(b.x, b.z, 1).h), [k] = shapeOf(b, style, 0.5); T.push({ id: b, house: b, town: t, x: b.x, z: b.z, y0: y, y1: y + (HIGH[k] || 5), r: (YARD[b.t] || 4) * 0.55 }); } }
     T.push(...this.L.remains.targets(e[0], e[2], far)); for (const q of this.blade.sweep(e, was, d, T)) this._slice(q);
   }
   _slice({ target: t, plane }) {

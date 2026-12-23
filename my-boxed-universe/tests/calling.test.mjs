@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { progress, ready, goalOf, wordsOf, cleanQuest } from '../src/mortal/quests.js';
+import { cleanMortal, Mortal } from '../src/mortal/self.js';
+import { FURNITURE } from '../src/render/furniture.js';
+import { KIT } from '../src/inside/kit.js';
+const war = () => ({ id: 'w1', k: 'war', from: '', who: 'North', town: 1, tname: '', to: 2, toName: 'Hill', a: 5, b: 6, n: 3, got: 0, done: 0, pay: 200, title: 'War with the South', text: 'Join the army before Hill.' });
+test('the call to war counts those of the other realm, and nobody else', () => { const q = war(), l = { town: (i) => (i === 2 ? { x: 9, z: 8, name: 'Hill' } : null) }; assert.equal(progress(q, { k: 'slay', realm: 5 }), false); assert.equal(progress(q, { k: 'kill', s: 'wolf' }), false); for (let i = 0; i < 3; i++) assert.ok(progress(q, { k: 'slay', realm: 6 })); assert.ok(ready(q, {})); assert.equal(progress(q, { k: 'slay', realm: 6 }), false); q.done = 0; assert.deepEqual(goalOf(q, l), { x: 9, z: 8, name: 'Hill' }); assert.match(wordsOf(q, l), /3 of 3/); });
+test('a war task survives the save, a broken one does not', () => { assert.deepEqual(cleanQuest(war()), war()); assert.equal(cleanQuest({ ...war(), b: 'x' }), null); const m = new Mortal({ name: 'A', quests: [war()], pets: [{ s: 'wolf', n: 'Rex', home: 4 }] }), c = cleanMortal(m.serialize()); assert.equal(c.quests.length, 1); assert.equal(c.pets[0].home, 4); });
+test('a throne, a chest and a chandelier look like what they are meant for', () => { for (const [id, lo, hi] of [['THRONE', 2, 2.9], ['CHEST', 0.5, 0.9], ['CHANDELIER', -1, 0.1]]) { const p = FURNITURE[id]().p, y = p.filter((_, i) => i % 3 === 1), a = Math.min(...y), b = Math.max(...y); assert.ok(id === 'CHANDELIER' ? a > lo && b < hi : b > lo && b < hi, `${id} ${a.toFixed(2)}..${b.toFixed(2)}`); } assert.ok(KIT.CHANDELIER.ceil); });

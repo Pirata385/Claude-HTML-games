@@ -6,7 +6,10 @@ export const ERAS = [
   { name: 'Iron Age', at: 150, cap: 0.85, army: 1.7, boats: true, reach: 0.78 },
   { name: 'Age of Castles', at: 280, cap: 1.25, army: 2.6, boats: true, reach: 0.9 },
   { name: 'Age of Sails', at: 450, cap: 1.8, army: 4.2, boats: true, reach: 1 },
+  { name: 'Industrial Age', at: 700, cap: 3, army: 9, boats: true, reach: 1.25 },
+  { name: 'Modern Age', at: 1050, cap: 4.8, army: 18, boats: true, reach: 1.6 },
 ];
+export const LAST = ERAS.length - 1, STEAM = 5, MODERN = 6;
 // temp shifts the climate (-1..1 scale), crop the harvest, sky the number of showers and storms.
 export const AGES = {
   calm: { name: 'Age of Calm', temp: 0, crop: 1, tech: 1, sky: 1, storm: 0.6, beasts: 1, wrath: 0.5, note: 'Mild years. Peoples grow and quarrel in peace.' },

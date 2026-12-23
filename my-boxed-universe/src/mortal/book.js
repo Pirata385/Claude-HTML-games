@@ -1,19 +1,22 @@
 // The page of a box that remembers its mortals: the one who lives, those who died, what they built, opened and cleared.
+import { cleanDrops } from './drops.js';
+import { cleanKids, cleanDue } from './kin.js';
 import { ITEMS } from './items.js';
 import { cleanMortal } from './self.js';
 import { cleanQuest } from './quests.js';
 import { MOST } from './torch.js';
-export const PLACED = { campfire: 'CAMPFIRE', tent: 'TENT', workbench: 'WORKBENCH', furnace: 'FURNACE', chest: 'CHEST', raft: 'RAFT', boat: 'BOAT' };
+import { cleanHomes } from '../inside/homes.js';
+export const PLACED = { campfire: 'CAMPFIRE', tent: 'TENT', workbench: 'WORKBENCH', furnace: 'FURNACE', chest: 'CHEST', raft: 'RAFT', boat: 'BOAT', motor: 'CRAFT', car: 'CRAFT', plane: 'CRAFT', steamer: 'CRAFT' };
 const fin = Number.isFinite, list = (v) => (Array.isArray(v) ? v : []), at = (q) => q && fin(q.x) && fin(q.y) && fin(q.z), bagOf = (b) => list(b).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 60).map(([k, n]) => [k, Math.min(99, Math.floor(n))]);
 export function cleanBook(b) {
-  const o = { v: 1, me: null, placed: [], torches: [], graves: [], empty: {}, opened: {}, done: {}, past: [] }; if (!b || typeof b !== 'object') return o; o.me = cleanMortal(b.me); if (o.me) { o.me.quests = o.me.quests.map(cleanQuest).filter(Boolean); if (!fin(o.me.left)) delete o.me.left; }
-  for (const q of list(b.torches)) if (Array.isArray(q) && q.length >= 4 && q.slice(0, 4).every(fin) && o.torches.length < MOST) o.torches.push([q[0], q[1], q[2], q[3], q[4] === 1 ? 1 : 0]);
+  const o = { v: 1, me: null, placed: [], torches: [], graves: [], empty: {}, opened: {}, done: {}, past: [], homes: [], drops: [], kids: [], due: [] }; if (!b || typeof b !== 'object') return o; o.me = cleanMortal(b.me); if (o.me) { o.me.quests = o.me.quests.map(cleanQuest).filter(Boolean); if (!fin(o.me.left)) delete o.me.left; }
+  o.homes = cleanHomes(b.homes); o.drops = cleanDrops(b.drops); o.kids = cleanKids(b.kids); o.due = cleanDue(b.due); for (const q of list(b.torches)) if (Array.isArray(q) && q.length >= 4 && q.slice(0, 4).every(fin) && o.torches.length < MOST) o.torches.push([q[0], q[1], q[2], q[3], q[4] === 1 ? 1 : 0]);
   for (const q of list(b.placed)) if (at(q) && PLACED[q.k] && o.placed.length < 60) o.placed.push({ k: q.k, x: q.x, y: q.y, z: q.z, yaw: fin(q.yaw) ? q.yaw : 0, ...(q.k === 'chest' ? { bag: bagOf(q.bag) } : {}) }); for (const q of list(b.graves)) if (at(q) && o.graves.length < 12) o.graves.push({ x: q.x, y: q.y, z: q.z, yaw: fin(q.yaw) ? q.yaw : 0, name: String(q.name || 'Somebody').slice(0, 40), age: fin(q.age) ? q.age : 0, by: String(q.by || '').slice(0, 60), gold: fin(q.gold) ? Math.max(0, Math.round(q.gold)) : 0, bag: bagOf(q.bag) });
   for (const n of ['empty', 'opened', 'done']) for (const [k, v] of Object.entries(b[n] && typeof b[n] === 'object' && !Array.isArray(b[n]) ? b[n] : {}).slice(0, 2000)) if (fin(v)) o[n][k] = v; for (const q of list(b.past)) if (q && typeof q.name === 'string' && o.past.length < 30) o.past.push({ name: q.name.slice(0, 40), age: fin(q.age) ? q.age : 0, by: String(q.by || '').slice(0, 60), y: fin(q.y) ? q.y : 0, done: fin(q.done) ? q.done : 0 }); return o;
 }
 // Years somebody may reach.
 export const lifespan = (m) => 68 + m.roll * 26;
 // Somebody comes back to a life that was left waiting.
-export function lived(me, year) { const d = fin(me.left) ? Math.max(0, year - me.left) : 0, o = { ...me, age: me.age + d }; if (d > 0.02) { o.hp = Math.max(o.hp, 70); o.food = Math.max(o.food, 50); o.breath = 100; o.ill = 0; } delete o.left; return { me: o, dead: o.age > lifespan(o) }; }
+export function lived(me, year) { const d = fin(me.left) ? Math.max(0, year - me.left) : 0, o = { ...me, age: me.age + d }; if (d > 0.02) { o.hp = Math.max(o.hp, 70); o.food = Math.max(o.food, 50); o.breath = 400; o.ill = 0; } delete o.left; return { me: o, dead: o.age > lifespan(o) }; }
 // How somebody's end is told.
 export const endOf = (by) => ({ hunger: 'of hunger', 'the cold': 'of the cold', drowning: 'by drowning', fire: 'in the fire', 'a fall': 'of a fall', 'old age': 'of old age', 'the anger of the sky': 'when the sky came down', 'a wish': 'by their own wish', 'being forgotten': 'forgotten', 'a bad stomach': 'of a bad stomach' }[by] || `killed by ${by}`);

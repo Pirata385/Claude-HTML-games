@@ -27,6 +27,7 @@ export const CHAPTERS = {
     { id: 'make', touch: 'Make something: the hammer shows what your hands can do.', keys: 'Press K and make something with your hands.', done: (n, w) => n.made > w.made },
     { id: 'talk', touch: 'Find people and talk to one. Towns are marked on the strip above.', keys: 'Find people and talk to one with E. Towns are marked on the strip above.', done: (n, w) => n.met > w.met },
     { id: 'work', touch: 'Ask somebody for work, and do it. Coins open many doors.', keys: 'Ask somebody for work, and do it. Coins open many doors.', done: (n, w) => n.tasks > w.tasks },
+    { id: 'door', touch: 'Walk up to the door of a house and go in. By day most of them are open.', keys: 'Walk up to the door of a house and go in with E. By day most of them are open.', done: (n) => !!n.inside },
   ] },
   space: { name: 'An endless box', end: 'Billions of bulbs are waiting. Nobody has counted them.', steps: [
     { id: 'turn', touch: 'Drag to turn around this world.', keys: 'Drag with the mouse to turn around this world.', done: (n, w) => Math.abs(n.yaw - w.yaw) > 0.4 },

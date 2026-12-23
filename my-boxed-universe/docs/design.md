@@ -362,3 +362,151 @@ Pedidos do jogador depois da 1.0, na ordem em que foram feitos:
 - Vilas no caminho do corte são perdidas quando alguém pousa pela primeira vez depois dele.
 - O avatar não é caçado por bichos selvagens, mas bandidos e guardiões atacam, sem efeito.
 - As mãos do avatar não abrem portão entre mundos: ele voa.
+
+# Versão 1.1.1
+
+Correções pedidas depois da 1.1:
+- **Pessoas presas ou girando** (`src/life/ways.js`): cada casa era um círculo que empurrava, e muitos destinos ficavam dentro dele. Em nove vilas, 39% dos trajetos travavam. Agora cada vila tem um mapa de quadrados de um metro com casas, muros, água, buracos e desníveis, e todos andam pelo menor caminho. Na mesma simulação, nenhum trajeto trava. O chão é lido aos poucos, poucas linhas por quadro, e as casas são postas por cima quando mudam.
+- **Planta das construções** (`src/build/foot.js`): uma lista só, conferida por teste contra o que é desenhado, serve ao corpo do jogador, à câmera, às pessoas e às portas.
+- **Cercas e muros** (`src/life/ring.js`): contorno em 90 direções em volta das casas, puxado para dentro até achar chão firme, sem cortar plantações. Rua, estrada e ponte passam por um portão. Onde não há por onde, o muro para. Um golpe forte abre uma brecha, consertada em uma estação.
+- **Estradas** (`src/life/marks.js`): saem da vila por uma rua, e não por dentro das casas. Onde o chão falta, há ponte de margem a margem. Se o terreno de uma estrada muda, ela se refaz na virada do ano.
+- **Pontes e cais** (`src/life/decks.js`): têm piso. Quem vem da margem anda por cima, quem está embaixo continua embaixo. Caravanas e exércitos viajam pelas estradas, fazem curva em coluna e apertam as fileiras na ponte.
+- **Obras** (`BUILD_V` em `src/render/shaders.js`): a casa que sobe é cortada na altura das paredes, em vez de achatada, com andaime em volta. Só as casas em obra usam esse material, que é mais caro.
+- **Modelos fechados** (`src/build/models.js`): poço, ruínas, forte visto de longe, barcos, carroça e beirais tinham faces abertas. Um teste procura faces abertas e sobrepostas em todos os modelos.
+- **Porão**: a galáxia era desenhada sempre no centro da tela; agora acompanha a caixa dela. As setas voltaram cada uma ao seu lado nas telas de toque.
+
+# Versão 1.1.2
+
+- **Soco**: um toque (menos de um terço da carga) só derruba e lança a poucos passos, e tomba árvores. Ninguém morre disso e o chão fica inteiro, mesmo em voo rápido. Estourar e abrir cratera pedem carga.
+- **Thunderclap em quatro forças** (`force` em `src/hero/clap.js`): o toque estoura a cabeça de quem está ao lado; com pouca carga cava uma concha rasa e leva a metade de cima do corpo; com meia carga o buraco se abre em cone; com carga total tudo no alcance estoura e o cone segue por 420 m, até 36 m de raio.
+- **Corpo pela metade** (`rend` em `src/life/remains.js`): um plano no pescoço ou na cintura separa o que estoura do que cai inteiro.
+
+# Etapa 10 — Indoors & Citizens (1.2)
+
+## Interiores (`src/inside/`)
+- **Um bolso na rocha.** O interior fica escavado bem abaixo da própria construção. O mundo responde pela densidade dele (`world.indoor`), então corpo, câmera, lutas, conversas, luzes e pedaços funcionam como nas criptas. Lá dentro não se desenha nem céu nem terreno.
+- **Planta** (`plan.js`): dado puro, tirado do tipo da construção, do estilo do povo, da era e da semente. Cômodos retangulares, portas entre eles, escadas em rampa, móveis encostados nas paredes ou no meio, sem fechar caminho nenhum. A porta da rua fica em z = 0 e a casa cresce para -z.
+- **Móveis** (`kit.js`): uma lista só, com tamanho, uso, luz e custo, serve às casas do povo e à do jogador.
+- **Quem está em casa**: os moradores daquela casa. À noite todos; de dia, quem não aparece na rua. Cada um vai aos lugares que a hora pede: cama, mesa, lareira, oficina, altar.
+- **Portas**: casas abertas de dia, trancadas à noite para estranhos. Forçar a porta e tirar o que é dos outros são crimes quando alguém vê.
+- **Avatar**: dentro de casa usa só as mãos.
+
+## Cidadania
+- Governante, ancião ou guarda aceitam quem é bem visto, quem já cumpriu três tarefas no reino ou quem paga. Cidadão compra terreno, tem desconto, paga imposto por ano e pode ser chamado à guerra. Crimes graves expulsam.
+
+## Casa própria
+- Terreno comprado no lugar de uma casa da vila. Obra com materiais ou com construtores pagos. Quatro níveis; o lado de fora acompanha.
+- Móveis escolhidos numa lista, com prévia, giro e encaixe de 25 cm. Cama, baú, bancada e lareira funcionam.
+- Se a casa cai, o que havia nela fica num baú nos escombros.
+
+## Decisões da 1.2
+- **Por que um bolso sob o chão do mundo:** corpo, câmera, lutas, luz, sangue e flechas já perguntam ao mundo "aqui é sólido?". A casa só responde no lugar dele. Ela fica 90 m abaixo do fundo do mundo, não entra no que é salvo e nunca aparece de fora.
+- **O interior nasce do tipo, do nível e da semente da construção.** A mesma casa é sempre igual, e uma casa que sobe de nível muda por dentro também.
+- **Móveis são colocados com regra, não no acaso:** cada peça só fica se todas as portas, escadas e lugares de uso continuarem ao alcance. O teste anda com o corpo por todos os cômodos.
+- **Moradores são os mesmos da rua.** Quem está fora quando se entra não está em casa. Mortos pelo jogador não voltam.
+- **Cidadania vale por mundo**, como amigos e dívidas. Quem nasce numa vila já é do reino dela.
+- **A casa é da caixa, não da vida.** A próxima vida a encontra como estava. No máximo quatro por caixa, uma por vila.
+- **Terreno** é um lugar do plano da vila que ninguém ocupou, então nenhuma casa do povo sai do lugar.
+- **Crianças** nunca são feridas por golpes. Só correm.
+- **Limites:** nenhum interior passa de 45 desenhos e cerca de 25 mil triângulos.
+
+# Versão 1.2.1
+- **Câmera tremendo perto de parede e teto.** O braço da câmera crescia a cada quadro e a parte livre era medida em passos cujo tamanho dependia do próprio braço, então ele encurtava e crescia sem parar. Agora (`src/hero/arm.js`) a linha medida é sempre a mesma, da cabeça até onde a câmera quer ficar, com o ponto de parada achado por bisseção. Encurta na hora, volta devagar. Quem encosta numa parede não conta como dentro dela.
+
+# Etapa 11 — Industrial & Modern (1.3)
+
+## Eras
+- **Industrial** aos 700 pontos de saber (por volta do ano 560) e **Moderna** aos 1050 (por volta do 800). Cada campo alimenta mais gente, então as cidades chegam a três vezes o tamanho.
+- Na criação da caixa escolhe-se em que era os povos começam. **Inspire** também leva a elas.
+
+## Cidade
+- O centro antigo fica onde está; suas casas são refeitas uma a uma no estilo novo. Igreja, castelo, moinho e salão continuam antigos.
+- **Bairro novo** (`src/life/district.js`), guardado em `t.far`: uma ou duas avenidas em anel além das últimas casas, com casas dos dois lados e lotes grandes para fábrica, escola, hospital, usina e prédios. Só em chão firme e plano. Campos no caminho somem.
+- **Estação** na beira da cidade. **Porto** no mar mais próximo, quando o cais antigo fica num rio ou lago raso; uma rua leva até ele.
+- **Aeroporto** nas capitais e nas cidades com mais de 160 habitantes. A pista (116 m, inclinação de até 6%) só é escolhida quando faz falta, longe de trilhos, estradas, casas e campos que já existem; o que vem depois desvia dela. Caixas pequenas (512 m) não têm espaço para pistas.
+
+## Ligações
+- **Trilhos** entre cidades que já têm estrada. O traçado contorna as cidades, é suavizado e nunca sobe mais que 10%: onde o chão some, vira viaduto.
+- **Estradas** viram calçamento e depois asfalto.
+- **Navios** seguem só por água funda, longe da margem, entre portos do mesmo mar.
+- Trens, carros, navios e aviões andam por esses caminhos o tempo todo, com posição dada pelo relógio, sem guardar nada.
+
+## Mundo
+- Quem está ligado aprende mais rápido com quem está na frente. Povos se misturam: parte dos moradores tem outra origem.
+- **Liga mundial** quando três reinos chegam à era moderna. Membros brigam menos. Mas guerra na era industrial puxa os aliados dos dois lados.
+
+## Jogador
+- **Veículos:** carro, trem com destino à escolha, navio a vapor e avião.
+- **Armas de fogo:** pistola, revólver, rifle e espingarda, com munição. Compradas ou feitas. Não ferem crianças.
+- Todo prédio novo tem interior, e a casa própria ganha mais dois níveis nessas eras.
+
+# Ajustes antes da etapa 12
+- **Água e buracos** (`src/world/pools.js`): um rio acaba onde seu leito sumiu, e cai em cascata pela borda. Um buraco ligado a um rio ou lago enche até a borda mais baixa, com no máximo 12 mil m³. O cálculo vem em fatias de 3 ms, um instante depois da escavação, e entra no mesmo passo de desfazer. Caixas antigas são revistas ao abrir.
+- **Thunderclap:** depois do primeiro anel, um segundo (1,9 s). No topo: cone de 860 m, nuvens abertas ao meio por 55 s (`src/render/gap.js`) e, entre 240 e 900 m, todos surdos e atordoados por 26 s.
+- **Ragdoll** (`src/life/doll.js`): o esqueleto vira pontos e hastes, com peso, chão e um resto de tônus. Vale para pessoas e bichos. `dolls.js` escolhe quem é simulado: 12 corpos ao mesmo tempo no Low, 26 no Medium, 44 no High. Quem parou não custa nada.
+- **Mira por cima do ombro** (`src/hero/sight.js`): se a linha da câmera acaba ao lado ou atrás da cabeça, os próprios olhos miram. Casas contam pelas paredes reais, não por um círculo.
+
+# Etapa 12 — Astranthropus (1.4)
+
+## Raças
+- `src/life/races.js` descreve cada raça em dados: tamanho das vilas, força, voo, modo de vida. Uma cultura pode ter uma raça; as seis culturas humanas não mudam. O próximo povo é uma linha em `races.js` e uma cultura em `names.js`.
+
+## Vilas
+- De 3 a 6 famílias, em lugares altos, longe das cidades. Cada vila é seu próprio clã: sem reino maior, estradas, guerras, liga ou eras.
+- Quando há famílias demais, uma parte voa para fundar outra vila. Cada tamanho de caixa comporta um número pequeno delas.
+- Quase não negociam: às vezes alguém desce a uma cidade vizinha. Exércitos que sobem até lá voltam sem armas.
+
+## Corpo
+- Humano com marcas: olhos que brilham de leve, sardas como estrelas, cabelos brancos, azuis, violeta ou verde-água.
+- Voam sem romper a barreira do som, correm muito rápido, carregam pedras e troncos e resistem a golpes que matariam um humano. Sem visão de calor nem outros poderes.
+
+## Surgimento
+- Mundos novos podem nascer com eles. Caixas antigas os recebem pela ferramenta **People**, que ganha a escolha da raça, ou por migração na caixa infinita, onde famílias trocam de planeta.
+
+## Jogar como um
+- Escolha da raça ao nascer, ou assumir a vida de um que já existe. Voo e força gastam fôlego e fome. Ainda se fere e morre.
+- Na caixa infinita, quem sobe até o ar acabar escolhe outro planeta do mesmo sistema.
+
+## O que ficou decidido na construção
+- **Fôlego:** cerca de 95 s de voo de cruzeiro (até 16 m/s) ou 33 s a toda (58 m/s). Sem fôlego, cai. Queda até 40 m/s não machuca; bater numa montanha a mais de 22 m/s, sim.
+- **Resistência:** o jogador sente 30% de cada golpe. Os NPCs têm 4,5 vezes a vida de um humano, e um golpe que estouraria um humano só os derruba na primeira vez.
+- **Força:** de mãos vazias, arranca árvores e levanta pedras, anda mais devagar com elas e as arremessa. Quem destrói casas assim responde pelo crime.
+- **Casas:** torres redondas com uma beirada e porta no alto, um andar de quartos e uma sala com telescópio. No centro, uma fogueira; perto, um círculo de pedras onde alguns flutuam à noite.
+- **Convivência:** humanos não podem morar na vila. Quem é da raça entra sem pagar, e lá não há imposto.
+- **Caixa nova:** a opção *Astranthropus* vem ligada. Na infinita, o primeiro mundo sempre os tem e cerca de 30% dos outros com vida também.
+
+# Etapa 13 — Fôlego, cidade própria e filhos (1.5)
+
+## Botões no celular
+- O navegador não gera o evento `click` para o segundo dedo na tela. `src/ui/taps.js` escuta os toques no documento inteiro e aciona o botão quando mais de um dedo está na tela. Vale para tudo que for criado depois, sem código por botão.
+
+## Fôlego
+- Perícia nova em `items.js`. Correr dá a maior parte da experiência; nadar, lutar, cortar e cavar dão um pouco. Cada nível aumenta a reserva em 1,5%.
+- Astranthropus têm 60% a mais de fôlego e se recuperam mais depressa. No nível 0 chegam a 58 m/s no ar; no 50, a 343 m/s (Mach 1) no ar e 456 km/h no chão.
+- O regulador é o mesmo do semideus, num botão no canto superior esquerdo. Só aparece para quem tem velocidade para regular.
+- A essa velocidade, quem estiver no caminho é arremessado. Crianças só são empurradas.
+
+## Troncos
+- A árvore arrancada quebra ao bater no chão, em `src/mortal/drops.js`, e deixa toras e gravetos conforme o tamanho. Pega-se andando por cima.
+
+## Cidade própria
+- `src/life/claim.js` tem as regras. A bandeira pede chão seco e plano, fora das fronteiras de outros reinos. Perto de uma cidade sua ela a expande (até 6 bandeiras); mais longe, funda outra.
+- O reino do jogador (`k.led`) não declara guerra, não funda cidades e não vira ruína sozinho. O jogador recebe a renda do ano em vez de pagar imposto.
+- Ao partir, o mais velho assume e o reino volta a se governar. Sem ninguém, a cidade vira ruínas.
+- Na morte, assume o filho adulto mais velho do jogador; se não houver, o mais velho da cidade.
+
+## Filhos
+- `src/mortal/kin.js` guarda a família. Os filhos são moradores comuns, com números a partir de 9000: têm casa, rotina, escola, conversa e ofício. Crescem seis vezes mais rápido que o mundo e ficam adultos em 3 anos.
+- Os filhos do semideus herdam de 0 a 2 poderes: força, voo, velocidade, visão de calor, mente, Thunderclap, raio e terra. Cerca de 12% não herdam nenhum. O primeiro aparece aos 6 anos, o segundo aos 10.
+- Quem herdou pode passar adiante: cada poder tem 50% de chance de seguir para o filho.
+- Ao lado do jogador, o filho adulto usa os poderes contra quem ameaça. Quem joga como ele paga cada poder com fôlego e alcança só uma parte da força do semideus.
+- Crianças continuam sem poder ser feridas.
+
+# Etapa 14 — A mão que fecha (1.6)
+
+- Com algo na telecinese, segurar **R** (ou o botão novo no celular) esmaga aos poucos. As regras e as formas estão em `src/hero/squeeze.js`, e a ligação com o jogo em `src/hero/clutch.js`.
+- **Rocha:** a partir de cerca de 30% vira uma lança. **Árvore:** a copa se dobra sobre o tronco e vira uma estaca. **Casa:** amassa até virar um bloco pesado. **Seres vivos:** encolhem e estouram no fim. A mão não fecha em crianças.
+- Ao soltar R, a forma fica. No fim explode, com onda de choque.
+- **Lança arremessada:** voa quase reta, abre um túnel e atravessa casas, árvores e pessoas. Vai de 12 a 95 m de rocha, conforme a pressão. Quando perde a força, fica cravada.
+- **Planetas e luas:** `src/cosmos/clench.js`. O anel da mira enche duas vezes: na primeira o mundo racha, e só no fim da segunda, a potência máxima, ele implode e se despedaça. Leva cerca de 7 s num planeta, menos numa lua e mais num gigante gasoso. Soltando antes, ele se recupera. Funciona do espaço e do chão de um mundo vizinho.
+- **Herdeiros** do semideus com o poder Mind chegam a 70%: fazem a lança, mas não a explosão nem planetas. Esmagar gasta mais fôlego.

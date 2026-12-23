@@ -1,0 +1,29 @@
+// Water and holes: a river ends where its bed is gone, a hole joined to it fills up, and nothing hangs in the air.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeWorld } from './_world.mjs';
+import { settle, flood } from '../src/world/pools.js';
+import { NOWATER } from '../src/world/world.js';
+import { buildTile, LEAF_SIZE } from '../src/terrain/tile.js';
+const wet = (w, x, z) => { const s = w.sample(x, z, 1); return s.water > s.h; };
+// A stretch of river on fairly even land, well inside the world.
+const river = (w) => { let best = null, k = 1e9; for (let i = 0; i < 90000; i++) { const x = ((i * 7.13) % (w.half * 1.6)) - w.half * 0.8, z = ((i * 3.71) % (w.half * 1.6)) - w.half * 0.8, s = w.sample(x, z, 1); if (!(s.bank > 0.9 && s.water > s.h + 0.6 && s.water > 6)) continue; const lv = s.water; let e = 0; for (let a = 0; a < 16; a++) for (const r of [10, 20, 30]) { const q = w.sample(x + Math.cos(a * 0.393) * r, z + Math.sin(a * 0.393) * r, 1); e = Math.max(e, Math.abs(Math.max(q.h, q.water) - lv)); } if (e < k) { k = e; best = [x, z, lv]; } } return best; };
+const fresh = () => { const w = makeWorld('x3', 'medium'); return { w, r: river(w) }; };
+// Water that ends over a drop: a wet place beside a dry one that lies far below its surface.
+const hanging = (w, x, z, R) => { let n = 0; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const s = w.sample(x + a, z + b, 1); if (!(s.water > s.h)) continue; const lv = s.water; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = w.sample(x + a + i, z + b + j, 1); if (!(q.water > q.h) && q.h < lv - 1.6) n++; } } return n; };
+const crater = (w, x, y, z, r) => { w.edits.act('t', () => { w.edits.dig(x, y, z, r); }); return { x0: x - r, z0: z - r, x1: x + r, z1: z + r }; };
+test('a river does not run on where its bed is gone', () => { const { w, r: [x, z, lv] } = fresh(); assert.ok(wet(w, x, z)); crater(w, x, lv + 1, z, 9); const s = w.sample(x, z, 1); assert.ok(s.h < lv - 6); assert.ok(!(s.water > s.h) || s.water <= 0, `water at ${s.water} over ground at ${s.h}`); });
+test('a hole in a river fills up to its brim, and no water hangs in the air', () => {
+  const { w, r: [x, z, lv] } = fresh(), box = crater(w, x + 6, lv + 1, z, 12); assert.ok(flood(w, box)); let low = 1e9, bad = 0, seen = 0; const s0 = w.sample(x, z, 1); assert.ok(s0.water > s0.h, 'a pond'); const level = s0.water; assert.ok(level <= lv + 0.05 && level > lv - 3, `${level} beside a river at ${lv}`);
+  for (let b = -14; b <= 14; b++) for (let a = -14; a <= 14; a++) { const X = Math.round(x + 6) + a, Z = Math.round(z) + b, s = w.sample(X, Z, 1); if (s.h0 - s.h > 1 && s.h < level - 0.3) { seen++; if (!(s.water > s.h)) bad++; } if (s.h0 - s.h < 0.2 && !(s.water > s.h) && Math.hypot(a, b) < 13.5) low = Math.min(low, s.h); } assert.ok(seen > 100); assert.equal(bad, 0, `${bad} of ${seen} dry places in the pond`); assert.ok(level <= low + 0.3, `the brim is at ${low}`); assert.equal(hanging(w, Math.round(x + 6), Math.round(z), 20), 0);
+});
+test('a hole away from the river stays dry, until a ditch joins them', () => {
+  const { w, r: [x, z, lv] } = fresh(); let at = null; for (let a = 0; a < 48 && !at; a++) for (const d of [16, 18, 20, 22, 24]) { const X = x + Math.cos(a * 0.131) * d, Z = z + Math.sin(a * 0.131) * d; let ok = true; for (let b = 0; b < 16; b++) { const s = w.sample(X + Math.cos(b * 0.393) * 7, Z + Math.sin(b * 0.393) * 7, 1); if (s.water > s.h - 0.2) ok = false; } if (ok) { at = [X, Z]; break; } } assert.ok(at, 'dry land beside the river'); const h = w.height(at[0], at[1], 1); const box = crater(w, at[0], h, at[1], 5); assert.equal(flood(w, box), null); assert.ok(!wet(w, ...at));
+  const n = 14; w.edits.act('t2', () => { for (let i = 0; i <= n; i++) w.edits.dig(at[0] + (x - at[0]) * i / n, lv - 0.6, at[1] + (z - at[1]) * i / n, 2.6); }); assert.ok(flood(w, { x0: Math.min(x, at[0]) - 6, z0: Math.min(z, at[1]) - 6, x1: Math.max(x, at[0]) + 6, z1: Math.max(z, at[1]) + 6 })); assert.ok(wet(w, ...at), 'the ditch brings water');
+});
+test('undo takes the pond away with the hole', () => { const { w, r: [x, z, lv] } = fresh(), was = w.sample(x + 6, z, 1).water; flood(w, crater(w, x + 6, lv + 1, z, 12)); assert.ok(w.edits.undo()); const s = w.sample(x + 6, z, 1); assert.equal(s.water, was); assert.equal(w.edits.history.length, 0); });
+test('on a slope the water leaves at the lowest place, and falls', () => { const w = makeWorld('x3', 'medium', { mountains: 0.9 }), [x, z, lv] = river(w); const box = { x0: x - 8, z0: z - 8, x1: x + 60, z1: z + 8 }; w.edits.act('t', () => { for (let i = 0; i < 12; i++) w.edits.dig(x + i * 5, lv - 2 - i * 1.4, z, 7); }); flood(w, box); for (let i = 0; i < 12; i++) { const s = w.sample(x + i * 5, z, 1); assert.ok(!(s.water > lv + 0.05)); } });
+test('the work comes in small pieces and may be dropped', () => { const { w, r: [x, z, lv] } = fresh(), box = crater(w, x + 6, lv + 1, z, 12), it = settle(w, box); let n = 0; while (!it.next().done) n++; assert.ok(n > 3, `${n} pieces`); });
+test('the sheet of water bends down over an edge instead of standing out from it', () => {
+  for (const vol of [true, false]) { const { w, r: [x, z, lv] } = fresh(); crater(w, x + 6, lv + 1, z, 9); const T = LEAF_SIZE, l = Math.log2(w.m.side / T); let n = 0; for (const dx of [-T, 0, T]) for (const dz of [-T, 0, T]) { const ix = Math.floor((x + dx + w.half) / T), iz = Math.floor((z + dz + w.half) / T), t = buildTile(w, l, ix, iz, { vol, quick: true }); if (!t.water) continue; const p = t.water.pos; for (let i = 0; i < p.length; i += 4) { const X = t.x0 + p[i], Z = t.z0 + p[i + 2], s = w.sample(X, Z, 1); if (Math.hypot(X - x - 6, Z - z) > 11) continue; n++; if (!(s.water > s.h) && s.h0 - s.h > 1 && s.h0 < lv - 0.1) assert.ok(p[i + 1] < s.h + 0.8, `${vol}: ${(p[i + 1] - s.h).toFixed(1)} m over the ground`); } } assert.ok(n > 10); }
+});

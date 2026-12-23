@@ -14,6 +14,6 @@ export function waysFrom(seed, id, over, real = (b) => b) {
   const s = me.star, near = g.stars.filter((q) => q.id !== s.id).sort((a, b) => (a.x - s.x) ** 2 + (a.y - s.y) ** 2 + (a.z - s.z) ** 2 - (b.x - s.x) ** 2 - (b.y - s.y) ** 2 - (b.z - s.z) ** 2); let n = 0; for (const q of near) { const l = bodies(systemOf(seed, q.id)).map(good).filter(Boolean).sort((a, b) => (b.folk !== 'none') - (a.folk !== 'none') || b.life - a.life)[0]; if (l) { o.push({ b: l, cost: 3, star: q }); if (++n >= 4) break; } } return o;
 }
 // Friends, debts, tasks and beasts belong to the world they were made in. They wait there.
-const LOCAL = { ties: {}, law: {}, quests: [], wells: {}, marks: [], pets: [], spouse: null, friend: null, town: 0, key: '' };
+const LOCAL = { citizen: null, deeds: {}, out: {}, ties: {}, law: {}, quests: [], wells: {}, marks: [], pets: [], spouse: null, friend: null, town: 0, key: '', realm: 0 };
 export function leaveWorld(m, id) { const o = { ...m, worlds: { ...(m.worlds || {}) } }, w = {}; for (const k of Object.keys(LOCAL)) w[k] = m[k]; o.worlds[id] = w; const all = Object.keys(o.worlds); while (all.length > 24) delete o.worlds[all.shift()]; return o; }
 export function enterWorld(m, id) { const w = (m.worlds && m.worlds[id]) || {}, o = { ...m, worlds: { ...(m.worlds || {}) } }; delete o.worlds[id]; for (const [k, v] of Object.entries(LOCAL)) o[k] = w[k] !== undefined ? w[k] : JSON.parse(JSON.stringify(v)); delete o.left; return o; }

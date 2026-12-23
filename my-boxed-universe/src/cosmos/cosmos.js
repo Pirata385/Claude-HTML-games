@@ -14,7 +14,8 @@ import { airOf } from '../render/bend.js';
 import { clamp, lerp, smooth } from '../core/noise.js';
 import * as THREE from 'three';
 import { Sunder } from './sunder.js';
-import { overGlobe } from './globe.js';
+import { unpack } from './seam.js';
+import { dig, WIDE } from './canyon.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), up3 = (id) => id.split('.').slice(0, 3).join('.'), up2 = (id) => id.split('.').slice(0, 2).join('.');
 export class Cosmos {
   constructor(app) { this.app = app; this.on = false; this.space = new Space(app); this.voyage = new Voyage(this); this.sunder = new Sunder(this); this.quake = 0; this.hero = false; this.cam = { yaw: 0.6, pitch: 0.35, D: 1000 }; this.goal = { ...this.cam }; this.at = new THREE.Vector3(); this.aim = new THREE.Vector3(); this.fade = 0; this.dark = 0; this.away = false; this.sel = null; this.macros = new Map(); this.want = new Set(); this.v = new THREE.Vector3(); }
@@ -98,10 +99,12 @@ export class Cosmos {
   // ---- the powers of a god out here
   cord(id) { const O = this.over.off, on = O.has(id); if (on) O.delete(id); else O.add(id); this.app.sound.play('lamp'); this.dirtyAt = 0.5; if (this.S.level === 'galaxy') this.space.galaxy(this.space.g, this.over); this.app.ui.sky.card(); return on; }
   // quiet: it came apart before everybody's eyes already.
-  shatter(id, quiet) { const o = this.space.of(id); if (!quiet && (!o || o.gone)) return; this.over.gone.add(id); delete this.S.seen[id]; this.macros.delete(id); this.app.store.remove(this.key(id)).catch(() => {}); if (!quiet) { this.app.sound.play('boom', 1); this.flash = 1; } if (this.S.level === 'system') this.show(); if (!quiet) { this.sel = id; this.app.ui.sky.card(); } this.save().catch(() => {}); }
-  // The avatar has cut the world under its own feet all the way round: out it goes, and looks back.
-  // at: longitude and latitude where the cut began, to: a place further along it.
-  async breakHere(at, to) { const a = this.app, id = a.planet && a.planet.id; if (!id || this.busy) return; const P = overGlobe(...at), Q = overGlobe(...to), n = [P[1] * Q[2] - P[2] * Q[1], P[2] * Q[0] - P[0] * Q[2], P[0] * Q[1] - P[1] * Q[0]]; a.sound.play('rumble', 1); await this.depart('hero', true); if (this.hero && !this.over.gone.has(id)) this.sunder.split(id, Math.hypot(...n) > 1e-4 ? n : [1, 0, 0], 0, P); }
+  shatter(id, quiet) { const o = this.space.of(id); if (!quiet && (!o || o.gone)) return; this.over.gone.add(id); delete this.S.seen[id]; delete this.S.cuts[id]; this.macros.delete(id); this.app.store.remove(this.key(id)).catch(() => {}); if (!quiet) { this.app.sound.play('boom', 1); this.flash = 1; } if (this.S.level === 'system') this.show(); if (!quiet) { this.sel = id; this.app.ui.sky.card(); } this.save().catch(() => {}); }
+  // The avatar has cut the world under its own feet all the way round: out it goes, looks back and sees the pieces part.
+  // pts: places on the skin where the cut was drawn.
+  async cutHere(pts) { const a = this.app, id = a.planet && a.planet.id; if (!id || this.busy) return; a.sound.play('rumble', 1); await this.depart('hero', true); if (this.hero && !this.over.gone.has(id)) this.sunder.ground(id, pts); }
+  // Cuts made from outside that the ground does not have yet.
+  dig(id) { const l = this.S.cuts[id]; if (!l) return; const a = this.app, L = a.living.life; for (const p of l) { if (p.d) continue; const c = unpack(p); p.d = 1; if (!c) continue; const { box, way } = dig(a.world, c); if (box) a.terrain.touch(box); if (L && way.length) { way.forEach(([x, z], i) => { if (i % 2 === 0) L.strike(x, z, WIDE + 3, { power: 3, cause: 'heat', people: 1, quiet: true }); }); const [x, z] = way[Math.floor(way.length / 2)]; L.tell('wrath', 'The world was cut in two. A canyon of fire runs around it.', x, z, true); a.living.builds.force = true; } } }
   async giveLife(id) { const o = this.space.of(id); if (!o || o.gone || o.b.life > 0 || !o.b.land_ok) return; this.over.given.add(id); this.macros.delete(id); this.space.sketches.delete(id); const k = this.key(id), saved = await this.app.store.get(k).catch(() => null); if (saved) { saved.life = null; saved.sky = null; saved.grove = null; saved.deep = null; await this.app.store.put(k, saved).catch(() => {}); } this.app.sound.play('bless', 1); this.flash = 0.6; this.show(); this.sel = id; this.app.ui.sky.card(); this.save().catch(() => {}); }
   // ---- frame. below: while the player stands on one of the worlds, the others still come apart.
   below(dt) { if (this.sunder.on.size && this.S.level === 'system') this.sunder.tick(dt); }

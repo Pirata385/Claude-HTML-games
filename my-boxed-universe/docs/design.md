@@ -412,3 +412,28 @@ Correções pedidas depois da 1.1:
 
 # Versão 1.2.1
 - **Câmera tremendo perto de parede e teto.** O braço da câmera crescia a cada quadro e a parte livre era medida em passos cujo tamanho dependia do próprio braço, então ele encurtava e crescia sem parar. Agora (`src/hero/arm.js`) a linha medida é sempre a mesma, da cabeça até onde a câmera quer ficar, com o ponto de parada achado por bisseção. Encurta na hora, volta devagar. Quem encosta numa parede não conta como dentro dela.
+
+# Etapa 11 — Industrial & Modern (1.3)
+
+## Eras
+- **Industrial** aos 700 pontos de saber (por volta do ano 560) e **Moderna** aos 1050 (por volta do 800). Cada campo alimenta mais gente, então as cidades chegam a três vezes o tamanho.
+- Na criação da caixa escolhe-se em que era os povos começam. **Inspire** também leva a elas.
+
+## Cidade
+- O centro antigo fica onde está; suas casas são refeitas uma a uma no estilo novo. Igreja, castelo, moinho e salão continuam antigos.
+- **Bairro novo** (`src/life/district.js`), guardado em `t.far`: uma ou duas avenidas em anel além das últimas casas, com casas dos dois lados e lotes grandes para fábrica, escola, hospital, usina e prédios. Só em chão firme e plano. Campos no caminho somem.
+- **Estação** na beira da cidade e **aeroporto** na capital, quando há uma faixa plana de 110 m.
+
+## Ligações
+- **Trilhos** entre cidades que já têm estrada. O traçado contorna as cidades, é suavizado e nunca sobe mais que 10%: onde o chão some, vira viaduto.
+- **Estradas** viram calçamento e depois asfalto.
+- Trens, carros, navios e aviões andam por esses caminhos o tempo todo, com posição dada pelo relógio, sem guardar nada.
+
+## Mundo
+- Quem está ligado aprende mais rápido com quem está na frente. Povos se misturam: parte dos moradores tem outra origem.
+- **Liga mundial** quando três reinos chegam à era moderna. Membros brigam menos. Mas guerra na era industrial puxa os aliados dos dois lados.
+
+## Jogador
+- **Veículos:** carro, trem com destino à escolha, navio a vapor e avião.
+- **Armas de fogo:** pistola, revólver, rifle e espingarda, com munição. Compradas ou feitas. Não ferem crianças.
+- Todo prédio novo tem interior, e a casa própria ganha mais dois níveis nessas eras.

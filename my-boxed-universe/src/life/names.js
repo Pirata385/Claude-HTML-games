@@ -20,7 +20,7 @@ export function personName(cul, r) { const c = CULTURES[cul]; let s = syl(c, r, 
 export function townName(cul, r) { const c = CULTURES[cul]; let s = syl(c, r, r.next() < 0.6); if (r.next() < 0.45) s = join(s, syl(c, r, true)); s = join(s, r.pick(c.town)); if (s.length < 4) s += 'en'; return cap(tidy(s)); }
 // towns: how many it holds. The same people call their state something else as it grows.
 export function realmName(cul, seat, era, towns, r) {
-  if (era === 0) return `${CULTURES[cul].name} of ${seat}`; const big = towns >= 6 && era >= 2 ? ['Empire of', 'High Realm of'] : era === 1 ? ['Chiefdom of', 'League of'] : era < 4 ? ['Kingdom of', 'Crown of', 'Duchy of'] : ['Kingdom of', 'Republic of', 'Free Cities of']; return `${r.pick(big)} ${seat}`;
+  if (era === 0) return `${CULTURES[cul].name} of ${seat}`; const big = towns >= 6 && era >= 2 && era < 6 ? ['Empire of', 'High Realm of'] : era === 1 ? ['Chiefdom of', 'League of'] : era < 4 ? ['Kingdom of', 'Crown of', 'Duchy of'] : era === 4 ? ['Kingdom of', 'Republic of', 'Free Cities of'] : era === 5 ? ['Kingdom of', 'Republic of', 'Union of'] : ['Republic of', 'Federation of', 'United Cities of']; return `${r.pick(big)} ${seat}`;
 }
 export const BANNERS = [[196, 52, 44], [48, 96, 176], [226, 170, 42], [58, 138, 80], [132, 66, 150], [230, 116, 40], [44, 150, 160], [222, 214, 196], [60, 58, 70], [214, 96, 134], [128, 160, 52], [120, 74, 44], [96, 112, 214], [168, 32, 78], [140, 196, 196], [196, 144, 96]];
 export const TRAITS = {

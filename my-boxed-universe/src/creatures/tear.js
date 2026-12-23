@@ -2,7 +2,7 @@
 // inside and with a stump of bone, each on a bone of its own: thrown apart, one draw call still shows them all.
 // cutSoup() splits any mesh along a plane. Pure geometry; what moves the pieces is in life/remains.js.
 import { Skin } from './skin.js';
-import { HB } from './human.js';
+import { HB, shows } from './human.js';
 const BONE = [236, 226, 204], flesh = (c) => (j) => c.map((v) => v * (j % 3 === 0 ? 1.18 : j % 3 === 1 ? 0.94 : 0.8));
 // Which bones stay together: [name, ...bones].
 function limbs(rig, human) {
@@ -28,7 +28,7 @@ export function tear(s, rig, o) {
 // The body as it stands this moment: bones applied, tints baked in, only what is worn. out: bone matrices (poseBody).
 export function bake(s, out, { tints = [], mask, hold = 0 } = {}) {
   const T = new Skin(), rgb = tints.map((t) => [Math.floor(t / 65536) / 255, (Math.floor(t / 256) % 256) / 255, (t % 256) / 255]), at = (v) => { const p = [s.p[v * 3], s.p[v * 3 + 1], s.p[v * 3 + 2]], w = s.b[v * 4 + 2] / 255, m = (b, e) => { const o = b * 12 + e * 4; return out[o] * p[0] + out[o + 1] * p[1] + out[o + 2] * p[2] + out[o + 3]; }; return [0, 1, 2].map((e) => m(s.b[v * 4], e) * w + m(s.b[v * 4 + 1], e) * (1 - w)).concat(0, 0, 1); };
-  for (let i = 0; i < s.count; i += 3) { const g = s.n[i * 4 + 3]; if (g && mask !== undefined && !((g < 16 ? mask >> g : hold >> (g - 16)) & 1)) continue; const sl = s.c[i * 4 + 3], t = rgb[sl - 1]; T.group = g; T.tri(at(i), at(i + 1), at(i + 2), [0, 1, 2].map((e) => s.c[i * 4 + e] * (t ? t[e] * 1.02 : 1)), 0); } T.group = 0; return T;
+  for (let i = 0; i < s.count; i += 3) { const g = s.n[i * 4 + 3]; if (g && mask !== undefined && !shows(g, mask, hold)) continue; const sl = s.c[i * 4 + 3], t = rgb[sl - 1]; T.group = g; T.tri(at(i), at(i + 1), at(i + 2), [0, 1, 2].map((e) => s.c[i * 4 + e] * (t ? t[e] * 1.02 : 1)), 0); } T.group = 0; return T;
 }
 // Splits a mesh along the plane [x, y, z, d]. Returns [in front, behind], each closed with a lid, or null if it was missed.
 // o.flesh: colour of the lids. What is a lid starts at .lid in the list of corners.

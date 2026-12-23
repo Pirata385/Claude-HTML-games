@@ -7,7 +7,7 @@ const FREE = 0, SHUT = 1, WADE = 2, STEEP = 3, COST = [1, 0, 3.4, 2], BODY = 0.4
 const DX = [1, 0, -1, 0, 1, -1, -1, 1], DZ = [0, 1, 0, -1, 1, 1, -1, -1];
 class Map2 {
   constructor(life, t) {
-    let r = 40; const P = t.plan; for (const p of P.plots) r = Math.max(r, Math.hypot(p[0], p[1]) + 12); for (const p of P.slots) r = Math.max(r, Math.hypot(p[0], p[1]) + 22); for (const s of P.streets) r = Math.max(r, Math.hypot(s[s.length - 2], s[s.length - 1]) + 10); if (t.wall) r = Math.max(r, t.wall[0] + 12); this.t = t; this.plan = P; this.H = Math.min(118, Math.ceil(r)); this.N = this.H * 2; this.x0 = Math.round(t.x) - this.H; this.z0 = Math.round(t.z) - this.H; const n = this.N * this.N; this.base = new Uint8Array(n); this.cell = new Uint8Array(n); this.row = 0; this.low = new Float32Array(this.N); this.key = ''; this.used = 0; this.life = life;
+    let r = 40; const P = t.plan; for (const p of P.plots) r = Math.max(r, Math.hypot(p[0], p[1]) + 12); for (const p of P.slots) r = Math.max(r, Math.hypot(p[0], p[1]) + 22); for (const s of P.streets) r = Math.max(r, Math.hypot(s[s.length - 2], s[s.length - 1]) + 10); if (t.wall) r = Math.max(r, t.wall[0] + 12); if (t.far) r = Math.max(r, t.far.far + 12); this.t = t; this.plan = P; this.H = Math.min(118, Math.ceil(r)); this.N = this.H * 2; this.x0 = Math.round(t.x) - this.H; this.z0 = Math.round(t.z) - this.H; const n = this.N * this.N; this.base = new Uint8Array(n); this.cell = new Uint8Array(n); this.row = 0; this.low = new Float32Array(this.N); this.key = ''; this.used = 0; this.life = life;
   }
   // The ground, row by row. Returns true when all of it is known.
   read(rows) {
@@ -35,7 +35,7 @@ export class Ways {
   tick(work = 9000) { this.t++; this.left = work; for (const m of this.maps.values()) if (m.row < m.N && m.used >= this.t - 2) { m.read(6); break; } }
   // The map of the town around a point, once it is ready. now: read it to the end.
   map(t, now = false) {
-    if (!t || !t.b || !t.plan) return null; let m = this.maps.get(t.id); if (!m || m.plan !== t.plan || m.t !== t || (t.wall && t.wall[0] + 8 > m.H && m.H < 118)) { m = new Map2(this.life, t); this.maps.set(t.id, m); if (this.maps.size > KEEP) { let o = null; for (const q of this.maps.values()) if (q !== m && (!o || q.used < o.used)) o = q; this.maps.delete(o.t.id); } } m.used = this.t; if (now) m.read(1e9); if (m.row < m.N) return null; if (now || m.laid !== this.t) { m.lay(); m.laid = this.t; } return m;
+    if (!t || !t.b || !t.plan) return null; let m = this.maps.get(t.id); if (!m || m.plan !== t.plan || m.t !== t || (t.wall && t.wall[0] + 8 > m.H && m.H < 118) || (t.far && t.far.far + 4 > m.H && m.H < 118)) { m = new Map2(this.life, t); this.maps.set(t.id, m); if (this.maps.size > KEEP) { let o = null; for (const q of this.maps.values()) if (q !== m && (!o || q.used < o.used)) o = q; this.maps.delete(o.t.id); } } m.used = this.t; if (now) m.read(1e9); if (m.row < m.N) return null; if (now || m.laid !== this.t) { m.lay(); m.laid = this.t; } return m;
   }
   around(x, z) { for (const m of this.maps.values()) if (m.has(x, z) && this.life.towns.includes(m.t)) return this.map(m.t); return null; }
   // Way over the map as [x, z, x, z, ...], the last point being the goal or the nearest place to it that can be reached.

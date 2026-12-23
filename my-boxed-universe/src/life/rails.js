@@ -36,3 +36,5 @@ export function network(life, from) { const best = new Map([[from.id, { t: from,
 // Trains run while both ends have their station and are not at war.
 export const stationOf = (t) => (t && t.b ? t.b.find((b) => b.t === 'station' && b.p >= 1) || null : null);
 export function served(life, r) { const a = life.town(r.a), b = life.town(r.b); return !!(a && b && !life.atWar(a.k, b.k) && stationOf(a) && stationOf(b)); }
+// Is there a railway within e metres of a point? Only lines that are known count.
+export function onRail(life, x, z, e) { for (const r of life.rails) { const L = r.line; if (!L) continue; const p = L.p; for (let i = 0; i < p.length; i += 8) { const d = Math.hypot(p[i][0] - x, p[i][2] - z); if (d > 26 + e) continue; for (let j = Math.max(0, i - 4); j < Math.min(p.length, i + 5); j++) if (Math.hypot(p[j][0] - x, p[j][2] - z) < e) return true; } } return false; }

@@ -7,6 +7,8 @@ export class Geo {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
     for (const v of [a, b, c]) { this.p.push(v[0], v[1], v[2]); this.n.push(x * 127, y * 127, z * 127, 0); this.c.push(Math.min(255, col[0]), Math.min(255, col[1]), Math.min(255, col[2]), leaf * 255); } return this;
   }
+  // A leaf with two sides.
+  both(a, b, c, col, leaf = 0) { this.tri(a, b, c, col, leaf); return this.tri(a, c, b, col.map((v) => v * 0.86), leaf); }
   quad(a, b, c, d, col, leaf) { this.tri(a, b, c, col, leaf); return this.tri(a, c, d, col, leaf); }
   // Tapered tube between two points
   tube(a, b, ra, rb, sides, col, leaf = 0, cap = false) {

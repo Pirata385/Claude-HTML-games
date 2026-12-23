@@ -15,7 +15,7 @@ import { tinter, lean } from '../cosmos/tint.js';
 export const RES = 32, LEAF_SIZE = 32;
 export const leafLevel = (side) => { let l = 0; while (side > LEAF_SIZE) { side /= 2; l++; } return l; };
 const SAND = [222, 186, 118], CARD = [201, 150, 92], STONE = [[116, 98, 88], [98, 84, 80], [131, 112, 96], [86, 76, 78]];
-const EARTH = [156, 120, 78], TILLED = [118, 82, 50];
+const EARTH = [156, 120, 78], TILLED = [118, 82, 50], PAVED = [150, 142, 134], TAR = [78, 78, 84];
 const out = { r: 0, g: 0, b: 0, w0: 0, w1: 0, w2: 0, glow: 0 };
 
 // Surface colour and texture weights for the column in world.S. ny is the upward part of the true normal.
@@ -28,7 +28,7 @@ function paint(world, x, z, c, ny, bio, S) {
   const above = S.h - S.water; if (S.water > NOWATER) {
     if (above < 0) mix(SAND, 0.7, 0, 0, 1); else if (S.bank > 0.35 && above < 1.1 + 0.1 * c) mix(b.side, 0.75 * smooth(1.2 + 0.1 * c, 0.3, above), 0, 0.3, 0.7); else if (above < 0.7) mix(SAND, 0.6, 0, 0, 1);
   }
-  if (world.marks && above >= 0) { const m = world.marks.paint(x, z, c); if (m) { if (m[0] === 2) mix(TILLED, 0.85, 0.2, 0, 0.8); else if (m[0] === 3) mix([44, 38, 38], m[1], 0.3, 0, 0.7); else mix(EARTH, m[1] * 0.85, 0, 0, 1); } }
+  if (world.marks && above >= 0) { const m = world.marks.paint(x, z, c); if (m) { if (m[0] === 2) mix(TILLED, 0.85, 0.2, 0, 0.8); else if (m[0] === 3) mix([44, 38, 38], m[1], 0.3, 0, 0.7); else if (m[0] === 4) mix(PAVED, 0.92, 0.35, 0, 0.6); else if (m[0] === 5) mix(TAR, 0.95, 0.15, 0, 0.5); else mix(EARTH, m[1] * 0.85, 0, 0, 1); } }
   if (c > 6 && b.density > 0.4 && bio !== B.OCEAN) { r *= 0.93; g *= 0.95; bl *= 0.93; }
   out.r = r; out.g = g; out.b = bl; out.glow = b.glow && !(S.water > S.h) ? 1 : 0; out.w0 = w0; out.w1 = w1; out.w2 = w2;
 }

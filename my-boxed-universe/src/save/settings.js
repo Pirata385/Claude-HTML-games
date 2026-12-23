@@ -11,14 +11,17 @@ export function pixelSize(kind, short, lines) { const n = Math.max(1, Math.round
 // Lowers the resolution when frames take too long. It remembers which scale was too heavy and waits before trying it again,
 // twice as long each time, so the picture does not jump back and forth.
 export class Pace {
-  constructor() { this.scale = 1; this.bad = 0; this.until = 0; this.wait = 20; this.good = 0; }
-  reset() { this.scale = 1; this.bad = 0; this.until = 0; this.wait = 20; this.good = 0; }
+  constructor() { this.reset(); }
+  // thin: 0, 1 or 2 steps of detail taken away, once the picture is as small as it gets.
+  reset() { this.scale = 1; this.bad = 0; this.until = 0; this.wait = 20; this.good = 0; this.thin = 0; this.heavy = 0; this.easy = 0; }
   // ms: average frame, now: seconds. Returns whether the scale changed.
   feel(ms, now) {
-    if (ms > 36) { this.good = 0; if (this.scale >= 2.2) return false; if (this.bad && this.scale <= this.bad + 0.01) this.wait = Math.min(600, this.wait * 2); this.bad = this.scale; this.until = now + this.wait; this.scale = Math.min(2.2, this.scale * (ms > 60 ? 1.5 : 1.25)); return true; }
-    if (ms < 20 && this.scale > 1) { if (++this.good < 3) return false; const next = Math.max(1, this.scale / 1.25); if (this.bad && next <= this.bad + 0.01 && now < this.until) return false; this.good = 0; this.scale = next < 1.05 ? 1 : next; return true; } this.good = 0; return false;
+    if (ms > 36) { this.good = this.easy = 0; if (this.scale >= 2.2) { if (this.thin < 2 && ++this.heavy >= 4) { this.heavy = 0; this.thin++; return true; } return false; } if (this.bad && this.scale <= this.bad + 0.01) this.wait = Math.min(600, this.wait * 2); this.bad = this.scale; this.until = now + this.wait; this.scale = Math.min(2.2, this.scale * (ms > 60 ? 1.5 : 1.25)); return true; }
+    this.heavy = 0; if (ms < 20 && this.thin) { if (++this.easy < 12) return false; this.easy = 0; this.thin--; return true; } if (ms < 20 && this.scale > 1) { if (++this.good < 3) return false; const next = Math.max(1, this.scale / 1.25); if (this.bad && next <= this.bad + 0.01 && now < this.until) return false; this.good = 0; this.scale = next < 1.05 ? 1 : next; return true; } this.good = 0; return false;
   }
 }
+// The same settings with less in view: fewer in the crowd, less grass, houses and trees that turn simple sooner.
+export function thinner(q, k) { if (!k) return { ...q }; const f = k > 1 ? 0.45 : 0.7, o = { ...q }; for (const e of ['crowd', 'grassFar', 'treeNear', 'houseNear', 'cropFar', 'motes', 'drops', 'clouds', 'crowdFar', 'actNear', 'oreFar']) o[e] = Math.max(e === 'crowd' ? 18 : 6, Math.round(q[e] * f)); o.vol = Math.max(64, Math.round(q.vol * (k > 1 ? 0.67 : 0.85))); return o; }
 export const guess = () => { const phone = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4; return phone ? (cores >= 8 && mem >= 8 ? 'medium' : 'low') : cores >= 8 && mem >= 8 ? 'medium' : cores <= 2 || mem <= 2 ? 'low' : 'medium'; };
 export function loadSettings() { const d = { quality: guess(), pixels: 'normal', auto: true, shadows: true, volume: 0.7, stats: false, names: true, invert: false, speed: 1, flight: 1, rush: 1, gore: true, hard: 'fair', music: 0.6, shake: true, guide: '' }; try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k in d) if (typeof s[k] === typeof d[k]) d[k] = s[k]; } catch (e) { /* storage blocked */ } if (!PRESETS[d.quality]) d.quality = guess(); if (!PIXELS.includes(d.pixels)) d.pixels = 'normal'; return d; }
 export function saveSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* storage blocked */ } }

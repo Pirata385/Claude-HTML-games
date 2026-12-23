@@ -321,12 +321,23 @@ Antes dela, dois pedidos do jogador:
 - **Handbook**: tudo o que se pode fazer, em páginas curtas, no menu e nas configurações.
 - **Equilíbrio**: medir séculos de história em vários mundos e a primeira semana de um mortal; ajustar o que sair da curva; escolha de dificuldade para a vida mortal (Gentle, Fair, Harsh).
 - **Desempenho**: medir carga, memória ao abrir e fechar mundos, custo por quadro no Low com o processador 4 vezes mais lento; quando baixar a resolução não basta, o jogo passa a cortar detalhes sozinho.
-- **Acabamento**: a lista final abaixo, a opção de tremor da tela e o que aparecer nas verificações.
+- **Acabamento**: memória de vídeo tomada pelo aparelho (o jogo salva e oferece reabrir), escuridão sob cavernas ainda não montadas no lugar do céu, a lista final abaixo, a opção de tremor da tela e o que aparecer nas verificações.
+
+## Decisões tomadas ao construir
+- O nível da visão de calor volta ao *Cut* a cada visita, para ninguém partir um planeta sem querer; *Split worlds* explica o que faz na primeira vez.
+- No espaço a visão de calor é sempre a mais forte: as outras não alcançam. O sol-lâmpada também apaga se for olhado por uns dois segundos, e pode ser religado pela corda.
+- Crianças continuam a salvo de todos os níveis: são encontradas ao lado do corte.
+- Quebrar um planeta não tem volta (o *Undo* só vale para o terreno). As luas de um planeta quebrado continuam em órbita, e os destroços ficam no céu delas.
+- O corte que dá a volta leva uns 10 segundos em qualquer planeta, e avisa aos 22%.
+- Impérios sem rival se cansam depois de 25 anos e as cidades se rebelam. Antes, em mundos pequenos, um reino só podia mandar em tudo por 310 anos; medido em seis mundos, o máximo agora fica perto de 120.
+- A dificuldade muda dano, fome, cura e a distância em que caçadores notam alguém. Preços e tarefas não mudam. Quem já vivia continua no *Fair*, e dá para trocar nas configurações.
+- A música é composta por regras (escala do mundo, quatro frases, a melodia pousa no acorde) e tocada com osciladores. Não há como eu ouvir: conferi volume, afinação e quantidade de vozes por medição.
+- Os primeiros passos aparecem para todos, também para quem já tinha caixas, e um toque no X dispensa cada capítulo.
 
 # Lista final (Etapa 8)
 
 Acertos pequenos, combinados para o fim:
 - ~~Grama e arbustos nascem no ar sobre ravinas e bocas de caverna.~~ Resolvido na Etapa 2: a checagem de chão firme das vilas serviu também às plantas.
-- Pontinhos de sombra quando a luz está muito rasante.
-- A mesma caixa aberta em duas abas fica com o último save.
+- ~~Pontinhos de sombra quando a luz está muito rasante.~~ Procurados na Etapa 8 ao amanhecer e ao entardecer, em campo e em montanha com neve: não aparecem mais.
+- ~~A mesma caixa aberta em duas abas fica com o último save.~~ Resolvido na Etapa 8: só uma aba tem a chave de cada caixa (`src/save/lock.js`).
 

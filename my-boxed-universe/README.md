@@ -2,9 +2,14 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles", 3, "Demigod", 4, "Living Nature", 5, "Workshop", 6, "Mortal", and 7, "Infinite", are done.** The full plan (balance, music and a tutorial come last) is in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done.** The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
-## What you can do now
+## What you can do
+
+**Getting started**
+- **First steps** show one small thing to do at a time, in every part of the game: as a god, in a body, as a mortal, in space and in the workshop. They speak of thumbs or of keys, can be skipped, and come back from the handbook.
+- The **Handbook**, in the menu and in the settings, explains everything on short pages.
+- **Music** is written while you play. The basement has a theme; every world has a tune of its own, taken from its seed, and it changes with the place, the hour, danger and war. In between it is quiet. Sound and music have separate volumes.
 
 **The box**
 - Three boxes, three worlds. Each has a name, a seed, a size (512 m to 32 km wide, or infinite) and its own hour. Rename, export to a file, import, or throw away.
@@ -53,7 +58,9 @@ The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles
 **A body of your own**
 - Come down from the sky into a body anywhere in the world, in third or first person, and rise again when you like. Give it a face, hair, clothes, a cape and a crown; it stays with the box.
 - Walk, run, jump, swim and fly. The flight speeds up past the sound barrier and goes straight through mountains, leaving the tunnel behind.
-- **Strength** throws people, beasts, trees and houses. **Heat vision** cuts whatever its line crosses, people, beasts, trees and houses, and ploughs the ground. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. **Stagger** takes everybody off their feet, even in the air, and sends armies home. **Sky** and **Earth** bring weather and geology to where you look.
+- **Strength** throws people, beasts, trees and houses. **Heat vision** has five levels, see below. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. **Thunderclap** sends a ring over the land that takes everybody off their feet, even in the air, and a thunder that digs its way through any mountain you look at. **Sky** and **Earth** bring weather and geology to where you look.
+- **Heat vision, five levels.** *Burn* sets grass, trees, roofs and clothes alight. *Cut* slices people, beasts, trees and houses along the line you draw and ploughs the ground. *Melt* turns rock into trenches and pools of lava, which runs downhill. *Vaporize* cuts 34 m deep and leaves nothing of the living. *Split worlds* cuts to the bottom of everything and runs on to the horizon.
+- **Cutting planets.** In an infinite box, look at a moon or a planet in the sky, or at any world from space, and hold: a glowing line closes around it and it comes apart in two halves. Held on the ground of a planet, the cut goes all the way round and the world breaks under your feet; you are warned before.
 - **Super senses** darken the world and show the living through rock, with the names and distances of herds, armies and hidden places. **Stop time** and walk through it.
 - Blood and gore can be switched off in the settings.
 - Nothing can hurt you in this form. The faithful kneel, the frightened run, and a realm you wronged sends its guards in vain. Whoever dies by your hand is gone from their town.
@@ -69,6 +76,7 @@ The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles
 - **Below the ground** crypts have their dead, mines their nests, halls their stone guardians, each with a master and a chest.
 - **Magic** belongs to the world. Wells of six elements (ember, frost, root, storm, tide, star) teach twelve spells, which are cheaper on land of their own kind.
 - **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. Build or buy a raft or a sailing boat.
+- Choose how rough the world is: Gentle, Fair or Harsh.
 - Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
 
 **Under the ground**
@@ -76,7 +84,7 @@ The game is built in eight stages. **Stages 1, "The Box", 2, "Peoples & Miracles
 
 **Time** runs at five speeds, from standing still to a year every 2.5 seconds. At Live, one hour lasts one real minute, so a day is 24 minutes. A day is a season and four days are a year. A closed box stands still.
 
-The game saves by itself every minute, when you leave the tab and when you close the box. Saves live in the browser (IndexedDB): export a box before clearing browser data. Boxes from earlier stages come to life, and get their natives, when you open them.
+The game saves by itself every minute, when you leave the tab and when you close the box. A box can be open in one tab at a time. Saves live in the browser (IndexedDB): export a box before clearing browser data. Boxes from earlier stages come to life, and get their natives, when you open them.
 
 ## Controls
 
@@ -110,7 +118,7 @@ In a body:
 | Down in flight | C | Down arrow |
 | Use the power | Left button; hold to charge | Large button |
 | Put down what you hold | Right button | Pick another power |
-| Choose a power, its kind | 1 to 7, R | Tap it |
+| Choose a power, its kind or level | 1 to 7, R | Tap it |
 | Super senses, stop time | Q, T | Buttons at the top |
 | First or third person, distance | V, wheel | Camera button |
 | Top speed of flight and of super speed | Dial beside the hourglass; [ and ] or Shift + wheel | Dial beside the hourglass |
@@ -144,6 +152,7 @@ In space:
 | One size up | Backspace, or the path at the top | The path at the top |
 | Take a body and fly, let it go | G | Figure button, Rise |
 | Fly, faster, up, down | W A S D and the mouse, Shift, Space, C | Left thumb, double arrow, arrows |
+| Cut the world you look at | Hold the left button | Hold the large button |
 | Worlds you have seen | C | Book button |
 
 On a planet, zoom out as far as it goes, or press the button with its name, to get back into space.
@@ -188,17 +197,17 @@ src/basement   room, boxes, the small worlds on the table
 src/god        camera, tools and powers, disasters, input
 src/cosmos     the infinite: galaxies, stars and planets from an address (universe, planet), balls seen from space
                (globe), the four sizes on screen (space), flying between them (voyage), the sky over a planet
-               (heavens), landing, leaving and what is remembered (cosmos, log)
-src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, things
-               torn loose, looks
+               (heavens), landing, leaving and what is remembered (cosmos, log), worlds cut in two (seam, sunder)
+src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, heat vision
+               (heat), thunderclap (clap), things torn loose, looks
 src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
                (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead)
-src/save       IndexedDB, the .mbu file, settings
+src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
                the collection (shelf), and the bench they are shaped on
-src/audio      synthesised sound
-src/ui         interface
+src/audio      synthesised sound (sound, chorus), the composer (score), the band that plays it (music) and what it listens to (scene)
+src/ui         interface, first steps (steps, guide) and the handbook
 dist           the built game (committed: the menu opens it without a build step)
 ```
 

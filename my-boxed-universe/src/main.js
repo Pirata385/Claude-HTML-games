@@ -22,7 +22,7 @@ import { Tools } from './god/tools.js';
 import { Input } from './god/input.js';
 import { Store } from './save/store.js';
 import { packBox, unpackBox, cleanBox } from './save/file.js';
-import { loadSettings, saveSettings, PRESETS, Pace } from './save/settings.js';
+import { loadSettings, saveSettings, PRESETS, Pace, thinner } from './save/settings.js';
 import { Living } from './life/living.js';
 import { Sound } from './audio/sound.js';
 import { Keys } from './save/lock.js';
@@ -55,7 +55,7 @@ class App {
   // The band looks up five times a second. While a world is being made it goes on with what it plays.
   _band(dt) { if ((this.musicT -= dt) > 0) return; this.musicT = 0.2; const s = scene(this); if (s) this.tone = [moodOf(s), s.mode === 'menu' || s.mode === 'bench' ? 'basement' : this.planet ? this.world.m.params.seed : this.cosmos.on ? this.cosmos.seed : this.world.m.params.seed, this.planet ? this.world.m.params.planet.kind : '']; if (this.tone) this.music.update(...this.tone); }
   applySettings() {
-    const s = this.settings; Object.assign(this.q, PRESETS[s.quality]); this.gfx.lines = this.q.lines; if (!s.auto || this.gfx.pixels !== s.pixels) { this.pace.reset(); this.gfx.scaleDown = 1; } this.gfx.pixels = s.pixels; this.gfx.resize(); const sh = s.shadows ? Math.max(this.q.shadow, s.pixels === 'ultra' ? 1536 : 0) : 0; if (this.gfx.shadowSize !== sh) this.gfx.setShadow(sh); U.uGrass.value = this.q.grassFar; this.sound.setVolume(s.volume); this.music.setVolume(s.music); this.terrain.sig = -1; saveSettings(s);
+    const s = this.settings; if (!s.auto || this.gfx.pixels !== s.pixels || this.level !== s.quality) { this.pace.reset(); this.gfx.scaleDown = 1; } this.level = s.quality; this.thin = this.pace.thin; Object.assign(this.q, thinner(PRESETS[s.quality], this.thin)); this.gfx.lines = this.q.lines; this.gfx.pixels = s.pixels; this.gfx.resize(); const sh = s.shadows ? Math.max(this.q.shadow, s.pixels === 'ultra' ? 1536 : 0) : 0; if (this.gfx.shadowSize !== sh) this.gfx.setShadow(sh); U.uGrass.value = this.q.grassFar; this.sound.setVolume(s.volume); this.music.setVolume(s.music); this.terrain.sig = -1; saveSettings(s);
   }
 
   // Phones take the graphics chip away when memory runs short. Everything is written down, and the page starts again.
@@ -123,7 +123,7 @@ class App {
   // ---- frame
   loop(t) { requestAnimationFrame((q) => this.loop(q)); if (document.hidden) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const s = performance.now(); this.tick(Math.min(raw, 0.1)); this.cpu = (this.cpu || 0) * 0.93 + (performance.now() - s) * 0.07; this._pace(raw * 1000); }
   _pace(ms) {
-    if (!(ms > 0 && ms < 500)) return; this.times.push(ms); if (this.times.length < 45) return; const avg = this.times.reduce((a, b) => a + b, 0) / this.times.length; this.fps = 1000 / avg; this.times.length = 0; if (this.settings.auto && (this.mode === 'play' || this.mode === 'bench' || this.mode === 'space')) { if (this.pace.feel(avg, performance.now() / 1000)) { this.gfx.scaleDown = this.pace.scale; this.gfx.resize(); } } this.ui.stats();
+    if (!(ms > 0 && ms < 500)) return; this.times.push(ms); if (this.times.length < 45) return; const avg = this.times.reduce((a, b) => a + b, 0) / this.times.length; this.fps = 1000 / avg; this.times.length = 0; if (this.settings.auto && (this.mode === 'play' || this.mode === 'bench' || this.mode === 'space')) { if (this.pace.feel(avg, performance.now() / 1000)) { this.gfx.scaleDown = this.pace.scale; this.gfx.resize(); if (this.thin !== this.pace.thin) { this.thin = this.pace.thin; Object.assign(this.q, thinner(PRESETS[this.settings.quality], this.thin)); U.uGrass.value = this.q.grassFar; this.terrain.sig = -1; } } } this.ui.stats();
   }
   tick(dt) {
     this._band(dt); this.ui.guide.tick(dt); if (!this.settings.shake) { this.god.shake = 0; this.cosmos.quake = 0; } U.uTime.value = (U.uTime.value + dt) % 3600; if (this.cosmos.on && (this.mode === 'space' || this.mode === 'gen')) { this.cosmos.tick(dt); this.sound.update({ inside: 0, day: 0, sea: 0, green: 0, high: 0.35, cold: 0, beam: this.cosmos.voyage.using ? 2.4 : 0 }); return; } if (this.mode === 'bench') { this.bench.tick(dt); this.ui.shop.frame(); this.sound.update({ inside: 0, day: 0.5, sea: 0, green: 0, high: 0, cold: 0 }); return; } const play = this.mode === 'play' || this.mode === 'leave', S = play ? this.world.m.side : 1; if (this.mode === 'play') { if (this.planet) this.cosmos.below(dt); const dh = this.living.tick(dt); if (this.cycle && this.living.flow < 4) this.time = (this.time + dh) % 24; else if (this.cycle && this.living.flow === 4) { let d = 10.5 - this.time; if (d < -12) d += 24; this.time = (this.time + d * Math.min(1, dt * 1.6) + 24) % 24; } this.input.update(dt); this.tools.update(dt); }

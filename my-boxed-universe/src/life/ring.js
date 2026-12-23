@@ -13,6 +13,8 @@ const kept = new WeakMap();
 export function ringOf(life, t) {
   const o = whole(life, t), G = Array.isArray(t.gaps) && t.gaps.length ? t.gaps : null; if (!o || !G) return o; const key = G.length + G[G.length - 1].join(); if (o.cut && o.cut.key === key) return o.cut; const stands = (q) => G.every((g) => Math.hypot(q.x - g[0], q.z - g[1]) > g[2]); return (o.cut = { ...o, key, pieces: o.pieces.filter(stands), towers: o.towers.filter(stands), solids: o.solids.filter(stands), gates: o.gates.map((q) => (stands(q) ? q : { ...q, whole: false })) });
 }
+// Is it traced already? The first time takes a few milliseconds, so the page does one town at a time.
+export function traced(life, t) { if (!t.wall || !t.plan) return true; const o = kept.get(t); return !!o && o.plan === t.plan && o.key === `${t.wall}|${life.roads.filter((r) => r.a === t.id || r.b === t.id).length}`; }
 function whole(life, t) {
   if (!t.wall || !t.plan) return null; const roads = life.roads.filter((r) => r.a === t.id || r.b === t.id), key = `${t.wall}|${roads.length}`, was = kept.get(t); if (was && was.key === key && was.plan === t.plan) return was; const o = trace(life.w, t, roads.map((r) => roadLine(life, r))); o.key = key; o.plan = t.plan; kept.set(t, o); return o;
 }

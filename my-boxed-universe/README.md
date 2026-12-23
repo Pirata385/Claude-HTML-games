@@ -36,6 +36,8 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 **Peoples**
 - A box starts with a past: choose how many peoples it holds and how many years they lived before you came.
 - Towns grow, found new towns, trade, fall ill, rebel. Realms go through five eras (Stone, Bronze, Iron, Castles, Sails), quarrel, make friends and besiege each other. Three building styles and six cultures.
+- Towns build behind scaffolds and fence themselves in. A fence or wall follows the ground: it bends around holes, water and fields, stands only on firm soil, and opens in a gate where a street, a road or a bridge goes through. Roads cross rivers and ravines on bridges that carry people, caravans, armies, beasts and you. A hard blow breaks a wall; it is mended after a season.
+- Everybody finds the way: around houses, through gates, over bridges.
 - Go down to a town and people have a day of their own: they till, cut wood, build, fish, trade, pray, sit by the fire and sleep. Tap one to see who it is, and follow them.
 - The **Chronicle** keeps the realms, the history with dates and places, the beasts and the age of the world.
 

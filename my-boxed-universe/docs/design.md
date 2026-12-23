@@ -362,3 +362,15 @@ Pedidos do jogador depois da 1.0, na ordem em que foram feitos:
 - Vilas no caminho do corte são perdidas quando alguém pousa pela primeira vez depois dele.
 - O avatar não é caçado por bichos selvagens, mas bandidos e guardiões atacam, sem efeito.
 - As mãos do avatar não abrem portão entre mundos: ele voa.
+
+# Versão 1.1.1
+
+Correções pedidas depois da 1.1:
+- **Pessoas presas ou girando** (`src/life/ways.js`): cada casa era um círculo que empurrava, e muitos destinos ficavam dentro dele. Em nove vilas, 39% dos trajetos travavam. Agora cada vila tem um mapa de quadrados de um metro com casas, muros, água, buracos e desníveis, e todos andam pelo menor caminho. Na mesma simulação, nenhum trajeto trava. O chão é lido aos poucos, poucas linhas por quadro, e as casas são postas por cima quando mudam.
+- **Planta das construções** (`src/build/foot.js`): uma lista só, conferida por teste contra o que é desenhado, serve ao corpo do jogador, à câmera, às pessoas e às portas.
+- **Cercas e muros** (`src/life/ring.js`): contorno em 90 direções em volta das casas, puxado para dentro até achar chão firme, sem cortar plantações. Rua, estrada e ponte passam por um portão. Onde não há por onde, o muro para. Um golpe forte abre uma brecha, consertada em uma estação.
+- **Estradas** (`src/life/marks.js`): saem da vila por uma rua, e não por dentro das casas. Onde o chão falta, há ponte de margem a margem. Se o terreno de uma estrada muda, ela se refaz na virada do ano.
+- **Pontes e cais** (`src/life/decks.js`): têm piso. Quem vem da margem anda por cima, quem está embaixo continua embaixo. Caravanas e exércitos viajam pelas estradas, fazem curva em coluna e apertam as fileiras na ponte.
+- **Obras** (`BUILD_V` em `src/render/shaders.js`): a casa que sobe é cortada na altura das paredes, em vez de achatada, com andaime em volta. Só as casas em obra usam esse material, que é mais caro.
+- **Modelos fechados** (`src/build/models.js`): poço, ruínas, forte visto de longe, barcos, carroça e beirais tinham faces abertas. Um teste procura faces abertas e sobrepostas em todos os modelos.
+- **Porão**: a galáxia era desenhada sempre no centro da tela; agora acompanha a caixa dela. As setas voltaram cada uma ao seu lado nas telas de toque.

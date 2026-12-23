@@ -11,7 +11,7 @@ export const PAGES = [
     ['Shaping', 'Land raises, digs, floods and plants. Dig makes real holes and opens caves. Undo takes back a whole stroke.', 'The button that says Land opens the other groups. Sky, Life and Wrath hold the rest: weather, peoples and beasts, blessings, plagues, quakes, volcanoes, falling stars.'],
     ['Time', 'The arrows beside the clock run from standing still to centuries in minutes. The clock at the top holds the bulb: set the hour, stop it, dim it.'],
     ['History', 'The chronicle keeps everything that happened. Tap a line under the clock to be taken there. The map shows which realm owns what.'],
-    ['Peoples', 'Towns grow where there is water and good soil. They trade, quarrel, marry their rulers off, invent and forget. An empire without rivals grows tired of itself.'],
+    ['Peoples', 'Towns grow where there is water and good soil. They trade, quarrel, marry their rulers off, invent and forget. Their walls keep to firm ground, and roads cross rivers on bridges you can use too. An empire without rivals grows tired of itself.'],
   ] },
   { name: 'In a body', parts: [
     ['Moving', both('Left thumb walks, right thumb looks. The wings fly, the double arrow is speed. The menu with three lines sets how fast you can get.', 'W A S D walks, Shift runs, Space jumps, twice to fly. Shift in flight breaks the sound barrier. The brackets set your top speed.'), 'Fly up until the air ends and, in an infinite box, you are in space.'],

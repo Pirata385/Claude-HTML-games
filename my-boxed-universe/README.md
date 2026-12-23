@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, and a second people, the Astranthropus. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, and towns and children of one's own. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do
 
@@ -57,7 +57,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - At night some of them hang in the air above a ring of stones and look at the sky.
 - In an infinite box families leave for other worlds and arrive from them, and the chronicle tells where they went.
 - New worlds can be born with them. In any other box the tool **People** calls them: choose the race first.
-- **Be one of them:** choose the race when you begin a mortal life, or take over the life of somebody in a village. Jump twice to fly, lift trees and rocks with empty hands and throw them. All of it costs breath and makes hungry; whoever runs out of breath falls. In an infinite box, fly up until the sky turns black and choose another world under the same bulb, no gate needed.
+- **Be one of them:** choose the race when you begin a mortal life, or take over the life of somebody in a village. Jump twice to fly, lift trees and rocks with empty hands and throw them. All of it costs breath and makes hungry; whoever runs out of breath falls. In an infinite box, fly up until the sky turns black and choose another world under the same bulb, no gate needed. A trunk that hits the ground breaks into wood and sticks. They have more breath than humans and recover faster, and the skill Breath makes them faster, up to the speed of sound in the air and 456 km/h on foot. The dial in the corner sets how much of it is used.
 
 **Nature**
 - Trees grow branch by branch. Every branch competes for light: the favoured ones fork, the shaded ones dry out, hang bare for a while and fall. A tree on its own spreads; in a wood it climbs. It is a sapling, young, grown, old and at last dead wood, and then another one takes its place. Speed time up to Years and watch.
@@ -92,7 +92,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 
 **A mortal life**
 - Come down without powers, as a wanderer with a name and a face, or tap anybody of 18 or more and live their life: their trade, their tools, the people they know. The avatar can also give up its powers on the spot.
-- The body has health, breath and food. Falls, cold, fire and drowning hurt. Skills grow by use.
+- The body has health, breath and food. Falls, cold, fire and drowning hurt. Skills grow by use. **Breath** is one of them: running trains it, other hard work a little.
 - **Fight** with quick and heavy blows, a shield raised at the right moment, a step aside, a bow. Beasts and people have as much life as their bodies suggest; some run, some come back with the pack. At night predators grow bold, and a fire keeps them off.
 - **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore grow out of the rock, each at its own depth and in its own shape: gold, copper and silver in raised veins, iron in rough lumps, coal in slabs, crystals and gems in clusters. Sixty things to make, by hand, at a fire, a bench or a forge. Set up a camp: fire, tent, workbench, furnace, chest.
 - **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them.
@@ -111,6 +111,8 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - The avatar has only its hands in there. A building that falls puts whoever is inside back into the street.
 - **Citizens.** A ruler, an elder, a priest or a guard takes you into their realm if you are liked, have done three tasks for it, or pay. Citizens may buy land, trade at better prices, pay a yearly tax and are called when war comes; nobody is forced to go. Grave crimes or three unpaid years end it.
 - **A house of your own.** Buy a plot in a town and build with your own wood and stone, or pay for builders: hut, cottage, house, manor, and in the late ages a town house and a penthouse with electric light. The outside grows with it. Furnish it with 55 kinds of things from a list with pictures; the piece floats before you, green where it fits, and can be turned, coloured, moved and put away. Paint the walls and choose the floor. Beds, chests, benches and fires work, whoever you marry lives there, and animals can stay. If the house is lost, a chest in the ruins keeps what was in it. Houses stay with the box from one life to the next.
+- **A town of your own.** Craft a claim banner and plant it on dry, even land outside every border. People arrive, build and pay you a yearly income; more banners widen the town or found the next one. You can call families, give wood and stone, deal with neighbours, rename it, or leave for good. Then the oldest takes over, and where nobody is left, ruins remain.
+- **Children.** Raise children with whoever you marry. They live in town, grow up in three years, walk with you as adults and take over your banners when you die; you can go on as one of them. Children of the avatar inherit up to two of its powers: strength, flight, speed, heat vision, mind, thunderclap, lightning or earth.
 
 **Under the ground**
 - Every box hides mines, crypts and lost halls, with a gate on the surface, corridors, rooms, torches and crystals. The Chronicle lists them under **Depths**.
@@ -179,6 +181,8 @@ As a mortal:
 | Cast, next spell | F, R | Round button, spell on the belt |
 | Bag, make, work | I, K, J | Bag button, menu with three lines |
 | Set a torch | X | Torch beside the belt |
+| Top speed, for an Astranthropus or a gifted child of the avatar | [ and ], or the dial in the corner | Dial in the corner |
+| Inherited power, and back to the hands | Z | Round button beside the belt |
 | Skills, people, magic | L, P, M | Pages of the bag |
 | Choose an answer in a talk | 1 to 9 | Tap it |
 | Climb and sink on a flying beast | Space, C | Up and down arrows |
@@ -231,7 +235,7 @@ src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
                near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
-               on the ground, and living.js, which ties it to the picture
+               on the ground, towns of the player's own (claim), and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
                hand-made people
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
@@ -251,12 +255,12 @@ src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), t
 src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
                (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
-               where torches go (torch), and the person inside the avatar (soul)
+               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star) and children (kin)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
                the collection (shelf), and the bench they are shaped on
 src/audio      synthesised sound (sound, chorus), the composer (score), the band that plays it (music) and what it listens to (scene)
-src/ui         interface, first steps (steps, guide) and the handbook
+src/ui         interface, first steps (steps, guide), the handbook, and buttons that answer a second finger (taps)
 dist           the built game (committed: the menu opens it without a build step)
 ```
 

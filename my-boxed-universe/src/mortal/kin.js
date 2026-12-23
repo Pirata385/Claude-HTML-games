@@ -1,10 +1,10 @@
-// The player's children. They live among the people of a town, one after the other as numbers from KIN on, grow up three
+// The player's children. They live among the people of a town, one after the other as numbers from KIN on, grow up six
 // times as fast as the world grows old, and may have as many as two of the powers of a parent who is a god in a body.
 import { personName } from '../life/names.js';
 import { raceOf } from '../life/races.js';
 import { Rng } from '../core/rng.js';
 const fin = Number.isFinite, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export const KIN = 9000, MOST = 6, WAIT = 0.3, FAST = 3, GROWN = 18; // first number, children of one parent, years until one comes, how fast they grow, when they stand on their own feet
+export const KIN = 9000, MOST = 6, WAIT = 0.2, FAST = 6, GROWN = 18; // first number, children of one parent, years until one comes, how fast they grow, when they stand on their own feet
 // What can be inherited. use: the power it is among those of the avatar (hero/powers.js); without it, it is simply there.
 export const GIFTS = {
   strength: { n: 'Strength', note: 'Strikes far harder, bears more, and lifts trees and rocks.', shows: 'carries a cart home that the axle had left behind' },

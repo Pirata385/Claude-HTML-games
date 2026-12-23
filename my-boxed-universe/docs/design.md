@@ -474,3 +474,30 @@ Correções pedidas depois da 1.1:
 - **Casas:** torres redondas com uma beirada e porta no alto, um andar de quartos e uma sala com telescópio. No centro, uma fogueira; perto, um círculo de pedras onde alguns flutuam à noite.
 - **Convivência:** humanos não podem morar na vila. Quem é da raça entra sem pagar, e lá não há imposto.
 - **Caixa nova:** a opção *Astranthropus* vem ligada. Na infinita, o primeiro mundo sempre os tem e cerca de 30% dos outros com vida também.
+
+# Etapa 13 — Fôlego, cidade própria e filhos (1.5)
+
+## Botões no celular
+- O navegador não gera o evento `click` para o segundo dedo na tela. `src/ui/taps.js` escuta os toques no documento inteiro e aciona o botão quando mais de um dedo está na tela. Vale para tudo que for criado depois, sem código por botão.
+
+## Fôlego
+- Perícia nova em `items.js`. Correr dá a maior parte da experiência; nadar, lutar, cortar e cavar dão um pouco. Cada nível aumenta a reserva em 1,5%.
+- Astranthropus têm 60% a mais de fôlego e se recuperam mais depressa. No nível 0 chegam a 58 m/s no ar; no 50, a 343 m/s (Mach 1) no ar e 456 km/h no chão.
+- O regulador é o mesmo do semideus, num botão no canto superior esquerdo. Só aparece para quem tem velocidade para regular.
+- A essa velocidade, quem estiver no caminho é arremessado. Crianças só são empurradas.
+
+## Troncos
+- A árvore arrancada quebra ao bater no chão, em `src/mortal/drops.js`, e deixa toras e gravetos conforme o tamanho. Pega-se andando por cima.
+
+## Cidade própria
+- `src/life/claim.js` tem as regras. A bandeira pede chão seco e plano, fora das fronteiras de outros reinos. Perto de uma cidade sua ela a expande (até 6 bandeiras); mais longe, funda outra.
+- O reino do jogador (`k.led`) não declara guerra, não funda cidades e não vira ruína sozinho. O jogador recebe a renda do ano em vez de pagar imposto.
+- Ao partir, o mais velho assume e o reino volta a se governar. Sem ninguém, a cidade vira ruínas.
+- Na morte, assume o filho adulto mais velho do jogador; se não houver, o mais velho da cidade.
+
+## Filhos
+- `src/mortal/kin.js` guarda a família. Os filhos são moradores comuns, com números a partir de 9000: têm casa, rotina, escola, conversa e ofício. Crescem seis vezes mais rápido que o mundo e ficam adultos em 3 anos.
+- Os filhos do semideus herdam de 0 a 2 poderes: força, voo, velocidade, visão de calor, mente, Thunderclap, raio e terra. Cerca de 12% não herdam nenhum. O primeiro aparece aos 6 anos, o segundo aos 10.
+- Quem herdou pode passar adiante: cada poder tem 50% de chance de seguir para o filho.
+- Ao lado do jogador, o filho adulto usa os poderes contra quem ameaça. Quem joga como ele paga cada poder com fôlego e alcança só uma parte da força do semideus.
+- Crianças continuam sem poder ser feridas.

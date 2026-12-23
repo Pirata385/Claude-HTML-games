@@ -173,7 +173,7 @@ The fullscreen button is in the main menu, in the box view and in the settings.
 
 ## Running on weak devices
 
-Settings has three presets. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and 220 thousand triangles in a frame, shadows included, and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
+Settings has three presets. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and about 220 thousand triangles in a frame, shadows included (a canyon cut a moment ago can add a quarter to that), and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
 
 It needs WebGL 2. Opening `index.html` straight from disk works.
 

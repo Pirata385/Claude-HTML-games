@@ -34,9 +34,9 @@ export class Heat {
   get far() { return LEVELS[this.n].far; } get loud() { return LEVELS[this.n].loud; }
   chosen() { const p = this.p, id = p.kind.heatray, k = `heat-${id}`; if (!TOLD[id] || p.told.has(k)) return; p.told.add(k); this.app.ui.toast(TOLD[id], id === 'sunder' ? 8500 : 4500); }
   shift(dx, dz) { this.line = this.cut = this.spot = null; if (this.run) { this.run.x += dx; this.run.z += dz; } }
-  begin() { this.line = this._look(); this.cut = this.spot = this.run = null; this.hold = 0; this.meter = 0; this.sunT = 0; this.blade.on.clear(); }
+  begin() { this.line = this.p._look(); this.cut = this.spot = this.run = null; this.hold = 0; this.meter = 0; this.sunT = 0; this.blade.on.clear(); }
   // The stroke counts from the press to the release, also when it is quicker than the picture.
-  end() { if (this.p.act.id === 'heat' && this.p.act.a > 0.25) this.used++; if (this.line && this.n) this._edge(this.p.aim(), this._look()); for (const c of this.blade.end()) this._slice(c); this.line = null; this.run = null; this.meter = 0; if (this.beam) this.beam.hide(); }
+  end() { if (this.p.act.id === 'heat' && this.p.act.a > 0.25) this.used++; if (this.line && this.n) this._edge(this.p.aim(), this.p._look()); for (const c of this.blade.end()) this._slice(c); this.line = null; this.run = null; this.meter = 0; if (this.beam) this.beam.hide(); }
   hide() { if (this.beam && this.beam.mesh.visible) this.beam.hide(); }
   // ---- frame while the eyes burn
   update(dt) {
@@ -63,7 +63,7 @@ export class Heat {
     if (n === 1) { if (moved < 0.55 || w.edits.ops.length >= 6000) return; const r = K.r + Math.min(0.5, o.t * 0.004), l = moved < 34 ? trail(was, P, 0.85, 34).slice(-18) : [P]; p._shape(p.tag, (s) => { l.forEach(([X, Y, Z]) => { const g = w.sample(X, Z, 1).h0, y = Math.abs(g - Y) < 2.5 ? g : Y; s.dig(X + d[0] * r * 0.35, y + d[1] * r * 0.35, Z + d[2] * r * 0.35, r); if (l.length > 1 && R() < 0.5) this.fx.emit('ember', X, y + 0.2, Z, 1, { spread: 0.3, up: 1.4 }); }); }); this.cut = P; return; }
     const under = w.sample(o.x, o.z, 1).h0 - o.y > 3.5 && !this._open(o); if (under) { if (moved < K.r * 0.5 || w.edits.ops.length >= 6000) return; const r = n === 2 ? 1.8 : n === 3 ? 2.3 : 4.5, m = n === 2 ? 1 : n === 3 ? 9 : 16; p._shape(p.tag, (s) => { for (let i = 0; i < m; i++) s.dig(o.x + d[0] * i * r * 1.1, o.y + d[1] * i * r * 1.1, o.z + d[2] * i * r * 1.1, r); }); this.fx.emit('rock', o.x, o.y, o.z, 10, { spread: r, speed: 6, up: 3, scale: 1.6 }); this.cut = P; return; }
     const still = moved < K.r * 0.45; this.hold = still ? this.hold + 0.09 : 0; if (still && (this.wait = (this.wait || 0) - 1) > 0) return; this.wait = 4; const step = K.r * (n === 4 ? 0.62 : 0.6), l = trail(was, P, step, n === 4 ? 160 : 70).slice(-10); let ux = was ? P[0] - was[0] : 0, uz = was ? P[2] - was[2] : 0; if (Math.hypot(ux, uz) < 0.2) { ux = d[0]; uz = d[2]; }
-    const grow = n === 2 ? Math.min(5, this.hold * 1.5) : 0, deep = K.deep + (n === 2 ? Math.min(4, this.hold * 0.8) : this.hold * 22); for (const [X, , Z] of l) this._gash(X, Z, ux, uz, n, K.r + grow, deep); if (n > 2 && !still) this._pierce(o, d, n, K); this.cut = P;
+    const grow = n === 2 ? Math.min(5, this.hold * 1.5) : 0, deep = K.deep + (n === 2 ? Math.min(4, this.hold * 0.8) : this.hold * 22); this.L.wrath.together(() => { for (const [X, , Z] of l) this._gash(X, Z, ux, uz, n, K.r + grow, deep); if (n > 2 && !still) this._pierce(o, d, n, K); }); this.cut = P;
     if (n === 2 && (this.flowT -= 0.09) < 0) { this.flowT = 1; this.L.wrath.melt(o.x, o.z); } if (n === 4 && !this.run) { const q = Math.hypot(d[0], d[2]) || 1, H = Math.hypot(d[0], d[2]) > 0.05 ? [d[0] / q, d[2] / q] : this._heading(); this.run = new Run(o.x, o.z, H, { side: w.m.side, wrap: !!w.wrap, step, edge: w.edge - 3 }); this.from = [o.x, o.z]; p._sound('rumble', o.x, o.z, 1); }
   }
   // Is this the bed of something open to the sky, however deep?
@@ -85,7 +85,7 @@ export class Heat {
   }
   // ---- the great cut
   _go(dt) {
-    const r = this.run, w = this.w, K = LEVELS[4]; for (const [x, z] of r.go(dt)) this._gash(x, z, r.d[0], r.d[1], 4, K.r, K.deep); this.meter = r.part; const p = this.p, own = this.app.planet; if (r.wall && !r.said) { r.said = true; p._sound('wall', r.x, r.z, 1); this.app.ui.toast('The cardboard smokes, but the box holds.', 4500); } if (!r.wrap) return; if (r.part > 0.22 && !r.warned) { r.warned = true; this.app.ui.toast(`The cut runs around ${own ? own.name : 'the world'}. Let go now, or it breaks in two for good.`, 6000); } if (r.warned && (this.groan = (this.groan || 0) - dt) < 0) { this.groan = 1.6; this.app.sound.play('rumble', 1); } if (r.warned) this.app.god.shake = Math.max(this.app.god.shake || 0, 0.25 + 0.6 * r.part);
+    const r = this.run, w = this.w, K = LEVELS[4]; const way = r.go(dt); if (way.length) this.L.wrath.together(() => { for (const [x, z] of way) this._gash(x, z, r.d[0], r.d[1], 4, K.r, K.deep); }); this.meter = r.part; const p = this.p, own = this.app.planet; if (r.wall && !r.said) { r.said = true; p._sound('wall', r.x, r.z, 1); this.app.ui.toast('The cardboard smokes, but the box holds.', 4500); } if (!r.wrap) return; if (r.part > 0.22 && !r.warned) { r.warned = true; this.app.ui.toast(`The cut runs around ${own ? own.name : 'the world'}. Let go now, or it breaks in two for good.`, 6000); } if (r.warned && (this.groan = (this.groan || 0) - dt) < 0) { this.groan = 1.6; this.app.sound.play('rumble', 1); } if (r.warned) this.app.god.shake = Math.max(this.app.god.shake || 0, 0.25 + 0.6 * r.part);
     if (r.round) { this.run = null; const S = w.m.side, f = this.from; p.use(false); this.app.cosmos.breakHere(lonLat(w.at(f[0]), w.at(f[1]), S), lonLat(w.at(f[0] + r.d[0] * S * 0.12), w.at(f[1] + r.d[1] * S * 0.12), S)).catch((e) => console.error(e)); }
   }
   // Worlds in the sky, and the bulb.
@@ -94,7 +94,6 @@ export class Heat {
     const q = a.heavens.hub.clone().sub(a.gfx.cam.position).normalize(), star = a.planet.id.split('.').slice(0, 3).join('.'); if (C.lit(a.planet.id) && q.x * d[0] + q.y * d[1] + q.z * d[2] > 0.9985) { this.sunT += dt; this.meter = Math.min(1, this.sunT / 2.6); if (this.sunT > 2.6) { this.sunT = 0; C.cord(star); a.sound.play('crash', 1); a.ui.toast('The bulb goes out. It will get very cold here.', 5000); } return true; } this.sunT = 0; return false;
   }
   // ---- the line the beam draws, and what it goes across on the way
-  _look() { const { yaw, pitch } = this.p.r, c = Math.cos(pitch); return [-Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c]; }
   _edge(o, d = o.dir) {
     const c = this.app.gfx.cam.position, e = [c.x, c.y, c.z], was = this.line || d; this.line = d; const far = (o.ground ? o.t : 220) + 3, T = [], ahead = (x, z, r) => { const X = x - e[0], Z = z - e[2], q = Math.hypot(X, Z); return q < far && (q < 6 + r || (X * d[0] + Z * d[2]) > -q * 0.2); };
     for (const a of this.L.crowd.list) { if (a.hide || a.gone || a.dead || a.held || !ahead(a.x, a.z, 1)) continue; const s = a.type === 'b' ? SPECIES[a.spec] : null, big = s ? s.big : a.kid ? 1.2 : 1.75; T.push({ id: a.key, body: a, x: a.x, z: a.z, y0: s && s.realm !== 'land' ? a.y - big * 0.3 : a.y, y1: s && s.realm !== 'land' ? a.y + big * 0.3 : a.y + big, r: s ? big * 0.42 : 0.3 }); }

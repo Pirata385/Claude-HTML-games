@@ -15,9 +15,9 @@ const lane = new Map(), pages = new Map(); // what each scenario has open, so th
 const PHONE = { isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 async function open(name, o = {}, url = GAME) {
   const c = await lane.get(name).newContext({ viewport: { width: 1100, height: 700 }, acceptDownloads: true, ...o }), p = await c.newPage(); p.errs = []; pages.set(name, [...(pages.get(name) || []), c]); p.shot = (n) => p.screenshot({ path: join(SHOTS, `${name}-${n}.png`) });
-  p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); }); p.on('pageerror', (e) => p.errs.push(e.message)); if (!o.guide) await p.addInitScript(() => { const k = 'mbu-settings', q = JSON.parse(localStorage.getItem(k) || '{}'); if (q.guide === undefined) localStorage.setItem(k, JSON.stringify({ ...q, guide: 'god:x,hero:x,mortal:x,space:x,bench:x' })); }); await p.goto(url); return p;
+  p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); }); p.on('pageerror', (e) => p.errs.push(e.message)); p.guided = !!o.guide; await p.goto(url); return p;
 }
-const inMenu = (p) => p.waitForFunction(() => window.__mbu && __mbu.mode === 'menu', null, { timeout: 30000 });
+const inMenu = async (p) => { await p.waitForFunction(() => window.__mbu && __mbu.mode === 'menu', null, { timeout: 30000 }); if (!p.guided) await p.evaluate(() => __mbu.ui.guide.off()); };
 const inPlay = (p) => p.waitForFunction(() => window.__mbu && __mbu.mode === 'play', null, { timeout: 90000 });
 const settle = async (p) => { await p.waitForTimeout(350); await p.waitForFunction(() => __mbu.terrain.ready, null, { timeout: 25000 }); await p.waitForTimeout(250); };
 const still = (p, hour = 10) => p.evaluate((h) => { __mbu.cycle = false; __mbu.time = h; __mbu.settings.auto = false; }, hour);

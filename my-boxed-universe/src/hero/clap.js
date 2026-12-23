@@ -27,7 +27,7 @@ export class Clap {
   update(dt) {
     if (!this.list.length) return; const p = this.p, L = p.L, w = p.w, fx = p.fx, last = this.list[this.list.length - 1]; for (const s of this.list) {
       const was = s.ring, at = s.step(dt), [x, , z] = s.eye; if (s.ring > was) { L.crowd.stagger(x, z, s.ring, 5 + 6 * s.k, (7 + 14 * s.k) * (1 - 0.6 * s.ring / s.wide), was); if (s === last) for (let i = 0; i < 7; i++) { const a = R() * 6.283, X = x + Math.cos(a) * s.ring, Z = z + Math.sin(a) * s.ring; if (Math.abs(X) > w.edge || Math.abs(Z) > w.edge) continue; const g = w.sample(X, Z, 1), wet = g.water > g.h; fx.emit(wet ? 'splash' : 'dust', X, (wet ? g.water : g.h) + 0.3, Z, wet ? 3 : 2, { spread: 1.5, speed: 4, up: wet ? 5 : 1.5, scale: 1.6, push: [Math.cos(a) * 9, 1, Math.sin(a) * 9] }); } }
-      for (const q of at) this._bite(s, q);
+      if (at.length) L.wrath.together(() => { for (const q of at) this._bite(s, q); });
       if (s === last) { const f = s.ring / s.wide, [D, H] = this.balls, vex = U.uVex.value; D.visible = f < 1; D.u.uAt.value.set(x, s.eye[1] * vex, z, s.ring); D.u.uPow.value = (1 - f) * (1 - f) * (0.5 + 0.5 * s.k); const e = s.gone / s.reach, h = s.head; H.visible = e < 1 && !s.stopped; H.u.uAt.value.set(h[0], h[1] * vex, h[2], s.r * (1.5 + 2.2 * e)); H.u.uWay.value.set(...s.d, 0.32); H.u.uPow.value = (1 - e) * 1.1; }
     } this.list = this.list.filter((s) => !s.done); if (!this.list.length) for (const b of this.balls) b.visible = false;
   }

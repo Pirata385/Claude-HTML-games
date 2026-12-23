@@ -12,7 +12,10 @@ export class Wrath {
   get life() { return this.L.life; } get w() { return this.L.world; } get fx() { return this.L.fx; }
   y(x, z) { const s = this.w.sample(x, z, 1); return Math.max(s.h, s.water) * U.uVex.value; }
   // Ground work of one act. All parts of it are undone together.
-  _shape(tag, fn) { const e = this.w.edits; let box = null; const add = (b) => { if (b) box = box ? { x0: Math.min(box.x0, b.x0), z0: Math.min(box.z0, b.z0), x1: Math.max(box.x1, b.x1), z1: Math.max(box.z1, b.z1) } : { ...b }; }; const s = (tool, x, z, r, k, o = {}) => add(e.stamp(this.w, tool, x, z, r, k, o)); s.dig = (x, y, z, r) => add(e.dig(x, y, z, r)); e.act(tag, () => fn(s)); if (box) { this.app.terrain.touch(box); this.app.gfx.shadowDirty = true; this.L.landChanged(box); this.app.changed(); } }
+  _shape(tag, fn) { const e = this.w.edits; let box = null; const add = (b) => { if (b) box = box ? { x0: Math.min(box.x0, b.x0), z0: Math.min(box.z0, b.z0), x1: Math.max(box.x1, b.x1), z1: Math.max(box.z1, b.z1) } : { ...b }; }; const s = (tool, x, z, r, k, o = {}) => add(e.stamp(this.w, tool, x, z, r, k, o)); s.dig = (x, y, z, r) => add(e.dig(x, y, z, r)); e.act(tag, () => fn(s)); if (!box) return; if (this.many) { const m = this.many.box; this.many.box = m ? { x0: Math.min(m.x0, box.x0), z0: Math.min(m.z0, box.z0), x1: Math.max(m.x1, box.x1), z1: Math.max(m.z1, box.z1) } : box; } else this._moved(box); }
+  _moved(box) { this.app.terrain.touch(box); this.app.gfx.shadowDirty = true; this.L.landChanged(box); this.app.changed(); }
+  // Many shapes in one picture: the squares of land and the workers hear of them once.
+  together(fn) { if (this.many) { fn(); return; } this.many = { box: null }; try { fn(); } finally { const b = this.many.box; this.many = null; if (b) this._moved(b); } }
   _sound(name, x, z, k = 1) { const c = this.app.gfx.cam.position, d = Math.hypot(c.x - x, c.z - z, c.y - this.y(x, z)); this.app.sound.play(name, k, clamp(1 - d / (this.app.god.S * 1.2 + 500), 0.12, 1)); }
   _shake(x, z, k) { const c = this.app.god.cur, d = Math.hypot(c.x - x, c.z - z) + c.D * 0.5; this.app.god.shake = Math.max(this.app.god.shake || 0, k * clamp(1 - d / (k * 900 + 300), 0, 1)); }
   // r: brush radius, k: strength 0..1. Returns a sentence for the player when there is something to say.

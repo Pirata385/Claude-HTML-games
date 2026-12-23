@@ -28507,7 +28507,7 @@ void main() {
     // uFate: what the sky and the god did to each part of the world (snow, wet, scorched, glow). uFires: near flames, xyz + reach. uLamps: how lit the windows are.
     uFate: { value: blank() },
     uSide: f(1),
-    uFires: { value: [0, 1, 2, 3].map(() => new Vector4(0, -1e5, 0, 1)) },
+    uFires: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new Vector4(0, -1e5, 0, 1)) },
     uLamps: f(0),
     uCrisp: f(0),
     uUnder: f(0),
@@ -28525,9 +28525,9 @@ void main() {
     /* glsl */
     `
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex,uFate,uRealm; uniform float uSide,uLamps,uBorders,uFlash,uCrisp,uUnder,uSense; uniform vec3 uSeason; uniform vec4 uFires[4]; uniform vec4 uBend,uSea; uniform float uCap;
+uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex,uFate,uRealm; uniform float uSide,uLamps,uBorders,uFlash,uCrisp,uUnder,uSense; uniform vec3 uSeason; uniform vec4 uFires[8]; uniform vec4 uBend,uSea; uniform float uCap;
 vec4 fateAt(vec2 p){ return textureLod(uFate,p/uSide+.5,0.); }
-float warmth(vec3 w){ float s=0.; for(int i=0;i<4;i++){ vec3 d=uFires[i].xyz-w; float k=max(0.,1.-length(d)/uFires[i].w); s+=k*k; } return s; }
+float warmth(vec3 w){ float s=0.; for(int i=0;i<8;i++){ if(uFires[i].w<=1.) continue; vec3 d=uFires[i].xyz-w; float k=max(0.,1.-length(d)/uFires[i].w); s+=k*k; } return s; }
 `
   );
   var VERT = (
@@ -33349,6 +33349,514 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return { mask, hold, tints: [pack(SKIN[l.skin]), pack(CLOTHS[l.main]), pack(CLOTHS[l.second]), pack(HUES[l.hue])], scale: l.body ? 1 : 1.05 };
   }
 
+  // src/mortal/items.js
+  var I = {};
+  var add2 = (id2, n, k8, v, o = {}) => {
+    I[id2] = { id: id2, n, k: k8, v, ...o };
+  };
+  add2("stick", "Stick", "mat", 1, { wild: 1 });
+  add2("wood", "Wood", "mat", 2, { wild: 1 });
+  add2("stone", "Stone", "mat", 1, { wild: 1 });
+  add2("coal", "Coal", "mat", 4, { wild: 1 });
+  add2("copper_ore", "Copper ore", "mat", 5, { wild: 1 });
+  add2("tin_ore", "Tin ore", "mat", 6, { wild: 1 });
+  add2("iron_ore", "Iron ore", "mat", 8, { wild: 1 });
+  add2("silver_ore", "Silver ore", "mat", 16, { wild: 1 });
+  add2("gold_ore", "Gold ore", "mat", 26, { wild: 1 });
+  add2("gem", "Gemstone", "mat", 60, { wild: 1 });
+  add2("crystal", "Crystal shard", "mat", 22, { wild: 1 });
+  add2("hide", "Hide", "mat", 5, { wild: 1 });
+  add2("bone", "Bone", "mat", 2, { wild: 1 });
+  add2("feather", "Feather", "mat", 2, { wild: 1 });
+  add2("horn", "Horn", "mat", 12, { wild: 1 });
+  add2("herb", "Herb", "mat", 3, { wild: 1 });
+  add2("wheat", "Wheat", "mat", 2, { wild: 1, shop: 1 });
+  add2("cloth", "Cloth", "mat", 7, { shop: 1 });
+  add2("bronze", "Bronze bar", "mat", 18);
+  add2("iron", "Iron bar", "mat", 26);
+  add2("steel", "Steel bar", "mat", 72);
+  add2("silver", "Silver bar", "mat", 42);
+  add2("gold", "Gold bar", "mat", 68);
+  var eat = (id2, n, v, food, o = {}) => add2(id2, n, "food", v, { food, ...o });
+  eat("berries", "Berries", 1, 8, { wild: 1 });
+  eat("mushroom", "Mushrooms", 2, 7, { wild: 1, ill: 0.06 });
+  eat("meat", "Raw meat", 4, 8, { wild: 1, ill: 0.35 });
+  eat("fish", "Raw fish", 4, 7, { wild: 1, ill: 0.2 });
+  eat("meat_cooked", "Roast meat", 8, 36, { hp: 6 });
+  eat("fish_cooked", "Grilled fish", 8, 30, { hp: 5 });
+  eat("bread", "Bread", 5, 26, { shop: 1 });
+  eat("stew", "Hunter\u2019s stew", 18, 62, { hp: 18, warm: 90 });
+  eat("honey", "Honey", 7, 14, { hp: 8, shop: 1 });
+  add2("potion_heal", "Healing draught", "potion", 24, { hp: 60 });
+  add2("potion_vigor", "Draught of vigour", "potion", 22, { breath: 100, vigor: 60 });
+  add2("antidote", "Antidote", "potion", 16, { cure: 1 });
+  var T = [["stone", "Stone", 1], ["bronze", "Bronze", 5], ["iron", "Iron", 10], ["steel", "Steel", 30]];
+  var arm = (id2, n, v, o) => add2(id2, n, "hand", v, o);
+  T.forEach(([t, n, m2], i) => {
+    arm(`axe_${t}`, `${n} axe`, [5, 42, 60, 164][i], { tier: i, chop: 1 + i * 0.75, dmg: 11 + i * 4.5, reach: 1.9, rate: 0.78, tire: 13, hold: "AXE", skill: "blades" });
+    arm(`pick_${t}`, `${n} pick`, [6, 60, 86, 236][i], { tier: i, mine: 1 + i * 0.7, dmg: 9 + i * 4, reach: 1.9, rate: 0.72, tire: 11, hold: "PICK", skill: "blades" });
+    arm(`spear_${t}`, `${n} spear`, [6, 24, 34, 92][i], { tier: i, dmg: 14 + i * 6, reach: 2.8, rate: 0.62, tire: 12, hold: "SPEAR", stab: 1, skill: "blades" });
+    if (i) arm(`sword_${t}`, `${n} sword`, [0, 62, 88, 240][i], { tier: i, dmg: 12 + i * 8, reach: 2.05, rate: 0.5, tire: 10, hold: "SWORD", skill: "blades" });
+    void m2;
+  });
+  arm("club", "Club", 4, { tier: 0, dmg: 12, reach: 1.75, rate: 0.6, tire: 11, hold: "CLUB", blunt: 1, skill: "blades" });
+  arm("bow", "Hunting bow", 16, { tier: 1, bow: 1, dmg: 24, rate: 0.9, tire: 9, hold: "BOW", two: 1, skill: "archery" });
+  arm("longbow", "Longbow", 62, { tier: 2, bow: 1, dmg: 38, rate: 1.05, tire: 12, hold: "BOW", two: 1, skill: "archery" });
+  arm("rod", "Fishing rod", 9, { fish: 1, dmg: 3, reach: 2, rate: 0.8, tire: 6, hold: "ROD", two: 1, skill: "blades" });
+  add2("arrow", "Arrows", "ammo", 1, { shop: 1 });
+  add2("torch", "Torch", "off", 3, { light: 1, hold: "TORCH" });
+  add2("shield_wood", "Wooden shield", "off", 16, { block: 0.72, hold: "SHIELD" });
+  add2("shield_iron", "Iron shield", "off", 92, { block: 0.88, hold: "SHIELD" });
+  add2("armour_fur", "Fur coat", "body", 30, { guard: 0.1, warm: 0.9, look: "fur" });
+  add2("armour_leather", "Leather armour", "body", 42, { guard: 0.2, warm: 0.4, look: "leather" });
+  add2("armour_bronze", "Bronze armour", "body", 130, { guard: 0.32, warm: 0.2, look: "bronze", metal: 1 });
+  add2("armour_iron", "Iron armour", "body", 190, { guard: 0.44, warm: 0.2, look: "iron", metal: 1 });
+  add2("armour_steel", "Steel armour", "body", 480, { guard: 0.56, warm: 0.2, look: "steel", metal: 1 });
+  add2("campfire", "Campfire", "place", 8, { at: "fire" });
+  add2("tent", "Tent", "place", 34, { bed: 1 });
+  add2("workbench", "Workbench", "place", 18, { at: "bench" });
+  add2("furnace", "Furnace", "place", 22, { at: "forge" });
+  add2("chest", "Chest", "place", 14, { store: 1 });
+  add2("raft", "Raft", "place", 46, { boat: 5.5 });
+  add2("boat", "Sailing boat", "place", 210, { boat: 12, shop: 1 });
+  add2("ring", "Gold ring", "misc", 78);
+  add2("necklace", "Jewelled necklace", "misc", 210);
+  add2("letter", "Sealed letter", "quest", 0, { rare: 1 });
+  add2("parcel", "Parcel", "quest", 0, { rare: 1 });
+  add2("treaty", "Treaty", "quest", 0, { rare: 1 });
+  add2("relic", "Old relic", "quest", 0, { rare: 1 });
+  var charm = (id2, n, v, c, note) => add2(id2, n, "charm", v, { rare: 1, charm: c, note });
+  charm("charm_heart", "Heart of the mountain", 380, { hp: 40 }, "Forty more points of health.");
+  charm("charm_wind", "Feather of the first bird", 380, { fall: 1, breath: 0.3 }, "Falls do not hurt, and breath lasts longer.");
+  charm("charm_ember", "Ember that never died", 380, { warm: 1, dmg: 0.12 }, "Keeps the cold away and heats every blow.");
+  charm("charm_tide", "Shell of the drowned king", 380, { swim: 1, mana: 30 }, "Water never tires you. More magic.");
+  charm("charm_star", "Splinter of a fallen star", 420, { mana: 40, regen: 0.6 }, "Magic comes back much faster.");
+  arm("blade_old", "Blade of a lost hall", 520, { rare: 1, tier: 3, dmg: 44, reach: 2.15, rate: 0.48, tire: 9, hold: "SWORD", skill: "blades", lit: 1 });
+  var ITEMS = I;
+  var SKILLS = { blades: "Fighting", archery: "Archery", mining: "Mining", wood: "Woodcraft", hunting: "Hunting", speech: "Speech", craft: "Craft", magic: "Magic", sailing: "Riding and sailing" };
+  var R4 = [];
+  var mk = (out2, need, at3 = "hand", o = {}) => R4.push({ out: out2, need, at: at3, n: 1, lvl: 0, ...o });
+  mk("stick", { wood: 1 }, "hand", { n: 3 });
+  mk("club", { wood: 1 });
+  mk("torch", { stick: 2 }, "hand", { n: 3 });
+  mk("axe_stone", { stick: 1, stone: 2 });
+  mk("pick_stone", { stick: 1, stone: 3 });
+  mk("spear_stone", { stick: 2, stone: 1 });
+  mk("bow", { stick: 3, hide: 1 });
+  mk("arrow", { stick: 2, feather: 1, stone: 1 }, "hand", { n: 8 });
+  mk("rod", { stick: 2, hide: 1 });
+  mk("campfire", { wood: 2, stone: 3 });
+  mk("tent", { stick: 6, hide: 4 });
+  mk("workbench", { wood: 8 });
+  mk("furnace", { stone: 14, wood: 2 });
+  mk("chest", { wood: 6 }, "bench");
+  mk("raft", { wood: 14, hide: 3 }, "bench");
+  mk("boat", { wood: 30, cloth: 6, iron: 3 }, "bench", { lvl: 8 });
+  mk("meat_cooked", { meat: 1 }, "fire");
+  mk("fish_cooked", { fish: 1 }, "fire");
+  mk("bread", { wheat: 2 }, "fire");
+  mk("stew", { meat: 1, mushroom: 2, herb: 1 }, "fire", { lvl: 2 });
+  mk("potion_heal", { herb: 4, honey: 1 }, "fire", { lvl: 3, skill: "magic" });
+  mk("potion_vigor", { herb: 2, berries: 6 }, "fire", { lvl: 3 });
+  mk("antidote", { herb: 3, mushroom: 1 }, "fire", { lvl: 1 });
+  mk("armour_fur", { hide: 5 });
+  mk("armour_leather", { hide: 7 }, "bench", { lvl: 3 });
+  mk("shield_wood", { wood: 4, hide: 1 }, "bench");
+  mk("longbow", { wood: 4, hide: 2, horn: 2 }, "bench", { lvl: 10 });
+  mk("bronze", { copper_ore: 2, tin_ore: 1 }, "forge");
+  mk("iron", { iron_ore: 2, coal: 1 }, "forge", { lvl: 5 });
+  mk("steel", { iron: 2, coal: 3 }, "forge", { lvl: 14 });
+  mk("silver", { silver_ore: 2, coal: 1 }, "forge", { lvl: 4 });
+  mk("gold", { gold_ore: 2, coal: 1 }, "forge", { lvl: 6 });
+  mk("ring", { gold: 1 }, "forge", { lvl: 8 });
+  mk("necklace", { gold: 1, silver: 1, gem: 1 }, "forge", { lvl: 12 });
+  [["bronze", 2], ["iron", 9], ["steel", 18]].forEach(([t, l]) => {
+    mk(`axe_${t}`, { [t]: 2, stick: 1 }, "forge", { lvl: l });
+    mk(`pick_${t}`, { [t]: 3, stick: 1 }, "forge", { lvl: l });
+    mk(`spear_${t}`, { [t]: 1, stick: 2 }, "forge", { lvl: l });
+    mk(`sword_${t}`, { [t]: 3, hide: 1 }, "forge", { lvl: l + 1 });
+    mk(`armour_${t}`, { [t]: 6, hide: 2 }, "forge", { lvl: l + 2 });
+  });
+  mk("shield_iron", { iron: 3, wood: 2 }, "forge", { lvl: 9 });
+  var RECIPES = R4;
+  var TRADES = {
+    farmer: { skills: { craft: 3, hunting: 1 }, bag: { bread: 3, wheat: 6, club: 1 } },
+    gatherer: { skills: { hunting: 3, wood: 2 }, bag: { berries: 6, herb: 3, spear_stone: 1 } },
+    woodcutter: { skills: { wood: 7 }, bag: { axe_stone: 1, wood: 4, bread: 2 } },
+    builder: { skills: { craft: 6, wood: 3 }, bag: { axe_stone: 1, stone: 6, bread: 2 } },
+    fisher: { skills: { sailing: 5, hunting: 2 }, bag: { rod: 1, fish: 3, bread: 1 } },
+    trader: { skills: { speech: 7 }, bag: { cloth: 3, bread: 3, club: 1 }, gold: 60 },
+    guard: { skills: { blades: 6 }, bag: { spear_bronze: 1, shield_wood: 1, bread: 2 }, gold: 12 },
+    priest: { skills: { magic: 5, speech: 3 }, bag: { herb: 6, potion_heal: 1, bread: 1 } },
+    smith: { skills: { craft: 9, mining: 3 }, bag: { pick_stone: 1, coal: 4, bronze: 2, bread: 1 }, gold: 15 },
+    elder: { skills: { speech: 6, hunting: 3 }, bag: { bread: 2, herb: 4 } },
+    ruler: { skills: { speech: 9, blades: 3 }, bag: { sword_bronze: 1, ring: 1, bread: 3 }, gold: 160 },
+    stranger: { skills: {}, bag: { bread: 3, club: 1, torch: 1 }, gold: 10 }
+  };
+
+  // src/mortal/self.js
+  var levelOf = (xp) => Math.min(50, Math.floor(Math.pow(Math.max(0, xp) / 9, 0.6)));
+  var xpFor = (l) => 9 * Math.pow(l, 1 / 0.6);
+  var BELT = /* @__PURE__ */ new Set(["hand", "off", "food", "potion", "place"]);
+  var MOST = 99;
+  var SLOT = { hand: "hand", off: "off", body: "body", charm: "charm" };
+  var HARD = { gentle: { name: "Gentle", hurt: 0.5, need: 0.6, mend: 2, sight: 0.6 }, fair: { name: "Fair", hurt: 1, need: 1, mend: 1, sight: 1 }, harsh: { name: "Harsh", hurt: 1.45, need: 1.35, mend: 0.7, sight: 1.3 } };
+  var Mortal = class _Mortal {
+    constructor(o = {}) {
+      this.name = o.name || "Nameless";
+      this.sex = o.sex ? 1 : 0;
+      this.age = o.age || 20;
+      this.roll = o.roll === void 0 ? 0.5 : o.roll;
+      this.cul = o.cul || 0;
+      this.job = o.job || "stranger";
+      this.look = o.look ? cleanLook(o.look) : null;
+      this.key = o.key || "";
+      this.town = o.town || 0;
+      this.born = o.born === void 0 ? 0 : o.born;
+      this.x = o.x || 0;
+      this.y = o.y || 0;
+      this.z = o.z || 0;
+      this.yaw = o.yaw || 0;
+      this.hp = o.hp === void 0 ? 100 : o.hp;
+      this.breath = o.breath === void 0 ? 100 : o.breath;
+      this.food = o.food === void 0 ? 80 : o.food;
+      this.mana = o.mana || 0;
+      this.gold = o.gold || 0;
+      this.bag = (o.bag || []).map((e) => e.slice());
+      this.gear = { hand: null, off: null, body: null, charm: null, ...o.gear || {} };
+      this.xp = { ...o.xp || {} };
+      this.quick = (o.quick || []).slice(0, 5);
+      while (this.quick.length < 5) this.quick.push(null);
+      this.ties = { ...o.ties || {} };
+      this.quests = (o.quests || []).slice();
+      this.done = o.done || 0;
+      this.law = { ...o.law || {} };
+      this.spells = (o.spells || []).slice();
+      this.spell = o.spell || this.spells[0] || null;
+      this.wells = { ...o.wells || {} };
+      this.pets = (o.pets || []).slice();
+      this.spouse = o.spouse || null;
+      this.friend = o.friend || null;
+      this.kills = o.kills || 0;
+      this.marks = (o.marks || []).slice(0, 6);
+      this.warm = o.warm || 0;
+      this.vigor = o.vigor || 0;
+      this.ill = o.ill || 0;
+      this.worlds = { ...o.worlds || {} };
+      this.hard = HARD[o.hard] ? o.hard : "fair";
+      this.dead = null;
+      this.rest = 99;
+      this.told = {};
+    }
+    // ---- the bag: [id, how many]
+    get room() {
+      return 36;
+    }
+    count(id2) {
+      let n = 0;
+      for (const e of this.bag) if (e[0] === id2) n += e[1];
+      return n;
+    }
+    has(id2, n = 1) {
+      return this.count(id2) >= n;
+    }
+    add(id2, n = 1) {
+      if (!ITEMS[id2] || !(n > 0)) return 0;
+      let left = Math.floor(n);
+      for (const e of this.bag) if (e[0] === id2 && e[1] < MOST && left) {
+        const k8 = Math.min(left, MOST - e[1]);
+        e[1] += k8;
+        left -= k8;
+      }
+      while (left > 0 && this.bag.length < this.room) {
+        const k8 = Math.min(left, MOST);
+        this.bag.push([id2, k8]);
+        left -= k8;
+      }
+      const got = Math.floor(n) - left, free = this.quick.indexOf(null);
+      if (got && free >= 0 && BELT.has(ITEMS[id2].k) && !this.quick.includes(id2)) this.quick[free] = id2;
+      return got;
+    }
+    take(id2, n = 1) {
+      if (!this.has(id2, n)) return false;
+      for (let i = this.bag.length - 1; i >= 0 && n > 0; i--) {
+        const e = this.bag[i];
+        if (e[0] !== id2) continue;
+        const k8 = Math.min(n, e[1]);
+        e[1] -= k8;
+        n -= k8;
+        if (!e[1]) this.bag.splice(i, 1);
+      }
+      if (!this.has(id2)) {
+        for (const s2 of Object.keys(this.gear)) if (this.gear[s2] === id2) this.gear[s2] = null;
+      }
+      return true;
+    }
+    // ---- what is worn. Wearing it again takes it off.
+    wear(id2) {
+      const I2 = ITEMS[id2], s2 = I2 && SLOT[I2.k];
+      if (!s2 || !this.has(id2)) return false;
+      const g6 = this.gear;
+      if (g6[s2] === id2) {
+        g6[s2] = null;
+        return true;
+      }
+      g6[s2] = id2;
+      if (s2 === "hand" && I2.two) g6.off = g6.off && ITEMS[g6.off].light ? g6.off : null;
+      if (s2 === "off" && !I2.light && g6.hand && ITEMS[g6.hand].two) g6.hand = null;
+      if (I2.two && g6.off) g6.off = null;
+      return true;
+    }
+    get charm() {
+      return this.gear.charm && ITEMS[this.gear.charm].charm || {};
+    }
+    get maxHp() {
+      return 100 + Math.min(40, levelOf(this.xp.blades || 0) + levelOf(this.xp.hunting || 0)) + (this.charm.hp || 0);
+    }
+    get maxMana() {
+      return this.spells.length ? 40 + 2 * this.skill("magic") + (this.charm.mana || 0) : 0;
+    }
+    get warmth() {
+      return clamp2((this.gear.body ? ITEMS[this.gear.body].warm || 0 : 0) + (this.charm.warm || 0) + (this.warm > 0 ? 0.8 : 0), 0, 1);
+    }
+    weapon() {
+      const I2 = this.gear.hand ? ITEMS[this.gear.hand] : { id: "", n: "Fists", dmg: 6, reach: 1.55, rate: 0.42, tire: 6, blunt: 1, skill: "blades" }, l = this.skill(I2.skill);
+      return { ...I2, dmg: I2.dmg * (1 + l * 0.018) * (1 + (this.charm.dmg || 0)), rate: I2.rate * (1 - l * 4e-3) };
+    }
+    // ---- food, making, learning
+    use(id2) {
+      const I2 = ITEMS[id2];
+      if (!I2 || !this.has(id2) || I2.k !== "food" && I2.k !== "potion") return null;
+      this.take(id2, 1);
+      const o = { id: id2 };
+      if (I2.food) this.food = Math.min(100, this.food + I2.food);
+      if (I2.hp) this.hp = Math.min(this.maxHp, this.hp + I2.hp);
+      if (I2.breath) this.breath = 100;
+      if (I2.vigor) this.vigor = I2.vigor;
+      if (I2.warm) this.warm = I2.warm;
+      if (I2.cure) this.ill = 0;
+      if (I2.ill && Math.random() < I2.ill) {
+        this.ill = 40;
+        o.ill = true;
+      }
+      return o;
+    }
+    canMake(r, at3) {
+      return at3.includes(r.at) && this.skill("craft") >= r.lvl && Object.entries(r.need).every(([k8, n]) => this.has(k8, n));
+    }
+    make(r, at3) {
+      if (!this.canMake(r, at3)) return false;
+      for (const [k8, n] of Object.entries(r.need)) this.take(k8, n);
+      if (this.add(r.out, r.n) < 1) {
+        for (const [k8, n] of Object.entries(r.need)) this.add(k8, n);
+        return false;
+      }
+      this.gain("craft", 3 + r.lvl * 0.8 + Object.keys(r.need).length);
+      return true;
+    }
+    skill(s2) {
+      return levelOf(this.xp[s2] || 0);
+    }
+    // Returns the new level when one was reached.
+    gain(s2, n) {
+      if (!SKILLS[s2]) return 0;
+      const a = this.skill(s2);
+      this.xp[s2] = Math.round(((this.xp[s2] || 0) + n) * 10) / 10;
+      const b = this.skill(s2);
+      return b > a ? b : 0;
+    }
+    part(s2) {
+      const l = this.skill(s2), x = this.xp[s2] || 0;
+      return l >= 50 ? 1 : clamp2((x - xpFor(l)) / (xpFor(l + 1) - xpFor(l)), 0, 1);
+    }
+    // ---- the body. Returns what is worth telling: { k }.
+    // e: cold, heat 0..1, fire: near one, swim, sprint, burn 0..1, rest: asleep or sitting, well: mana flows here
+    tick(dt, e) {
+      if (this.divine) {
+        this.hp = this.maxHp;
+        this.food = this.breath = 100;
+        this.ill = 0;
+        this.mana = Math.min(this.maxMana, this.mana + dt * 3 * (1 + (e.well || 0)));
+        return [];
+      }
+      const ev = [], say = (k8) => {
+        if (!(this.told[k8] > 0)) {
+          this.told[k8] = 45;
+          ev.push({ k: k8 });
+        }
+      };
+      for (const k8 of Object.keys(this.told)) this.told[k8] -= dt;
+      if (this.dead) return ev;
+      this.rest += dt;
+      for (const k8 of ["warm", "vigor", "ill"]) if (this[k8] > 0) this[k8] = Math.max(0, this[k8] - dt);
+      const c = this.charm;
+      this.food = Math.max(0, this.food - dt * HARD[this.hard].need * (e.rest ? 0.03 : e.sprint ? 0.11 : 0.055));
+      let hurt = 0, cause = "";
+      if (this.food <= 0) {
+        hurt += 0.28 * dt;
+        cause = "hunger";
+        say("starving");
+      } else if (this.food < 20) say("hungry");
+      const chill = e.fire ? 0 : Math.max(0, (e.cold || 0) - this.warmth);
+      if (chill > 0.25) {
+        hurt += chill * 0.2 * dt;
+        cause = cause || "the cold";
+        say("cold");
+      }
+      if ((e.heat || 0) > 0.6 && this.gear.body && ITEMS[this.gear.body].metal) say("hot");
+      if (e.burn > 0) {
+        hurt += e.burn * 14 * dt;
+        cause = "fire";
+        say("burning");
+      }
+      if (this.ill > 0) {
+        hurt += 0.35 * dt;
+        cause = cause || "a bad stomach";
+      }
+      const tire = e.swim ? c.swim ? 0 : 2.6 : e.sprint ? (this.vigor > 0 ? 3 : 7.5) * (1 - (c.breath || 0)) : 0;
+      if (tire) {
+        this.breath = Math.max(0, this.breath - tire * dt);
+        this.rest = Math.min(this.rest, 0.4);
+        if (e.swim && this.breath <= 0) {
+          hurt += 7 * dt;
+          cause = "drowning";
+          say("drowning");
+        }
+      } else if (this.rest > 0.5) this.breath = Math.min(100, this.breath + dt * (e.rest ? 30 : 15) * (this.food > 0 ? 1 : 0.5) * (chill > 0.25 ? 0.6 : 1));
+      if (!hurt && this.food > 25) this.hp = Math.min(this.maxHp, this.hp + dt * (e.rest ? 1.6 : 0.16) * HARD[this.hard].mend * (0.5 + this.food / 100));
+      this.mana = Math.min(this.maxMana, this.mana + dt * (e.rest ? 1.6 : 0.55) * (1 + (e.well || 0)) * (1 + (c.regen || 0)));
+      if (hurt) {
+        this.hp -= hurt;
+        if (this.hp <= 0) {
+          this.hp = 0;
+          this.dead = cause;
+          ev.push({ k: "dead", cause });
+        }
+      }
+      return ev;
+    }
+    tired(n) {
+      if (this.divine) return true;
+      if (this.breath < Math.min(n, 6)) return false;
+      this.breath = Math.max(0, this.breath - n);
+      this.rest = 0;
+      return true;
+    }
+    // Somebody or something strikes. o: block (shield up), dodge, raw: nothing helps
+    hurt(d, cause, o = {}) {
+      if (this.dead || this.divine) return { dealt: 0 };
+      if (o.dodge) return { dealt: 0, dodged: true };
+      const B3 = this.gear.body ? ITEMS[this.gear.body].guard : 0;
+      let k8 = (o.raw ? d : d * (1 - B3)) * HARD[this.hard].hurt, blocked = false;
+      if (o.block && this.breath > 2) {
+        const s2 = this.gear.off && ITEMS[this.gear.off].block ? ITEMS[this.gear.off].block : 0.45;
+        k8 *= 1 - (o.perfect ? 1 : s2);
+        this.breath = Math.max(0, this.breath - d * (o.perfect ? 0.1 : 0.55));
+        this.rest = 0;
+        blocked = true;
+      }
+      this.hp -= k8;
+      if (this.hp <= 0) {
+        this.hp = 0;
+        this.dead = cause;
+        return { dealt: k8, blocked, dead: true };
+      }
+      return { dealt: k8, blocked };
+    }
+    // ---- ties to people: how much somebody likes this person, -100..100
+    tie(key3) {
+      return this.ties[key3] && this.ties[key3].v || 0;
+    }
+    bond(key3, d, o = {}) {
+      const t = this.ties[key3] || (this.ties[key3] = { v: 0 });
+      t.v = clamp2(Math.round((t.v + d) * 10) / 10, -100, 100);
+      Object.assign(t, o);
+      const K3 = Object.keys(this.ties);
+      if (K3.length > 160) {
+        const w = K3.filter((k8) => k8 !== this.spouse && k8 !== this.friend).sort((a, b) => Math.abs(this.ties[a].v) - Math.abs(this.ties[b].v))[0];
+        delete this.ties[w];
+      }
+      return t.v;
+    }
+    serialize() {
+      const o = {};
+      for (const k8 of ["name", "sex", "age", "roll", "cul", "job", "look", "key", "town", "born", "x", "y", "z", "yaw", "hp", "breath", "food", "mana", "gold", "bag", "gear", "xp", "quick", "ties", "quests", "done", "law", "spells", "spell", "wells", "pets", "spouse", "friend", "kills", "marks", "warm", "vigor", "ill", "worlds", "hard"]) o[k8] = this[k8];
+      return JSON.parse(JSON.stringify(o));
+    }
+    // A new life in somebody's trade.
+    static born(o) {
+      const m2 = new _Mortal(o), T2 = TRADES[m2.job] || TRADES.stranger;
+      for (const [k8, n] of Object.entries(T2.bag)) m2.add(k8, n);
+      m2.gold = (T2.gold || 0) + 4 + Math.floor(m2.roll * 12);
+      for (const [k8, l] of Object.entries(T2.skills)) m2.xp[k8] = Math.ceil(xpFor(l) * 10) / 10 + 0.1;
+      for (const [id2] of m2.bag) {
+        const I2 = ITEMS[id2];
+        if ((I2.k === "hand" || I2.k === "off" && I2.block) && !m2.gear[SLOT[I2.k]]) m2.wear(id2);
+      }
+      const q2 = m2.bag.map((e) => e[0]).filter((k8) => ["hand", "off", "food", "potion"].includes(ITEMS[k8].k)).slice(0, 5);
+      q2.forEach((k8, i) => {
+        m2.quick[i] = k8;
+      });
+      return m2;
+    }
+  };
+  var num2 = (v, a, b, d) => Number.isFinite(v) ? clamp2(v, a, b) : d;
+  var str = (v, n = 60) => typeof v === "string" ? v.slice(0, n) : "";
+  var obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  var LOCAL = ["ties", "law", "quests", "wells", "marks", "pets", "spouse", "friend", "town", "key"];
+  function cleanMortal(q2, inner = false) {
+    if (!q2 || typeof q2 !== "object" || typeof q2.name !== "string" || !q2.name) return null;
+    const o = { ...q2 };
+    o.name = q2.name.slice(0, 40);
+    o.sex = q2.sex ? 1 : 0;
+    o.age = num2(q2.age, 1, 130, 20);
+    o.roll = num2(q2.roll, 0, 1, 0.5);
+    o.cul = Math.round(num2(q2.cul, 0, 5, 0));
+    o.job = TRADES[q2.job] ? q2.job : "stranger";
+    o.look = q2.look ? cleanLook(q2.look) : null;
+    o.key = str(q2.key);
+    o.town = num2(q2.town, 0, 1e12, 0);
+    o.born = num2(q2.born, -1e5, 1e7, 0);
+    for (const k8 of ["x", "y", "z"]) o[k8] = num2(q2[k8], -2e4, 2e4, 0);
+    o.yaw = num2(q2.yaw, -1e4, 1e4, 0);
+    o.hp = num2(q2.hp, 1, 200, 100);
+    o.breath = num2(q2.breath, 0, 100, 100);
+    o.food = num2(q2.food, 0, 100, 60);
+    o.mana = num2(q2.mana, 0, 400, 0);
+    o.gold = Math.round(num2(q2.gold, 0, 1e9, 0));
+    o.done = num2(q2.done, 0, 1e6, 0);
+    o.kills = num2(q2.kills, 0, 1e6, 0);
+    for (const k8 of ["warm", "vigor", "ill"]) o[k8] = num2(q2[k8], 0, 600, 0);
+    o.bag = (Array.isArray(q2.bag) ? q2.bag : []).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 36).map(([k8, n]) => [k8, Math.floor(Math.min(MOST, n))]);
+    const own2 = new Set(o.bag.map((e) => e[0])), g6 = obj(q2.gear);
+    o.gear = {};
+    for (const s2 of ["hand", "off", "body", "charm"]) o.gear[s2] = own2.has(g6[s2]) && ITEMS[g6[s2]].k === s2 ? g6[s2] : null;
+    o.quick = (Array.isArray(q2.quick) ? q2.quick : []).slice(0, 5).map((k8) => ITEMS[k8] ? k8 : null);
+    o.xp = {};
+    for (const k8 of Object.keys(SKILLS)) if (Number.isFinite(obj(q2.xp)[k8])) o.xp[k8] = clamp2(q2.xp[k8], 0, 1e6);
+    o.ties = {};
+    for (const [k8, t] of Object.entries(obj(q2.ties)).slice(0, 200)) if (t && Number.isFinite(t.v)) o.ties[k8.slice(0, 40)] = { ...t, v: clamp2(t.v, -100, 100) };
+    o.law = {};
+    for (const [k8, v] of Object.entries(obj(q2.law))) if (Number.isFinite(v) && v > 0) o.law[k8] = Math.min(1e5, v);
+    o.wells = obj(q2.wells);
+    o.spells = (Array.isArray(q2.spells) ? q2.spells : []).filter((s2) => typeof s2 === "string").slice(0, 20);
+    o.spell = o.spells.includes(q2.spell) ? q2.spell : null;
+    o.quests = (Array.isArray(q2.quests) ? q2.quests : []).filter((e) => e && typeof e.k === "string").slice(0, 12);
+    o.pets = (Array.isArray(q2.pets) ? q2.pets : []).filter((e) => e && typeof e.s === "string").slice(0, 6);
+    o.marks = (Array.isArray(q2.marks) ? q2.marks : []).filter((e) => e && Number.isFinite(e.x) && Number.isFinite(e.z) && typeof e.n === "string").slice(0, 6).map((e) => ({ x: e.x, z: e.z, n: e.n.slice(0, 40) }));
+    o.hard = HARD[q2.hard] ? q2.hard : "fair";
+    o.spouse = str(q2.spouse) || null;
+    o.friend = str(q2.friend) || null;
+    o.worlds = {};
+    if (!inner) {
+      for (const [k8, w] of Object.entries(obj(q2.worlds)).slice(-24)) if (/^-?\d{1,9}(\.-?\d{1,9}){3,4}$/.test(k8)) {
+        const c = cleanMortal({ ...obj(w), name: "x" }, true);
+        o.worlds[k8] = Object.fromEntries(LOCAL.map((e) => [e, c[e]]));
+      }
+    }
+    return o;
+  }
+
   // src/creatures/body.js
   var k2 = (c, f2) => [c[0] * f2, c[1] * f2, c[2] * f2];
   var mix2 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -34569,506 +35077,6 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return Array.isArray(l) ? l.filter((d) => d && DEEP_KINDS[d.k] && [d.x, d.y, d.z, d.yaw, d.seed].every(Number.isFinite)).slice(0, 80).map((d) => ({ k: d.k, x: d.x, y: d.y, z: d.z, yaw: d.yaw, seed: d.seed, name: String(d.name || DEEP_KINDS[d.k].name).slice(0, 40), ...d.found ? { found: 1 } : {} })) : null;
   }
 
-  // src/mortal/items.js
-  var I = {};
-  var add2 = (id2, n, k8, v, o = {}) => {
-    I[id2] = { id: id2, n, k: k8, v, ...o };
-  };
-  add2("stick", "Stick", "mat", 1, { wild: 1 });
-  add2("wood", "Wood", "mat", 2, { wild: 1 });
-  add2("stone", "Stone", "mat", 1, { wild: 1 });
-  add2("coal", "Coal", "mat", 4, { wild: 1 });
-  add2("copper_ore", "Copper ore", "mat", 5, { wild: 1 });
-  add2("tin_ore", "Tin ore", "mat", 6, { wild: 1 });
-  add2("iron_ore", "Iron ore", "mat", 8, { wild: 1 });
-  add2("silver_ore", "Silver ore", "mat", 16, { wild: 1 });
-  add2("gold_ore", "Gold ore", "mat", 26, { wild: 1 });
-  add2("gem", "Gemstone", "mat", 60, { wild: 1 });
-  add2("crystal", "Crystal shard", "mat", 22, { wild: 1 });
-  add2("hide", "Hide", "mat", 5, { wild: 1 });
-  add2("bone", "Bone", "mat", 2, { wild: 1 });
-  add2("feather", "Feather", "mat", 2, { wild: 1 });
-  add2("horn", "Horn", "mat", 12, { wild: 1 });
-  add2("herb", "Herb", "mat", 3, { wild: 1 });
-  add2("wheat", "Wheat", "mat", 2, { wild: 1, shop: 1 });
-  add2("cloth", "Cloth", "mat", 7, { shop: 1 });
-  add2("bronze", "Bronze bar", "mat", 18);
-  add2("iron", "Iron bar", "mat", 26);
-  add2("steel", "Steel bar", "mat", 72);
-  add2("silver", "Silver bar", "mat", 42);
-  add2("gold", "Gold bar", "mat", 68);
-  var eat = (id2, n, v, food, o = {}) => add2(id2, n, "food", v, { food, ...o });
-  eat("berries", "Berries", 1, 8, { wild: 1 });
-  eat("mushroom", "Mushrooms", 2, 7, { wild: 1, ill: 0.06 });
-  eat("meat", "Raw meat", 4, 8, { wild: 1, ill: 0.35 });
-  eat("fish", "Raw fish", 4, 7, { wild: 1, ill: 0.2 });
-  eat("meat_cooked", "Roast meat", 8, 36, { hp: 6 });
-  eat("fish_cooked", "Grilled fish", 8, 30, { hp: 5 });
-  eat("bread", "Bread", 5, 26, { shop: 1 });
-  eat("stew", "Hunter\u2019s stew", 18, 62, { hp: 18, warm: 90 });
-  eat("honey", "Honey", 7, 14, { hp: 8, shop: 1 });
-  add2("potion_heal", "Healing draught", "potion", 24, { hp: 60 });
-  add2("potion_vigor", "Draught of vigour", "potion", 22, { breath: 100, vigor: 60 });
-  add2("antidote", "Antidote", "potion", 16, { cure: 1 });
-  var T = [["stone", "Stone", 1], ["bronze", "Bronze", 5], ["iron", "Iron", 10], ["steel", "Steel", 30]];
-  var arm = (id2, n, v, o) => add2(id2, n, "hand", v, o);
-  T.forEach(([t, n, m2], i) => {
-    arm(`axe_${t}`, `${n} axe`, [5, 42, 60, 164][i], { tier: i, chop: 1 + i * 0.75, dmg: 11 + i * 4.5, reach: 1.9, rate: 0.78, tire: 13, hold: "AXE", skill: "blades" });
-    arm(`pick_${t}`, `${n} pick`, [6, 60, 86, 236][i], { tier: i, mine: 1 + i * 0.7, dmg: 9 + i * 4, reach: 1.9, rate: 0.72, tire: 11, hold: "PICK", skill: "blades" });
-    arm(`spear_${t}`, `${n} spear`, [6, 24, 34, 92][i], { tier: i, dmg: 14 + i * 6, reach: 2.8, rate: 0.62, tire: 12, hold: "SPEAR", stab: 1, skill: "blades" });
-    if (i) arm(`sword_${t}`, `${n} sword`, [0, 62, 88, 240][i], { tier: i, dmg: 12 + i * 8, reach: 2.05, rate: 0.5, tire: 10, hold: "SWORD", skill: "blades" });
-    void m2;
-  });
-  arm("club", "Club", 4, { tier: 0, dmg: 12, reach: 1.75, rate: 0.6, tire: 11, hold: "CLUB", blunt: 1, skill: "blades" });
-  arm("bow", "Hunting bow", 16, { tier: 1, bow: 1, dmg: 24, rate: 0.9, tire: 9, hold: "BOW", two: 1, skill: "archery" });
-  arm("longbow", "Longbow", 62, { tier: 2, bow: 1, dmg: 38, rate: 1.05, tire: 12, hold: "BOW", two: 1, skill: "archery" });
-  arm("rod", "Fishing rod", 9, { fish: 1, dmg: 3, reach: 2, rate: 0.8, tire: 6, hold: "ROD", two: 1, skill: "blades" });
-  add2("arrow", "Arrows", "ammo", 1, { shop: 1 });
-  add2("torch", "Torch", "off", 3, { light: 1, hold: "TORCH" });
-  add2("shield_wood", "Wooden shield", "off", 16, { block: 0.72, hold: "SHIELD" });
-  add2("shield_iron", "Iron shield", "off", 92, { block: 0.88, hold: "SHIELD" });
-  add2("armour_fur", "Fur coat", "body", 30, { guard: 0.1, warm: 0.9, look: "fur" });
-  add2("armour_leather", "Leather armour", "body", 42, { guard: 0.2, warm: 0.4, look: "leather" });
-  add2("armour_bronze", "Bronze armour", "body", 130, { guard: 0.32, warm: 0.2, look: "bronze", metal: 1 });
-  add2("armour_iron", "Iron armour", "body", 190, { guard: 0.44, warm: 0.2, look: "iron", metal: 1 });
-  add2("armour_steel", "Steel armour", "body", 480, { guard: 0.56, warm: 0.2, look: "steel", metal: 1 });
-  add2("campfire", "Campfire", "place", 8, { at: "fire" });
-  add2("tent", "Tent", "place", 34, { bed: 1 });
-  add2("workbench", "Workbench", "place", 18, { at: "bench" });
-  add2("furnace", "Furnace", "place", 22, { at: "forge" });
-  add2("chest", "Chest", "place", 14, { store: 1 });
-  add2("raft", "Raft", "place", 46, { boat: 5.5 });
-  add2("boat", "Sailing boat", "place", 210, { boat: 12, shop: 1 });
-  add2("ring", "Gold ring", "misc", 78);
-  add2("necklace", "Jewelled necklace", "misc", 210);
-  add2("letter", "Sealed letter", "quest", 0, { rare: 1 });
-  add2("parcel", "Parcel", "quest", 0, { rare: 1 });
-  add2("treaty", "Treaty", "quest", 0, { rare: 1 });
-  add2("relic", "Old relic", "quest", 0, { rare: 1 });
-  var charm = (id2, n, v, c, note) => add2(id2, n, "charm", v, { rare: 1, charm: c, note });
-  charm("charm_heart", "Heart of the mountain", 380, { hp: 40 }, "Forty more points of health.");
-  charm("charm_wind", "Feather of the first bird", 380, { fall: 1, breath: 0.3 }, "Falls do not hurt, and breath lasts longer.");
-  charm("charm_ember", "Ember that never died", 380, { warm: 1, dmg: 0.12 }, "Keeps the cold away and heats every blow.");
-  charm("charm_tide", "Shell of the drowned king", 380, { swim: 1, mana: 30 }, "Water never tires you. More magic.");
-  charm("charm_star", "Splinter of a fallen star", 420, { mana: 40, regen: 0.6 }, "Magic comes back much faster.");
-  arm("blade_old", "Blade of a lost hall", 520, { rare: 1, tier: 3, dmg: 44, reach: 2.15, rate: 0.48, tire: 9, hold: "SWORD", skill: "blades", lit: 1 });
-  var ITEMS = I;
-  var SKILLS = { blades: "Fighting", archery: "Archery", mining: "Mining", wood: "Woodcraft", hunting: "Hunting", speech: "Speech", craft: "Craft", magic: "Magic", sailing: "Riding and sailing" };
-  var R4 = [];
-  var mk = (out2, need, at3 = "hand", o = {}) => R4.push({ out: out2, need, at: at3, n: 1, lvl: 0, ...o });
-  mk("stick", { wood: 1 }, "hand", { n: 3 });
-  mk("club", { wood: 1 });
-  mk("torch", { stick: 2 });
-  mk("axe_stone", { stick: 1, stone: 2 });
-  mk("pick_stone", { stick: 1, stone: 3 });
-  mk("spear_stone", { stick: 2, stone: 1 });
-  mk("bow", { stick: 3, hide: 1 });
-  mk("arrow", { stick: 2, feather: 1, stone: 1 }, "hand", { n: 8 });
-  mk("rod", { stick: 2, hide: 1 });
-  mk("campfire", { wood: 2, stone: 3 });
-  mk("tent", { stick: 6, hide: 4 });
-  mk("workbench", { wood: 8 });
-  mk("furnace", { stone: 14, wood: 2 });
-  mk("chest", { wood: 6 }, "bench");
-  mk("raft", { wood: 14, hide: 3 }, "bench");
-  mk("boat", { wood: 30, cloth: 6, iron: 3 }, "bench", { lvl: 8 });
-  mk("meat_cooked", { meat: 1 }, "fire");
-  mk("fish_cooked", { fish: 1 }, "fire");
-  mk("bread", { wheat: 2 }, "fire");
-  mk("stew", { meat: 1, mushroom: 2, herb: 1 }, "fire", { lvl: 2 });
-  mk("potion_heal", { herb: 4, honey: 1 }, "fire", { lvl: 3, skill: "magic" });
-  mk("potion_vigor", { herb: 2, berries: 6 }, "fire", { lvl: 3 });
-  mk("antidote", { herb: 3, mushroom: 1 }, "fire", { lvl: 1 });
-  mk("armour_fur", { hide: 5 });
-  mk("armour_leather", { hide: 7 }, "bench", { lvl: 3 });
-  mk("shield_wood", { wood: 4, hide: 1 }, "bench");
-  mk("longbow", { wood: 4, hide: 2, horn: 2 }, "bench", { lvl: 10 });
-  mk("bronze", { copper_ore: 2, tin_ore: 1 }, "forge");
-  mk("iron", { iron_ore: 2, coal: 1 }, "forge", { lvl: 5 });
-  mk("steel", { iron: 2, coal: 3 }, "forge", { lvl: 14 });
-  mk("silver", { silver_ore: 2, coal: 1 }, "forge", { lvl: 4 });
-  mk("gold", { gold_ore: 2, coal: 1 }, "forge", { lvl: 6 });
-  mk("ring", { gold: 1 }, "forge", { lvl: 8 });
-  mk("necklace", { gold: 1, silver: 1, gem: 1 }, "forge", { lvl: 12 });
-  [["bronze", 2], ["iron", 9], ["steel", 18]].forEach(([t, l]) => {
-    mk(`axe_${t}`, { [t]: 2, stick: 1 }, "forge", { lvl: l });
-    mk(`pick_${t}`, { [t]: 3, stick: 1 }, "forge", { lvl: l });
-    mk(`spear_${t}`, { [t]: 1, stick: 2 }, "forge", { lvl: l });
-    mk(`sword_${t}`, { [t]: 3, hide: 1 }, "forge", { lvl: l + 1 });
-    mk(`armour_${t}`, { [t]: 6, hide: 2 }, "forge", { lvl: l + 2 });
-  });
-  mk("shield_iron", { iron: 3, wood: 2 }, "forge", { lvl: 9 });
-  var RECIPES = R4;
-  var TRADES = {
-    farmer: { skills: { craft: 3, hunting: 1 }, bag: { bread: 3, wheat: 6, club: 1 } },
-    gatherer: { skills: { hunting: 3, wood: 2 }, bag: { berries: 6, herb: 3, spear_stone: 1 } },
-    woodcutter: { skills: { wood: 7 }, bag: { axe_stone: 1, wood: 4, bread: 2 } },
-    builder: { skills: { craft: 6, wood: 3 }, bag: { axe_stone: 1, stone: 6, bread: 2 } },
-    fisher: { skills: { sailing: 5, hunting: 2 }, bag: { rod: 1, fish: 3, bread: 1 } },
-    trader: { skills: { speech: 7 }, bag: { cloth: 3, bread: 3, club: 1 }, gold: 60 },
-    guard: { skills: { blades: 6 }, bag: { spear_bronze: 1, shield_wood: 1, bread: 2 }, gold: 12 },
-    priest: { skills: { magic: 5, speech: 3 }, bag: { herb: 6, potion_heal: 1, bread: 1 } },
-    smith: { skills: { craft: 9, mining: 3 }, bag: { pick_stone: 1, coal: 4, bronze: 2, bread: 1 }, gold: 15 },
-    elder: { skills: { speech: 6, hunting: 3 }, bag: { bread: 2, herb: 4 } },
-    ruler: { skills: { speech: 9, blades: 3 }, bag: { sword_bronze: 1, ring: 1, bread: 3 }, gold: 160 },
-    stranger: { skills: {}, bag: { bread: 3, club: 1, torch: 1 }, gold: 10 }
-  };
-
-  // src/mortal/self.js
-  var levelOf = (xp) => Math.min(50, Math.floor(Math.pow(Math.max(0, xp) / 9, 0.6)));
-  var xpFor = (l) => 9 * Math.pow(l, 1 / 0.6);
-  var BELT = /* @__PURE__ */ new Set(["hand", "off", "food", "potion", "place"]);
-  var MOST = 99;
-  var SLOT = { hand: "hand", off: "off", body: "body", charm: "charm" };
-  var HARD = { gentle: { name: "Gentle", hurt: 0.5, need: 0.6, mend: 2, sight: 0.6 }, fair: { name: "Fair", hurt: 1, need: 1, mend: 1, sight: 1 }, harsh: { name: "Harsh", hurt: 1.45, need: 1.35, mend: 0.7, sight: 1.3 } };
-  var Mortal = class _Mortal {
-    constructor(o = {}) {
-      this.name = o.name || "Nameless";
-      this.sex = o.sex ? 1 : 0;
-      this.age = o.age || 20;
-      this.roll = o.roll === void 0 ? 0.5 : o.roll;
-      this.cul = o.cul || 0;
-      this.job = o.job || "stranger";
-      this.look = o.look ? cleanLook(o.look) : null;
-      this.key = o.key || "";
-      this.town = o.town || 0;
-      this.born = o.born === void 0 ? 0 : o.born;
-      this.x = o.x || 0;
-      this.y = o.y || 0;
-      this.z = o.z || 0;
-      this.yaw = o.yaw || 0;
-      this.hp = o.hp === void 0 ? 100 : o.hp;
-      this.breath = o.breath === void 0 ? 100 : o.breath;
-      this.food = o.food === void 0 ? 80 : o.food;
-      this.mana = o.mana || 0;
-      this.gold = o.gold || 0;
-      this.bag = (o.bag || []).map((e) => e.slice());
-      this.gear = { hand: null, off: null, body: null, charm: null, ...o.gear || {} };
-      this.xp = { ...o.xp || {} };
-      this.quick = (o.quick || []).slice(0, 5);
-      while (this.quick.length < 5) this.quick.push(null);
-      this.ties = { ...o.ties || {} };
-      this.quests = (o.quests || []).slice();
-      this.done = o.done || 0;
-      this.law = { ...o.law || {} };
-      this.spells = (o.spells || []).slice();
-      this.spell = o.spell || this.spells[0] || null;
-      this.wells = { ...o.wells || {} };
-      this.pets = (o.pets || []).slice();
-      this.spouse = o.spouse || null;
-      this.friend = o.friend || null;
-      this.kills = o.kills || 0;
-      this.marks = (o.marks || []).slice(0, 6);
-      this.warm = o.warm || 0;
-      this.vigor = o.vigor || 0;
-      this.ill = o.ill || 0;
-      this.worlds = { ...o.worlds || {} };
-      this.hard = HARD[o.hard] ? o.hard : "fair";
-      this.dead = null;
-      this.rest = 99;
-      this.told = {};
-    }
-    // ---- the bag: [id, how many]
-    get room() {
-      return 36;
-    }
-    count(id2) {
-      let n = 0;
-      for (const e of this.bag) if (e[0] === id2) n += e[1];
-      return n;
-    }
-    has(id2, n = 1) {
-      return this.count(id2) >= n;
-    }
-    add(id2, n = 1) {
-      if (!ITEMS[id2] || !(n > 0)) return 0;
-      let left = Math.floor(n);
-      for (const e of this.bag) if (e[0] === id2 && e[1] < MOST && left) {
-        const k8 = Math.min(left, MOST - e[1]);
-        e[1] += k8;
-        left -= k8;
-      }
-      while (left > 0 && this.bag.length < this.room) {
-        const k8 = Math.min(left, MOST);
-        this.bag.push([id2, k8]);
-        left -= k8;
-      }
-      const got = Math.floor(n) - left, free = this.quick.indexOf(null);
-      if (got && free >= 0 && BELT.has(ITEMS[id2].k) && !this.quick.includes(id2)) this.quick[free] = id2;
-      return got;
-    }
-    take(id2, n = 1) {
-      if (!this.has(id2, n)) return false;
-      for (let i = this.bag.length - 1; i >= 0 && n > 0; i--) {
-        const e = this.bag[i];
-        if (e[0] !== id2) continue;
-        const k8 = Math.min(n, e[1]);
-        e[1] -= k8;
-        n -= k8;
-        if (!e[1]) this.bag.splice(i, 1);
-      }
-      if (!this.has(id2)) {
-        for (const s2 of Object.keys(this.gear)) if (this.gear[s2] === id2) this.gear[s2] = null;
-      }
-      return true;
-    }
-    // ---- what is worn. Wearing it again takes it off.
-    wear(id2) {
-      const I2 = ITEMS[id2], s2 = I2 && SLOT[I2.k];
-      if (!s2 || !this.has(id2)) return false;
-      const g6 = this.gear;
-      if (g6[s2] === id2) {
-        g6[s2] = null;
-        return true;
-      }
-      g6[s2] = id2;
-      if (s2 === "hand" && I2.two) g6.off = g6.off && ITEMS[g6.off].light ? g6.off : null;
-      if (s2 === "off" && !I2.light && g6.hand && ITEMS[g6.hand].two) g6.hand = null;
-      if (I2.two && g6.off) g6.off = null;
-      return true;
-    }
-    get charm() {
-      return this.gear.charm && ITEMS[this.gear.charm].charm || {};
-    }
-    get maxHp() {
-      return 100 + Math.min(40, levelOf(this.xp.blades || 0) + levelOf(this.xp.hunting || 0)) + (this.charm.hp || 0);
-    }
-    get maxMana() {
-      return this.spells.length ? 40 + 2 * this.skill("magic") + (this.charm.mana || 0) : 0;
-    }
-    get warmth() {
-      return clamp2((this.gear.body ? ITEMS[this.gear.body].warm || 0 : 0) + (this.charm.warm || 0) + (this.warm > 0 ? 0.8 : 0), 0, 1);
-    }
-    weapon() {
-      const I2 = this.gear.hand ? ITEMS[this.gear.hand] : { id: "", n: "Fists", dmg: 6, reach: 1.55, rate: 0.42, tire: 6, blunt: 1, skill: "blades" }, l = this.skill(I2.skill);
-      return { ...I2, dmg: I2.dmg * (1 + l * 0.018) * (1 + (this.charm.dmg || 0)), rate: I2.rate * (1 - l * 4e-3) };
-    }
-    // ---- food, making, learning
-    use(id2) {
-      const I2 = ITEMS[id2];
-      if (!I2 || !this.has(id2) || I2.k !== "food" && I2.k !== "potion") return null;
-      this.take(id2, 1);
-      const o = { id: id2 };
-      if (I2.food) this.food = Math.min(100, this.food + I2.food);
-      if (I2.hp) this.hp = Math.min(this.maxHp, this.hp + I2.hp);
-      if (I2.breath) this.breath = 100;
-      if (I2.vigor) this.vigor = I2.vigor;
-      if (I2.warm) this.warm = I2.warm;
-      if (I2.cure) this.ill = 0;
-      if (I2.ill && Math.random() < I2.ill) {
-        this.ill = 40;
-        o.ill = true;
-      }
-      return o;
-    }
-    canMake(r, at3) {
-      return at3.includes(r.at) && this.skill("craft") >= r.lvl && Object.entries(r.need).every(([k8, n]) => this.has(k8, n));
-    }
-    make(r, at3) {
-      if (!this.canMake(r, at3)) return false;
-      for (const [k8, n] of Object.entries(r.need)) this.take(k8, n);
-      if (this.add(r.out, r.n) < 1) {
-        for (const [k8, n] of Object.entries(r.need)) this.add(k8, n);
-        return false;
-      }
-      this.gain("craft", 3 + r.lvl * 0.8 + Object.keys(r.need).length);
-      return true;
-    }
-    skill(s2) {
-      return levelOf(this.xp[s2] || 0);
-    }
-    // Returns the new level when one was reached.
-    gain(s2, n) {
-      if (!SKILLS[s2]) return 0;
-      const a = this.skill(s2);
-      this.xp[s2] = Math.round(((this.xp[s2] || 0) + n) * 10) / 10;
-      const b = this.skill(s2);
-      return b > a ? b : 0;
-    }
-    part(s2) {
-      const l = this.skill(s2), x = this.xp[s2] || 0;
-      return l >= 50 ? 1 : clamp2((x - xpFor(l)) / (xpFor(l + 1) - xpFor(l)), 0, 1);
-    }
-    // ---- the body. Returns what is worth telling: { k }.
-    // e: cold, heat 0..1, fire: near one, swim, sprint, burn 0..1, rest: asleep or sitting, well: mana flows here
-    tick(dt, e) {
-      const ev = [], say = (k8) => {
-        if (!(this.told[k8] > 0)) {
-          this.told[k8] = 45;
-          ev.push({ k: k8 });
-        }
-      };
-      for (const k8 of Object.keys(this.told)) this.told[k8] -= dt;
-      if (this.dead) return ev;
-      this.rest += dt;
-      for (const k8 of ["warm", "vigor", "ill"]) if (this[k8] > 0) this[k8] = Math.max(0, this[k8] - dt);
-      const c = this.charm;
-      this.food = Math.max(0, this.food - dt * HARD[this.hard].need * (e.rest ? 0.03 : e.sprint ? 0.11 : 0.055));
-      let hurt = 0, cause = "";
-      if (this.food <= 0) {
-        hurt += 0.28 * dt;
-        cause = "hunger";
-        say("starving");
-      } else if (this.food < 20) say("hungry");
-      const chill = e.fire ? 0 : Math.max(0, (e.cold || 0) - this.warmth);
-      if (chill > 0.25) {
-        hurt += chill * 0.2 * dt;
-        cause = cause || "the cold";
-        say("cold");
-      }
-      if ((e.heat || 0) > 0.6 && this.gear.body && ITEMS[this.gear.body].metal) say("hot");
-      if (e.burn > 0) {
-        hurt += e.burn * 14 * dt;
-        cause = "fire";
-        say("burning");
-      }
-      if (this.ill > 0) {
-        hurt += 0.35 * dt;
-        cause = cause || "a bad stomach";
-      }
-      const tire = e.swim ? c.swim ? 0 : 2.6 : e.sprint ? (this.vigor > 0 ? 3 : 7.5) * (1 - (c.breath || 0)) : 0;
-      if (tire) {
-        this.breath = Math.max(0, this.breath - tire * dt);
-        this.rest = Math.min(this.rest, 0.4);
-        if (e.swim && this.breath <= 0) {
-          hurt += 7 * dt;
-          cause = "drowning";
-          say("drowning");
-        }
-      } else if (this.rest > 0.5) this.breath = Math.min(100, this.breath + dt * (e.rest ? 30 : 15) * (this.food > 0 ? 1 : 0.5) * (chill > 0.25 ? 0.6 : 1));
-      if (!hurt && this.food > 25) this.hp = Math.min(this.maxHp, this.hp + dt * (e.rest ? 1.6 : 0.16) * HARD[this.hard].mend * (0.5 + this.food / 100));
-      this.mana = Math.min(this.maxMana, this.mana + dt * (e.rest ? 1.6 : 0.55) * (1 + (e.well || 0)) * (1 + (c.regen || 0)));
-      if (hurt) {
-        this.hp -= hurt;
-        if (this.hp <= 0) {
-          this.hp = 0;
-          this.dead = cause;
-          ev.push({ k: "dead", cause });
-        }
-      }
-      return ev;
-    }
-    tired(n) {
-      if (this.breath < Math.min(n, 6)) return false;
-      this.breath = Math.max(0, this.breath - n);
-      this.rest = 0;
-      return true;
-    }
-    // Somebody or something strikes. o: block (shield up), dodge, raw: nothing helps
-    hurt(d, cause, o = {}) {
-      if (this.dead) return { dealt: 0 };
-      if (o.dodge) return { dealt: 0, dodged: true };
-      const B3 = this.gear.body ? ITEMS[this.gear.body].guard : 0;
-      let k8 = (o.raw ? d : d * (1 - B3)) * HARD[this.hard].hurt, blocked = false;
-      if (o.block && this.breath > 2) {
-        const s2 = this.gear.off && ITEMS[this.gear.off].block ? ITEMS[this.gear.off].block : 0.45;
-        k8 *= 1 - (o.perfect ? 1 : s2);
-        this.breath = Math.max(0, this.breath - d * (o.perfect ? 0.1 : 0.55));
-        this.rest = 0;
-        blocked = true;
-      }
-      this.hp -= k8;
-      if (this.hp <= 0) {
-        this.hp = 0;
-        this.dead = cause;
-        return { dealt: k8, blocked, dead: true };
-      }
-      return { dealt: k8, blocked };
-    }
-    // ---- ties to people: how much somebody likes this person, -100..100
-    tie(key3) {
-      return this.ties[key3] && this.ties[key3].v || 0;
-    }
-    bond(key3, d, o = {}) {
-      const t = this.ties[key3] || (this.ties[key3] = { v: 0 });
-      t.v = clamp2(Math.round((t.v + d) * 10) / 10, -100, 100);
-      Object.assign(t, o);
-      const K3 = Object.keys(this.ties);
-      if (K3.length > 160) {
-        const w = K3.filter((k8) => k8 !== this.spouse && k8 !== this.friend).sort((a, b) => Math.abs(this.ties[a].v) - Math.abs(this.ties[b].v))[0];
-        delete this.ties[w];
-      }
-      return t.v;
-    }
-    serialize() {
-      const o = {};
-      for (const k8 of ["name", "sex", "age", "roll", "cul", "job", "look", "key", "town", "born", "x", "y", "z", "yaw", "hp", "breath", "food", "mana", "gold", "bag", "gear", "xp", "quick", "ties", "quests", "done", "law", "spells", "spell", "wells", "pets", "spouse", "friend", "kills", "marks", "warm", "vigor", "ill", "worlds", "hard"]) o[k8] = this[k8];
-      return JSON.parse(JSON.stringify(o));
-    }
-    // A new life in somebody's trade.
-    static born(o) {
-      const m2 = new _Mortal(o), T2 = TRADES[m2.job] || TRADES.stranger;
-      for (const [k8, n] of Object.entries(T2.bag)) m2.add(k8, n);
-      m2.gold = (T2.gold || 0) + 4 + Math.floor(m2.roll * 12);
-      for (const [k8, l] of Object.entries(T2.skills)) m2.xp[k8] = Math.ceil(xpFor(l) * 10) / 10 + 0.1;
-      for (const [id2] of m2.bag) {
-        const I2 = ITEMS[id2];
-        if ((I2.k === "hand" || I2.k === "off" && I2.block) && !m2.gear[SLOT[I2.k]]) m2.wear(id2);
-      }
-      const q2 = m2.bag.map((e) => e[0]).filter((k8) => ["hand", "off", "food", "potion"].includes(ITEMS[k8].k)).slice(0, 5);
-      q2.forEach((k8, i) => {
-        m2.quick[i] = k8;
-      });
-      return m2;
-    }
-  };
-  var num2 = (v, a, b, d) => Number.isFinite(v) ? clamp2(v, a, b) : d;
-  var str = (v, n = 60) => typeof v === "string" ? v.slice(0, n) : "";
-  var obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
-  var LOCAL = ["ties", "law", "quests", "wells", "marks", "pets", "spouse", "friend", "town", "key"];
-  function cleanMortal(q2, inner = false) {
-    if (!q2 || typeof q2 !== "object" || typeof q2.name !== "string" || !q2.name) return null;
-    const o = { ...q2 };
-    o.name = q2.name.slice(0, 40);
-    o.sex = q2.sex ? 1 : 0;
-    o.age = num2(q2.age, 1, 130, 20);
-    o.roll = num2(q2.roll, 0, 1, 0.5);
-    o.cul = Math.round(num2(q2.cul, 0, 5, 0));
-    o.job = TRADES[q2.job] ? q2.job : "stranger";
-    o.look = q2.look ? cleanLook(q2.look) : null;
-    o.key = str(q2.key);
-    o.town = num2(q2.town, 0, 1e12, 0);
-    o.born = num2(q2.born, -1e5, 1e7, 0);
-    for (const k8 of ["x", "y", "z"]) o[k8] = num2(q2[k8], -2e4, 2e4, 0);
-    o.yaw = num2(q2.yaw, -1e4, 1e4, 0);
-    o.hp = num2(q2.hp, 1, 200, 100);
-    o.breath = num2(q2.breath, 0, 100, 100);
-    o.food = num2(q2.food, 0, 100, 60);
-    o.mana = num2(q2.mana, 0, 400, 0);
-    o.gold = Math.round(num2(q2.gold, 0, 1e9, 0));
-    o.done = num2(q2.done, 0, 1e6, 0);
-    o.kills = num2(q2.kills, 0, 1e6, 0);
-    for (const k8 of ["warm", "vigor", "ill"]) o[k8] = num2(q2[k8], 0, 600, 0);
-    o.bag = (Array.isArray(q2.bag) ? q2.bag : []).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 36).map(([k8, n]) => [k8, Math.floor(Math.min(MOST, n))]);
-    const own2 = new Set(o.bag.map((e) => e[0])), g6 = obj(q2.gear);
-    o.gear = {};
-    for (const s2 of ["hand", "off", "body", "charm"]) o.gear[s2] = own2.has(g6[s2]) && ITEMS[g6[s2]].k === s2 ? g6[s2] : null;
-    o.quick = (Array.isArray(q2.quick) ? q2.quick : []).slice(0, 5).map((k8) => ITEMS[k8] ? k8 : null);
-    o.xp = {};
-    for (const k8 of Object.keys(SKILLS)) if (Number.isFinite(obj(q2.xp)[k8])) o.xp[k8] = clamp2(q2.xp[k8], 0, 1e6);
-    o.ties = {};
-    for (const [k8, t] of Object.entries(obj(q2.ties)).slice(0, 200)) if (t && Number.isFinite(t.v)) o.ties[k8.slice(0, 40)] = { ...t, v: clamp2(t.v, -100, 100) };
-    o.law = {};
-    for (const [k8, v] of Object.entries(obj(q2.law))) if (Number.isFinite(v) && v > 0) o.law[k8] = Math.min(1e5, v);
-    o.wells = obj(q2.wells);
-    o.spells = (Array.isArray(q2.spells) ? q2.spells : []).filter((s2) => typeof s2 === "string").slice(0, 20);
-    o.spell = o.spells.includes(q2.spell) ? q2.spell : null;
-    o.quests = (Array.isArray(q2.quests) ? q2.quests : []).filter((e) => e && typeof e.k === "string").slice(0, 12);
-    o.pets = (Array.isArray(q2.pets) ? q2.pets : []).filter((e) => e && typeof e.s === "string").slice(0, 6);
-    o.marks = (Array.isArray(q2.marks) ? q2.marks : []).filter((e) => e && Number.isFinite(e.x) && Number.isFinite(e.z) && typeof e.n === "string").slice(0, 6).map((e) => ({ x: e.x, z: e.z, n: e.n.slice(0, 40) }));
-    o.hard = HARD[q2.hard] ? q2.hard : "fair";
-    o.spouse = str(q2.spouse) || null;
-    o.friend = str(q2.friend) || null;
-    o.worlds = {};
-    if (!inner) {
-      for (const [k8, w] of Object.entries(obj(q2.worlds)).slice(-24)) if (/^-?\d{1,9}(\.-?\d{1,9}){3,4}$/.test(k8)) {
-        const c = cleanMortal({ ...obj(w), name: "x" }, true);
-        o.worlds[k8] = Object.fromEntries(LOCAL.map((e) => [e, c[e]]));
-      }
-    }
-    return o;
-  }
-
   // src/mortal/magic.js
   var ELEMENTS = {
     ember: { n: "Ember", c: [255, 132, 48], lands: [B2.DESERT, B2.BADLANDS, B2.ASH, B2.SAVANNA], well: ["Cinder", "Ember", "Kiln", "Scorched"] },
@@ -35289,6 +35297,64 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return { ...q2, pay: clamp2(q2.pay, 0, 5e3), title: q2.title.slice(0, 80), text: q2.text.slice(0, 400), who: String(q2.who || "").slice(0, 40), tname: String(q2.tname || "").slice(0, 40) };
   }
 
+  // src/mortal/torch.js
+  var MOST2 = 400;
+  var REACH = 4.4;
+  function spotFor(w, eye, d, feet, reach2 = REACH) {
+    const D2 = (x, y, z) => w.density(x, y, z), wet = (x, y, z) => {
+      const s2 = w.sample(x, z, 1);
+      return s2.water > s2.h && y < s2.water && y > s2.h - 1;
+    }, H2 = w.edge - 0.6, inside = (x, z) => Math.abs(x) < H2 && Math.abs(z) < H2;
+    let t = 0, hit = null;
+    if (D2(...eye) > 0) return null;
+    while (t < reach2) {
+      const u = Math.min(reach2, t + 0.15);
+      if (D2(eye[0] + d[0] * u, eye[1] + d[1] * u, eye[2] + d[2] * u) > 0) {
+        let a = t, b = u;
+        for (let i = 0; i < 6; i++) {
+          const m2 = (a + b) / 2;
+          if (D2(eye[0] + d[0] * m2, eye[1] + d[1] * m2, eye[2] + d[2] * m2) > 0) b = m2;
+          else a = m2;
+        }
+        hit = b;
+        break;
+      }
+      t = u;
+    }
+    const turn5 = Math.atan2(-d[0], -d[2]);
+    if (hit !== null) {
+      const x = eye[0] + d[0] * hit, y = eye[1] + d[1] * hit, z = eye[2] + d[2] * hit, e = 0.4, n = [D2(x - e, y, z) - D2(x + e, y, z), D2(x, y - e, z) - D2(x, y + e, z), D2(x, y, z - e) - D2(x, y, z + e)], l = Math.hypot(...n) || 1;
+      if (!inside(x, z) || wet(x, y, z)) return null;
+      const up = n[1] / l;
+      if (up > 0.62) return { x, y, z, yaw: turn5, wall: 0 };
+      if (up > -0.6 && y > feet + 0.35) {
+        const h3 = Math.hypot(n[0], n[2]) || 1, yaw = Math.atan2(n[0] / h3, n[2] / h3);
+        return { x, y, z, yaw, wall: 1 };
+      }
+    }
+    const h = Math.hypot(d[0], d[2]) || 1, fx = d[0] / h, fz = d[2] / h;
+    for (let r = clamp2(hit === null ? 1.7 : hit * Math.hypot(d[0], d[2]) - 0.35, 0.45, 1.7); r > 0.3; r -= 0.35) {
+      const x = eye[0] + fx * r, z = eye[2] + fz * r;
+      if (!inside(x, z)) continue;
+      let y = Math.min(eye[1], feet + 1.4);
+      if (D2(x, y, z) > 0) continue;
+      for (const end = feet - 2.4; y > end; y -= 0.2) if (D2(x, y - 0.2, z) > 0) {
+        let a = y, b = y - 0.2;
+        for (let i = 0; i < 5; i++) {
+          const m2 = (a + b) / 2;
+          if (D2(x, m2, z) > 0) b = m2;
+          else a = m2;
+        }
+        return wet(x, a + 0.1, z) ? null : { x, y: b, z, yaw: turn5, wall: 0 };
+      }
+    }
+    return null;
+  }
+  var holds = (w, q2) => {
+    for (const e of [0.15, 0.4]) if ((q2.wall ? w.density(q2.x - Math.sin(q2.yaw) * e, q2.y, q2.z - Math.cos(q2.yaw) * e) : w.density(q2.x, q2.y - e, q2.z)) > -0.35) return true;
+    return false;
+  };
+
   // src/mortal/book.js
   var PLACED = { campfire: "CAMPFIRE", tent: "TENT", workbench: "WORKBENCH", furnace: "FURNACE", chest: "CHEST", raft: "RAFT", boat: "BOAT" };
   var fin = Number.isFinite;
@@ -35296,13 +35362,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var at = (q2) => q2 && fin(q2.x) && fin(q2.y) && fin(q2.z);
   var bagOf = (b) => list(b).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 60).map(([k8, n]) => [k8, Math.min(99, Math.floor(n))]);
   function cleanBook(b) {
-    const o = { v: 1, me: null, placed: [], graves: [], empty: {}, opened: {}, done: {}, past: [] };
+    const o = { v: 1, me: null, placed: [], torches: [], graves: [], empty: {}, opened: {}, done: {}, past: [] };
     if (!b || typeof b !== "object") return o;
     o.me = cleanMortal(b.me);
     if (o.me) {
       o.me.quests = o.me.quests.map(cleanQuest).filter(Boolean);
       if (!fin(o.me.left)) delete o.me.left;
     }
+    for (const q2 of list(b.torches)) if (Array.isArray(q2) && q2.length >= 4 && q2.slice(0, 4).every(fin) && o.torches.length < MOST2) o.torches.push([q2[0], q2[1], q2[2], q2[3], q2[4] === 1 ? 1 : 0]);
     for (const q2 of list(b.placed)) if (at(q2) && PLACED[q2.k] && o.placed.length < 60) o.placed.push({ k: q2.k, x: q2.x, y: q2.y, z: q2.z, yaw: fin(q2.yaw) ? q2.yaw : 0, ...q2.k === "chest" ? { bag: bagOf(q2.bag) } : {} });
     for (const q2 of list(b.graves)) if (at(q2) && o.graves.length < 12) o.graves.push({ x: q2.x, y: q2.y, z: q2.z, yaw: fin(q2.yaw) ? q2.yaw : 0, name: String(q2.name || "Somebody").slice(0, 40), age: fin(q2.age) ? q2.age : 0, by: String(q2.by || "").slice(0, 60), gold: fin(q2.gold) ? Math.max(0, Math.round(q2.gold)) : 0, bag: bagOf(q2.bag) });
     for (const n of ["empty", "opened", "done"]) for (const [k8, v] of Object.entries(b[n] && typeof b[n] === "object" && !Array.isArray(b[n]) ? b[n] : {}).slice(0, 2e3)) if (fin(v)) o[n][k8] = v;
@@ -35344,7 +35411,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
   function cleanBox(b) {
     const params = cleanParams(b.params), half = Math.min(1e5, sizeOf(params.size).side / 2), c = b.cam || {};
-    return { v: 1, gen: num3(b.gen, 1, 1e6, 1), name: String(b.name || "Unnamed box").trim().slice(0, 40) || "Unnamed box", params, time: num3(b.time, 0, 23.999, 9), cycle: b.cycle !== false, bright: num3(b.bright, 0.2, 2, 1), cam: { x: num3(c.x, -half, half, 0), z: num3(c.z, -half, half, 0), D: num3(c.D, 3, half * 8, half * 4), yaw: num3(c.yaw, -1e4, 1e4, 0.785), pitch: num3(c.pitch, 0.05, 1.55, 0.7) }, edits: b.edits, preview: b.preview, created: num3(b.created, 0, 1e15, Date.now()), played: num3(b.played, 0, 1e15, Date.now()), minutes: num3(b.minutes, 0, 1e9, 0), peoples: ["none", "few", "many"].includes(b.peoples) ? b.peoples : "few", beasts: BEASTS[b.beasts] ? b.beasts : "all", past: num3(b.past, 0, 300, 120), life: b.life && typeof b.life === "object" ? b.life : null, sky: b.sky && typeof b.sky === "object" ? b.sky : null, deep: cleanDeep(b.deep), mortal: cleanBook(b.mortal), grove: Array.isArray(b.grove) ? b.grove : null, guests: (Array.isArray(b.guests) ? b.guests : []).slice(0, 40).filter((q2) => q2 && sound(q2) && Number.isFinite(q2.n)), hero: b.hero && typeof b.hero === "object" ? { look: cleanLook(b.hero.look) } : null, ...params.size === "infinite" ? { cosmos: cleanCosmos(b.cosmos) } : {} };
+    return { v: 1, gen: num3(b.gen, 1, 1e6, 1), name: String(b.name || "Unnamed box").trim().slice(0, 40) || "Unnamed box", params, time: num3(b.time, 0, 23.999, 9), cycle: b.cycle !== false, bright: num3(b.bright, 0.2, 2, 1), cam: { x: num3(c.x, -half, half, 0), z: num3(c.z, -half, half, 0), D: num3(c.D, 3, half * 8, half * 4), yaw: num3(c.yaw, -1e4, 1e4, 0.785), pitch: num3(c.pitch, 0.05, 1.55, 0.7) }, edits: b.edits, preview: b.preview, created: num3(b.created, 0, 1e15, Date.now()), played: num3(b.played, 0, 1e15, Date.now()), minutes: num3(b.minutes, 0, 1e9, 0), peoples: ["none", "few", "many"].includes(b.peoples) ? b.peoples : "few", beasts: BEASTS[b.beasts] ? b.beasts : "all", past: num3(b.past, 0, 300, 120), life: b.life && typeof b.life === "object" ? b.life : null, sky: b.sky && typeof b.sky === "object" ? b.sky : null, deep: cleanDeep(b.deep), mortal: cleanBook(b.mortal), grove: Array.isArray(b.grove) ? b.grove : null, guests: (Array.isArray(b.guests) ? b.guests : []).slice(0, 40).filter((q2) => q2 && sound(q2) && Number.isFinite(q2.n)), hero: b.hero && typeof b.hero === "object" ? { look: cleanLook(b.hero.look), me: cleanMortal(b.hero.me) } : null, ...params.size === "infinite" ? { cosmos: cleanCosmos(b.cosmos) } : {} };
   }
   async function packBox(b, planets = {}) {
     const own2 = Object.keys(planets).filter((k8) => planets[k8] && planets[k8].edits), inner = await Promise.all(own2.map(async (k8) => new Uint8Array(await packBox({ ...planets[k8], preview: null }))));
@@ -36566,7 +36633,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       a.mode = "gen";
       if (r.on) {
-        r.powers.stop();
+        r.quit();
         r.on = false;
         a.living.figures.hero = null;
       }
@@ -38621,7 +38688,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
 
   // src/plants/grow.js
   var STEPS = 14;
-  var MOST2 = 340;
+  var MOST3 = 340;
   var R5 = 13;
   var W4 = 2 * R5 + 1;
   var H = 38;
@@ -38637,7 +38704,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.cuts = cuts;
       this.step = 0;
       this.n = 0;
-      const f2 = () => new Float32Array(MOST2 + 8), i = () => new Int16Array(MOST2 + 8).fill(-1), u = () => new Uint8Array(MOST2 + 8);
+      const f2 = () => new Float32Array(MOST3 + 8), i = () => new Int16Array(MOST3 + 8).fill(-1), u = () => new Uint8Array(MOST3 + 8);
       this.x = f2();
       this.y = f2();
       this.z = f2();
@@ -38815,7 +38882,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         l = 0;
         void l;
       }
-      for (let k8 = 0; k8 < n && this.n < MOST2; k8++) {
+      for (let k8 = 0; k8 < n && this.n < MOST3; k8++) {
         const [lx, ly, lz] = this._seek(x, y, z), j = D2.wild || 0.12, seek = D2.seek * (o ? 1 : 0.35), tw = (D2.twist || 0) * (o ? 1 : 0.3), up = o ? D2.up - (D2.droop || 0) * Math.min(1, Math.hypot(x, z) / 4) : D2.stand === void 0 ? 0.35 : D2.stand;
         let ax = dx + lx * seek + (hash2(this.seed, this.n, 5) - 0.5) * j * 2 - z * tw * 0.12, ay = dy + ly * seek + up, az = dz + lz * seek + (hash2(this.seed, this.n, 6) - 0.5) * j * 2 + x * tw * 0.12;
         if (o && D2.flat) ay *= 1 - D2.flat;
@@ -39425,7 +39492,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var luckOf = (scale) => (scale - 0.78) * 2;
 
   // src/plants/grove.js
-  var MOST3 = 700;
+  var MOST4 = 700;
   var CUTS = 9;
   var keyAt = (x, z) => (Math.round(x * 8) + 262144) * 524288 + Math.round(z * 8) + 262144;
   var Grove = class _Grove {
@@ -39452,7 +39519,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (!t) {
         t = { key: k8, type: p.type, q: p.q, u: luckOf(p.scale), life, cuts: [], year };
         this.trees.set(k8, t);
-        if (this.trees.size > MOST3) this.trees.delete(this.trees.keys().next().value);
+        if (this.trees.size > MOST4) this.trees.delete(this.trees.keys().next().value);
       }
       t.year = year;
       this.v++;
@@ -39528,7 +39595,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     static parse(flora, l, world) {
       const g6 = new _Grove(flora, world);
-      if (Array.isArray(l)) for (const t of l.slice(-MOST3)) {
+      if (Array.isArray(l)) for (const t of l.slice(-MOST4)) {
         if (!Array.isArray(t) || t.length !== 7 || !t.slice(0, 6).every(Number.isFinite) || !Array.isArray(t[6]) || !t[6].every(Number.isInteger) || !flora[t[1]]) continue;
         const cuts = [];
         for (let i = 0; i + 1 < t[6].length && cuts.length < CUTS; i += 2) cuts.push([t[6][i], t[6][i + 1]]);
@@ -41624,7 +41691,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return;
       }
       if (app.ui.modal) {
-        if (app.rider.mortal) app.ui.mortal.again(k8);
+        if (app.rider.on) app.ui.mortal.again(k8);
         return;
       }
       if (app.mode === "space") {
@@ -41695,12 +41762,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         H2.key(k8);
         return;
       }
-      if (/^[1-7]$/.test(k8)) H2.pickN(+k8);
+      if (this.app.ui.mortal.godKey(k8)) {
+        e.preventDefault();
+        return;
+      }
+      if (/^[1-8]$/.test(k8)) H2.pickN(+k8);
       else if (k8 === "f") r.toggleFly();
       else if (k8 === "v") r.view();
-      else if (k8 === "q") r.powers.senses();
-      else if (k8 === "t") r.powers.time();
-      else if (k8 === "r") r.powers.next();
+      else if (k8 === "q") r.gods.senses();
+      else if (k8 === "t") r.gods.time();
+      else if (k8 === "r") r.gods.next();
       else if (k8 === "g") r.rise();
       else if (k8 === "z") this.app.tools.undo();
       else if (k8 === "h") this.app.ui.hide();
@@ -43926,7 +43997,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // Friends and tame beasts stay close.
     _heel(a, dt) {
       const me = this.me;
-      if (!me || a.stay) {
+      if (!me || a.stay || me.aloft) {
         a.a += dt;
         if (a.act !== "talk") a.act = "";
         this._rest(a, dt);
@@ -48232,6 +48303,19 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var THINGS = {
     CHEST: KINDS5.CHEST,
     TORCH: KINDS5.TORCH,
+    // Torches somebody set: a stake in the ground, a bracket on a wall. Origin where they touch the rock, +z away from it.
+    STAKE: () => {
+      const q2 = g5().tube([0.02, -0.25, 0], [0, 1.02, 0], 0.035, 0.05, 5, DARK4).tube([0, 0.86, 0], [0, 1.08, 0], 0.075, 0.085, 6, k7(CLOTH2, 0.55));
+      for (let i = 0; i < 4; i++) {
+        const a = i * 1.571 + 0.4;
+        q2.blob([Math.cos(a) * 0.13, 0.02, Math.sin(a) * 0.13], 0.09, k7(ROCK2, 0.8 + 0.1 * i), 0, 0, 0.7, 0.16, i + 1);
+      }
+      return flame(q2, 1.06, 0.9);
+    },
+    SCONCE: () => {
+      const q2 = g5().box(-0.08, -0.2, -0.12, 0.08, 0.14, 0.04, IRON4).tube([0, -0.1, 0.02], [0, 0.3, 0.24], 0.032, 0.05, 5, DARK4).tube([0, 0.2, 0.185], [0, 0.34, 0.262], 0.07, 0.08, 6, k7(CLOTH2, 0.55));
+      return q2.cone([0, 0.33, 0.255], 0.14, 0.46, 5, [255, 196, 90], GLOW2).cone([0.04, 0.33, 0.285], 0.09, 0.6, 4, [255, 238, 170], GLOW2, 0.5);
+    },
     CAMPFIRE: () => {
       const q2 = ring(g5(), 7, 0.62, 0.08, 0.17, ROCK2);
       for (const a of [0.3, 1.35, 2.4]) q2.tube([Math.cos(a) * 0.5, 0.06, Math.sin(a) * 0.5], [-Math.cos(a) * 0.42, 0.26, -Math.sin(a) * 0.42], 0.075, 0.065, 5, DARK4);
@@ -48483,6 +48567,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           }
         }
       }
+      this._torches(c, dt, fx, l);
       for (const q2 of S4.graves) if (near2(q2, 110)) l.push({ k: "GRAVE", x: q2.x, y: q2.y, z: q2.z, yaw: q2.yaw, out: this._out(q2) });
       for (const q2 of this.wells) if (near2(q2, 260)) {
         const E = ELEMENTS[q2.el];
@@ -48512,6 +48597,56 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       for (const q2 of this.extra) l.push(q2);
       this.things.show(l);
+    }
+    // ---- torches: [x, y, z, yaw, on a wall]
+    light(q2) {
+      const T2 = this.book.torches;
+      if (T2.length >= MOST2) return false;
+      T2.push([q2.x, q2.y, q2.z, q2.yaw, q2.wall ? 1 : 0].map((v) => Math.round(v * 1e3) / 1e3));
+      return true;
+    }
+    // The one at hand, in the direction f.
+    torchAt(x, y, z, f2, r = 2.4) {
+      let best = null, m2 = r;
+      for (const q2 of this.book.torches) {
+        const X2 = q2[0] - x, Z = q2[2] - z, d = Math.hypot(X2, Z);
+        if (d > m2 || Math.abs(q2[1] - y - 0.8) > 2.4 || d > 0.7 && (X2 * f2[0] + Z * f2[1]) / d < 0.6) continue;
+        m2 = d;
+        best = q2;
+      }
+      return best;
+    }
+    unlight(q2) {
+      const i = this.book.torches.indexOf(q2);
+      if (i >= 0) this.book.torches.splice(i, 1);
+      return i >= 0;
+    }
+    _torches(c, dt, fx, l) {
+      const w = this.world, T2 = this.book.torches, S4 = w.wrap ? w.m.side : 0;
+      if (!T2.length) return;
+      const check = dt > 0 && (this.holdT = (this.holdT || 0) - dt) < 0;
+      if (check) this.holdT = 0.5;
+      for (const q2 of T2.slice()) {
+        let X2 = q2[0] - c.x, Z = q2[2] - c.z;
+        if (S4) {
+          X2 -= S4 * Math.round(X2 / S4);
+          Z -= S4 * Math.round(Z / S4);
+        }
+        if (Math.abs(X2) > 130 || Math.abs(Z) > 130) continue;
+        const x = c.x + X2, z = c.z + Z, wall2 = q2[4] === 1, lean2 = wall2 ? 0.26 : 0, d = Math.hypot(X2, q2[1] - c.y, Z), fx1 = x + Math.sin(q2[3]) * lean2, fz1 = z + Math.cos(q2[3]) * lean2, y1 = q2[1] + (wall2 ? 0.5 : 1.25);
+        if (check && d < 50 && !holds(w, { x, y: q2[1], z, yaw: q2[3], wall: wall2 })) {
+          this.unlight(q2);
+          fx.emit("ember", fx1, y1, fz1, 14, { spread: 0.1, speed: 2, up: 1 });
+          fx.emit("smoke", fx1, y1, fz1, 4, { spread: 0.1, scale: 0.6 });
+          continue;
+        }
+        l.push({ k: wall2 ? "SCONCE" : "STAKE", x, y: q2[1], z, yaw: q2[3], out: this._out({ x, y: q2[1], z }) });
+        if (d < 90) this.lights.push([x + Math.sin(q2[3]) * (wall2 ? 0.7 : 0), y1 + 0.35, z + Math.cos(q2[3]) * (wall2 ? 0.7 : 0), 13.5, 1]);
+        if (dt > 0 && d < 24) {
+          if (Math.random() < dt * 9) fx.emit("flame", fx1, y1, fz1, 1, { spread: 0.05, scale: 0.42, up: 0.9 });
+          if (Math.random() < dt * 1.4) fx.emit("ember", fx1, y1 + 0.2, fz1, 1, { spread: 0.05, up: 1 });
+        }
+      }
     }
     // Under the open sky, where the bulb lights it?
     _out(q2) {
@@ -48974,11 +49109,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this._glow(low, dark, pace(this));
         return;
       }
-      const l = [...this.builds.fires, ...this.stead.lights].map((q2) => [Math.hypot(q2[0] - c.x, q2[2] - c.z), q2]).sort((a, b) => a[0] - b[0]), busy = this.sky.fires.size ? 2 : 4;
-      for (let i = 0; i < 4; i++) {
-        const q2 = l[i] && l[i][1];
-        if (q2 && i < busy && dark > 0) f2[i].set(q2[0], (q2[1] + 0.9) * U.uVex.value, q2[2], (11 + 1.2 * Math.sin(U.uTime.value * 9 + i * 2) + Math.sin(U.uTime.value * 23 + i)) * dark + 0.01);
-        else if (i < busy) f2[i].set(0, -1e5, 0, 1);
+      const l = [...this.builds.fires, ...this.stead.lights].map((q2) => [Math.hypot(q2[0] - c.x, q2[2] - c.z), q2]).sort((a, b) => a[0] - b[0]), free = this.sky.fires.size ? [0, 1, 4, 5, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
+      for (let n = 0; n < free.length; n++) {
+        const i = free[n], q2 = l[n] && l[n][1];
+        if (q2 && dark > 0) f2[i].set(q2[0], (q2[1] + 0.9) * U.uVex.value, q2[2], (11 + 1.2 * Math.sin(U.uTime.value * 9 + i * 2) + Math.sin(U.uTime.value * 23 + i)) * dark + 0.01);
+        else f2[i].set(0, -1e5, 0, 1);
       }
       if (!this.sky.fires.size) return;
       for (let i = 2; i < 4; i++) f2[i].w *= 0.97;
@@ -48988,8 +49123,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const f2 = U.uFires.value, h = this.app.rider.hero, b = this.app.rider.body, t = U.uTime.value, src = (low > 0.15 ? this.deeps.lights : this.builds.fires.map((q2) => [q2[0], q2[1] + 0.9, q2[2], 12])).concat(this.stead.lights), own2 = this.app.rider.mortal ? this.app.rider.hands.glow() : 0;
       const l = src.map((q2) => [Math.hypot(q2[0] - h.x, q2[1] - h.y, q2[2] - h.z), q2]).sort((p, q2) => p[0] - q2[0]);
       f2[3].set(h.x - Math.sin(b.yaw) * 1.2, h.y + 3.9, h.z + Math.cos(b.yaw) * 1.2, (own2 ? own2 * (1 + 0.03 * Math.sin(t * 9) + 0.02 * Math.sin(t * 23)) : 10.5 + 0.3 * Math.sin(t * 2)) * Math.max(low, dark * 0.8) + 0.01);
-      for (let i = 0; i < 3; i++) {
-        const q2 = l[i];
+      for (let n = 0; n < 7; n++) {
+        const i = n < 3 ? n : n + 1, q2 = l[n];
         if (!q2 || q2[0] > 60) {
           f2[i].set(0, -1e5, 0, 1);
           continue;
@@ -49986,6 +50121,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   // src/ui/icons.js
   var s = (body2) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">${body2}</svg>`;
   var ICON = {
+    more: s('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+    torch: s('<path d="M10 12h4l-1 9h-2zM12 2c1 3 4 4 4 7a4 4 0 0 1-8 0c0-2 2-3 2-5 1 1 1 1 2-2z"/>'),
+    hands: s('<path d="M7 21v-5l-3-4V8l3 3V4h2.500v6V3H12v7-6h2.500v7-5H17v8l-2 4v3z"/>'),
     bag: s('<path d="M5 9h14v12H5zM8 9V5h8v4M5 14h14M10 14v3h4v-3"/>'),
     work: s('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>'),
     block: s('<path d="M5 4h14v8c0 5-3 7-7 9-4-2-7-4-7-9z"/>'),
@@ -50757,6 +50895,152 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
   };
 
+  // src/ui/glyphs.js
+  var RIM2 = "#1a1214";
+  var INK = {
+    k: RIM2,
+    1: "#54331f",
+    2: "#8a5a30",
+    3: "#ba8449",
+    x: "#3a2a26",
+    X: "#6b4a36",
+    u: "#453e3d",
+    v: "#6d6462",
+    w: "#968c87",
+    r: "#86202c",
+    R: "#cf3a3d",
+    p: "#f58a78",
+    g: "#2c6034",
+    G: "#55a243",
+    h: "#a3d95c",
+    y: "#a96c1c",
+    Y: "#eeb234",
+    z: "#ffe88e",
+    s: "#565b6e",
+    S: "#8f96ab",
+    t: "#cfd6e4",
+    n: "#a98d62",
+    N: "#e2cd9b",
+    m: "#fff5d8",
+    o: "#97391a",
+    O: "#ea7624",
+    q: "#ffbe52",
+    e: "#1d4a80",
+    E: "#3b8ccb",
+    f: "#a2dcf4",
+    i: "#47286f",
+    I: "#8450c2",
+    j: "#cfa2f3"
+  };
+  var STUFF = { stone: ["#5d5550", "#857b74", "#aba097", "#d0c6bb"], bronze: ["#7d431c", "#b56c2c", "#dd9a4a", "#ffd083"], iron: ["#4d5160", "#7c8294", "#a8afbf", "#dbe1ec"], steel: ["#4a6078", "#7f9ab6", "#b9d0e6", "#ffffff"], silver: ["#7a8296", "#b0b9cc", "#dfe6f2", "#ffffff"], gold: ["#99601a", "#d9982a", "#f8c844", "#fff0a0"], rock: ["#524a47", "#7a706b", "#a0958e", "#c6bbb2"], coal: ["#17151c", "#2c2a36", "#484a60", "#8490b0"], tin: ["#72787f", "#a5abb0", "#d3d8d9", "#ffffff"], ferrous: ["#3d3431", "#685a54", "#908078", "#bdada3"], red: ["#6f1420", "#b3262f", "#e24a45", "#ffa08c"], green: ["#1f5a2c", "#3c9a3e", "#76cc52", "#cff79a"], violet: ["#3f2068", "#7440b4", "#a874e2", "#e2c4ff"], old: ["#2b6a84", "#55b0cb", "#a4e8f4", "#ffffff"] };
+  var ART = {
+    axe: "....bcd.......|...bbccd..33..|..abbbcc.32...|..abbbbb32....|..aabbb32a....|...aaa32a.....|....a32.......|....32........|...32.........|..32..........|.32...........|32............|2.............",
+    pick: "..bcccdd......|.b....ccdd....|.......33cd...|......32..cd..|.....32....c..|....32.....cb.|...32.......b.|..32........a.|.32...........|32............|2.............",
+    spear: "...........dcc|..........dccb|.........dccb.|.........ccb..|........33b...|.......32.....|......32......|.....32.......|....32........|...32.........|..32..........|.32...........|32............",
+    sword: "...........dc.|..........dcb.|.........dcb..|........dcb...|.......dcb....|......dcb.....|z....dcb......|Yy..dcb.......|.YydcbX.......|..Yyb.........|..3Yy.........|.32.Yy........|32...y........|y.............",
+    armour: "..bb....bb..|.bccb..bccb.|bdcccbbcccbb|bdccccccccba|bdb.dccb.aba|ab..dccb..aa|....dccb....|...bYYYYa...|....dccb....|...bdccba...|...bdccba...|..bbbccbaa..|..ab.aa.ba..",
+    bar: "...dddddddd.|..dcccccccb.|.dccccccccba|ddddddddddba|cbbbbbbbbbaa|cbbbbbbbbba.|aaaaaaaaaa..",
+    potion: ".....22.....|....t33S....|....tmmS....|.....mS.....|.....mS.....|....tmSS....|...tabccS...|..tabbdccS..|..tabbcccS..|..taabbccS..|...SaabbS...|....SSSS....",
+    stick: "..........33|.........332|....3...32..|....32.32...|.....332....|.....32.....|....32......|...32.......|..32........|.32.........|32..........|2...........",
+    wood: "...2222222...|..233333332..|.2332222NN2..|.23322NNnNN2.|..222NnNNnN1.|.33322NnnNN1.|2332222NNN1..|23NN3331111..|2NnnN22332...|2NnNN2233321.|.NnnN1122211.|..NN..1111...",
+    stone: "....cddd....|..ccdddcc...|.bccddcccb..|.bbccccccbb.|bbbbcccbbbba|bbabbbbbbbaa|babbbabbbaaa|.aabbbbaaaa.|..aaaaaaaa..",
+    coal: ".....cd.....|...bbccdb...|..bbbcbbbb..|.abbdbbabbb.|.aabbbbabcb.|aaabbaaabbba|abcbaaabbbaa|.abdbabbbaa.|..aaaaaaaa..",
+    copper_ore: "....wwww....|..wOOwwww...|.vOqwwwwOv..|.vvOOwwOqvv.|vvvwOOOOvvvu|vvGvvwOvvvuu|vGhGvvvOOvuu|.uGGvvvvOou.|..uuuuuuuo..",
+    tin_ore: ".....ddd....|....dccbb...|.ddddccbb...|dccbbdbbb...|dccbb.addd..|dccbbvdccbb.|vbbvvvdccbbu|vvwwwvdccbbu|.uvvvvvbbbu.|..uuuuuuuu..",
+    iron_ore: "....cdd.....|..bccddc....|.bbccccXb...|.bbbccXXbbcd|aabbbbbbbccc|aaabbbbabbcc|.bcdcbaabbbb|bbccccbaabbX|abbbbbbaaaa.|.aaaaaaaa...",
+    silver_ore: "....wwww....|..wwtwwwtw..|.vwtwwwtwwv.|.vtwwmtwwtvv|vmvwtvwttvvu|vvtvtvvvmvuu|vvvmtvvvvtuu|.uuvtvvtvuu.|..uuuuuuuu..",
+    gold_ore: "....wwww....|..wwwYzww...|.vwYzYwwwv..|.vYzwwYzwvv.|vvYvwwwYzvvu|vYzvvvvvYYuu|vYvvYzvvvyuu|.uvYYvvvyuu.|..uyuuuuuu..",
+    gem: "...pppppp...|..pmmpRRRr..|.pmmpRRRRRr.|ppppppRRRRrr|rRRRRRrrrrrr|.rRpRRRrrr..|..rRpRRrr...|...rRRRr....|....rRr.....|.....r......",
+    crystal: "......j.....|.....jjI....|.....jjIi...|..j..jjIi...|.jjI.jjIi.j.|.jjIijjIijjI|.jjIijjIijIi|.jmIijmIijIi|.jIIijIIiIIi|..Iiijiiiii.|..uvvwvvvu..",
+    hide: ".2........2.|.22..22..22.|..22222222..|...233332...|.2223NN3222.|.22333333222|...23n332...|...2333322..|..22333322..|.222.22.222.|.2...22...2.",
+    bone: ".........mm.|........mNmm|........mmNm|.......mmmm.|......mNn...|.....mNn....|....mNn.....|...mNn......|.mmmm.......|mNmm........|mmNm........|.mm.........",
+    feather: ".........mmt|.......mmmt.|......mmmtS.|.....mmmtS..|....mmmtSS..|...mmmtSm...|...mmtSmm...|..mmtSmm....|..mtSmm.....|..tSm.......|..S.........|.S..........|S...........",
+    horn: "nNm.........|.nNm........|.nNNm.......|..nNNm......|..nNNNm...m.|..XnNNNmmmm.|...nNNNNNNm.|...XnNNNNn..|....Xnnnn...|......XX....",
+    herb: ".....hG.....|....hGGg....|.hG.hGg.....|hGGGgG..hh..|.gGGg.hhGG..|...ggGGGGg..|.....gGgg...|.....G......|.....G......|....Gg......|....G.......|....g.......",
+    wheat: "......z.....|.....zYz....|.....YYy....|...z.YYyz...|..zYzYyzYz..|..YYyYyYYy..|...YyYyYy...|...z.Y.z....|...YzYzY....|....yYy.....|.....y......|.....y......|....Gy......|.....g......",
+    cloth: "...pppppppp..|..pRRRRRRRpr.|.pRRRRRRRprr.|pppppppppRrr.|rRRRRRRRrRrr.|rpRRRRRRrRr..|rRRRRRRRrr...|rrrrrrrrr....",
+    berries: "....G..hG...|...GG.GG....|....GGG.....|...R..gR....|..RpR.RpRr..|.RpRRrRRRr..|.RRRRrRRrr..|..RRr.prR...|..RpRRRpRr..|..RRRrRRRr..|...rr..rr...",
+    mushroom: "....RRRR....|..RRmmRRRr..|.RRRmmRRRRr.|RRRRRRRmmRrr|RmRRRRRmmRrr|rrRRRRRRRrrr|.rrNNNNNnrr.|....NmNn....|....NmNn....|....NmNNn...|...NNNNnn...",
+    meat: ".......mm...|......mNNm..|......mNm...|..RRRrmm....|.RppRRRr....|RppRRRRRr...|RpRRRRRRr...|RRRRNRRRr...|rRRRRRRrr...|.rRRRRrr....|..rrrrr.....",
+    fish: "..........E.|...EEEE..EE.|..EffEEE.Ee.|.EfffEEEEe..|EkfffEEeEe..|.EffEEeeeEe.|..EEeee..Ee.|..........e.",
+    bread: "...333333...|.3qq3qq3q32.|3q33q33q3332|332332332322|322222222221|.1111111111.",
+    stew: "....m..m....|...m..m.....|....m..m....|..OOGOqOO...|oOqOOOROGOo.|333333333331|.23333333221|.2233332221.|..22222211..|....1111....",
+    honey: "...3333.....|..333332....|...YYYY.....|..YzYYYYy...|.YzzYYYYyy..|.YzYYYYYyy..|.NNNNNNNNn..|.NYYNNYYNn..|..yYYYyyy...|...yyyyy....",
+    club: "..........33..|.........3332.|........23332.|.......223322.|......2233221.|.....223322...|....223321....|...223321.....|...22321......|..2232........|.223..........|.12...........|12............",
+    bow: "...233........|...m..33......|...m....3.....|...m.....2....|...m......2...|...m......2...|.tt33333333tS.|...m......2...|...m......2...|...m.....2....|...m....3.....|...m..33......|...233........",
+    longbow: "..mXX.........|..n..XX.......|..n....XX.....|..n......X....|..n.......x...|..n.......XX..|tt333333333tSS|..n.......XX..|..n.......x...|..n......X....|..n....XX.....|..n..XX.......|..mXX.........",
+    rod: "...........3..|..........3.m.|.........3..m.|........3...m.|.......3....m.|......2.....m.|.....2......m.|....2......RR.|...2.......mm.|..2...........|.2SS..........|12Ss..........|1.............",
+    arrow: "..........tSS.|...........SSS|..........3.S.|.........3....|........3.....|.......3......|......3.......|.....3........|.m..3.........|.mm3..........|mm3m..........|.3mm..........|3..m..........",
+    torch: "......q.......|.....qz.......|....qzzq......|....OzzqO.....|...OqzzqO.....|...oOqqOo.....|....oOOo......|....1331......|.....32.......|.....32.......|.....32.......|.....32.......|.....21.......",
+    shield_wood: "SSSSSSSSSSSS|S3321233212s|S3321233212s|S3321tt3212s|S332tSSt212s|S332tSSs212s|S3321ss3212s|S3321233212s|.S321233212.|.SS212332ss.|..SS1233ss..|...SS12ss...|....Ssss....",
+    shield_iron: "bbbbbbbbbbbb|bdccbYYbccab|bdccbYYbccab|bdccbYYbccab|bbbbbYYbbbbb|bzYYYYYYYYyb|bbbbbYYbbbbb|bdccbYYbccab|.bdcbYYbcab.|.bbcbYybcab.|..bbbYybab..|...bbYybb...|....bbbb....",
+    armour_fur: "..XX....XX..|.X2nXXXXn2X.|X22nNnnNn22X|X222nNNn222X|XX22.nn.22XX|XX2.2nn2.2XX|.X..2nn2..X.|...22nn22...|...2x11x2...|...22nn22...|...22nn22...|..NnNNNNnN..|..nNn..nNn..",
+    armour_leather: "..11....11..|.1331..1331.|133322223331|123322223321|12.132231.21|1..132231..1|...132231...|...xxyyxx...|...132231...|...132231...|..13322331..|..12.11.21..",
+    campfire: ".....O......|....OO......|....OqO.O...|..O.OqqOO...|..OOqzqqO...|..OqzzzqO...|..oqzmzqo...|2..oqzqo..2.|.321oOo1232.|..2321132...|.1.12332.1..|vw..11.1.wv.",
+    tent: ".....22.....|.....33.....|....3NN3....|....3NNn....|...3NNNnn...|...3NkkNn...|..3NNkkNnn..|..3NkkkkNn..|.3NNkRRkNnn.|.3NkRRRRkNn.|3NNkRRRRkNnn|333222222222",
+    workbench: "....SS......|...SSSt.....|.....2......|333333333333|322222222221|111111111111|.21......21.|.21......21.|.2333333321.|.21......21.|.21......21.",
+    furnace: "....wwww....|....vvvu....|...wvvvuu...|..wvvvvuuu..|..wvvvvvuu..|.wvvkkkkuuu.|.wvkOqqOkuu.|.wvkqzzqkuu.|.vvkqzzqkuu.|.vvkOqqOkuu.|.vuuuuuuuuu.",
+    chest: ".2333333332.|233333333321|23yYYYYYYy21|222222222221|yyyyyYYyyyyy|2332YzzY3221|2332yYYy3221|233322223221|222222222211|.1111111111.",
+    raft: "......m.....|......mm....|.2....mmm...|.2....mNNm..|.2....2.....|.2....2.....|333333333331|122221222211|333333333331|122221222211|.EfEEfEEEfE.",
+    boat: "......2.....|.....m2.....|....mm2mm...|...mmm2mNm..|..mmmm2mNNm.|.mmmmm2mNNNm|......2.....|322222222223|.3333333332.|..22222221..|EfEEfEEfEEfE",
+    ring: ".....ff.....|....fmfE....|....EfEe....|.....Yy.....|...YzYYYy...|..Yz....Yy..|.Yz......Yy.|.YY......yy.|.YY......yy.|..Yy....yy..|...YYyyyy...|....yyyy....",
+    necklace: ".Y........Y.|Y..........y|Y..........y|Y..........y|.Y........y.|.YY......yy.|..YY....yy..|...YYYyyy...|....YRRy....|....RpRr....|....RRRr....|.....Rr.....",
+    letter: "NNNNNNNNNNNN|NnmmmmmmmmnN|NmnmmmmmmnmN|NmmnmmmmnmmN|NmmmnRRnmmmN|NmmmRRpRmmmN|NmmmrRRrmmmN|NmmmmrrmmmmN|NNNNNNNNNNNN",
+    parcel: ".....nn.....|...nn..nn...|333333NN3332|322222Nn2221|322222Nn2221|NNNNNNmNNNNn|322222Nn2221|322222Nn2221|322222Nn2221|322222Nn2211|111111nn1111",
+    treaty: "..NNNNNNNN..|.NmmmmmmmmN.|.nNmmmmmmmn.|...mxxxxmm..|...mmmmmmm..|...mxxxxxm..|...mmmmmmm..|...mxxxmmm..|...mmmmRRm..|..NmmmmRrmN.|.NmmmmmmmmN.|..nnnnnnnn..",
+    relic: "...YYYYYY...|..YzzYYYYy..|.YzYYYYYYyy.|.YzkkYkkYyy.|.YYEkYEkYyy.|.YYYYzYYYyy.|.yYYYYYYYyy.|..yYkkkkYy..|..yYYYYYyy..|...yYYYyy...|....yyyy....|.....Yy.....",
+    charm_heart: ".RRR....RRR.|RppRR..RRRRr|RpRRRRRRRRRr|RpRRRRqRRRrr|RRRRRqzqRRrr|.RRRRqzqRrr.|..RRRRqRrr..|...RRRRrr...|....RRrr....|.....Rr.....",
+    charm_ember: ".....q......|.....qO.....|....OqO.....|...OqqOo.q..|..OqqzqO.O..|..OqzzqOOo..|.OqzmzzqOo..|.OqzmmzqOo..|.oOqzzqOo...|..oOqqOo....|...oooo.....",
+    charm_tide: ".....ff.....|...ffEffE...|..fEfEfEfE..|.fEfEfEfEfE.|fEfEEfEEfEfE|fEfEEfEEfEfe|.EfEEfEEfEe.|.eEfEfEfEee.|..eEfffEee..|...eEfEe....|..EEfffEEe..|...eeeeee...",
+    charm_star: ".....jj.....|.....jj.....|....jmmj....|....jmmI....|jjjjmmmmIIII|.jmmmmmmjIi.|..jmmmmjIi..|...jmmjIi...|..jmmIIjIi..|..jjIi.iIi..|.jIi.....ii.",
+    frost: ".....ff.....|..f..ff..f..|..ff.mm.ff..|...ffmmff...|.f..fmmf..f.|ffffmmmmffff|EEEEmmmmEEEE|.f..fmmf..f.|...ffmmff...|..ff.mm.ff..|..E..EE..E..|.....EE.....",
+    storm: "......zzz...|.....zYY....|....zYY.....|...zYY......|..zYYYYY....|.zYYYYYY....|....zYY.....|...zYY......|...YYy......|..YYy.......|..Yy........|.y..........",
+    tide: ".....f......|.....fE.....|....ffE.....|....fEEe....|...ffEEe....|..ffEEEEe...|.fmfEEEEee..|.fmEEEEEee..|.ffEEEEEee..|..fEEEEee...|...eeeee...."
+  };
+  var ROAST = { R: "#a0602c", p: "#dc9a52", r: "#5f3216", E: "#a86a30", f: "#e0a45c", e: "#643618" };
+  var OF = { coal: ["coal", "coal"], stone: ["stone", "rock"], tin_ore: ["tin_ore", "tin"], iron_ore: ["iron_ore", "ferrous"], bronze: ["bar", "bronze"], iron: ["bar", "iron"], steel: ["bar", "steel"], silver: ["bar", "silver"], gold: ["bar", "gold"], meat_cooked: ["meat", null, ROAST], fish_cooked: ["fish", null, ROAST], potion_heal: ["potion", "red"], potion_vigor: ["potion", "green"], antidote: ["potion", "violet"], shield_iron: ["shield_iron", "iron"], blade_old: ["sword", "old", { X: "#f58a78" }], charm_wind: ["feather", null, { m: "#cdf2fb", t: "#7fcbe8", S: "#2f7fae" }] };
+  var recipeOf = (id2) => {
+    if (OF[id2]) return OF[id2];
+    if (ART[id2]) return [id2];
+    const [k8, t] = id2.split("_");
+    return ART[k8] && STUFF[t] ? [k8, t] : null;
+  };
+  var kept = /* @__PURE__ */ new Map();
+  var paint2 = ([art, stuff, swap]) => {
+    const rows = ART[art].split("|"), W10 = Math.max(...rows.map((r) => r.length)), H2 = rows.length, ox = Math.floor((16 - W10) / 2), oy = Math.floor((16 - H2) / 2), g6 = Array.from({ length: 16 }, () => new Array(16).fill(null)), ramp = stuff ? STUFF[stuff] : null;
+    rows.forEach((r, y) => {
+      for (let x = 0; x < r.length; x++) {
+        const c = r[x];
+        if (c === ".") continue;
+        const k8 = "abcd".indexOf(c);
+        g6[y + oy][x + ox] = swap && swap[c] || (k8 >= 0 && ramp ? ramp[k8] : INK[c]) || null;
+      }
+    });
+    const o = g6.map((r) => r.slice());
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!g6[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g6[y + b] && g6[y + b][x + a])) o[y][x] = RIM2;
+    return o;
+  };
+  var draw = (g6) => {
+    const by = /* @__PURE__ */ new Map();
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const c = g6[y][x];
+      if (!c) continue;
+      let n = 1;
+      while (x + n < 16 && g6[y][x + n] === c) n++;
+      by.set(c, `${by.get(c) || ""}M${x} ${y}h${n}v1h-${n}z`);
+      x += n - 1;
+    }
+    return `<svg viewBox="0 0 16 16" class="glyph" aria-hidden="true" shape-rendering="crispEdges">${[...by].map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join("")}</svg>`;
+  };
+  var cached = (k8, r) => {
+    let s2 = kept.get(k8);
+    if (!s2) kept.set(k8, s2 = draw(paint2(r)));
+    return s2;
+  };
+  var glyph = (id2) => cached(id2, recipeOf(id2) || ["parcel"]);
+  var EL = { ember: ["charm_ember"], frost: ["frost"], root: ["herb"], storm: ["storm"], tide: ["tide"], star: ["charm_star"] };
+  var spellGlyph = (el2) => cached(`el:${el2}`, EL[el2]);
+
   // src/hero/crush.js
   var punchCore = (k8, fast = 0) => {
     const p = Math.min(1.5, k8 + fast * 0.5);
@@ -50770,7 +51054,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   // src/hero/clap.js
   var R9 = Math.random;
   var SPEED = 430;
-  var MOST4 = 14;
+  var MOST5 = 14;
   var force = (k8) => ({ k: k8, wide: lerp2(48, 185, k8), reach: lerp2(130, 560, k8), r: lerp2(3.2, 7, k8) });
   var Shock = class {
     constructor(from, dir2, { reach: reach2, r, wide, edge = Infinity, k: k8 = 0 }) {
@@ -50800,7 +51084,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.ring = Math.min(this.wide, this.ring + dt * SPEED * 0.42);
       const o = [], st = this.r * 0.95;
       if (this.stopped || this.gone >= this.reach) return o;
-      const to = Math.min(this.reach, this.gone + Math.min(dt * SPEED, st * MOST4));
+      const to = Math.min(this.reach, this.gone + Math.min(dt * SPEED, st * MOST5));
       while (this.next <= to) {
         const p = this.from.map((v, i) => v + this.d[i] * this.next);
         if (Math.abs(p[0]) > this.edge || Math.abs(p[2]) > this.edge) {
@@ -51688,9 +51972,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var houses2 = null;
   var tone = (C2) => [Math.floor(C2 / 65536) / 255, Math.floor(C2 / 256) % 256 / 255, C2 % 256 / 255];
   var WOOD5 = [206, 164, 104];
-  var POWERS = [{ id: "fist", name: "Strength" }, { id: "heatray", name: "Heat vision" }, { id: "mind", name: "Mind" }, { id: "clap", name: "Thunderclap" }, { id: "sky", name: "Sky" }, { id: "earth", name: "Earth" }, { id: "speed", name: "Super speed" }];
+  var POWERS = [{ id: "fist", name: "Strength" }, { id: "heatray", name: "Heat vision" }, { id: "mind", name: "Mind" }, { id: "clap", name: "Thunderclap" }, { id: "sky", name: "Sky" }, { id: "earth", name: "Earth" }, { id: "speed", name: "Super speed" }, { id: "hands", name: "Hands" }];
   var KINDS6 = { heatray: LEVELS2.map((l) => [l.id, l.name]), sky: [["lightning", "Lightning"], ["rain", "Rain"], ["snow", "Snow"], ["storm", "Storm"], ["tornado", "Tornado"], ["fog", "Fog"], ["heat", "Heat"], ["clear", "Clear"]], earth: [["raise", "Raise"], ["lower", "Sink"], ["quake", "Crack"], ["volcano", "Erupt"], ["wave", "Great wave"]] };
-  var HINT = { fist: ["Hold to gather force, let go to strike.", "Hold the big button to gather force, let go to strike."], heatray: ["Hold to burn, and draw a line across anything. R changes how strong it is, from a burn to cutting worlds.", "Hold and slide the thumb: what the line crosses is cut in two. Choose above how strong it is."], mind: ["Click a person, a beast, a tree, a house or the ground to lift it. Click again to throw, right click to put it down.", "Tap to lift what you look at. Tap again to throw it."], clap: ["Hold, then let go. Nobody keeps their feet, and the thunder digs through any mountain you look at.", "Hold, then let go. Nobody keeps their feet, and the thunder digs through any mountain you look at."], sky: ["Weather where you look. R changes it.", "Weather where you look."], earth: ["The ground obeys where you look. R changes how.", "The ground obeys where you look."], speed: ["Hold to run faster than sound, over water and through rock. Whoever you run into bursts.", "Hold to run faster than sound. Whoever you run into bursts."] };
+  var HINT = { hands: ["Your bare hands, or what you hold. Left button uses it, right button casts your spell, 1 to 5 take from the belt, E does what the label says. 8 goes back to your powers.", "Your bare hands, or what you hold: do all that a mortal does. The label above the belt says what is at hand."], fist: ["Hold to gather force, let go to strike.", "Hold the big button to gather force, let go to strike."], heatray: ["Hold to burn, and draw a line across anything. R changes how strong it is, from a burn to cutting worlds.", "Hold and slide the thumb: what the line crosses is cut in two. Choose above how strong it is."], mind: ["Click a person, a beast, a tree, a house or the ground to lift it. Click again to throw, right click to put it down.", "Tap to lift what you look at. Tap again to throw it."], clap: ["Hold, then let go. Nobody keeps their feet, and the thunder digs through any mountain you look at.", "Hold, then let go. Nobody keeps their feet, and the thunder digs through any mountain you look at."], sky: ["Weather where you look. R changes it.", "Weather where you look."], earth: ["The ground obeys where you look. R changes how.", "The ground obeys where you look."], speed: ["Hold to run faster than sound, over water and through rock. Whoever you run into bursts.", "Hold to run faster than sound. Whoever you run into bursts."] };
   var CALM = { id: "", a: 0 };
   var R11 = Math.random;
   var Powers = class {
@@ -51798,7 +52082,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return this.charge || this.heat.meter;
     }
     hint(touch) {
-      return HINT[this.id][touch ? 1 : 0];
+      return (HINT[this.id] || HINT.hands)[touch ? 1 : 0];
     }
     senses() {
       this.sense = !this.sense;
@@ -51974,7 +52258,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       this.clap.update(dt);
       this.boom.update(dt);
-      if (s2.id === "punch" && s2.a > 0.42 || s2.id === "slam" && s2.a > 0.75 || s2.id === "clap" && s2.a > 0.95 || s2.id === "throw" && s2.a > 0.5) this.act = { ...CALM };
+      if (s2.id === "punch" && s2.a > 0.42 || s2.id === "slam" && s2.a > 0.75 || s2.id === "clap" && s2.a > 0.95 || s2.id === "throw" && s2.a > 0.5 || s2.id === "set" && s2.a > 0.45) this.act = { ...CALM };
       if (this.grip && this.act.id === "") this.act = { id: "mind", a: 0 };
       else if (!this.grip && this.act.id === "mind") this.act = { ...CALM };
       this._bump(dt);
@@ -52305,6 +52589,31 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.grip = g6;
       this.app.ui.hud.sync();
     }
+    // A torch for the ground or the wall ahead, so that one finds the way back. The god has as many as it likes.
+    torch() {
+      const h = this.h, w = this.w, S4 = this.L.stead;
+      if (h.boat || h.mode === "swim") return false;
+      const q2 = spotFor(w, this.r.head, this._look(), h.y);
+      if (!q2) {
+        this.app.ui.toast("No place for a torch here.", 1600);
+        return false;
+      }
+      if (!this._fuel()) return false;
+      if (!S4.light(q2)) {
+        this.app.ui.toast("This world has torches enough.", 2400);
+        return false;
+      }
+      const x = q2.x + (q2.wall ? Math.sin(q2.yaw) * 0.26 : 0), z = q2.z + (q2.wall ? Math.cos(q2.yaw) * 0.26 : 0), y = q2.y + (q2.wall ? 0.45 : 1.15);
+      this.fx.emit("flame", x, y, z, 8, { spread: 0.1, speed: 0.8, up: 1.2, scale: 0.7 });
+      this.fx.emit("ember", x, y, z, 8, { spread: 0.1, speed: 1.4, up: 1.2 });
+      this._sound("fire", x, z, 0.35);
+      if (!this.act.id) this.act = { id: "set", a: 0 };
+      this.app.changed();
+      return true;
+    }
+    _fuel() {
+      return true;
+    }
     _turf(x, z) {
       const c = this.app.terrain.toneAt(x, z);
       return pack(c);
@@ -52525,15 +52834,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.top = el("div", { class: "gauge", hidden: true });
       this.kinds = el("div", { class: "kinds", role: "radiogroup", "aria-label": "Kind", hidden: true });
       this.nub = el("div", { class: "stick", hidden: true }, el("i"));
+      this.tip = el("div", { class: "tip", "aria-hidden": "true", hidden: true });
       this.bar = el("div", { class: "tools powers", role: "toolbar", "aria-label": "Powers" }, ...POWERS.map((p, i) => el("button", { "data-power": p.id, title: `${p.name} (${i + 1})`, onclick: () => this.pick(p.id), html: `${ICON[p.id]}<span>${p.name}</span>` })));
       const flip = (name, label, key3, fn) => icon(name, `${label} (${key3})`, fn, { "aria-pressed": "false" });
-      this.bView = flip("view", "First or third person", "V", () => r.view());
       this.bSense = flip("sense", "Super senses", "Q", () => r.powers.senses());
       this.bTime = flip("time", "Stop time", "T", () => r.powers.time());
-      this.bTop = icon("gauge", "Top speed ([ and ])", () => this.gauge(), { "aria-expanded": "false" });
-      const top = el("div", { class: "htop" }, el("button", { class: "back", onclick: () => r.rise(), title: "Back to the god (G)", html: `${ICON.rise}<span>Rise</span>` }), icon("form", "Your form", () => this.mirror()), this.bView, this.bSense, this.bTime, this.bTop), nav = el("nav", { class: "hnav" }, icon("undo", "Undo what your powers did to the land (Z)", () => {
+      this.bTorch = icon("torch", "Set a torch (X)", () => r.gods.torch(), { class: "icon torchbtn" });
+      const menu = this.menu = ui.more([["view", "First or third person", () => r.view()], ["form", "Your form", () => this.mirror()], ["gauge", "Top speed", () => this.gauge()], ["hammer", "Make things", () => ui.mortal.self("make")], ["work", "Work and tasks", () => ui.mortal.self("work")], ["undo", "Undo what your powers did", () => {
         if (!a.tools.undo()) ui.toast("Nothing left to undo.");
-      }), icon("full", "Fullscreen", () => ui.full()), icon("gear", "Settings", () => ui.settings()));
+      }], ["eye", "Hide the panels", () => ui.hide()], ["full", "Fullscreen", () => ui.full()], ["gear", "Settings", () => ui.settings()]]);
+      ui.mortal.parts();
+      const M2 = ui.mortal, top = el("div", { class: "htop" }, el("button", { class: "back", onclick: () => r.rise(), title: "Back to the god (G)", html: `${ICON.rise}<span>Rise</span>` }), icon("bag", "Bag (I)", () => M2.self("bag")), this.bSense, this.bTime, menu.b);
       const hold = (name, label, cls, key3) => {
         const b = el("button", { class: `thumb ${cls}`, "aria-label": label, html: ICON[name] }), end = (e) => {
           if (b.pid !== e.pointerId) return;
@@ -52573,17 +52884,26 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.bUse = hold("fist", "Use the power", "use", "use");
       this.bJump = hold("jump", "Jump or climb", "jump", "jump");
       ui.layer.className = "layer hero";
-      ui.layer.replaceChildren(this.sight, this.who, top, nav, this.num, this.top, this.nub, el("div", { class: "thumbs" }, this.bBoost, this.bFly, this.bDown, this.bJump, this.bUse), el("div", { class: "dock hdock" }, this.kinds, this.bar));
+      ui.layer.replaceChildren(this.sight, this.who, M2.foe, M2.way, top, menu.box, M2.log, this.num, this.top, this.nub, el("div", { class: "thumbs" }, this.bBoost, this.bFly, this.bDown, this.bJump, this.bUse), el("div", { class: "dock hdock" }, M2.act, this.tip, this.kinds, M2.belt, el("div", { class: "bar" }, this.bar, this.bTorch)), M2.veil);
+      M2.fresh();
       this.pick(r.powers.id, true);
       this.was = "";
       this.sync();
     }
     pick(id2, quiet) {
-      const p = this.r.powers;
-      p.choose(id2);
+      const r = this.r, hands = id2 === "hands";
+      if (hands && r.powers === r.hands && !quiet) {
+        this.pick(r.gods.id);
+        return;
+      }
+      r.wield(hands);
+      const p = r.powers;
+      if (!hands) p.choose(id2);
+      this.ui.layer.classList.toggle("hands", hands);
       for (const b of this.bar.children) b.setAttribute("aria-pressed", b.dataset.power === id2 ? "true" : "false");
+      this.held = void 0;
       this.bUse.innerHTML = ICON[id2];
-      const k8 = p.kinds();
+      const k8 = hands ? null : p.kinds();
       this.kinds.hidden = !k8;
       this.ui.layer.classList.toggle("more", !!k8);
       this.kinds.classList.toggle("few", !!k8 && k8.length <= 5);
@@ -52593,21 +52913,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (p.chosen) p.chosen();
       }, html: `${ICON[q2] || ""}<span>${n}</span>` })));
       if (!quiet) {
-        const h = p.hint(this.r.pad.touch);
-        if (h && !p.told.has(id2)) {
-          p.told.add(id2);
+        const t = el("div", { class: "tip", "aria-hidden": "true" }, POWERS.find((q2) => q2.id === id2).name);
+        this.tip.replaceWith(t);
+        this.tip = t;
+        const h = hands ? r.gods.hint.call({ id: id2 }, r.pad.touch) : p.hint(r.pad.touch);
+        if (h && !r.gods.told.has(id2)) {
+          r.gods.told.add(id2);
           this.ui.toast(h, 4200);
         }
       }
     }
     pickN(n) {
+      if (this.r.powers === this.r.hands && n < 6) {
+        this.ui.mortal.quick(n - 1);
+        return;
+      }
       if (POWERS[n - 1]) this.pick(POWERS[n - 1].id);
     }
     sync() {
       if (!this.bar || !this.r.on) return;
       const r = this.r, h = r.hero, on = (b, v) => b.setAttribute("aria-pressed", v ? "true" : "false");
-      on(this.bView, r.first);
-      on(this.bSense, r.powers.sense);
+      on(this.bSense, r.gods.sense);
       on(this.bTime, this.app.living.flow === 0);
       on(this.bFly, h.mode === "fly");
       on(this.bBoost, r.pad.boost);
@@ -52620,7 +52946,6 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     gauge(show = this.top.hidden) {
       this.top.hidden = !show;
-      this.bTop.setAttribute("aria-expanded", show ? "true" : "false");
       if (!show) return;
       this.ui.note.classList.remove("on");
       const S4 = this.app.settings, row = (name, v, on) => {
@@ -52631,7 +52956,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       };
       this.topF = row("Flight", S4.flight, (v) => this.r.setLimit(v));
       this.topR = row("Super speed", S4.rush, (v) => this.r.setPace(v));
-      this.top.replaceChildren(el("h3", {}, "Top speed"), this.topF, this.topR);
+      this.top.replaceChildren(icon("close", "Close", () => this.gauge(false), { class: "icon shut" }), el("h3", {}, "Top speed"), this.topF, this.topR);
       this.limited();
     }
     limited(run) {
@@ -52651,14 +52976,22 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.nub.style.transform = `translate(${s2.x}px,${s2.y}px)`;
       this.nub.firstChild.style.transform = `translate(${s2.dx * 52}px,${s2.dy * 52}px)`;
     }
-    frame() {
+    frame(dt) {
       const r = this.r, h = r.hero, p = r.powers, a = this.app;
       if (h.mode !== this.mode) this.sync();
       const at3 = r.pad.free && !r.pad.touch && r.pad.at;
       this.sight.style.transform = at3 ? `translate(${at3[0]}px,${at3[1]}px)` : `translate(${window.innerWidth / 2}px,${window.innerHeight / 2}px)`;
       const t = p.target, cls = `sight${t && t.body ? " live" : t && t.grab ? " grab" : ""}${p.held ? " busy" : ""}`;
       if (this.sight.className !== cls) this.sight.className = cls;
-      this.sight.lastChild.style.setProperty("--c", p.meter === void 0 ? p.charge : p.meter);
+      this.sight.lastChild.style.setProperty("--c", (p.meter === void 0 ? p.charge : p.meter) || this.ui.mortal.f || 0);
+      if (p === r.hands) {
+        const g6 = r.soul && r.soul.gear.hand;
+        if (g6 !== this.held) {
+          this.held = g6;
+          this.bUse.innerHTML = g6 ? glyph(g6) : ICON.hands;
+        }
+      }
+      this.ui.mortal.aside(dt);
       const name = t && t.name ? t.name : "";
       if (name !== this.whoWas) {
         this.whoWas = name;
@@ -52703,152 +53036,6 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       };
     }
   };
-
-  // src/ui/glyphs.js
-  var RIM2 = "#1a1214";
-  var INK = {
-    k: RIM2,
-    1: "#54331f",
-    2: "#8a5a30",
-    3: "#ba8449",
-    x: "#3a2a26",
-    X: "#6b4a36",
-    u: "#453e3d",
-    v: "#6d6462",
-    w: "#968c87",
-    r: "#86202c",
-    R: "#cf3a3d",
-    p: "#f58a78",
-    g: "#2c6034",
-    G: "#55a243",
-    h: "#a3d95c",
-    y: "#a96c1c",
-    Y: "#eeb234",
-    z: "#ffe88e",
-    s: "#565b6e",
-    S: "#8f96ab",
-    t: "#cfd6e4",
-    n: "#a98d62",
-    N: "#e2cd9b",
-    m: "#fff5d8",
-    o: "#97391a",
-    O: "#ea7624",
-    q: "#ffbe52",
-    e: "#1d4a80",
-    E: "#3b8ccb",
-    f: "#a2dcf4",
-    i: "#47286f",
-    I: "#8450c2",
-    j: "#cfa2f3"
-  };
-  var STUFF = { stone: ["#5d5550", "#857b74", "#aba097", "#d0c6bb"], bronze: ["#7d431c", "#b56c2c", "#dd9a4a", "#ffd083"], iron: ["#4d5160", "#7c8294", "#a8afbf", "#dbe1ec"], steel: ["#4a6078", "#7f9ab6", "#b9d0e6", "#ffffff"], silver: ["#7a8296", "#b0b9cc", "#dfe6f2", "#ffffff"], gold: ["#99601a", "#d9982a", "#f8c844", "#fff0a0"], rock: ["#524a47", "#7a706b", "#a0958e", "#c6bbb2"], coal: ["#17151c", "#2c2a36", "#484a60", "#8490b0"], tin: ["#72787f", "#a5abb0", "#d3d8d9", "#ffffff"], ferrous: ["#3d3431", "#685a54", "#908078", "#bdada3"], red: ["#6f1420", "#b3262f", "#e24a45", "#ffa08c"], green: ["#1f5a2c", "#3c9a3e", "#76cc52", "#cff79a"], violet: ["#3f2068", "#7440b4", "#a874e2", "#e2c4ff"], old: ["#2b6a84", "#55b0cb", "#a4e8f4", "#ffffff"] };
-  var ART = {
-    axe: "....bcd.......|...bbccd..33..|..abbbcc.32...|..abbbbb32....|..aabbb32a....|...aaa32a.....|....a32.......|....32........|...32.........|..32..........|.32...........|32............|2.............",
-    pick: "..bcccdd......|.b....ccdd....|.......33cd...|......32..cd..|.....32....c..|....32.....cb.|...32.......b.|..32........a.|.32...........|32............|2.............",
-    spear: "...........dcc|..........dccb|.........dccb.|.........ccb..|........33b...|.......32.....|......32......|.....32.......|....32........|...32.........|..32..........|.32...........|32............",
-    sword: "...........dc.|..........dcb.|.........dcb..|........dcb...|.......dcb....|......dcb.....|z....dcb......|Yy..dcb.......|.YydcbX.......|..Yyb.........|..3Yy.........|.32.Yy........|32...y........|y.............",
-    armour: "..bb....bb..|.bccb..bccb.|bdcccbbcccbb|bdccccccccba|bdb.dccb.aba|ab..dccb..aa|....dccb....|...bYYYYa...|....dccb....|...bdccba...|...bdccba...|..bbbccbaa..|..ab.aa.ba..",
-    bar: "...dddddddd.|..dcccccccb.|.dccccccccba|ddddddddddba|cbbbbbbbbbaa|cbbbbbbbbba.|aaaaaaaaaa..",
-    potion: ".....22.....|....t33S....|....tmmS....|.....mS.....|.....mS.....|....tmSS....|...tabccS...|..tabbdccS..|..tabbcccS..|..taabbccS..|...SaabbS...|....SSSS....",
-    stick: "..........33|.........332|....3...32..|....32.32...|.....332....|.....32.....|....32......|...32.......|..32........|.32.........|32..........|2...........",
-    wood: "...2222222...|..233333332..|.2332222NN2..|.23322NNnNN2.|..222NnNNnN1.|.33322NnnNN1.|2332222NNN1..|23NN3331111..|2NnnN22332...|2NnNN2233321.|.NnnN1122211.|..NN..1111...",
-    stone: "....cddd....|..ccdddcc...|.bccddcccb..|.bbccccccbb.|bbbbcccbbbba|bbabbbbbbbaa|babbbabbbaaa|.aabbbbaaaa.|..aaaaaaaa..",
-    coal: ".....cd.....|...bbccdb...|..bbbcbbbb..|.abbdbbabbb.|.aabbbbabcb.|aaabbaaabbba|abcbaaabbbaa|.abdbabbbaa.|..aaaaaaaa..",
-    copper_ore: "....wwww....|..wOOwwww...|.vOqwwwwOv..|.vvOOwwOqvv.|vvvwOOOOvvvu|vvGvvwOvvvuu|vGhGvvvOOvuu|.uGGvvvvOou.|..uuuuuuuo..",
-    tin_ore: ".....ddd....|....dccbb...|.ddddccbb...|dccbbdbbb...|dccbb.addd..|dccbbvdccbb.|vbbvvvdccbbu|vvwwwvdccbbu|.uvvvvvbbbu.|..uuuuuuuu..",
-    iron_ore: "....cdd.....|..bccddc....|.bbccccXb...|.bbbccXXbbcd|aabbbbbbbccc|aaabbbbabbcc|.bcdcbaabbbb|bbccccbaabbX|abbbbbbaaaa.|.aaaaaaaa...",
-    silver_ore: "....wwww....|..wwtwwwtw..|.vwtwwwtwwv.|.vtwwmtwwtvv|vmvwtvwttvvu|vvtvtvvvmvuu|vvvmtvvvvtuu|.uuvtvvtvuu.|..uuuuuuuu..",
-    gold_ore: "....wwww....|..wwwYzww...|.vwYzYwwwv..|.vYzwwYzwvv.|vvYvwwwYzvvu|vYzvvvvvYYuu|vYvvYzvvvyuu|.uvYYvvvyuu.|..uyuuuuuu..",
-    gem: "...pppppp...|..pmmpRRRr..|.pmmpRRRRRr.|ppppppRRRRrr|rRRRRRrrrrrr|.rRpRRRrrr..|..rRpRRrr...|...rRRRr....|....rRr.....|.....r......",
-    crystal: "......j.....|.....jjI....|.....jjIi...|..j..jjIi...|.jjI.jjIi.j.|.jjIijjIijjI|.jjIijjIijIi|.jmIijmIijIi|.jIIijIIiIIi|..Iiijiiiii.|..uvvwvvvu..",
-    hide: ".2........2.|.22..22..22.|..22222222..|...233332...|.2223NN3222.|.22333333222|...23n332...|...2333322..|..22333322..|.222.22.222.|.2...22...2.",
-    bone: ".........mm.|........mNmm|........mmNm|.......mmmm.|......mNn...|.....mNn....|....mNn.....|...mNn......|.mmmm.......|mNmm........|mmNm........|.mm.........",
-    feather: ".........mmt|.......mmmt.|......mmmtS.|.....mmmtS..|....mmmtSS..|...mmmtSm...|...mmtSmm...|..mmtSmm....|..mtSmm.....|..tSm.......|..S.........|.S..........|S...........",
-    horn: "nNm.........|.nNm........|.nNNm.......|..nNNm......|..nNNNm...m.|..XnNNNmmmm.|...nNNNNNNm.|...XnNNNNn..|....Xnnnn...|......XX....",
-    herb: ".....hG.....|....hGGg....|.hG.hGg.....|hGGGgG..hh..|.gGGg.hhGG..|...ggGGGGg..|.....gGgg...|.....G......|.....G......|....Gg......|....G.......|....g.......",
-    wheat: "......z.....|.....zYz....|.....YYy....|...z.YYyz...|..zYzYyzYz..|..YYyYyYYy..|...YyYyYy...|...z.Y.z....|...YzYzY....|....yYy.....|.....y......|.....y......|....Gy......|.....g......",
-    cloth: "...pppppppp..|..pRRRRRRRpr.|.pRRRRRRRprr.|pppppppppRrr.|rRRRRRRRrRrr.|rpRRRRRRrRr..|rRRRRRRRrr...|rrrrrrrrr....",
-    berries: "....G..hG...|...GG.GG....|....GGG.....|...R..gR....|..RpR.RpRr..|.RpRRrRRRr..|.RRRRrRRrr..|..RRr.prR...|..RpRRRpRr..|..RRRrRRRr..|...rr..rr...",
-    mushroom: "....RRRR....|..RRmmRRRr..|.RRRmmRRRRr.|RRRRRRRmmRrr|RmRRRRRmmRrr|rrRRRRRRRrrr|.rrNNNNNnrr.|....NmNn....|....NmNn....|....NmNNn...|...NNNNnn...",
-    meat: ".......mm...|......mNNm..|......mNm...|..RRRrmm....|.RppRRRr....|RppRRRRRr...|RpRRRRRRr...|RRRRNRRRr...|rRRRRRRrr...|.rRRRRrr....|..rrrrr.....",
-    fish: "..........E.|...EEEE..EE.|..EffEEE.Ee.|.EfffEEEEe..|EkfffEEeEe..|.EffEEeeeEe.|..EEeee..Ee.|..........e.",
-    bread: "...333333...|.3qq3qq3q32.|3q33q33q3332|332332332322|322222222221|.1111111111.",
-    stew: "....m..m....|...m..m.....|....m..m....|..OOGOqOO...|oOqOOOROGOo.|333333333331|.23333333221|.2233332221.|..22222211..|....1111....",
-    honey: "...3333.....|..333332....|...YYYY.....|..YzYYYYy...|.YzzYYYYyy..|.YzYYYYYyy..|.NNNNNNNNn..|.NYYNNYYNn..|..yYYYyyy...|...yyyyy....",
-    club: "..........33..|.........3332.|........23332.|.......223322.|......2233221.|.....223322...|....223321....|...223321.....|...22321......|..2232........|.223..........|.12...........|12............",
-    bow: "...233........|...m..33......|...m....3.....|...m.....2....|...m......2...|...m......2...|.tt33333333tS.|...m......2...|...m......2...|...m.....2....|...m....3.....|...m..33......|...233........",
-    longbow: "..mXX.........|..n..XX.......|..n....XX.....|..n......X....|..n.......x...|..n.......XX..|tt333333333tSS|..n.......XX..|..n.......x...|..n......X....|..n....XX.....|..n..XX.......|..mXX.........",
-    rod: "...........3..|..........3.m.|.........3..m.|........3...m.|.......3....m.|......2.....m.|.....2......m.|....2......RR.|...2.......mm.|..2...........|.2SS..........|12Ss..........|1.............",
-    arrow: "..........tSS.|...........SSS|..........3.S.|.........3....|........3.....|.......3......|......3.......|.....3........|.m..3.........|.mm3..........|mm3m..........|.3mm..........|3..m..........",
-    torch: "......q.......|.....qz.......|....qzzq......|....OzzqO.....|...OqzzqO.....|...oOqqOo.....|....oOOo......|....1331......|.....32.......|.....32.......|.....32.......|.....32.......|.....21.......",
-    shield_wood: "SSSSSSSSSSSS|S3321233212s|S3321233212s|S3321tt3212s|S332tSSt212s|S332tSSs212s|S3321ss3212s|S3321233212s|.S321233212.|.SS212332ss.|..SS1233ss..|...SS12ss...|....Ssss....",
-    shield_iron: "bbbbbbbbbbbb|bdccbYYbccab|bdccbYYbccab|bdccbYYbccab|bbbbbYYbbbbb|bzYYYYYYYYyb|bbbbbYYbbbbb|bdccbYYbccab|.bdcbYYbcab.|.bbcbYybcab.|..bbbYybab..|...bbYybb...|....bbbb....",
-    armour_fur: "..XX....XX..|.X2nXXXXn2X.|X22nNnnNn22X|X222nNNn222X|XX22.nn.22XX|XX2.2nn2.2XX|.X..2nn2..X.|...22nn22...|...2x11x2...|...22nn22...|...22nn22...|..NnNNNNnN..|..nNn..nNn..",
-    armour_leather: "..11....11..|.1331..1331.|133322223331|123322223321|12.132231.21|1..132231..1|...132231...|...xxyyxx...|...132231...|...132231...|..13322331..|..12.11.21..",
-    campfire: ".....O......|....OO......|....OqO.O...|..O.OqqOO...|..OOqzqqO...|..OqzzzqO...|..oqzmzqo...|2..oqzqo..2.|.321oOo1232.|..2321132...|.1.12332.1..|vw..11.1.wv.",
-    tent: ".....22.....|.....33.....|....3NN3....|....3NNn....|...3NNNnn...|...3NkkNn...|..3NNkkNnn..|..3NkkkkNn..|.3NNkRRkNnn.|.3NkRRRRkNn.|3NNkRRRRkNnn|333222222222",
-    workbench: "....SS......|...SSSt.....|.....2......|333333333333|322222222221|111111111111|.21......21.|.21......21.|.2333333321.|.21......21.|.21......21.",
-    furnace: "....wwww....|....vvvu....|...wvvvuu...|..wvvvvuuu..|..wvvvvvuu..|.wvvkkkkuuu.|.wvkOqqOkuu.|.wvkqzzqkuu.|.vvkqzzqkuu.|.vvkOqqOkuu.|.vuuuuuuuuu.",
-    chest: ".2333333332.|233333333321|23yYYYYYYy21|222222222221|yyyyyYYyyyyy|2332YzzY3221|2332yYYy3221|233322223221|222222222211|.1111111111.",
-    raft: "......m.....|......mm....|.2....mmm...|.2....mNNm..|.2....2.....|.2....2.....|333333333331|122221222211|333333333331|122221222211|.EfEEfEEEfE.",
-    boat: "......2.....|.....m2.....|....mm2mm...|...mmm2mNm..|..mmmm2mNNm.|.mmmmm2mNNNm|......2.....|322222222223|.3333333332.|..22222221..|EfEEfEEfEEfE",
-    ring: ".....ff.....|....fmfE....|....EfEe....|.....Yy.....|...YzYYYy...|..Yz....Yy..|.Yz......Yy.|.YY......yy.|.YY......yy.|..Yy....yy..|...YYyyyy...|....yyyy....",
-    necklace: ".Y........Y.|Y..........y|Y..........y|Y..........y|.Y........y.|.YY......yy.|..YY....yy..|...YYYyyy...|....YRRy....|....RpRr....|....RRRr....|.....Rr.....",
-    letter: "NNNNNNNNNNNN|NnmmmmmmmmnN|NmnmmmmmmnmN|NmmnmmmmnmmN|NmmmnRRnmmmN|NmmmRRpRmmmN|NmmmrRRrmmmN|NmmmmrrmmmmN|NNNNNNNNNNNN",
-    parcel: ".....nn.....|...nn..nn...|333333NN3332|322222Nn2221|322222Nn2221|NNNNNNmNNNNn|322222Nn2221|322222Nn2221|322222Nn2221|322222Nn2211|111111nn1111",
-    treaty: "..NNNNNNNN..|.NmmmmmmmmN.|.nNmmmmmmmn.|...mxxxxmm..|...mmmmmmm..|...mxxxxxm..|...mmmmmmm..|...mxxxmmm..|...mmmmRRm..|..NmmmmRrmN.|.NmmmmmmmmN.|..nnnnnnnn..",
-    relic: "...YYYYYY...|..YzzYYYYy..|.YzYYYYYYyy.|.YzkkYkkYyy.|.YYEkYEkYyy.|.YYYYzYYYyy.|.yYYYYYYYyy.|..yYkkkkYy..|..yYYYYYyy..|...yYYYyy...|....yyyy....|.....Yy.....",
-    charm_heart: ".RRR....RRR.|RppRR..RRRRr|RpRRRRRRRRRr|RpRRRRqRRRrr|RRRRRqzqRRrr|.RRRRqzqRrr.|..RRRRqRrr..|...RRRRrr...|....RRrr....|.....Rr.....",
-    charm_ember: ".....q......|.....qO.....|....OqO.....|...OqqOo.q..|..OqqzqO.O..|..OqzzqOOo..|.OqzmzzqOo..|.OqzmmzqOo..|.oOqzzqOo...|..oOqqOo....|...oooo.....",
-    charm_tide: ".....ff.....|...ffEffE...|..fEfEfEfE..|.fEfEfEfEfE.|fEfEEfEEfEfE|fEfEEfEEfEfe|.EfEEfEEfEe.|.eEfEfEfEee.|..eEfffEee..|...eEfEe....|..EEfffEEe..|...eeeeee...",
-    charm_star: ".....jj.....|.....jj.....|....jmmj....|....jmmI....|jjjjmmmmIIII|.jmmmmmmjIi.|..jmmmmjIi..|...jmmjIi...|..jmmIIjIi..|..jjIi.iIi..|.jIi.....ii.",
-    frost: ".....ff.....|..f..ff..f..|..ff.mm.ff..|...ffmmff...|.f..fmmf..f.|ffffmmmmffff|EEEEmmmmEEEE|.f..fmmf..f.|...ffmmff...|..ff.mm.ff..|..E..EE..E..|.....EE.....",
-    storm: "......zzz...|.....zYY....|....zYY.....|...zYY......|..zYYYYY....|.zYYYYYY....|....zYY.....|...zYY......|...YYy......|..YYy.......|..Yy........|.y..........",
-    tide: ".....f......|.....fE.....|....ffE.....|....fEEe....|...ffEEe....|..ffEEEEe...|.fmfEEEEee..|.fmEEEEEee..|.ffEEEEEee..|..fEEEEee...|...eeeee...."
-  };
-  var ROAST = { R: "#a0602c", p: "#dc9a52", r: "#5f3216", E: "#a86a30", f: "#e0a45c", e: "#643618" };
-  var OF = { coal: ["coal", "coal"], stone: ["stone", "rock"], tin_ore: ["tin_ore", "tin"], iron_ore: ["iron_ore", "ferrous"], bronze: ["bar", "bronze"], iron: ["bar", "iron"], steel: ["bar", "steel"], silver: ["bar", "silver"], gold: ["bar", "gold"], meat_cooked: ["meat", null, ROAST], fish_cooked: ["fish", null, ROAST], potion_heal: ["potion", "red"], potion_vigor: ["potion", "green"], antidote: ["potion", "violet"], shield_iron: ["shield_iron", "iron"], blade_old: ["sword", "old", { X: "#f58a78" }], charm_wind: ["feather", null, { m: "#cdf2fb", t: "#7fcbe8", S: "#2f7fae" }] };
-  var recipeOf = (id2) => {
-    if (OF[id2]) return OF[id2];
-    if (ART[id2]) return [id2];
-    const [k8, t] = id2.split("_");
-    return ART[k8] && STUFF[t] ? [k8, t] : null;
-  };
-  var kept = /* @__PURE__ */ new Map();
-  var paint2 = ([art, stuff, swap]) => {
-    const rows = ART[art].split("|"), W10 = Math.max(...rows.map((r) => r.length)), H2 = rows.length, ox = Math.floor((16 - W10) / 2), oy = Math.floor((16 - H2) / 2), g6 = Array.from({ length: 16 }, () => new Array(16).fill(null)), ramp = stuff ? STUFF[stuff] : null;
-    rows.forEach((r, y) => {
-      for (let x = 0; x < r.length; x++) {
-        const c = r[x];
-        if (c === ".") continue;
-        const k8 = "abcd".indexOf(c);
-        g6[y + oy][x + ox] = swap && swap[c] || (k8 >= 0 && ramp ? ramp[k8] : INK[c]) || null;
-      }
-    });
-    const o = g6.map((r) => r.slice());
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!g6[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g6[y + b] && g6[y + b][x + a])) o[y][x] = RIM2;
-    return o;
-  };
-  var draw = (g6) => {
-    const by = /* @__PURE__ */ new Map();
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      const c = g6[y][x];
-      if (!c) continue;
-      let n = 1;
-      while (x + n < 16 && g6[y][x + n] === c) n++;
-      by.set(c, `${by.get(c) || ""}M${x} ${y}h${n}v1h-${n}z`);
-      x += n - 1;
-    }
-    return `<svg viewBox="0 0 16 16" class="glyph" aria-hidden="true" shape-rendering="crispEdges">${[...by].map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join("")}</svg>`;
-  };
-  var cached = (k8, r) => {
-    let s2 = kept.get(k8);
-    if (!s2) kept.set(k8, s2 = draw(paint2(r)));
-    return s2;
-  };
-  var glyph = (id2) => cached(id2, recipeOf(id2) || ["parcel"]);
-  var EL = { ember: ["charm_ember"], frost: ["frost"], root: ["herb"], storm: ["storm"], tide: ["tide"], star: ["charm_star"] };
-  var spellGlyph = (el2) => cached(`el:${el2}`, EL[el2]);
 
   // src/mortal/trade.js
   var TIER = ["stone", "bronze", "iron", "steel"];
@@ -52909,7 +53096,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return this.r.hands;
     }
     get m() {
-      return this.r.mortal;
+      return this.r.me;
     }
     get L() {
       return this.app.living;
@@ -52924,29 +53111,43 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return Math.floor(this.l.year * DAYS);
     }
     // ---- the screen
-    build() {
-      const a = this.app, r = this.r, ui = this.ui, pad = r.pad, bar = (id2, label) => {
+    // What a body has on screen whether it is a mortal's or the avatar's: people, tasks, belt and spells.
+    parts() {
+      const bar = (id2, label) => {
         const i = el("i", {}), n = el("div", { class: `vital ${id2}`, role: "meter", "aria-label": label, style: `--h:${HUE3[id2]}`, html: ICON[{ hp: "heart", breath: "air", food: "food", mana: "star" }[id2]] }, el("span", {}, i));
         n.bar = i;
         return n;
       };
       this.bars = { hp: bar("hp", "Health"), breath: bar("breath", "Breath"), food: bar("food", "Food"), mana: bar("mana", "Magic") };
-      this.coins = el("span", { class: "coins", html: ICON.coin }, el("b", {}));
-      this.sight = el("div", { class: "sight" }, el("i"), el("b"));
-      this.who = el("div", { class: "who" });
       this.foe = el("div", { class: "foebar", hidden: true }, el("span"), el("div", {}, el("i")));
-      this.nub = el("div", { class: "stick", hidden: true }, el("i"));
       this.log = el("div", { class: "told", role: "log", "aria-live": "polite" });
       this.veil = el("div", { class: "veil" });
-      this.hurt = el("div", { class: "hurt" });
-      this.dim = el("div", { class: "dim", "aria-hidden": "true" });
       this.strip = el("div", { class: "compass", "aria-hidden": "true" });
       this.marks = [];
       this.goal = el("div", { class: "goal", hidden: true });
+      this.way = el("div", { class: "compasswrap" }, this.strip, this.goal);
       this.act = el("button", { class: "act", hidden: true, onclick: () => this.H.go() });
       this.slots = el("div", { class: "quick", role: "toolbar", "aria-label": "At hand" });
-      this.bView = icon("view", "First or third person (V)", () => r.view(), { "aria-pressed": "false" });
-      const nav = el("nav", { class: "hnav mnav" }, icon("bag", "Bag (I)", () => this.self("bag")), icon("hammer", "Make (K)", () => this.self("make")), icon("work", "Work (J)", () => this.self("work")), this.bView, icon("rise", "Leave this life (G)", () => this.leave()), icon("full", "Fullscreen", () => ui.full()), icon("gear", "Settings", () => ui.settings()));
+      this.belt = el("div", { class: "beltrow" }, this.slots, this.r.mortal ? null : this.bars.mana);
+      this.bHit = this.bCast = this.bRun = null;
+      this.coins = null;
+      this.was = {};
+      this.promptWas = null;
+      this.goalT = 0;
+      this.f = 0;
+      this.fT = 0;
+      this.last = null;
+    }
+    build() {
+      const a = this.app, r = this.r, ui = this.ui, pad = r.pad;
+      this.parts();
+      this.coins = el("span", { class: "coins", html: ICON.coin }, el("b", {}));
+      this.sight = el("div", { class: "sight" }, el("i"), el("b"));
+      this.who = el("div", { class: "who" });
+      this.nub = el("div", { class: "stick", hidden: true }, el("i"));
+      this.hurt = el("div", { class: "hurt" });
+      this.dim = el("div", { class: "dim", "aria-hidden": "true" });
+      const menu = ui.more([["hammer", "Make (K)", () => this.self("make")], ["work", "Work (J)", () => this.self("work")], ["view", "First or third person", () => r.view()], ["rise", "Leave this life", () => this.leave()], ["eye", "Hide the panels", () => ui.hide()], ["full", "Fullscreen", () => ui.full()], ["gear", "Settings", () => ui.settings()]]), nav = el("nav", { class: "hnav mnav" }, icon("bag", "Bag (I)", () => this.self("bag")), menu.b);
       const hold = (html, label, cls, on, off) => {
         const b = el("button", { class: `thumb ${cls}`, "aria-label": label, html }), end = (e) => {
           if (b.pid !== e.pointerId) return;
@@ -52986,9 +53187,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.bCast = hold("", "Cast the spell", "spell", () => this.H.cast());
       this.bSink = hold(ICON.sink, "Down", "down2", () => pad.press("down", true), () => pad.press("down", false));
       ui.layer.className = "layer hero mortal";
-      ui.layer.replaceChildren(this.dim, this.hurt, this.sight, this.who, this.foe, el("div", { class: "vitals" }, el("b", { class: "myname" }, this.m.name), ...Object.values(this.bars), this.coins, this.log), el("div", { class: "compasswrap" }, this.strip, this.goal), nav, this.nub, el("div", { class: "thumbs mthumbs" }, this.bCast, this.bRun, this.bDodge, this.bBlock, this.bJump, this.bSink, this.bHit), el("div", { class: "mdock" }, this.act, this.slots), this.veil);
-      this.was = {};
-      this.promptWas = null;
+      ui.layer.replaceChildren(this.dim, this.hurt, this.sight, this.who, this.foe, el("div", { class: "vitals" }, ...Object.values(this.bars), this.coins), this.log, this.way, nav, menu.box, this.nub, el("div", { class: "thumbs mthumbs" }, this.bCast, this.bRun, this.bDodge, this.bBlock, this.bJump, this.bSink, this.bHit), el("div", { class: "mdock" }, this.act, this.belt), this.veil);
       this.fresh();
       this.sync();
     }
@@ -53029,6 +53228,22 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       else if (k8 === "g") this.leave();
       else if (k8 === "h") this.ui.hide();
       else if (k8 === "q") H2.alt(H2.guardT < 0);
+      else if (k8 === "x") H2.torch();
+    }
+    // The same keys for the avatar, as far as its powers do not need them.
+    godKey(k8) {
+      const H2 = this.H, r = this.r;
+      if (k8 === "e" || k8 === "Enter") H2.go();
+      else if (k8 === "x") r.gods.torch();
+      else if (k8 === "i" || k8 === "b") this.self("bag");
+      else if (k8 === "k") this.self("make");
+      else if (k8 === "j") this.self("work");
+      else if (k8 === "l") this.self("skills");
+      else if (k8 === "p") this.self("people");
+      else if (k8 === "m") this.self("magic");
+      else if (k8 === "r" && r.powers === H2) H2.nextSpell();
+      else return false;
+      return true;
     }
     // A sheet closes with the key that opened it.
     again(k8) {
@@ -53043,9 +53258,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       else if (t && this.ui.modal.tabs) this.self(t);
     }
     sync() {
-      if (!this.slots || !this.m) return;
+      if (!this.slots || !this.m || !this.bRun) return;
       const r = this.r, h = r.hero, on = (b, v) => b.setAttribute("aria-pressed", v ? "true" : "false");
-      on(this.bView, r.first);
       on(this.bRun, r.pad.boost);
       if (h) {
         const fly = h.mode === "fly", sail2 = !!h.boat;
@@ -53060,14 +53274,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     fresh() {
       const m2 = this.m;
       if (!m2 || !this.slots) return;
-      this.coins.lastChild.textContent = m2.gold.toLocaleString("en-US");
+      if (this.coins) this.coins.lastChild.textContent = m2.gold.toLocaleString("en-US");
       this.slots.replaceChildren(...m2.quick.map((id2, i) => {
         const n = id2 ? m2.count(id2) : 0, I2 = id2 && ITEMS[id2], worn = id2 && Object.values(m2.gear).includes(id2);
         return el("button", { class: `${id2 ? "" : "none "}${n || !id2 ? "" : "out "}${worn ? "worn" : ""}`, "aria-label": id2 ? `${I2.n}${n > 1 ? `, ${n}` : ""}` : `Empty place ${i + 1}`, title: `${id2 ? I2.n : "Empty"} (${i + 1})`, onclick: () => this.quick(i), html: id2 ? glyph(id2) : ICON.plus }, id2 && (n > 1 || !["hand", "off", "body", "charm"].includes(I2.k)) ? el("small", {}, String(n)) : null);
-      }), m2.spell ? el("button", { class: "spellslot", "aria-label": `${SPELLS[m2.spell].n}. Change the spell`, title: `${SPELLS[m2.spell].n} (F). Next: R`, onclick: () => this.H.nextSpell(), html: spellGlyph(SPELLS[m2.spell].el) }, el("small", {}, String(this.H.h ? this.H.price(m2.spell) : SPELLS[m2.spell].cost))) : "");
+      }), m2.spell ? el("button", { class: "spellslot", "aria-label": `${SPELLS[m2.spell].n}. Change the spell`, title: `${SPELLS[m2.spell].n} (F). Next: R`, onclick: () => {
+        if (this.r.mortal) this.H.nextSpell();
+        else this.H.cast();
+      }, html: spellGlyph(SPELLS[m2.spell].el) }, el("small", {}, String(this.H.m && this.H.h ? this.H.price(m2.spell) : SPELLS[m2.spell].cost))) : "", !this.r.mortal && m2.spells.length > 1 ? icon("fast", "Next spell (R)", () => this.H.nextSpell(), { class: "nextspell" }) : "", this.r.mortal && m2.has("torch") ? el("button", { class: "torchslot", "aria-label": "Set a torch on the ground or the wall ahead", title: "Set a torch (X)", onclick: () => this.H.torch(), html: ICON.torch }) : "");
       const w = m2.gear.hand;
-      this.bHit.innerHTML = w ? glyph(w) : ICON.fist;
-      if (m2.spell) this.bCast.innerHTML = spellGlyph(SPELLS[m2.spell].el);
+      if (this.bHit) this.bHit.innerHTML = w ? glyph(w) : ICON.fist;
+      if (m2.spell && this.bCast) this.bCast.innerHTML = spellGlyph(SPELLS[m2.spell].el);
       this.bars.mana.hidden = !m2.spells.length;
       this.sync();
     }
@@ -53099,6 +53316,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (!k8) this.app.sound.play("step", 0.5);
     }
     pain(k8) {
+      if (!this.r.mortal) return;
       this.hurt.style.setProperty("--k", clamp2(0.35 + k8 * 2, 0.35, 1));
       this.hurt.classList.remove("on");
       void this.hurt.offsetWidth;
@@ -53160,8 +53378,25 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         W10.c = c;
         this.sight.lastChild.style.setProperty("--c", c);
       }
+      this.aside(dt);
+    }
+    // Who stands there, what can be done, and where things are; also asked for by the avatar's screen.
+    aside(dt) {
+      const m2 = this.m, r = this.r, H2 = this.H, W10 = this.was, t = H2.target;
+      if (!m2 || !this.slots) return;
+      if (!r.mortal) {
+        if (this.fT > 0) this.fT -= dt;
+        else this.f = 0;
+        if (m2.maxMana) {
+          const q2 = Math.round(m2.mana / m2.maxMana * 100);
+          if (W10.mana !== q2) {
+            W10.mana = q2;
+            this.bars.mana.bar.style.width = `${q2}%`;
+          }
+        }
+      }
       if (this.lastT > 0) this.lastT -= dt;
-      const a = this.last && this.lastT > 0 && !this.last.gone ? this.last : t && t.body && t.t < 26 ? t.body : null, name = a ? a.type === "p" ? `${a.who.name}${a.job && !a.role ? `, ${job(a.job)}` : ""}` : a.pet ? a.pet.n : a.role === "foe" && a.chief ? "Mother of the nest" : SPECIES[a.spec].name : "";
+      const a = this.last && this.lastT > 0 && !this.last.gone ? this.last : r.mortal && t && t.body && t.t < 26 ? t.body : null, name = a ? a.type === "p" ? `${a.who.name}${a.job && !a.role ? `, ${job(a.job)}` : ""}` : a.pet ? a.pet.n : a.role === "foe" && a.chief ? "Mother of the nest" : SPECIES[a.spec].name : "";
       if (W10.name !== name) {
         W10.name = name;
         this.foe.firstChild.textContent = name;
@@ -53259,7 +53494,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (locked || (this.ui.modal.lock = this.wasLock)) {
         this.wasLock = true;
         this.ui.modal.gone = () => setTimeout(() => {
-          if (!this.ui.modal && this.r.on && this.r.mortal) {
+          if (!this.ui.modal && this.r.on && this.r.me) {
             this.wasLock = false;
             p.grab(true);
           }
@@ -53400,7 +53635,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     _skills() {
       const m2 = this.m, t = this.l.town(m2.town), law = Object.entries(m2.law).filter(([, v]) => v >= 1).map(([k8, v]) => [this.l.realm(+k8), v]).filter(([k8]) => k8);
-      return [el("p", { class: "sum" }, `${m2.sex ? "Woman" : "Man"} of ${Math.floor(m2.age)}, ${job(m2.job)}${t ? ` of ${t.name}` : ""}. ${m2.done} ${m2.done === 1 ? "task" : "tasks"} done.`), ...law.map(([k8, v]) => el("p", { class: "law" }, `The ${k8.name} wants ${Math.ceil(v)} coins for what you did.`)), el("div", { class: "skills" }, ...Object.entries(SKILLS).map(([k8, n]) => el("div", { class: "skill" }, el("span", {}, n), el("b", {}, String(m2.skill(k8))), el("div", { class: "thin" }, el("i", { style: `width:${Math.round(m2.part(k8) * 100)}%` })))))];
+      return [el("p", { class: "sum" }, `${m2.divine ? "A god who learns what hands can do." : `${m2.sex ? "Woman" : "Man"} of ${Math.floor(m2.age)}, ${job(m2.job)}${t ? ` of ${t.name}` : ""}.`} ${m2.done} ${m2.done === 1 ? "task" : "tasks"} done.`), ...law.map(([k8, v]) => el("p", { class: "law" }, `The ${k8.name} wants ${Math.ceil(v)} coins for what you did.`)), el("div", { class: "skills" }, ...Object.entries(SKILLS).map(([k8, n]) => el("div", { class: "skill" }, el("span", {}, n), el("b", {}, String(m2.skill(k8))), el("div", { class: "thin" }, el("i", { style: `width:${Math.round(m2.part(k8) * 100)}%` })))))];
     }
     _people(draw2) {
       const m2 = this.m, l = this.l, T2 = Object.entries(m2.ties).filter(([, t]) => t.who).sort((a, b) => b[1].v - a[1].v), S4 = m2.friend, row = ([k8, t]) => {
@@ -54881,7 +55116,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
 
   // src/workshop/shelf.js
   var KEY2 = "bench";
-  var MOST5 = 80;
+  var MOST6 = 80;
   var KIND3 = "my-boxed-creature";
   var seen = /* @__PURE__ */ new Map();
   function species(plan) {
@@ -54931,7 +55166,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return this.list.find((e) => e.id === id2);
     }
     get full() {
-      return this.list.length >= MOST5;
+      return this.list.length >= MOST6;
     }
     // Puts a plan on the shelf, or its new state in place of the old one.
     async keep(raw) {
@@ -54939,7 +55174,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const plan = clean(raw);
       if (!plan) throw new Error("This is not a creature.");
       const old = plan.id && this.get(plan.id);
-      if (!old && this.full) throw new Error(`The shelf holds ${MOST5} creatures. Throw one away first.`);
+      if (!old && this.full) throw new Error(`The shelf holds ${MOST6} creatures. Throw one away first.`);
       if (!plan.id) plan.id = `c${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
       const e = { id: plan.id, plan, q: species(plan), date: Date.now() };
       if (old) this.list[this.list.indexOf(old)] = e;
@@ -55870,6 +56105,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.note = el("div", { class: "toast", role: "status" });
       this.layer = el("div", { class: "layer" });
       this.over = el("div", { class: "over" });
+      this.openMenu = null;
+      document.addEventListener("pointerdown", (e) => {
+        const t = e.target && e.target.closest ? e.target : null;
+        if (this.openMenu && !(t && t.closest(".moremenu,.morebtn"))) this.openMenu.set(false);
+        if (this.groups && !(t && t.closest(".groups"))) this.groups.classList.remove("open");
+      }, true);
       this.perf = el("pre", { class: "perf", hidden: true });
       this.tags = el("div", { class: "tags", "aria-hidden": "true" });
       this.labels = new Labels(this.tags);
@@ -56140,6 +56381,19 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         a.cosmos.close();
       } }, "Save and close the box")) : null);
     }
+    // Everything that is not needed all the time, behind one button. items: [icon, words, what it does, id]
+    more(items) {
+      const box = el("div", { class: "moremenu", hidden: true }), set = (on) => {
+        box.hidden = !on;
+        b.setAttribute("aria-expanded", on ? "true" : "false");
+        this.openMenu = on ? { box, set, b } : null;
+      }, b = icon("more", "More", () => set(box.hidden), { "aria-expanded": "false", class: "icon morebtn" });
+      box.append(...items.filter(Boolean).map(([ic, words2, fn, id2]) => el("button", { "data-more": id2 || ic, onclick: () => {
+        set(false);
+        fn();
+      }, html: `${ICON[ic]}<span>${words2}</span>` })));
+      return { box, b, set, item: (id2) => box.querySelector(`[data-more=${id2}]`) };
+    }
     // ---- inside a box
     play() {
       const a = this.app;
@@ -56153,10 +56407,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.cardOf = null;
       this.newsT = 0;
       this.bulb = el("i", { class: "bulb" });
-      this.dial = el("button", { class: "clock", "aria-label": "Bulb and time of day", "aria-expanded": "false", onclick: () => this.lampPanel() }, this.bulb, el("span", { class: "when" }, this.time, this.date));
+      this.flowName = el("span", { class: "flowname" });
+      this.dial = el("button", { class: "clock", "aria-label": "Bulb and time of day", "aria-expanded": "false", onclick: () => this.lampPanel() }, this.bulb, el("span", { class: "when" }, this.time, this.date), this.flowName);
       this.lamp = el("div", { class: "lamp", hidden: true });
       this.toolsBar = el("div", { class: "tools", role: "toolbar", "aria-label": "Tools" });
-      this.groups = el("div", { class: "groups", role: "tablist", "aria-label": "Powers" }, ...GROUPS.map((g7) => el("button", { role: "tab", "data-group": g7.id, onclick: () => this.pickGroup(g7.id) }, g7.name)));
+      this.groups = el("div", { class: "groups", role: "tablist", "aria-label": "Powers" }, ...GROUPS.map((g7, i) => el("button", { role: "tab", style: `--n:${i}`, "data-group": g7.id, onclick: () => {
+        const open = this.groups.classList.contains("open");
+        if (this.group === g7.id || !open) this.groups.classList.toggle("open", !open && this.group === g7.id);
+        else this.groups.classList.remove("open");
+        if (this.group !== g7.id) this.pickGroup(g7.id);
+      } }, g7.name)));
       this.panel = el("div", { class: "panel", hidden: true });
       const hold = (name, label, fn) => {
         let h;
@@ -56169,11 +56429,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           stop();
           go();
         }, onpointerup: stop, onpointerleave: stop, onpointercancel: stop });
-      };
-      const g6 = a.god, side = el("div", { class: "side" }, hold("plus", "Zoom in", () => g6.zoom(0.94)), hold("minus", "Zoom out", () => g6.zoom(1.064)), hold("tiltup", "Tilt to the horizon", () => g6.turn(0, -0.03)), hold("tiltdown", "Tilt down", () => g6.turn(0, 0.03)), icon("home", a.planet ? "See the whole world" : "See the whole box", () => a.goHome()));
-      this.layer.replaceChildren(el("div", { class: "top" }, el("button", { class: "back", onclick: () => a.planet ? a.cosmos.depart() : a.close(), html: `${a.planet ? ICON.rise : ICON.box}<span></span>`, "aria-label": a.planet ? "Up into space" : "Save and close the box", title: a.planet ? "Up into space" : "Save and close the box" }), el("div", { class: "mid" }, this.dial, this.lamp), el("nav", {}, icon("eye", "Hide the panels", () => this.hide()), icon("full", "Fullscreen", () => this.full()), icon("gear", "Settings", () => this.settings()))), side, this.leftSide(), el("div", { class: "dock" }, this.panel, this.groups, el("div", { class: "bar" }, this.toolsBar, icon("undo", "Undo (Z)", () => {
+      }, L = a.living;
+      const g6 = a.god, side = el("div", { class: "side" }, hold("plus", "Zoom in", () => g6.zoom(0.94)), hold("minus", "Zoom out", () => g6.zoom(1.064)), hold("tiltup", "Tilt to the horizon", () => g6.turn(0, -0.03)), hold("tiltdown", "Tilt down", () => g6.turn(0, 0.03)));
+      this.mapBtn = icon("map", "Show the realms (M)", () => this.map());
+      const menu = this.more([["home", a.planet ? "See the whole world" : "See the whole box", () => a.goHome()], ["eye", "Hide the panels", () => this.hide()], ["full", "Fullscreen", () => this.full()], ["gear", "Settings", () => this.settings()]]), undo = icon("undo", "Undo (Z)", () => {
         if (!a.tools.undo()) this.toast("Nothing left to undo.");
-      }, { class: "icon undo" }))));
+      }, { class: "icon undo" });
+      this.layer.replaceChildren(el("div", { class: "top" }, el("div", { class: "tleft" }, el("button", { class: "back", onclick: () => a.planet ? a.cosmos.depart() : a.close(), html: `${a.planet ? ICON.rise : ICON.box}<span></span>`, "aria-label": a.planet ? "Up into space" : "Save and close the box", title: a.planet ? "Up into space" : "Save and close the box" }), icon("body", "Come down (G, B)", () => this.descend(), { class: "icon descend" }), icon("book", "Chronicle (C)", () => worldPanel(this)), this.mapBtn), el("div", { class: "mid" }, el("div", { class: "flow" }, icon("slow", "Slower (,)", () => L.setFlow(L.flow - 1)), this.dial, icon("fast", "Faster (.)", () => L.setFlow(L.flow + 1))), this.lamp), el("nav", {}, menu.b)), menu.box, side, el("div", { class: "dock" }, this.panel, el("div", { class: "bar" }, this.groups, this.toolsBar, undo)));
       this.layer.querySelector(".back span").textContent = a.box.name;
       this.labels.world = a.world;
       this.pickGroup("land");
@@ -56228,12 +56490,6 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         });
       }
       this.wasLow = low;
-    }
-    leftSide() {
-      const L = this.app.living;
-      this.flowName = el("span", { class: "flowname" });
-      this.mapBtn = icon("map", "Show the realms (M)", () => this.map());
-      return el("div", { class: "side left" }, icon("body", "Come down (G, B)", () => this.descend(), { class: "icon descend" }), icon("book", "Chronicle (C)", () => worldPanel(this)), this.mapBtn, el("div", { class: "flow" }, icon("fast", "Faster (.)", () => L.setFlow(L.flow + 1)), this.flowName, icon("slow", "Slower (,)", () => L.setFlow(L.flow - 1))));
     }
     chronicle(tab) {
       if (this.app.mode === "play") worldPanel(this, tab);
@@ -56313,9 +56569,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       this.panel.hidden = t.id === "hand";
       if (t.id === "hand") return;
+      const label = el("b", { class: "toolname" }, t.name);
       if (t.bare) {
         this.size = null;
-        this.panel.replaceChildren(el("p", { class: "hint keep" }, t.hint));
+        this.panel.replaceChildren(label, el("p", { class: "hint keep" }, t.hint));
         return;
       }
       this.size = this.slider("Size", T2.size, 0.05, 1, 0.01, (v) => {
@@ -56356,7 +56613,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         draw2(SPECIES[T2.beast].era);
         kids.push(el("div", { class: "beasts" }, eras, list3));
       }
-      this.panel.replaceChildren(el("p", { class: "hint" }, t.hint), ...kids);
+      this.panel.replaceChildren(label, el("p", { class: "hint" }, t.hint), ...kids);
     }
     // From a species page straight to the tool that sets it down.
     release(id2) {
@@ -56656,7 +56913,13 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       return this.L.stead;
     }
     get hud() {
-      return this.app.ui.hud;
+      return this.app.ui.mortal;
+    }
+    get divine() {
+      return !!(this.m && this.m.divine);
+    }
+    get inUse() {
+      return this.r.powers === this;
     }
     get F() {
       return this.L.crowd.fight;
@@ -56855,6 +57118,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     alt(on = true) {
       if (!this.m || this.dying) return;
+      if (this.divine) {
+        if (on) this.cast();
+        return;
+      }
       if (on) {
         if (this.m.weapon().bow || this.h.mount) return;
         this.guardT = 0;
@@ -56912,12 +57179,13 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this._fade(dt);
         return;
       }
-      if (ui.modal || this.asleep) {
+      const god = this.divine;
+      if (ui.modal && (!god || ui.modal.mine) || this.asleep) {
         this.L.slow = 1e-4;
         this.L.crowd.fight.me = this._me();
         return;
       }
-      this.L.slow = 1;
+      if (!god) this.L.slow = 1;
       const s2 = this.act;
       s2.a += dt;
       this.tick -= dt;
@@ -56929,11 +57197,11 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       m2.z = h.z;
       m2.yaw = this.r.yaw;
       const y = this.L.life.year;
-      m2.age += Math.max(0, y - this.yearWas);
+      if (!god) m2.age += Math.max(0, y - this.yearWas);
       this.yearWas = y;
       if ((this.aimT -= dt) < 0) {
         this.aimT = 0.08;
-        this.target = this.aim();
+        this.target = god && !this.inUse ? this._close({ ...this.r.gods.target || super.aim(60) }) : this.aim();
         this.prompt = this._offer();
       }
       const w = m2.weapon();
@@ -56954,7 +57222,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this.swing = null;
         this._blow(q2.w, q2.heavy);
       }
-      if (["slash", "thrust", "hew", "fist", "eat", "bend", "spell", "reel"].includes(s2.id) && s2.a > (s2.k || { eat: 0.9, bend: 0.8, spell: 0.7, reel: 0.8 }[s2.id])) this.act = { id: "", a: 0 };
+      if (["slash", "thrust", "hew", "fist", "eat", "bend", "spell", "reel", "set", "throw"].includes(s2.id) && s2.a > (s2.k || { eat: 0.9, bend: 0.8, spell: 0.7, reel: 0.8, set: 0.45, throw: 0.5 }[s2.id])) this.act = { id: "", a: 0 };
       if (this.guardT >= 0 && !this.swing) this.act = { id: "guard", a: 1 };
       else if (this.act.id === "guard") this.act = { id: "", a: 0 };
       if (this.line3 && !this.act.id) this.act = { id: "angle", a: 0 };
@@ -56982,15 +57250,15 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       if (this.hide > 0 && R12() < dt * 10) this.fx.emit("smoke", h.x, h.y + 0.8, h.z, 1, { spread: 0.7, scale: 1.2, up: 0.3 });
     }
     _me() {
-      const h = this.h, r = this.r;
-      return { sight: HARD[this.m.hard].sight, x: h.x, y: h.y, z: h.z, loud: this.hide > 0 ? 0.1 : this.still ? 0.25 : this.run || h.mount ? 1.5 : 0.7, hide: this.hide > 0, fire: this.warmBy, cave: r.depth > 1.8 && r.cover > 0.4 };
+      const h = this.h, r = this.r, god = this.divine, off = god && (h.mode === "fly" || h.speed > 24);
+      return { sight: god ? 0.01 : HARD[this.m.hard].sight, aloft: off, x: h.x, y: h.y, z: h.z, loud: this.hide > 0 ? 0.1 : this.still ? 0.25 : this.run || h.mount ? 1.5 : 0.7, hide: this.hide > 0 || off, fire: this.warmBy && !god, cave: r.depth > 1.8 && r.cover > 0.4 };
     }
     // What the place does to a body.
     _feel(dt) {
       const h = this.h, L = this.L, l = L.life, land = l.land, c = land.cellOf(h.x, h.z), H2 = this.app.time, here = L.here, deep = this.r.depth > 2, night = H2 > 20 || H2 < 5.5 ? 0.13 : 0, t = land.temp[c] + AGES[l.age.id].temp + seasonHeat(l.year) - night - (here.rain || 0) * 0.12 - (here.snow || 0) * 0.25 + (here.heat || 0) * 0.3 - (this.h.mode === "swim" ? 0.2 : 0);
       this.temp = t;
       let fire = false;
-      for (const q2 of this.S.lights) if (Math.hypot(q2[0] - h.x, q2[2] - h.z) < 5.5 && Math.abs(q2[1] - h.y) < 4) fire = true;
+      for (const q2 of this.S.lights) if (!q2[4] && Math.hypot(q2[0] - h.x, q2[2] - h.z) < 5.5 && Math.abs(q2[1] - h.y) < 4) fire = true;
       if (!deep) {
         for (const q2 of L.builds.fires) if (Math.hypot(q2[0] - h.x, q2[2] - h.z) < 5.5) fire = true;
       }
@@ -57014,7 +57282,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     // ---- what is in front. Adds to the avatar's aim what only a mortal cares about.
     aim() {
-      const o = super.aim(Math.min(420, this.m && this.m.weapon().bow ? 160 : 60)), h = this.h, d = (x, z) => Math.hypot(x - h.x, z - h.z);
+      return this._close(super.aim(Math.min(420, this.m && this.m.weapon().bow ? 160 : 60)));
+    }
+    _close(o) {
+      const h = this.h, d = (x, z) => Math.hypot(x - h.x, z - h.z);
       if (o.body && this.mount && o.body === this.mount.a) o.body = null;
       o.near = o.ground && !o.body && !o.house ? Math.hypot(o.x - h.x, o.y - h.y - 1.5, o.z - h.z) < 4 : Math.hypot(o.x - h.x, o.y - h.y - 1, o.z - h.z) < 3.1;
       if (!o.body && !o.house) {
@@ -57130,7 +57401,26 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       }
       const g6 = this._plant(1.1, 2.1, (y) => PICK[y] !== void 0);
       if (g6 && !((this.picked.get(g6.key) || -1) > this.L.life.year)) return { t: `Pick ${PICK[g6.type][1]}`, go: () => this._pick(g6) };
+      const L4 = this.S.torchAt(h.x, h.y, h.z, f2);
+      if (L4) return { t: "Take the torch", go: () => {
+        this.S.unlight(L4);
+        this.act = { id: "bend", a: 0 };
+        this.app.sound.play("tap", 0.5);
+        this.give("torch", 1);
+        this.app.changed();
+      } };
       return null;
+    }
+    _fuel() {
+      if (this.divine) return true;
+      if (!this.m || this.dying || this.asleep) return false;
+      if (!this.m.has("torch")) {
+        this.say("You have no torch. Two sticks make three.", true);
+        return false;
+      }
+      this.m.take("torch", 1);
+      this.hud.fresh();
+      return true;
     }
     // The house, fire or forge at hand; q.home when somebody lives there who would let the mortal in.
     _town() {
@@ -57191,7 +57481,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       hits.sort((a, b) => a[0] - b[0]);
       const n = w.stab || !w.id ? 1 : heavy ? 3 : 2;
       if (hits.length) {
-        for (const [, a] of hits.slice(0, n)) this._hit(a, w.dmg * (heavy ? 1.85 : 1) * (0.9 + R12() * 0.2), { push: heavy ? 5 : 1.6, stun: heavy ? 0.8 : 0, w });
+        for (const [, a] of hits.slice(0, n)) this._hit(a, w.dmg * (this.divine ? 4 : 1) * (heavy ? 1.85 : 1) * (0.9 + R12() * 0.2), { push: (heavy ? 5 : 1.6) * (this.divine ? 2.5 : 1), stun: heavy ? 0.8 : 0, w });
         return;
       }
       const t = this.target;
@@ -57229,6 +57519,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     _crime(o, v, text) {
       if (!o) return;
+      if (this.divine) {
+        this.r.gods.wrong(o.faith === void 0 ? { k: o.k, faith: 0, fear: 0, name: "its army", x: this.h.x, z: this.h.z } : o, v / 60);
+        return;
+      }
       const k8 = o.k, was = this.m.law[k8] || 0;
       this.m.law[k8] = was + v;
       if (o.faith !== void 0) o.fear = Math.min(1, o.fear + 0.05);
@@ -57299,6 +57593,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     _bitten(a, d) {
       const m2 = this.m, h = this.h;
       if (!m2 || this.dying || this.asleep) return;
+      if (this.divine) {
+        if (this.L.crowd.onBlow) this.L.crowd.onBlow(a);
+        return;
+      }
       const toward = Math.abs(wrap4(face5(a.x - h.x, a.z - h.z) - face5(-Math.sin(this.r.yaw), -Math.cos(this.r.yaw)))), up = this.guardT >= 0 && toward < 1.25, by = a.type === "p" ? a.who.name : `a ${SPECIES[a.spec].name.toLowerCase()}`;
       if (this.mount) {
         const b = this.mount.a;
@@ -57333,7 +57631,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     // Lightning, stones from the sky, whirlwinds: what kills others does not spare a mortal.
     _struck2(x, z, r, chance, force2) {
       const h = this.h, m2 = this.m, d = Math.hypot(h.x - x, h.z - z);
-      if (!m2 || !h || this.dying || d > r || this.r.depth > 2.5) return;
+      if (!m2 || !h || this.dying || m2.divine || d > r || this.r.depth > 2.5) return;
       const k8 = 1.15 - 0.5 * d / r, w = clamp2(chance, 0, 1) * k8 * (r > 3 ? 95 : 60) * (this.stormT > h.t ? 0.12 : 1);
       this.stormT = h.t + 0.6;
       const q2 = m2.hurt(w, "the anger of the sky");
@@ -57500,7 +57798,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     _chop(q2, w, heavy) {
       const p = this.app.terrain.propAt(q2[0], q2[1]);
       if (!p) return;
-      const F = this.L.woods.flora[p.type], key3 = `${p.x.toFixed(1)}|${p.z.toFixed(1)}`, thick = clamp2((F.girth || 0.3) * p.scale * 14, 2, 15), k8 = (w.chop || (w.id ? 0.25 : 0.12)) * (heavy ? 1.7 : 1) * (1 + this.m.skill("wood") * 0.03), n = (this.wear.get(key3) || 0) + k8;
+      const F = this.L.woods.flora[p.type], key3 = `${p.x.toFixed(1)}|${p.z.toFixed(1)}`, thick = clamp2((F.girth || 0.3) * p.scale * 14, 2, 15), k8 = (w.chop || (w.id ? 0.25 : 0.12)) * (this.divine ? 8 : 1) * (heavy ? 1.7 : 1) * (1 + this.m.skill("wood") * 0.03), n = (this.wear.get(key3) || 0) + k8;
       this.wear.set(key3, n);
       this.app.sound.play("chop", 0.8);
       this.fx.emit("chip", p.x + (this.h.x - p.x) * 0.3, this.h.y + 1.1, p.z + (this.h.z - p.z) * 0.3, 6, { speed: 3, up: 1.5 });
@@ -57523,7 +57821,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.hud.work(0);
     }
     _chip(q2, w) {
-      const n = (this.wear.get(q2.key) || 0) + (w.mine || (w.id ? 0.2 : 0.08));
+      const n = (this.wear.get(q2.key) || 0) + (w.mine || (w.id ? 0.2 : 0.08)) * (this.divine ? 12 : 1);
       this.app.sound.play("tap", 1);
       this.fx.emit("spark", q2.x, q2.y + 0.4, q2.z, 3, { speed: 2 });
       this.fx.emit("rock", q2.x, q2.y + 0.4, q2.z, 3, { speed: 3, up: 2, scale: 0.5 });
@@ -57553,7 +57851,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.learn("mining", 4);
     }
     _crack(o, w) {
-      const key3 = `${o.seed}:${o.i}`, tier = w.mine ? w.tier : -1, n = (this.wear.get(key3) || 0) + (w.mine || 0.15), p = o.p;
+      const key3 = `${o.seed}:${o.i}`, tier = w.mine ? w.tier : -1, n = (this.wear.get(key3) || 0) + (w.mine || 0.15) * (this.divine ? 10 : 1), p = o.p;
       this.app.sound.play("tap", 1);
       this.fx.emit("spark", p.x, p.y + 0.6, p.z, 5, { speed: 3 });
       if (n < 4) {
@@ -57956,6 +58254,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       a.held = true;
       a.v = null;
       a.act = "";
+      if (this.divine) {
+        h.fly(false);
+        h.human = true;
+      }
       h.mount = { realm: s2.realm, walk: s2.walk, run: Math.min(16, s2.run * (1 + this.m.skill("sailing") * 6e-3)) };
       h.x = a.x;
       h.z = a.z;
@@ -57978,6 +58280,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.mount = null;
       if (h) {
         h.mount = null;
+        if (this.divine) h.human = false;
         if (h.mode === "fly") {
           h.mode = "walk";
           h.ground = false;
@@ -58114,7 +58417,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         if (L && L.men[a.no]) L.men[a.no].dead = true;
       }
       const T2 = l.near(h.x, h.z, 1e9)[0], in1 = T2 && Math.hypot(T2.x - h.x, T2.z - h.z) < 95;
-      if (this.F.wanted.size && this.halt <= 0) {
+      if (!this.divine && this.F.wanted.size && this.halt <= 0) {
         for (const a of C2.list) if (a.job === "guard" && a.town && !a.dead && this.F.wanted.has(a.town.k) && this.struckT > 7 && !(this.resist > h.t) && Math.hypot(a.x - h.x, a.z - h.z) < 3.2 && Math.abs(a.y - h.y) < 3) {
           this.halt = 25;
           a.hate = 0;
@@ -58130,7 +58433,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         }
       }
       const price = Math.max(0, ...Object.values(m2.law));
-      if (price > 90 && !in1 && this.r.depth < 2 && !h.boat && (this.chase -= 1) < 0) {
+      if (!this.divine && price > 90 && !in1 && this.r.depth < 2 && !h.boat && (this.chase -= 1) < 0) {
         this.chase = 150 + R12() * 160;
         this._hunters(price);
       }
@@ -58142,7 +58445,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         w.seen = true;
         if (!m2.wells[w.id]) this.say(`The ${w.name}. ${ELEMENTS[w.el].n} moves in the water.`, true);
       }
-      if (m2.age > lifespan(m2) && !this.dying) {
+      if (!m2.divine && m2.age > lifespan(m2) && !this.dying) {
         m2.dead = "old age";
         this._die();
       }
@@ -58370,6 +58673,29 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
   };
   var PICK = { [P.BUSH]: ["berries", "berries", 2, 5], [P.FLOWER]: ["herb", "herbs", 1, 2], [P.FERN]: ["herb", "herbs", 1, 1], [P.SHROOM]: ["mushroom", "mushrooms", 2, 4], [P.REED]: ["stick", "reeds", 1, 2], [P.LOG]: ["wood", "up dead wood", 1, 3], [P.CREEPER]: ["mushroom", "mushrooms", 1, 2] };
 
+  // src/mortal/soul.js
+  var NOWHERE = 1e9;
+  function soulOf(saved, here) {
+    let d = cleanMortal(saved);
+    if (d) {
+      const was = saved.here || null;
+      if (was !== here) {
+        if (was) d = leaveWorld(d, was);
+        d = here ? enterWorld(d, here) : d;
+      }
+    }
+    const m2 = d ? new Mortal(d) : new Mortal({ name: "A god in a body", age: 25, bag: [["torch", 3], ["bread", 2]], quick: ["torch", "bread"] });
+    m2.divine = true;
+    m2.key = "god";
+    m2.town = NOWHERE;
+    m2.here = here;
+    m2.hp = m2.maxHp;
+    m2.food = m2.breath = 100;
+    m2.age = 25;
+    return m2;
+  }
+  var keepSoul = (m2) => ({ ...m2.serialize(), here: m2.here });
+
   // src/hero/rider.js
   var wrap5 = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   var face6 = (dx, dz) => Math.atan2(-dx, dz);
@@ -58388,6 +58714,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.gods = this.powers = new Powers(app, this);
       this.hands = new Hands(app, this);
       this.mortal = null;
+      this.soul = null;
       this.lift = 0;
       this.body = { show: false, x: 0, y: 0, z: 0, yaw: 0, dress: dressHero(this.look), st: { t: 0, air: "", tilt: 0, roll: 0, boost: 0, ph: 0, sp: 0, run: 0, act: "", a: 0, charge: 0, aim: 0, look: 0 } };
       this.v = new Vector3();
@@ -58401,6 +58728,43 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.eye = 0;
       this.near = { t: 0, l: [] };
     }
+    // Whoever is inside this body: a mortal, or the person that the avatar is when it does not use its powers.
+    get me() {
+      return this.mortal || this.soul;
+    }
+    _soul() {
+      const a = this.app;
+      return soulOf(a.box.hero && a.box.hero.me, a.planet ? a.planet.id : null);
+    }
+    _keep() {
+      const a = this.app;
+      if (this.soul && a.box) a.box.hero = { look: { ...this.look }, ...a.box.hero || {}, me: keepSoul(this.soul) };
+    }
+    // The avatar uses its hands like a mortal, or its powers again.
+    wield(on) {
+      if (this.mortal || !this.soul) return;
+      const p = on ? this.hands : this.gods;
+      if (p === this.powers) return;
+      this.powers.use(false);
+      this.powers.alt(false);
+      this.powers = p;
+      this.hands.aimT = 0;
+      this.redress();
+    }
+    // Powers and hands come to rest, for whatever comes next.
+    quit() {
+      if (this.mortal) {
+        this.powers.stop();
+        return;
+      }
+      this.gods.stop();
+      if (this.soul) {
+        this._keep();
+        this.hands.stop();
+        this.soul = null;
+      }
+      this.powers = this.gods;
+    }
     dressUp(look2) {
       this.look = cleanLook(look2);
       this.redress();
@@ -58411,6 +58775,14 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       if (!m2 || !l) {
         this.body.dress = dressHero(this.look);
         this.body.st.hold = 0;
+        if (this.soul && this.powers === this.hands) {
+          const g7 = {};
+          for (const s2 in this.soul.gear) g7[s2] = this.soul.gear[s2] ? ITEMS[this.soul.gear[s2]] : null;
+          const own2 = this.body.dress;
+          this.body.dress = dressMortal(own2, g7);
+          if (!g7.body) this.body.dress.mask = own2.mask;
+          this.body.st.hold = this.body.dress.hold;
+        }
         return;
       }
       const t = l.town(m2.town), k8 = t && l.realm(t.k), base = m2.look ? dressHero({ ...m2.look, cape: false }) : dress2({ roll: m2.roll, cul: m2.cul, era: k8 ? k8.era : 1, job: m2.job === "stranger" ? "gatherer" : m2.job, sex: m2.sex, old: clamp2((m2.age - 40) / 30, 0, 1), banner: k8 ? BANNERS[k8.color] : void 0 }), g6 = {};
@@ -58421,6 +58793,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     // What the box keeps of its mortals, with whoever is alive right now.
     page() {
       const m2 = this.mortal;
+      this._keep();
       return this.app.living.stead.serialize(m2 && !m2.dead ? this._leave(m2) : void 0);
     }
     _leave(m2) {
@@ -58433,11 +58806,12 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       const h = this.hero, a = this.app;
       if (!this.on) return;
       if (this.mortal && !this.mortal.dead) a.living.stead.book.me = this._leave(this.mortal);
-      this.powers.stop();
+      this.quit();
       U.uSense.value = 0;
       if (h.boat) h.ashore();
       this.mortal = m2;
       this.powers = m2 ? this.hands : this.gods;
+      if (!m2) this.soul = this._soul();
       h.human = !!m2;
       h.mount = null;
       if (h.mode === "fly") {
@@ -58454,7 +58828,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this.zoom = clamp2(this.zoom, 3.4, 7);
         a.ui.hero();
         this.hands.begin(m2);
-      } else a.ui.hero();
+      } else {
+        a.ui.hero();
+        this.hands.begin(this.soul);
+      }
       this.redress();
       a.living.fx.emit("light", h.x, h.y + 1, h.z, 24, { spread: 0.8, up: 2, scale: 1.2 });
       a.changed();
@@ -58515,7 +58892,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this.greet = 0;
         return;
       }
+      this.soul = this._soul();
       a.ui.hero();
+      this.hands.begin(this.soul);
       this.redress();
       a.living.fx.emit("light", x, this.hero.y + 1, z, 30, { spread: 1.2, up: 2, scale: 1.4 });
       a.living.fx.emit("dust", x, this.hero.y + 0.1, z, 14, { ring: 1, speed: 4, flat: true, scale: 0.8 });
@@ -58559,7 +58938,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         if (!this.mortal.dead) a.living.stead.book.me = this._leave(this.mortal);
         else if (!this.mortal.buried) this.hands.bury(true);
       }
-      this.powers.stop();
+      this.quit();
       this.mortal = null;
       this.powers = this.gods;
       this.lift = 0;
@@ -58611,6 +58990,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       c.position.z += dz;
       c.updateMatrixWorld();
       this.powers.shift(dx, dz);
+      if (this.soul) (this.powers === this.gods ? this.hands : this.gods).shift(dx, dz);
     }
     turn(dy, dp) {
       this.yaw += dy;
@@ -58674,7 +59054,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         if (a.god.cur.D < 7.2 || this.coming.t > 3) this._begin();
         return;
       }
-      const h = this.hero, i = this.pad.read(), p = this.powers;
+      const h = this.hero, i = this.pad.read(), p = this.powers, sheet2 = a.ui.modal && (this.mortal || a.ui.modal.mine);
       if (a.ui.modal) {
         i.mx = i.mz = i.up = 0;
         i.run = i.jump = i.hold = false;
@@ -58682,15 +59062,16 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       i.yaw = this.yaw;
       i.pitch = this.pitch;
       i.rush = p.held && p.id === "speed";
-      const still = this.mortal && (a.ui.modal || p.asleep), left = still ? 0 : Math.min(dt, 0.1);
+      const still = sheet2 || this.hands.asleep, left = still ? 0 : Math.min(dt, 0.1);
       if (this.mortal) p.steer(i);
       for (const e of h.step(left, i)) if (e.k === "space") {
         if (!this.mortal && !a.cosmos.busy) {
           a.cosmos.depart("hero");
           break;
         }
-      } else p.felt(e);
-      p.update(dt);
+      } else (this.mortal ? p : this.gods).felt(e);
+      if (!this.mortal && !still) this.gods.update(dt);
+      this.hands.update(dt);
       this._pose(dt, i);
       this._camera(dt);
       this._world(dt);
@@ -58753,7 +59134,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       b.x = h.x;
       b.y = h.y;
       b.z = h.z;
-      const act = p.act;
+      const other = p === this.gods ? this.hands : this.gods, act = p.act.id || this.mortal ? p.act : other.act;
       s2.act = act.id;
       s2.a = act.a;
       s2.charge = p.charge;
@@ -58761,7 +59142,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       s2.k = act.k;
       s2.heavy = act.heavy;
       s2.turn2 = act.turn2;
-      const M2 = this.mortal && this.hands.mount, boat = h.boat, walks = this.mortal ? 4.6 : 6;
+      const M2 = this.hands.mount, boat = h.boat, walks = this.mortal ? 4.6 : 6;
       if (this.mortal && !this.hands.dying) s2.whole = M2 ? "ride" : boat ? "sit" : "";
       this.lift += ((M2 ? Math.max(0, M2.seat) : boat ? 0.25 : 0) - this.lift) * k8;
       if (M2 || boat) {
@@ -58861,7 +59242,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this.dist = 0;
         cam.position.set(h.x + dx * 0.16, ey, h.z + dz * 0.16);
       } else {
-        const D3 = this.zoom * (1 + 0.9 * fast) + (this.mortal && this.hands.mount ? this.hands.mount.s.big * 0.9 : h.boat ? 4 : 0), side = Math.min(0.62, D3 * 0.13) * (tall ? 0.55 : 1) * (1 - 0.7 * fast);
+        const D3 = this.zoom * (1 + 0.9 * fast) + (this.hands.mount ? this.hands.mount.s.big * 0.9 : h.boat ? 4 : 0), side = Math.min(0.62, D3 * 0.13) * (tall ? 0.55 : 1) * (1 - 0.7 * fast);
         this.dist += (D3 - this.dist) * (1 - Math.exp(-dt * 6));
         const px = h.x + rx * side, pz = h.z + rz * side, py = ey + 0.16 + 0.02 * D3, m2 = this.dist, X2 = px - dx * m2, Y2 = py - dy * m2, Z = pz - dz * m2, open = h.inRock > 0 ? 1 : Math.min(this._clear(h.x, ey, h.z, X2, Y2, Z), this._free(h.x, ey, h.z, X2, Y2, Z));
         if (open < 1) {

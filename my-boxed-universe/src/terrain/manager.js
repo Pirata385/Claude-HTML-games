@@ -8,7 +8,7 @@ import { ageOf, stageAt, variantOf, luckOf } from '../plants/age.js';
 import { Grove } from '../plants/grove.js';
 import { makeFlora } from '../plants/flora.js';
 import { P, PROP_COUNT } from '../plants/types.js';
-import { leafLevel, RES } from './tile.js';
+import { leafLevel, RES, unroot } from './tile.js';
 import { BIOMES } from '../world/biomes.js';
 import { bent, horizon } from '../render/bend.js';
 import { tinter } from '../cosmos/tint.js';
@@ -40,7 +40,7 @@ export class Terrain {
   setMarks(list, box) { for (const [k, m] of list) if (m) this.marks.set(k, m); else this.marks.delete(k); this.pool.all({ t: 'marks', list }); if (box) this.touch(box); }
   touchAll() { const h = this.world.half; this.touch({ x0: -h, z0: -h, x1: h, z1: h }); }
   receive(m) {
-    if (m.epoch !== this.epoch || !this.world) return; const n = this.asked.get(m.key); if (!n) return; n.jobs = Math.max(0, (n.jobs || 1) - 1); if (!n.jobs) { this.asked.delete(m.key); n.pending = false; } if (this.nodes.get(n.key) !== n) return; const t = m.tile; if (!t || (n.mesh && t.stamp < n.stamp)) return; /* a hole that was dug since then is on screen already */ const had = !!n.mesh, fade = n.fade, before = n.tile; this._free(n); n.tile = t; /* A quick square brings the ground only; what stood on it stays until the rest arrives. */ if (t.quick) { n.rough = this.now || 0.001; t.props = before ? before.props : new Float32Array(0); t.start = before ? before.start : new Uint32Array(PROP_COUNT + 1); } else { n.rough = 0; const X = n.x0 - t.x0, Z = n.z0 - t.z0; if (X || Z) for (let i = 0; i < t.props.length; i += 8) { t.props[i] += X; t.props[i + 2] += Z; } } n.stamp = t.stamp; if (n.dirty <= t.stamp) n.dirty = 0; n.opt = t.opt.sig;
+    if (m.epoch !== this.epoch || !this.world) return; const n = this.asked.get(m.key); if (!n) return; n.jobs = Math.max(0, (n.jobs || 1) - 1); if (!n.jobs) { this.asked.delete(m.key); n.pending = false; } if (this.nodes.get(n.key) !== n) return; const t = m.tile; if (!t || (n.mesh && t.stamp < n.stamp)) return; /* a hole that was dug since then is on screen already */ const had = !!n.mesh, fade = n.fade, before = n.tile; this._free(n); n.tile = t; /* A quick square brings the ground only; what stood on it stays until the rest arrives. */ if (t.quick) { n.rough = this.now || 0.001; t.props = before ? before.props : new Float32Array(0); unroot(t.props, this.world.edits.ops.slice(-24)); t.start = before ? before.start : new Uint32Array(PROP_COUNT + 1); } else { n.rough = 0; const X = n.x0 - t.x0, Z = n.z0 - t.z0; if (X || Z) for (let i = 0; i < t.props.length; i += 8) { t.props[i] += X; t.props[i + 2] += Z; } } n.stamp = t.stamp; if (n.dirty <= t.stamp) n.dirty = 0; n.opt = t.opt.sig;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(t.pos, 3)); g.setAttribute('aN', new THREE.BufferAttribute(t.nrm, 4, true)); g.setAttribute('aC', new THREE.BufferAttribute(t.col, 4, true)); g.setAttribute('aM', new THREE.BufferAttribute(t.mat, 4, true)); g.setIndex(new THREE.BufferAttribute(t.idx, 1));
     n.mesh = this._mesh(g, this.mats.arriving, n, this.fadeG, this.group);
     // Plain squares cast their shadow from every second vertex, sunk a little so that they never shade themselves.

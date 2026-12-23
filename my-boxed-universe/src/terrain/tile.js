@@ -109,6 +109,8 @@ function heights(world, x0, z0, step) {
 // span: [low, high] when the camera is under the ground: the rock is needed between these heights, wherever the surface is.
 const MEMO = new Map();
 export const forget = () => MEMO.clear();
+// Takes away what stood in the ground that holes have removed. props: eight numbers each, the fourth is the size.
+export function unroot(props, ops) { for (let i = 0; i < props.length; i += 8) for (const o of ops) { const x = props[i] - o[0], y = props[i + 1] - o[1], z = props[i + 2] - o[2], r = o[3] + 0.35; if (x * x + y * y + z * z < r * r) { props[i + 3] = 0; break; } } }
 function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
   const N = 34, n = RES + 1, ed = world.edits, ny0 = (lo) => Math.floor((Math.max(Math.floor(world.floor) - 2, Math.floor(span ? Math.min(lo - 8, span[0]) : lo - depth))) / 8) * 8, top = (lo, hi) => (span && lo - 8 > span[1] ? Math.ceil(span[1]) : Math.ceil(hi) + 2), at = (i, j, k) => (k * N + i) * ny + j;
   // What was worked out before is kept: a hole that is dug changes a few cells of it, and nothing has to be asked anew.

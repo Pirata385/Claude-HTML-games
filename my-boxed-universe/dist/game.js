@@ -28666,6 +28666,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   vec3 deep=vec3(.014,.09,.24)*uSea.rgb, shal=vec3(.04,.36,.52)*uSea.rgb; vec3 alb=mix(deep,shal,clamp(floor((wall*(.25+.75*smoothstep(.66,.90,vQ.y))+(1.-wall)*.45+run*.25*wall)*5.+b)/5.,0.,1.)); alb*=.84+.34*step(.55,w1); if(uSea.a>.5) alb=vec3(.5,.10,.02); alb=mix(alb,vec3(.78,.88,.92),f);
   vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); if(n.y<0.) n=-n; float l=clamp(dot(n,normalize(uBulb-vW))*.6+.4,0.,1.); o_=done(haze(alb*(uSky*1.1+uSun*(.2+.8*floor(l*5.+b)/5.)),vW)); }` });
   var shockMaterial = (u) => mat({ name: "shock", u, side: DoubleSide, blend: AdditiveBlending, depthWrite: false, v: `uniform vec4 uAt,uWay; out vec3 vN,vW; void main(){ vec3 p=position; float a=dot(p,uWay.xyz); vec3 q=p-uWay.xyz*a*(1.-uWay.w); vN=p-uWay.xyz*a*(1.-1./uWay.w); vW=uAt.xyz+q*uAt.w; gl_Position=roll(vec4(vW,1.)); }`, f: `in vec3 vN,vW; uniform vec4 uAt,uWay; uniform float uPow; void main(){ float f=1.-abs(dot(normalize(vN),normalize(uCam-vW))); float a=smoothstep(.35,1.,f)*uPow; if(uWay.w>.99) a+=smoothstep(9.,0.,abs(vW.y-uAt.y+1.))*sqrt(uPow)*.55; a=floor(a*7.+bayer())/7.; if(a<=0.) discard; o_=vec4(vec3(.62,.72,.86)*a*.8,1.); }` });
+  var vapourMaterial = (u) => mat({ name: "vapour", u, side: DoubleSide, depthWrite: false, v: `in vec2 aQ; uniform vec4 uAt,uWay,uForm; out vec3 vW; out vec3 vQ; void main(){ vec3 d=normalize(uWay.xyz), a=normalize(abs(d.y)>.95?cross(d,vec3(1.,0.,0.)):cross(d,vec3(0.,1.,0.))), b=cross(a,d); float t=aQ.x*6.28319, s=aQ.y, k=uForm.x; float bulge=1.+.05*sin(t*5.+uForm.z*2.)*s+.03*sin(t*11.-uForm.w*9.); float r=mix(k,1.,k>.5?s:pow(s,.8))*bulge; float l=k>.5?sin(s*3.14159)*.5:s; vec3 p=uAt.xyz+(a*cos(t)+b*sin(t))*r*uAt.w-d*l*uWay.w; vW=p; vQ=vec3(aQ,r*uAt.w); gl_Position=roll(vec4(p,1.)); }`, f: `in vec3 vW,vQ; uniform vec4 uAt,uWay,uForm; void main(){ float s=vQ.y; float w1=texture(uTex,vec2(vQ.x*3.+uForm.z*.17,s*.35-uForm.w*1.6)).a, w2=texture(uTex,vec2(vQ.x*7.,s*.12-uForm.w*2.7+uForm.z*.31)).r; float e=uForm.x>.5?sin(s*3.14159):smoothstep(0.,.3,s)*(1.-smoothstep(.82,1.,s))*(.45+.75*s); float a=uForm.y*e*(.45+.85*(w1*.6+w2*.4)); a*=smoothstep(.8,5.,length(vW-uCam)); a=clamp(floor(a*6.+bayer())/6.,0.,1.); if(a<=bayer()*.98+.01) discard; vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); float l=.55+.45*abs(dot(n,normalize(uBulb-vW))); o_=done(haze(vec3(.86,.91,.97)*(uSky*1.2+uSun*l),vW)); }` });
   var beamMaterial = (u) => mat({ name: "beam", u, side: DoubleSide, blend: AdditiveBlending, depthWrite: false, v: `in vec3 aH; out float vH; out vec2 vQ; void main(){ vH=aH.x; vQ=aH.yz; gl_Position=roll(vec4(position,1.)); }`, f: `in float vH; in vec2 vQ; uniform vec3 uEdge,uCore; uniform float uHalo; void main(){ float k=.8+.2*sin(uTime*60.); if(vH>1.5){ float r=length(vQ); r+=.12*sin(atan(vQ.y,vQ.x)*7.+uTime*23.); float a=clamp(1.-r,0.,1.); a=floor(a*a*6.+bayer())/6.; o_=vec4((uEdge*a+uCore*smoothstep(.55,.95,1.-r))*k,1.); return; } o_=vec4(vH<-.5?uEdge*uHalo*k:mix(uEdge,uCore,vH)*k,1.); }` });
   var looseMaterial = (u) => mat({ name: "loose", u, v: `in vec4 aN,aC; uniform vec3 uTint,uFlag; uniform float uKind; out vec3 vW,vN,vC,vL; out float vNear,vH; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=mat3(modelMatrix)*aN.xyz; float c=aC.a; vC=aC.rgb; if(uKind>.5){ if(c>.1&&c<.3) vC*=uTint*1.08; else if(c>.3&&c<.5) vC*=uFlag*1.12; } else if(c>.3) vC*=uTint*1.25; vL=position; vNear=length(vW-uCam); vH=warmth(vW); gl_Position=roll(w); }`, f: `in vec3 vW,vN,vC,vL; in float vNear,vH; void main(){ vec3 n=normalize(vN); vec4 t=texel(vL,n,vNear,bayer()); vec3 alb=vC*vC*(1.+(t.r-.5)*.8*uDetail); o_=done(haze(lit(alb,n,vW,1.-.9*uUnder)+alb*FIRELIGHT*vH,vW)); }` });
   var benchMaterial = () => mat({ name: "bench", side: DoubleSide, v: `in vec4 aN,aC; out vec3 vW,vN,vL; out vec4 vC; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*aN.xyz); vC=aC; vL=position; gl_Position=roll(w); }`, f: `in vec3 vW,vN,vL; in vec4 vC; void main(){ vec3 n=normalize(vN); if(dot(n,uCam-vW)<0.) n=-n; vec3 a=abs(n); vec2 uv=a.y>max(a.x,a.z)*.8?vL.xz:a.x>a.z?vL.zy:vL.xy; float t=textureLod(uTex,uv*vec2(.7,3.2),0.).g; vec3 alb=vC.rgb*vC.rgb*(1.+(t-.5)*.3); float r=length(vW.xz-vec2(-.1,.1)), pool=mix(.13,1.,1./(1.+r*r*.16))*mix(.45,1.,smoothstep(-2.6,-1.4,vW.z)); vec3 c=lit(alb,n,vW,1.)*pool; if(vC.a>.5) c=vec3(2.6,2.1,1.35); o_=done(c); }` });
@@ -29432,12 +29433,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const ul = Math.hypot(...u);
       u = u.map((v2) => v2 / ul);
       const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];
-      const ring2 = (o, r, i) => {
+      const ring3 = (o, r, i) => {
         const t = i / sides * Math.PI * 2, c = Math.cos(t) * r, s2 = Math.sin(t) * r;
         return [o[0] + u[0] * c + v[0] * s2, o[1] + u[1] * c + v[1] * s2, o[2] + u[2] * c + v[2] * s2];
       };
       for (let i = 0; i < sides; i++) {
-        const p = ring2(a, ra, i), q2 = ring2(a, ra, i + 1), r = ring2(b, rb, i + 1), s2 = ring2(b, rb, i);
+        const p = ring3(a, ra, i), q2 = ring3(a, ra, i + 1), r = ring3(b, rb, i + 1), s2 = ring3(b, rb, i);
         if (rb < 1e-3) this.tri(p, q2, b, col, leaf);
         else this.quad(p, q2, r, s2, col, leaf);
         if (cap6) this.tri(s2, r, b, col, leaf);
@@ -29681,8 +29682,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           const d = u[0] * t[0] + u[1] * t[1] + u[2] * t[2];
           u = unit2([u[0] - t[0] * d, u[1] - t[1] * d, u[2] - t[2] * d]);
         }
-        const v = cross3(t, u), R12 = Array.isArray(r) ? r[i] : r;
-        return { o: p, u: u.map((q2) => q2 * R12), v: v.map((q2) => q2 * R12), b: Array.isArray(bones[0]) ? bones[i] : bones };
+        const v = cross3(t, u), R13 = Array.isArray(r) ? r[i] : r;
+        return { o: p, u: u.map((q2) => q2 * R13), v: v.map((q2) => q2 * R13), b: Array.isArray(bones[0]) ? bones[i] : bones };
       });
       return this.loft(rings, sides, typeof col === "function" ? col : () => col, slot, caps);
     }
@@ -29697,9 +29698,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const x = mid(a, b), y = mid(b, c), z = mid(c, a);
         return [[a, x, z], [x, b, y], [z, y, c], [x, y, z]];
       });
-      const R12 = Array.isArray(r) ? r : [r, r, r], B3 = Array.isArray(bone) ? bone : [bone, bone, 1], at3 = (v) => {
+      const R13 = Array.isArray(r) ? r : [r, r, r], B3 = Array.isArray(bone) ? bone : [bone, bone, 1], at3 = (v) => {
         const k8 = 1 + bump * Math.sin(v[0] * 7 + v[1] * 11 + v[2] * 5);
-        return [o[0] + v[0] * R12[0] * k8, o[1] + v[1] * R12[1] * k8, o[2] + v[2] * R12[2] * k8, ...B3];
+        return [o[0] + v[0] * R13[0] * k8, o[1] + v[1] * R13[1] * k8, o[2] + v[2] * R13[2] * k8, ...B3];
       };
       for (const q2 of f2) {
         if (keep2 && !keep2([(q2[0][0] + q2[1][0] + q2[2][0]) / 3, (q2[0][1] + q2[1][1] + q2[2][1]) / 3, (q2[0][2] + q2[1][2] + q2[2][2]) / 3])) continue;
@@ -30272,9 +30273,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     {
       const m2 = d ? 9 : 5;
       for (let i = 0; i < m2; i++) {
-        const a = i / m2 * 6.283, b = (i + 1) / m2 * 6.283, R12 = 0.33, Q4 = (t, r, X2) => [ox + 0.05 + X2, oy + 0.12 + Math.cos(t) * r, oz + Math.sin(t) * r, ...O];
-        s2.tri(Q4(a, R12, 0), Q4(b, R12, 0), Q4(0, 0, 0.07), i % 2 ? k(1) : k(0.86), 3);
-        s2.tri(Q4(b, R12, 0), Q4(a, R12, 0), Q4(0, 0, 0), WOOD);
+        const a = i / m2 * 6.283, b = (i + 1) / m2 * 6.283, R13 = 0.33, Q4 = (t, r, X2) => [ox + 0.05 + X2, oy + 0.12 + Math.cos(t) * r, oz + Math.sin(t) * r, ...O];
+        s2.tri(Q4(a, R13, 0), Q4(b, R13, 0), Q4(0, 0, 0.07), i % 2 ? k(1) : k(0.86), 3);
+        s2.tri(Q4(b, R13, 0), Q4(a, R13, 0), Q4(0, 0, 0), WOOD);
       }
       s2.blob([ox + 0.12, oy + 0.12, oz], 0.06, IRON, B3.OFF, 0);
     }
@@ -30649,10 +30650,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return [-0.12 * c * (tilt ? 0 : 1), -0.05 * c];
     }
     if (st.act === "clap") {
-      const shut = smooth(0.02, 0.13, a), back = smooth(0.55, 0.95, a), p = shut * (1 - back), o = 1 - shut, ring2 = Math.sin(st.t * 60) * 0.03 * p * (1 - smooth(0.13, 0.5, a));
+      const shut = smooth(0.02, 0.13, a), back = smooth(0.55, 0.95, a), p = shut * (1 - back), o = 1 - shut, ring3 = Math.sin(st.t * 60) * 0.03 * p * (1 - smooth(0.13, 0.5, a));
       R(B3.CHEST, 0.22 * p - 0.2 * o);
-      R(B3.UAL, (-1.5 - tilt - aim * 0.7) * (1 - back) + ring2, 0, 1.55 * o - 0.36 * p);
-      R(B3.UAR, (-1.5 - tilt - aim * 0.7) * (1 - back) - ring2, 0, -1.55 * o + 0.36 * p);
+      R(B3.UAL, (-1.5 - tilt - aim * 0.7) * (1 - back) + ring3, 0, 1.55 * o - 0.36 * p);
+      R(B3.UAR, (-1.5 - tilt - aim * 0.7) * (1 - back) - ring3, 0, -1.55 * o + 0.36 * p);
       R(B3.FAL, -0.12);
       R(B3.FAR, -0.12);
       return [0.24 * p * (tilt ? 0 : 1), -0.16 * p];
@@ -30897,7 +30898,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       g6.build(this.shell.geometry = new BufferGeometry());
     }
     // sun: result of bulbAt(). cone: strength of the visible beam.
-    light(sun, cone = 1, glow = 1) {
+    light(sun, cone2 = 1, glow = 1) {
       const [s2, c] = sun.dir, piv = CEIL, r = HANG, x = s2 * r * 1.25, y = Math.max(0.34, c * r + 0.02);
       this.bulbPos.set(x * R2, y, -x * R2);
       this.lamp.position.copy(this.bulbPos);
@@ -30916,8 +30917,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.glowU.uCol.value.set(...sun.glow).multiplyScalar(glow);
       this.glowU.uSize.value = 0.62;
       this.glow.visible = sun.ember > 0.01 && glow > 0.01;
-      this.coneU.uCol.value.set(...sun.glow).multiplyScalar(cone * 0.9);
-      this.cone.visible = cone > 0.02 && sun.on > 0.02;
+      this.coneU.uCol.value.set(...sun.glow).multiplyScalar(cone2 * 0.9);
+      this.cone.visible = cone2 > 0.02 && sun.on > 0.02;
       const pos = this.cone.geometry.getAttribute("position");
       for (let i = 0; i < 4; i++) {
         const j = (i + 1) % 4, q2 = i * 3;
@@ -31262,14 +31263,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (o.split) this._halves(o, s2);
     }
     _part(o, s2) {
-      const n = new Vector3(...s2.n), u = new Vector3(o.u.uCutA.value.x, o.u.uCutA.value.y, o.u.uCutA.value.z), v = n.clone().cross(u), R12 = Math.sqrt(1 - s2.c * s2.c) * 0.985, P2 = [], at3 = (a) => n.clone().multiplyScalar(s2.c).addScaledVector(u, Math.cos(a) * R12).addScaledVector(v, Math.sin(a) * R12), M2 = 44, mid = n.clone().multiplyScalar(s2.c);
+      const n = new Vector3(...s2.n), u = new Vector3(o.u.uCutA.value.x, o.u.uCutA.value.y, o.u.uCutA.value.z), v = n.clone().cross(u), R13 = Math.sqrt(1 - s2.c * s2.c) * 0.985, P2 = [], at3 = (a) => n.clone().multiplyScalar(s2.c).addScaledVector(u, Math.cos(a) * R13).addScaledVector(v, Math.sin(a) * R13), M2 = 44, mid = n.clone().multiplyScalar(s2.c);
       for (let i = 0; i < M2; i++) for (const p of [mid, at3(i / M2 * 6.2832), at3((i + 1) / M2 * 6.2832)]) P2.push(p.x, p.y, p.z);
       const lid = new BufferGeometry();
       lid.setAttribute("position", new BufferAttribute(Float32Array.from(P2), 3));
-      const shell = o.b.kind === "gas" ? o.u.uB.value.clone() : new Vector3(...BLANK[o.b.kind].map((q2) => q2 / 255));
+      const shell2 = o.b.kind === "gas" ? o.u.uB.value.clone() : new Vector3(...BLANK[o.b.kind].map((q2) => q2 / 255));
       o.split = { group: new Group(), lid, sides: [], rubble: this._rubble(o) };
       for (const w of [1, -1]) {
-        const uPart = { value: new Vector2(w, 0) }, g6 = new Group(), skin = new Mesh(o.mesh.geometry, globeMaterial({ ...o.u, uPart })), core = new Mesh(lid, coreMaterial({ uCut: o.u.uCut, uPart, uShell: { value: shell } }));
+        const uPart = { value: new Vector2(w, 0) }, g6 = new Group(), skin = new Mesh(o.mesh.geometry, globeMaterial({ ...o.u, uPart })), core = new Mesh(lid, coreMaterial({ uCut: o.u.uCut, uPart, uShell: { value: shell2 } }));
         skin.frustumCulled = core.frustumCulled = false;
         g6.add(skin, core);
         o.split.group.add(g6);
@@ -31320,14 +31321,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       d.set([x, y, z, r, g6.lean[0], g6.lean[1], -g6.turn, KIND_NO[g6.kind] + 10 * g6.arms, ...g6.core, -g6.wind, ...g6.arm, g6.seed % 997 / 997], i * 16);
     }
     // ---- everything else: the galaxies around a cell of the endless grid
-    universe(seed, cx, cz, R12 = 7) {
-      const key3 = `${seed}|${cx}|${cz}|${R12}`;
+    universe(seed, cx, cz, R13 = 7) {
+      const key3 = `${seed}|${cx}|${cz}|${R13}`;
       if (key3 === this.uniKey) return this.near;
       this.uniKey = key3;
       let n = 0;
       this.near = [];
-      for (let j = -R12; j <= R12; j++) for (let i = -R12; i <= R12; i++) {
-        if (i * i + j * j > R12 * R12 + 1) continue;
+      for (let j = -R13; j <= R13; j++) for (let i = -R13; i <= R13; i++) {
+        if (i * i + j * j > R13 * R13 + 1) continue;
         const g6 = galaxyAt(seed, cx + i, cz + j);
         if (!g6) continue;
         this.near.push(g6);
@@ -31462,11 +31463,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return;
       }
       m2.visible = true;
-      const c = this.app.gfx.cam.position, R12 = 340, l = Math.hypot(...v), k8 = Math.min(60, l * 0.03) / l;
+      const c = this.app.gfx.cam.position, R13 = 340, l = Math.hypot(...v), k8 = Math.min(60, l * 0.03) / l;
       s2.at.forEach((p, i) => {
         const q2 = [0, 1, 2].map((e) => {
           const o = [c.x, c.y, c.z][e];
-          return o + ((p[e] * R12 - o) % R12 + R12) % R12 - R12 / 2;
+          return o + ((p[e] * R13 - o) % R13 + R13) % R13 - R13 / 2;
         });
         s2.d.set([q2[0], q2[1], q2[2], q2[0] - v[0] * k8, q2[1] - v[1] * k8, q2[2] - v[2] * k8], i * 6);
       });
@@ -32668,7 +32669,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const h = rayBall(c, f2, o.pos.toArray(), o.r, slack);
         if (h && (!best || h.t < best.t)) best = { ...h, o };
       }
-      const R12 = S4.s.star.r * SYS, s2 = rayBall(c, f2, [0, 0, 0], R12, slack), star = s2 && C2.lit(C2.S.star) && (!best || s2.t < best.t), t = star ? s2.t : best ? best.t : 9e3, b = this.app.rider.body, l = b.st.tilt, H2 = [this.p[0] - Math.sin(b.yaw) * Math.sin(l) * 1.62, this.p[1] + Math.cos(l) * 1.62, this.p[2] + Math.cos(b.yaw) * Math.sin(l) * 1.62], rx = Math.cos(this.app.rider.yaw), rz = -Math.sin(this.app.rider.yaw);
+      const R13 = S4.s.star.r * SYS, s2 = rayBall(c, f2, [0, 0, 0], R13, slack), star = s2 && C2.lit(C2.S.star) && (!best || s2.t < best.t), t = star ? s2.t : best ? best.t : 9e3, b = this.app.rider.body, l = b.st.tilt, H2 = [this.p[0] - Math.sin(b.yaw) * Math.sin(l) * 1.62, this.p[1] + Math.cos(l) * 1.62, this.p[2] + Math.cos(b.yaw) * Math.sin(l) * 1.62], rx = Math.cos(this.app.rider.yaw), rz = -Math.sin(this.app.rider.yaw);
       this.beam.show([-1, 1].map((e) => [H2[0] + rx * e * 0.035 + f2[0] * 0.13, H2[1] + f2[1] * 0.13, H2[2] + rz * e * 0.035 + f2[2] * 0.13]), c.map((v, i) => v + f2[i] * t), cam, FAR);
       C2.quake = Math.max(C2.quake, 0.12);
       if (star) {
@@ -32740,8 +32741,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
             return;
           }
           if (o && (o.gone || o.split)) return;
-          const R12 = n2.r * (n2.kind === "star" ? 1.12 : 1.03) + 4;
-          for (let e = 0; e < 3; e++) p[e] = [n2.x, n2.y, n2.z][e] + out2[e] * R12;
+          const R13 = n2.r * (n2.kind === "star" ? 1.12 : 1.03) + 4;
+          for (let e = 0; e < 3; e++) p[e] = [n2.x, n2.y, n2.z][e] + out2[e] * R13;
           const s2 = v[0] * out2[0] + v[1] * out2[1] + v[2] * out2[2];
           if (s2 < 0) for (let e = 0; e < 3; e++) v[e] -= out2[e] * s2;
           C2.bump(n2, o);
@@ -32760,8 +32761,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
             C2.S.star = n.id;
             C2.S.at = null;
             C2.show();
-            const R12 = S4.s.reach * SYS + 1500;
-            this.p = [-d[0] * R12, clamp2(-d[1] * R12, -R12 * 0.5, R12 * 0.5) + 200, -d[2] * R12];
+            const R13 = S4.s.reach * SYS + 1500;
+            this.p = [-d[0] * R13, clamp2(-d[1] * R13, -R13 * 0.5, R13 * 0.5) + 200, -d[2] * R13];
           });
         } else if (far5 > GAL * 125) {
           const g6 = S4.g, d = dir2(v);
@@ -32839,8 +32840,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return top;
     };
     let any = false, low = 0;
-    const R12 = N7 - 1, bad = round4 ? () => false : (X2, Y2) => X2 < 0 || Y2 < 0 || X2 >= N7 || Y2 >= N7, wx = round4 ? (v) => v < 0 ? v + R12 : v >= R12 ? v - R12 : v : (v) => v;
-    if (round4) for (let i = 0; i < N7; i++) done[i * N7 + R12] = done[R12 * N7 + i] = 1;
+    const R13 = N7 - 1, bad = round4 ? () => false : (X2, Y2) => X2 < 0 || Y2 < 0 || X2 >= N7 || Y2 >= N7, wx = round4 ? (v) => v < 0 ? v + R13 : v >= R13 ? v - R13 : v : (v) => v;
+    if (round4) for (let i = 0; i < N7; i++) done[i * N7 + R13] = done[R13 * N7 + i] = 1;
     for (let i = 0; i < n; i++) {
       if (H2[i] < H2[low] && !done[i]) low = i;
       if (H2[i] <= 0 && !done[i]) {
@@ -32861,7 +32862,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     } else for (let i = 0; i < n; i++) if (H2[i] <= 0) {
       const x = i % N7, y = i / N7 | 0;
       let edge = false;
-      if (round4 && (x === R12 || y === R12)) continue;
+      if (round4 && (x === R13 || y === R13)) continue;
       for (let d = 0; d < 8; d += 2) {
         const X2 = wx(x + DX[d]), Y2 = wx(y + DY[d]);
         if (!bad(X2, Y2) && H2[Y2 * N7 + X2] > 0) {
@@ -32912,7 +32913,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   function blur(a, N7, passes, round4) {
     const t = new Float32Array(a.length);
     if (round4) {
-      const R12 = N7 - 1, w = (v) => (v + R12) % R12;
+      const R13 = N7 - 1, w = (v) => (v + R13) % R13;
       for (let p = 0; p < passes; p++) {
         for (let y = 0; y < N7; y++) for (let x = 0; x < N7; x++) {
           const i = y * N7;
@@ -32931,9 +32932,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
   }
   function seal(a, N7) {
-    const R12 = N7 - 1;
-    for (let y = 0; y < N7; y++) a[y * N7 + R12] = a[y * N7];
-    for (let x = 0; x < N7; x++) a[R12 * N7 + x] = a[x];
+    const R13 = N7 - 1;
+    for (let y = 0; y < N7; y++) a[y * N7 + R13] = a[y * N7];
+    for (let x = 0; x < N7; x++) a[R13 * N7 + x] = a[x];
   }
   var goRound = (freq) => {
     const half = (t) => {
@@ -32951,13 +32952,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
   function settle(H2, N7, passes, round4) {
     if (round4) {
-      const t2 = new Float32Array(H2.length), R12 = N7 - 1;
+      const t2 = new Float32Array(H2.length), R13 = N7 - 1;
       for (let p = 0; p < passes; p++) {
         t2.set(H2);
-        for (let y = 0; y < R12; y++) for (let x = 0; x < R12; x++) {
+        for (let y = 0; y < R13; y++) for (let x = 0; x < R13; x++) {
           const i = y * N7 + x;
           if (t2[i] <= 0) continue;
-          const l = y * N7 + (x + R12 - 1) % R12, q2 = y * N7 + (x + 1) % R12, u = (y + R12 - 1) % R12 * N7, d = (y + 1) % R12 * N7, X2 = x, Y2 = (x + R12 - 1) % R12, Z = (x + 1) % R12, avg = (2 * (t2[l] + t2[q2] + t2[u + X2] + t2[d + X2]) + t2[u + Y2] + t2[u + Z] + t2[d + Y2] + t2[d + Z]) / 12;
+          const l = y * N7 + (x + R13 - 1) % R13, q2 = y * N7 + (x + 1) % R13, u = (y + R13 - 1) % R13 * N7, d = (y + 1) % R13 * N7, X2 = x, Y2 = (x + R13 - 1) % R13, Z = (x + 1) % R13, avg = (2 * (t2[l] + t2[q2] + t2[u + X2] + t2[d + X2]) + t2[u + Y2] + t2[u + Z] + t2[d + Y2] + t2[d + Z]) / 12;
           H2[i] = Math.max(0.05, t2[i] + (avg - t2[i]) * 0.55);
         }
         seal(H2, N7);
@@ -32976,7 +32977,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
   }
   function raise(P2, Z, N7, craters) {
-    const { side: S4, relief: R12, freq } = Z, n = N7 * N7, W10 = !!P2.wrap, per = W10 ? goRound(freq) : (fn, u, v, a = u, b = v) => fn(a, b), near2 = W10 ? (d) => d - freq * Math.round(d / freq) : (d) => d;
+    const { side: S4, relief: R13, freq } = Z, n = N7 * N7, W10 = !!P2.wrap, per = W10 ? goRound(freq) : (fn, u, v, a = u, b = v) => fn(a, b), near2 = W10 ? (d) => d - freq * Math.round(d / freq) : (d) => d;
     const s2 = seedFrom(P2.seed), rng = new Rng(s2 ^ 5370206), H2 = new Float32Array(n), U2 = new Float32Array(n), C2 = new Float32Array(n);
     const pl = [];
     for (let i = 0; i < Z.plates; i++) {
@@ -33024,10 +33025,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const i = y * N7 + x, u = x / (N7 - 1) * freq, v = y / (N7 - 1) * freq, e = C2[i] - cut;
       if (e > 0 || dry) {
         const t = Math.max(0, e) / hi, shore = smooth(0, 0.3, t), rd = per((p, q2) => ridge2(s2 + 31, p * 2.6, q2 * 2.6, 5), u, v);
-        H2[i] = R12 * (0.02 * smooth(0, 0.05, t) + 0.12 * t + 0.07 * shore * (0.5 + per((p, q2) => fbm2(s2 + 32, p * 3, q2 * 3, 4), u, v)) + peak2 * shore * U2[i] * (0.28 + 0.85 * rd)) + (dry ? R12 * 0.05 + 2 : 0);
+        H2[i] = R13 * (0.02 * smooth(0, 0.05, t) + 0.12 * t + 0.07 * shore * (0.5 + per((p, q2) => fbm2(s2 + 32, p * 3, q2 * 3, 4), u, v)) + peak2 * shore * U2[i] * (0.28 + 0.85 * rd)) + (dry ? R13 * 0.05 + 2 : 0);
       } else {
         const t = -e / lo;
-        H2[i] = -R12 * (0.03 * smooth(0, 0.08, t) + 0.2 * t) - 0.3;
+        H2[i] = -R13 * (0.03 * smooth(0, 0.08, t) + 0.2 * t) - 0.3;
       }
     }
     if (craters) {
@@ -33036,7 +33037,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       all.sort((a, b) => b[2] - a[2]);
       const list3 = all.slice(0, Math.round(150 * craters));
       for (const [cx, cz, q2] of list3) {
-        const i0 = Math.floor((cx + S4 / 2 - q2 * 2.2) / m2), i1 = Math.ceil((cx + S4 / 2 + q2 * 2.2) / m2), j0 = Math.floor((cz + S4 / 2 - q2 * 2.2) / m2), j1 = Math.ceil((cz + S4 / 2 + q2 * 2.2) / m2), M2 = N7 - 1, at3 = (i, j) => (j % M2 + M2) % M2 * N7 + (i % M2 + M2) % M2, dep = Math.min(q2 * 0.3, R12 * 0.22);
+        const i0 = Math.floor((cx + S4 / 2 - q2 * 2.2) / m2), i1 = Math.ceil((cx + S4 / 2 + q2 * 2.2) / m2), j0 = Math.floor((cz + S4 / 2 - q2 * 2.2) / m2), j1 = Math.ceil((cz + S4 / 2 + q2 * 2.2) / m2), M2 = N7 - 1, at3 = (i, j) => (j % M2 + M2) % M2 * N7 + (i % M2 + M2) % M2, dep = Math.min(q2 * 0.3, R13 * 0.22);
         let sum = 0, cnt = 0;
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
           const d = Math.hypot(i * m2 - S4 / 2 - cx, j * m2 - S4 / 2 - cz) / q2;
@@ -33100,27 +33101,27 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   }
   function generateMacro(params, onStage = () => {
   }) {
-    const P2 = { ...defaultParams(), ...params }, Z = sizeOf(P2.size), { N: N7, side: S4, relief: R12, freq } = Z, n = N7 * N7, m2 = S4 / (N7 - 1), round4 = !!P2.wrap, own2 = P2.planet || {}, M1 = N7 - 1, wr = round4 ? (v) => (v + M1) % M1 : (v) => v, out2 = round4 ? () => false : (X2, Y2) => X2 < 0 || Y2 < 0 || X2 >= N7 || Y2 >= N7;
+    const P2 = { ...defaultParams(), ...params }, Z = sizeOf(P2.size), { N: N7, side: S4, relief: R13, freq } = Z, n = N7 * N7, m2 = S4 / (N7 - 1), round4 = !!P2.wrap, own2 = P2.planet || {}, M1 = N7 - 1, wr = round4 ? (v) => (v + M1) % M1 : (v) => v, out2 = round4 ? () => false : (X2, Y2) => X2 < 0 || Y2 < 0 || X2 >= N7 || Y2 >= N7;
     const { H: H2, U: U2, s: s2, rng, per, dry, craters } = raise(P2, Z, N7, own2.craters || 0), vent = new Float32Array(n), still = own2.air === false;
     onStage("land", H2, null);
     const vents = [];
     const e0 = round4 ? 0.2 : 0.1, wantV = still ? 0 : own2.molten ? Z.vents * 4 + 2 : Z.vents;
     for (let k9 = 0, tries = 0; k9 < wantV && tries < 400; tries++) {
       const x = Math.floor(rng.range(e0, 1 - e0) * N7), y = Math.floor(rng.range(e0, 1 - e0) * N7), h = H2[y * N7 + x];
-      if (h < R12 * 0.03 || h > R12 * 0.5) continue;
-      vents.push([x, y, N7 / freq * rng.range(0.16, 0.24), R12 * rng.range(0.4, 0.62)]);
+      if (h < R13 * 0.03 || h > R13 * 0.5) continue;
+      vents.push([x, y, N7 / freq * rng.range(0.16, 0.24), R13 * rng.range(0.4, 0.62)]);
       k9++;
     }
     for (const [vx, vy, r, h] of vents) for (let y = Math.max(0, Math.floor(vy - r * 1.5)); y < Math.min(N7, vy + r * 1.5); y++) for (let x = Math.max(0, Math.floor(vx - r * 1.5)); x < Math.min(N7, vx + r * 1.5); x++) {
       const d = Math.sqrt((x - vx) * (x - vx) + (y - vy) * (y - vy)) / r * (1 + 0.55 * fbm2(s2 + 35, x / r * 1.6, y / r * 1.6, 3));
       if (d >= 1) continue;
-      const i = y * N7 + x, cone = (1 - d) * (1 - d) * (0.55 + 0.45 * (1 - d));
-      if (H2[i] > -R12 * 0.02) H2[i] = Math.max(H2[i], H2[i] * d + h * (d < 0.13 ? 0.62 : cone / 0.71));
+      const i = y * N7 + x, cone2 = (1 - d) * (1 - d) * (0.55 + 0.45 * (1 - d));
+      if (H2[i] > -R13 * 0.02) H2[i] = Math.max(H2[i], H2[i] * d + h * (d < 0.13 ? 0.62 : cone2 / 0.71));
       vent[i] = Math.max(vent[i], 1 - d);
     }
     const F = new Float32Array(n), L = new Float32Array(n), order = new Int32Array(n), rcv = new Int32Array(n), A3 = new Float32Array(n);
     let cnt = 0;
-    const rounds = still ? 0 : 9, k8 = 0.03, talus = clamp2(R12 / S4 * 9, 0.75, 1.5);
+    const rounds = still ? 0 : 9, k8 = 0.03, talus = clamp2(R13 / S4 * 9, 0.75, 1.5);
     for (let it = 0; it < rounds; it++) {
       cnt = flood(H2, N7, F, L, order, rcv, round4);
       A3.fill(1);
@@ -33132,7 +33133,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const i = order[q2], j = rcv[i];
         if (i === j || H2[i] <= 0) continue;
         const f2 = k8 * Math.sqrt(A3[i]), hj = Math.max(H2[j], 0.02);
-        let h = (Math.max(H2[i], F[i] - 0.4) + U2[i] * R12 * 0.012 + f2 * hj) / (1 + f2);
+        let h = (Math.max(H2[i], F[i] - 0.4) + U2[i] * R13 * 0.012 + f2 * hj) / (1 + f2);
         const dx = i % N7 !== j % N7 && (i / N7 | 0) !== (j / N7 | 0) ? 1.4142136 : 1, maxH = hj + talus * m2 * dx * 1.1;
         if (h > maxH) h = maxH;
         H2[i] = Math.max(h, 0.05);
@@ -33144,8 +33145,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     if (still) settle(H2, N7, 1, round4);
     for (let kk = 0, tries = 0; kk < (dry && !own2.molten ? 0 : Z.lakes) && tries < 900; tries++) {
       const b0 = round4 ? 0.16 : 0.08, x = Math.floor(rng.range(b0, 1 - b0) * N7), y = Math.floor(rng.range(b0, 1 - b0) * N7), c = y * N7 + x;
-      if (H2[c] < R12 * 0.03 || H2[c] > R12 * 0.35 || U2[c] > 0.5) continue;
-      const r = N7 / freq * rng.range(0.06, 0.13), dep = Math.min(R12 * 0.09, 3 + r * m2 * 0.05);
+      if (H2[c] < R13 * 0.03 || H2[c] > R13 * 0.35 || U2[c] > 0.5) continue;
+      const r = N7 / freq * rng.range(0.06, 0.13), dep = Math.min(R13 * 0.09, 3 + r * m2 * 0.05);
       kk++;
       for (let Y2 = Math.max(0, Math.floor(y - r)); Y2 < Math.min(N7, y + r); Y2++) for (let X2 = Math.max(0, Math.floor(x - r)); X2 < Math.min(N7, x + r); X2++) {
         const d = Math.sqrt((X2 - x) * (X2 - x) + (Y2 - y) * (Y2 - y)) / r + 0.25 * noise2(s2 + 41, X2 / r * 1.5, Y2 / r * 1.5);
@@ -33170,7 +33171,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     for (let y = 0; y < N7; y++) {
       let wet = 0.6;
       for (let lap = round4 ? 0 : 1; lap < 2; lap++) for (let x = 0; x < N7; x++) {
-        const i = y * N7 + x, h = Math.max(0, H2[i]), up = x || round4 ? Math.max(0, h - Math.max(0, H2[x ? i - 1 : i + M1 - 1])) / R12 : 0;
+        const i = y * N7 + x, h = Math.max(0, H2[i]), up = x || round4 ? Math.max(0, h - Math.max(0, H2[x ? i - 1 : i + M1 - 1])) / R13 : 0;
         if (H2[i] <= 0 || isLake(i)) wet += (1 - wet) * 6 / N7;
         const drop = wet * (1.4 / N7 + up * 2.2);
         wet = Math.max(0, wet - drop);
@@ -33184,7 +33185,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     for (let y = 0; y < N7; y++) for (let x = 0; x < N7; x++) {
       const i = y * N7 + x, u = x / (N7 - 1) * freq, v = y / (N7 - 1) * freq;
       M2[i] = clamp2((M2[i] - ms) / sp * 0.7 + 0.85 * per((p, q2) => fbm2(s2 + 51, p * 1.6, q2 * 1.6, 4), u, v) + P2.rain * 0.9 + 0.05, -1, 1);
-      T2[i] = clamp2((round4 ? polar(P2, y / (N7 - 1)) : P2.heat * 0.9 + 0.12 + hotSouth * (y / (N7 - 1) - 0.5) * 1.35) + 0.5 * per((p, q2) => fbm2(s2 + 52, p * 1.2, q2 * 1.2, 3), u, v) - Math.max(0, H2[i]) / R12 * 0.85, -1, 1);
+      T2[i] = clamp2((round4 ? polar(P2, y / (N7 - 1)) : P2.heat * 0.9 + 0.12 + hotSouth * (y / (N7 - 1) - 0.5) * 1.35) + 0.5 * per((p, q2) => fbm2(s2 + 52, p * 1.2, q2 * 1.2, 3), u, v) - Math.max(0, H2[i]) / R13 * 0.85, -1, 1);
     }
     for (let i = 0; i < n; i++) A3[i] = 0.35 + 0.65 * (M2[i] + 1);
     for (let q2 = cnt - 1; q2 >= 0; q2--) {
@@ -33239,13 +33240,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const Bm = new Uint8Array(n), rug = new Uint8Array(n);
     for (let y = 0; y < N7; y++) for (let x = 0; x < N7; x++) {
       const i = y * N7 + x, h = H2[i], u = x / (N7 - 1) * freq, v = y / (N7 - 1) * freq, sx = round4 ? H2[y * N7 + wr(x + 1)] - H2[y * N7 + wr(x - 1)] : H2[y * N7 + Math.min(N7 - 1, x + 1)] - H2[y * N7 + Math.max(0, x - 1)], sy = round4 ? H2[wr(y + 1) * N7 + x] - H2[wr(y - 1) * N7 + x] : H2[Math.min(N7 - 1, y + 1) * N7 + x] - H2[Math.max(0, y - 1) * N7 + x], slope = Math.sqrt(sx * sx + sy * sy) / (2 * m2);
-      rug[i] = clamp2(Math.round((0.75 * U2[i] * smooth(0.12, 0.5, h / R12) + 0.5 * smooth(0.25, 0.9, slope)) * 255), 0, 255);
+      rug[i] = clamp2(Math.round((0.75 * U2[i] * smooth(0.12, 0.5, h / R13) + 0.5 * smooth(0.25, 0.9, slope)) * 255), 0, 255);
       let b, odd = 0;
-      const t = T2[i], w = M2[i], hr = h / R12;
+      const t = T2[i], w = M2[i], hr = h / R13;
       if (h <= 0) b = B2.OCEAN;
       else {
         let sea = false;
-        if (h < 1.4 + R12 * 0.012) for (let d = 0; d < 8 && !sea; d++) {
+        if (h < 1.4 + R13 * 0.012) for (let d = 0; d < 8 && !sea; d++) {
           const X2 = wr(x + DX[d] * 2), Y2 = wr(y + DY[d] * 2);
           if (!out2(X2, Y2) && H2[Y2 * N7 + X2] <= 0) sea = true;
         }
@@ -33288,7 +33289,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       Ti[i] = T2[i] * 127;
       Mi[i] = M2[i] * 127;
     }
-    const macro = { version: GEN_VERSION, params: P2, N: N7, side: S4, relief: R12, cell: m2, seed: s2, floor: -(24 + 0.3 * R12), H: H2, B: Bm, W: Wd, rug, T: Ti, M: Mi, riv, Q: Q4, lev, ...round4 ? { wrap: true, dry, craters } : {} };
+    const macro = { version: GEN_VERSION, params: P2, N: N7, side: S4, relief: R13, cell: m2, seed: s2, floor: -(24 + 0.3 * R13), H: H2, B: Bm, W: Wd, rug, T: Ti, M: Mi, riv, Q: Q4, lev, ...round4 ? { wrap: true, dry, craters } : {} };
     onStage("done", H2, Bm);
     return macro;
   }
@@ -33440,9 +33441,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     if (C2.neck && nb) s2.loft(body2.slice(0, bodyRings), sides, paint4, 1, 1);
     else s2.loft(body2, sides, paint4, 1, nb ? 1 : 3);
     if (C2.neck && nb) s2.loft(body2.slice(bodyRings - 1), sides, (i, j, a) => k2(Math.sin(a) < -0.45 ? C2.throat || C2.neck : C2.neck, 0.95 + 0.1 * hash2(7, i, j)), 1, 0);
-    const H2 = G7.head, hb = [rig.head, rig.head, 1], ct = Math.cos(H2.tilt || 0), st = Math.sin(H2.tilt || 0), hp = (d, h, x = 0) => [x, end[1] + h * ct - d * st, end[0] + d * ct + h * st], ring2 = (q2, b) => ({ o: hp(q2[0], q2[1]), u: [q2[2], 0, 0], v: [0, q2[3] * ct, q2[3] * st], b });
+    const H2 = G7.head, hb = [rig.head, rig.head, 1], ct = Math.cos(H2.tilt || 0), st = Math.sin(H2.tilt || 0), hp = (d, h, x = 0) => [x, end[1] + h * ct - d * st, end[0] + d * ct + h * st], ring3 = (q2, b) => ({ o: hp(q2[0], q2[1]), u: [q2[2], 0, 0], v: [0, q2[3] * ct, q2[3] * st], b });
     const hc = C2.head || C2.neck || C2.back;
-    s2.loft((detail ? H2.st : H2.st.filter((_, i) => i % 2 === 0 || i === H2.st.length - 1)).map((q2) => ring2(q2, hb)), detail ? H2.sides || 7 : 4, (i, j, a) => {
+    s2.loft((detail ? H2.st : H2.st.filter((_, i) => i % 2 === 0 || i === H2.st.length - 1)).map((q2) => ring3(q2, hb)), detail ? H2.sides || 7 : 4, (i, j, a) => {
       const n = H2.st.length;
       if (C2.nose && i >= n - 2) return C2.nose;
       if (C2.face && i >= 1 && Math.sin(a) > 0.2) return C2.face;
@@ -33451,7 +33452,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     if (H2.jaw) {
       const j0 = hp(H2.jaw[0][0], H2.jaw[0][1]);
       rig.jaw = add3(rig.head, 0, j0[1], j0[2]);
-      s2.loft(H2.jaw.map((q2) => ring2(q2, [rig.jaw, rig.jaw, 1])), detail ? 6 : 3, (i, j, a) => Math.sin(a) > 0.3 ? C2.mouth || [150, 66, 66] : C2.chin || C2.belly || hc, 1, 3);
+      s2.loft(H2.jaw.map((q2) => ring3(q2, [rig.jaw, rig.jaw, 1])), detail ? 6 : 3, (i, j, a) => Math.sin(a) > 0.3 ? C2.mouth || [150, 66, 66] : C2.chin || C2.belly || hc, 1, 3);
       if (detail && H2.teeth) for (const x of [-1, 1]) for (let i = 0; i < H2.teeth; i++) {
         const t = 0.42 + 0.55 * i / H2.teeth, a = spline(H2.st, t), q2 = hp(a[0], a[1] - a[3] * 0.8, x * a[2] * 0.72), z = (H2.fang || 0.08) * (1 - i % 2 * 0.35);
         s2.tube([q2, [q2[0], q2[1] - z, q2[2]]], [z * 0.28, 2e-3], 3, [240, 232, 210], hb, 0, 0);
@@ -33463,11 +33464,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (r > 0.02) s2.tri([o[0] + x * r * 0.7, o[1] + r * 0.2, o[2] + r * 0.1, ...hb], [o[0] + x * r * 0.7, o[1] + r * 0.2, o[2] + r * 0.6, ...hb], [o[0] + x * r * 0.66, o[1] + r * 0.7, o[2] + r * 0.35, ...hb], [250, 250, 245]).tri([o[0] + x * r * 0.7, o[1] + r * 0.2, o[2] + r * 0.6, ...hb], [o[0] + x * r * 0.7, o[1] + r * 0.2, o[2] + r * 0.1, ...hb], [o[0] + x * r * 0.66, o[1] + r * 0.7, o[2] + r * 0.35, ...hb], [250, 250, 245]);
     }
     for (const L of G7.legs || []) for (const side of [-1, 1]) {
-      const par = L.on === "chest" ? rig.chest : rig.hips, x = side * L.x, xf = side * (L.xf === void 0 ? L.x * 0.94 : L.xf), P2 = L.p, X2 = [x, x + (xf - x) * 0.4, x + (xf - x) * 0.8, xf], u = add3(par, X2[0], P2[0][1], P2[0][0]), l = add3(u, X2[1], P2[1][1], P2[1][0]), f2 = add3(l, X2[2], P2[2][1], P2[2][0]), at3 = (i) => [X2[i], P2[i][1], P2[i][0]], lerp3 = (a, b, t) => a.map((v, e) => v + (b[e] - v) * t), R12 = L.r, col = C2.leg || C2.side || C2.back, low = C2.shin || col;
+      const par = L.on === "chest" ? rig.chest : rig.hips, x = side * L.x, xf = side * (L.xf === void 0 ? L.x * 0.94 : L.xf), P2 = L.p, X2 = [x, x + (xf - x) * 0.4, x + (xf - x) * 0.8, xf], u = add3(par, X2[0], P2[0][1], P2[0][0]), l = add3(u, X2[1], P2[1][1], P2[1][0]), f2 = add3(l, X2[2], P2[2][1], P2[2][0]), at3 = (i) => [X2[i], P2[i][1], P2[i][0]], lerp3 = (a, b, t) => a.map((v, e) => v + (b[e] - v) * t), R13 = L.r, col = C2.leg || C2.side || C2.back, low = C2.shin || col;
       rig.legs.push({ u, l, f: f2, par, side, front: L.on === "chest", arm: !!L.arm, P: P2, x: xf, ph: L.ph || 0, L1: dist(P2[0], P2[1]), L2: dist(P2[1], P2[2]) });
-      const pts = detail ? [[lerp3(at3(0), at3(1), -0.12), R12[0] * 0.8, [u, par, 0.6]], [lerp3(at3(0), at3(1), 0.3), R12[0], [u, u, 1]], [lerp3(at3(0), at3(1), 0.75), (R12[0] + R12[1]) * 0.5, [u, u, 1]], [at3(1), R12[1], [u, l, 0.5]], [lerp3(at3(1), at3(2), 0.35), R12[1] * (L.calf || 1), [l, l, 1]], [at3(2), R12[2], [l, f2, 0.5]], [lerp3(at3(2), at3(3), 0.75), R12[3], [f2, f2, 1]]] : [[at3(0), R12[0], [u, u, 1]], [at3(1), R12[1], [u, l, 0.5]], [at3(2), R12[2], [l, f2, 0.5]], [at3(3), R12[3] * (L.foot === "paw" ? 1.5 : 1.2), [f2, f2, 1]]];
+      const pts = detail ? [[lerp3(at3(0), at3(1), -0.12), R13[0] * 0.8, [u, par, 0.6]], [lerp3(at3(0), at3(1), 0.3), R13[0], [u, u, 1]], [lerp3(at3(0), at3(1), 0.75), (R13[0] + R13[1]) * 0.5, [u, u, 1]], [at3(1), R13[1], [u, l, 0.5]], [lerp3(at3(1), at3(2), 0.35), R13[1] * (L.calf || 1), [l, l, 1]], [at3(2), R13[2], [l, f2, 0.5]], [lerp3(at3(2), at3(3), 0.75), R13[3], [f2, f2, 1]]] : [[at3(0), R13[0], [u, u, 1]], [at3(1), R13[1], [u, l, 0.5]], [at3(2), R13[2], [l, f2, 0.5]], [at3(3), R13[3] * (L.foot === "paw" ? 1.5 : 1.2), [f2, f2, 1]]];
       s2.tube(pts.map((q2) => q2[0]), pts.map((q2) => q2[1]), detail ? L.sides || 6 : 3, (i, j) => C2.pat === "stripe" && C2.mark && i % 2 && detail ? C2.mark : k2(i > 2 ? low : col, 0.94 + 0.1 * hash2(11 + side, i, j)), pts.map((q2) => q2[2]), 1, 3);
-      const T2 = at3(3), fb = [f2, f2, 1], fr = R12[3], fc = C2.foot || k2(low, 0.6), gy = L.arm ? T2[1] : 0;
+      const T2 = at3(3), fb = [f2, f2, 1], fr = R13[3], fc = C2.foot || k2(low, 0.6), gy = L.arm ? T2[1] : 0;
       if (!detail && L.foot !== "bird") continue;
       if (L.foot === "hoof") s2.tube([[T2[0], fr * 1.7, T2[2] - fr * 0.1], [T2[0], 0, T2[2] + fr * 0.35]], [fr * 1.05, fr * 1.35], detail ? 5 : 3, fc, fb);
       else if (L.foot === "pad") {
@@ -33736,13 +33737,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       both3((x) => {
         const [z, y, X2] = p.at, S4 = p.span, w = p.chord, a = add3(rig.chest, x * X2, y, z), e = add3(a, x * (X2 + S4 * 0.42), y, z + (p.kink || 0.1) * S4 * 0.4), c = p.col || C2.back, t = p.tip || C2.mark || c, u = p.under || C2.belly || c, V2 = (f2, d, b) => [x * (X2 + S4 * f2), y, z + d, ...b], A3 = [a, a, 1], M2 = [a, e, 0.5], E = [e, e, 1], lead = (f2) => (f2 < 0.42 ? f2 / 0.42 : 1 - (f2 - 0.42) * (p.rake || 1.2)) * (p.kink || 0.1) * S4 * 0.4;
         rig.wings.push({ a, e, side: x });
-        const two = (P2, Q4, R12, col) => {
-          s2.tri(P2, x > 0 ? R12 : Q4, x > 0 ? Q4 : R12, col, 1);
-          s2.tri(P2, x > 0 ? Q4 : R12, x > 0 ? R12 : Q4, u, 1);
+        const two = (P2, Q4, R13, col) => {
+          s2.tri(P2, x > 0 ? R13 : Q4, x > 0 ? Q4 : R13, col, 1);
+          s2.tri(P2, x > 0 ? Q4 : R13, x > 0 ? R13 : Q4, u, 1);
         }, strip = (f0, f1, b0, b1, c0, c1, col) => {
-          const P2 = V2(f0, lead(f0), b0), Q4 = V2(f1, lead(f1), b1), R12 = V2(f1, lead(f1) - c1, b1), T2 = V2(f0, lead(f0) - c0, b0);
-          two(P2, R12, Q4, col);
-          two(P2, T2, R12, col);
+          const P2 = V2(f0, lead(f0), b0), Q4 = V2(f1, lead(f1), b1), R13 = V2(f1, lead(f1) - c1, b1), T2 = V2(f0, lead(f0) - c0, b0);
+          two(P2, R13, Q4, col);
+          two(P2, T2, R13, col);
         };
         if (p.kind === "bug") {
           for (const o of [0, -w * 1.3]) {
@@ -35692,8 +35693,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return first;
     }
     _stamp(world, tool, x, z, r, strength, ctx, again) {
-      const L = _Edits.spacing(r), cell2 = 2 ** L, R12 = world.m.relief, reach2 = tool === "water" || tool === "gash" && ctx.dry ? r + 2 * cell2 : r, i0 = Math.ceil((x - reach2) / cell2), i1 = Math.floor((x + reach2) / cell2), j0 = Math.ceil((z - reach2) / cell2), j1 = Math.floor((z + reach2) / cell2);
-      const top = R12 * 2, bottom = world.floor + 5, lift = this._layer(LIFT, L, true), flat2 = this._layer(FLAT, L, true);
+      const L = _Edits.spacing(r), cell2 = 2 ** L, R13 = world.m.relief, reach2 = tool === "water" || tool === "gash" && ctx.dry ? r + 2 * cell2 : r, i0 = Math.ceil((x - reach2) / cell2), i1 = Math.floor((x + reach2) / cell2), j0 = Math.ceil((z - reach2) / cell2), j1 = Math.floor((z + reach2) / cell2);
+      const top = R13 * 2, bottom = world.floor + 5, lift = this._layer(LIFT, L, true), flat2 = this._layer(FLAT, L, true);
       let samples = 0;
       const each = (fn) => {
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -35715,7 +35716,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       };
       if (tool === "raise" || tool === "lower") {
-        const amt = Math.min(r * 0.09, R12 * 0.045) * strength * (tool === "raise" ? 1 : -1);
+        const amt = Math.min(r * 0.09, R13 * 0.045) * strength * (tool === "raise" ? 1 : -1);
         each((i, j, d, X2, Z) => {
           const f2 = 1 - d * d, h = world.sample(X2, Z, cell2).h0, a = clamp2(amt * f2 * f2, bottom - h, Math.max(0, top - h));
           this._set(lift, i, j, lift.get(i, j) + a);
@@ -35761,7 +35762,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         rim = Math.min(rim - 0.2, wet);
         const jump = Math.max(2, 0.2 * r);
         ctx.level = ctx.level === void 0 || rim < ctx.level || rim - ctx.level > jump ? rim : ctx.level;
-        const dep = Math.min(1.2 + 0.14 * r * (0.5 + strength), R12 * 0.25), wat = this._layer(WAT, L, true);
+        const dep = Math.min(1.2 + 0.14 * r * (0.5 + strength), R13 * 0.25), wat = this._layer(WAT, L, true);
         wipeFiner(WAT);
         const plan = [];
         each((i, j, d, X2, Z) => {
@@ -35930,8 +35931,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const most = side * 0.62, A3 = airOf(side);
     let lo = 0.55 / side, hi = Math.PI * 2 / side;
     const far5 = (k9) => {
-      const R12 = 1 / k9;
-      return R12 * Math.acos(R12 / (R12 + Math.max(1, h)));
+      const R13 = 1 / k9;
+      return R13 * Math.acos(R13 / (R13 + Math.max(1, h)));
     };
     let k8 = lo;
     if (far5(lo) > most) {
@@ -35953,9 +35954,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       b.set(0, 0, 0, 1);
       return;
     }
-    const S4 = world.m.side, R12 = world.m.relief, A3 = airOf(S4);
-    b.set(x, z, roundness(S4, up), lerp2(1, Math.min(1, 0.03 * S4 / R12), smooth(Math.min(0.5, R12 * 1.6 / A3), 1, up / A3)));
-    U.uCap.value = R12 * 1.02;
+    const S4 = world.m.side, R13 = world.m.relief, A3 = airOf(S4);
+    b.set(x, z, roundness(S4, up), lerp2(1, Math.min(1, 0.03 * S4 / R13), smooth(Math.min(0.5, R13 * 1.6 / A3), 1, up / A3)));
+    U.uCap.value = R13 * 1.02;
   }
   var flatNow = () => {
     U.uBend.value.z = 0;
@@ -35964,7 +35965,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const { x: X2, y: Z, z: k8, w: s2 } = U.uBend.value, cap6 = U.uCap.value;
     if (!k8) return p;
     if (s2 < 1 && p.y < cap6) p.y = cap6 - (cap6 - p.y) * s2;
-    const dx = p.x - X2, dz = p.z - Z, d = Math.hypot(dx, dz), a = Math.min(d * k8, 3.1), q2 = Math.sin(a), h = Math.sin(a / 2), R12 = 1 / k8 + p.y, m2 = d > 1e-4 ? q2 * R12 / d : 1;
+    const dx = p.x - X2, dz = p.z - Z, d = Math.hypot(dx, dz), a = Math.min(d * k8, 3.1), q2 = Math.sin(a), h = Math.sin(a / 2), R13 = 1 / k8 + p.y, m2 = d > 1e-4 ? q2 * R13 / d : 1;
     p.x = X2 + dx * m2;
     p.z = Z + dz * m2;
     p.y = p.y * Math.cos(a) - 2 / k8 * h * h;
@@ -35973,8 +35974,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   function flat(p) {
     const { x: X2, y: Z, z: k8, w: s2 } = U.uBend.value, cap6 = U.uCap.value;
     if (!k8) return p;
-    const dx = p.x - X2, dz = p.z - Z, r = Math.hypot(dx, dz), R12 = 1 / k8, a = Math.atan2(r, p.y + R12), m2 = r > 1e-4 ? a * R12 / r : 1;
-    p.y = Math.hypot(r, p.y + R12) - R12;
+    const dx = p.x - X2, dz = p.z - Z, r = Math.hypot(dx, dz), R13 = 1 / k8, a = Math.atan2(r, p.y + R13), m2 = r > 1e-4 ? a * R13 / r : 1;
+    p.y = Math.hypot(r, p.y + R13) - R13;
     p.x = X2 + dx * m2;
     p.z = Z + dz * m2;
     if (s2 < 1 && p.y < cap6) p.y = cap6 - (cap6 - p.y) / s2;
@@ -35983,8 +35984,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var horizon = (world, up) => {
     const k8 = U.uBend.value.z;
     if (!k8) return 1e9;
-    const R12 = 1 / k8, h = Math.max(2, up), m2 = world.m.relief * U.uBend.value.w * 1.1;
-    return Math.min(world.half * 1.5, R12 * (Math.acos(R12 / (R12 + h)) + Math.acos(R12 / (R12 + m2))) + 30);
+    const R13 = 1 / k8, h = Math.max(2, up), m2 = world.m.relief * U.uBend.value.w * 1.1;
+    return Math.min(world.half * 1.5, R13 * (Math.acos(R13 / (R13 + h)) + Math.acos(R13 / (R13 + m2))) + 30);
   };
 
   // src/cosmos/sunder.js
@@ -37072,13 +37073,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     update(dt, god, sun, q2, sky) {
       this.t += dt;
-      const cp = god.cam.position, c = god.cur, S4 = this.S, h = S4 / 2, R12 = this.w.wrap, ox = this.ox, oz = this.oz, Z = Math.max(2.2, c.D / 260), base = 52, k8 = Math.max(0, Math.log2(Z)), r = Math.floor(k8), f2 = k8 - r, sp = base * 2 ** r, reach2 = Math.min(S4 * 0.75, Math.max(c.D * 1.6, 560)), alt = (this.relief * 1.02 + 30) * U.uVex.value;
+      const cp = god.cam.position, c = god.cur, S4 = this.S, h = S4 / 2, R13 = this.w.wrap, ox = this.ox, oz = this.oz, Z = Math.max(2.2, c.D / 260), base = 52, k8 = Math.max(0, Math.log2(Z)), r = Math.floor(k8), f2 = k8 - r, sp = base * 2 ** r, reach2 = Math.min(S4 * 0.75, Math.max(c.D * 1.6, 560)), alt = (this.relief * 1.02 + 30) * U.uVex.value;
       let n = 0;
       const w0 = Math.max(0, god.ground) * U.uVex.value, drift = this.t * 1.6 * Z, i0 = Math.ceil((c.x - ox - reach2 - drift) / sp), i1 = Math.floor((c.x - ox + reach2 - drift) / sp), j0 = Math.ceil((c.z - oz - reach2) / sp), j1 = Math.floor((c.z - oz + reach2) / sp), D2 = this.data, lim = q2.clouds;
       for (let j = j0; j <= j1 && n < lim; j++) for (let i = i0; i <= i1 && n < lim; i++) {
         const a = hash2(this.seed + 5 + r * 13, i, j);
         if (a > 0.6) continue;
-        const odd = (i | j) & 1 ? 1 - smooth(0.5, 1, f2) : 1, x = ox + i * sp + drift + (hash2(this.seed + 6, i, j) - 0.5) * sp * 0.8, z = oz + j * sp + (hash2(this.seed + 7, i, j) - 0.5) * sp * 0.8, e = R12 ? 0 : Math.max(Math.abs(x), Math.abs(z));
+        const odd = (i | j) & 1 ? 1 - smooth(0.5, 1, f2) : 1, x = ox + i * sp + drift + (hash2(this.seed + 6, i, j) - 0.5) * sp * 0.8, z = oz + j * sp + (hash2(this.seed + 7, i, j) - 0.5) * sp * 0.8, e = R13 ? 0 : Math.max(Math.abs(x), Math.abs(z));
         if (e > h * 0.97) continue;
         const s2 = 2 ** k8 * (0.5 + a * 0.8) * smooth(0, 0.12, (h - e) / h) * smooth(0, 0.15, 1 - Math.hypot(x - c.x, z - c.z) / (reach2 * 1.1)) * odd;
         if (s2 < 0.3 * 2 ** k8) continue;
@@ -37093,15 +37094,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         D2[o + 7] = 0;
         n++;
       }
-      const R0 = R12;
+      const R0 = R13;
       if (sky) for (const s2 of sky.systems) {
         const c2 = TINT[s2.kind];
         if (!c2 || s2.p < 0.04) continue;
-        const m2 = Math.min(q2.puffs, 26), R13 = s2.r;
+        const m2 = Math.min(q2.puffs, 26), R14 = s2.r;
         for (let i = 0; i < m2 && n < MAX; i++) {
-          const u = Math.sqrt((i + 0.5) / m2) * 0.92, a2 = i * 2.39996 + s2.x * 0, x = (R0 ? c.x + this.w.way(c.x, s2.x) : s2.x) + Math.cos(a2) * R13 * u, z = (R0 ? c.z + this.w.way(c.z, s2.z) : s2.z) + Math.sin(a2) * R13 * u;
+          const u = Math.sqrt((i + 0.5) / m2) * 0.92, a2 = i * 2.39996 + s2.x * 0, x = (R0 ? c.x + this.w.way(c.x, s2.x) : s2.x) + Math.cos(a2) * R14 * u, z = (R0 ? c.z + this.w.way(c.z, s2.z) : s2.z) + Math.sin(a2) * R14 * u;
           if (!R0 && (Math.abs(x) > h * 0.985 || Math.abs(z) > h * 0.985)) continue;
-          const v = 0.86 + 0.28 * hash2(77, i, 3), o = n * 8, y2 = s2.kind === "fog" ? w0 + 3 : alt * (s2.kind === "ash" ? 1.12 : 0.86 + 0.1 * hash2(78, i, 1)), full = R13 / 19 / Math.sqrt(m2 / 9), e2 = Math.hypot(x - cp.x, y2 - cp.y, z - cp.z), big = full * smooth(9, 30, e2 / full);
+          const v = 0.86 + 0.28 * hash2(77, i, 3), o = n * 8, y2 = s2.kind === "fog" ? w0 + 3 : alt * (s2.kind === "ash" ? 1.12 : 0.86 + 0.1 * hash2(78, i, 1)), full = R14 / 19 / Math.sqrt(m2 / 9), e2 = Math.hypot(x - cp.x, y2 - cp.y, z - cp.z), big = full * smooth(9, 30, e2 / full);
           if (big < 0.2) continue;
           D2[o] = x;
           D2[o + 1] = y2;
@@ -37640,15 +37641,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       // Gems: a dark shell broken open, cut stones inside.
       geode: (p, q2, s2, S4) => {
         const h = (i) => hash2(S4, i, 4), c = GEMS[S4 % GEMS.length], r = 0.24 + 0.1 * h(1), [u, v] = frame(q2, h(2) * TAU2), sides = 7;
-        const R12 = (i, f2, y) => {
+        const R13 = (i, f2, y) => {
           const a = i / sides * TAU2, k8 = r * f2 * (1 + 0.16 * (hash2(S4, i % sides, 8) - 0.5));
           return [0, 1, 2].map((e) => p[e] + u[e] * Math.cos(a) * k8 + v[e] * Math.sin(a) * k8 + q2[e] * y);
         };
         for (let i = 0; i < sides; i++) {
           const m2 = (i + 0.5) / sides * TAU2, out2 = [0, 1, 2].map((e) => u[e] * Math.cos(m2) + v[e] * Math.sin(m2) + q2[e] * 0.3);
-          face7([R12(i, 1.25, -0.12), R12(i + 1, 1.25, -0.12), R12(i + 1, 1, 0.19), R12(i, 1, 0.19)], mul([92, 82, 84], 0.85 + 0.2 * (i & 1)), out2);
-          face7([R12(i, 1, 0.19), R12(i + 1, 1, 0.19), R12(i + 1, 0.72, 0.1), R12(i, 0.72, 0.1)], [214, 208, 206], q2);
-          face7([R12(i, 0.72, 0.1), R12(i + 1, 0.72, 0.1), [0, 1, 2].map((e) => p[e] + q2[e] * 0.07)], mul(c, 0.42), q2);
+          face7([R13(i, 1.25, -0.12), R13(i + 1, 1.25, -0.12), R13(i + 1, 1, 0.19), R13(i, 1, 0.19)], mul([92, 82, 84], 0.85 + 0.2 * (i & 1)), out2);
+          face7([R13(i, 1, 0.19), R13(i + 1, 1, 0.19), R13(i + 1, 0.72, 0.1), R13(i, 0.72, 0.1)], [214, 208, 206], q2);
+          face7([R13(i, 0.72, 0.1), R13(i + 1, 0.72, 0.1), [0, 1, 2].map((e) => p[e] + q2[e] * 0.07)], mul(c, 0.42), q2);
         }
         shine = 0.85;
         const L = few(3 + Math.floor(h(3) * 3), 3);
@@ -38114,6 +38115,15 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return { plain: true, pos: o.pos, nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: idx.length, H: H2, W: W10, bottom: 0 };
   }
   var MEMO = /* @__PURE__ */ new Map();
+  function unroot(props, ops) {
+    for (let i = 0; i < props.length; i += 8) for (const o of ops) {
+      const x = props[i] - o[0], y = props[i + 1] - o[1], z = props[i + 2] - o[2], r = o[3] + 0.35;
+      if (x * x + y * y + z * z < r * r) {
+        props[i + 3] = 0;
+        break;
+      }
+    }
+  }
   function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
     const N7 = 34, n = RES + 1, ed = world.edits, ny0 = (lo) => Math.floor(Math.max(Math.floor(world.floor) - 2, Math.floor(span ? Math.min(lo - 8, span[0]) : lo - depth)) / 8) * 8, top = (lo, hi) => span && lo - 8 > span[1] ? Math.ceil(span[1]) : Math.ceil(hi) + 2, at3 = (i, j, k8) => (k8 * N7 + i) * ny + j;
     const key3 = `${x0}|${z0}|${depth}|${span ? span.join() : ""}`, reaches = (o2) => o2[0] + o2[3] + 2 > x0 - 2 && o2[0] - o2[3] - 2 < x0 + 34 && o2[2] + o2[3] + 2 > z0 - 2 && o2[2] - o2[3] - 2 < z0 + 34;
@@ -38214,19 +38224,19 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       W10[(k8 - 1) * n + i - 1] = c.water;
     }
     const seen2 = new Uint8Array(D2.length), deepest = enclosed ? 1e9 : 10;
-    let ring2 = [];
+    let ring3 = [];
     for (let k8 = 0; k8 < N7; k8++) for (let i = 0; i < N7; i++) for (let j = ny - 1, q2 = at3(i, 0, k8); j >= 0 && D2[q2 + j] < 0; j--) {
       seen2[q2 + j] = 1;
-      ring2.push(q2 + j);
+      ring3.push(q2 + j);
     }
-    for (let step = 0; ring2.length && step < deepest; step++) {
+    for (let step = 0; ring3.length && step < deepest; step++) {
       const next = [], go = (p) => {
         if (!seen2[p] && D2[p] < 0) {
           seen2[p] = 1;
           next.push(p);
         }
       };
-      for (const q2 of ring2) {
+      for (const q2 of ring3) {
         const j = q2 % ny, r = (q2 - j) / ny, i = r % N7, k8 = (r - i) / N7;
         if (j) go(q2 - 1);
         if (j < ny - 1) go(q2 + 1);
@@ -38235,7 +38245,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (k8) go(q2 - N7 * ny);
         if (k8 < N7 - 1) go(q2 + N7 * ny);
       }
-      ring2 = next;
+      ring3 = next;
     }
     if (!enclosed) {
       for (let q2 = 0; q2 < D2.length; q2++) if (D2[q2] < 0 && !seen2[q2]) D2[q2] = 0.35;
@@ -38893,7 +38903,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     return o.sort((a, b) => b.w - a.w);
   }
   function wood(q2, t, d, lod, dead) {
-    const u = unitOf(d), R12 = d.thick * Math.sqrt(clamp2(t.step / STEPS, 0.4, 1)), rad = (i) => Math.max(0.018, Math.sqrt(t.wood[i]) * R12), list3 = axes(t), live = list3.filter((a) => !a.dry), dry = list3.filter((a) => a.dry), out2 = [...live.slice(0, lod ? dead ? 4 : 2 : dead ? 12 : 9), ...lod ? [] : dry.slice(0, 5)], col = dead ? DRY : d.bark;
+    const u = unitOf(d), R13 = d.thick * Math.sqrt(clamp2(t.step / STEPS, 0.4, 1)), rad = (i) => Math.max(0.018, Math.sqrt(t.wood[i]) * R13), list3 = axes(t), live = list3.filter((a) => !a.dry), dry = list3.filter((a) => a.dry), out2 = [...live.slice(0, lod ? dead ? 4 : 2 : dead ? 12 : 9), ...lod ? [] : dry.slice(0, 5)], col = dead ? DRY : d.bark;
     for (const a of out2) {
       const trunk = a.base === 0, n = a.l.length - 1, most = trunk ? lod ? 2 : 4 : lod ? 1 : a === live[1] || a === live[2] || a === live[3] ? 2 : 1, st = Math.max(1, Math.ceil(n / most)), sides = trunk ? lod ? 4 : 6 : lod ? 3 : 4, c = a.dry ? DRY : col;
       let p = 0;
@@ -39012,11 +39022,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     });
   }
   function vine(q2, t, d) {
-    const u = unitOf(d), trunk = axes(t)[0].l, n = trunk.length, R12 = d.thick, turns = 2.2, col = [84, 66, 46], leaf = [58, 128, 54];
+    const u = unitOf(d), trunk = axes(t)[0].l, n = trunk.length, R13 = d.thick, turns = 2.2, col = [84, 66, 46], leaf = [58, 128, 54];
     let p = null;
     const m2 = Math.min(9, n * 2);
     for (let i = 0; i <= m2; i++) {
-      const f2 = i / m2 * 0.8, e = f2 * (n - 1), a = Math.floor(e), b = Math.min(n - 1, a + 1), x = lerp2(t.x[trunk[a]], t.x[trunk[b]], e - a) * u, y = lerp2(t.y[trunk[a]], t.y[trunk[b]], e - a) * u, z = lerp2(t.z[trunk[a]], t.z[trunk[b]], e - a) * u, r = Math.sqrt(t.wood[trunk[a]]) * R12 * 1.1 + 0.05, w = f2 * turns * 6.2832 + d.seed % 6, c = [x + Math.cos(w) * r, y, z + Math.sin(w) * r];
+      const f2 = i / m2 * 0.8, e = f2 * (n - 1), a = Math.floor(e), b = Math.min(n - 1, a + 1), x = lerp2(t.x[trunk[a]], t.x[trunk[b]], e - a) * u, y = lerp2(t.y[trunk[a]], t.y[trunk[b]], e - a) * u, z = lerp2(t.z[trunk[a]], t.z[trunk[b]], e - a) * u, r = Math.sqrt(t.wood[trunk[a]]) * R13 * 1.1 + 0.05, w = f2 * turns * 6.2832 + d.seed % 6, c = [x + Math.cos(w) * r, y, z + Math.sin(w) * r];
       if (p) q2.tube(p, c, 0.05, 0.045, 3, col);
       if (i > 1) {
         const o = 0.34;
@@ -39065,10 +39075,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (s2 === 4) return q2.cone([0, H2 * 0.3, 0], r * 0.8, H2 * 0.6, 4, k4(d.bark, 1.2), 0);
       q2.cone([0, H2 * 0.24, 0], H2 * 0.085, H2 * 0.76, lod ? 4 : 6, g2(230));
       for (let e = 0; e < n; e++) {
-        const y = H2 * (0.24 + 0.56 * e / n), R12 = H2 * (0.22 - 0.14 * e / n), m2 = lod ? 3 : 5;
+        const y = H2 * (0.24 + 0.56 * e / n), R13 = H2 * (0.22 - 0.14 * e / n), m2 = lod ? 3 : 5;
         for (let i = 0; i < m2; i++) {
-          const a = i / m2 * 6.2832 + e * tw, c = Math.cos(a), z = Math.sin(a), w = R12 * 0.22;
-          both(q2, [-z * w, y + R12 * 0.4, c * w], [c * R12, y - R12 * 0.12, z * R12], [z * w, y + R12 * 0.4, -c * w], g2(255 - e * 8), LEAF, 0.66);
+          const a = i / m2 * 6.2832 + e * tw, c = Math.cos(a), z = Math.sin(a), w = R13 * 0.22;
+          both(q2, [-z * w, y + R13 * 0.4, c * w], [c * R13, y - R13 * 0.12, z * R13], [z * w, y + R13 * 0.4, -c * w], g2(255 - e * 8), LEAF, 0.66);
         }
       }
       return q2;
@@ -39076,20 +39086,20 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     shroom(d, v, s2, lod) {
       const q2 = new Geo(), f2 = [0.25, 0.6, 1, 1.12, 0.9][s2], H2 = d.tall * 0.72 * f2, r = d.girth * f2, caps = lod ? 1 : 1 + (v & 1) + (s2 > 2 ? 1 : 0);
       for (let i = 0; i < caps; i++) {
-        const a = i * 2.2 + v, sc = i ? 0.5 : 1, x = i ? Math.cos(a) * 1.1 * f2 : 0, z = i ? Math.sin(a) * 1.1 * f2 : 0, h = H2 * sc, R12 = d.tall * 0.42 * f2 * sc;
+        const a = i * 2.2 + v, sc = i ? 0.5 : 1, x = i ? Math.cos(a) * 1.1 * f2 : 0, z = i ? Math.sin(a) * 1.1 * f2 : 0, h = H2 * sc, R13 = d.tall * 0.42 * f2 * sc;
         q2.tube([x, -0.08, z], [x * 1.1, h, z * 1.1], r * sc, r * 0.72 * sc, lod ? 4 : 6, d.bark);
         if (s2 === 4) {
-          q2.cone([x * 1.1, h * 0.9, z * 1.1], R12 * 0.6, R12 * 0.35, 6, DRY, 0);
+          q2.cone([x * 1.1, h * 0.9, z * 1.1], R13 * 0.6, R13 * 0.35, 6, DRY, 0);
           continue;
         }
-        const n = lod ? 5 : 8, top = [x * 1.1, h + R12 * 0.55, z * 1.1], pt = (e, rr, y) => {
+        const n = lod ? 5 : 8, top = [x * 1.1, h + R13 * 0.55, z * 1.1], pt = (e, rr, y) => {
           const b = e / n * 6.2832;
           return [x * 1.1 + Math.cos(b) * rr, y, z * 1.1 + Math.sin(b) * rr];
         };
         for (let e = 0; e < n; e++) {
-          const A3 = pt(e, R12, h), B3 = pt(e + 1, R12, h), C2 = pt(e, R12 * 0.62, h + R12 * 0.4), D2 = pt(e + 1, R12 * 0.62, h + R12 * 0.4);
-          q2.quad(B3, A3, C2, D2, g2(236), HALF2).tri(D2, C2, top, W5, HALF2).tri(A3, B3, [x * 1.1, h + R12 * 0.06, z * 1.1], k4(d.bark, 0.82), 0);
-          if (!lod && !i && e % 3 === 0) puff(q2, pt(e + 0.5, R12 * 0.7, h + R12 * 0.36), [R12 * 0.12, R12 * 0.08, R12 * 0.12], 250, e, 0, 0.05);
+          const A3 = pt(e, R13, h), B3 = pt(e + 1, R13, h), C2 = pt(e, R13 * 0.62, h + R13 * 0.4), D2 = pt(e + 1, R13 * 0.62, h + R13 * 0.4);
+          q2.quad(B3, A3, C2, D2, g2(236), HALF2).tri(D2, C2, top, W5, HALF2).tri(A3, B3, [x * 1.1, h + R13 * 0.06, z * 1.1], k4(d.bark, 0.82), 0);
+          if (!lod && !i && e % 3 === 0) puff(q2, pt(e + 0.5, R13 * 0.7, h + R13 * 0.36), [R13 * 0.12, R13 * 0.08, R13 * 0.12], 250, e, 0, 0.05);
         }
       }
       return q2;
@@ -39734,6 +39744,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (t.quick) {
         n.rough = this.now || 1e-3;
         t.props = before ? before.props : new Float32Array(0);
+        unroot(t.props, this.world.edits.ops.slice(-24));
         t.start = before ? before.start : new Uint32Array(PROP_COUNT + 1);
       } else {
         n.rough = 0;
@@ -40095,9 +40106,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // Near things first: the ground behind them is then never shaded.
     // A dark disc under the floor of the world, seen only where the ground has a hole that is not filled in yet.
     _bed() {
-      const g6 = new BufferGeometry(), v = [], N7 = 28, R12 = [0, 60, 140, 280, 560, 1200, 2600], at3 = (r, i) => [Math.cos(i / N7 * 6.28319) * r, 0, Math.sin(i / N7 * 6.28319) * r];
-      for (let k8 = 0; k8 < R12.length - 1; k8++) for (let i = 0; i < N7; i++) {
-        const a = at3(R12[k8], i), b = at3(R12[k8], i + 1), c = at3(R12[k8 + 1], i + 1), d = at3(R12[k8 + 1], i);
+      const g6 = new BufferGeometry(), v = [], N7 = 28, R13 = [0, 60, 140, 280, 560, 1200, 2600], at3 = (r, i) => [Math.cos(i / N7 * 6.28319) * r, 0, Math.sin(i / N7 * 6.28319) * r];
+      for (let k8 = 0; k8 < R13.length - 1; k8++) for (let i = 0; i < N7; i++) {
+        const a = at3(R13[k8], i), b = at3(R13[k8], i + 1), c = at3(R13[k8 + 1], i + 1), d = at3(R13[k8 + 1], i);
         v.push(...a, ...b, ...c, ...a, ...c, ...d);
       }
       g6.setAttribute("position", new BufferAttribute(Float32Array.from(v), 3));
@@ -41146,16 +41157,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       } else this.shake = 0;
     }
     place() {
-      const c = this.cur, S4 = this.S, R12 = this.world.wrap, vex = this.vex(), Z = zoomScale(c.D);
+      const c = this.cur, S4 = this.S, R13 = this.world.wrap, vex = this.vex(), Z = zoomScale(c.D);
       U.uVex.value = vex;
       U.uZoom.value = Z;
-      const far5 = R12 ? 0 : smooth(0.5, 1.2, c.D / S4), gh = this._height(c.x, c.z) * (1 - far5) + 0.05 * S4 / vex * far5;
+      const far5 = R13 ? 0 : smooth(0.5, 1.2, c.D / S4), gh = this._height(c.x, c.z) * (1 - far5) + 0.05 * S4 / vex * far5;
       this.ground += (gh - this.ground) * 0.25;
       const eye = lerp2(1.7, 0, smooth(4, 40, c.D)), ty = this.ground * vex + eye;
       this.target.set(c.x, ty, c.z);
       const cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
       this.dir.set(Math.sin(c.yaw) * cp, sp, Math.cos(c.yaw) * cp);
-      const p = this.cam.position.copy(this.target).addScaledVector(this.dir, c.D), h = R12 ? 1e9 : S4 / 2;
+      const p = this.cam.position.copy(this.target).addScaledVector(this.dir, c.D), h = R13 ? 1e9 : S4 / 2;
       bendTo(this.world, c.x, c.z, this.ground + c.D * Math.sin(c.pitch));
       if (Math.abs(p.x) < h && Math.abs(p.z) < h) {
         const s2 = this.world.sample(p.x, p.z, 1), low = Math.max(s2.h, s2.water) * vex + Math.min(1.5 + c.D * 0.02, 12);
@@ -41174,7 +41185,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
       }
       this.cam.lookAt(this.target);
-      this.inside = R12 ? 1 : 1 - smooth(0.2, 0.62, c.D / S4);
+      this.inside = R13 ? 1 : 1 - smooth(0.2, 0.62, c.D / S4);
       const near2 = clamp2(this.alt * 0.12, 0.12, c.D * 0.08 + 0.05);
       this.cam.near = near2;
       this.cam.far = Math.max(S4 * 5, c.D * 4);
@@ -41210,7 +41221,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     { id: "land", name: "Land", tools: [HAND, { id: "raise", name: "Raise", hint: "Pull the ground up." }, { id: "lower", name: "Lower", hint: "Push the ground down. Below sea level it floods." }, { id: "smooth", name: "Smooth", hint: "Soften bumps and cliffs." }, { id: "flatten", name: "Flatten", hint: "Level the ground to where you start." }, { id: "dig", name: "Dig", hint: "Carve real holes and open caves. Works up close." }, { id: "water", name: "Water", hint: "Paint pools. Drag downhill for a stream." }, { id: "drain", name: "Drain", hint: "Fill water in with land." }, { id: "biome", name: "Biome", hint: "Paint a climate over the land." }, { id: "forest", name: "Forest", hint: "Plant or clear trees." }] },
     { id: "life", name: "Life", tools: [HAND, { id: "people", name: "People", hint: "Call a new people. They look for a good place and settle.", once: 1, bare: 1 }, { id: "beasts", name: "Beasts", hint: "Set down a herd. Hold to add more." }, { id: "bless", name: "Bless", hint: "Heal the sick, calm fears and swell the harvest." }, { id: "inspire", name: "Inspire", hint: "Lead the realm you touch into its next era.", once: 1, bare: 1 }, { id: "war", name: "Quarrel", hint: "Set the realm you touch against a neighbour.", once: 1, bare: 1 }, { id: "peace", name: "Peace", hint: "End the wars of the realm you touch.", once: 1, bare: 1 }] },
     { id: "sky", name: "Sky", tools: [HAND, { id: "rain", name: "Rain", hint: "Good for the harvest. Puts out fires." }, { id: "snow", name: "Snow", hint: "Buries the land for a while." }, { id: "storm", name: "Storm", hint: "Rain with lightning." }, { id: "fog", name: "Fog", hint: "Low clouds that hide the ground." }, { id: "heat", name: "Heat", hint: "Melts snow, dries fields, feeds fires." }, { id: "clear", name: "Clear", hint: "Send the weather away." }] },
-    { id: "wrath", name: "Wrath", tools: [HAND, { id: "lightning", name: "Lightning", hint: "Strikes where you point. Hold for more." }, { id: "fire", name: "Fire", hint: "Spreads through dry woods and houses." }, { id: "meteor", name: "Meteor", hint: "Leaves a crater. Hold for a shower." }, { id: "quake", name: "Quake", hint: "Cracks the ground and brings houses down.", once: 1 }, { id: "volcano", name: "Volcano", hint: "A mountain grows and bursts.", once: 1 }, { id: "tornado", name: "Tornado", hint: "Wanders where it likes.", once: 1 }, { id: "wave", name: "Great wave", hint: "Rolls out of the sea and over low land.", once: 1 }, { id: "plague", name: "Plague", hint: "A sickness that travels with traders.", once: 1 }] }
+    { id: "wrath", name: "Wrath", tools: [HAND, { id: "lightning", name: "Lightning", hint: "Strikes where you point. Hold for more." }, { id: "fire", name: "Fire", hint: "Spreads through dry woods and houses." }, { id: "meteor", name: "Meteor", hint: "Leaves a crater. Hold for a shower." }, { id: "quake", name: "Quake", hint: "Cracks the ground and brings houses down.", once: 1 }, { id: "volcano", name: "Volcano", hint: "A mountain grows and bursts.", once: 1 }, { id: "tornado", name: "Tornado", hint: "Wanders where it likes.", once: 1 }, { id: "wave", name: "Great wave", hint: "Comes in from the sea and runs over the place you point at.", once: 1 }, { id: "plague", name: "Plague", hint: "A sickness that travels with traders.", once: 1 }] }
   ];
   var TOOL = Object.fromEntries(GROUPS.flatMap((g6) => g6.tools.map((t) => [t.id, t])));
   var TOOLS = GROUPS[0].tools;
@@ -41892,9 +41903,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const o = [];
       if (!this.l.herds.length) return o;
       for (let y = 0; y < LAYERS2.length; y++) {
-        const { P: P2, small } = LAYERS2[y], R12 = small ? Math.min(r, 62) : r, i0 = Math.floor((x - R12) / P2), i1 = Math.floor((x + R12) / P2), j0 = Math.floor((z - R12) / P2), j1 = Math.floor((z + R12) / P2);
+        const { P: P2, small } = LAYERS2[y], R13 = small ? Math.min(r, 62) : r, i0 = Math.floor((x - R13) / P2), i1 = Math.floor((x + R13) / P2), j0 = Math.floor((z - R13) / P2), j1 = Math.floor((z + R13) / P2);
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-          if (Math.hypot((i + 0.5) * P2 - x, (j + 0.5) * P2 - z) > R12 + P2 * 0.4) continue;
+          if (Math.hypot((i + 0.5) * P2 - x, (j + 0.5) * P2 - z) > R13 + P2 * 0.4) continue;
           const [I2, J2] = this._home(P2, i, j), k8 = `${y}|${I2}|${J2}`;
           let g6 = this.kept.get(k8);
           if (g6 === void 0) this.kept.set(k8, g6 = this._fill(y, I2, J2));
@@ -42027,17 +42038,17 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Takes up to `need` from a pool within r metres and returns how much was found. wet: only cells of water.
     _take(pool, x, z, r, need, wet = -1) {
-      const L = this.l.land, R12 = L.R, cl = (v) => clamp2(Math.floor((v + L.half) / L.cell), 0, R12 - 1), i0 = cl(x - r), i1 = cl(x + r), j0 = cl(z - r), j1 = cl(z + r), area = L.cell ** 2;
+      const L = this.l.land, R13 = L.R, cl = (v) => clamp2(Math.floor((v + L.half) / L.cell), 0, R13 - 1), i0 = cl(x - r), i1 = cl(x + r), j0 = cl(z - r), j1 = cl(z + r), area = L.cell ** 2;
       let sum = 0;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const c = j * R12 + i;
+        const c = j * R13 + i;
         if (wet < 0 || (L.wet[c] > 0 || L.fresh[c]) === !!wet) sum += pool[c];
       }
       sum *= area;
       if (sum <= 0) return 0;
       const take = Math.min(need, sum * 0.5), k8 = 1 - take / sum;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const c = j * R12 + i;
+        const c = j * R13 + i;
         if (wet < 0 || (L.wet[c] > 0 || L.fresh[c]) === !!wet) pool[c] *= k8;
       }
       return take;
@@ -42200,8 +42211,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var Land = class {
     constructor(world) {
       this.w = world;
-      const S4 = this.side = world.m.side, R12 = this.R = S4 <= 1024 ? 64 : S4 <= 4096 ? 96 : 128, n = R12 * R12;
-      this.cell = S4 / R12;
+      const S4 = this.side = world.m.side, R13 = this.R = S4 <= 1024 ? 64 : S4 <= 4096 ? 96 : 128, n = R13 * R13;
+      this.cell = S4 / R13;
       this.half = S4 / 2;
       this.h = new Float32Array(n);
       this.fert = new Float32Array(n);
@@ -42213,25 +42224,25 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.wet = new Uint8Array(n);
       this.fresh = new Uint8Array(n);
       this.deep = new Float32Array(n);
-      const { N: N7, Q: Q4, W: W10, H: H2 } = world.m, f2 = N7 / R12;
-      for (let i = 0; i < N7 * N7; i++) if (Q4[i] > 0 || W10[i] > NOWATER && H2[i] > 0) this.fresh[Math.min(R12 - 1, Math.floor((i / N7 | 0) / f2)) * R12 + Math.min(R12 - 1, Math.floor(i % N7 / f2))] = 1;
+      const { N: N7, Q: Q4, W: W10, H: H2 } = world.m, f2 = N7 / R13;
+      for (let i = 0; i < N7 * N7; i++) if (Q4[i] > 0 || W10[i] > NOWATER && H2[i] > 0) this.fresh[Math.min(R13 - 1, Math.floor((i / N7 | 0) / f2)) * R13 + Math.min(R13 - 1, Math.floor(i % N7 / f2))] = 1;
       this.river = this.fresh.slice();
       this.refresh(-1e9, -1e9, 1e9, 1e9);
     }
     cellOf(x, z) {
-      const R12 = this.R;
+      const R13 = this.R;
       x = this.w.at(x);
       z = this.w.at(z);
-      return clamp2(Math.floor((z + this.half) / this.cell), 0, R12 - 1) * R12 + clamp2(Math.floor((x + this.half) / this.cell), 0, R12 - 1);
+      return clamp2(Math.floor((z + this.half) / this.cell), 0, R13 - 1) * R13 + clamp2(Math.floor((x + this.half) / this.cell), 0, R13 - 1);
     }
     at(i) {
       return [(i % this.R + 0.5) * this.cell - this.half, ((i / this.R | 0) + 0.5) * this.cell - this.half];
     }
     // Reads the ground again inside a rectangle.
     refresh(x0, z0, x1, z1) {
-      const { R: R12, cell: cell2, w } = this, c = clamp2(cell2 / 6, 1, w.m.cell), cl = (v) => clamp2(Math.floor((v + this.half) / cell2), 0, R12 - 1), i0 = cl(x0), i1 = cl(x1), j0 = cl(z0), j1 = cl(z1);
+      const { R: R13, cell: cell2, w } = this, c = clamp2(cell2 / 6, 1, w.m.cell), cl = (v) => clamp2(Math.floor((v + this.half) / cell2), 0, R13 - 1), i0 = cl(x0), i1 = cl(x1), j0 = cl(z0), j1 = cl(z1);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const k8 = j * R12 + i, x = (i + 0.5) * cell2 - this.half, z = (j + 0.5) * cell2 - this.half, S4 = w.sample(x, z, c), h = S4.h, d = S4.water - S4.h, sea = S4.water <= 0.01;
+        const k8 = j * R13 + i, x = (i + 0.5) * cell2 - this.half, z = (j + 0.5) * cell2 - this.half, S4 = w.sample(x, z, c), h = S4.h, d = S4.water - S4.h, sea = S4.water <= 0.01;
         this.temp[k8] = w.m.T[S4.mi] / 127;
         const b = w.landBiome(x, z, c);
         this.h[k8] = h;
@@ -42241,12 +42252,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const q2 = cell2 * 0.22, hx = w.height(x + q2, z, c), hz2 = w.height(x, z + q2, c);
         this.slope[k8] = Math.sqrt((hx - h) ** 2 + (hz2 - h) ** 2) / q2;
       }
-      for (let j = Math.max(0, j0 - 1); j <= Math.min(R12 - 1, j1 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(R12 - 1, i1 + 1); i++) {
-        const k8 = j * R12 + i;
+      for (let j = Math.max(0, j0 - 1); j <= Math.min(R13 - 1, j1 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(R13 - 1, i1 + 1); i++) {
+        const k8 = j * R13 + i;
         let f2 = 0;
         for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
           const X2 = i + a, Y2 = j + b;
-          if (X2 >= 0 && Y2 >= 0 && X2 < R12 && Y2 < R12 && (this.river[Y2 * R12 + X2] || this.wet[Y2 * R12 + X2] === 1)) f2 = 1;
+          if (X2 >= 0 && Y2 >= 0 && X2 < R13 && Y2 < R13 && (this.river[Y2 * R13 + X2] || this.wet[Y2 * R13 + X2] === 1)) f2 = 1;
         }
         this.fresh[k8] = f2;
         const steep = clamp2((this.slope[k8] - 0.18) / 0.6, 0, 1);
@@ -42258,21 +42269,21 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     enrich(r) {
       this.dirty = false;
       this.reach = r;
-      const { R: R12, fert } = this, k8 = Math.max(1, Math.round(r / this.cell)), t = new Float32Array(R12 * R12);
-      for (let j = 0; j < R12; j++) {
+      const { R: R13, fert } = this, k8 = Math.max(1, Math.round(r / this.cell)), t = new Float32Array(R13 * R13);
+      for (let j = 0; j < R13; j++) {
         let s2 = 0;
-        for (let i = -k8; i < R12; i++) {
-          if (i + k8 < R12) s2 += fert[j * R12 + i + k8];
-          if (i - k8 - 1 >= 0) s2 -= fert[j * R12 + i - k8 - 1];
-          if (i >= 0) t[j * R12 + i] = s2 / (2 * k8 + 1);
+        for (let i = -k8; i < R13; i++) {
+          if (i + k8 < R13) s2 += fert[j * R13 + i + k8];
+          if (i - k8 - 1 >= 0) s2 -= fert[j * R13 + i - k8 - 1];
+          if (i >= 0) t[j * R13 + i] = s2 / (2 * k8 + 1);
         }
       }
-      for (let i = 0; i < R12; i++) {
+      for (let i = 0; i < R13; i++) {
         let s2 = 0;
-        for (let j = -k8; j < R12; j++) {
-          if (j + k8 < R12) s2 += t[(j + k8) * R12 + i];
-          if (j - k8 - 1 >= 0) s2 -= t[(j - k8 - 1) * R12 + i];
-          if (j >= 0) this.rich[j * R12 + i] = Math.max(0, s2 / (2 * k8 + 1));
+        for (let j = -k8; j < R13; j++) {
+          if (j + k8 < R13) s2 += t[(j + k8) * R13 + i];
+          if (j - k8 - 1 >= 0) s2 -= t[(j - k8 - 1) * R13 + i];
+          if (j >= 0) this.rich[j * R13 + i] = Math.max(0, s2 / (2 * k8 + 1));
         }
       }
     }
@@ -42284,11 +42295,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var store = {};
   var arrays = (n) => store[n] || (store[n] = { g: new Float32Array(n), from: new Int32Array(n), mark: new Uint32Array(n), run: 0 });
   function findPath(land, ax, az, bx, bz, boats) {
-    const { R: R12, wet, slope } = land, a = land.cellOf(ax, az), b = land.cellOf(bx, bz);
+    const { R: R13, wet, slope } = land, a = land.cellOf(ax, az), b = land.cellOf(bx, bz);
     if (a === b) return [ax, az, bx, bz];
     if (!boats && (wet[a] === 2 || wet[b] === 2)) return null;
-    const s2 = arrays(R12 * R12), run = ++s2.run, { g: g6, from, mark } = s2, hk = [], hi = [], tx = b % R12, ty = b / R12 | 0, est = (i2) => {
-      const dx = Math.abs(i2 % R12 - tx), dy = Math.abs((i2 / R12 | 0) - ty);
+    const s2 = arrays(R13 * R13), run = ++s2.run, { g: g6, from, mark } = s2, hk = [], hi = [], tx = b % R13, ty = b / R13 | 0, est = (i2) => {
+      const dx = Math.abs(i2 % R13 - tx), dy = Math.abs((i2 / R13 | 0) - ty);
       return dx + dy - 0.586 * Math.min(dx, dy);
     };
     const push = (k8, i2) => {
@@ -42340,12 +42351,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         found = true;
         break;
       }
-      const x = i2 % R12, y = i2 / R12 | 0;
+      const x = i2 % R13, y = i2 / R13 | 0;
       for (let d = 0; d < 8; d++) {
         const X2 = x + DX2[d], Y2 = y + DY2[d];
-        if (X2 < 0 || Y2 < 0 || X2 >= R12 || Y2 >= R12) continue;
-        const j = Y2 * R12 + X2;
-        if (!boats && (wet[j] === 2 || d & 1 && (wet[y * R12 + X2] === 2 || wet[Y2 * R12 + x] === 2))) continue;
+        if (X2 < 0 || Y2 < 0 || X2 >= R13 || Y2 >= R13) continue;
+        const j = Y2 * R13 + X2;
+        if (!boats && (wet[j] === 2 || d & 1 && (wet[y * R13 + X2] === 2 || wet[Y2 * R13 + x] === 2))) continue;
         const v = g6[i2] + cost(i2, j) * (d & 1 ? 1.414 : 1);
         if (mark[j] !== run || v < g6[j] - 1e-5) {
           g6[j] = v;
@@ -42945,14 +42956,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     _reign(k8, A3) {
       const r = this.rng, own2 = this.townsOf(k8.id);
       if (!own2.length) return;
-      const cap6 = this.town(k8.capital) || own2[0], R12 = k8.rule, age = this.year - R12.born, T2 = TRAITS[R12.trait];
+      const cap6 = this.town(k8.capital) || own2[0], R13 = k8.rule, age = this.year - R13.born, T2 = TRAITS[R13.trait];
       let folk = 0;
       for (const t of own2) folk += t.pop;
       const friends = this.realms.filter((q2) => q2 !== k8 && this.touching.has(pair(q2.id, k8.id))), ahead = friends.some((q2) => q2.era > k8.era);
       k8.tech += (0.42 + 0.17 * Math.log(1 + folk / 18)) * T2.tech * A3.tech * (ahead ? 1.35 : 1);
       if (k8.era < 4 && k8.tech >= ERAS[k8.era + 1].at) this._advance(k8);
       if (r.next() < (age < 40 ? 4e-3 : age < 60 ? 0.025 : 0.02 + (age - 58) * 0.012)) {
-        const was = R12, kin = r.next() < 0.75;
+        const was = R13, kin = r.next() < 0.75;
         k8.rule = this._ruler(k8.cul, kin);
         k8.kings++;
         this.tell("ruler", `${was.name} ${TRAITS[was.trait].name} dies at ${Math.floor(age)}. ${kin ? `${was.sex ? "Her" : "His"} ${k8.rule.sex ? "daughter" : "son"} ` : "A stranger, "}${k8.rule.name}${kin ? "" : ","} rules the ${k8.name}.`, cap6.x, cap6.z);
@@ -43434,7 +43445,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // ---- the hand of the god
     // Everything breakable inside a circle. power 0..1, fading towards the rim.
     strike(x, z, r, { power = 1, cause = "meteor", people: people2 = 1, quiet = false } = {}) {
-      const out2 = { dead: 0, beasts: 0, houses: 0, towns: [] }, R12 = this.rng;
+      const out2 = { dead: 0, beasts: 0, houses: 0, towns: [] }, R13 = this.rng;
       for (const t of this.towns.slice()) {
         const d = Math.hypot(t.x - x, t.z - z);
         if (d > r + 95) continue;
@@ -43445,7 +43456,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           const home = b.t === "home";
           if (home) homes++;
           const e = Math.hypot(b.x - x, b.z - z);
-          if (b.t !== "fire" && e < r && R12.next() < power * (1.1 - 0.6 * e / r)) {
+          if (b.t !== "fire" && e < r && R13.next() < power * (1.1 - 0.6 * e / r)) {
             this._break(t, b);
             out2.houses++;
             if (home) hit++;
@@ -43528,13 +43539,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // ---- borders: every cell belongs to the town that reaches it best
     _borders() {
       this.mapStale = false;
-      const L = this.land, R12 = L.R, best = new Float32Array(R12 * R12).fill(1e9), own2 = this.owner.fill(0);
+      const L = this.land, R13 = L.R, best = new Float32Array(R13 * R13).fill(1e9), own2 = this.owner.fill(0);
       for (const t of this.towns) {
         const k8 = this.realm(t.k);
         if (!k8) continue;
-        const reach2 = this.minDist * (0.42 + 0.42 * ERAS[k8.era].reach) * (0.8 + Math.min(0.5, t.pop / 500)), q2 = Math.ceil(reach2 / L.cell), ci = L.cellOf(t.x, t.z), ci0 = ci % R12, cj0 = ci / R12 | 0;
-        for (let j = Math.max(0, cj0 - q2); j <= Math.min(R12 - 1, cj0 + q2); j++) for (let i = Math.max(0, ci0 - q2); i <= Math.min(R12 - 1, ci0 + q2); i++) {
-          const c = j * R12 + i;
+        const reach2 = this.minDist * (0.42 + 0.42 * ERAS[k8.era].reach) * (0.8 + Math.min(0.5, t.pop / 500)), q2 = Math.ceil(reach2 / L.cell), ci = L.cellOf(t.x, t.z), ci0 = ci % R13, cj0 = ci / R13 | 0;
+        for (let j = Math.max(0, cj0 - q2); j <= Math.min(R13 - 1, cj0 + q2); j++) for (let i = Math.max(0, ci0 - q2); i <= Math.min(R13 - 1, ci0 + q2); i++) {
+          const c = j * R13 + i;
           if (L.wet[c] === 2) continue;
           const [x, z] = L.at(c), d = Math.hypot(x - t.x, z - t.z) / reach2 * (1 + Math.min(1, L.slope[c]) * 0.6);
           if (d < 1 && d < best[c]) {
@@ -43545,11 +43556,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       const of = new Map(this.towns.map((t) => [t.id, t.k]));
       this.touching.clear();
-      for (let j = 0; j < R12; j++) for (let i = 0; i < R12; i++) {
-        const a = of.get(own2[j * R12 + i]);
+      for (let j = 0; j < R13; j++) for (let i = 0; i < R13; i++) {
+        const a = of.get(own2[j * R13 + i]);
         if (!a) continue;
-        for (const [X2, Y2] of [[i + 1, j], [i, j + 1], [i + 2, j], [i, j + 2]]) if (X2 < R12 && Y2 < R12) {
-          const b = of.get(own2[Y2 * R12 + X2]);
+        for (const [X2, Y2] of [[i + 1, j], [i, j + 1], [i + 2, j], [i, j + 2]]) if (X2 < R13 && Y2 < R13) {
+          const b = of.get(own2[Y2 * R13 + X2]);
           if (b && b !== a) this.touching.add(pair(a, b));
         }
       }
@@ -44109,10 +44120,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // ---- once or twice a second: who should be here
     // Who should be here now. On a round world a herd across the seam counts as near.
     _muster(cx, cz) {
-      const l = this.life, want = /* @__PURE__ */ new Map(), src = [], R12 = this.near, W10 = l.w;
+      const l = this.life, want = /* @__PURE__ */ new Map(), src = [], R13 = this.near, W10 = l.w;
       if (W10.wrap) for (const h of l.herds) {
         const X2 = W10.way(cx, h.x), Z = W10.way(cz, h.z);
-        if (Math.abs(X2) < R12 * 2 && Math.abs(Z) < R12 * 2 && (cx + X2 !== h.x || cz + Z !== h.z)) {
+        if (Math.abs(X2) < R13 * 2 && Math.abs(Z) < R13 * 2 && (cx + X2 !== h.x || cz + Z !== h.z)) {
           const a = cx + X2 - h.x, b = cz + Z - h.z;
           h.x += a;
           h.z += b;
@@ -44122,19 +44133,19 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
       if (!this.below) for (const t of l.towns) {
         const d = Math.hypot(t.x - cx, t.z - cz);
-        if (d < R12 + 40 && t.b) src.push([d, "t", t]);
+        if (d < R13 + 40 && t.b) src.push([d, "t", t]);
       }
       if (!this.below) for (const h of l.herds) {
         const s2 = SPECIES[h.s], d = Math.hypot(h.x - cx, h.z - cz);
-        if (d < R12 * (0.75 + Math.min(1.6, s2.big * 0.16))) src.push([d * 0.9, "h", h]);
+        if (d < R13 * (0.75 + Math.min(1.6, s2.big * 0.16))) src.push([d * 0.9, "h", h]);
       }
-      if (l.wilds && !this.below) for (const h of l.wilds.around(cx, cz, R12 * 1.1)) {
+      if (l.wilds && !this.below) for (const h of l.wilds.around(cx, cz, R13 * 1.1)) {
         const s2 = SPECIES[h.s], d = Math.hypot(h.x - cx, h.z - cz);
-        if (d < clamp2(52 + s2.big * 42, 60, R12 * 1.15)) src.push([d + 6, "w", h]);
+        if (d < clamp2(52 + s2.big * 42, 60, R13 * 1.15)) src.push([d + 6, "w", h]);
       }
       if (!this.below) for (const u of l.units) {
         const d = Math.hypot(u.x - cx, u.z - cz);
-        if (d < R12 * 1.3) src.push([d * 0.6, "u", u]);
+        if (d < R13 * 1.3) src.push([d * 0.6, "u", u]);
       }
       src.sort((a, b) => a[0] - b[0]);
       let room = this.limit;
@@ -44251,8 +44262,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return;
       }
       if (job2 === "guard") {
-        const q2 = r() * TAU3, R12 = t.wall ? t.wall[0] - 4 : 26;
-        this._go(a, t.x + Math.cos(q2) * R12, t.z + Math.sin(q2) * R12, "", 3 + r() * 5);
+        const q2 = r() * TAU3, R13 = t.wall ? t.wall[0] - 4 : 26;
+        this._go(a, t.x + Math.cos(q2) * R13, t.z + Math.sin(q2) * R13, "", 3 + r() * 5);
         return;
       }
       if (ev || mid && r() < 0.5) {
@@ -44382,7 +44393,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         this._go(a, h.x + (r() - 0.5) * a.pen * 2, h.z + (r() - 0.5) * a.pen * 1.6, r() < 0.7 ? "graze" : "", 4 + r() * 8);
         return;
       }
-      const R12 = 3 + s2.big * (1 + Math.sqrt(h.n)) * 1.2, q2 = r() * TAU3, d = Math.sqrt(r()) * R12;
+      const R13 = 3 + s2.big * (1 + Math.sqrt(h.n)) * 1.2, q2 = r() * TAU3, d = Math.sqrt(r()) * R13;
       let x = h.x + Math.cos(q2) * d, z = h.z + Math.sin(q2) * d;
       if ((s2.diet === "meat" || s2.diet === "both" || s2.scav) && s2.realm === "land" && a.meal === void 0) a.meal = (15 + r() * 60) * (0.4 + (h.f === void 0 ? 0.6 : h.f));
       const g6 = this.env.ground(x, z), wet = g6.water > g6.h - (s2.realm === "sea" ? (s2.deep || 1) * 0.6 : 0);
@@ -44395,7 +44406,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           x = a.x + (h.x - a.x) * 0.5;
           z = a.z + (h.z - a.z) * 0.5;
           for (let i = 0; i < 4 && !dry(x, z); i++) {
-            const q3 = r() * TAU3, d2 = 2 + r() * R12 * 0.7;
+            const q3 = r() * TAU3, d2 = 2 + r() * R13 * 0.7;
             x = a.x + Math.cos(q3) * d2;
             z = a.z + Math.sin(q3) * d2;
           }
@@ -44516,10 +44527,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       a.sp = a.type === "p" ? 0 : 1.5;
       a.pier = false;
     }
+    // Children land softly, however hard they were thrown.
     toss(a, v) {
       a.held = false;
       a.v = v.slice();
-      a.soft = false;
+      a.soft = !!a.kid;
       a.act = a.type === "p" ? "fall" : "";
       a.a = 0;
       a.sp = 0;
@@ -44785,8 +44797,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const t = this.life.town(u.to);
       if (!t) return;
       if (!u.gate) {
-        const d2 = Math.hypot(u.fx, u.fz) || 1, R12 = t.wall ? t.wall[0] + 3 : 26;
-        Object.defineProperty(u, "gate", { value: [t.x - u.fx / d2 * R12, t.z - u.fz / d2 * R12], enumerable: false, configurable: true });
+        const d2 = Math.hypot(u.fx, u.fz) || 1, R13 = t.wall ? t.wall[0] + 3 : 26;
+        Object.defineProperty(u, "gate", { value: [t.x - u.fx / d2 * R13, t.z - u.fz / d2 * R13], enumerable: false, configurable: true });
       }
       const [gx, gz] = u.gate, k8 = a.i * 2.4, far5 = a.job === "archer" ? 14 : 2 + a.i % 5 * 1.3, x = gx - u.fx * far5 + Math.cos(k8) * 5, z = gz - u.fz * far5 + Math.sin(k8) * 5, d = Math.hypot(x - a.x, z - a.z);
       if (d > 1.2) {
@@ -45097,9 +45109,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // Birds that live off the dead wheel above them.
     _fly(a, s2, dt) {
-      const h = s2.scav && this.list.find((b) => b.dead && b.type === "b" && !b.gone && !b.v && !b.water) || a.home, R12 = s2.low ? 6 : 14 + s2.big * 7;
-      a.orbit += dt * s2.walk / R12 * (a.i & 1 ? -1 : 1) * 0.8;
-      const w = this.t * 0.13 + a.seed, x = h.x + Math.cos(a.orbit) * R12 * (1 + 0.4 * Math.sin(w)), z = h.z + Math.sin(a.orbit * 1 + a.seed) * R12, dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz) || 1, was = a.yaw;
+      const h = s2.scav && this.list.find((b) => b.dead && b.type === "b" && !b.gone && !b.v && !b.water) || a.home, R13 = s2.low ? 6 : 14 + s2.big * 7;
+      a.orbit += dt * s2.walk / R13 * (a.i & 1 ? -1 : 1) * 0.8;
+      const w = this.t * 0.13 + a.seed, x = h.x + Math.cos(a.orbit) * R13 * (1 + 0.4 * Math.sin(w)), z = h.z + Math.sin(a.orbit * 1 + a.seed) * R13, dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz) || 1, was = a.yaw;
       if (a.fear > 0) {
         a.fear -= dt;
         a.alt = Math.min(40, a.alt + dt * 6);
@@ -45353,9 +45365,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return clamp2(b.density + e, 0, 1) * 0.85 + b.grass * 0.16;
     }
     ignite(x, z, r = 0) {
-      const c = this.cell, R12 = Math.max(0, Math.floor(r / c)), I2 = Math.floor(x / c), J2 = Math.floor(z / c);
+      const c = this.cell, R13 = Math.max(0, Math.floor(r / c)), I2 = Math.floor(x / c), J2 = Math.floor(z / c);
       let n = 0;
-      for (let j = -R12; j <= R12; j++) for (let i = -R12; i <= R12; i++) if (i * i + j * j <= R12 * R12 + 0.5 && this._light(I2 + i, J2 + j, true)) n++;
+      for (let j = -R13; j <= R13; j++) for (let i = -R13; i <= R13; i++) if (i * i + j * j <= R13 * R13 + 0.5 && this._light(I2 + i, J2 + j, true)) n++;
       return n;
     }
     _light(i, j, force2) {
@@ -45546,18 +45558,18 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       });
       if (t.b) {
         if (t.wall) {
-          const [R12, lv] = t.wall, n = Math.round(R12 * 6.283 / 6), gates = t.plan.streets.map((s2) => {
-            for (let i = 0; i < s2.length; i += 2) if (Math.hypot(s2[i], s2[i + 1]) > R12 - 3) return [s2[i], s2[i + 1]];
+          const [R13, lv] = t.wall, n = Math.round(R13 * 6.283 / 6), gates = t.plan.streets.map((s2) => {
+            for (let i = 0; i < s2.length; i += 2) if (Math.hypot(s2[i], s2[i + 1]) > R13 - 3) return [s2[i], s2[i + 1]];
             return null;
           }).filter(Boolean);
           for (let i = 0; i < n; i++) {
-            const a = i / n * 6.283, cx = Math.cos(a) * R12, cz = Math.sin(a) * R12, x = t.x + cx, z = t.z + cz, s2 = l.w.sample(x, z, 1);
+            const a = i / n * 6.283, cx = Math.cos(a) * R13, cz = Math.sin(a) * R13, x = t.x + cx, z = t.z + cz, s2 = l.w.sample(x, z, 1);
             if (s2.water > s2.h + 0.4 || gates.some((g6) => Math.hypot(g6[0] - cx, g6[1] - cz) < 4)) continue;
             const near2 = gates.some((g6) => Math.hypot(g6[0] - cx, g6[1] - cz) < 9), rot2 = Math.atan2(-Math.cos(a), Math.sin(a));
             c.list.push(this._entry(lv > 1 ? K2.RAMPART : K2.PALISADE, x, z, rot2, 0.6, 0, 0.5, flag3));
             if (lv > 1 && (near2 || i % 7 === 3)) c.list.push(this._entry(K2.TOWER, x, z, rot2, 1.1, pack2(look({ t: "home", l: realm.era }, style, 0.3)[1]), 0.5, flag3));
           }
-          c.r = Math.max(c.r, R12 + 8);
+          c.r = Math.max(c.r, R13 + 8);
         }
         const f2 = l.fields(t);
         c.crops = [];
@@ -47108,6 +47120,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   };
   var Remains = class {
     constructor(living) {
+      this.next = [];
+      this.now = 0;
       this.L = living;
       this.app = living.app;
       this.bodies = [];
@@ -47141,6 +47155,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return this.app.q.gore || 14;
     }
     clear() {
+      this.next = [];
       this.bodies = [];
       for (const s2 of this.slabs.slice()) this._drop(s2);
       this.spots = [];
@@ -47191,6 +47206,30 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       a.gone = 0.99;
       if (s2 && s2.realm === "land") this.L.life.web.fall(a.x, a.z, mass(s2) * 0.6);
       return s2;
+    }
+    // The same for many at once: the first few burst in this very picture, the rest in the next ones, so that nothing halts.
+    pop(a, push, power) {
+      if (a.kid || a.dead || a.gone) return false;
+      if (this.now === void 0) this.now = 0;
+      if (this.now < 5) {
+        this.now++;
+        const ok = this.burst(a, push, power);
+        if (ok) this._say("pop", a, 0.8);
+        return ok;
+      }
+      a.held = true;
+      this.next.push([a, push, power]);
+      return true;
+    }
+    _pops() {
+      this.now = 0;
+      for (const [a, push, power] of this.next.splice(0, 4)) {
+        a.held = false;
+        if (!a.dead && !a.gone) {
+          this.now++;
+          this.burst(a, push, power);
+        }
+      }
     }
     // Bursts a living body. push: velocity of what struck it. Returns false for those who are spared.
     burst(a, push, power = 1) {
@@ -47341,6 +47380,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
     // ---- frame
     update(dt) {
+      this._pops();
       if (dt <= 0) return;
       const fx = this.L.fx, vex = U.uVex.value;
       for (let i = this.bodies.length - 1; i >= 0; i--) {
@@ -48066,6 +48106,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (q2.alt > a.H || q2.y > a.base + levelAt(a, s2, c) - 0.3) continue;
         q2.swam = a.tag;
         const v = 9 + a.H * 0.35;
+        if (q2.kid) {
+          C2.toss(q2, [a.d[0] * 5, 5, a.d[1] * 5]);
+          continue;
+        }
         C2._die(q2, [a.d[0] * v + (R8() - 0.5) * 5, 5 + R8() * 5, a.d[1] * v + (R8() - 0.5) * 5]);
       }
       const h = this.app.rider.on && this.app.rider.hero;
@@ -48194,8 +48238,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       return flame(q2, 0.16, 1.7);
     },
     TENT: () => {
-      const q2 = g5(), A3 = [0, 1.55, 1.25], B3 = [0, 1.45, -1.25], l = [1.15, 0, 1.3], r = [-1.15, 0, 1.3], L = [1.15, 0, -1.3], R12 = [-1.15, 0, -1.3];
-      q2.quad(A3, l, L, B3, HIDE2).quad(l, A3, B3, L, k7(HIDE2, 0.6)).quad(r, A3, B3, R12, k7(HIDE2, 0.92)).quad(A3, r, R12, B3, k7(HIDE2, 0.6)).tri(B3, L, R12, k7(HIDE2, 0.82)).tri(B3, R12, L, k7(HIDE2, 0.55));
+      const q2 = g5(), A3 = [0, 1.55, 1.25], B3 = [0, 1.45, -1.25], l = [1.15, 0, 1.3], r = [-1.15, 0, 1.3], L = [1.15, 0, -1.3], R13 = [-1.15, 0, -1.3];
+      q2.quad(A3, l, L, B3, HIDE2).quad(l, A3, B3, L, k7(HIDE2, 0.6)).quad(r, A3, B3, R13, k7(HIDE2, 0.92)).quad(A3, r, R13, B3, k7(HIDE2, 0.6)).tri(B3, L, R13, k7(HIDE2, 0.82)).tri(B3, R13, L, k7(HIDE2, 0.55));
       q2.tube([0.09, -0.02, 1.28], [-0.02, 1.8, 1.26], 0.035, 0.03, 5, DARK4).tube([0, -0.02, -1.28], [0, 1.68, -1.26], 0.035, 0.03, 5, DARK4);
       return q2.box(-0.6, 0, -1.05, 0.6, 0.12, 1, [150, 72, 56]).box(-0.42, 0.12, -1, 0.42, 0.24, -0.66, CLOTH2);
     },
@@ -48230,9 +48274,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     // An old gate: a ring of stones as tall as a house, with signs that glow. Awake, something shimmers in it.
     GATE: () => arch(g5()),
     GATEWAY: () => {
-      const q2 = arch(g5()), n = 18, R12 = 2.16, y = 2.95;
+      const q2 = arch(g5()), n = 18, R13 = 2.16, y = 2.95;
       for (let i = 0; i < n; i++) {
-        const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, A3 = [Math.cos(a) * R12, y + Math.sin(a) * R12, 0], B3 = [Math.cos(b) * R12, y + Math.sin(b) * R12, 0];
+        const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, A3 = [Math.cos(a) * R13, y + Math.sin(a) * R13, 0], B3 = [Math.cos(b) * R13, y + Math.sin(b) * R13, 0];
         q2.tri([0, y, 0.04], [A3[0], A3[1], 0.04], [B3[0], B3[1], 0.04], W9, HUE2).tri([0, y, -0.04], [B3[0], B3[1], -0.04], [A3[0], A3[1], -0.04], W9, HUE2);
       }
       return q2;
@@ -48302,11 +48346,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const a = r.next() * 6.28, m2 = chief ? 0.12 : 0.18 + r.next() * 0.14, c = Math.cos(d.yaw), s2 = Math.sin(d.yaw), u = Math.cos(a) * q2.w * m2, v = Math.sin(a) * q2.l * m2, F = FOLK[k8];
       o.push({ k: k8, x: r2(q2.x + u * c + v * s2), y: q2.y, z: r2(q2.z - u * s2 + v * c), hp: F.hp, dmg: F.dmg, name: F.n, ...chief ? { chief: 1 } : {} });
     };
-    const R12 = b.rooms, last = R12.reduce((p, q2) => q2.v > p.v ? q2 : p);
+    const R13 = b.rooms, last = R13.reduce((p, q2) => q2.v > p.v ? q2 : p);
     const kinds = { mine: ["crawler", "crawler", "mother"], crypt: ["dead", "knight", "king"], hall: ["stone", "stone", "colossus"] }[d.k];
     let n = 0;
     const most = d.k === "hall" ? 8 : 12;
-    for (const q2 of R12) {
+    for (const q2 of R13) {
       if (q2 === last && d.k !== "hall") continue;
       const m2 = d.k === "mine" ? 1 + r.int(2) : d.k === "hall" ? q2.w > 15 ? 3 : 1 : r.next() < 0.8 ? 1 + (q2.l > 15 ? 2 : 0) : 0;
       for (let i = 0; i < m2 && n < most; i++) {
@@ -48315,10 +48359,10 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       }
     }
     while (n < 3) {
-      put2(kinds[0], R12[r.int(R12.length)]);
+      put2(kinds[0], R13[r.int(R13.length)]);
       n++;
     }
-    const seat = d.k === "hall" ? R12.reduce((p, q2) => q2.w * q2.l > p.w * p.l ? q2 : p) : last;
+    const seat = d.k === "hall" ? R13.reduce((p, q2) => q2.w * q2.l > p.w * p.l ? q2 : p) : last;
     put2(kinds[2], seat, true);
     return o;
   }
@@ -48905,11 +48949,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (this.life.mapV !== this.mapV && (this.showMap || U.uBorders.value > 0.02)) this._map();
     }
     _map() {
-      const l = this.life, R12 = l.land.R, n = R12 * R12;
+      const l = this.life, R13 = l.land.R, n = R13 * R13;
       this.mapV = l.mapV;
-      if (!this.realms || this.realms.image.width !== R12) {
+      if (!this.realms || this.realms.image.width !== R13) {
         if (this.realms) this.realms.dispose();
-        this.realms = new DataTexture(new Uint8Array(n * 4), R12, R12, RGBAFormat);
+        this.realms = new DataTexture(new Uint8Array(n * 4), R13, R13, RGBAFormat);
         this.realms.minFilter = this.realms.magFilter = NearestFilter;
         U.uRealm.value = this.realms;
       }
@@ -49404,10 +49448,14 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         return;
       }
       if (name === "mach") {
-        this._burst(t, 700, 0.3, 0.09, 2.2 * V2, "lowpass", 120);
-        this._tone(t, 74, 24, 0.9, 0.8 * V2);
-        this._burst(t + 0.06, 240, 0.4, 2.2, 1.6 * V2, "lowpass", 45);
-        this._burst(t + 0.02, 2600, 0.4, 0.5, 0.6 * V2, "bandpass", 420);
+        for (const [a, k22] of [[0, 1], [0.11, 0.8]]) {
+          this._burst(t + a, 5200, 0.5, 0.035, 1.5 * V2 * k22, "highpass", 1500);
+          this._burst(t + a, 760, 0.35, 0.12, 2.3 * V2 * k22, "lowpass", 90);
+          this._tone(t + a, 92, 26, 0.7, 0.85 * V2 * k22);
+        }
+        this._burst(t + 0.05, 260, 0.4, 2.4, 1.9 * V2, "lowpass", 38);
+        this._burst(t + 0.02, 2600, 0.4, 0.7, 0.55 * V2, "bandpass", 420);
+        for (let i = 0; i < 3; i++) this._burst(t + 0.65 + i * 0.6, 170 - i * 30, 0.5, 1.2, 0.7 * V2 * 0.55 ** i, "lowpass", 40);
         return;
       }
       if (name === "punch") {
@@ -49445,6 +49493,12 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (name === "bore") {
         this._burst(t, 220, 0.5, 0.4, 1.3 * V2 * (0.5 + k8), "lowpass", 70);
         this._burst(t, 1200, 0.7, 0.2, 0.35 * V2, "bandpass", 400);
+        return;
+      }
+      if (name === "pop") {
+        this._burst(t, 3200, 0.5, 0.03, 1.2 * V2 * k8, "highpass", 900);
+        this._tone(t, 420, 60, 0.09, 0.7 * V2 * k8);
+        this._burst(t + 0.01, 900, 0.5, 0.12, 0.9 * V2 * k8, "lowpass", 160);
         return;
       }
       if (name === "splat") {
@@ -49615,9 +49669,9 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
   var KIND2 = { lava: "phrygian", desert: "spice", ice: "aeolian", strange: "glass", rock: "aeolian", ocean: "lydian", jungle: "dorian" };
   var TINTED = /* @__PURE__ */ new Set(["day", "wild", "night", "town"]);
   function motifOf(seed) {
-    const r = new Rng(hashInt(str2(seed), 77, 3)), R12 = r.pick([[1, 1, 0.5, 0.5, 1], [1.5, 0.5, 1, 1], [1, 0.5, 0.5, 2], [0.5, 0.5, 1, 1, 1], [2, 1, 1]]), S4 = r.pick([[2, 1, 1], [1, 1, 2], [1.5, 0.5, 2], [3, 1], [1, 1, 1, 1]]), o = [];
-    let s2 = r.pick([0, 2, 4]), leap = r.int(R12.length + S4.length - 2) + 1;
-    for (const d of [...R12, ...S4]) {
+    const r = new Rng(hashInt(str2(seed), 77, 3)), R13 = r.pick([[1, 1, 0.5, 0.5, 1], [1.5, 0.5, 1, 1], [1, 0.5, 0.5, 2], [0.5, 0.5, 1, 1, 1], [2, 1, 1]]), S4 = r.pick([[2, 1, 1], [1, 1, 2], [1.5, 0.5, 2], [3, 1], [1, 1, 1, 1]]), o = [];
+    let s2 = r.pick([0, 2, 4]), leap = r.int(R13.length + S4.length - 2) + 1;
+    for (const d of [...R13, ...S4]) {
       o.push([s2, d]);
       leap--;
       const j = leap === 0 ? r.pick([3, 4, -3]) : r.pick([1, -1, 1, -1, 2, -2]);
@@ -50703,6 +50757,16 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
   };
 
+  // src/hero/crush.js
+  var punchCore = (k8, fast = 0) => {
+    const p = Math.min(1.5, k8 + fast * 0.5);
+    return p < 0.35 ? 0 : 1.1 + 2.9 * p;
+  };
+  var clapCore = (k8) => lerp2(4.5, 16, k8);
+  var clapWay = (k8) => lerp2(12, 75, k8);
+  var landCore = (v) => v < 17 ? 0 : 1.2 + 5.6 * clamp2((v - 17) / 43, 0, 1);
+  var within = (d, core, big, power) => core > 0 && (big < 4 || power > 0.7) && d < core + Math.min(1.2, big * 0.08);
+
   // src/hero/clap.js
   var R9 = Math.random;
   var SPEED = 430;
@@ -50787,6 +50851,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       const s2 = new Shock([h.x, y, h.z], d, { ...f2, edge: w.edge - 2 });
       s2.tag = `clap${++this.no}`;
       s2.eye = [h.x, h.y + 1.3, h.z];
+      p._crush(h.x + d[0] * 1.2, h.y + 1.1, h.z + d[2] * 1.2, clapCore(k8), 0.55 + 0.45 * k8);
       this.list.push(s2);
       if (this.list.length > 3) this.list.shift();
       p._sound("thunderclap", h.x, h.z, 0.5 + 0.5 * k8);
@@ -50861,6 +50926,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         if (Math.hypot(a.x - x, a.y + big * 0.4 - y, a.z - z) > r + 1.5 + big * 0.4 || a.swept === s2.tag) continue;
         a.swept = s2.tag;
         a.mine = true;
+        if (s2.gone < clapWay(s2.k) && L.remains.pop(a, [d[0] * v, Math.max(0, d[1] * v) + 4, d[2] * v], 1.3 + 0.5 * s2.k)) continue;
         const m2 = v / Math.max(1, big * 0.35);
         L.crowd.toss(a, [d[0] * m2, Math.max(0, d[1] * m2) + 6 + 5 * s2.k, d[2] * m2]);
       }
@@ -50879,798 +50945,13 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     }
   };
 
-  // src/hero/powers.js
-  var houses2 = null;
-  var tone = (C2) => [Math.floor(C2 / 65536) / 255, Math.floor(C2 / 256) % 256 / 255, C2 % 256 / 255];
-  var WOOD5 = [206, 164, 104];
-  var POWERS = [{ id: "fist", name: "Strength" }, { id: "heatray", name: "Heat vision" }, { id: "mind", name: "Mind" }, { id: "clap", name: "Thunderclap" }, { id: "sky", name: "Sky" }, { id: "earth", name: "Earth" }, { id: "speed", name: "Super speed" }];
-  var KINDS6 = { heatray: LEVELS2.map((l) => [l.id, l.name]), sky: [["lightning", "Lightning"], ["rain", "Rain"], ["snow", "Snow"], ["storm", "Storm"], ["tornado", "Tornado"], ["fog", "Fog"], ["heat", "Heat"], ["clear", "Clear"]], earth: [["raise", "Raise"], ["lower", "Sink"], ["quake", "Crack"], ["volcano", "Erupt"], ["wave", "Great wave"]] };
-  var HINT = { fist: ["Hold to gather force, let go to strike.", "Hold the big button to gather force, let go to strike."], heatray: ["Hold to burn, and draw a line across anything. R changes how strong it is, from a burn to cutting worlds.", "Hold and slide the thumb: what the line crosses is cut in two. Choose above how strong it is."], mind: ["Click a person, a beast, a tree, a house or the ground to lift it. Click again to throw, right click to put it down.", "Tap to lift what you look at. Tap again to throw it."], clap: ["Hold, then let go. Nobody keeps their feet, and the thunder digs through any mountain you look at.", "Hold, then let go. Nobody keeps their feet, and the thunder digs through any mountain you look at."], sky: ["Weather where you look. R changes it.", "Weather where you look."], earth: ["The ground obeys where you look. R changes how.", "The ground obeys where you look."], speed: ["Hold to run faster than sound, over water and through rock. Whoever you run into bursts.", "Hold to run faster than sound. Whoever you run into bursts."] };
-  var CALM = { id: "", a: 0 };
-  var R10 = Math.random;
-  var Powers = class {
-    constructor(app, rider) {
-      this.app = app;
-      this.r = rider;
-      this.id = "fist";
-      this.act = { ...CALM };
-      this.charge = 0;
-      this.held = false;
-      this.sense = false;
-      this.kind = { heatray: LEVELS2.find((l) => l.start).id, sky: "lightning", earth: "raise" };
-      this.told = /* @__PURE__ */ new Set();
-      this.target = null;
-      this.grip = null;
-      this.tick = 0;
-      this.aimT = 0;
-      this.bores = [];
-      this.flight = 0;
-      this.boreT = 9;
-      this.anger = /* @__PURE__ */ new Set();
-      this.v = new Vector3();
-      this.n = 0;
-      this.was = null;
-      this.heat = new Heat(this);
-      this.clap = new Clap(this);
-    }
-    get L() {
-      return this.app.living;
-    }
-    get h() {
-      return this.r.hero;
-    }
-    get w() {
-      return this.app.world;
-    }
-    get fx() {
-      return this.L.fx;
-    }
-    get loose() {
-      return this.L.loose;
-    }
-    reset() {
-      this.heat.reset();
-      this.kind.heatray = "cut";
-      this.clap.clear();
-      this.act = { ...CALM };
-      this.charge = 0;
-      this.held = false;
-      this.grip = null;
-      this.target = null;
-      this.anger.clear();
-      this.L.crowd.foe = null;
-      this.sense = false;
-      this.bores = [];
-      this.loose.solid = (x, y, z, b) => this._house(x, y, z, b);
-      this.L.crowd.onBlow = (a) => {
-        this._sound("clang", a.x, a.z, 0.5);
-        this.fx.emit("spark", this.h.x + (a.x - this.h.x) * 0.3, this.h.y + 1.1, this.h.z + (a.z - this.h.z) * 0.3, 5, { speed: 3 });
-        if (!this.told.has("blow")) {
-          this.told.add("blow");
-          this.app.ui.toast("Blades break on you. Nothing in this box can hurt you.", 4500);
-        }
-      };
-    }
-    stop() {
-      this.held = false;
-      this.L.slow = 1;
-      this.heat.reset();
-      this.clap.clear();
-      if (this.grip) this._letGo([0, 0, 0]);
-      this.L.crowd.foe = null;
-      this.L.crowd.onBlow = null;
-      this.sense = false;
-    }
-    tone(c) {
-      return tone(c);
-    }
-    choose(id2) {
-      if (this.held) this.use(false);
-      if (this.grip && id2 !== "mind") this._letGo([0, 0, 0]);
-      this.id = id2;
-      this.charge = 0;
-    }
-    kinds() {
-      return KINDS6[this.id] || null;
-    }
-    next() {
-      const k8 = KINDS6[this.id];
-      if (!k8) return;
-      const i = k8.findIndex((q2) => q2[0] === this.kind[this.id]);
-      this.kind[this.id] = k8[(i + 1) % k8.length][0];
-      this.app.ui.hud.pick(this.id, true);
-      this.chosen();
-    }
-    chosen() {
-      if (this.held) this.use(false);
-      if (this.id === "heatray") this.heat.chosen();
-    }
-    // What the ring around the sight shows: gathered force, or how far a world is cut.
-    get meter() {
-      return this.charge || this.heat.meter;
-    }
-    hint(touch) {
-      return HINT[this.id][touch ? 1 : 0];
-    }
-    senses() {
-      this.sense = !this.sense;
-      this.app.sound.play(this.sense ? "sense" : "undo", 0.6);
-      this.app.ui.hud.sync();
-    }
-    time() {
-      const L = this.L;
-      L.setFlow(L.flow ? 0 : 1);
-      this.app.sound.play(L.flow ? "undo" : "halt", 0.8);
-      this.app.ui.hud.sync();
-    }
-    _sound(n, x, z, k8 = 1) {
-      const c = this.app.gfx.cam.position, d = Math.hypot(c.x - x, c.z - z);
-      this.app.sound.play(n, k8, clamp2(1 - d / 420, 0.08, 1));
-    }
-    _shape(tag, fn) {
-      this.L.wrath._shape(tag, fn);
-    }
-    shift(dx, dz) {
-      this.heat.shift(dx, dz);
-      this.clap.shift(dx, dz);
-      this.was = null;
-      this.bores = [];
-      this.target = null;
-      this.aimT = 0;
-      const g6 = this.grip && (this.grip.thing || null);
-      void g6;
-      void dx;
-      void dz;
-    }
-    // ---- what the eyes rest on
-    _look() {
-      const { yaw, pitch } = this.r, c = Math.cos(pitch);
-      return [-Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c];
-    }
-    aim(far5 = this.id === "heatray" ? this.heat.far : 420) {
-      const a = this.app, pad = this.r.pad, at3 = pad.free && !pad.touch && pad.at, [nx, ny] = at3 ? a.input.ndc(...at3) : [0, 0], c = a.gfx.cam.position, d = this.v.set(nx, ny, 0.5).unproject(a.gfx.cam).sub(c).normalize(), o = { x: 0, y: 0, z: 0, t: far5, dir: [d.x, d.y, d.z], body: null, house: null, tree: null, ground: false, sky: false }, g6 = a.god.pick(nx, ny);
-      if (g6 && g6.t < far5) {
-        o.t = g6.t;
-        o.at = g6;
-        o.ground = true;
-        o.wet = this.w.S.water > this.w.S.h && g6.y > this.w.S.h + 0.3;
-      } else o.sky = true;
-      const near2 = Math.max(0.3, this.r.dist * 0.9), wide = pad.touch ? 0.022 : 9e-3;
-      let best = 1e9;
-      for (const b of this.L.crowd.list) {
-        if (b.hide || b.gone || b.dead || b.held) continue;
-        const big = b.type === "b" ? SPECIES[b.spec].big : 1.75, q2 = bent({ x: b.x, y: b.y + big * 0.5, z: b.z }), x = q2.x - c.x, y = q2.y - c.y, z = q2.z - c.z, t = x * d.x + y * d.y + z * d.z;
-        if (t < near2 || t > o.t + 1.5) continue;
-        const m2 = Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t) - big * 0.45 - t * wide;
-        if (m2 < 0 && t + m2 < best) {
-          best = t + m2;
-          o.body = b;
-        }
-      }
-      if (o.body) {
-        const b = o.body;
-        o.t = Math.min(o.t, Math.hypot(b.x - c.x, b.y + 0.9 - c.y, b.z - c.z));
-      } else {
-        for (const t of this.L.life.towns) {
-          if (!t.b || Math.hypot(t.x - c.x, t.z - c.z) > 260) continue;
-          const style = CULTURES[t.cul].style;
-          for (const b of t.b) {
-            if (b.p < 0.99 || b.t === "fire" || b.t === "dock") continue;
-            const r = (YARD[b.t] || 4) * 0.62, X2 = b.x - c.x, Z = b.z - c.z, hh = d.x * d.x + d.z * d.z || 1e-6, t1 = (X2 * d.x + Z * d.z) / hh, m2 = (X2 - d.x * t1) ** 2 + (Z - d.z * t1) ** 2;
-            if (m2 > r * r) continue;
-            const s2 = t1 - Math.sqrt((r * r - m2) / hh);
-            if (s2 < near2 || s2 > o.t + r) continue;
-            const y = c.y + d.y * s2, y0 = b.y || (b.y = this.w.sample(b.x, b.z, 1).h), [k8] = look(b, style, 0.5);
-            if (y < y0 - 1 || y > y0 + (HIGH[k8] || 5.5)) continue;
-            o.t = s2;
-            o.house = b;
-            o.town = t;
-          }
-        }
-        if (!o.house) {
-          const w = Math.min(o.t, 60), px = c.x + d.x * w * 0.5, pz = c.z + d.z * w * 0.5;
-          for (const q2 of this.app.terrain.treesNear(px, pz, w * 0.5 + 3)) {
-            const X2 = q2[0] - c.x, Z = q2[1] - c.z, hh = d.x * d.x + d.z * d.z || 1e-6, t = (X2 * d.x + Z * d.z) / hh;
-            if (t < near2 || t > o.t + 1) continue;
-            if (Math.hypot(X2 - d.x * t, Z - d.z * t) > 0.7 + t * wide) continue;
-            const gy = this.w.sample(q2[0], q2[1], 1).h, y = c.y + d.y * t;
-            if (y < gy - 0.5 || y > gy + 6) continue;
-            o.t = t;
-            o.tree = q2;
-          }
-        }
-      }
-      const P2 = o.at && !o.body && !o.house && !o.tree ? o.at : flat({ x: c.x + d.x * o.t, y: c.y + d.y * o.t, z: c.z + d.z * o.t });
-      o.x = P2.x;
-      o.y = P2.y;
-      o.z = P2.z;
-      o.name = "";
-      const lim = this.r.dist + 32;
-      if (o.t < lim) {
-        if (o.body) o.name = o.body.type === "p" ? `${o.body.who.name}, ${o.body.job}` : SPECIES[o.body.spec].name;
-        else if (o.house) o.name = o.house.t === "home" ? `House in ${o.town.name}` : "";
-      }
-      o.grab = this.id === "mind" && !this.grip && o.t < this.r.dist + 90 && !!(o.body || o.house || o.tree || o.ground && !o.wet && !(o.y < this.w.floor + 5));
-      return o;
-    }
-    use(on) {
-      if (on === this.held) return;
-      this.held = on;
-      const id2 = this.id;
-      if (on) {
-        this.app.sound.start();
-        this.tick = 0;
-        this.tag = `hand${++this.n}`;
-        if (id2 === "mind") {
-          if (!this.grip) {
-            this._grab();
-            this.fresh = true;
-          } else this.fresh = false;
-        } else if (id2 === "sky" || id2 === "earth") this.act = { id: "cast", a: 0 };
-        else if (id2 === "speed") {
-          this.h.fly(false);
-          this.app.sound.play("gust", 1);
-          this.app.ui.hud.sync();
-        } else if (id2 === "heatray") this.heat.begin();
-        return;
-      }
-      if (id2 === "heatray") this.heat.end();
-      if (id2 === "fist") {
-        this.act = { id: this.h.ground && this.r.pitch < -0.75 ? "slam" : "punch", a: 0, k: this.charge };
-      } else if (id2 === "clap") this.act = { id: "clap", a: 0, k: this.charge };
-      else if (id2 === "mind" && this.grip && !this.fresh) {
-        const d = this.aim().dir, v = 34 + 70 * this.charge;
-        this.act = { id: "throw", a: 0 };
-        this._letGo([d[0] * v, d[1] * v + 3, d[2] * v]);
-        this._sound("throw", this.h.x, this.h.z, 0.6 + this.charge);
-      }
-      this.charge = 0;
-      if (id2 === "heatray" || id2 === "sky" || id2 === "earth") this.act = { ...CALM };
-    }
-    alt(on = true) {
-      if (on && this.grip) this._letGo([0, 0, 0]);
-    }
-    // ---- frame
-    update(dt) {
-      const id2 = this.id, s2 = this.act;
-      s2.a += dt;
-      this.tick -= dt;
-      this.boreT += dt;
-      if (this.held && (id2 === "fist" || id2 === "clap" || id2 === "mind" && this.grip && !this.fresh)) {
-        this.charge = Math.min(1, this.charge + dt / (id2 === "mind" ? 0.8 : 1.1));
-        if (id2 !== "mind") {
-          const way = id2 === "clap" ? "spread" : "charge";
-          if (s2.id !== way) this.act = { id: way, a: 0 };
-          if (this.charge > 0.3 && R10() < dt * 30 * this.charge) this.fx.emit("light", this.h.x, this.h.y + 1.1, this.h.z, 1, { spread: 0.7, up: 1.5, scale: 0.45 });
-        }
-      }
-      if ((this.aimT -= dt) < 0 || this.held) {
-        this.aimT = 0.07;
-        this.target = this.aim();
-      }
-      if (this.held && id2 === "heatray") this.heat.update(dt);
-      else this.heat.hide();
-      this.heat.tick(dt);
-      if (this.held && (id2 === "sky" || id2 === "earth")) this._cast();
-      if (this.grip) this._carry(dt);
-      if (s2.id === "punch" && !s2.done && s2.a > 0.07) {
-        s2.done = true;
-        this._strike(s2.k || 0);
-      } else if (s2.id === "slam" && !s2.done && s2.a > 0.05) {
-        s2.done = true;
-        if (s2.k !== void 0) this._pound(1.6 + 5.4 * s2.k, 0.3 + s2.k * 0.7);
-      } else if (s2.id === "clap" && !s2.done && s2.a > 0.13) {
-        s2.done = true;
-        this.clap.go(s2.k || 0);
-      }
-      this.clap.update(dt);
-      if (s2.id === "punch" && s2.a > 0.42 || s2.id === "slam" && s2.a > 0.75 || s2.id === "clap" && s2.a > 0.95 || s2.id === "throw" && s2.a > 0.5) this.act = { ...CALM };
-      if (this.grip && this.act.id === "") this.act = { id: "mind", a: 0 };
-      else if (!this.grip && this.act.id === "mind") this.act = { ...CALM };
-      this._bump(dt);
-      this._bore();
-      const h = this.h, foe = this.L.crowd.foe;
-      if (this.anger.size) {
-        if (!foe) this.L.crowd.foe = { x: h.x, y: h.y, z: h.z, k: this.anger };
-        else {
-          foe.x = h.x;
-          foe.y = h.y;
-          foe.z = h.z;
-        }
-      }
-      U.uSense.value += ((this.sense ? 1 : 0) - U.uSense.value) * Math.min(1, dt * 6);
-      if (this.sense && (this.beat = (this.beat || 0) - dt) < 0) {
-        this.beat = 1.1;
-        this.app.sound.play("heart", 0.5);
-      }
-      if (h.speed > 70 && (h.mode === "fly" || h.rushing)) {
-        const k8 = clamp2(h.speed / 340, 0.2, 1.5);
-        if (R10() < dt * 60 * k8) {
-          const q2 = R10() * 6.28, m2 = 1.5 + R10() * 3;
-          this.fx.emit("air", h.x + Math.cos(q2) * m2 + h.vx * 0.06, h.y + 1 + (R10() - 0.5) * 5 + h.vy * 0.06, h.z + Math.sin(q2) * m2 + h.vz * 0.06, 1, { scale: 0.7 + k8 });
-        }
-        const g6 = this.w.sample(h.x, h.z, 1), low = h.y - Math.max(g6.h, g6.water);
-        if (low < 14 && low > -1 && (this.wake = (this.wake || 0) - dt) < 0) {
-          this.wake = 0.05;
-          const wet = g6.water > g6.h;
-          this.fx.emit(wet ? "splash" : "dust", h.x, Math.max(g6.h, g6.water) + 0.2, h.z, wet ? 7 : 3, { ring: 1.2, speed: 7 * k8 + 2, up: wet ? 6 * k8 : 1, flat: !wet, scale: wet ? 2 : 1.1 });
-          if (R10() < 0.3) this.L.crowd.stir(h.x, h.z, 26, "fear", 4);
-        }
-      }
-      if (h.sonic && (this.boomT = (this.boomT || 0) - dt) < 0) {
-        this.boomT = 0.22;
-        const g6 = this.w.sample(h.x, h.z, 1), low = h.y - Math.max(g6.h, g6.water);
-        if (low < 45 && low > -2) {
-          this.L.crowd.stagger(h.x, h.z, 30, 4, 6);
-          this.L.crowd.stir(h.x, h.z, 120, "fear", 6);
-        }
-      }
-    }
-    // ---- strength
-    _strike(k8) {
-      const h = this.h, d = this.aim().dir, c = this.r.head, fast = h.mode === "fly" ? clamp2(h.speed / 120, 0, 2) : 0, pow = k8 + fast * 0.5, reach2 = 2.2 + 2.2 * k8, P2 = [c[0] + d[0] * reach2, c[1] - 0.35 + d[1] * reach2, c[2] + d[2] * reach2], r = 1.7 + 4.2 * k8 + fast * 2, v = 15 + 36 * pow;
-      let n = 0;
-      this._sound("punch", P2[0], P2[2], 0.5 + k8 * 0.5);
-      for (const a of this.L.crowd.list) {
-        if (a.dead || a.gone || a.hide || a.held) continue;
-        const big = a.type === "b" ? SPECIES[a.spec].big : 1.7, q2 = Math.hypot(a.x - P2[0], a.y + big * 0.45 - P2[1], a.z - P2[2]);
-        if (q2 > r + big * 0.45) continue;
-        n++;
-        a.mine = true;
-        const m2 = v / Math.max(1, big * 0.35);
-        this.L.crowd.toss(a, [d[0] * m2, Math.max(d[1] * m2, 0) + 5 + 9 * pow, d[2] * m2]);
-      }
-      for (const q2 of this.app.terrain.treesNear(P2[0], P2[2], r + 0.6)) {
-        if (Math.abs(this.w.sample(q2[0], q2[1], 1).h - P2[1]) > 5) continue;
-        n++;
-        const p = this.app.terrain.propAt(q2[0], q2[1]);
-        if (k8 < 0.25 && !fast && p && this.L.woods.snap(p, 3, [d[0] * 5, 2, d[2] * 5])) continue;
-        this._fell(q2, [d[0] * v * 0.8, 5 + 8 * pow, d[2] * v * 0.8]);
-        if (n > 5) break;
-      }
-      n += this._wreck(P2[0], P2[1], P2[2], r * 0.7, k8 > 0.3 || fast > 0.5 ? 1 : 0.45, d);
-      const g6 = this.app.world.density(P2[0], P2[1], P2[2]) > -0.6;
-      if (g6 && k8 + fast > 0.12) {
-        const m2 = 1 + 3.4 * k8 + fast;
-        this._shape(this.tag, (s2) => {
-          s2.dig(P2[0] + d[0] * m2 * 0.3, P2[1] + d[1] * m2 * 0.3, P2[2] + d[2] * m2 * 0.3, m2);
-          if (k8 > 0.6) s2.dig(P2[0] + d[0] * m2 * 1.5, P2[1] + d[1] * m2 * 1.5, P2[2] + d[2] * m2 * 1.5, m2 * 0.8);
-        });
-        this.fx.emit("rock", P2[0], P2[1], P2[2], 10 + 20 * k8, { spread: m2 * 0.6, speed: 6 + 8 * k8, up: 4 + 4 * k8, scale: 1 + k8 });
-        this.fx.emit("dust", P2[0], P2[1], P2[2], 8 + 12 * k8, { spread: m2, speed: 3 + 4 * k8, scale: 1 + k8 });
-        n++;
-      }
-      if (k8 > 0.35) {
-        this.fx.emit("dust", P2[0], P2[1] - 0.6, P2[2], 18 * k8, { ring: 1 + k8, speed: 9 * k8 + 3, flat: true, scale: 0.9 });
-        this.app.god.shake = Math.max(this.app.god.shake || 0, 0.25 + 0.5 * k8);
-        this._sound("boom", P2[0], P2[2], k8 * 0.7);
-      }
-      if (n) this.L.crowd.stir(P2[0], P2[2], 16 + 40 * k8, "fear", 5);
-    }
-    // A blow or a landing straight into the ground. r: crater, k: force 0..1
-    _pound(r, k8) {
-      const h = this.h, y = h.y;
-      this._shape(this.tag || "pound", (s2) => {
-        s2.dig(h.x, y + r * 0.35, h.z, r);
-      });
-      h.y = Math.min(h.y, this.w.footing(h.x, h.z) + 0.05);
-      this.fx.emit("rock", h.x, y + 0.3, h.z, 14 + 26 * k8, { ring: r * 0.8, speed: 5 + 8 * k8, up: 5 + 6 * k8, scale: 0.9 + k8 });
-      this.fx.emit("dust", h.x, y + 0.3, h.z, 16 + 30 * k8, { ring: r, speed: 6 + 9 * k8, flat: true, scale: 1 + k8 });
-      this.app.god.shake = Math.max(this.app.god.shake || 0, 0.35 + 0.6 * k8);
-      this._sound("boom", h.x, h.z, 0.4 + 0.6 * k8);
-      this._hurl(h.x, h.z, r * 1.9 + 2, 10 + 18 * k8);
-      this._wreck(h.x, y, h.z, r * 1.3, 0.4 + k8 * 0.6, null);
-      this.L.crowd.stagger(h.x, h.z, r * 5 + 6, 3, 2);
-      this.L.crowd.stir(h.x, h.z, 30 + 50 * k8, "fear", 5);
-      for (const q2 of this.app.terrain.treesNear(h.x, h.z, r * 1.5).slice(0, 6)) this._fell(q2, [(q2[0] - h.x) * 3, 7, (q2[1] - h.z) * 3]);
-    }
-    _hurl(x, z, r, v) {
-      for (const a of this.L.crowd.list) {
-        if (a.dead || a.gone || a.hide || a.held) continue;
-        const dx = a.x - x, dz = a.z - z, d = Math.hypot(dx, dz);
-        if (d > r) continue;
-        const big = a.type === "b" ? SPECIES[a.spec].big : 1.7, m2 = v * (1.2 - d / r) / Math.max(1, big * 0.3);
-        a.mine = true;
-        this.L.crowd.toss(a, [dx / (d + 0.3) * m2, m2 * 0.6 + 3, dz / (d + 0.3) * m2]);
-      }
-    }
-    // Houses in reach. power 1 brings them down, less needs several blows.
-    _wreck(x, y, z, r, power, d) {
-      let n = 0;
-      for (const t of this.L.life.towns.slice()) {
-        if (!t.b || Math.hypot(t.x - x, t.z - z) > 200) continue;
-        for (const b of t.b) {
-          if (b.p < 0 || b.t === "fire" || Math.hypot(b.x - x, b.z - z) > r + (YARD[b.t] || 4) * 0.7) continue;
-          const by = this.w.sample(b.x, b.z, 1).h;
-          if (y < by - 3 || y > by + 14) continue;
-          n++;
-          b.hurt = (b.hurt || 0) + power;
-          if (b.hurt < 1) {
-            this.fx.emit("chip", x, y, z, 10, { speed: 4, up: 2, scale: 1.6 });
-            continue;
-          }
-          b.hurt = 0;
-          this.wrong(t);
-          this.L.life.strike(b.x, b.z, 1.2, { power: 2, cause: "hero", people: 0.4, quiet: (t.heroT || 0) > this.h.t - 6 });
-          Object.defineProperty(t, "heroT", { value: this.h.t, writable: true, configurable: true, enumerable: false });
-          this.fx.emit("rock", b.x, by + 2, b.z, 22, { spread: 2, speed: 9, up: 6, scale: 1.7, push: d ? [d[0] * 12, 2, d[2] * 12] : null });
-          this.fx.emit("dust", b.x, by + 1.5, b.z, 14, { spread: 3, speed: 4, scale: 2 });
-          this._sound("crash", b.x, b.z, 0.9);
-          if (n > 5) return n;
-        }
-      }
-      return n;
-    }
-    _house(x, y, z, skip) {
-      for (const t of this.L.life.towns) {
-        if (!t.b || Math.hypot(t.x - x, t.z - z) > 200) continue;
-        for (const b of t.b) if (b.p > 0 && b.t !== "fire" && b !== skip.b && Math.hypot(b.x - x, b.z - z) < (YARD[b.t] || 4) * 0.7 && y < (b.y || (b.y = this.w.sample(b.x, b.z, 1).h)) + 5) return b;
-      }
-      return null;
-    }
-    // A tree leaves the ground and becomes a thing.
-    _fell(q2, v) {
-      const o = this._uproot(q2);
-      if (!o) return null;
-      if (v) {
-        o.vx = v[0];
-        o.vy = v[1];
-        o.vz = v[2];
-        o.sx = (R10() - 0.5) * 7;
-        o.sz = (R10() - 0.5) * 7;
-      }
-      return o;
-    }
-    _uproot(q2) {
-      const p = this.app.terrain.propAt(q2[0], q2[1]);
-      if (!p) return null;
-      const y = p.y, s2 = this.L.woods.fell(p), k8 = p.scale * s2.grow;
-      this.fx.emit("leaf", p.x, y + 3.5 * k8, p.z, 12, { spread: 1.6, speed: 3, up: 1 });
-      this.fx.emit("dust", p.x, y + 0.2, p.z, 6, { spread: 0.6, speed: 2, scale: 0.8 });
-      this._sound("crack", p.x, p.z, 0.8);
-      return this.loose.add("tree", s2.key, p.x, y, p.z, { make: s2.make, tint: p.tint, scale: k8, yaw: p.rot, r: 2 * k8, low: s2.d.tall * [0.18, 0.3, 0.42, 0.5, 0.4][s2.s] });
-    }
-    // A house as a mesh in the world, and its end in the books of its town.
-    _model(b, t) {
-      houses2 = houses2 || buildings();
-      const [kind, roof2] = look(b, CULTURES[t.cul].style, 0.5), k8 = this.L.life.realm(t.k), y = this.w.sample(b.x, b.z, 1).h;
-      return { geo: houses2[kind][0], x: b.x, y, z: b.z, q: [0, -Math.sin(b.r / 2), 0, Math.cos(b.r / 2)], scale: 0.98, kind: 1, tint: roof2.map((v) => v / 255), flag: BANNERS[k8 ? k8.color : 0].map((v) => v / 255) };
-    }
-    _fallen(b, t) {
-      this.wrong(t);
-      this.L.life._break(t, b);
-      t.pop = Math.max(3, t.pop - (b.t === "home" ? 1 : 0));
-      this.L.builds.force = true;
-    }
-    // ---- at speed: whoever is in the way
-    _bump(dt) {
-      const h = this.h, L = this.L, at3 = [h.x, h.y, h.z], was = this.was || at3;
-      this.was = at3;
-      L.slow += ((h.rushing ? 0.35 : 1) - L.slow) * (1 - Math.exp(-dt * 5));
-      if (h.rushing) {
-        if (R10() < dt * 40) this.fx.emit("spark", h.x + (R10() - 0.5) * 0.8, h.y + 0.3 + R10() * 1.5, h.z + (R10() - 0.5) * 0.8, 1, { speed: 2, scale: 1.3, col: [150, 210, 255] });
-        if (h.ground && h.speed > 24 && R10() < dt * 50) this.fx.emit("dust", h.x, h.y + 0.15, h.z, 1, { spread: 0.4, speed: 2, up: 1, scale: 0.9 });
-      }
-      if (h.speed < (h.rushing ? 18 : 36) || !L.flow) return;
-      const d = [at3[0] - was[0], at3[1] - was[1], at3[2] - was[2]], dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-      if (dd > 1e4) return;
-      const v = h.speed, k8 = Math.min(1, 42 / v), push = [h.vx * k8, h.vy * k8, h.vz * k8];
-      let n = 0;
-      for (const a of L.crowd.list) {
-        if (a.hide || a.gone || a.dead || a.held) continue;
-        const big = a.type === "b" ? SPECIES[a.spec].big : 1.75, x = a.x - was[0], y = a.y + big * 0.45 - was[1] - 0.9, z = a.z - was[2], t = dd > 1e-6 ? clamp2((x * d[0] + y * d[1] + z * d[2]) / dd, 0, 1) : 0, q2 = Math.hypot(x - d[0] * t, Math.max(0, Math.abs(y - d[1] * t) - big * 0.45), z - d[2] * t);
-        if (q2 > 0.7 + big * 0.3) continue;
-        if (a.kid) {
-          const l = Math.hypot(h.vx, h.vz) || 1, s2 = R10() < 0.5 ? 1 : -1;
-          a.x += h.vz / l * 1.9 * s2;
-          a.z -= h.vx / l * 1.9 * s2;
-          a.fear = 6;
-          a.fx = h.x;
-          a.fz = h.z;
-          continue;
-        }
-        if (L.remains.burst(a, push, clamp2(v / 110, 0.5, 1.7))) n++;
-        if (big > 3) {
-          h.vx *= 0.9;
-          h.vz *= 0.9;
-        }
-      }
-      if (n) {
-        this.app.god.shake = Math.max(this.app.god.shake || 0, 0.12 + 0.05 * Math.min(4, n));
-        L.crowd.stir(h.x, h.z, 30, "fear", 6);
-      }
-    }
-    // Something struck at speed flies apart: a tree, a house.
-    _shatter(geo, o, v, n) {
-      const L = this.L.remains, m2 = 2.2 * (o.scale || 1), c = [o.x, o.y + (o.mid || 2), o.z], plane = () => {
-        const a = R10() * 6.28, y = R10() * 1.6 - 0.8, r = Math.sqrt(1 - y * y), N7 = [Math.cos(a) * r, y, Math.sin(a) * r], p = c.map((q2) => q2 + (R10() - 0.5) * m2 * 0.5);
-        return [...N7, N7[0] * p[0] + N7[1] * p[1] + N7[2] * p[2]];
-      };
-      let all = L.cutThing(geo, plane(), o);
-      if (!all) return false;
-      for (let i = 2; i < n; i++) {
-        const s2 = all.sort((a, b) => b.r - a.r)[0], P2 = plane(), q2 = s2.c.p, H2 = L.cutThing(s2.skin, [P2[0], P2[1], P2[2], P2[0] * q2[0] + P2[1] * q2[1] + P2[2] * q2[2]], { ...s2.o, x: q2[0], y: q2[1], z: q2[2], q: s2.c.q.slice(), scale: s2.S });
-        if (!H2) continue;
-        L._drop(s2);
-        all = all.filter((e) => e !== s2).concat(H2);
-      }
-      for (const s2 of all) {
-        const p = s2.c.p, k8 = 0.25 + R10() * 0.7, l = Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) || 1;
-        s2.c.rest = 0;
-        s2.u.uHot.value = 0;
-        s2.t = 2.3;
-        s2.c.v = [v[0] * k8 + (p[0] - c[0]) / l * 5, Math.abs(v[1]) * k8 + 3 + R10() * 6, v[2] * k8 + (p[2] - c[2]) / l * 5];
-        s2.c.w = [0, 1, 2].map(() => (R10() - 0.5) * 9);
-      }
-      return true;
-    }
-    // ---- the mind
-    _grab() {
-      const o = this.target = this.aim();
-      if (!o.grab) {
-        this.app.sound.play("undo", 0.3);
-        return;
-      }
-      const w = this.w, h = this.h;
-      this.act = { id: "mind", a: 0 };
-      this._sound("lift", o.x, o.z, 0.8);
-      let g6;
-      if (o.body) {
-        const b = o.body;
-        b.mine = true;
-        this.L.crowd.lift(b, b.x, b.y, b.z);
-        g6 = { body: b, r: b.type === "b" ? SPECIES[b.spec].big * 0.6 : 0.9 };
-        if (b.type === "p" && b.town) this.wrong(b.town, 0.4);
-      } else if (o.house) {
-        const b = o.house, t = o.town, [kind, roof2] = look(b, CULTURES[t.cul].style, 0.5), y = w.sample(b.x, b.z, 1).h, thing = this.loose.add("house", kind, b.x, y, b.z, { tint: pack(roof2), flag: pack(BANNERS[this.L.life.realm(t.k) ? this.L.life.realm(t.k).color : 0]), yaw: b.r, r: (YARD[b.t] || 4) * 0.8, low: 2.4, scale: 0.92, b });
-        this.wrong(t);
-        this.L.life._break(t, b);
-        t.pop = Math.max(3, t.pop - (b.t === "home" ? 1 : 0));
-        this.L.builds.force = true;
-        this.fx.emit("dust", b.x, y + 0.4, b.z, 26, { ring: 3, speed: 4, scale: 1.8 });
-        this._sound("crack", b.x, b.z, 1);
-        g6 = { thing, r: thing.r };
-      } else if (o.tree) {
-        const thing = this._uproot(o.tree);
-        if (!thing) return;
-        g6 = { thing, r: 2 };
-      } else {
-        const r = 1.7, x = o.x, y = o.y, z = o.z;
-        this._shape(this.tag, (s2) => {
-          s2.dig(x, y - 0.2, z, r);
-        });
-        const thing = this.loose.add("rock", 0, x, y - 0.4, z, { tint: this._turf(x, z), r: 1.5, scale: 1.45, low: 0 });
-        this.fx.emit("dust", x, y, z, 12, { ring: 1.4, speed: 3, scale: 1.2 });
-        this.fx.emit("rock", x, y, z, 10, { spread: 1, speed: 3, up: 3 });
-        g6 = { thing, r: 1.6 };
-      }
-      if (g6.thing) g6.thing.held = true;
-      const q2 = g6.body || g6.thing;
-      g6.far = clamp2(Math.hypot(q2.x - h.x, q2.y - h.y, q2.z - h.z), 3 + g6.r * 1.4, 9 + g6.r * 2.4);
-      this.grip = g6;
-      this.app.ui.hud.sync();
-    }
-    _turf(x, z) {
-      const c = this.app.terrain.toneAt(x, z);
-      return pack(c);
-    }
-    _carry(dt) {
-      const g6 = this.grip, q2 = g6.body || g6.thing;
-      if (g6.body && (q2.dead || q2.gone || !this.L.crowd.list.includes(q2)) || g6.thing && q2.gone) {
-        this.grip = null;
-        return;
-      }
-      const e = this.r.head, d = this.target.dir, far5 = g6.far, s2 = this.w, mid = g6.body ? g6.r * 0.7 : (g6.thing.low || 0) * g6.thing.scale;
-      let x = e[0] + d[0] * far5, y = e[1] + d[1] * far5 - mid, z = e[2] + d[2] * far5;
-      const H2 = s2.edge - 1.5;
-      x = clamp2(x, -H2, H2);
-      z = clamp2(z, -H2, H2);
-      const f2 = s2.sample(x, z, 1).h;
-      if (this.r.under < 0.5) y = Math.max(y, f2 + 0.15);
-      const k8 = 1 - Math.exp(-dt * 7);
-      q2.x += (x - q2.x) * k8;
-      q2.y += (y - q2.y) * k8;
-      q2.z += (z - q2.z) * k8;
-      if (g6.thing) {
-        q2.yaw += dt * 0.35;
-        q2.rx += (0.1 * Math.sin(this.h.t * 1.3) - q2.rx) * k8;
-        q2.rz += (0.1 * Math.cos(this.h.t * 1.1) - q2.rz) * k8;
-      }
-      if (R10() < dt * 14) this.fx.emit("note", q2.x, q2.y + g6.r * 0.6, q2.z, 1, { spread: g6.r, up: 0.4, scale: 0.7, col: [150, 220, 255] });
-    }
-    _letGo(v) {
-      const g6 = this.grip;
-      this.grip = null;
-      if (!g6) return;
-      const hard = Math.hypot(...v) > 6;
-      if (g6.body) {
-        if (!g6.body.dead) this.L.crowd.toss(g6.body, v);
-        if (!hard && g6.body.dead !== true) g6.body.soft = true;
-      } else {
-        const b = g6.thing;
-        b.held = false;
-        b.vx = v[0];
-        b.vy = v[1];
-        b.vz = v[2];
-        b.thrown = hard;
-        if (hard) {
-          b.sx = (R10() - 0.5) * 4;
-          b.sz = (R10() - 0.5) * 4;
-        }
-      }
-      this.app.ui.hud.sync();
-    }
-    // Something loose came down.
-    _crash(b, v, wet) {
-      const big = b.r, k8 = clamp2(v / 60, 0, 1.4), x = b.x, y = b.y, z = b.z;
-      if (wet) {
-        this.fx.emit("splash", x, y + 0.5, z, 30, { spread: big, speed: 5 + 6 * k8, up: 7 + 6 * k8, scale: 2.5 });
-        this._sound("water", x, z, 0.8);
-        this.loose._drop(b);
-        return;
-      }
-      if (v < 9) {
-        this._sound("thud", x, z, 0.4);
-        this.fx.emit("dust", x, y + 0.2, z, 6, { spread: big, speed: 1.5, scale: 1 });
-        return;
-      }
-      this._sound(b.kind === "house" ? "crash" : "boom", x, z, 0.3 + k8 * 0.7);
-      this.fx.emit("dust", x, y + 0.4, z, 16 + 22 * k8, { ring: big * 0.7, speed: 4 + 9 * k8, flat: true, scale: 1 + big * 0.3 });
-      this.fx.emit(b.kind === "tree" ? "leaf" : "rock", x, y + 1, z, 20, { spread: big * 0.6, speed: 8 + 6 * k8, up: 5, scale: 1 + big * 0.25 });
-      this.app.god.shake = Math.max(this.app.god.shake || 0, clamp2(k8 * 0.5 * (1 - Math.hypot(x - this.h.x, z - this.h.z) / 260), 0, 0.8));
-      if (v > 24 && b.kind !== "tree") this._shape(this.tag, (s2) => {
-        s2.dig(x, this.w.sample(x, z, 1).h + big * 0.25, z, Math.min(big * (0.7 + 0.4 * k8), 6));
-      });
-      this._hurl(x, z, big * 1.5 + 2, 8 + 18 * k8);
-      this._wreck(x, y + 1, z, big, 0.5 + k8, null);
-      this.L.crowd.stir(x, z, 26 + big * 4, "fear", 5);
-      if (b.kind !== "tree" || v > 45) this.loose._drop(b);
-    }
-    // ---- sky and earth
-    _cast() {
-      if (this.tick > 0) return;
-      const o = this.target, kind = this.kind[this.id], w = this.L.wrath, once = kind === "tornado" || kind === "quake" || kind === "volcano" || kind === "wave";
-      if (this.once === this.tag && once) return;
-      this.once = this.tag;
-      if (!this.L.flow && this.id === "sky") {
-        this.app.ui.toast("Time stands still. Let it run to see this happen.");
-        this.tick = 9;
-        return;
-      }
-      let p = o;
-      if (o.sky) {
-        const c = this.r.head, t = 140;
-        p = { x: clamp2(c[0] + o.dir[0] * t, -this.w.edge + 2, this.w.edge - 2), y: 0, z: clamp2(c[2] + o.dir[2] * t, -this.w.edge + 2, this.w.edge - 2) };
-      }
-      this.fx.emit("light", this.h.x, this.h.y + 2.2, this.h.z, 2, { spread: 0.4, up: 3 });
-      if (this.id === "earth" && !once) {
-        this.tick = 0.09;
-        const r = 7;
-        this._shape(this.tag, (s2) => {
-          s2(kind, p.x, p.z, r, 1);
-          s2(kind, p.x, p.z, r * 0.7, 1);
-        });
-        if (R10() < 0.5) this.fx.emit("dust", p.x, this.w.sample(p.x, p.z, 1).h + 0.3, p.z, 3, { ring: r * 0.7, speed: 2, scale: 1.3 });
-        if ((this.beat2 = (this.beat2 || 0) + 1) % 3 === 0) this._sound("earth", p.x, p.z, 0.8);
-        this.L.crowd.stir(p.x, p.z, 14, "fear", 3);
-        return;
-      }
-      if (kind === "lightning") {
-        this.tick = 0.34;
-        w.bolt(p.x, p.z, 0.8);
-        return;
-      }
-      this.tick = once ? 9 : 0.4;
-      const say = w.cast(kind, p, kind === "quake" ? 22 : kind === "volcano" ? 34 : kind === "tornado" ? 18 : kind === "wave" ? 60 : 34, 0.7);
-      if (say) {
-        this.app.ui.toast(say);
-        this.tick = 2;
-      }
-    }
-    // ---- what the body went through
-    felt(e) {
-      const h = this.h, s2 = this.app.sound, god = this.app.god;
-      if (e.k === "bore") this.bores.push(e);
-      else if (e.k === "mach") {
-        s2.play("mach", 1);
-        god.shake = Math.max(god.shake || 0, 0.5);
-        const d = [h.vx / h.speed, h.vy / h.speed, h.vz / h.speed];
-        for (let i = 0; i < 26; i++) {
-          const a = i / 26 * 6.283, u = [d[2], 0, -d[0]], l = Math.hypot(u[0], u[2]) || 1, c = Math.cos(a) / l, q2 = Math.sin(a);
-          this.fx.emit("vapour", h.x + u[0] * c * 1.6, h.y + 1 + q2 * 1.6, h.z + u[2] * c * 1.6, 1, { push: [u[0] * c * 26 + h.vx * 0.12, q2 * 26, u[2] * c * 26 + h.vz * 0.12], scale: 2.4 });
-        }
-      } else if (e.k === "land") {
-        if (e.v < 12) {
-          s2.play("step", 1);
-          return;
-        }
-        this.act = { id: "slam", a: 0 };
-        const k8 = clamp2((e.v - 14) / 46, 0, 1);
-        if (e.v < 24 || e.roof) {
-          s2.play("thud", 0.5 + k8);
-          this.fx.emit("dust", h.x, h.y + 0.1, h.z, 14, { ring: 0.8, speed: 5, flat: true, scale: 0.9 });
-          if (e.roof && e.v > 24) this._wreck(h.x, h.y - 2, h.z, 1, 1, null);
-        } else {
-          this.tag = `land${++this.n}`;
-          this._pound(1.4 + 3.4 * k8, k8);
-        }
-      } else if (e.k === "stone") {
-        s2.play("thud", 1);
-        this.fx.emit("dust", e.x, e.y, e.z, 8, { spread: 0.6, speed: 3 });
-      } else if (e.k === "wall") {
-        s2.play("wall", 1);
-        god.shake = Math.max(god.shake || 0, 0.4 + Math.min(0.6, e.v / 600));
-        if (!this.told.has("wall")) {
-          this.told.add("wall");
-          this.app.ui.toast("Cardboard. The world ends here.", 4e3);
-        }
-      } else if (e.k === "smash") {
-        if (e.o.tree) {
-          const p = this.app.terrain.propAt(e.o.x, e.o.z) || this.app.terrain.propAt(...this.app.terrain.treesNear(e.o.x, e.o.z, 0.3)[0] || [1e9, 0]), k8 = Math.min(1, 34 / e.v);
-          if (p) {
-            const s3 = this.L.woods.fell(p), g6 = p.scale * s3.grow;
-            this._shatter(s3.make(), { x: p.x, y: p.y, z: p.z, q: [0, -Math.sin(p.rot / 2), 0, Math.cos(p.rot / 2)], scale: g6, tint: tone(p.tint), flesh: WOOD5, mid: s3.d.tall * p.scale * 0.35 }, [h.vx * k8, h.vy * k8, h.vz * k8], 4);
-            this.fx.emit("leaf", p.x, p.y + 3, p.z, 16, { spread: 1.6, speed: 6, up: 2, push: [h.vx * k8 * 0.3, 1, h.vz * k8 * 0.3] });
-            this.fx.emit("chip", p.x, p.y + 1, p.z, 18, { spread: 0.5, speed: 8, up: 3, scale: 2 });
-            this._sound("crack", p.x, p.z, 1);
-          }
-        } else {
-          const b = e.o.b, t = e.o.t;
-          if (b && t && b.p > 0) {
-            const k8 = Math.min(1, 26 / e.v), m2 = this._model(b, t);
-            if (this._shatter(m2.geo, { ...m2, flesh: [116, 84, 60], mid: 2 }, [h.vx * k8, h.vy * k8, h.vz * k8], 6)) this.fx.emit("chip", b.x, m2.y + 2, b.z, 30, { spread: 2, speed: 11, up: 4, scale: 2.6 });
-          }
-          this._wreck(e.o.x, h.y, e.o.z, 1.5, 1, [h.vx / e.v, 0, h.vz / e.v]);
-        }
-      } else if (e.k === "splash") {
-        const k8 = clamp2(e.v / 60, 0.1, 1.4);
-        this.fx.emit("splash", h.x, e.y + 0.1, h.z, 14 + 40 * k8, { spread: 0.8, speed: 3 + 7 * k8, up: 4 + 9 * k8, scale: 1.4 + k8 });
-        s2.play("water", 0.5 + k8 * 0.5);
-      } else if (e.k === "jump") {
-        s2.play("jump", 0.5);
-        this.fx.emit("dust", h.x, h.y + 0.1, h.z, 5, { spread: 0.3, speed: 1.6, scale: 0.6 });
-      } else if (e.k === "fly") s2.play("gust", 0.6);
-    }
-    _bore() {
-      const l = this.bores;
-      if (!l.length) return;
-      this.bores = [];
-      if (this.boreT > 3) this.flight++;
-      this.boreT = 0;
-      const w = this.w;
-      if (w.edits.ops.length < 6e3) this._shape(`flight${this.flight}`, (s2) => {
-        for (const b of l) s2.dig(b.x, b.y, b.z, b.r);
-      });
-      const e = l[l.length - 1], k8 = clamp2(e.v / 300, 0.2, 1);
-      this.fx.emit("rock", e.x, e.y, e.z, 9, { spread: e.r, speed: 8 + 8 * k8, up: 3, scale: 1.8 });
-      this.fx.emit("dust", e.x, e.y, e.z, 6, { spread: e.r, speed: 4, scale: 2.4 });
-      this.app.god.shake = Math.max(this.app.god.shake || 0, 0.35);
-      if ((this.boreS = (this.boreS || 0) + 1) % 5 === 1) this.app.sound.play("bore", k8);
-    }
-    // A town was wronged: its realm sends its guards, and the news travels.
-    wrong(t, much = 1) {
-      const l = this.L.life, k8 = l.realm(t.k);
-      if (!k8) return;
-      t.faith = Math.max(0, t.faith - 0.05 * much);
-      t.fear = Math.min(1, t.fear + 0.12 * much);
-      if (much >= 1 && !this.anger.has(k8.id)) {
-        this.anger.add(k8.id);
-        l.tell("wrath", `A god in a body strikes ${t.name}. The ${k8.name} calls its guards.`, t.x, t.z, true);
-      }
-    }
-    slew(a) {
-      const o = a.town || a.unit;
-      if (o) this.wrong(a.town || { k: o.k, faith: 0, fear: 0, name: "its army", x: a.x, z: a.z });
-    }
-  };
-
   // src/hero/hero.js
   var MACH = 343;
   var BREAK = 50;
   var G6 = 22;
   var WALK = 4.6;
   var RUN = 19;
-  var RUSH = 380;
+  var RUSH = 480;
   var CRUISE = 16;
   var STEP = 0.75;
   var TALL = 1.8;
@@ -52240,6 +51521,989 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
           this.vz -= dz / d * q2;
         }
       }
+    }
+  };
+
+  // src/hero/boom.js
+  var R10 = Math.random;
+  var RINGS = [[0, 1], [0.07, 0.72], [0.16, 0.5]];
+  var WIDE4 = 90;
+  var haze = (v) => 0.75 * smooth(0.86, 0.99, v / MACH) * (1 - 0.8 * smooth(1.05, 1.5, v / MACH));
+  var cone = (v) => {
+    const m2 = v / MACH;
+    if (m2 <= 1) return { r: 5, len: 1.7, pow: 0 };
+    const r = 5 + 2.5 * Math.min(1, m2 - 1);
+    return { r, len: Math.max(1.7, r * Math.sqrt(m2 * m2 - 1)), pow: 0.24 - 0.13 * smooth(1.05, 1.4, m2) };
+  };
+  var ring2 = (t) => ({ r: 2.2 + 62 * (1 - Math.exp(-t * 2.1)), pow: t >= 1.5 ? 0 : (1 - t / 1.5) ** 2 });
+  var shell = (n, m2) => {
+    const q2 = [];
+    for (let j = 0; j < m2; j++) for (let i = 0; i < n; i++) {
+      const a = i / n, b = (i + 1) / n, c = j / m2, d = (j + 1) / m2;
+      q2.push(a, c, b, c, b, d, a, c, b, d, a, d);
+    }
+    const g6 = new BufferGeometry();
+    g6.setAttribute("aQ", new BufferAttribute(Float32Array.from(q2), 2));
+    g6.setAttribute("position", new BufferAttribute(new Float32Array(q2.length / 2 * 3), 3));
+    return g6;
+  };
+  var Boom = class {
+    constructor(powers2) {
+      this.p = powers2;
+      this.app = powers2.app;
+      this.parts = null;
+      this.list = [];
+      this.white = 0;
+      this.flare = 0;
+      this.side = 0;
+    }
+    _make() {
+      const g6 = shell(40, 8), one = () => {
+        const u3 = { uAt: { value: new Vector4() }, uWay: { value: new Vector4(0, 0, 1, 1) }, uForm: { value: new Vector4(0.1, 0, 0, 0) } }, m2 = new Mesh(g6, vapourMaterial(u3));
+        m2.u = u3;
+        m2.frustumCulled = false;
+        m2.visible = false;
+        this.p.fx.group.add(m2);
+        return m2;
+      };
+      this.parts = { cone: one(), wake: one(), rings: RINGS.map(one) };
+      const u = { uAt: { value: new Vector4() }, uWay: { value: new Vector4(0, 1, 0, 1) }, uPow: { value: 0 } }, b = new Mesh(new IcosahedronGeometry(1, 4), shockMaterial(u));
+      b.u = u;
+      b.frustumCulled = false;
+      b.visible = false;
+      this.p.fx.group.add(b);
+      this.parts.ball = b;
+    }
+    clear() {
+      this.list = [];
+      this.white = this.flare = 0;
+      if (this.parts) for (const m2 of [this.parts.cone, this.parts.wake, this.parts.ball, ...this.parts.rings]) m2.visible = false;
+    }
+    shift(dx, dz) {
+      for (const s2 of this.list) {
+        s2.x += dx;
+        s2.z += dz;
+      }
+    }
+    // The barrier breaks.
+    go() {
+      const p = this.p, h = p.h, L = p.L, w = p.w, fx = p.fx, v = h.speed || 1, d = [h.vx / v, h.vy / v, h.vz / v], g6 = w.sample(h.x, h.z, 1), top = Math.max(g6.h, g6.water), low = clamp2(1 - (h.y - top) / 60, 0, 1), god = this.app.god;
+      this.list = [{ x: h.x, y: h.y + 1, z: h.z, d, t: 0, run: 0, low, top }];
+      this.flare = 1;
+      god.shake = Math.max(god.shake || 0, 0.75);
+      if (p.r.fov) p.r.fov += 12;
+      L.slow = Math.min(L.slow, 0.25);
+      U.uFlash.value = Math.max(U.uFlash.value, 0.28);
+      this.app.sound.play("mach", 1);
+      const u = [d[2], 0, -d[0]], l = Math.hypot(u[0], u[2]) || 1;
+      u[0] /= l;
+      u[2] /= l;
+      const o = [d[1] * u[2], d[2] * u[0] - d[0] * u[2], -d[1] * u[0]];
+      for (let i = 0; i < 34; i++) {
+        const a = i / 34 * 6.283, c = Math.cos(a), s2 = Math.sin(a), n = [0, 1, 2].map((e) => u[e] * c + o[e] * s2), k8 = 22 + R10() * 14;
+        fx.emit("vapour", h.x + n[0] * 1.8, h.y + 1 + n[1] * 1.8, h.z + n[2] * 1.8, 1, { push: [n[0] * k8 + h.vx * 0.1, n[1] * k8 + h.vy * 0.1, n[2] * k8 + h.vz * 0.1], scale: 1.8 + R10() * 1.6 });
+      }
+      if (low > 0) {
+        const X2 = h.x + h.vx * 0.13, Z = h.z + h.vz * 0.13, H2 = Math.abs(X2) < w.edge && Math.abs(Z) < w.edge ? w.sample(X2, Z, 1) : g6, wet = H2.water > H2.h, y = Math.max(H2.h, H2.water);
+        for (const q2 of [2, 7, 14]) fx.emit(wet ? "splash" : "dust", X2, y + 0.3, Z, 18 * low + 6, { ring: q2, speed: 16 + 14 * low, flat: !wet, up: wet ? 9 : 1, scale: wet ? 3 : 2, life: 0.5 });
+        if (!wet && h.y - top < 4) fx.emit("rock", X2, y + 0.2, Z, 26, { ring: 5, speed: 9, up: 8, scale: 1.8 });
+      }
+    }
+    update(dt) {
+      const p = this.p, h = p.h, v = h.speed, way = h.mode === "fly" || h.rushing, vex = U.uVex.value;
+      this.white += ((way ? haze(v) : 0) - this.white) * (1 - Math.exp(-dt * 9));
+      this.flare = Math.max(0, this.flare - dt * 1.15);
+      if (!this.parts) {
+        if (this.white < 0.03 && !this.list.length) return;
+        this._make();
+      }
+      const q2 = this.parts, d = v > 1 ? [h.vx / v, h.vy / v, h.vz / v] : [0, 0, 1], T2 = h.t;
+      const put2 = (m2, x, y, z, D2, r3, len2, hollow, pow, seed) => {
+        m2.visible = pow > 0.02;
+        if (!m2.visible) return;
+        m2.u.uAt.value.set(x, y * vex, z, r3);
+        m2.u.uWay.value.set(D2[0], D2[1], D2[2], len2);
+        m2.u.uForm.value.set(hollow, pow, seed, T2);
+      };
+      const f2 = this.flare, big = 1 - f2 * f2, r = 2.4 + 5.6 * (f2 > 0 ? big : 0), slip = f2 > 0 ? big * 3.2 : 0;
+      put2(q2.cone, h.x - d[0] * (slip - 1.1), h.y + 1 - d[1] * (slip - 1.1), h.z - d[2] * (slip - 1.1), d, r, r * 0.62, 0.16, Math.max(this.white, f2 * 1.15), 1);
+      const c = cone(way && h.sonic ? v : 0);
+      this.trail = (this.trail || 0) + (c.pow - (this.trail || 0)) * (1 - Math.exp(-dt * 4));
+      put2(q2.wake, h.x + d[0] * 0.8, h.y + 1 + d[1] * 0.8, h.z + d[2] * 0.8, d, c.r, c.len, 0.1, this.trail, 2);
+      this._furrow(dt, d);
+      const s2 = this.list[0];
+      if (!s2) {
+        q2.ball.visible = false;
+        for (const m2 of q2.rings) m2.visible = false;
+        return;
+      }
+      const was = s2.run;
+      s2.t += dt;
+      s2.run = Math.min(WIDE4, s2.run + dt * 200);
+      RINGS.forEach(([t0, k8], i) => {
+        const a = ring2(Math.max(0, s2.t - t0));
+        put2(q2.rings[i], s2.x + s2.d[0] * (4 - i * 5), s2.y + s2.d[1] * (4 - i * 5), s2.z + s2.d[2] * (4 - i * 5), s2.d, a.r * (1 - i * 0.2), 1.6 + a.r * 0.12, 0.8, s2.t < t0 ? 0 : a.pow * k8 * 1.1, 3 + i);
+      });
+      const e = s2.run / WIDE4;
+      q2.ball.visible = e < 1;
+      q2.ball.u.uAt.value.set(s2.x, s2.y * vex, s2.z, s2.run);
+      q2.ball.u.uPow.value = (1 - e) * (1 - e) * 0.8;
+      if (s2.low > 0 && s2.run > was) this._crack(s2, was);
+      if (s2.t > 1.8 && e >= 1) this.list = [];
+    }
+    // The crack on the ground: dust, spray and leaves in a widening ring; people and beasts lose their feet.
+    _crack(s2, was) {
+      const p = this.p, L = p.L, w = p.w, k8 = s2.low * (1 - s2.run / WIDE4);
+      L.crowd.stagger(s2.x, s2.z, s2.run * (0.4 + 0.6 * s2.low), 4, 5 * s2.low + 3 * k8, was * (0.4 + 0.6 * s2.low));
+      if (!s2.told) {
+        s2.told = true;
+        L.crowd.stir(s2.x, s2.z, 190, "fear", 7);
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = R10() * 6.283, X2 = s2.x + Math.cos(a) * s2.run, Z = s2.z + Math.sin(a) * s2.run;
+        if (Math.abs(X2) > w.edge || Math.abs(Z) > w.edge) continue;
+        const g6 = w.sample(X2, Z, 1), wet = g6.water > g6.h;
+        p.fx.emit(wet ? "splash" : i % 4 ? "dust" : "leaf", X2, (wet ? g6.water : g6.h) + 0.3, Z, wet ? 3 : 2, { spread: 1.6, speed: 3, up: wet ? 5 : 1.6, scale: 1.5 + k8, push: [Math.cos(a) * 10, 1, Math.sin(a) * 10] });
+      }
+    }
+    // Low over land or water the trailing cone ploughs a furrow: a wall of spray or dust on either side.
+    _furrow(dt, d) {
+      const p = this.p, h = p.h, w = p.w;
+      if (!h.sonic || (this.side -= dt) > 0) return;
+      this.side = 0.035;
+      const g6 = w.sample(h.x, h.z, 1), top = Math.max(g6.h, g6.water), up = h.y - top;
+      if (up > 26 || up < -2) return;
+      const wet = g6.water > g6.h, l = Math.hypot(d[0], d[2]) || 1, n = [-d[2] / l, d[0] / l], k8 = 1 - Math.max(0, up) / 26;
+      for (const e of [-1, 1]) for (const q2 of [2.2, 4.4]) {
+        const back = q2 * 1.2 - h.speed * 0.022, x = h.x + n[0] * e * q2 - d[0] * back, z = h.z + n[1] * e * q2 - d[2] * back;
+        if (Math.abs(x) > w.edge || Math.abs(z) > w.edge) continue;
+        const s2 = w.sample(x, z, 1);
+        if (!wet) p.fx.emit(R10() < 0.6 ? "rock" : "leaf", x, Math.max(s2.h, s2.water) + 0.2, z, 2, { spread: 0.6, speed: 3, up: 7 * k8, scale: 1 + k8, push: [n[0] * e * 6 * k8 + d[0] * 60, 0, n[1] * e * 6 * k8 + d[2] * 60] });
+        p.fx.emit(wet ? "splash" : "dust", x, Math.max(s2.h, s2.water) + 0.3, z, wet ? 5 : 4, { life: wet ? 1 : 0.32, spread: 0.8, speed: 3, up: (wet ? 13 : 5) * k8, scale: (wet ? 3 : 2) * (0.6 + 0.6 * k8), push: [n[0] * e * 9 * k8 + d[0] * 60, 0, n[1] * e * 9 * k8 + d[2] * 60] });
+      }
+    }
+  };
+
+  // src/hero/powers.js
+  var houses2 = null;
+  var tone = (C2) => [Math.floor(C2 / 65536) / 255, Math.floor(C2 / 256) % 256 / 255, C2 % 256 / 255];
+  var WOOD5 = [206, 164, 104];
+  var POWERS = [{ id: "fist", name: "Strength" }, { id: "heatray", name: "Heat vision" }, { id: "mind", name: "Mind" }, { id: "clap", name: "Thunderclap" }, { id: "sky", name: "Sky" }, { id: "earth", name: "Earth" }, { id: "speed", name: "Super speed" }];
+  var KINDS6 = { heatray: LEVELS2.map((l) => [l.id, l.name]), sky: [["lightning", "Lightning"], ["rain", "Rain"], ["snow", "Snow"], ["storm", "Storm"], ["tornado", "Tornado"], ["fog", "Fog"], ["heat", "Heat"], ["clear", "Clear"]], earth: [["raise", "Raise"], ["lower", "Sink"], ["quake", "Crack"], ["volcano", "Erupt"], ["wave", "Great wave"]] };
+  var HINT = { fist: ["Hold to gather force, let go to strike.", "Hold the big button to gather force, let go to strike."], heatray: ["Hold to burn, and draw a line across anything. R changes how strong it is, from a burn to cutting worlds.", "Hold and slide the thumb: what the line crosses is cut in two. Choose above how strong it is."], mind: ["Click a person, a beast, a tree, a house or the ground to lift it. Click again to throw, right click to put it down.", "Tap to lift what you look at. Tap again to throw it."], clap: ["Hold, then let go. Nobody keeps their feet, and the thunder digs through any mountain you look at.", "Hold, then let go. Nobody keeps their feet, and the thunder digs through any mountain you look at."], sky: ["Weather where you look. R changes it.", "Weather where you look."], earth: ["The ground obeys where you look. R changes how.", "The ground obeys where you look."], speed: ["Hold to run faster than sound, over water and through rock. Whoever you run into bursts.", "Hold to run faster than sound. Whoever you run into bursts."] };
+  var CALM = { id: "", a: 0 };
+  var R11 = Math.random;
+  var Powers = class {
+    constructor(app, rider) {
+      this.app = app;
+      this.r = rider;
+      this.id = "fist";
+      this.act = { ...CALM };
+      this.charge = 0;
+      this.held = false;
+      this.sense = false;
+      this.kind = { heatray: LEVELS2.find((l) => l.start).id, sky: "lightning", earth: "raise" };
+      this.told = /* @__PURE__ */ new Set();
+      this.target = null;
+      this.grip = null;
+      this.tick = 0;
+      this.aimT = 0;
+      this.bores = [];
+      this.flight = 0;
+      this.boreT = 9;
+      this.anger = /* @__PURE__ */ new Set();
+      this.v = new Vector3();
+      this.n = 0;
+      this.was = null;
+      this.heat = new Heat(this);
+      this.clap = new Clap(this);
+      this.boom = new Boom(this);
+    }
+    get L() {
+      return this.app.living;
+    }
+    get h() {
+      return this.r.hero;
+    }
+    get w() {
+      return this.app.world;
+    }
+    get fx() {
+      return this.L.fx;
+    }
+    get loose() {
+      return this.L.loose;
+    }
+    reset() {
+      this.heat.reset();
+      this.kind.heatray = "cut";
+      this.clap.clear();
+      this.boom.clear();
+      this.act = { ...CALM };
+      this.charge = 0;
+      this.held = false;
+      this.grip = null;
+      this.target = null;
+      this.anger.clear();
+      this.L.crowd.foe = null;
+      this.sense = false;
+      this.bores = [];
+      this.loose.solid = (x, y, z, b) => this._house(x, y, z, b);
+      this.L.crowd.onBlow = (a) => {
+        this._sound("clang", a.x, a.z, 0.5);
+        this.fx.emit("spark", this.h.x + (a.x - this.h.x) * 0.3, this.h.y + 1.1, this.h.z + (a.z - this.h.z) * 0.3, 5, { speed: 3 });
+        if (!this.told.has("blow")) {
+          this.told.add("blow");
+          this.app.ui.toast("Blades break on you. Nothing in this box can hurt you.", 4500);
+        }
+      };
+    }
+    stop() {
+      this.held = false;
+      this.L.slow = 1;
+      this.heat.reset();
+      this.clap.clear();
+      this.boom.clear();
+      if (this.grip) this._letGo([0, 0, 0]);
+      this.L.crowd.foe = null;
+      this.L.crowd.onBlow = null;
+      this.sense = false;
+    }
+    tone(c) {
+      return tone(c);
+    }
+    choose(id2) {
+      if (this.held) this.use(false);
+      if (this.grip && id2 !== "mind") this._letGo([0, 0, 0]);
+      this.id = id2;
+      this.charge = 0;
+    }
+    kinds() {
+      return KINDS6[this.id] || null;
+    }
+    next() {
+      const k8 = KINDS6[this.id];
+      if (!k8) return;
+      const i = k8.findIndex((q2) => q2[0] === this.kind[this.id]);
+      this.kind[this.id] = k8[(i + 1) % k8.length][0];
+      this.app.ui.hud.pick(this.id, true);
+      this.chosen();
+    }
+    chosen() {
+      if (this.held) this.use(false);
+      if (this.id === "heatray") this.heat.chosen();
+    }
+    // What the ring around the sight shows: gathered force, or how far a world is cut.
+    get meter() {
+      return this.charge || this.heat.meter;
+    }
+    hint(touch) {
+      return HINT[this.id][touch ? 1 : 0];
+    }
+    senses() {
+      this.sense = !this.sense;
+      this.app.sound.play(this.sense ? "sense" : "undo", 0.6);
+      this.app.ui.hud.sync();
+    }
+    time() {
+      const L = this.L;
+      L.setFlow(L.flow ? 0 : 1);
+      this.app.sound.play(L.flow ? "undo" : "halt", 0.8);
+      this.app.ui.hud.sync();
+    }
+    _sound(n, x, z, k8 = 1) {
+      const c = this.app.gfx.cam.position, d = Math.hypot(c.x - x, c.z - z);
+      this.app.sound.play(n, k8, clamp2(1 - d / 420, 0.08, 1));
+    }
+    _shape(tag, fn) {
+      this.L.wrath._shape(tag, fn);
+    }
+    shift(dx, dz) {
+      this.heat.shift(dx, dz);
+      this.clap.shift(dx, dz);
+      this.boom.shift(dx, dz);
+      this.was = null;
+      this.bores = [];
+      this.target = null;
+      this.aimT = 0;
+      const g6 = this.grip && (this.grip.thing || null);
+      void g6;
+      void dx;
+      void dz;
+    }
+    // ---- what the eyes rest on
+    _look() {
+      const { yaw, pitch } = this.r, c = Math.cos(pitch);
+      return [-Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c];
+    }
+    aim(far5 = this.id === "heatray" ? this.heat.far : 420) {
+      const a = this.app, pad = this.r.pad, at3 = pad.free && !pad.touch && pad.at, [nx, ny] = at3 ? a.input.ndc(...at3) : [0, 0], c = a.gfx.cam.position, d = this.v.set(nx, ny, 0.5).unproject(a.gfx.cam).sub(c).normalize(), o = { x: 0, y: 0, z: 0, t: far5, dir: [d.x, d.y, d.z], body: null, house: null, tree: null, ground: false, sky: false }, g6 = a.god.pick(nx, ny);
+      if (g6 && g6.t < far5) {
+        o.t = g6.t;
+        o.at = g6;
+        o.ground = true;
+        o.wet = this.w.S.water > this.w.S.h && g6.y > this.w.S.h + 0.3;
+      } else o.sky = true;
+      const near2 = Math.max(0.3, this.r.dist * 0.9), wide = pad.touch ? 0.022 : 9e-3;
+      let best = 1e9;
+      for (const b of this.L.crowd.list) {
+        if (b.hide || b.gone || b.dead || b.held) continue;
+        const big = b.type === "b" ? SPECIES[b.spec].big : 1.75, q2 = bent({ x: b.x, y: b.y + big * 0.5, z: b.z }), x = q2.x - c.x, y = q2.y - c.y, z = q2.z - c.z, t = x * d.x + y * d.y + z * d.z;
+        if (t < near2 || t > o.t + 1.5) continue;
+        const m2 = Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t) - big * 0.45 - t * wide;
+        if (m2 < 0 && t + m2 < best) {
+          best = t + m2;
+          o.body = b;
+        }
+      }
+      if (o.body) {
+        const b = o.body;
+        o.t = Math.min(o.t, Math.hypot(b.x - c.x, b.y + 0.9 - c.y, b.z - c.z));
+      } else {
+        for (const t of this.L.life.towns) {
+          if (!t.b || Math.hypot(t.x - c.x, t.z - c.z) > 260) continue;
+          const style = CULTURES[t.cul].style;
+          for (const b of t.b) {
+            if (b.p < 0.99 || b.t === "fire" || b.t === "dock") continue;
+            const r = (YARD[b.t] || 4) * 0.62, X2 = b.x - c.x, Z = b.z - c.z, hh = d.x * d.x + d.z * d.z || 1e-6, t1 = (X2 * d.x + Z * d.z) / hh, m2 = (X2 - d.x * t1) ** 2 + (Z - d.z * t1) ** 2;
+            if (m2 > r * r) continue;
+            const s2 = t1 - Math.sqrt((r * r - m2) / hh);
+            if (s2 < near2 || s2 > o.t + r) continue;
+            const y = c.y + d.y * s2, y0 = b.y || (b.y = this.w.sample(b.x, b.z, 1).h), [k8] = look(b, style, 0.5);
+            if (y < y0 - 1 || y > y0 + (HIGH[k8] || 5.5)) continue;
+            o.t = s2;
+            o.house = b;
+            o.town = t;
+          }
+        }
+        if (!o.house) {
+          const w = Math.min(o.t, 60), px = c.x + d.x * w * 0.5, pz = c.z + d.z * w * 0.5;
+          for (const q2 of this.app.terrain.treesNear(px, pz, w * 0.5 + 3)) {
+            const X2 = q2[0] - c.x, Z = q2[1] - c.z, hh = d.x * d.x + d.z * d.z || 1e-6, t = (X2 * d.x + Z * d.z) / hh;
+            if (t < near2 || t > o.t + 1) continue;
+            if (Math.hypot(X2 - d.x * t, Z - d.z * t) > 0.7 + t * wide) continue;
+            const gy = this.w.sample(q2[0], q2[1], 1).h, y = c.y + d.y * t;
+            if (y < gy - 0.5 || y > gy + 6) continue;
+            o.t = t;
+            o.tree = q2;
+          }
+        }
+      }
+      const P2 = o.at && !o.body && !o.house && !o.tree ? o.at : flat({ x: c.x + d.x * o.t, y: c.y + d.y * o.t, z: c.z + d.z * o.t });
+      o.x = P2.x;
+      o.y = P2.y;
+      o.z = P2.z;
+      o.name = "";
+      const lim = this.r.dist + 32;
+      if (o.t < lim) {
+        if (o.body) o.name = o.body.type === "p" ? `${o.body.who.name}, ${o.body.job}` : SPECIES[o.body.spec].name;
+        else if (o.house) o.name = o.house.t === "home" ? `House in ${o.town.name}` : "";
+      }
+      o.grab = this.id === "mind" && !this.grip && o.t < this.r.dist + 90 && !!(o.body || o.house || o.tree || o.ground && !o.wet && !(o.y < this.w.floor + 5));
+      return o;
+    }
+    use(on) {
+      if (on === this.held) return;
+      this.held = on;
+      const id2 = this.id;
+      if (on) {
+        this.app.sound.start();
+        this.tick = 0;
+        this.tag = `hand${++this.n}`;
+        if (id2 === "mind") {
+          if (!this.grip) {
+            this._grab();
+            this.fresh = true;
+          } else this.fresh = false;
+        } else if (id2 === "sky" || id2 === "earth") this.act = { id: "cast", a: 0 };
+        else if (id2 === "speed") {
+          this.h.fly(false);
+          this.app.sound.play("gust", 1);
+          this.app.ui.hud.sync();
+        } else if (id2 === "heatray") this.heat.begin();
+        return;
+      }
+      if (id2 === "heatray") this.heat.end();
+      if (id2 === "fist") {
+        this.act = { id: this.h.ground && this.r.pitch < -0.75 ? "slam" : "punch", a: 0, k: this.charge };
+      } else if (id2 === "clap") this.act = { id: "clap", a: 0, k: this.charge };
+      else if (id2 === "mind" && this.grip && !this.fresh) {
+        const d = this.aim().dir, v = 34 + 70 * this.charge;
+        this.act = { id: "throw", a: 0 };
+        this._letGo([d[0] * v, d[1] * v + 3, d[2] * v]);
+        this._sound("throw", this.h.x, this.h.z, 0.6 + this.charge);
+      }
+      this.charge = 0;
+      if (id2 === "heatray" || id2 === "sky" || id2 === "earth") this.act = { ...CALM };
+    }
+    alt(on = true) {
+      if (on && this.grip) this._letGo([0, 0, 0]);
+    }
+    // ---- frame
+    update(dt) {
+      const id2 = this.id, s2 = this.act;
+      s2.a += dt;
+      this.tick -= dt;
+      this.boreT += dt;
+      if (this.held && (id2 === "fist" || id2 === "clap" || id2 === "mind" && this.grip && !this.fresh)) {
+        this.charge = Math.min(1, this.charge + dt / (id2 === "mind" ? 0.8 : 1.1));
+        if (id2 !== "mind") {
+          const way = id2 === "clap" ? "spread" : "charge";
+          if (s2.id !== way) this.act = { id: way, a: 0 };
+          if (this.charge > 0.3 && R11() < dt * 30 * this.charge) this.fx.emit("light", this.h.x, this.h.y + 1.1, this.h.z, 1, { spread: 0.7, up: 1.5, scale: 0.45 });
+        }
+      }
+      if ((this.aimT -= dt) < 0 || this.held) {
+        this.aimT = 0.07;
+        this.target = this.aim();
+      }
+      if (this.held && id2 === "heatray") this.heat.update(dt);
+      else this.heat.hide();
+      this.heat.tick(dt);
+      if (this.held && (id2 === "sky" || id2 === "earth")) this._cast();
+      if (this.grip) this._carry(dt);
+      if (s2.id === "punch" && !s2.done && s2.a > 0.07) {
+        s2.done = true;
+        this._strike(s2.k || 0);
+      } else if (s2.id === "slam" && !s2.done && s2.a > 0.05) {
+        s2.done = true;
+        if (s2.k !== void 0) this._pound(1.6 + 5.4 * s2.k, 0.3 + s2.k * 0.7, punchCore(s2.k) * 1.15);
+      } else if (s2.id === "clap" && !s2.done && s2.a > 0.13) {
+        s2.done = true;
+        this.clap.go(s2.k || 0);
+      }
+      this.clap.update(dt);
+      this.boom.update(dt);
+      if (s2.id === "punch" && s2.a > 0.42 || s2.id === "slam" && s2.a > 0.75 || s2.id === "clap" && s2.a > 0.95 || s2.id === "throw" && s2.a > 0.5) this.act = { ...CALM };
+      if (this.grip && this.act.id === "") this.act = { id: "mind", a: 0 };
+      else if (!this.grip && this.act.id === "mind") this.act = { ...CALM };
+      this._bump(dt);
+      this._bore();
+      const h = this.h, foe = this.L.crowd.foe;
+      if (this.anger.size) {
+        if (!foe) this.L.crowd.foe = { x: h.x, y: h.y, z: h.z, k: this.anger };
+        else {
+          foe.x = h.x;
+          foe.y = h.y;
+          foe.z = h.z;
+        }
+      }
+      U.uSense.value += ((this.sense ? 1 : 0) - U.uSense.value) * Math.min(1, dt * 6);
+      if (this.sense && (this.beat = (this.beat || 0) - dt) < 0) {
+        this.beat = 1.1;
+        this.app.sound.play("heart", 0.5);
+      }
+      if (h.speed > 70 && (h.mode === "fly" || h.rushing)) {
+        const k8 = clamp2(h.speed / 340, 0.2, 1.5);
+        if (R11() < dt * 60 * k8) {
+          const q2 = R11() * 6.28, m2 = 1.5 + R11() * 3;
+          this.fx.emit("air", h.x + Math.cos(q2) * m2 + h.vx * 0.06, h.y + 1 + (R11() - 0.5) * 5 + h.vy * 0.06, h.z + Math.sin(q2) * m2 + h.vz * 0.06, 1, { scale: 0.7 + k8 });
+        }
+        const g6 = this.w.sample(h.x, h.z, 1), low = h.y - Math.max(g6.h, g6.water);
+        if (low < 14 && low > -1 && (this.wake = (this.wake || 0) - dt) < 0) {
+          this.wake = 0.05;
+          const wet = g6.water > g6.h;
+          this.fx.emit(wet ? "splash" : "dust", h.x, Math.max(g6.h, g6.water) + 0.2, h.z, wet ? 7 : 3, { ring: 1.2, speed: 7 * k8 + 2, up: wet ? 6 * k8 : 1, flat: !wet, scale: wet ? 2 : 1.1 });
+          if (R11() < 0.3) this.L.crowd.stir(h.x, h.z, 26, "fear", 4);
+        }
+      }
+      if (h.sonic && (this.boomT = (this.boomT || 0) - dt) < 0) {
+        this.boomT = 0.22;
+        const g6 = this.w.sample(h.x, h.z, 1), low = h.y - Math.max(g6.h, g6.water);
+        if (low < 45 && low > -2) {
+          this.L.crowd.stagger(h.x, h.z, 30, 4, 6);
+          this.L.crowd.stir(h.x, h.z, 120, "fear", 6);
+        }
+      }
+    }
+    // ---- strength
+    // Whoever is too near a great blow bursts like a balloon, away from its middle. Returns those who are gone.
+    _crush(x, y, z, core, power, push = [0, 0, 0]) {
+      const out2 = /* @__PURE__ */ new Set();
+      if (core <= 0) return out2;
+      for (const a of this.L.crowd.list) {
+        if (a.dead || a.gone || a.hide || a.held || a.kid) continue;
+        const big = a.type === "b" ? SPECIES[a.spec].big : 1.75, dx = a.x - x, dy = a.y + big * 0.45 - y, dz = a.z - z, d = Math.hypot(dx, dy, dz);
+        if (!within(d, core, big, power)) continue;
+        const l = d + 0.4, v = 9 + 13 * power;
+        a.mine = true;
+        if (this.L.remains.pop(a, [push[0] + dx / l * v, Math.abs(push[1]) + 3 + 4 * power, push[2] + dz / l * v], 1 + 0.8 * power)) out2.add(a);
+      }
+      if (out2.size) this.app.god.shake = Math.max(this.app.god.shake || 0, 0.2 + 0.05 * Math.min(6, out2.size));
+      return out2;
+    }
+    _strike(k8) {
+      const h = this.h, d = this.aim().dir, c = this.r.head, fast = h.mode === "fly" ? clamp2(h.speed / 120, 0, 2) : 0, pow = k8 + fast * 0.5, reach2 = 2.2 + 2.2 * k8, P2 = [c[0] + d[0] * reach2, c[1] - 0.35 + d[1] * reach2, c[2] + d[2] * reach2], r = 1.7 + 4.2 * k8 + fast * 2, v = 15 + 36 * pow;
+      let n = 0;
+      this._sound("punch", P2[0], P2[2], 0.5 + k8 * 0.5);
+      const torn = this._crush(P2[0], P2[1], P2[2], punchCore(k8, fast), Math.min(1, pow), [d[0] * v * 0.5, d[1] * v * 0.5, d[2] * v * 0.5]);
+      n += torn.size;
+      for (const a of this.L.crowd.list) {
+        if (a.dead || a.gone || a.hide || a.held || torn.has(a)) continue;
+        const big = a.type === "b" ? SPECIES[a.spec].big : 1.7, q2 = Math.hypot(a.x - P2[0], a.y + big * 0.45 - P2[1], a.z - P2[2]);
+        if (q2 > r + big * 0.45) continue;
+        n++;
+        a.mine = true;
+        const m2 = v / Math.max(1, big * 0.35);
+        this.L.crowd.toss(a, [d[0] * m2, Math.max(d[1] * m2, 0) + 5 + 9 * pow, d[2] * m2]);
+      }
+      for (const q2 of this.app.terrain.treesNear(P2[0], P2[2], r + 0.6)) {
+        if (Math.abs(this.w.sample(q2[0], q2[1], 1).h - P2[1]) > 5) continue;
+        n++;
+        const p = this.app.terrain.propAt(q2[0], q2[1]);
+        if (k8 < 0.25 && !fast && p && this.L.woods.snap(p, 3, [d[0] * 5, 2, d[2] * 5])) continue;
+        this._fell(q2, [d[0] * v * 0.8, 5 + 8 * pow, d[2] * v * 0.8]);
+        if (n > 5) break;
+      }
+      n += this._wreck(P2[0], P2[1], P2[2], r * 0.7, k8 > 0.3 || fast > 0.5 ? 1 : 0.45, d);
+      const g6 = this.app.world.density(P2[0], P2[1], P2[2]) > -0.6;
+      if (g6 && k8 + fast > 0.12) {
+        const m2 = 1 + 3.4 * k8 + fast;
+        this._shape(this.tag, (s2) => {
+          s2.dig(P2[0] + d[0] * m2 * 0.3, P2[1] + d[1] * m2 * 0.3, P2[2] + d[2] * m2 * 0.3, m2);
+          if (k8 > 0.6) s2.dig(P2[0] + d[0] * m2 * 1.5, P2[1] + d[1] * m2 * 1.5, P2[2] + d[2] * m2 * 1.5, m2 * 0.8);
+        });
+        this.fx.emit("rock", P2[0], P2[1], P2[2], 10 + 20 * k8, { spread: m2 * 0.6, speed: 6 + 8 * k8, up: 4 + 4 * k8, scale: 1 + k8 });
+        this.fx.emit("dust", P2[0], P2[1], P2[2], 8 + 12 * k8, { spread: m2, speed: 3 + 4 * k8, scale: 1 + k8 });
+        n++;
+      }
+      if (k8 > 0.35) {
+        this.fx.emit("dust", P2[0], P2[1] - 0.6, P2[2], 18 * k8, { ring: 1 + k8, speed: 9 * k8 + 3, flat: true, scale: 0.9 });
+        this.app.god.shake = Math.max(this.app.god.shake || 0, 0.25 + 0.5 * k8);
+        this._sound("boom", P2[0], P2[2], k8 * 0.7);
+      }
+      if (n) this.L.crowd.stir(P2[0], P2[2], 16 + 40 * k8, "fear", 5);
+    }
+    // A blow or a landing straight into the ground. r: crater, k: force 0..1
+    _pound(r, k8, core = 0) {
+      const h = this.h, y = h.y;
+      this._crush(h.x, y + 0.6, h.z, core, k8);
+      this._flat(h.x, y, h.z, core * 0.6);
+      this._shape(this.tag || "pound", (s2) => {
+        s2.dig(h.x, y + r * 0.35, h.z, r);
+      });
+      h.y = Math.min(h.y, this.w.footing(h.x, h.z) + 0.05);
+      this.fx.emit("rock", h.x, y + 0.3, h.z, 14 + 26 * k8, { ring: r * 0.8, speed: 5 + 8 * k8, up: 5 + 6 * k8, scale: 0.9 + k8 });
+      this.fx.emit("dust", h.x, y + 0.3, h.z, 16 + 30 * k8, { ring: r, speed: 6 + 9 * k8, flat: true, scale: 1 + k8 });
+      this.app.god.shake = Math.max(this.app.god.shake || 0, 0.35 + 0.6 * k8);
+      this._sound("boom", h.x, h.z, 0.4 + 0.6 * k8);
+      this._hurl(h.x, h.z, r * 1.9 + 2, 10 + 18 * k8);
+      this._wreck(h.x, y, h.z, r * 1.3, 0.4 + k8 * 0.6, null);
+      this.L.crowd.stagger(h.x, h.z, r * 5 + 6, 3, 2);
+      this.L.crowd.stir(h.x, h.z, 30 + 50 * k8, "fear", 5);
+      for (const q2 of this.app.terrain.treesNear(h.x, h.z, r * 1.5).slice(0, 6)) this._fell(q2, [(q2[0] - h.x) * 3, 7, (q2[1] - h.z) * 3]);
+    }
+    // What stands right under a landing goes to pieces: trunks and houses.
+    _flat(x, y, z, r) {
+      if (r < 1) return;
+      for (const q2 of this.app.terrain.treesNear(x, z, r).slice(0, 4)) {
+        const p = this.app.terrain.propAt(q2[0], q2[1]);
+        if (p && Math.abs(p.y - y) < 6) this._splinter(p, [(p.x - x) * 4, 6, (p.z - z) * 4]);
+      }
+      for (const t of this.L.life.towns) {
+        if (!t.b || Math.hypot(t.x - x, t.z - z) > 200) continue;
+        for (const b of t.b) if (b.p > 0 && b.t !== "fire" && Math.hypot(b.x - x, b.z - z) < r + (YARD[b.t] || 4) * 0.3) {
+          this._smash(b, t, [0, 9, 0]);
+          return;
+        }
+      }
+    }
+    _splinter(p, v) {
+      const s2 = this.L.woods.fell(p), g6 = p.scale * s2.grow;
+      this._shatter(s2.make(), { x: p.x, y: p.y, z: p.z, q: [0, -Math.sin(p.rot / 2), 0, Math.cos(p.rot / 2)], scale: g6, tint: tone(p.tint), flesh: WOOD5, mid: s2.d.tall * p.scale * 0.35 }, v, 4);
+      this.fx.emit("leaf", p.x, p.y + 3, p.z, 16, { spread: 1.6, speed: 6, up: 2, push: [v[0] * 0.3, 1, v[2] * 0.3] });
+      this.fx.emit("chip", p.x, p.y + 1, p.z, 18, { spread: 0.5, speed: 8, up: 3, scale: 2 });
+      this._sound("crack", p.x, p.z, 1);
+    }
+    _smash(b, t, v) {
+      const m2 = this._model(b, t);
+      if (this._shatter(m2.geo, { ...m2, flesh: [116, 84, 60], mid: 2 }, v, 6)) this.fx.emit("chip", b.x, m2.y + 2, b.z, 30, { spread: 2, speed: 11, up: 4, scale: 2.6 });
+    }
+    _hurl(x, z, r, v) {
+      for (const a of this.L.crowd.list) {
+        if (a.dead || a.gone || a.hide || a.held) continue;
+        const dx = a.x - x, dz = a.z - z, d = Math.hypot(dx, dz);
+        if (d > r) continue;
+        const big = a.type === "b" ? SPECIES[a.spec].big : 1.7, m2 = v * (1.2 - d / r) / Math.max(1, big * 0.3);
+        a.mine = true;
+        this.L.crowd.toss(a, [dx / (d + 0.3) * m2, m2 * 0.6 + 3, dz / (d + 0.3) * m2]);
+      }
+    }
+    // Houses in reach. power 1 brings them down, less needs several blows.
+    _wreck(x, y, z, r, power, d) {
+      let n = 0;
+      for (const t of this.L.life.towns.slice()) {
+        if (!t.b || Math.hypot(t.x - x, t.z - z) > 200) continue;
+        for (const b of t.b) {
+          if (b.p < 0 || b.t === "fire" || Math.hypot(b.x - x, b.z - z) > r + (YARD[b.t] || 4) * 0.7) continue;
+          const by = this.w.sample(b.x, b.z, 1).h;
+          if (y < by - 3 || y > by + 14) continue;
+          n++;
+          b.hurt = (b.hurt || 0) + power;
+          if (b.hurt < 1) {
+            this.fx.emit("chip", x, y, z, 10, { speed: 4, up: 2, scale: 1.6 });
+            continue;
+          }
+          b.hurt = 0;
+          this.wrong(t);
+          this.L.life.strike(b.x, b.z, 1.2, { power: 2, cause: "hero", people: 0.4, quiet: (t.heroT || 0) > this.h.t - 6 });
+          Object.defineProperty(t, "heroT", { value: this.h.t, writable: true, configurable: true, enumerable: false });
+          this.fx.emit("rock", b.x, by + 2, b.z, 22, { spread: 2, speed: 9, up: 6, scale: 1.7, push: d ? [d[0] * 12, 2, d[2] * 12] : null });
+          this.fx.emit("dust", b.x, by + 1.5, b.z, 14, { spread: 3, speed: 4, scale: 2 });
+          this._sound("crash", b.x, b.z, 0.9);
+          if (n > 5) return n;
+        }
+      }
+      return n;
+    }
+    _house(x, y, z, skip) {
+      for (const t of this.L.life.towns) {
+        if (!t.b || Math.hypot(t.x - x, t.z - z) > 200) continue;
+        for (const b of t.b) if (b.p > 0 && b.t !== "fire" && b !== skip.b && Math.hypot(b.x - x, b.z - z) < (YARD[b.t] || 4) * 0.7 && y < (b.y || (b.y = this.w.sample(b.x, b.z, 1).h)) + 5) return b;
+      }
+      return null;
+    }
+    // A tree leaves the ground and becomes a thing.
+    _fell(q2, v) {
+      const o = this._uproot(q2);
+      if (!o) return null;
+      if (v) {
+        o.vx = v[0];
+        o.vy = v[1];
+        o.vz = v[2];
+        o.sx = (R11() - 0.5) * 7;
+        o.sz = (R11() - 0.5) * 7;
+      }
+      return o;
+    }
+    _uproot(q2) {
+      const p = this.app.terrain.propAt(q2[0], q2[1]);
+      if (!p) return null;
+      const y = p.y, s2 = this.L.woods.fell(p), k8 = p.scale * s2.grow;
+      this.fx.emit("leaf", p.x, y + 3.5 * k8, p.z, 12, { spread: 1.6, speed: 3, up: 1 });
+      this.fx.emit("dust", p.x, y + 0.2, p.z, 6, { spread: 0.6, speed: 2, scale: 0.8 });
+      this._sound("crack", p.x, p.z, 0.8);
+      return this.loose.add("tree", s2.key, p.x, y, p.z, { make: s2.make, tint: p.tint, scale: k8, yaw: p.rot, r: 2 * k8, low: s2.d.tall * [0.18, 0.3, 0.42, 0.5, 0.4][s2.s] });
+    }
+    // A house as a mesh in the world, and its end in the books of its town.
+    _model(b, t) {
+      houses2 = houses2 || buildings();
+      const [kind, roof2] = look(b, CULTURES[t.cul].style, 0.5), k8 = this.L.life.realm(t.k), y = this.w.sample(b.x, b.z, 1).h;
+      return { geo: houses2[kind][0], x: b.x, y, z: b.z, q: [0, -Math.sin(b.r / 2), 0, Math.cos(b.r / 2)], scale: 0.98, kind: 1, tint: roof2.map((v) => v / 255), flag: BANNERS[k8 ? k8.color : 0].map((v) => v / 255) };
+    }
+    _fallen(b, t) {
+      this.wrong(t);
+      this.L.life._break(t, b);
+      t.pop = Math.max(3, t.pop - (b.t === "home" ? 1 : 0));
+      this.L.builds.force = true;
+    }
+    // ---- at speed: whoever is in the way
+    _bump(dt) {
+      const h = this.h, L = this.L, at3 = [h.x, h.y, h.z], was = this.was || at3;
+      this.was = at3;
+      L.slow += ((h.rushing ? 0.35 : 1) - L.slow) * (1 - Math.exp(-dt * 5));
+      if (h.rushing) {
+        if (R11() < dt * 40) this.fx.emit("spark", h.x + (R11() - 0.5) * 0.8, h.y + 0.3 + R11() * 1.5, h.z + (R11() - 0.5) * 0.8, 1, { speed: 2, scale: 1.3, col: [150, 210, 255] });
+        if (h.ground && h.speed > 24 && R11() < dt * 50) this.fx.emit("dust", h.x, h.y + 0.15, h.z, 1, { spread: 0.4, speed: 2, up: 1, scale: 0.9 });
+      }
+      if (h.speed < (h.rushing ? 18 : 36) || !L.flow) return;
+      const d = [at3[0] - was[0], at3[1] - was[1], at3[2] - was[2]], dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+      if (dd > 1e4) return;
+      const v = h.speed, k8 = Math.min(1, 42 / v), push = [h.vx * k8, h.vy * k8, h.vz * k8];
+      let n = 0;
+      for (const a of L.crowd.list) {
+        if (a.hide || a.gone || a.dead || a.held) continue;
+        const big = a.type === "b" ? SPECIES[a.spec].big : 1.75, x = a.x - was[0], y = a.y + big * 0.45 - was[1] - 0.9, z = a.z - was[2], t = dd > 1e-6 ? clamp2((x * d[0] + y * d[1] + z * d[2]) / dd, 0, 1) : 0, q2 = Math.hypot(x - d[0] * t, Math.max(0, Math.abs(y - d[1] * t) - big * 0.45), z - d[2] * t);
+        if (q2 > 0.7 + big * 0.3) continue;
+        if (a.kid) {
+          const l = Math.hypot(h.vx, h.vz) || 1, s2 = R11() < 0.5 ? 1 : -1;
+          a.x += h.vz / l * 1.9 * s2;
+          a.z -= h.vx / l * 1.9 * s2;
+          a.fear = 6;
+          a.fx = h.x;
+          a.fz = h.z;
+          continue;
+        }
+        if (L.remains.burst(a, push, clamp2(v / 110, 0.5, 1.7))) n++;
+        if (big > 3) {
+          h.vx *= 0.9;
+          h.vz *= 0.9;
+        }
+      }
+      if (n) {
+        this.app.god.shake = Math.max(this.app.god.shake || 0, 0.12 + 0.05 * Math.min(4, n));
+        L.crowd.stir(h.x, h.z, 30, "fear", 6);
+      }
+    }
+    // Something struck at speed flies apart: a tree, a house.
+    _shatter(geo, o, v, n) {
+      const L = this.L.remains, m2 = 2.2 * (o.scale || 1), c = [o.x, o.y + (o.mid || 2), o.z], plane = () => {
+        const a = R11() * 6.28, y = R11() * 1.6 - 0.8, r = Math.sqrt(1 - y * y), N7 = [Math.cos(a) * r, y, Math.sin(a) * r], p = c.map((q2) => q2 + (R11() - 0.5) * m2 * 0.5);
+        return [...N7, N7[0] * p[0] + N7[1] * p[1] + N7[2] * p[2]];
+      };
+      let all = L.cutThing(geo, plane(), o);
+      if (!all) return false;
+      for (let i = 2; i < n; i++) {
+        const s2 = all.sort((a, b) => b.r - a.r)[0], P2 = plane(), q2 = s2.c.p, H2 = L.cutThing(s2.skin, [P2[0], P2[1], P2[2], P2[0] * q2[0] + P2[1] * q2[1] + P2[2] * q2[2]], { ...s2.o, x: q2[0], y: q2[1], z: q2[2], q: s2.c.q.slice(), scale: s2.S });
+        if (!H2) continue;
+        L._drop(s2);
+        all = all.filter((e) => e !== s2).concat(H2);
+      }
+      for (const s2 of all) {
+        const p = s2.c.p, k8 = 0.25 + R11() * 0.7, l = Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) || 1;
+        s2.c.rest = 0;
+        s2.u.uHot.value = 0;
+        s2.t = 2.3;
+        s2.c.v = [v[0] * k8 + (p[0] - c[0]) / l * 5, Math.abs(v[1]) * k8 + 3 + R11() * 6, v[2] * k8 + (p[2] - c[2]) / l * 5];
+        s2.c.w = [0, 1, 2].map(() => (R11() - 0.5) * 9);
+      }
+      return true;
+    }
+    // ---- the mind
+    _grab() {
+      const o = this.target = this.aim();
+      if (!o.grab) {
+        this.app.sound.play("undo", 0.3);
+        return;
+      }
+      const w = this.w, h = this.h;
+      this.act = { id: "mind", a: 0 };
+      this._sound("lift", o.x, o.z, 0.8);
+      let g6;
+      if (o.body) {
+        const b = o.body;
+        b.mine = true;
+        this.L.crowd.lift(b, b.x, b.y, b.z);
+        g6 = { body: b, r: b.type === "b" ? SPECIES[b.spec].big * 0.6 : 0.9 };
+        if (b.type === "p" && b.town) this.wrong(b.town, 0.4);
+      } else if (o.house) {
+        const b = o.house, t = o.town, [kind, roof2] = look(b, CULTURES[t.cul].style, 0.5), y = w.sample(b.x, b.z, 1).h, thing = this.loose.add("house", kind, b.x, y, b.z, { tint: pack(roof2), flag: pack(BANNERS[this.L.life.realm(t.k) ? this.L.life.realm(t.k).color : 0]), yaw: b.r, r: (YARD[b.t] || 4) * 0.8, low: 2.4, scale: 0.92, b });
+        this.wrong(t);
+        this.L.life._break(t, b);
+        t.pop = Math.max(3, t.pop - (b.t === "home" ? 1 : 0));
+        this.L.builds.force = true;
+        this.fx.emit("dust", b.x, y + 0.4, b.z, 26, { ring: 3, speed: 4, scale: 1.8 });
+        this._sound("crack", b.x, b.z, 1);
+        g6 = { thing, r: thing.r };
+      } else if (o.tree) {
+        const thing = this._uproot(o.tree);
+        if (!thing) return;
+        g6 = { thing, r: 2 };
+      } else {
+        const r = 1.7, x = o.x, y = o.y, z = o.z;
+        this._shape(this.tag, (s2) => {
+          s2.dig(x, y - 0.2, z, r);
+        });
+        const thing = this.loose.add("rock", 0, x, y - 0.4, z, { tint: this._turf(x, z), r: 1.5, scale: 1.45, low: 0 });
+        this.fx.emit("dust", x, y, z, 12, { ring: 1.4, speed: 3, scale: 1.2 });
+        this.fx.emit("rock", x, y, z, 10, { spread: 1, speed: 3, up: 3 });
+        g6 = { thing, r: 1.6 };
+      }
+      if (g6.thing) g6.thing.held = true;
+      const q2 = g6.body || g6.thing;
+      g6.far = clamp2(Math.hypot(q2.x - h.x, q2.y - h.y, q2.z - h.z), 3 + g6.r * 1.4, 9 + g6.r * 2.4);
+      this.grip = g6;
+      this.app.ui.hud.sync();
+    }
+    _turf(x, z) {
+      const c = this.app.terrain.toneAt(x, z);
+      return pack(c);
+    }
+    _carry(dt) {
+      const g6 = this.grip, q2 = g6.body || g6.thing;
+      if (g6.body && (q2.dead || q2.gone || !this.L.crowd.list.includes(q2)) || g6.thing && q2.gone) {
+        this.grip = null;
+        return;
+      }
+      const e = this.r.head, d = this.target.dir, far5 = g6.far, s2 = this.w, mid = g6.body ? g6.r * 0.7 : (g6.thing.low || 0) * g6.thing.scale;
+      let x = e[0] + d[0] * far5, y = e[1] + d[1] * far5 - mid, z = e[2] + d[2] * far5;
+      const H2 = s2.edge - 1.5;
+      x = clamp2(x, -H2, H2);
+      z = clamp2(z, -H2, H2);
+      const f2 = s2.sample(x, z, 1).h;
+      if (this.r.under < 0.5) y = Math.max(y, f2 + 0.15);
+      const k8 = 1 - Math.exp(-dt * 7);
+      q2.x += (x - q2.x) * k8;
+      q2.y += (y - q2.y) * k8;
+      q2.z += (z - q2.z) * k8;
+      if (g6.thing) {
+        q2.yaw += dt * 0.35;
+        q2.rx += (0.1 * Math.sin(this.h.t * 1.3) - q2.rx) * k8;
+        q2.rz += (0.1 * Math.cos(this.h.t * 1.1) - q2.rz) * k8;
+      }
+      if (R11() < dt * 14) this.fx.emit("note", q2.x, q2.y + g6.r * 0.6, q2.z, 1, { spread: g6.r, up: 0.4, scale: 0.7, col: [150, 220, 255] });
+    }
+    _letGo(v) {
+      const g6 = this.grip;
+      this.grip = null;
+      if (!g6) return;
+      const hard = Math.hypot(...v) > 6;
+      if (g6.body) {
+        if (!g6.body.dead) this.L.crowd.toss(g6.body, v);
+        if (!hard && g6.body.dead !== true) g6.body.soft = true;
+      } else {
+        const b = g6.thing;
+        b.held = false;
+        b.vx = v[0];
+        b.vy = v[1];
+        b.vz = v[2];
+        b.thrown = hard;
+        if (hard) {
+          b.sx = (R11() - 0.5) * 4;
+          b.sz = (R11() - 0.5) * 4;
+        }
+      }
+      this.app.ui.hud.sync();
+    }
+    // Something loose came down.
+    _crash(b, v, wet) {
+      const big = b.r, k8 = clamp2(v / 60, 0, 1.4), x = b.x, y = b.y, z = b.z;
+      if (wet) {
+        this.fx.emit("splash", x, y + 0.5, z, 30, { spread: big, speed: 5 + 6 * k8, up: 7 + 6 * k8, scale: 2.5 });
+        this._sound("water", x, z, 0.8);
+        this.loose._drop(b);
+        return;
+      }
+      if (v < 9) {
+        this._sound("thud", x, z, 0.4);
+        this.fx.emit("dust", x, y + 0.2, z, 6, { spread: big, speed: 1.5, scale: 1 });
+        return;
+      }
+      this._sound(b.kind === "house" ? "crash" : "boom", x, z, 0.3 + k8 * 0.7);
+      this.fx.emit("dust", x, y + 0.4, z, 16 + 22 * k8, { ring: big * 0.7, speed: 4 + 9 * k8, flat: true, scale: 1 + big * 0.3 });
+      this.fx.emit(b.kind === "tree" ? "leaf" : "rock", x, y + 1, z, 20, { spread: big * 0.6, speed: 8 + 6 * k8, up: 5, scale: 1 + big * 0.25 });
+      this.app.god.shake = Math.max(this.app.god.shake || 0, clamp2(k8 * 0.5 * (1 - Math.hypot(x - this.h.x, z - this.h.z) / 260), 0, 0.8));
+      if (v > 24 && b.kind !== "tree") this._shape(this.tag, (s2) => {
+        s2.dig(x, this.w.sample(x, z, 1).h + big * 0.25, z, Math.min(big * (0.7 + 0.4 * k8), 6));
+      });
+      this._hurl(x, z, big * 1.5 + 2, 8 + 18 * k8);
+      this._wreck(x, y + 1, z, big, 0.5 + k8, null);
+      this.L.crowd.stir(x, z, 26 + big * 4, "fear", 5);
+      if (b.kind !== "tree" || v > 45) this.loose._drop(b);
+    }
+    // ---- sky and earth
+    _cast() {
+      if (this.tick > 0) return;
+      const o = this.target, kind = this.kind[this.id], w = this.L.wrath, once = kind === "tornado" || kind === "quake" || kind === "volcano" || kind === "wave";
+      if (this.once === this.tag && once) return;
+      this.once = this.tag;
+      if (!this.L.flow && this.id === "sky") {
+        this.app.ui.toast("Time stands still. Let it run to see this happen.");
+        this.tick = 9;
+        return;
+      }
+      let p = o;
+      if (o.sky) {
+        const c = this.r.head, t = 140;
+        p = { x: clamp2(c[0] + o.dir[0] * t, -this.w.edge + 2, this.w.edge - 2), y: 0, z: clamp2(c[2] + o.dir[2] * t, -this.w.edge + 2, this.w.edge - 2) };
+      }
+      this.fx.emit("light", this.h.x, this.h.y + 2.2, this.h.z, 2, { spread: 0.4, up: 3 });
+      if (this.id === "earth" && !once) {
+        this.tick = 0.09;
+        const r = 7;
+        this._shape(this.tag, (s2) => {
+          s2(kind, p.x, p.z, r, 1);
+          s2(kind, p.x, p.z, r * 0.7, 1);
+        });
+        if (R11() < 0.5) this.fx.emit("dust", p.x, this.w.sample(p.x, p.z, 1).h + 0.3, p.z, 3, { ring: r * 0.7, speed: 2, scale: 1.3 });
+        if ((this.beat2 = (this.beat2 || 0) + 1) % 3 === 0) this._sound("earth", p.x, p.z, 0.8);
+        this.L.crowd.stir(p.x, p.z, 14, "fear", 3);
+        return;
+      }
+      if (kind === "lightning") {
+        this.tick = 0.34;
+        w.bolt(p.x, p.z, 0.8);
+        return;
+      }
+      this.tick = once ? 9 : 0.4;
+      const say = w.cast(kind, p, kind === "quake" ? 22 : kind === "volcano" ? 34 : kind === "tornado" ? 18 : kind === "wave" ? 60 : 34, 0.7);
+      if (say) {
+        this.app.ui.toast(say);
+        this.tick = 2;
+      }
+    }
+    // ---- what the body went through
+    felt(e) {
+      const h = this.h, s2 = this.app.sound, god = this.app.god;
+      if (e.k === "bore") this.bores.push(e);
+      else if (e.k === "mach") this.boom.go();
+      else if (e.k === "land") {
+        if (e.v < 12) {
+          s2.play("step", 1);
+          return;
+        }
+        this.act = { id: "slam", a: 0 };
+        const k8 = clamp2((e.v - 14) / 46, 0, 1);
+        if (e.v < 24 || e.roof) {
+          this._crush(h.x, h.y + 0.6, h.z, landCore(e.v), k8);
+          s2.play("thud", 0.5 + k8);
+          this.fx.emit("dust", h.x, h.y + 0.1, h.z, 14, { ring: 0.8, speed: 5, flat: true, scale: 0.9 });
+          if (e.roof && e.v > 24) this._wreck(h.x, h.y - 2, h.z, 1, 1, null);
+        } else {
+          this.tag = `land${++this.n}`;
+          this._pound(1.4 + 3.4 * k8, k8, landCore(e.v));
+        }
+      } else if (e.k === "stone") {
+        s2.play("thud", 1);
+        this.fx.emit("dust", e.x, e.y, e.z, 8, { spread: 0.6, speed: 3 });
+      } else if (e.k === "wall") {
+        s2.play("wall", 1);
+        god.shake = Math.max(god.shake || 0, 0.4 + Math.min(0.6, e.v / 600));
+        if (!this.told.has("wall")) {
+          this.told.add("wall");
+          this.app.ui.toast("Cardboard. The world ends here.", 4e3);
+        }
+      } else if (e.k === "smash") {
+        if (e.o.tree) {
+          const p = this.app.terrain.propAt(e.o.x, e.o.z) || this.app.terrain.propAt(...this.app.terrain.treesNear(e.o.x, e.o.z, 0.3)[0] || [1e9, 0]), k8 = Math.min(1, 34 / e.v);
+          if (p) this._splinter(p, [h.vx * k8, h.vy * k8, h.vz * k8]);
+        } else {
+          const b = e.o.b, t = e.o.t;
+          if (b && t && b.p > 0) {
+            const k8 = Math.min(1, 26 / e.v);
+            this._smash(b, t, [h.vx * k8, h.vy * k8, h.vz * k8]);
+          }
+          this._wreck(e.o.x, h.y, e.o.z, 1.5, 1, [h.vx / e.v, 0, h.vz / e.v]);
+        }
+      } else if (e.k === "splash") {
+        const k8 = clamp2(e.v / 60, 0.1, 1.4);
+        this.fx.emit("splash", h.x, e.y + 0.1, h.z, 14 + 40 * k8, { spread: 0.8, speed: 3 + 7 * k8, up: 4 + 9 * k8, scale: 1.4 + k8 });
+        s2.play("water", 0.5 + k8 * 0.5);
+      } else if (e.k === "jump") {
+        s2.play("jump", 0.5);
+        this.fx.emit("dust", h.x, h.y + 0.1, h.z, 5, { spread: 0.3, speed: 1.6, scale: 0.6 });
+      } else if (e.k === "fly") s2.play("gust", 0.6);
+    }
+    _bore() {
+      const l = this.bores;
+      if (!l.length) return;
+      this.bores = [];
+      if (this.boreT > 3) this.flight++;
+      this.boreT = 0;
+      const w = this.w;
+      if (w.edits.ops.length < 6e3) this._shape(`flight${this.flight}`, (s2) => {
+        for (const b of l) s2.dig(b.x, b.y, b.z, b.r);
+      });
+      const e = l[l.length - 1], k8 = clamp2(e.v / 300, 0.2, 1);
+      this.fx.emit("rock", e.x, e.y, e.z, 9, { spread: e.r, speed: 8 + 8 * k8, up: 3, scale: 1.8 });
+      this.fx.emit("dust", e.x, e.y, e.z, 6, { spread: e.r, speed: 4, scale: 2.4 });
+      this.app.god.shake = Math.max(this.app.god.shake || 0, 0.35);
+      if ((this.boreS = (this.boreS || 0) + 1) % 5 === 1) this.app.sound.play("bore", k8);
+    }
+    // A town was wronged: its realm sends its guards, and the news travels.
+    wrong(t, much = 1) {
+      const l = this.L.life, k8 = l.realm(t.k);
+      if (!k8) return;
+      t.faith = Math.max(0, t.faith - 0.05 * much);
+      t.fear = Math.min(1, t.fear + 0.12 * much);
+      if (much >= 1 && !this.anger.has(k8.id)) {
+        this.anger.add(k8.id);
+        l.tell("wrath", `A god in a body strikes ${t.name}. The ${k8.name} calls its guards.`, t.x, t.z, true);
+      }
+    }
+    slew(a) {
+      const o = a.town || a.unit;
+      if (o) this.wrong(a.town || { k: o.k, faith: 0, fear: 0, name: "its army", x: a.x, z: a.z });
     }
   };
 
@@ -54001,8 +54265,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
     const legs = [];
     for (let i = 0; i < n; i++) {
       const own2 = asIs ? old[i] : null, isF = own2 ? own2.on === "chest" : n > 1 && i === n - 1, tp = own2 || (isF ? front || null : hind || front || null), r0 = hind ? hind.r[0] : Math.min(H2 * 0.55, W10 * 0.6), raw = tp ? tp.p.map((q2, j) => [q2[0], q2[1], tp.r[j]]) : hind ? legsFor(hind.p[0][1], hind.r[0] * 0.86, isF).map((q2, j) => [q2[0], q2[1], hind.r[j] * 0.85]) : legsFor(stand, r0, isF), z = spots[i], relA = own2 ? own2.p[0][1] - at2(S4, z, 1) : rel, yA = Math.max(stand * m2.legs * 0.22, onBody(z, at2(S4, z, 1) + relA)), ky = yA / raw[0][1], kz = own2 && Math.abs(ky - m2.legs) < 0.02 ? m2.legs : ky, X2 = tp ? tp.x : W10 * 0.62, xf = tp ? tp.xf === void 0 ? tp.x * 0.94 : tp.xf : W10 * 0.75, src = tp || hind || {};
-      const foot = P2.foot || src.foot || "paw", rf = m2.legFat * Math.pow(clamp2(ky, 0.3, 3), 0.25), R12 = raw.map((q2) => q2[2] * rf), slope = (Z(raw[0][0]) - Z(z)) * 0;
-      legs.push({ on: isF ? "chest" : "hip", x: X2 * m2.wide, xf: xf * m2.wide * m2.stance, ...own2 ? own2.ph ? { ph: own2.ph } : {} : n > 2 && !isF && i ? { ph: n === 3 ? 0.5 : i === 1 ? 0.5 : 0.75 } : {}, p: raw.map(([a, y], j) => [Z(z) + slope + (a - raw[0][0]) * kz, j ? Math.max(0, y * ky) : yA]), r: R12, foot, ...foot === "paw" && m2.claws > 0.04 ? { claw: (src.claw || R12[3] * 1.1) * (src.claw ? m2.claws * 2 : m2.claws) } : {}, ...foot === "bird" ? { toe: (src.toe || R12[3] * 4.2) * (0.75 + 0.5 * m2.claws) } : src.toe ? { toe: src.toe } : {}, ...src.sides ? { sides: src.sides } : {}, ...src.calf ? { calf: src.calf } : {} });
+      const foot = P2.foot || src.foot || "paw", rf = m2.legFat * Math.pow(clamp2(ky, 0.3, 3), 0.25), R13 = raw.map((q2) => q2[2] * rf), slope = (Z(raw[0][0]) - Z(z)) * 0;
+      legs.push({ on: isF ? "chest" : "hip", x: X2 * m2.wide, xf: xf * m2.wide * m2.stance, ...own2 ? own2.ph ? { ph: own2.ph } : {} : n > 2 && !isF && i ? { ph: n === 3 ? 0.5 : i === 1 ? 0.5 : 0.75 } : {}, p: raw.map(([a, y], j) => [Z(z) + slope + (a - raw[0][0]) * kz, j ? Math.max(0, y * ky) : yA]), r: R13, foot, ...foot === "paw" && m2.claws > 0.04 ? { claw: (src.claw || R13[3] * 1.1) * (src.claw ? m2.claws * 2 : m2.claws) } : {}, ...foot === "bird" ? { toe: (src.toe || R13[3] * 4.2) * (0.75 + 0.5 * m2.claws) } : src.toe ? { toe: src.toe } : {}, ...src.sides ? { sides: src.sides } : {}, ...src.calf ? { calf: src.calf } : {} });
       legs[i].p[3][1] = 0;
     }
     if (m2.arms > 0.04) {
@@ -54141,7 +54405,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       if (t > 1 && small.length && buildBody(g6, 0).skin.count > 1740) small.shift().fine = true;
       near2 = buildBody(g6, 1);
     }
-    const L = P2.life, d = powers(P2, whole2), R12 = P2.ref && P2.ref.realm === L.realm ? P2.ref : null, by = (n) => R12 ? R12[n] * d[n] / Math.max(0.01, R12.d[n]) : d[n], big = by("big"), shield = clamp2(R12 ? R12.shield + d.shield - R12.d.shield : d.shield, 0, 0.92), raw = R12 ? R12.fang + d.fang - R12.d.fang : d.fang < 0.75 ? 0 : d.fang, fang = clamp2(Math.round(raw), L.diet === "meat" && !(R12 && R12.fang === 0 && R12.d.big > 0 && L.realm === "air") ? 1 : 0, 12), run = clamp2(by("run"), 0.2, 16), walk = clamp2(by("walk"), 0.1, 9);
+    const L = P2.life, d = powers(P2, whole2), R13 = P2.ref && P2.ref.realm === L.realm ? P2.ref : null, by = (n) => R13 ? R13[n] * d[n] / Math.max(0.01, R13.d[n]) : d[n], big = by("big"), shield = clamp2(R13 ? R13.shield + d.shield - R13.d.shield : d.shield, 0, 0.92), raw = R13 ? R13.fang + d.fang - R13.d.fang : d.fang < 0.75 ? 0 : d.fang, fang = clamp2(Math.round(raw), L.diet === "meat" && !(R13 && R13.fang === 0 && R13.d.big > 0 && L.realm === "air") ? 1 : 0, 12), run = clamp2(by("run"), 0.2, 16), walk = clamp2(by("walk"), 0.1, 9);
     const f2 = { id: id2, name: P2.name, plural: plural2(P2.name), era: "Made", realm: L.realm, home: L.realm === "sea" ? [B2.OCEAN] : [...new Set(L.homes.flatMap((h) => HOMES2[h].b).concat(L.realm === "air" && L.homes.includes("wetland") ? [B2.OCEAN] : []))], group: L.group, diet: L.diet, big: round3(clamp2(big, 0.09, 16)), walk: round3(Math.min(walk, run)), run: round3(run), fang, voice: P2.voice };
     if (shield > 0.08) f2.shield = round3(shield);
     if ((L.diet === "plant" || L.diet === "both") && L.realm === "land" && (d.reach > 2.7 || d.trunk && d.tall > 2.2)) f2.browse = true;
@@ -54261,8 +54525,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       P2.from = String(P2.from || "").slice(0, 40);
       P2.size = num5(P2.size, 1e-3, 1e3, 1);
       fit(P2);
-      const R12 = P2.ref;
-      if (!R12 || !REALMS.includes(R12.realm) || !R12.d || !["big", "run", "walk", "fang", "shield"].every((k8) => Number.isFinite(R12[k8]) && R12[k8] >= 0 && R12[k8] < 50 && Number.isFinite(R12.d[k8]) && R12.d[k8] >= 0 && R12.d[k8] < 90)) delete P2.ref;
+      const R13 = P2.ref;
+      if (!R13 || !REALMS.includes(R13.realm) || !R13.d || !["big", "run", "walk", "fang", "shield"].every((k8) => Number.isFinite(R13[k8]) && R13[k8] >= 0 && R13[k8] < 50 && Number.isFinite(R13.d[k8]) && R13.d[k8] >= 0 && R13.d[k8] < 90)) delete P2.ref;
       if (!buildBody(genome(P2), 0).skin.p.every(Number.isFinite)) return null;
       const o = {};
       for (const k8 of ["v", "id", "name", "from", "base", "m", "foot", "parts", "col", "size", "life", "voice", "ref", "date"]) if (P2[k8] !== void 0) o[k8] = P2[k8];
@@ -54582,7 +54846,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         const now = where(P2.m);
         if (!now) return null;
         const J2 = now.moves.map(([c2]) => {
-          const R12 = RANGE[c2], d = (R12.max - R12.min) * 0.02 * (P2.m[c2] + (R12.max - R12.min) * 0.02 > R12.max ? -1 : 1), e2 = where({ ...P2.m, [c2]: P2.m[c2] + d }), s2 = (R12.max - R12.min) / d;
+          const R13 = RANGE[c2], d = (R13.max - R13.min) * 0.02 * (P2.m[c2] + (R13.max - R13.min) * 0.02 > R13.max ? -1 : 1), e2 = where({ ...P2.m, [c2]: P2.m[c2] + d }), s2 = (R13.max - R13.min) / d;
           return e2 ? [(e2.s[0] - now.s[0]) * s2, (e2.s[1] - now.s[1]) * s2] : [0, 0];
         }), e = [T2[0] - now.s[0], T2[1] - now.s[1]], soft = 900;
         let a = soft, b = 0, c = soft, u = 0, v = 0;
@@ -54595,8 +54859,8 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         }
         const D2 = a * c - b * b, step = [(u * c - v * b) / D2, (v * a - u * b) / D2];
         now.moves.forEach(([n], j) => {
-          const R12 = RANGE[n];
-          P2.m[n] = clamp2(P2.m[n] + clamp2(step[j], -0.25, 0.25) * (R12.max - R12.min), R12.min, R12.max);
+          const R13 = RANGE[n];
+          P2.m[n] = clamp2(P2.m[n] + clamp2(step[j], -0.25, 0.25) * (R13.max - R13.min), R13.min, R13.max);
         });
       }
       this.stale = true;
@@ -55281,7 +55545,7 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
       this.food.replaceChildren(el("p", {}, f2.diet === "plant" ? f2.browse ? "Feeds on grass and tears leaves from the trees." : f2.realm === "sea" ? "Feeds on weed and drifting life." : "Feeds on grass, herbs and fruit." : prey.length ? `Would hunt ${say(prey)}.` : f2.diet === "fish" ? "Would find no fish it can catch." : "Would find nothing it can bring down: too small, too slow or too gentle."), el("p", {}, foes.length ? `Hunted by ${say(foes)}.` : "Nothing known would dare to hunt it."));
     }
     _voice() {
-      const P2 = this.plan, v = P2.voice, ring2 = () => {
+      const P2 = this.plan, v = P2.voice, ring3 = () => {
         clearTimeout(this.ringT);
         this.ringT = setTimeout(() => {
           if (this.view === "edit") {
@@ -55297,11 +55561,11 @@ void main(){ int g=int(aN.w); if(g>0&&((g<16?int(a3.x)>>g:int(a3.y)>>(g-16))&1)=
         Object.assign(v, q2);
         this.touch(false);
         this.again();
-        ring2();
+        ring3();
       } }, n))), ...VOICE.map(([k8, n, ends]) => this.ui.slider(n, v[k8], 0, 1, 0.01, (q2) => {
         v[k8] = q2;
         this.touch(false);
-        ring2();
+        ring3();
       }, ends))];
     }
   };
@@ -56288,17 +56552,17 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       if (e.pointerType === "mouse") this.at = [e.clientX, e.clientY];
       const s2 = this.stick;
       if (s2 && s2.id === e.pointerId) {
-        const R12 = 52;
+        const R13 = 52;
         let dx = e.clientX - s2.x, dy = e.clientY - s2.y;
         const l = Math.hypot(dx, dy);
-        if (l > R12 * 1.5) {
-          s2.x += dx * (1 - R12 * 1.5 / l);
-          s2.y += dy * (1 - R12 * 1.5 / l);
+        if (l > R13 * 1.5) {
+          s2.x += dx * (1 - R13 * 1.5 / l);
+          s2.y += dy * (1 - R13 * 1.5 / l);
           dx = e.clientX - s2.x;
           dy = e.clientY - s2.y;
         }
-        s2.dx = Math.max(-1, Math.min(1, dx / R12));
-        s2.dy = Math.max(-1, Math.min(1, dy / R12));
+        s2.dx = Math.max(-1, Math.min(1, dx / R13));
+        s2.dy = Math.max(-1, Math.min(1, dy / R13));
         this.app.ui.hud.stick(s2);
         return;
       }
@@ -56366,7 +56630,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
   };
 
   // src/mortal/hands.js
-  var R11 = Math.random;
+  var R12 = Math.random;
   var face5 = (dx, dz) => Math.atan2(-dx, dz);
   var wrap4 = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   var gear = (g6, tints, scale) => {
@@ -56375,7 +56639,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
   };
   var BONE4 = [226, 218, 196];
   var GREY2 = [150, 150, 154];
-  var LOOKS2 = { dead: () => gear([G.MAN, G.TUNIC, R11() < 0.5 ? G.SPEAR : G.SWORD], [BONE4, [96, 88, 82], BONE4, BONE4], 1), knight: () => gear([G.MAN, G.TUNIC, G.HELM, G.ARMOUR, G.SWORD, G.SHIELD], [BONE4, [70, 60, 70], [92, 40, 44], BONE4], 1.04), king: () => gear([G.MAN, G.ROBE, G.CROWN, G.CAPE, G.ARMOUR, G.SWORD, G.BEARD], [BONE4, [58, 40, 74], [110, 30, 40], [210, 206, 200]], 1.34), stone: () => gear([G.MAN, G.TUNIC, G.HELM, G.HAMMER], [GREY2, [128, 128, 134], [112, 112, 120], GREY2], 1.42), colossus: () => gear([G.MAN, G.ROBE, G.HELM, G.ARMOUR, G.STAFF, G.CAPE], [GREY2, [104, 112, 122], [186, 150, 70], GREY2], 2.3) };
+  var LOOKS2 = { dead: () => gear([G.MAN, G.TUNIC, R12() < 0.5 ? G.SPEAR : G.SWORD], [BONE4, [96, 88, 82], BONE4, BONE4], 1), knight: () => gear([G.MAN, G.TUNIC, G.HELM, G.ARMOUR, G.SWORD, G.SHIELD], [BONE4, [70, 60, 70], [92, 40, 44], BONE4], 1.04), king: () => gear([G.MAN, G.ROBE, G.CROWN, G.CAPE, G.ARMOUR, G.SWORD, G.BEARD], [BONE4, [58, 40, 74], [110, 30, 40], [210, 206, 200]], 1.34), stone: () => gear([G.MAN, G.TUNIC, G.HELM, G.HAMMER], [GREY2, [128, 128, 134], [112, 112, 120], GREY2], 1.42), colossus: () => gear([G.MAN, G.ROBE, G.HELM, G.ARMOUR, G.STAFF, G.CAPE], [GREY2, [104, 112, 122], [186, 150, 70], GREY2], 2.3) };
   var bandit = (m2, k8) => {
     const cloth = [[92, 70, 54], [70, 62, 58], [104, 60, 48]][Math.floor(m2.roll * 3)], skin = [[232, 188, 154], [190, 136, 96], [122, 80, 56]][Math.floor(m2.roll * 7) % 3];
     return gear([m2.sex ? G.WOMAN : G.MAN, G.TUNIC, m2.sex ? G.LONG : G.SHORT, k8 === "captain" ? G.CAPE : G.HOOD, ...k8 === "captain" ? [G.ARMOUR, G.SWORD, G.SHIELD] : [k8 === "archer" ? G.BOW : m2.roll < 0.5 ? G.CLUB : G.SPEAR], ...m2.sex ? [] : [G.BEARD]], [skin, cloth, k8 === "captain" ? [150, 36, 36] : [60, 50, 46], [52, 38, 30]], 0.97 + m2.roll * 0.08);
@@ -56714,8 +56978,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this.slowT = 1;
         this._second();
       }
-      if (this.wisp > 0 && R11() < dt * 14) this.fx.emit("light", h.x + Math.sin(h.t * 1.3) * 0.8, h.y + 2.1, h.z + Math.cos(h.t * 1.3) * 0.8, 1, { spread: 0.08, scale: 0.7, col: [255, 236, 255] });
-      if (this.hide > 0 && R11() < dt * 10) this.fx.emit("smoke", h.x, h.y + 0.8, h.z, 1, { spread: 0.7, scale: 1.2, up: 0.3 });
+      if (this.wisp > 0 && R12() < dt * 14) this.fx.emit("light", h.x + Math.sin(h.t * 1.3) * 0.8, h.y + 2.1, h.z + Math.cos(h.t * 1.3) * 0.8, 1, { spread: 0.08, scale: 0.7, col: [255, 236, 255] });
+      if (this.hide > 0 && R12() < dt * 10) this.fx.emit("smoke", h.x, h.y + 0.8, h.z, 1, { spread: 0.7, scale: 1.2, up: 0.3 });
     }
     _me() {
       const h = this.h, r = this.r;
@@ -56734,7 +56998,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       let burn = 0;
       for (const f2 of L.sky.fires.values()) if (Math.abs(f2.x - h.x) < 1.7 && Math.abs(f2.z - h.z) < 1.7 && !deep) burn = 1;
       if (h.ground && !deep && this.w.landBiome(h.x, h.z, 1) === B2.LAVA && Math.abs(this.w.S.h - h.y) < 1) burn = 1.6;
-      if (burn && R11() < dt * 9) this.fx.emit("flame", h.x, h.y + 0.6, h.z, 1, { spread: 0.3, scale: 0.8 });
+      if (burn && R12() < dt * 9) this.fx.emit("flame", h.x, h.y + 0.6, h.z, 1, { spread: 0.3, scale: 0.8 });
       let well = 0;
       for (const q2 of this.S.wells) if (Math.hypot(q2.x - h.x, q2.z - h.z) < 9) well = 6;
       if (!well && this.m.spells.length) {
@@ -56927,7 +57191,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       hits.sort((a, b) => a[0] - b[0]);
       const n = w.stab || !w.id ? 1 : heavy ? 3 : 2;
       if (hits.length) {
-        for (const [, a] of hits.slice(0, n)) this._hit(a, w.dmg * (heavy ? 1.85 : 1) * (0.9 + R11() * 0.2), { push: heavy ? 5 : 1.6, stun: heavy ? 0.8 : 0, w });
+        for (const [, a] of hits.slice(0, n)) this._hit(a, w.dmg * (heavy ? 1.85 : 1) * (0.9 + R12() * 0.2), { push: heavy ? 5 : 1.6, stun: heavy ? 0.8 : 0, w });
         return;
       }
       const t = this.target;
@@ -56955,7 +57219,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.app.god.shake = Math.max(this.app.god.shake || 0, 0.05 + (o.stun ? 0.08 : 0));
       this.hud.hit(a, r);
       if (o.w) this.learn(o.w.skill, 1.2 + r.dealt * 0.03);
-      if (r.dealt > F.health(a) * 0.9 && r.dead && a.type === "p" && gory && o.stun && R11() < 0.35) this.L.remains.stain(a.x, a.z, 0.8, [150, 14, 20], a.y);
+      if (r.dealt > F.health(a) * 0.9 && r.dead && a.type === "p" && gory && o.stun && R12() < 0.35) this.L.remains.stain(a.x, a.z, 0.8, [150, 14, 20], a.y);
       return r;
     }
     // At war with the realm of the mortal's home, or already hunted there: nobody calls it a crime.
@@ -57020,7 +57284,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
           b.fear = 20;
         }
         this.L.life.tell("town", `${m2.name} drove out ${L.camp.name}.`, L.camp.x, L.camp.z);
-        const g6 = 25 + Math.floor(R11() * 40);
+        const g6 = 25 + Math.floor(R12() * 40);
         m2.gold += g6;
         this.say(`+${g6} coins from their chest`);
         this.S.season = -1;
@@ -57060,7 +57324,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
           this.say("A perfect block!");
         }
       }
-      if (a.type === "b" && SPECIES[a.spec].venom && !up && R11() < 0.4) {
+      if (a.type === "b" && SPECIES[a.spec].venom && !up && R12() < 0.4) {
         m2.ill = Math.max(m2.ill, 25);
         this.say("Poison burns in the wound.", true);
       }
@@ -57135,7 +57399,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     }
     _shotAt(a) {
       const h = this.h, x = h.x - a.x + h.vx * 0.35, z = h.z - a.z + h.vz * 0.35, d = Math.hypot(x, z) || 1, v = 26, y = h.y + 1.1 - (a.y + 1.4) + 4.2 * (d / v) ** 2, s2 = 0.03 + d * 16e-4;
-      this.arrows.push({ k: "ARROW", x: a.x + x / d * 0.6, y: a.y + 1.4, z: a.z + z / d * 0.6, vx: x / d * v + (R11() - 0.5) * v * s2, vy: y / d * v + (R11() - 0.5) * v * s2, vz: z / d * v + (R11() - 0.5) * v * s2, g: 8.5, dmg: this.F.bite(a), from: a, t: 0 });
+      this.arrows.push({ k: "ARROW", x: a.x + x / d * 0.6, y: a.y + 1.4, z: a.z + z / d * 0.6, vx: x / d * v + (R12() - 0.5) * v * s2, vy: y / d * v + (R12() - 0.5) * v * s2, vz: z / d * v + (R12() - 0.5) * v * s2, g: 8.5, dmg: this.F.bite(a), from: a, t: 0 });
       this.app.sound.play("bow", 0.4);
     }
     _fly3(dt) {
@@ -57179,7 +57443,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
               o.stuck = true;
               o.t = 0;
               this.app.sound.play("tap", 0.25);
-              if (o.mine && R11() < 0.5) o.back = true;
+              if (o.mine && R12() < 0.5) o.back = true;
             } else {
               this._burst(o);
               gone = true;
@@ -57206,7 +57470,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         o.yaw = Math.atan2(o.vx, o.vz);
         o.tilt = -o.vy / l;
         out2.push(o);
-        if (o.c && R11() < dt * 60) this.fx.emit(o.k === "BOLT" ? "flame" : "light", o.x, o.y, o.z, 1, { spread: 0.08, scale: 0.6, col: o.k === "BOLT" ? void 0 : o.c });
+        if (o.c && R12() < dt * 60) this.fx.emit(o.k === "BOLT" ? "flame" : "light", o.x, o.y, o.z, 1, { spread: 0.08, scale: 0.6, col: o.k === "BOLT" ? void 0 : o.c });
       }
       if (this.line3) {
         const q2 = this.line3;
@@ -57217,7 +57481,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     _struck(o, a) {
       if (o.k === "ARROW") {
         this._hit(a, o.dmg, { w: o.w, push: 1.2 });
-        if (R11() < 0.4) a.arrows = (a.arrows || 0) + 1;
+        if (R12() < 0.4) a.arrows = (a.arrows || 0) + 1;
       } else if (o.k === "SHARD") {
         this._hit(a, o.dmg, { stun: 3.5 });
         this.fx.emit("spark", a.x, a.y + 1, a.z, 14, { speed: 4, col: [190, 230, 255] });
@@ -57241,7 +57505,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.app.sound.play("chop", 0.8);
       this.fx.emit("chip", p.x + (this.h.x - p.x) * 0.3, this.h.y + 1.1, p.z + (this.h.z - p.z) * 0.3, 6, { speed: 3, up: 1.5 });
       this.learn("wood", 0.8);
-      if (R11() < 0.12) this.give("stick");
+      if (R12() < 0.12) this.give("stick");
       if (!w.chop && !this.told2.axe) {
         this.told2.axe = 1;
         this.say("An axe would make this quicker.");
@@ -57252,9 +57516,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       }
       this.wear.delete(key3);
       const tall = F.tall * p.scale, dead = p.type === P.DEAD || p.type === P.CACTUS;
-      this.L.woods.topple(p, this.h.x + R11() - 0.5, this.h.z + R11() - 0.5);
+      this.L.woods.topple(p, this.h.x + R12() - 0.5, this.h.z + R12() - 0.5);
       this.give("wood", dead ? 2 : clamp2(Math.round(2 + tall * 0.55 + this.m.skill("wood") * 0.1), 2, 14));
-      this.give("stick", 1 + Math.floor(R11() * 3));
+      this.give("stick", 1 + Math.floor(R12() * 3));
       this.learn("wood", 5 + tall * 0.4);
       this.hud.work(0);
     }
@@ -57280,11 +57544,11 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         return;
       }
       this.picked.set(q2.key, this.L.life.year + 1);
-      if (q2.type === P.CRYSTAL) this.give("crystal", 1 + Math.floor(R11() * 2));
+      if (q2.type === P.CRYSTAL) this.give("crystal", 1 + Math.floor(R12() * 2));
       else {
-        this.give("stone", 3 + Math.floor(R11() * 3));
-        if (R11() < 0.12) this.give("coal");
-        if (R11() < 0.08) this.give("copper_ore");
+        this.give("stone", 3 + Math.floor(R12() * 3));
+        if (R12() < 0.12) this.give("coal");
+        if (R12() < 0.08) this.give("copper_ore");
       }
       this.learn("mining", 4);
     }
@@ -57303,10 +57567,10 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       p.gone = true;
       this.L.deeps.sig = "";
       this.fx.emit("rock", p.x, p.y + 0.5, p.z, 14, { speed: 4, up: 3 });
-      if (p.k === "CRYSTAL") this.give("crystal", 1 + Math.floor(R11() * 2));
+      if (p.k === "CRYSTAL") this.give("crystal", 1 + Math.floor(R12() * 2));
       else {
         const k8 = ["iron_ore", "silver_ore", "gold_ore"][p.hue || 0], T2 = ORES[k8].tier;
-        this.give(tier >= T2 ? k8 : "copper_ore", 3 + Math.floor(R11() * 3));
+        this.give(tier >= T2 ? k8 : "copper_ore", 3 + Math.floor(R12() * 3));
         if (tier < T2) this.say("A better pick would have brought out more.");
       }
       this.learn("mining", 8);
@@ -57335,7 +57599,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       this.fx.emit("rock", t.x, t.y, t.z, 6, { spread: 0.2, speed: 3, up: 2, scale: soft ? 0.5 : 0.7, push: [-d[0] * 2, 1, -d[2] * 2] });
       this.fx.emit("dust", t.x, t.y, t.z, 3, { spread: 0.3, speed: 1, scale: 0.5 });
       if (ore) this.fx.emit("spark", t.x, t.y, t.z, 6, { speed: 3, col: ORES[ore].c });
-      for (const [id2, n] of yieldOf(what, w.tier, R11, this.m.skill("mining") * 0.012)) this.give(id2, n);
+      for (const [id2, n] of yieldOf(what, w.tier, R12, this.m.skill("mining") * 0.012)) this.give(id2, n);
       if (ore && w.tier < ORES[ore].tier && !this.told2[ore]) {
         this.told2[ore] = 1;
         this.say(`${ORES[ore].n}! This pick is too soft for it.`, true);
@@ -57349,8 +57613,8 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       if (this.picked.size > 600) this.picked.delete(this.picked.keys().next().value);
       this.app.sound.play("leaf", 0.6);
       this.fx.emit("leaf", g6.x, g6.y + 0.4, g6.z, 4, { spread: 0.3, speed: 1 });
-      this.give(id2, lo + Math.floor(R11() * (hi - lo + 1)));
-      if (g6.type === P.BUSH && R11() < 0.4) this.give("stick", 1);
+      this.give(id2, lo + Math.floor(R12() * (hi - lo + 1)));
+      if (g6.type === P.BUSH && R12() < 0.4) this.give("stick", 1);
       this.learn("hunting", 0.7);
     }
     // ---- the dead
@@ -57374,11 +57638,11 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     _search(a) {
       a.robbed = true;
       this.act = { id: "bend", a: 0 };
-      const g6 = 2 + Math.floor(R11() * (a.chief ? 60 : a.job === "trader" ? 40 : 14));
+      const g6 = 2 + Math.floor(R12() * (a.chief ? 60 : a.job === "trader" ? 40 : 14));
       this.m.gold += g6;
       this.say(`+${g6} coins`);
       if (a.role === "foe") {
-        if (R11() < 0.35) this.give(["bread", "meat_cooked", "arrow", "torch", "bone"][Math.floor(R11() * 5)], 1 + Math.floor(R11() * 3));
+        if (R12() < 0.35) this.give(["bread", "meat_cooked", "arrow", "torch", "bone"][Math.floor(R12() * 5)], 1 + Math.floor(R12() * 3));
         if (a.chief) for (const [id2, n] of treasure(Math.floor(a.x * 77 + a.z), "x", false).items) this.give(id2, n);
         if (a.look === "dead" || a.look === "knight") this.give("bone", 2);
         if (a.look === "stone" || a.look === "colossus") this.give("crystal", a.chief ? 4 : 1);
@@ -57430,13 +57694,13 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
           this.app.sound.play("crash", 0.4);
           this.fx.emit("rock", q2.x, q2.y + 0.3, q2.z, 8, { speed: 3, up: 2, scale: 0.6 });
         } else this.app.sound.play("dig", 0.5);
-        if (R11() < (q2.k === "SARCO" ? 0.8 : 0.5)) {
+        if (R12() < (q2.k === "SARCO" ? 0.8 : 0.5)) {
           const T2 = treasure(o.d.seed + i * 7, o.d.k, false);
           this.m.gold += T2.gold;
           this.say(`+${T2.gold} coins`);
           for (const [id2, n] of T2.items) this.give(id2, n);
         } else this.say("Dust.");
-        if (q2.k === "SARCO" && R11() < 0.5 && !o.d.empty) {
+        if (q2.k === "SARCO" && R12() < 0.5 && !o.d.empty) {
           this._foe("dead", q2.x - Math.sin(q2.yaw), q2.y, q2.z - Math.cos(q2.yaw), o.d);
           this.say("The lid was not needed. It rises.", true);
         }
@@ -57450,7 +57714,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this.line3 = null;
         this.act = { id: "reel", a: 0 };
         if (L3.bite > 0) {
-          const n = 1 + (R11() < 0.2 + m2.skill("hunting") * 0.02 ? 1 : 0);
+          const n = 1 + (R12() < 0.2 + m2.skill("hunting") * 0.02 ? 1 : 0);
           this.give("fish", n);
           this.learn("hunting", 5);
           this.fx.emit("splash", L3.x, L3.y + 0.2, L3.z, 10, { speed: 2, up: 4 });
@@ -57465,7 +57729,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       }
       if (!m2.tired(6)) return;
       this.act = { id: "reel", a: 0 };
-      this.line3 = { x: q2[0], y: q2[1] + 0.02, z: q2[2], t: 2.5 + R11() * 7 * (1 - m2.skill("hunting") * 0.01), bite: 0 };
+      this.line3 = { x: q2[0], y: q2[1] + 0.02, z: q2[2], t: 2.5 + R12() * 7 * (1 - m2.skill("hunting") * 0.01), bite: 0 };
       this.app.sound.play("water", 0.4);
     }
     _water(t) {
@@ -57491,7 +57755,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         q2.bite -= dt;
         if (q2.bite <= 0) {
           q2.late = true;
-          q2.t = 3 + R11() * 6;
+          q2.t = 3 + R12() * 6;
         }
         return;
       }
@@ -57601,7 +57865,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       m2.hp = Math.min(m2.maxHp, m2.hp + dh * (o.home ? 14 : 9));
       m2.mana = m2.maxMana;
       this.L.crowd.jump = true;
-      if (!o.home && m2.spouse === null && R11() < 0.12 && !this._town()) this.ambush = true;
+      if (!o.home && m2.spouse === null && R12() < 0.12 && !this._town()) this.ambush = true;
       await new Promise((r) => setTimeout(r, 500));
       this.asleep = false;
       this.yearWas = l.year;
@@ -57641,11 +57905,11 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
         this.say("You cannot look after more animals.", true);
         return;
       }
-      const p = { s: a.spec, n: personName(m2.cul, new Rng(Math.floor(R11() * 1e9))), size: Math.round((a.size || 1) * 100) / 100 };
+      const p = { s: a.spec, n: personName(m2.cul, new Rng(Math.floor(R12() * 1e9))), size: Math.round((a.size || 1) * 100) / 100 };
       m2.pets.push(p);
       if (a.herd) a.herd.n = Math.max(0.6, a.herd.n - 1);
       this.L.crowd.byKey.delete(a.key);
-      a.key = `pet${m2.pets.length}-${Math.floor(R11() * 1e6)}`;
+      a.key = `pet${m2.pets.length}-${Math.floor(R12() * 1e6)}`;
       this.L.crowd.byKey.set(a.key, a);
       Object.assign(a, { own: true, role: "pet", pet: p, herd: null, home: null, hate: 0, fear: 0, prey: null, meal: 1e9, hp: this.F.health(a) });
       this.hosts.push(a);
@@ -57658,7 +57922,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
     _bring(p) {
       const s2 = SPECIES[p.s], h = this.h;
       if (!s2 || !h) return null;
-      const k8 = R11() * 6.28, d = 2 + s2.big;
+      const k8 = R12() * 6.28, d = 2 + s2.big;
       return this.host({ type: "b", spec: p.s, role: "pet", pet: p, x: h.x + Math.cos(k8) * d, z: h.z + Math.sin(k8) * d, size: p.size || 1, meal: 1e9 });
     }
     _lostPet(a) {
@@ -57743,7 +58007,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       a.flap = air ? h.vy > -1 || sp < 4 ? 1 : 0.2 : 0;
       a.hy = a.y;
       a.fade = 1;
-      if (R11() < dt * (sp > 6 ? 0.5 : 0)) this.learn("sailing", 0.6);
+      if (R12() < dt * (sp > 6 ? 0.5 : 0)) this.learn("sailing", 0.6);
       if (a.hp !== void 0 && a.hp < this.F.health(a)) a.hp += dt * 0.6;
       if (sp > s2.walk * 1.6 && s2.big > 1.6 && !air) {
         for (const b of this.L.crowd.list) if (b !== a && !b.dead && !b.held && !b.pet && b.role !== "friend" && b.hate > 0 && Math.hypot(b.x - h.x, b.z - h.z) < s2.big * 0.6 + 0.5 && !(b.rammed > h.t)) {
@@ -57841,7 +58105,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
           if (q2.in || q2.dead) return;
           q2.in = true;
           const F = FOLK[q2.k];
-          this.host({ type: "p", role: "foe", job: q2.k === "bandit" ? "soldier" : q2.k, look: q2.k, wearing: bandit(q2, q2.k), who: { name: q2.name, sex: q2.sex, age: 30, roll: q2.roll, job: "bandit" }, age: 30, x: q2.x, z: q2.z, lair: [c.x, c.z], roam: 6, pose: R11() < 0.5 ? "sit" : "", hp: F.hp, dmg: F.dmg, fast: F.fast, hard: F.hard, sight: 17, chief: q2.k === "captain", lairKey: c.id, no: i, i });
+          this.host({ type: "p", role: "foe", job: q2.k === "bandit" ? "soldier" : q2.k, look: q2.k, wearing: bandit(q2, q2.k), who: { name: q2.name, sex: q2.sex, age: 30, roll: q2.roll, job: "bandit" }, age: 30, x: q2.x, z: q2.z, lair: [c.x, c.z], roam: 6, pose: R12() < 0.5 ? "sit" : "", hp: F.hp, dmg: F.dmg, fast: F.fast, hard: F.hard, sight: 17, chief: q2.k === "captain", lairKey: c.id, no: i, i });
         });
       }
       for (const [, L] of this.lairs) for (const q2 of L.men) if (q2.in && q2.ref && q2.ref.dead) q2.dead = true;
@@ -57867,7 +58131,7 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       }
       const price = Math.max(0, ...Object.values(m2.law));
       if (price > 90 && !in1 && this.r.depth < 2 && !h.boat && (this.chase -= 1) < 0) {
-        this.chase = 150 + R11() * 160;
+        this.chase = 150 + R12() * 160;
         this._hunters(price);
       }
       if (this.ambush) {
@@ -57884,11 +58148,11 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       }
     }
     _hunters(price, text) {
-      const h = this.h, n = price > 250 ? 3 : 2, a = R11() * 6.28;
+      const h = this.h, n = price > 250 ? 3 : 2, a = R12() * 6.28;
       for (let i = 0; i < n; i++) {
         const x = h.x + Math.cos(a) * (30 + i * 2), z = h.z + Math.sin(a) * (30 - i * 2), s2 = this.w.sample(x, z, 1);
         if (s2.water > s2.h) continue;
-        const k8 = i ? R11() < 0.4 ? "archer" : "bandit" : price > 150 ? "captain" : "bandit", F = FOLK[k8], m2 = { sex: Math.floor(R11() * 2), roll: R11() }, b = this.host({ type: "p", role: "foe", job: k8 === "bandit" ? "soldier" : k8, look: k8, wearing: bandit(m2, k8), who: { name: personName(Math.floor(R11() * 6), new Rng(Math.floor(R11() * 1e9))), sex: m2.sex, age: 32, roll: m2.roll, job: "hunter" }, age: 32, x, z, hp: F.hp, dmg: F.dmg, fast: 5, hard: F.hard, sight: 60, i });
+        const k8 = i ? R12() < 0.4 ? "archer" : "bandit" : price > 150 ? "captain" : "bandit", F = FOLK[k8], m2 = { sex: Math.floor(R12() * 2), roll: R12() }, b = this.host({ type: "p", role: "foe", job: k8 === "bandit" ? "soldier" : k8, look: k8, wearing: bandit(m2, k8), who: { name: personName(Math.floor(R12() * 6), new Rng(Math.floor(R12() * 1e9))), sex: m2.sex, age: 32, roll: m2.roll, job: "hunter" }, age: 32, x, z, hp: F.hp, dmg: F.dmg, fast: 5, hard: F.hard, sight: 60, i });
         b.hate = 60;
       }
       this.say(text || "Bounty hunters! There is a price on your head.", true);
@@ -57898,9 +58162,9 @@ heap ${(m2.usedJSHeapSize / 1048576).toFixed(0)} MB` : ""}`;
       const F = FOLK[k8], f2 = this.F._under.call({ c: { env: { density: (a, b, c) => this.w.density(a, b, c) } } }, x, y + 0.6, z), Y2 = f2 === null ? y : f2;
       if (!F.look) {
         const id2 = this._nest();
-        return this.host({ type: "b", spec: id2, role: "foe", cave: true, x, y: Y2, z, size: k8 === "mother" ? 2.5 : 0.95 + R11() * 0.25, hp: F.hp, dmg: F.dmg, fast: F.fast, sight: 13, roam: 3, chief: o.chief, lairKey: o.key, no: o.no });
+        return this.host({ type: "b", spec: id2, role: "foe", cave: true, x, y: Y2, z, size: k8 === "mother" ? 2.5 : 0.95 + R12() * 0.25, hp: F.hp, dmg: F.dmg, fast: F.fast, sight: 13, roam: 3, chief: o.chief, lairKey: o.key, no: o.no });
       }
-      return this.host({ type: "p", role: "foe", cave: true, job: "soldier", look: F.look, wearing: LOOKS2[F.look](), who: { name: F.n, sex: 0, age: 40, roll: R11(), job: F.look === "stone" || F.look === "colossus" ? "guardian" : "dead" }, age: 40, x, y: Y2, z, hp: F.hp, dmg: F.dmg, fast: F.fast, hard: F.hard, long: F.look === "colossus" || F.look === "king", sight: 14, roam: 2.5, still: F.look === "stone" || F.look === "colossus", chief: o.chief, lairKey: o.key, no: o.no, i: 1 });
+      return this.host({ type: "p", role: "foe", cave: true, job: "soldier", look: F.look, wearing: LOOKS2[F.look](), who: { name: F.n, sex: 0, age: 40, roll: R12(), job: F.look === "stone" || F.look === "colossus" ? "guardian" : "dead" }, age: 40, x, y: Y2, z, hp: F.hp, dmg: F.dmg, fast: F.fast, hard: F.hard, long: F.look === "colossus" || F.look === "king", sight: 14, roam: 2.5, still: F.look === "stone" || F.look === "colossus", chief: o.chief, lairKey: o.key, no: o.no, i: 1 });
     }
     // The crawling things of the mines are bred once per world.
     _nest() {

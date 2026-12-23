@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { punchCore, clapCore, clapWay, landCore, within } from '../src/hero/crush.js';
+import { Powers } from '../src/hero/powers.js';
+import { Hero } from '../src/hero/hero.js';
+import { generateMacro, defaultParams } from '../src/world/worldgen.js';
+import { World } from '../src/world/world.js';
+import { Edits } from '../src/world/edits.js';
+test('a quick blow bursts nobody, a gathered one everybody near the fist, and more the longer it was held', () => { assert.equal(punchCore(0), 0); assert.equal(punchCore(0.2), 0); assert.ok(punchCore(0.5) > 1.5); assert.ok(punchCore(1) > punchCore(0.5) && punchCore(1) < 7); assert.ok(punchCore(0, 2) > 2, 'a punch out of fast flight counts as gathered'); });
+test('the clap bursts who stands at the hands and first in its way, not those far off', () => { assert.ok(clapCore(0) >= 3 && clapCore(0) < 7); assert.ok(clapCore(1) > 10 && clapCore(1) < 22); assert.ok(clapWay(1) > clapWay(0) && clapWay(1) < 120); });
+test('a soft landing bursts nobody, a hard one whoever is below', () => { assert.equal(landCore(12), 0); assert.ok(landCore(20) > 0.9 && landCore(20) < 2.5); assert.ok(landCore(60) > 4.5); });
+test('a very large beast must be nearer, and stands a light blow', () => { assert.ok(within(3, 3.2, 1.7, 0.6)); assert.ok(!within(3.6, 3.2, 1.7, 0.6)); assert.ok(!within(3, 3.2, 9, 0.5)); assert.ok(within(3, 5.5, 9, 1)); assert.ok(!within(1, 0, 1.7, 0)); });
+const world = () => new World(generateMacro({ ...defaultParams(), seed: 'x3', size: 'small' }), new Edits());
+// Only what the body of the avatar touches: a list of the living and a place to write down who burst and who was thrown.
+const scene = (list) => { const w = world(), hero = new Hero(w), burst = [], thrown = [], P = Object.create(Powers.prototype); let best = null; for (let x = -200; x < 200 && !best; x += 9) for (let z = -200; z < 200; z += 9) { const s = w.sample(x, z, 1); if (s.h > 4 && s.water < s.h) { best = [x, z]; break; } } hero.place(...best); const app = { world: w, god: {}, sound: { play() {} }, gfx: { cam: { position: { x: hero.x, y: hero.y, z: hero.z } } }, terrain: { treesNear: () => [] } }, L = { world: w, crowd: { list, toss: (a, v) => thrown.push([a.n, v]), stir() {}, stagger() {} }, remains: { burst: (a) => { if (a.kid) return false; burst.push(a.n); a.dead = 1; return true; } , pop(a, ...o) { return this.burst(a, ...o); } }, fx: { emit() {} }, life: { towns: [] }, wrath: { _shape(t, fn) { fn({ dig() {} }); } }, woods: {} }; app.living = L; Object.assign(P, { app, r: { hero, head: [hero.x, hero.y + 1.62, hero.z], yaw: 0, pitch: 0 }, n: 0, act: {}, told: new Set(), aim: () => ({ dir: [0, 0, -1] }) }); for (const a of list) { a.x += hero.x; a.z += hero.z; a.y = hero.y; } return { P, burst, thrown, hero }; };
+const man = (n, x, z, o = {}) => ({ n, type: 'p', x, z, y: 0, ...o });
+test('a gathered punch bursts those at the fist and throws the others; children are only pushed', () => { const { P, burst, thrown } = scene([man('near', 0, -4), man('child', 0.5, -4, { kid: true }), man('side', 5, -6.5), man('far', 0, -30)]); P._strike(1); assert.deepEqual(burst, ['near']); assert.ok(thrown.some((t) => t[0] === 'child') && thrown.some((t) => t[0] === 'side')); assert.ok(!thrown.some((t) => t[0] === 'far')); });
+test('a quick punch throws and bursts nobody', () => { const { P, burst, thrown } = scene([man('near', 0, -2.6)]); P._strike(0); assert.equal(burst.length, 0); assert.equal(thrown.length, 1); });
+test('coming down hard bursts whoever stands below and throws those around', () => { const { P, burst, thrown } = scene([man('below', 0.4, 0), man('edge', 8, 0), man('child', 0.5, 0.5, { kid: true })]); P.felt({ k: 'land', v: 55 }); assert.deepEqual(burst, ['below']); assert.ok(thrown.some((t) => t[0] === 'edge')); });
+test('even a jump from a roof bursts whoever it ends on, but nobody beside', () => { const { P, burst } = scene([man('below', 0.2, 0.1), man('beside', 3, 0)]); P.felt({ k: 'land', v: 20 }); assert.deepEqual(burst, ['below']); });

@@ -4,7 +4,7 @@
 import { airOf } from './air.js';
 import { clamp } from '../core/noise.js';
 export const MACH = 343, BREAK = 50; // m/s: the speed of sound, and the speed above which rock gives way
-const G = 22, WALK = 4.6, RUN = 19, RUSH = 380, CRUISE = 16, STEP = 0.75, TALL = 1.8, WIDE = 0.35, AFOOT = 3.3, SPRINT = 6.3;
+const G = 22, WALK = 4.6, RUN = 19, RUSH = 480, CRUISE = 16, STEP = 0.75, TALL = 1.8, WIDE = 0.35, AFOOT = 3.3, SPRINT = 6.3;
 export class Hero {
   // env.near(x, z) -> [{x, z, r, top, id}]: round things that stand in the way (houses, trunks)
   constructor(world, env = {}) { this.w = world; this.env = env; this.x = this.y = this.z = 0; this.vx = this.vy = this.vz = 0; this.mode = 'walk'; this.ground = false; this.wet = false; this.speed = 0; this.top = 0; this.sonic = false; this.inRock = 0; this.bored = 1e9; this.touch = new Set(); this.hitAt = new Map(); this.t = 0; this.push = 0; this.aim = null; this.limit = Infinity; this.pace = Infinity; this.human = false; this.mount = null; this.boat = null; this.dashT = 0; } // push: how long a boost has been held against rock

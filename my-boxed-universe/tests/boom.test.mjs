@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Hero, MACH } from '../src/hero/hero.js';
+import { generateMacro, defaultParams } from '../src/world/worldgen.js';
+import { World } from '../src/world/world.js';
+import { Edits } from '../src/world/edits.js';
+import { haze, cone, ring } from '../src/hero/boom.js';
+const IDLE = { mx: 0, mz: 0, up: 0, run: false, jump: false, hold: false, yaw: 0, pitch: 0 };
+test('super speed breaks the sound barrier too, and says so once', () => { const w = new World(generateMacro({ ...defaultParams(), seed: 'x3', size: 'medium' }), new Edits()), h = new Hero(w); h.place(-w.half * 0.9, 0); const ev = []; for (let i = 0; i < 240; i++) ev.push(...h.step(1 / 60, { ...IDLE, mz: 1, rush: true, yaw: -Math.PI / 2 })); assert.ok(h.top > MACH * 1.05, `${h.top}`); assert.equal(ev.filter((e) => e.k === 'mach').length, 1); });
+test('the air turns white just below the speed of sound, not before', () => { assert.equal(haze(MACH * 0.6), 0); assert.ok(haze(MACH * 0.97) > 0.4); assert.ok(haze(MACH * 1.6) < haze(MACH)); });
+test('the cone behind the body narrows as it goes faster, like a real one', () => { const a = cone(MACH * 1.05), b = cone(MACH * 2); assert.ok(b.len / b.r > a.len / a.r * 2); assert.ok(Math.abs(Math.atan(b.r / b.len) - Math.asin(0.5)) < 0.12); assert.equal(cone(MACH * 0.9).pow, 0); });
+test('rings grow, thin out and end', () => { let r = 0; for (let t = 0; t < 1; t += 0.1) { const q = ring(t); assert.ok(q.r > r); r = q.r; } assert.ok(ring(0.05).pow > ring(0.5).pow); assert.equal(ring(2).pow, 0); assert.ok(r > 40); });

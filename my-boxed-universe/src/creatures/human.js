@@ -84,6 +84,8 @@ function human(d) {
   s.group = 0; return s;
 }
 
+// For a body that falls (life/doll.js): ends of head and feet, what only hangs on, and the flesh around each joint.
+export const HUMAN_FLESH = { ends: { 2: [0, 1.74, 0.02], 11: [0.1, 0.03, 0.12], 12: [-0.1, 0.03, 0.12] }, still: [13, 14, 15], apart: [[2, 8, 0.8], [2, 10, 0.8], [1, 11, 0.6], [1, 12, 0.6]], thick: [0.115, 0.125, 0.07, 0.07, 0.045, 0.07, 0.045, 0.085, 0.06, 0.085, 0.06, 0.045, 0.045, 0.04, 0.04, 0.05] };
 // ---- who somebody is: looks follow from the seed, the culture, the era and the trade
 export const JOBS = ['farmer', 'woodcutter', 'builder', 'fisher', 'trader', 'priest', 'guard', 'smith', 'child', 'elder', 'ruler', 'gatherer', 'soldier', 'archer', 'captain', 'worker', 'clerk', 'teacher', 'doctor'];
 // Two masks of 24 bits: what is worn (1..15, 40..47) and what is held (16..39).

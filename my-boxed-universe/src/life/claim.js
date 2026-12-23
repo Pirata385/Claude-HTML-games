@@ -7,7 +7,7 @@ import { CULTURES, realmName, TRAITS } from './names.js';
 import { ERAS } from './eras.js';
 import { findPath } from './path.js';
 import { hash2 } from '../core/rng.js';
-const far = (a, b, x, z) => Math.hypot(a - x, b - z), r8 = (v) => Math.round(v * 8) / 8;
+const ASIDE = [4.5, 3.5], STRONG = [0, 1, 2, 3, 4, 5, 6, 12, 13], far = (a, b, x, z) => Math.hypot(a - x, b - z), r8 = (v) => Math.round(v * 8) / 8;
 export const REACH = 126, NEAR = 26, APART = 112, FLAGS = 6; // how far a banner widens a town, how close two may stand, gap to other towns, banners of one town
 export const flagsOf = (t) => (Array.isArray(t.claims) && t.claims.length ? t.claims : []);
 export const ledBy = (l, id) => { const k = l.realm(id); return !!(k && k.led); };
@@ -20,8 +20,8 @@ export function claimAt(l, x, z, k) {
 }
 // who: { name, sex, age, cul, realm: one that is led already, era }
 export function foundOwn(l, x, z, who) {
-  let k = who.realm ? l.realm(who.realm) : null; const first = !k; if (!k) { const n = l.towns.filter((t) => !raceOf(t.cul).apart).sort((a, b) => far(a.x, a.z, x, z) - far(b.x, b.z, x, z))[0], from = n && l.realm(n.k), R = raceOf(who.cul); k = l._birth(x, z, 0, who.cul); k.era = R.apart ? R.era : who.era !== undefined ? who.era : from ? from.era : 0; k.tech = Math.max(k.tech, ERAS[k.era].at); k.rule = { name: who.name, sex: who.sex ? 1 : 0, born: l.year - (who.age || 25), trait: Object.keys(TRAITS)[0], since: l.year }; k.led = 1; }
-  const t = l.found(x, z, k, 0, false); if (who.town) t.name = String(who.town).slice(0, 24); t.b = []; t.plan = l.planOf(t); t.claims = [[r8(x), r8(z)]]; t.wait = 0.6; t.loyal = 1; if (first) { k.capital = t.id; k.name = realmName(k.cul, t.name, k.era, 1, l.rng); } l._borders(); l.tell('town', first ? `${who.name} drives a banner into the ground and founds ${t.name}.` : `${who.name} plants another banner. ${t.name} belongs to the ${k.name}.`, x, z, true); return t;
+  let k = who.realm ? l.realm(who.realm) : null; const first = !k; if (!k) { const n = l.towns.filter((t) => !raceOf(t.cul).apart).sort((a, b) => far(a.x, a.z, x, z) - far(b.x, b.z, x, z))[0], from = n && l.realm(n.k), R = raceOf(who.cul); k = l._birth(x, z, 0, who.cul); k.era = R.apart ? R.era : who.era !== undefined ? who.era : from ? from.era : 0; k.tech = Math.max(k.tech, ERAS[k.era].at); k.rule = { name: who.name, sex: who.sex ? 1 : 0, born: l.year - (who.age || 25), trait: Object.keys(TRAITS)[0], since: l.year }; k.led = 1; const used = new Set(l.realms.filter((q) => q !== k).map((q) => q.color)), c = STRONG.filter((q) => !used.has(q)); if (c.length) k.color = l.rng.pick(c); }
+  const t = l.found(x - ASIDE[0], z - ASIDE[1], k, 0, false); /* the square lies beside the banner */ if (who.town) t.name = String(who.town).slice(0, 24); t.b = []; t.plan = l.planOf(t); t.claims = [[r8(x), r8(z)]]; t.wait = 0.6; t.loyal = 1; if (first) { k.capital = t.id; k.name = realmName(k.cul, t.name, k.era, 1, l.rng); } l._borders(); l.tell('town', first ? `${who.name} drives a banner into the ground and founds ${t.name}.` : `${who.name} plants another banner. ${t.name} belongs to the ${k.name}.`, x, z, true); return t;
 }
 // A banner at the edge: the places to build around it belong to the town from now on.
 export function widen(l, t, x, z) {
@@ -30,7 +30,7 @@ export function widen(l, t, x, z) {
   for (const S of Q.streets.slice(0, 2)) { const p = S.map((v, i) => r8(v + (i % 2 ? dz : dx))); if (P.slots.every((s) => { for (let i = 0; i < p.length; i += 2) if (Math.hypot(s[0] - p[i], s[1] - p[i + 1]) < 4.6) return false; return true; })) P.streets.push(p); } t.v++; t.wait = Math.min(t.wait === undefined ? 1 : t.wait, 1); l.mapStale = true; l._borders(); l.tell('town', `Another banner stands at the edge of ${t.name}. The town has room to grow.`, x, z); return add.length;
 }
 // How many people a town of the player has room for before families stop coming by themselves.
-export const roomIn = (l, t) => Math.min(l.capacity(t) * 0.8, 14 + 9 * flagsOf(t).length);
+export const roomIn = (l, t) => Math.max(8 + 6 * flagsOf(t).length, Math.min(l.capacity(t) * 0.8, 14 + 9 * flagsOf(t).length));
 // A family sets out for the town. From the nearest place that can spare it, or from nowhere one could name.
 export function invite(l, t) {
   if (l.units.some((u) => u.join === t.id)) return null; const R = raceOf(t.cul), r = l.rng, n = 2 + r.int(4), from = l.towns.filter((q) => q !== t && !l.atWar(q.k, t.k) && raceOf(q.cul) === R && q.pop > (R.apart ? 14 : 25)).sort((a, b) => far(a.x, a.z, t.x, t.z) - far(b.x, b.z, t.x, t.z))[0]; let p = null; const a = r.next() * 6.283;

@@ -15,6 +15,7 @@ import { solidsOf } from '../build/foot.js';
 import { ringOf } from '../life/ring.js';
 import { soulOf, keepSoul } from '../mortal/soul.js';
 import { CULTURES, BANNERS } from '../life/names.js';
+import { inTown } from '../life/district.js';
 import { bendTo } from '../render/bend.js';
 import { clamp, lerp, smooth } from '../core/noise.js';
 import { reach } from './arm.js';
@@ -65,7 +66,7 @@ export class Rider {
   // Houses and trunks around the avatar; asked for again after every few metres.
   _near(x, z) {
     if (this.app.living.stead.v !== this.near.v) { this.near.v = this.app.living.stead.v; this.near.x = undefined; }
-    const n = this.near, l = this.app.living.life; if (n.x !== undefined && Math.hypot(x - n.x, z - n.z) < 5 && this.hero.t - n.t < 0.6 && this.hero.t >= n.t) return n.l; n.x = x; n.z = z; n.t = this.hero.t; const o = n.l = [], w = this.app.world; for (const t of l.towns) { if (!t.b || Math.hypot(t.x - x, t.z - z) > 190) continue; const style = CULTURES[t.cul].style; for (const b of t.b) { if (b.p < 0 || Math.hypot(b.x - x, b.z - z) > 26) continue; const y = w.sample(b.x, b.z, 1).h; for (const s of solidsOf(b, t.seed, style)) o.push({ ...s, top: y + s.top, low: y + s.low, flat: true, id: b, b, t }); } const W = ringOf(l, t); if (W) W.solids.forEach((s, i) => { if (Math.abs(s.x - x) < 16 && Math.abs(s.z - z) < 16) o.push({ ...s, flat: true, id: `w${t.id}.${i}` }); }); }
+    const n = this.near, l = this.app.living.life; if (n.x !== undefined && Math.hypot(x - n.x, z - n.z) < 5 && this.hero.t - n.t < 0.6 && this.hero.t >= n.t) return n.l; n.x = x; n.z = z; n.t = this.hero.t; const o = n.l = [], w = this.app.world; for (const t of l.towns) { if (!inTown(t, x, z, 190)) continue; const style = CULTURES[t.cul].style; for (const b of t.b) { if (b.p < 0 || Math.hypot(b.x - x, b.z - z) > 26) continue; const y = w.sample(b.x, b.z, 1).h; for (const s of solidsOf(b, t.seed, style)) o.push({ ...s, top: y + s.top, low: y + s.low, flat: true, id: b, b, t }); } const W = ringOf(l, t); if (W) W.solids.forEach((s, i) => { if (Math.abs(s.x - x) < 16 && Math.abs(s.z - z) < 16) o.push({ ...s, flat: true, id: `w${t.id}.${i}` }); }); }
     for (const [X, Z] of this.app.terrain.treesNear(x, z, 12)) o.push({ x: X, z: Z, r: 0.12, top: w.sample(X, Z, 1).h + 4.5, id: `${X.toFixed(1)}|${Z.toFixed(1)}`, tree: true }); this.app.living.stead.blocks(x, z, o); if (this.hands) this.hands.garage.blocks(x, z, o); return o;
   }
   // ---- frame

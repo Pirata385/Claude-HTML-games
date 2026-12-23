@@ -43,7 +43,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 
 **The late ages**
 - After some six centuries come steam and factories, after some eight electricity, cars and tower blocks. Inspire gets a realm there faster.
-- Towns keep their old centre and grow new quarters around it: terraced houses, factories that smoke, a station, a school, then blocks of flats, skyscrapers, a hospital, a power station and an airport, all in the three building styles. Gas lamps and later street lights burn at night, and so do the windows. Trodden streets become cobbles, then asphalt.
+- Towns keep their old centre and grow new quarters around it: terraced houses, factories that smoke, a station, a school, then blocks of flats, skyscrapers, a hospital, a power station and, where there is room for a runway, an airport, all in the three building styles. Towns near the sea build a harbour. Gas lamps and later street lights burn at night, and so do the windows. Trodden streets become cobbles, then asphalt.
 - Railways run around towns and over valleys on viaducts one can walk on. Trains, cars, steamships and planes are under way all the time, between places that are really there.
 - The world grows together: linked towns learn from each other, peoples mix, and realms found a league. War is rarer then, but it draws in every ally, with rifles, cannons and tanks.
 - **Travel** from any platform, quay or airfield to any place that can be reached. The way is really travelled, and can be skipped.
@@ -206,7 +206,7 @@ The fullscreen button is in the main menu, in the menu with three lines of every
 
 ## Running on weak devices
 
-Settings has three presets. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and about 220 thousand triangles in a frame, shadows included (a canyon cut a moment ago can add a quarter to that), and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
+Settings has three presets. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and about 220 thousand triangles in a frame, shadows included (up to 250 thousand in the streets of a large town; a canyon cut a moment ago can add a quarter), and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
 
 It needs WebGL 2. Opening `index.html` straight from disk works.
 

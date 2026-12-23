@@ -422,11 +422,13 @@ Correções pedidas depois da 1.1:
 ## Cidade
 - O centro antigo fica onde está; suas casas são refeitas uma a uma no estilo novo. Igreja, castelo, moinho e salão continuam antigos.
 - **Bairro novo** (`src/life/district.js`), guardado em `t.far`: uma ou duas avenidas em anel além das últimas casas, com casas dos dois lados e lotes grandes para fábrica, escola, hospital, usina e prédios. Só em chão firme e plano. Campos no caminho somem.
-- **Estação** na beira da cidade e **aeroporto** na capital, quando há uma faixa plana de 110 m.
+- **Estação** na beira da cidade. **Porto** no mar mais próximo, quando o cais antigo fica num rio ou lago raso; uma rua leva até ele.
+- **Aeroporto** nas capitais e nas cidades com mais de 160 habitantes. A pista (116 m, inclinação de até 6%) só é escolhida quando faz falta, longe de trilhos, estradas, casas e campos que já existem; o que vem depois desvia dela. Caixas pequenas (512 m) não têm espaço para pistas.
 
 ## Ligações
 - **Trilhos** entre cidades que já têm estrada. O traçado contorna as cidades, é suavizado e nunca sobe mais que 10%: onde o chão some, vira viaduto.
 - **Estradas** viram calçamento e depois asfalto.
+- **Navios** seguem só por água funda, longe da margem, entre portos do mesmo mar.
 - Trens, carros, navios e aviões andam por esses caminhos o tempo todo, com posição dada pelo relógio, sem guardar nada.
 
 ## Mundo

@@ -11,6 +11,7 @@ import { U, FLAME, ELECTRIC, kindle } from '../render/shaders.js';
 import { look } from '../build/kinds.js';
 import { doorOf } from '../build/foot.js';
 import { CULTURES, BANNERS } from '../life/names.js';
+import { inTown } from '../life/district.js';
 import { hash2, hashInt } from '../core/rng.js';
 import { realmOf } from '../mortal/citizen.js';
 import { SPECIES } from '../creatures/species.js';
@@ -24,7 +25,7 @@ export class Visit {
   // ---- at the door
   // The door in front of somebody in the street: { t, b, name, at } or null.
   door(x, z, f, r = 1.9) {
-    let best = null, m = r; for (const t of this.life.towns) { if (!t.b || Math.hypot(t.x - x, t.z - z) > 150) continue; const style = CULTURES[t.cul].style; for (const b of t.b) { if (b.p < 1 || Math.abs(b.x - x) > 12 || Math.abs(b.z - z) > 12) continue; const D = doorOf(b, t.seed, style); if (!D) continue; const X = D[0] - x, Z = D[1] - z, d = Math.hypot(X, Z), bx = b.x - x, bz = b.z - z, l = Math.hypot(bx, bz) || 1; if (d > m || (f && (bx * f[0] + bz * f[1]) / l < 0.25)) continue; const name = nameOf(t, b); if (!name) continue; m = d; best = { t, b, name, at: D }; } } return best;
+    let best = null, m = r; for (const t of this.life.towns) { if (!inTown(t, x, z, 150)) continue; const style = CULTURES[t.cul].style; for (const b of t.b) { if (b.p < 1 || Math.abs(b.x - x) > 12 || Math.abs(b.z - z) > 12) continue; const D = doorOf(b, t.seed, style); if (!D) continue; const X = D[0] - x, Z = D[1] - z, d = Math.hypot(X, Z), bx = b.x - x, bz = b.z - z, l = Math.hypot(bx, bz) || 1; if (d > m || (f && (bx * f[0] + bz * f[1]) / l < 0.25)) continue; const name = nameOf(t, b); if (!name) continue; m = d; best = { t, b, name, at: D }; } } return best;
   }
   // Land that waits for its house, or a house that is going up.
   site(x, z) { for (const q of this.L.stead.homes.list) { if (Math.abs(q.x - x) > 6 || Math.abs(q.z - z) > 6 || Math.hypot(q.x - x, q.z - z) > 5.6) continue; const b = this.L.stead.homes.building(q); if (!b || b.p >= 1 || b.p < 0) return null; return b.own ? { t: `The house is ${Math.round(b.p * 100)}% done`, go: () => this.H.say('It goes up on its own. Come back in a few hours, or sleep somewhere.') } : { t: 'Build your house', go: () => this.app.ui.mortal.house.open(q) }; } return null; }

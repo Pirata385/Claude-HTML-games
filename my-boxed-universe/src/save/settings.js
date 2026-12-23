@@ -1,8 +1,8 @@
 const KEY = 'mbu-settings';
 export const PRESETS = {
-  low: { oreFar: 36, gore: 9, deep: 58, px: 19, speck: 3.2, encl: 23, clouds: 22, queue: 2, keep: 260, vol: 96, dense: false, grass: 1.6, grassFar: 34, treeNear: 32, houseNear: 95, cropFar: 80, crowd: 50, puffs: 9, drops: 420, motes: 320, crowdFar: 120, actNear: 9, icons: 26, shadow: 1024, every: 4, lines: 360, workers: 2 },
-  medium: { oreFar: 62, gore: 20, deep: 74, px: 8.5, speck: 2.4, encl: 34, clouds: 50, queue: 2, keep: 420, vol: 128, dense: true, grass: 1.25, grassFar: 52, treeNear: 80, houseNear: 170, cropFar: 130, crowd: 115, puffs: 14, drops: 1000, motes: 800, crowdFar: 160, actNear: 24, icons: 44, shadow: 1536, every: 2, lines: 432, workers: 3 },
-  high: { oreFar: 90, gore: 36, deep: 96, px: 5, speck: 1.8, encl: 40, clouds: 90, queue: 3, keep: 700, vol: 192, dense: true, grass: 1, grassFar: 80, treeNear: 130, houseNear: 280, cropFar: 200, crowd: 180, puffs: 20, drops: 2000, motes: 1600, crowdFar: 210, actNear: 45, icons: 60, shadow: 2048, every: 1, lines: 540, workers: 4 },
+  low: { oreFar: 36, gore: 9, deep: 58, px: 19, speck: 3.2, encl: 23, clouds: 22, queue: 2, keep: 260, vol: 96, dense: false, grass: 1.6, grassFar: 34, treeNear: 32, houseNear: 95, blockNear: 0.5, shade: 0.72, cropFar: 80, crowd: 50, puffs: 9, drops: 420, motes: 320, crowdFar: 120, actNear: 9, icons: 26, shadow: 1024, every: 4, lines: 360, workers: 2 },
+  medium: { oreFar: 62, gore: 20, deep: 74, px: 8.5, speck: 2.4, encl: 34, clouds: 50, queue: 2, keep: 420, vol: 128, dense: true, grass: 1.25, grassFar: 52, treeNear: 80, houseNear: 170, blockNear: 0.7, shade: 1.5, cropFar: 130, crowd: 115, puffs: 14, drops: 1000, motes: 800, crowdFar: 160, actNear: 24, icons: 44, shadow: 1536, every: 2, lines: 432, workers: 3 },
+  high: { oreFar: 90, gore: 36, deep: 96, px: 5, speck: 1.8, encl: 40, clouds: 90, queue: 3, keep: 700, vol: 192, dense: true, grass: 1, grassFar: 80, treeNear: 130, houseNear: 280, blockNear: 0.85, shade: 1.5, cropFar: 200, crowd: 180, puffs: 20, drops: 2000, motes: 1600, crowdFar: 210, actNear: 45, icons: 60, shadow: 2048, every: 1, lines: 540, workers: 4 },
 };
 // Size of one game pixel in screen pixels. Fine draws about twice as many points as normal; on small screens that takes
 // half steps, which are enlarged smoothly instead of with hard pixels.

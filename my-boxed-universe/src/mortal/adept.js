@@ -11,7 +11,7 @@ const OPEN = new Set(['updraft', 'healingrain', 'rockwall', 'regrowth', 'flameda
 const STONE = pack([148, 142, 134]), NIGHT = pack([44, 34, 62]), WHY = { horns: 'Your horns are too few for that.', skill: 'You have to practise more before you can do that.', later: 'That one still sleeps.' };
 export class Adept {
   constructor(H) { this.H = H; this.begin(); }
-  begin() { this.wait = new Map(); this.t = { stone: 0, veil: 0, charge: 0, mirror: 0 }; this.twin = null; this.shown = ''; }
+  begin() { this.wait = new Map(); this.t = { stone: 0, veil: 0, charge: 0, mirror: 0 }; this.twin = null; this.shown = ''; this.hint = this.able ? 3 : 0; }
   get able() { const m = this.H.m; return !!(m && m.blood && !m.divine); }
   // The hand, or the mouth of the dragon.
   _hand(d) { const H = this.H, h = H.h; if (H.dragon.on) return mouthOf(H.dragon.q.a); const e = H.r.head, y = H.r.yaw, s = H.r.first ? 0.22 : 0.3; return [e[0] + d[0] * 0.55 + Math.cos(y) * s, h.y + 1.32 + d[1] * 0.5, e[2] + d[2] * 0.55 - Math.sin(y) * s]; }
@@ -46,7 +46,7 @@ export class Adept {
   // Somebody struck this body in close fight.
   struck(a) { const H = this.H, m = H.m; if (!(this.t.charge > 0) || !a || a.dead || a.kid || Math.hypot(a.x - H.h.x, a.z - H.h.z) > 5 + (SPECIES[a.spec] ? SPECIES[a.spec].front || 0 : 0)) return; const W = H.L.arts, h = H.h; W._zap([h.x, h.y + 1.1, h.z], W._mid(a), 0.05, 0.18); H._hit(a, ARTS.chargedbody.dmg * mightOf(m, 'chargedbody'), { stun: 0.8, w: null, art: 'plasma' }); H.app.sound.play('zap', 0.6); }
   update(dt) {
-    const H = this.H, h = H.h, m = H.m; if (!this.able) return; for (const k of Object.keys(this.t)) if (this.t[k] > 0 && (this.t[k] -= dt) <= 0) { this.t[k] = 0.001; this._end(k); } m.stone = this.t.stone; if (this.twin && (this.twin.dead || this.twin.gone)) this._end('mirror'); if (this.t.charge > 0) { if (!H.star.load) h.laden = 1.35; if (Math.random() < dt * 26) H.fx.emit('spark', h.x, h.y + 0.9, h.z, 2, { spread: 0.45, speed: 3, col: [214, 150, 255] }); } else if (h.laden > 1) h.laden = 1; if (this.t.stone > 0 && h.speed > 2 && Math.random() < dt * 5) H.fx.emit('dust', h.x, h.y + 0.1, h.z, 1, { spread: 0.2, scale: 0.5 });
+    const H = this.H, h = H.h, m = H.m; if (!this.able) return; if (this.hint > 0 && (this.hint -= dt) <= 0) H.say(H.r.pad.touch ? 'The dragon on the belt is your other form. The round signs above it are the arts of your blood.' : 'T is your other form. F calls the art that is marked, 6 to 9 the others, and M shows the trees.', true); for (const k of Object.keys(this.t)) if (this.t[k] > 0 && (this.t[k] -= dt) <= 0) { this.t[k] = 0.001; this._end(k); } m.stone = this.t.stone; if (this.twin && (this.twin.dead || this.twin.gone)) this._end('mirror'); if (this.t.charge > 0) { if (!H.star.load) h.laden = 1.35; if (Math.random() < dt * 26) H.fx.emit('spark', h.x, h.y + 0.9, h.z, 2, { spread: 0.45, speed: 3, col: [214, 150, 255] }); } else if (h.laden > 1) h.laden = 1; if (this.t.stone > 0 && h.speed > 2 && Math.random() < dt * 5) H.fx.emit('dust', h.x, h.y + 0.1, h.z, 1, { spread: 0.2, scale: 0.5 });
   }
   stop() { const m = this.H.m; if (this.twin) this._unmirror(true); if (m) m.stone = 0; if (this.H.h && this.H.h.laden > 1) this.H.h.laden = 1; this.begin(); }
 }

@@ -600,3 +600,42 @@ Correções pedidas depois da 1.1:
 - Os moradores são as mesmas pessoas da cidade de cima, vistas aqui enquanto o jogador está embaixo.
 - Veios de minério não aparecem nas salas. Em salas fechadas a superfície deixa de ser desenhada, o que tira uns 80 mil triângulos (também em salões e criptas): no Low, de 295 para cerca de 180 mil na caverna.
 
+# Etapa 17 — Sangue de dragão (1.9)
+
+## Três ajustes antes da etapa
+- **Fogo de perto:** `src/render/flames.js` desenha línguas de fogo sobre o que queima (grama, árvores, casas, corpos, tochas, fogueiras). Entre 48 e 72 m elas dão lugar às partículas antigas. `src/life/blaze.js` guarda há quanto tempo cada lugar queima, e os shaders escurecem e abrem brasas no que está em chamas.
+- **Implosão:** `src/render/lens.js` dobra a imagem final em volta de até 8 pontos, com um miolo escuro. O que está na mão da telecinese grava alfa 0 para não ser dobrado junto.
+- **Lança de terra:** `src/hero/spear.js` calcula o lançamento que chega ao ponto mirado, com a ponta para a frente. Atravessa paredões de que consegue sair, fica fincada no resto e impala até quatro corpos. Crianças não são tocadas.
+- **Partículas:** folhas, gotas, chuva e faíscas têm forma própria em vez de quadrados.
+
+## Nascimento (`src/ui/birth.js`, `wanderer` em `src/life/court.js`)
+- O sorteio é o do mundo. Uma chance em mil dá o chifre único, só se algum elemento estiver sem escolhido; enquanto essa vida durar, ninguém mais nasce com ele.
+- Fechar a página não sorteia de novo.
+- Quem assume uma vida recebe a prática nos elementos conforme a idade e a classe.
+
+## Forma dragão (`src/mortal/form.js`, `dragon.js`)
+- O corpo é um agente da multidão preso ao herói. Voo, sopro e pose são os de um dragão montado.
+- Vida ×3, dano ×3, dor pela metade, esforço ×1,5, recuperação ×0,4. A vida é guardada como fração, então trocar de forma não cura.
+- Tamanho de 0,66 (2 chifres) a 0,96 (11) do selvagem, 1,05 para um escolhido.
+- Vida zero devolve à forma humana com 15%, e a forma só volta em 45 s. Um arquivo nunca guarda um dragão.
+- `fits()` mede o espaço em volta. Dentro de casas não funciona.
+- Humanos que não são azhurans correm de quem está nessa forma.
+
+## Habilidades (`src/mortal/elements.js`, `src/life/arts.js`)
+- `elements.js` só tem dados e regras: 40 habilidades, custo, teto por chifres, força e prática exigida (0, 3, 8, 16 e 28). `READY = 3` diz quantas estão acordadas; as da etapa 18 já aparecem na página, com cadeado.
+- `arts.js` age no mundo e não sabe quem chama. Quem lança descreve a própria mão, quem poupa e o que significa um golpe seu. Por isso jogador e NPCs usam o mesmo código, e os testes rodam sem tela.
+- Magia dos poços e habilidades do sangue são separadas e dividem a mana e a mão que lança (`hot`).
+
+| Chifres | Alcance na árvore | Força | Mana |
+|---|---|---|---|
+| 2 a 3 | 2 | 0,6 a 0,75 | 40 a 45 |
+| 4 a 5 | 3 | 0,9 a 1 | 50 a 55 |
+| 6 a 8 | 4 | 1,2 a 1,6 | 60 a 70 |
+| 9 a 11 | 5 | 1,9 a 2,6 | 75 a 85 |
+| 1 | 5 | 4 | 110 |
+
+## NPCs (`src/life/adept.js`)
+- Sangue, classe e idade dizem o que cada um sabe. Quem trabalha no campo conhece só a primeira; dragões selvagens, as duas primeiras do seu elemento.
+- Antes de cada uma há 0,55 s de aviso com brilho na mão ou na boca. Entre duas passam de 5 a 11 s, e só um começa a cada 0,6 s.
+- Poupam a própria gente e quem só está por perto. Véu, espelho e corrente de ar ascendente são só do jogador.
+

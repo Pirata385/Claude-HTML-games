@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, towns and children of one's own, and dragons. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, towns and children of one's own, dragons, the Azhurans who carry one inside, and the life of such a person with the arts of eight elements. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do
 
@@ -68,7 +68,9 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Realms** on heights, with a court, war, trade, treaties and ages of their own, but without railways and factories. Houses of dark stone and crystal with a ledge for those who come through the air, a forge, a roost, a fortress, a palace and a temple of the eight elements, all of them with rooms inside.
 - **Cities in the rock.** Under or beside many a capital a gate leads down to a great cavern with houses cut into its walls, a market around a crystal, a forge, a nursery, a throne room and galleries behind them. The same people live there as in the town above.
 - New boxes are born with them unless you say no, and so is about one in four of the inhabited worlds of an infinite box. In any other box the tool **People** calls them.
-- **Live as one of them:** take over the life of anybody in their towns, monarchs and the chosen included, with their horns, tail, elements, strength and wings.
+- **Live as one of them.** Be born as a wanderer, and a lottery as rare as the world itself draws horns, elements, tail, wings and the dragon inside; a page tells you what it gave. Or take over the life of anybody in their towns, monarchs and the chosen included, with all that person has learnt. Empty hands have claws, and a tail with a club knocks people down.
+- **The dragon in you.** T, or the dragon on the belt, turns you into it and back. It bites, claws, sweeps its tail and breathes the first of your elements; three kinds fly. It bears three times as much and feels half of every blow, but every effort costs half as much breath again, wounds hardly close, and it needs room. Beaten, you are human again and weak, and it takes 45 seconds before it comes back.
+- **Eight elements, forty arts.** Blood says which trees are yours, horns how far up you may climb and how strong it is (0.6 times with two horns, 2.6 with eleven, 4 with a single one), and use opens the next art. The first three of every element are awake: gust, updraft, air blades; water jet, healing rain, freeze; thorns, binding roots, regrowth; stone throw, rock wall, stone skin; fire stream, fireball, flame dash; flash, light lance, mirror self; shadow step, veil, life drain; arc, charged body, plasma orb. They cost mana, up to four stand ready above the belt, and the page **Elements** shows all eight trees. Azhurans and wild dragons fight with the same arts, after a moment of warning.
 
 **Dragons**
 - Six kinds. *Drakes* are squat and strong and stay on the ground. *Wyverns* walk on the wrists of their wings. *Dragons* have four legs and two wings. *Lung dragons* are sixteen metres long, have no wings and wind their way through the air faster than all the others. *Hydras* have three heads that seldom agree, and swim. *Basilisks* have six legs, four eyes and a flat head.
@@ -257,7 +259,7 @@ src/life       the simulation: towns, realms, wars, herds, history (life), weath
                near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
                on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
-               breath (breath) and where a long body can be hit (beads), the Azhurans: who they are by birth (azhuran), their thrones
+               breath (breath) and where a long body can be hit (beads), the arts of the elements at work (arts) and in the hands of others (adept), the Azhurans: who they are by birth (azhuran), their thrones
                and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
                hand-made people
@@ -278,7 +280,8 @@ src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), t
 src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
                (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
-               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer) and children (kin)
+               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), children (kin),
+               the dragon in an Azhuran (form, dragon) and the arts of its blood: the trees (elements) and the player's use of them (adept)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
                the collection (shelf), and the bench they are shaped on

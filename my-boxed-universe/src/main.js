@@ -10,7 +10,7 @@ import { Orders } from './worker/orders.js';
 import { Terrain } from './terrain/manager.js';
 import { World } from './world/world.js';
 import { Edits } from './world/edits.js';
-import { Deep, planDeep } from './world/deep.js';
+import { Deep, planDeep, digCities } from './world/deep.js';
 import { GEN_VERSION } from './world/worldgen.js';
 import { BIOMES } from './world/biomes.js';
 import { Box, RIM } from './basement/box.js';
@@ -91,7 +91,7 @@ class App {
   }
   // Wakes a world: life, places under the ground, weather, woods. Says who came along from the workshop.
   async _wake(box, macro, fresh) {
-    await this.shelf.ready;     this.box = { ...box }; const world = this.world = new World(macro, Edits.parse(box.edits)), own = macro.wrap ? macro.params.planet : null; U.uSide.value = macro.side; U.uSea.value.set(...(own ? own.sea : [1, 1, 1]), own && own.molten ? 1 : 0); if (!this.box.deep) this.box.deep = own && this.box.peoples === 'none' && !own.ruins ? [] : planDeep(world, box.life && Array.isArray(box.life.towns) ? box.life.towns : []); world.deep = new Deep(this.box.deep); const old = !fresh && !box.life; if (!this.living.begin(world, box.life)) { this.ui.busy('Waking the beasts'); await wait(30); await this.living.found(this.box, (y) => this.ui.busy(`Year ${Math.floor(y)} goes by`)); this.box.life = this.living.life.serialize(); } enroll(this.shelf.list.map((e) => e.q)); const guests = this.living.life.welcome(this.box.guests), came = [...new Set(guests.map((h) => SPECIES[h.s].plural))], lost = [...new Set((this.box.guests || []).map((q) => q.f.plural))].filter((n) => !came.includes(n)); this.box.guests = [];
+    await this.shelf.ready;     this.box = { ...box }; const world = this.world = new World(macro, Edits.parse(box.edits)), own = macro.wrap ? macro.params.planet : null; U.uSide.value = macro.side; U.uSea.value.set(...(own ? own.sea : [1, 1, 1]), own && own.molten ? 1 : 0); if (!this.box.deep) this.box.deep = own && this.box.peoples === 'none' && !own.ruins ? [] : planDeep(world, box.life && Array.isArray(box.life.towns) ? box.life.towns : []); world.deep = new Deep(this.box.deep); const old = !fresh && !box.life; if (!this.living.begin(world, box.life)) { this.ui.busy('Waking the beasts'); await wait(30); await this.living.found(this.box, (y) => this.ui.busy(`Year ${Math.floor(y)} goes by`)); this.box.life = this.living.life.serialize(); } const dug = digCities(world, this.living.life, this.box.deep); if (dug.length !== this.box.deep.length) { this.box.deep = dug; world.deep = new Deep(dug); } enroll(this.shelf.list.map((e) => e.q)); const guests = this.living.life.welcome(this.box.guests), came = [...new Set(guests.map((h) => SPECIES[h.s].plural))], lost = [...new Set((this.box.guests || []).map((q) => q.f.plural))].filter((n) => !came.includes(n)); this.box.guests = [];
     return { guests, came, lost, old };
   }
   async _enter(i, box, macro, fresh) {

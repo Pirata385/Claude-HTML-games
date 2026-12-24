@@ -10,6 +10,7 @@ export const CULTURES = [
   { name: 'Tiyeh', style: 'timber', warm: -0.05, wet: 0.45, on: words('sh t y k h m s l x n'), v: words('i u e a ai'), co: words('n ng m h k'), town: words('shan yu kai lin mori to'), cloth: [[60, 66, 96], [168, 52, 62], [202, 178, 128]] },
   // Not human: see races.js.
   { name: 'Astranthropus', race: 'astran', style: 'star', warm: 0, wet: 0, on: words('l v s z th n el c ph r q m'), v: words('ae ei i ia e a y o'), co: words('n l r s th nd x'), town: words('ael iath orin elys ira une aris'), cloth: [[214, 220, 234], [66, 74, 132], [136, 116, 178]] },
+  { name: 'Azhuran', race: 'azhuran', style: 'azhur', warm: 0, wet: 0, on: words('z r k v dr sh th g kh n m az vr'), v: words('a u e o ae ai y'), co: words('r n zh k th l sh rr'), town: words('azhar urak dren vael khor oth zhur ramis'), cloth: [[96, 44, 54], [48, 60, 88], [72, 66, 60]] },
 ];
 // skin, hair: shared by everyone; a culture only leans towards one end of the skin list.
 export const SKIN = [[244, 208, 180], [232, 188, 154], [214, 164, 124], [190, 136, 96], [158, 106, 72], [122, 80, 56], [92, 60, 44]];

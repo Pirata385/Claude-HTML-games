@@ -1,0 +1,30 @@
+// The Azhurans as numbers. One is an Azhuran, several are Azhurans, their kind is the Azhurana, what is theirs is Azhuranic.
+// They look human but for horns, a tail and claws, and some have wings; every one of them can become a dragon. The number of
+// horns is their rank. Two to eleven are a matter of birth. A single horn is not: there is at most one such person for each
+// element in the whole world, and life.js keeps the list. Nothing is drawn or simulated here.
+import { Rng, hashInt } from '../core/rng.js';
+import { BODIES } from '../creatures/dragons.js';
+import { RULING, COMMON } from './elements.js';
+export const RANKS = { chosen: { name: 'Chosen', many: 'the chosen' }, royal: { name: 'Royal blood', many: 'the royal house' }, noble: { name: 'Noble', many: 'the noble houses' }, middle: { name: 'Free citizen', many: 'guards, traders and craftspeople' }, common: { name: 'Commoner', many: 'the common people' } };
+export const rankOf = (n) => (n === 1 ? 'chosen' : n === 11 ? 'royal' : n >= 8 ? 'noble' : n >= 5 ? 'middle' : 'common');
+export const TAILS = ['plain', 'tuft', 'club'];
+// What each rank does for a living: [trade, share].
+export const CLASSES = { chosen: [['chosen', 1]], royal: [['noble', 1]], noble: [['noble', 5], ['priest', 1.6], ['captain', 1]], middle: [['guard', 5], ['trader', 2.4], ['smith', 1.4], ['builder', 1.4], ['priest', 0.5]], common: [['farmer', 5], ['gatherer', 2.5], ['woodcutter', 2], ['builder', 1.6], ['fisher', 0.8]] };
+export function jobOf(b, h, era = 1) { const l = CLASSES[rankOf(b.horns)].filter(([j]) => j !== 'smith' || era > 1); let s = 0; for (const q of l) s += q[1]; s *= h; for (const [j, v] of l) { s -= v; if (s <= 0) return j; } return l[0][0]; }
+const pick = (l, r) => l[Math.floor(r.next() * l.length)], shuffle = (l, r) => { const o = l.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r.next() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+// Which bodies those with one, two or three elements may become. Weights: two of five have wings.
+const FORMS = { 1: { drake: 3, wyvern: 2.2, dragon: 2.4, lung: 2.2, basilisk: 1.9 }, 2: { drake: 2.4, wyvern: 2.2, dragon: 2.4, lung: 2.6, basilisk: 2.2 }, 3: { dragon: 2.6, lung: 2.6, basilisk: 2.2, hydra: 2.47 } };
+const weigh = (o, r) => { let s = 0; for (const v of Object.values(o)) s += v; s *= r.next(); for (const [k, v] of Object.entries(o)) { s -= v; if (s <= 0) return k; } return Object.keys(o)[0]; };
+// The dragon, its coat, and what one can see of it in the human form.
+function shape(horns, els, body, r) {
+  const rules = RULING.includes(els[0]), own = Object.entries(BODIES[body].coats), fit = own.filter(([, l]) => l.includes(els[0])), some = own.filter(([, l]) => l.some((e) => els.includes(e))), coat = rules ? els[0] : pick(fit.length ? fit : some.length ? some : own, r)[0], q = r.next(), T = { drake: [0.35, 0.1], basilisk: [0.4, 0.12], lung: [0.22, 0.68] }[body] || [0.52, 0.34], tail = q < T[0] ? 'plain' : q < T[0] + T[1] ? 'tuft' : 'club', wings = !!BODIES[body].wings && r.next() < 0.5; return { horns, els, body, coat, tail, wings, curl: r.next(), hue: r.next() };
+}
+function born(horns, r) {
+  const n = horns <= 4 ? (r.next() < 0.68 ? 1 : 2) : horns <= 7 ? [1, 2, 3][r.next() < 0.36 ? 0 : r.next() < 0.68 ? 1 : 2] : [1, 2, 3][r.next() < 0.18 ? 0 : r.next() < 0.5 ? 1 : 2]; if (r.next() < 0.015) { const el = pick(RULING, r), body = el === 'plasma' && r.next() < 0.4 ? 'wyvern' : pick(['drake', 'wyvern', 'dragon', 'lung', 'basilisk'], r); return shape(horns, [el], body, r); } const body = weigh(FORMS[n], r), els = shuffle(body === 'hydra' ? COMMON : BODIES[body].els, r).slice(0, n); return shape(horns, els, body, r);
+}
+// Who somebody is by birth. roll: the number between 0 and 1 that decides everything about a person (see crowd.who).
+export function bloodOf(roll) { const r = new Rng(hashInt(Math.floor(roll * 4294967295) >>> 0, 1107, 16)), q = r.next(); return born(q < 0.003 ? 11 : q < 0.049 ? 8 + Math.floor(r.next() ** 1.5 * 3) : q < 0.259 ? 5 + Math.floor(r.next() ** 1.4 * 3) : 2 + Math.floor(r.next() * 3), r); }
+// One horn. r: dice of the world.
+export function chosenBlood(el, r) { const fit = Object.keys(BODIES).filter((id) => id !== 'hydra' && (RULING.includes(el) || BODIES[id].els.includes(el))); return shape(1, [el], pick(fit, r), r); }
+// A child of the royal house: three of five have all eleven.
+export function heirBlood(parent, r) { const b = born(r.next() < 0.6 ? 11 : 8 + Math.floor(r.next() * 3), r); if (parent && parent.els && r.next() < 0.7 && !RULING.includes(b.els[0]) && !RULING.includes(parent.els[0]) && b.body !== 'hydra' && parent.body !== 'hydra') return shape(b.horns, parent.els.slice(), parent.body, r); return b; }

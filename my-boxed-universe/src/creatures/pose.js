@@ -80,3 +80,5 @@ export function poseBody(rig, st, out, at) {
   const n = rig.bones.length, k = rig.air ? clamp(st.air || 0, 0, 1) : 0; if (k < 1) stand(rig, st); if (k > 0) { if (k < 1) { keepL.set(LOC); keepP.set(POS); } clear(n); aloft(rig, st); if (k < 1) for (let i = 0; i < n * 3; i++) { LOC[i] = keepL[i] + (LOC[i] - keepL[i]) * k; POS[i] = keepP[i] + (POS[i] - keepP[i]) * k; } } solve(rig, out, at);
 }
 export { LOC, POS, clear, rot, reach };
+// For other skeletons: a frame from two directions, a turn within a turn, and the three angles that make it.
+export const shapes = { frame, under, euler: toEuler };

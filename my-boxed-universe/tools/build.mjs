@@ -1,12 +1,12 @@
-// Bundles src/ into dist/game.js: one classic script with the worker and fonts inside, so index.html also opens from disk.
+// Bundles src/ into dist/game.js: one classic script with the workers and fonts inside, so index.html also opens from disk.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), at = (p) => join(root, p), dev = process.argv.includes('--dev');
 const common = { bundle: true, minify: !dev, target: 'es2020', legalComments: 'none', write: false, absWorkingDir: root };
-const worker = await build({ ...common, entryPoints: ['src/worker/entry.js'], format: 'iife' });
-const inlineWorker = { name: 'inline-worker', setup(b) { b.onResolve({ filter: /^worker-source$/ }, () => ({ path: 'worker-source', namespace: 'inline' })); b.onLoad({ filter: /.*/, namespace: 'inline' }, () => ({ contents: `export default ${JSON.stringify(worker.outputFiles[0].text)}`, loader: 'js' })); } };
+const inner = {}; for (const [id, file] of [['worker-source', 'entry.js'], ['sounds-source', 'sounds.js']]) inner[id] = (await build({ ...common, entryPoints: [`src/worker/${file}`], format: 'iife' })).outputFiles[0].text;
+const inlineWorker = { name: 'inline-worker', setup(b) { b.onResolve({ filter: /^(worker|sounds)-source$/ }, (a) => ({ path: a.path, namespace: 'inline' })); b.onLoad({ filter: /.*/, namespace: 'inline' }, (a) => ({ contents: `export default ${JSON.stringify(inner[a.path])}`, loader: 'js' })); } };
 const main = await build({ ...common, entryPoints: ['src/main.js'], format: 'iife', plugins: [inlineWorker] });
 const font = (file) => readFileSync(at(`node_modules/@fontsource/${file}`)).toString('base64');
 const face = (name, weight, file) => `@font-face{font-family:'${name}';font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${font(file)}) format('woff2')}\n`;

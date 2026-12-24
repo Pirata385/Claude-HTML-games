@@ -557,3 +557,12 @@ Correções pedidas depois da 1.1:
 - `src/mortal/tamer.js`: de 2 a 4 pedaços de carne ou peixe por refeição, de 5 a 9 refeições. Menos quando está ferido, a comida é boa ou a perícia de caça é alta. Só aceita calmo ou com menos de metade da vida.
 - Montado, um pulo decola. O botão direito (ou a chama no celular) sopra para onde se olha. Queimar gente com ele é crime como qualquer outro.
 - Missões podem pedir a morte de um dragão. Domá-lo também conta.
+
+# Etapa 16 — Azhurans (1.8)
+
+## Som refeito
+- **Problema:** o som era sintetizado ao vivo, com 54 a 112 peças novas por segundo na thread de áudio e a menor reserva que o navegador dá. Num celular ocupado com o 3D ela atrasava, e o som cortava e arranhava. O volume não estourava (pico de 0,84).
+- **Solução:** o mesmo princípio de Ring of The Beakeds, do Água-Tinta e do Compositor 16-bit. Tudo é onda pronta, calculada antes por um worker só do som (`src/worker/sounds.js`), a 32 kHz. O contexto é aberto para reprodução (`latencyHint`), com cola, limitador e borda suave no fim.
+- As ondas não têm harmônicos acima de metade da taxa, os laços emendam sem costura e a música chega em partes de 4 s, com 9 s de folga.
+- Medido na mesma cena de luta: de 112 para 18 peças por segundo e de 71 para 17 ms de processamento por segundo.
+- Ajuste **Does the sound crackle?**: guarda mais áudio pronto (0,25 s) para aparelhos que ainda falharem.

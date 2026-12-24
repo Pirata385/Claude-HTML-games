@@ -270,7 +270,9 @@ src/mortal     the life without powers: things and recipes (items), the person (
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
                the collection (shelf), and the bench they are shaped on
-src/audio      synthesised sound (sound, chorus), the composer (score), the band that plays it (music) and what it listens to (scene)
+src/audio      finished sound: waves, filters and cries as numbers (dsp), which sound is made of what (recipes), what goes on
+               all the time (loops), the composer (score) and the band (band), all baked by a worker of their own; the shelf
+               they lie on (bank) and the player (sound, music). Nothing is synthesised while the game runs
 src/ui         interface, first steps (steps, guide), the handbook, and buttons that answer a second finger (taps)
 dist           the built game (committed: the menu opens it without a build step)
 ```

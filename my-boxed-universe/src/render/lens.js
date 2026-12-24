@@ -16,7 +16,7 @@ vec3 lensed(sampler2D src, vec2 at, vec2 size, vec3 c0, float own){
     if(w.y>0.){ float g=(r-w.y)/.13; float m=exp(-g*g)*w.w*smoothstep(1.,.8,r); s-=m*.16; glow+=m*.10; }
     dark*=w.x>0.?smoothstep(w.x,w.x+.07,r):1.; if(w.x>0.){ float g=(r-w.x-.07)/.035; glow+=exp(-g*g)*W.w*.34; }
     P=W.xy+e*s*W.z/A; split+=e/A*W.z*q*f*.02; }
-  if(P==at) return c0; for(int i=0;i<5;i++){ vec4 t=texelFetch(src,ivec2(clamp(P,vec2(0.),vec2(.9999))*size),0); if(t.a>.5) break; vec2 o=P-uWell[0].xy; P+=(dot(o,o)>1e-8?normalize(o):vec2(0.,1.))*uWell[0].z*.22; }
+  if(P==at) return c0; vec2 o=P-uWell[0].xy; o=dot(o,o)>1e-8?normalize(o):vec2(0.,1.); for(int i=0;i<9;i++){ /* no ghosts of whatever keeps its own light: the eye looks past it */ if(texelFetch(src,ivec2(clamp(P,vec2(0.),vec2(.9999))*size),0).a>.5) break; P+=vec2(-o.y,o.x)*uWell[0].z*(i<5?.05:-.13); }
   ivec2 M=ivec2(size)-1; vec3 c=vec3(texelFetch(src,clamp(ivec2((P+split)*size),ivec2(0),M),0).r,texelFetch(src,clamp(ivec2(P*size),ivec2(0),M),0).g,texelFetch(src,clamp(ivec2((P-split)*size),ivec2(0),M),0).b);
   return c*dark*(1.+glow*1.4)+vec3(1.,.93,.82)*glow*.55*step(.02,dark); }
 `;

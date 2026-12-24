@@ -15,7 +15,8 @@ export function cleanBook(b) {
   for (const n of ['empty', 'opened', 'done']) for (const [k, v] of Object.entries(b[n] && typeof b[n] === 'object' && !Array.isArray(b[n]) ? b[n] : {}).slice(0, 2000)) if (fin(v)) o[n][k] = v; for (const q of list(b.past)) if (q && typeof q.name === 'string' && o.past.length < 30) o.past.push({ name: q.name.slice(0, 40), age: fin(q.age) ? q.age : 0, by: String(q.by || '').slice(0, 60), y: fin(q.y) ? q.y : 0, done: fin(q.done) ? q.done : 0 }); return o;
 }
 // Years somebody may reach.
-export const lifespan = (m) => 68 + m.roll * 26;
+// Whoever takes over the life of somebody old is granted a few (upto, set in Mortal.born).
+export const lifespan = (m) => Math.max(68 + m.roll * 26, m.upto || 0);
 // Somebody comes back to a life that was left waiting.
 export function lived(me, year) { const d = fin(me.left) ? Math.max(0, year - me.left) : 0, o = { ...me, age: me.age + d }; if (d > 0.02) { o.hp = Math.max(o.hp, 70); o.food = Math.max(o.food, 50); o.breath = 400; o.ill = 0; } delete o.left; return { me: o, dead: o.age > lifespan(o) }; }
 // How somebody's end is told.

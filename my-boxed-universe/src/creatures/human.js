@@ -1,7 +1,7 @@
 // People. One hand-made body whose parts can be worn or left out: hair, clothes, tools and weapons are groups, picked per
 // person by a mask. Colour slots: 1 skin, 2 main cloth, 3 second cloth, 4 hair. Metres; the face looks towards +z.
 import { Skin } from './skin.js';
-import { solve, LOC, POS, clear, reach } from './pose.js';
+import { solve as solved, LOC, POS, clear, reach } from './pose.js';
 import { clamp, lerp, smooth } from '../core/noise.js';
 import { SKIN, HAIR, CULTURES } from '../life/names.js';
 export const HB = { HIPS: 0, CHEST: 1, HEAD: 2, UAL: 3, FAL: 4, UAR: 5, FAR: 6, THL: 7, SHL: 8, THR: 9, SHR: 10, FTL: 11, FTR: 12, TOOL: 13, OFF: 14, CAPE: 15 };
@@ -138,8 +138,9 @@ export const shows = (g, mask, hold) => !!((g < 16 ? mask >> g : g < 40 ? hold >
 const LONG = bits(G.MUSKET, G.RIFLE, G.SHOTGUN)[1], SHORT = bits(G.PISTOL, G.REVOLVER)[1];
 const R = (b, x, y = 0, z = 0) => { LOC[b * 3] = x; LOC[b * 3 + 1] = y; LOC[b * 3 + 2] = z; };
 // st: sp, run, ph (gait cycles), t, act, a (seconds into the act), kid, seed, look
-export function poseHuman(st, out, at) {
-  clear(16); const B = HB, t = st.t, walk = clamp(st.sp / 0.7, 0, 1), run = st.run || 0, ph = st.ph * 6.2832, s = Math.sin(ph), c = Math.cos(ph), breathe = Math.sin(t * 1.8 + st.seed) * 0.012, act = st.act, a = st.a || 0; let drop = 0, lean = 0.03 * walk + 0.22 * run, kneel = 0, sit = 0, lie = 0, hipZ = 0;
+// rig: with the extra bones of an Azhuran (azhuran.js); after: turns those bones just before everything is worked out.
+export function poseHuman(st, out, at, rig = humanRig) {
+  const solve = (r, o, i) => { if (rig.after) rig.after(st, lie, sit + kneel * 0.7); solved(rig, o, i); }; clear(rig.bones.length); const B = HB, t = st.t, walk = clamp(st.sp / 0.7, 0, 1), run = st.run || 0, ph = st.ph * 6.2832, s = Math.sin(ph), c = Math.cos(ph), breathe = Math.sin(t * 1.8 + st.seed) * 0.012, act = st.act, a = st.a || 0; let drop = 0, lean = 0.03 * walk + 0.22 * run, kneel = 0, sit = 0, lie = 0, hipZ = 0;
   const arm = (0.42 * (1 - run) + 0.85 * run) * walk; R(B.UAL, s * arm, 0, 0.09); R(B.UAR, -s * arm, 0, -0.09); R(B.FAL, -0.18 - 0.25 * walk - 1.2 * run - Math.max(0, -s) * 0.2 * walk); R(B.FAR, -0.18 - 0.25 * walk - 1.2 * run - Math.max(0, s) * 0.2 * walk); R(B.CHEST, breathe, -s * 0.1 * walk); R(B.HEAD, -breathe, (st.look || 0) + s * 0.08 * walk); R(B.CAPE, 0.12 + 0.35 * walk + 0.5 * run + 0.06 * Math.sin(t * 2.3)); R(B.TOOL, st.hold & SHORT ? 2.75 : 0); R(B.OFF, 0);
   const swing = (rate) => { const p = (a * rate) % 1; return p < 0.55 ? smooth(0, 0.55, p) : 1 - smooth(0.55, 0.75, p); }; // slow up, fast down
   if (act === 'hoe') { const w = swing(0.62), up = w * 1.3; lean = 0.55 - w * 0.4; R(B.UAR, -0.75 - up, 0, -0.05); R(B.UAL, -0.95 - up, 0, -0.3); R(B.FAR, -0.5); R(B.FAL, -0.6); R(B.TOOL, 1.9 + w * 0.2); drop = -0.05; } else if (act === 'chop') { const w = swing(0.8), up = w * 1.5; lean = 0.22 - w * 0.25; R(B.CHEST, 0, 0.5 * w - 0.15); R(B.UAR, -0.7 - up, 0, -0.1); R(B.UAL, -0.9 - up, 0, -0.45); R(B.FAR, -0.45 - w * 0.5); R(B.FAL, -0.5 - w * 0.5); R(B.TOOL, 1.5); }
@@ -179,6 +180,8 @@ function heroArms(st, tilt) {
   // ---- a mortal at work: k is how long the move takes, heavy how much was put into it
   const u = clamp(a / (st.k || 0.5), 0, 1), up = smooth(0, 0.38, u) * (1 - smooth(0.4, 0.58, u)), hit = smooth(0.4, 0.58, u) * (1 - smooth(0.72, 1, u)), H = 1 + 0.25 * (st.heavy || 0);
   if (st.act === 'slash') { const w = st.turn2 ? -1 : 1; R(B.CHEST, 0.06 * hit, w * (-0.55 * up + 0.7 * hit) * H); R(B.UAR, -1.15 - aim * 0.7 - 0.7 * up, 0, -0.75 * up * w + 0.35 * hit * w - 0.1); R(B.FAR, -0.95 * up - 0.25); R(B.TOOL, 1.5 + 1.25 * hit - 0.5 * up, 0, 0); R(B.UAL, -0.7, 0, 0.2); R(B.FAL, -1.1); return [0.08 + 0.22 * hit * H, -0.05 * hit]; }
+  if (st.act === 'claw') { const w = st.turn2 ? 1 : -1, A = w > 0 ? B.UAL : B.UAR, F = w > 0 ? B.FAL : B.FAR, C = w > 0 ? B.UAR : B.UAL, D = w > 0 ? B.FAR : B.FAL; R(B.CHEST, 0.1 * hit, w * (0.6 * up - 0.75 * hit) * H); R(A, -1.35 - aim * 0.7 - 0.5 * up, 0, w * (0.95 * up - 0.45 * hit)); R(F, -0.75 * up - 0.3); R(C, -0.55, 0, -w * 0.35); R(D, -1.2); return [0.14 + 0.2 * hit * H, -0.07 * hit]; }
+  if (st.act === 'lash') { const q = Math.sin(u * Math.PI); R(B.CHEST, 0.1 * q, 0); R(B.UAL, -0.35 * q, 0, 0.9 * q + 0.1); R(B.UAR, -0.35 * q, 0, -0.9 * q - 0.1); R(B.FAL, -0.5); R(B.FAR, -0.5); return [0.34 * q, -0.12 * q]; }
   if (st.act === 'thrust') { R(B.CHEST, 0, -0.5 * up + 0.5 * hit); R(B.UAR, 0.35 * up - 1.45 * hit - 0.5 - aim * 0.8, 0, -0.12); R(B.FAR, -1.35 * up - 0.12 * hit - 0.5 * (1 - up - hit)); R(B.TOOL, 2.75 + 0.75 * hit + 0.3 * up); R(B.UAL, -0.9, 0, 0.1); R(B.FAL, -0.9); return [0.1 + 0.3 * hit * H, -0.07 * hit]; }
   if (st.act === 'hew') { R(B.CHEST, -0.12 * up + 0.3 * hit, -0.25 * up); R(B.UAR, -0.7 - 1.75 * up - 0.35 * hit - aim * 0.7, 0, -0.08); R(B.UAL, -0.8 - 1.7 * up - 0.35 * hit - aim * 0.7, 0, -0.4); R(B.FAR, -0.35 - 0.7 * up); R(B.FAL, -0.4 - 0.7 * up); R(B.TOOL, 1.5 + 1.25 * hit); return [0.12 - 0.15 * up + 0.42 * hit * H, -0.1 * hit]; }
   if (st.act === 'fist') { const w = st.turn2 ? 1 : -1, A = w > 0 ? B.UAL : B.UAR, F = w > 0 ? B.FAL : B.FAR, C = w > 0 ? B.UAR : B.UAL, D = w > 0 ? B.FAR : B.FAL; R(B.CHEST, 0, -w * 0.5 * hit + w * 0.3 * up); R(A, -1.45 * hit - 0.5 - aim * 0.7, 0, w * 0.05); R(F, -1.7 + 1.55 * hit); R(C, -0.8, 0, -w * 0.12); R(D, -1.8); return [0.12 + 0.18 * hit, -0.05]; }
@@ -195,10 +198,10 @@ function heroArms(st, tilt) {
   return [0, 0];
 }
 // st: t, air 'fly' | 'swim' | '', tilt (0 upright, 1.5 flat, 3 head down), roll, boost 0..1, ph for the strokes, act, a, charge, aim
-export function poseHero(st, out, at) {
-  if (!st.air || st.whole) { poseHuman({ ph: st.ph, sp: st.whole ? 0 : st.sp, run: st.whole ? 0 : st.run, t: st.t, a: st.whole ? st.wa || 0 : st.a, act: st.whole || '', seed: 1, look: st.look, hold: st.hold || 0, arms: !st.whole || st.whole === 'ride', charge: st.charge, aim: st.aim, act2: st.act, k: st.k, heavy: st.heavy, turn2: st.turn2, a2: st.a }, out, at); return; }
-  clear(16); const B = HB, t = st.t, b = st.boost, T = st.tilt, flat = clamp(T / 1.4, 0, 1), q = Math.sin(t * 1.7) * 0.05, w = Math.sin(t * 15) * 0.04 * b; R(B.HIPS, T, 0, st.roll); R(B.CHEST, 0.02 + q * 0.4); R(B.HEAD, -T * 0.72 + clamp(-(st.aim || 0), -0.6, 0.6) * (1 - flat), st.look || 0); R(B.CAPE, 0.16 - 0.24 * b * flat + 0.2 * (1 - flat) * (1 - b) + 0.07 * Math.sin(t * (4 + 11 * b)) + w, 0, 0.05 * Math.sin(t * 5));
+export function poseHero(st, out, at, rig = humanRig) {
+  if (!st.air || st.whole) { poseHuman({ ph: st.ph, sp: st.whole ? 0 : st.sp, run: st.whole ? 0 : st.run, t: st.t, a: st.whole ? st.wa || 0 : st.a, act: st.whole || '', seed: 1, look: st.look, hold: st.hold || 0, arms: !st.whole || st.whole === 'ride', charge: st.charge, aim: st.aim, act2: st.act, k: st.k, heavy: st.heavy, turn2: st.turn2, a2: st.a }, out, at, rig); return; }
+  clear(rig.bones.length); const B = HB, t = st.t, b = st.boost, T = st.tilt, flat = clamp(T / 1.4, 0, 1), q = Math.sin(t * 1.7) * 0.05, w = Math.sin(t * 15) * 0.04 * b; R(B.HIPS, T, 0, st.roll); R(B.CHEST, 0.02 + q * 0.4); R(B.HEAD, -T * 0.72 + clamp(-(st.aim || 0), -0.6, 0.6) * (1 - flat), st.look || 0); R(B.CAPE, 0.16 - 0.24 * b * flat + 0.2 * (1 - flat) * (1 - b) + 0.07 * Math.sin(t * (4 + 11 * b)) + w, 0, 0.05 * Math.sin(t * 5));
   if (st.air === 'swim') { const p = st.ph * 6.283, m = clamp(st.sp / 2, 0, 1), k = 0.3 + 0.7 * m; R(B.UAL, lerp(-0.7 + 0.3 * Math.sin(t * 2.2), -p, m), 0, lerp(0.8, 0.2, m)); R(B.UAR, lerp(-0.7 - 0.3 * Math.sin(t * 2.2), -p + 3.14, m), 0, lerp(-0.8, -0.2, m)); R(B.FAL, -0.3); R(B.FAR, -0.3); const f = Math.sin(t * (4 + 6 * m)); R(B.THL, 0.25 * f * k); R(B.THR, -0.25 * f * k); R(B.SHL, 0.35); R(B.SHR, 0.35); R(B.FTL, 0.8); R(B.FTR, 0.8); POS[1] = 0.05 * Math.sin(t * 2); }
   else { const c = 1 - b; R(B.UAL, 0.28 + 0.12 * q - 0.2 * c, 0, 0.32 + 0.12 * c + q); R(B.FAL, -0.15 - 0.3 * c); R(B.UAR, lerp(0.28 - 0.2 * c, -2.95, b), 0, lerp(-0.44 - q, -0.06, b)); R(B.FAR, lerp(-0.4, -0.04, b)); R(B.THL, 0.05 + 0.1 * c + w, 0, 0.03); R(B.THR, 0.1 - 0.5 * c * (1 - flat) + 0.03 - w, 0, -0.03); R(B.SHL, 0.12 + 0.25 * c); R(B.SHR, 0.2 + 0.75 * c * (1 - flat * 0.6)); R(B.FTL, 0.55); R(B.FTR, 0.55); POS[1] = 0.04 * Math.sin(t * 1.5) * c; }
-  heroArms({ ...st, act: st.act }, T); solve(humanRig, out, at);
+  heroArms({ ...st, act: st.act }, T); if (rig.after) rig.after({ ...st, act: st.air === 'fly' ? 'wing' : 'dive', high: true }, 0, 0); solved(rig, out, at);
 }

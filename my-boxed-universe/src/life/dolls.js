@@ -3,6 +3,7 @@
 import { Doll, anatomy } from './doll.js';
 import { SPECIES } from '../creatures/species.js';
 import { humanRig, HUMAN_FLESH } from '../creatures/human.js';
+import { azRig, AZ_FLESH } from '../creatures/azhuran.js';
 import { smooth } from '../core/noise.js';
 const RISE = 0.55, R = Math.random;
 export const down = (a) => !a.held && !a.hide && (a.dead > 0 || !!a.v || (a.stun > 0 && a.act !== 'up'));
@@ -12,7 +13,7 @@ export class Dolls {
   // A pose blends from how somebody lay into how they stand up again.
   static rise(a, out, at, n) { const r = a.rise; if (!r) return; const k = smooth(0, 1, Math.min(1, r.t / RISE)); for (let i = 0; i < Math.min(r.M.length, n * 12); i++) out[at + i] = r.M[i] + (out[at + i] - r.M[i]) * k; }
   _begin(a, life, far) {
-    const beast = a.type === 'b', s = beast ? SPECIES[a.spec] : null; if (s && s.realm === 'sea') return null; const B = this.F.bodyOf(a, life, far), A = beast ? anatomy(B.rig, { thick: B.rig.flesh }) : anatomy(humanRig, HUMAN_FLESH), v = a.v, l = v ? Math.hypot(v[0], v[2]) : 0, t = a.seed * 37 + a.x, q = beast ? 0.6 : 1, o = v ? { v, spin: l > 0.5 ? [v[2] / l * Math.min(7, l * 0.55) * q, (R() - 0.5) * 4 * q, -v[0] / l * Math.min(7, l * 0.55) * q] : [(R() - 0.5) * 3, 0, (R() - 0.5) * 3] } : { push: a.blow || [Math.sin(t), 0, Math.cos(t), beast ? 0.8 + s.big * 0.25 : 1.4 + R() * 1.4] };
+    const beast = a.type === 'b', s = beast ? SPECIES[a.spec] : null; if (s && s.realm === 'sea') return null; const B = this.F.bodyOf(a, life, far), A = beast ? anatomy(B.rig, { thick: B.rig.flesh }) : B.rig ? anatomy(azRig, AZ_FLESH) : anatomy(humanRig, HUMAN_FLESH), v = a.v, l = v ? Math.hypot(v[0], v[2]) : 0, t = a.seed * 37 + a.x, q = beast ? 0.6 : 1, o = v ? { v, spin: l > 0.5 ? [v[2] / l * Math.min(7, l * 0.55) * q, (R() - 0.5) * 4 * q, -v[0] / l * Math.min(7, l * 0.55) * q] : [(R() - 0.5) * 3, 0, (R() - 0.5) * 3] } : { push: a.blow || [Math.sin(t), 0, Math.cos(t), beast ? 0.8 + s.big * 0.25 : 1.4 + R() * 1.4] };
     const d = new Doll(A, B.M, { x: a.x, y: a.y, z: a.z, yaw: a.yaw, scale: B.scale }, this.env, o); d.far = far; d.kid = !!a.kid && !beast; a.blow = null; a.rise = null; return d;
   }
   _end(a) {

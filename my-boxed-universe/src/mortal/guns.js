@@ -1,11 +1,11 @@
 // Pistols, revolvers, rifles and shotguns in the hands of the player, and the shots of guards and soldiers.
-import { SPECIES } from '../creatures/species.js';
+import { beads } from '../life/beads.js';
 import { ITEMS } from './items.js';
 import { clamp } from '../core/noise.js';
 const R = Math.random;
 // The first body on a line of so many metres: { a, d }. Children are never hit.
 export function trace(e, f, far, list) {
-  const l = Math.hypot(...f) || 1, x = f[0] / l, y = f[1] / l, z = f[2] / l; let best = null, m = far; for (const a of list) { if (a.dead || a.gone || a.hide || a.held || a.kid || a.pet || a.role === 'friend' || a.role === 'pet') continue; const big = a.type === 'b' ? SPECIES[a.spec].big * (a.size || 1) : 1.78, r = a.type === 'b' ? big * 0.36 : 0.36, X = a.x - e[0], Z = a.z - e[2], h = Math.hypot(x, z); let t = h > 0.05 ? (X * x + Z * z) / (h * h) : 0; if (t < -r) continue; t = Math.max(0, t - r * 0.6); if (t >= m || Math.hypot(X - x * (t + r * 0.6), Z - z * (t + r * 0.6)) > r + 0.06) continue; const Y = e[1] + y * t; if (Y < a.y - 0.08 || Y > a.y + big * 1.03) continue; m = t; best = a; } return { a: best, d: m };
+  const l = Math.hypot(...f) || 1, x = f[0] / l, y = f[1] / l, z = f[2] / l; let best = null, m = far; for (const a of list) { if (a.dead || a.gone || a.hide || a.held || a.kid || a.pet || a.role === 'friend' || a.role === 'pet') continue; for (const b of beads(a)) { const r = b.r, X = b.x - e[0], Z = b.z - e[2], h = Math.hypot(x, z); let t = h > 0.05 ? (X * x + Z * z) / (h * h) : 0; if (t < -r) continue; t = Math.max(0, t - r * 0.6); if (t >= m || Math.hypot(X - x * (t + r * 0.6), Z - z * (t + r * 0.6)) > r + 0.06) continue; const Y = e[1] + y * t; if (Y < b.y0 - 0.08 || Y > b.y1 + 0.05) continue; m = t; best = a; } } return { a: best, d: m };
 }
 // A direction somewhere within a cone around f.
 export function scatter(f, wide, rnd = R) { const l = Math.hypot(...f) || 1, d = f.map((v) => v / l), up = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], u = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]], q = Math.hypot(...u), U = u.map((v) => v / q), V = [d[1] * U[2] - d[2] * U[1], d[2] * U[0] - d[0] * U[2], d[0] * U[1] - d[1] * U[0]], a = rnd() * 6.2832, r = Math.sqrt(rnd()) * Math.tan(wide), o = d.map((v, i) => v + (U[i] * Math.cos(a) + V[i] * Math.sin(a)) * r), n = Math.hypot(...o); return o.map((v) => v / n); }

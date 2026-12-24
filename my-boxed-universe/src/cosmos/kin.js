@@ -4,6 +4,10 @@ import { Rng, seedFrom } from '../core/rng.js';
 const MOST = 48;
 // Do some of them live on this world from the beginning? The very first world always has them.
 export const native = (seed, b) => !!(b.air && b.life > 0.25 && !b.ruins && (b.first || new Rng(seedFrom(`${seed}/${b.id}/kin`)).next() < 0.3));
+// And dragons? On two of five worlds that are green enough, and on the very first.
+export const lairs = (seed, b) => !!(b.air && b.life > 0.3 && !b.ruins && (b.first || new Rng(seedFrom(`${seed}/${b.id}/wyrms`)).next() < 0.4));
+// And Azhurans? Among one in four of the worlds where people live.
+export const highborn = (seed, b) => !!(b.folk && b.folk !== 'none' && !b.ruins && new Rng(seedFrom(`${seed}/${b.id}/horns`)).next() < 0.27);
 // A world for those who leave. ways: what waysFrom() returns, the same system first. Returns { b } or null.
 export function haven(ways, lit, r) { const l = ways.filter((q) => q.b.life > 0.25 && lit(q.b.id)), own = l.filter((q) => q.cost === 1), use = own.length && r.next() < 0.8 ? own : l; return use.length ? use[Math.floor(r.next() * use.length)].b : null; }
 export function send(book, id, n) { book[id] = Math.min(MOST, (book[id] || 0) + n); const k = Object.keys(book); while (k.length > 60) delete book[k.shift()]; }

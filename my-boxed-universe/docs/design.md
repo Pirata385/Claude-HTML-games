@@ -510,3 +510,200 @@ Correções pedidas depois da 1.1:
 - **Lança arremessada:** voa quase reta, abre um túnel e atravessa casas, árvores e pessoas. Vai de 12 a 95 m de rocha, conforme a pressão. Quando perde a força, fica cravada.
 - **Planetas e luas:** `src/cosmos/clench.js`. O anel da mira enche duas vezes: na primeira o mundo racha, e só no fim da segunda, a potência máxima, ele implode e se despedaça. Leva cerca de 7 s num planeta, menos numa lua e mais num gigante gasoso. Soltando antes, ele se recupera. Funciona do espaço e do chão de um mundo vizinho.
 - **Herdeiros** do semideus com o poder Mind chegam a 70%: fazem a lança, mas não a explosão nem planetas. Esmagar gasta mais fôlego.
+
+# Etapa 15 — Dragões (1.7)
+
+## Corpos
+- `src/creatures/dragons.js` tem as formas, as cores e as medidas. São genomas comuns, montados por `body.js`: por isso retratos, oficina, bonecos de pano e corpos partidos funcionam sem código próprio.
+
+| Corpo | Comprimento | Anda | Voa | Elementos | Vida |
+|---|---|---|---|---|---|
+| Drake | 5 m | 15 m/s | não | terra, plantas | 300 |
+| Wyvern | 7 m | 9 m/s | 24 m/s | água, ar | 360 |
+| Dragon | 10 m | 12 m/s | 24 m/s | fogo, terra, plantas | 680 |
+| Lung dragon | 16 m | 8 m/s | 29 m/s | ar, água, plantas | 520 |
+| Hydra | 10 m | 9 m/s | não, nada | três dos cinco | 760 |
+| Basilisk | 13 m | 10 m/s | não | terra, água, plantas, fogo | 720 |
+
+- `body.js` ganhou pescoços e cabeças extras, segundo par de olhos, pernas presas em qualquer osso, asa de couro com dedos articulados (fecha como leque) e asa que serve de pata.
+- `pose.js` mistura a pose de chão e a de voo pela altura (`air`, 0 a 1). O Lung não bate nada: uma onda percorre a cauda, o corpo e o pescoço.
+- Luz, Sombra e Plasma têm cores próprias em qualquer corpo, menos na Hydra. Entre os selvagens, 3,5% nascem assim.
+- Corpos longos são uma corrente de colunas (`src/life/beads.js`), para que espada, flecha, bala, mira e sopro acertem a cabeça e a cauda, não só o meio.
+
+## No mundo
+- `src/life/brood.js`: cada dragão é um bando de um só, com ninho, pelagem e elemento. Uma caixa média tem até 4, no máximo dois por espécie. Eles não morrem de fome; quase nunca nasce outro.
+- O sorteio é próprio, então uma caixa sem dragões é idêntica à que seria antes.
+- **Ataques:** de 9 a 22 anos de intervalo no mundo inteiro, só os que voam. Longe da câmera o resultado é sorteado; as pessoas às vezes o matam, mais nas eras com pólvora. Perto dela, ele voa sobre a cidade, sopra em gente e casas, e guardas atiram.
+- Nos planetas da caixa infinita, dois em cada cinco mundos verdes têm dragões, e o primeiro sempre.
+
+## Perto da câmera
+- `src/life/wyrm.js`: descansa, decola, circula, caça do ar e pousa. Avisa antes de lutar; quem anda agachado ou fica parado é notado bem mais tarde. Com menos de 22% da vida, foge para o ninho.
+- `src/life/breath.js`: os oito sopros. Ele puxa o ar por meio segundo antes, e essa é a hora de desviar.
+
+| Elemento | Sopro | Efeito |
+|---|---|---|
+| Ar | vendaval | pouco dano, arremessa |
+| Água | jato | empurra |
+| Plantas | espinhos | prende os pés |
+| Terra | cascalho | dano alto, empurra pouco |
+| Fogo | chamas | incendeia |
+| Luz | raio | alcance maior, ofusca |
+| Sombra | trevas | cura o dragão, rouba fôlego |
+| Plasma | raios | salta para outros, trava |
+
+- Crianças só fogem: nenhum sopro as fere.
+
+## Domar e montar
+- `src/mortal/tamer.js`: de 2 a 4 pedaços de carne ou peixe por refeição, de 5 a 9 refeições. Menos quando está ferido, a comida é boa ou a perícia de caça é alta. Só aceita calmo ou com menos de metade da vida.
+- Montado, um pulo decola. O botão direito (ou a chama no celular) sopra para onde se olha. Queimar gente com ele é crime como qualquer outro.
+- Missões podem pedir a morte de um dragão. Domá-lo também conta.
+
+# Etapa 16 — Azhurans (1.8)
+
+## Som refeito
+- **Problema:** o som era sintetizado ao vivo, com 54 a 112 peças novas por segundo na thread de áudio e a menor reserva que o navegador dá. Num celular ocupado com o 3D ela atrasava, e o som cortava e arranhava. O volume não estourava (pico de 0,84).
+- **Solução:** o mesmo princípio de Ring of The Beakeds, do Água-Tinta e do Compositor 16-bit. Tudo é onda pronta, calculada antes por um worker só do som (`src/worker/sounds.js`), a 32 kHz. O contexto é aberto para reprodução (`latencyHint`), com cola, limitador e borda suave no fim.
+- As ondas não têm harmônicos acima de metade da taxa, os laços emendam sem costura e a música chega em partes de 4 s, com 9 s de folga.
+- Medido na mesma cena de luta: de 112 para 18 peças por segundo e de 71 para 19 ms de processamento por segundo, com o mesmo volume médio (0,103 contra 0,112).
+- Ajuste **Does the sound crackle?**: guarda mais áudio pronto (0,25 s) para aparelhos que ainda falharem.
+
+## Nascimento (`src/life/azhuran.js`)
+- Um número por pessoa decide tudo: chifres, elementos, corpo de dragão, cor, cauda e asas. Em 100 mil sorteios nenhuma regra é quebrada.
+- 2 a 4 chifres: 74%. 5 a 7: 21%. 8 a 10: 4,6%. 11: 0,3%, ou 60% entre filhos da realeza. O ofício vem da classe.
+- Luz, Sombra e Plasma somam 1,5% e vêm sempre sozinhos. Hydra só com três elementos, em um de cada quatro casos.
+- 1 chifre não sai do sorteio comum: `life.chosen` guarda no máximo um por elemento. O lugar só reabre 5 anos depois da morte.
+
+## Corpo (`src/creatures/azhuran.js`)
+- O corpo humano mais doze ossos: quatro da cauda e quatro de cada asa. Pele e cabelo são os dos humanos, sem escama.
+- Chifres em pares, um no meio para números ímpares, um sozinho para os escolhidos, onze retos em volta da testa.
+- A máscara de roupas está cheia, então chifres, caudas e asas usam os lugares de chapéus e armas de fogo, que esse povo não usa. O corpo do jogador é montado sob medida.
+- A pele da asa já tem a cor do dragão (quinta cor por instância, em `a1.w`).
+
+## Reinos (`src/life/court.js`, `life.js`, `races.js`)
+- `apart` continua sendo só dos Astranthropus. `social()` diz quem participa de estradas, comércio e guerra; `rails()`, quem recebe trem, fábrica, carro e poste.
+- `crag()` procura alturas e mede ali mesmo se cabe uma cidade com palácio.
+- Só 11 chifres reinam. Sem herdeiro, regência de uma casa nobre até achar um. Cada pessoa da corte tem uma porta fixa na capital (0 a 17), para ser reencontrada.
+- Força na guerra: 1,35 por soldado e mais 35% por escolhido adulto. Em dez mundos de 300 anos ficam com 14% a 40% do povo.
+- Quem é vivido pelo jogador não morre de velhice na simulação nem se encontra no trono. Quem assume a vida de alguém muito velho ganha de 4 a 8 anos (`upto`), cerca de 6 a 13 horas de jogo. Quando a vida acaba, o trono ou o chifre passa adiante.
+
+## Arquitetura (`src/build/azhuran.js`)
+- Treze prédios em quatro fases para as sete eras. Plataformas e varandas são usadas de verdade por quem voa.
+- Interiores novos: sala com fogo e quarto da varanda, berçário, templo com um cristal por elemento. Paredes de pedra escura em quatro níveis (`LOOKS.azhur`). Um teste passa por todos os povos, prédios e eras e exige cores, título, gente e horário.
+
+## Perto da câmera (`src/life/hornfolk.js`)
+- Na outra forma o agente vira um animal do tipo do seu dragão e usa voo, luta e sopro que já existiam. Volta sempre a ser pessoa, e morre como pessoa.
+- No máximo 3 (Low) ou 5 transformados por vez, mais um em luta. Crianças não podem ser feridas em nenhuma forma. O sopro de um guarda poupa a cidade dele.
+
+## Cidades na rocha (`src/world/undercity.js`, `src/life/burrow.js`)
+- A cidade traz a própria rede de caminhos, retas no meio dos túneis, então ninguém procura rota: mais de 99% dos trajetos chegam ao fim.
+- `digCities()` procura uma vez por capital, num raio de cerca de 100 m, duas medidas e seis profundidades. Onde a rocha é fina, o reino fica sem.
+- Os moradores são as mesmas pessoas da cidade de cima, vistas aqui enquanto o jogador está embaixo.
+- Veios de minério não aparecem nas salas. Em salas fechadas a superfície deixa de ser desenhada, o que tira uns 80 mil triângulos (também em salões e criptas): no Low, de 295 para cerca de 180 mil na caverna.
+
+# Etapa 17 — Sangue de dragão (1.9)
+
+## Três ajustes antes da etapa
+- **Fogo de perto:** `src/render/flames.js` desenha línguas de fogo sobre o que queima (grama, árvores, casas, corpos, tochas, fogueiras). Entre 48 e 72 m elas dão lugar às partículas antigas. `src/life/blaze.js` guarda há quanto tempo cada lugar queima, e os shaders escurecem e abrem brasas no que está em chamas.
+- **Implosão:** `src/render/lens.js` dobra a imagem final em volta de até 8 pontos, com um miolo escuro. O que está na mão da telecinese grava alfa 0 para não ser dobrado junto.
+- **Lança de terra:** `src/hero/spear.js` calcula o lançamento que chega ao ponto mirado, com a ponta para a frente. Atravessa paredões de que consegue sair, fica fincada no resto e impala até quatro corpos. Crianças não são tocadas.
+- **Partículas:** folhas, gotas, chuva e faíscas têm forma própria em vez de quadrados.
+
+## Nascimento (`src/ui/birth.js`, `wanderer` em `src/life/court.js`)
+- O sorteio é o do mundo. Uma chance em mil dá o chifre único, só se algum elemento estiver sem escolhido; enquanto essa vida durar, ninguém mais nasce com ele.
+- Fechar a página não sorteia de novo.
+- Quem assume uma vida recebe a prática nos elementos conforme a idade e a classe.
+
+## Forma dragão (`src/mortal/form.js`, `dragon.js`)
+- O corpo é um agente da multidão preso ao herói. Voo, sopro e pose são os de um dragão montado.
+- Vida ×3, dano ×3, dor pela metade, esforço ×1,5, recuperação ×0,4. A vida é guardada como fração, então trocar de forma não cura.
+- Tamanho de 0,66 (2 chifres) a 0,96 (11) do selvagem, 1,05 para um escolhido.
+- Vida zero devolve à forma humana com 15%, e a forma só volta em 45 s. Um arquivo nunca guarda um dragão.
+- `fits()` mede o espaço em volta. Dentro de casas não funciona.
+- Humanos que não são azhurans correm de quem está nessa forma.
+
+## Habilidades (`src/mortal/elements.js`, `src/life/arts.js`)
+- `elements.js` só tem dados e regras: 40 habilidades, custo, teto por chifres, força e prática exigida.
+- `arts.js` age no mundo e não sabe quem chama. Quem lança descreve a própria mão, quem poupa e o que significa um golpe seu. Por isso jogador e NPCs usam o mesmo código, e os testes rodam sem tela.
+- Magia dos poços e habilidades do sangue são separadas e dividem a mana e a mão que lança (`hot`).
+
+| Chifres | Alcance na árvore | Força | Mana |
+|---|---|---|---|
+| 2 a 3 | 2 | 0,6 a 0,75 | 40 a 45 |
+| 4 a 5 | 3 | 0,9 a 1 | 50 a 55 |
+| 6 a 8 | 4 | 1,2 a 1,6 | 60 a 70 |
+| 9 a 11 | 5 | 1,9 a 2,6 | 75 a 85 |
+| 1 | 5 | 4 | 110 |
+
+## NPCs (`src/life/adept.js`)
+- Sangue, classe e idade dizem o que cada um sabe. Quem trabalha no campo conhece só a primeira; dragões selvagens, duas do seu elemento que caibam num corpo daquele tamanho.
+- Antes de cada uma há 0,55 s de aviso com brilho na mão ou na boca. Entre duas passam de 5 a 11 s, e só um começa a cada 0,6 s.
+- Poupam a própria gente e quem só está por perto. Véu, espelho e corrente de ar ascendente são só do jogador.
+
+# Etapa 18 — Domínio (2.0)
+
+## As grandes habilidades (`src/life/mastery.js`)
+- São a 4ª e a 5ª de cada elemento, em arquivo próprio pelo tamanho. São métodos de `ArtWorld` e seguem as mesmas regras de `arts.js`.
+- Tudo o que tocam passa por `src/life/means.js`: funil, dobra da luz, terreno, lava, escuridão, objetos no chão, arma do jogador.
+- **Terreno:** fenda, montanha e lava alteram o mundo de verdade, numa única etapa de desfazer. Só o jogador faz isso, e nunca dentro de uma cidade nem debaixo da terra. Na mão de um NPC a fenda é só desenhada, e ninguém mais usa a montanha.
+- **Esporos:** quem respira fica com um inimigo novo entre os vizinhos por 1,6 s (`mad`). **Ímã:** `bare` são os segundos sem arma. **Santuário:** `rings`, consultado antes de qualquer golpe.
+- **Eclipse:** escurece o céu; para quem chamou, os vivos brilham como nos supersentidos.
+
+| Elemento | 4ª | 5ª |
+|---|---|---|
+| Ar | Vacuum | Cyclone |
+| Água | Whirlpool | Great wave |
+| Plantas | Spores | Living forest |
+| Terra | Fissure | Mountain |
+| Fogo | Wall of fire | Eruption |
+| Luz | Sanctuary | Sunfall |
+| Sombra | Grasp | Eclipse |
+| Plasma | Magnet | Nova |
+
+## Prática
+- Degraus em 0, 3, 7, 12 e 18, e a forma pura em 22 (antes 0, 3, 8, 16 e 28). A quinta habilidade pede de 120 a 240 usos.
+- Quem tem um chifre só aprende o seu elemento 1,6 vez mais depressa.
+
+## Forma pura (`pureOf` em `elements.js`, `src/life/aura.js`, `pureMaterial` em `shaders.js`)
+- Só para um chifre, na forma dragão, a partir do nível 22. É passiva.
+- O corpo é o mesmo, pintado por outro programa: oito aparências, com pontos sólidos ou ausentes em vez de transparência, para não precisar ordenar nada. Custa uma chamada de desenho.
+- Os cantos se movem por ruído calculado da posição, não da normal; por isso o corpo continua fechado.
+- `aura.js` solta partículas, línguas de fogo e luz ao longo do corpo.
+- Força ×1,4 além do ×1,4 da forma dragão, e cada habilidade tem um efeito próprio (`PURER`).
+- Os escolhidos das cidades também a têm quando se transformam.
+
+## Filhos (`childBlood` em `src/life/azhuran.js`, `src/mortal/kin.js`)
+- Chifres: média dos pais com variação de até 2,4. Um escolhido conta como 9,5. Um chifre nunca é herdado, e 11 só quando um dos pais tem 11.
+- Com um pai de outro povo, 68% dos chifres. Com o semideus, nada se perde.
+- Elementos só dos pais. Luz, sombra e plasma passam em 34% dos casos e vêm sozinhos.
+- O sangue fica no registro da criança. As de caixas antigas continuam como eram, sorteadas do número delas.
+
+## Corte (`src/mortal/errands.js`)
+- Cinco tarefas: prova de um elemento (ensina), duelo na forma dragão (às vezes com um amuleto), carta pelo ar com prazo, transformação para as crianças verem, conversa com um escolhido.
+- Só em cidades dos azhurans e só de quem é da corte. Cada uma conta como duas para virar cidadão.
+
+## Equilíbrio (`tests/balance2.test.mjs`)
+- Medido numa arena sem tela: dano por mana contra um e contra cinco. Floresta viva, parede de fogo e ciclone baixaram; onda, redemoinho, fenda, montanha, erupção e garras de sombra subiram.
+- Vida e força do dragão agora seguem o tamanho: 1 para sete chifres, 0,80 para dois, 1,16 para onze e 1,27 para um. A mordida passou o melhor aço, o que antes não acontecia.
+- Sangue de fogo aquece, e um dragão sente menos frio.
+
+# Correções depois da 2.0 (2.0.1)
+
+## Distorção do espaço
+- Existe só enquanto o botão de esmagar está apertado, na mão (`src/hero/clutch.js`) e em planetas (`src/cosmos/clench.js`). Ao soltar, some em um décimo de segundo (`Lenses.let`). Em planetas, "apertado" conta por quadro e não por tempo: em um celular lento um quadro dura mais do que qualquer margem em segundos. A explosão final não distorce nada.
+- Nenhuma habilidade dos elementos usa mais o efeito. Fica apenas em quem se transforma em dragão, como provisório.
+
+## Faces que brigavam (z-fighting)
+Medido na tela: o mesmo quadro parado, com o plano próximo movido um pouco. O que muda de cor está brigando. A cena `flicker` repete essa medição.
+
+- **Causa 1, posições em `float32`.** Os shaders somavam a posição do mundo inteiro antes de olhar da câmera. A 7 km do centro sobram de 1 a 4 mm de erro, a mesma espessura das camadas de um quadro, de uma tela ou de uma roupa. Agora `roll(B, q)` em `shaders.js` mede tudo a partir do olho antes de somar.
+- **Causa 2, camadas finas vistas de longe.** Molduras e vidros ficam de 13 a 22 mm à frente da parede, e o buffer de profundidade perde isso a partir de 80 a 150 m. `src/render/layers.js` descobre pela própria forma o que está na frente do quê, uma vez por modelo (28 ms para todos os prédios), e `lift()` puxa cada camada alguns passos para perto do olho, em qualquer distância.
+- **Arrumação das salas:** móveis altos podiam parar na frente de quadros, espelhos e lousas, porque a regra comparava alturas erradas (`fitsIn` em `src/inside/plan.js`).
+
+| A 9,5 km do centro | Antes | Depois |
+|---|---|---|
+| Casa moderna, 5 objetos | 18.240 pixels | 0 |
+| Escritório, 5 objetos | 14.526 | 0 |
+| Rua, 8 vistas de 45 a 230 m | 21.999 | 1.105, folhas de árvores distantes |
+
+## Mira através das casas
+- `Powers._along` procurava gente antes e só olhava as casas se não achasse ninguém, então a telecinese pegava quem estava atrás da parede. Agora uma parede na frente ganha. Quem está diante da casa, encostado nela ou no telhado continua sendo o alvo (`tests/sight.test.mjs`).

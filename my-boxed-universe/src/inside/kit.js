@@ -34,6 +34,9 @@ add('LAMP', 0.4, 0.4, 1.7, { light: [0, 1.75, 0, 9], n: 'Standing lamp', cat: 'l
 add('SCONCE', 0.2, 0.3, 0.6, { hang: 1.6, light: [0, 0.45, 0.4, 9], n: 'Wall torch', cat: 'light', need: { torch: 1 } });
 add('CHANDELIER', 1.5, 1.5, 0.8, { ceil: 1, light: [0, -0.75, 0, 13], n: 'Chandelier', cat: 'light', need: { iron: 2, stick: 4 } });
 add('BRAZIER', 0.95, 0.95, 1.05, { light: [0, 1.35, 0, 13], n: 'Brazier', cat: 'light', need: { iron: 2, wood: 2 } });
+add('CRYSTAL', 0.95, 0.95, 1.6, { light: [0, 1.35, 0, 12.5], n: 'Glowing crystal', cat: 'light', need: { crystal: 3, stone: 3 }, tint: 1 });
+// ---- what the Azhurans have at home: a round bed of furs and branches, wide enough for a tail
+add('NEST', 1.95, 1.95, 0.42, { use: 'sleep', at: [0, 0.34, 0], n: 'Nest', cat: 'rest', need: { stick: 8, cloth: 3 }, tint: 1 });
 // ---- to look at
 add('RUG', 2.4, 1.6, 0.02, { flat: 1, n: 'Rug', cat: 'decor', need: { cloth: 2 }, tint: 1 }); add('RUG2', 3.6, 2.4, 0.02, { flat: 1, n: 'Large rug', cat: 'decor', need: { cloth: 4 }, tint: 1 });
 add('TAPESTRY', 1.5, 0.08, 1.9, { hang: 0.9, n: 'Tapestry', cat: 'decor', need: { cloth: 3 }, tint: 1 }); add('PAINTING', 1, 0.08, 0.75, { hang: 1.35, n: 'Painting', cat: 'decor', need: { cloth: 1, wood: 1, herb: 2 }, tint: 1 }); add('MIRROR', 0.6, 0.08, 1, { hang: 1.1, n: 'Mirror', cat: 'decor', need: { silver: 1, wood: 1 } });

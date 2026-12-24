@@ -13,7 +13,7 @@ export function soar(c, a, x, z, v, dt) {
 // Once a frame, before and after everything else: y without and with the height somebody hangs at.
 export function ground(a) { if (a.aloft > 0) a.y -= a.aloft; a.up = false; }
 export function hang(c, a, dt) {
-  if (!a.up) { const me = a.hate > 0 ? c.me2() : null, want = a.act === 'hover' && a.there ? (a.perch || 3) + 0.25 * Math.sin(c.t * 0.9 + a.seed) : me && me.y - a.y > 2.5 ? me.y - a.y : 0; a.aloft += Math.max(-6 * dt, Math.min(4 * dt, (want - a.aloft) * Math.min(1, dt * 2))); if (a.aloft < 0.02) a.aloft = 0; }
+  if (!a.up) { const me = a.hate > 0 ? c.me2() : null, want = a.act === 'ledge' && a.there ? a.perch : a.act === 'hover' && a.there ? (a.perch || 3) + 0.25 * Math.sin(c.t * 0.9 + a.seed) : me && me.y - a.y > 2.5 ? me.y - a.y : 0; a.aloft += Math.max(-6 * dt, Math.min(4 * dt, (want - a.aloft) * Math.min(1, dt * 2))); if (a.aloft < 0.02) a.aloft = 0; }
   a.y += a.aloft;
 }
 // Whoever is struck in the air falls out of it.

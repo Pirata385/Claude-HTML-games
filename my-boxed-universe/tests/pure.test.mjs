@@ -1,0 +1,16 @@
+// The dragon that is the element itself: who has it, how it is drawn, what surrounds it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ELS } from '../src/life/elements.js';
+import { pureSpot, PURE_LOOK, aura } from '../src/life/aura.js';
+import { turn } from '../src/life/hornfolk.js';
+import { setup } from './_arena.mjs';
+import { bloodWith, chosenBlood } from '../src/life/azhuran.js';
+import { Rng } from '../src/core/rng.js';
+import { Actors } from '../src/render/actors.js';
+import { pureMaterial, actorMaterial } from '../src/render/shaders.js';
+test('eight looks, each with a number of its own for the graphics chip', () => { assert.equal(new Set(ELS.map((e) => PURE_LOOK[e])).size, 8); for (const e of ELS) assert.ok(PURE_LOOK[e] >= 1 && PURE_LOOK[e] <= 8); const f = pureMaterial({}).fragmentShader; for (const e of ELS) assert.ok(f.includes(`K==${PURE_LOOK[e]}`), e); assert.notEqual(pureMaterial({}).fragmentShader, actorMaterial({}).fragmentShader); });
+test('every look is surrounded by its own element, along the whole body, and costs few motes', () => { for (const el of ELS) { const at = [], L = { fx: { emit: (k, x, y, z, n = 1) => at.push([k, x, y, z, n]) }, tongues: [], lamps: [] }, a = { type: 'b', spec: 'dragon', el, size: 1, x: 40, y: 5, z: -20, yaw: 0.7, air: 0, pure: 1 }; for (let i = 0; i < 90; i++) { L.tongues.length = 0; aura(L, a, 1 / 30, Math.random); } assert.ok(at.length + L.tongues.length > 3, el); for (const [k, x, y, z] of at) { assert.ok([x, y, z].every(Number.isFinite), k); assert.ok(Math.hypot(x - 40, z + 20) < 14 && y > 3 && y < 15, `${el} ${k}`); } const n = at.reduce((s, q) => s + q[4], 0) / 3; assert.ok(n > 4 && n < 90, `${el} ${n.toFixed(0)} a second`); const zs = at.map((q) => (q[1] - 40) * -Math.sin(0.7) + (q[3] + 20) * Math.cos(0.7)); if (zs.length > 20) assert.ok(Math.max(...zs) - Math.min(...zs) > 5, `${el} is all in one place`); } });
+test('a place on the body lies on its line from nose to tail', () => { const a = { type: 'b', spec: 'lung', size: 1, x: 0, y: 0, z: 0, yaw: 0, air: 0 }; const nose = pureSpot(a, 1), tail = pureSpot(a, 0); assert.ok(nose[2] > tail[2] + 8); });
+test('one of the people with a single horn is the element itself in the other form, and only a grown one', () => { const s = setup(), t = { id: 1, x: 0, z: 0 }; const who = (h, kid) => { const b = h === 1 ? chosenBlood('fire', new Rng(4)) : bloodWith(h, new Rng(4)); const a = s.man(10); Object.assign(a, { az: b, kid, town: t, who: { ...a.who, blood: b } }); return a; }; const a = who(1), b = who(11), c = who(1, true); for (const q of [a, b, c]) turn(s.c, q, true); assert.ok(a.pure && !b.pure && !c.pure); turn(s.c, a, false); assert.ok(!a.pure); });
+test('the picture of a pure body uses its own paint and gives it back after shadow and warmth', () => { const A = new Actors(2), mine = { name: 'pure' }, made = { build: (g) => g, count: 3, p: [], n: [], c: [] }; const k = A.kind('pure~dragon', () => [made, made], mine), n = A.kind('dragon', () => [made, made]); A.begin(); A.put(k, 0, 0, 0, 0, 1, 0, 0, 1, [1, 1, 1, 1], 0, 5); A.put(n, 0, 0, 0, 0, 1, 0, 0, 1, [1, 1, 1, 1], 0); A.end(); const r = { render: () => {} }; A.shadow(r); assert.equal(k[0].mesh.material, mine); assert.equal(n[0].mesh.material, A.mat); A.sense(r); assert.equal(k[0].mesh.material, mine); });

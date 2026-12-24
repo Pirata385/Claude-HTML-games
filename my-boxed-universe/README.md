@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, and towns and children of one's own. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, towns and children of one's own, dragons, the Azhurans who carry one inside, and the life of such a person with the arts of eight elements, up to the few whose dragon is the element itself. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do
 
@@ -58,6 +58,30 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - In an infinite box families leave for other worlds and arrive from them, and the chronicle tells where they went.
 - New worlds can be born with them. In any other box the tool **People** calls them: choose the race first.
 - **Be one of them:** choose the race when you begin a mortal life, or take over the life of somebody in a village. Jump twice to fly, lift trees and rocks with empty hands and throw them. All of it costs breath and makes hungry; whoever runs out of breath falls. In an infinite box, fly up until the sky turns black and choose another world under the same bulb, no gate needed. A trunk that hits the ground breaks into wood and sticks. They have more breath than humans and recover faster, and the skill Breath makes them faster, up to the speed of sound in the air and 456 km/h on foot. The dial in the corner sets how much of it is used.
+
+**The Azhurans**
+- One is an Azhuran, several are Azhurans, their kind is the Azhurana, and what is theirs is Azhuranic. They look human, skin and all, but for horns, a tail (smooth, with a tuft or with a club) and claws; about one in five also has wings and flies with them.
+- **Horns are rank.** Two to four: common people. Five to seven: guards, traders, craftspeople. Eight to ten: noble houses. Eleven, straight like a crown: the royal house, and nobody else may rule. A monarch without such an heir leaves a regent from the noble houses until a child of eleven horns is found.
+- **The chosen** have a single horn and a single element. There is at most one for each of the eight elements in a world, they turn wars, and when one dies years pass before the next is born.
+- **Elements:** air, water, plants, earth and fire, up to three of them. Light, shadow and plasma are hardly ever born and always come alone. They decide which of the six dragons somebody becomes.
+- **The other form.** Every one of them can become a dragon. Guards patrol as dragons, porters fetch timber as one, children play as small ones, an army has a few overhead, and whoever is attacked fights as one.
+- **Realms** on heights, with a court, war, trade, treaties and ages of their own, but without railways and factories. Houses of dark stone and crystal with a ledge for those who come through the air, a forge, a roost, a fortress, a palace and a temple of the eight elements, all of them with rooms inside.
+- **Cities in the rock.** Under or beside many a capital a gate leads down to a great cavern with houses cut into its walls, a market around a crystal, a forge, a nursery, a throne room and galleries behind them. The same people live there as in the town above.
+- New boxes are born with them unless you say no, and so is about one in four of the inhabited worlds of an infinite box. In any other box the tool **People** calls them.
+- **Live as one of them.** Be born as a wanderer, and a lottery as rare as the world itself draws horns, elements, tail, wings and the dragon inside; a page tells you what it gave. Or take over the life of anybody in their towns, monarchs and the chosen included, with all that person has learnt. Empty hands have claws, and a tail with a club knocks people down.
+- **The dragon in you.** T, or the dragon on the belt, turns you into it and back. It bites, claws, sweeps its tail and breathes the first of your elements; three kinds fly. It bears about three times as much, more with more horns, feels half of every blow and strikes harder than the best steel, but every effort costs half as much breath again, wounds hardly close, and it needs room. Beaten, you are human again and weak, and it takes 45 seconds before it comes back.
+- **Eight elements, forty arts.** Blood says which trees are yours, horns how far up you may climb and how strong it is (0.6 times with two horns, 2.6 with eleven, 4 with a single one), and use opens the next art. *Air:* gust, updraft, air blades, vacuum, cyclone. *Water:* water jet, healing rain, freeze, whirlpool, great wave. *Plants:* thorns, binding roots, regrowth, spores, living forest. *Earth:* stone throw, rock wall, stone skin, fissure, mountain. *Fire:* fire stream, fireball, flame dash, wall of fire, eruption. *Light:* flash, light lance, mirror self, sanctuary, sunfall. *Shadow:* shadow step, veil, life drain, grasp, eclipse. *Plasma:* arc, charged body, plasma orb, magnet, nova. Fissures, mountains and lava stay in the land, except in a town. They cost mana, up to four stand ready above the belt, and the page **Elements** shows all eight trees. Azhurans and wild dragons fight with the same arts, after a moment of warning.
+- **One horn.** The chosen are born one in a thousand, one for each element at a time. Once they know their element well enough, their dragon is the element itself, in eight looks, and each of the five arts turns into something greater. Those of the towns do it too. Nobody inherits a single horn.
+- **Work at court.** Monarchs, noble houses, priests and the chosen ask for things nobody else asks for: a trial that teaches an element, a wild dragon beaten in the other form, a letter through the air against the clock, a show for the children, a word with a chosen far away.
+- **Children** have horns near the mean of both parents and elements from them, grow up in three years, turn for the first time at four, and one can go on as one of them.
+
+**Dragons**
+- Six kinds. *Drakes* are squat and strong and stay on the ground. *Wyverns* walk on the wrists of their wings. *Dragons* have four legs and two wings. *Lung dragons* are sixteen metres long, have no wings and wind their way through the air faster than all the others. *Hydras* have three heads that seldom agree, and swim. *Basilisks* have six legs, four eyes and a flat head.
+- Each is born to an element that shows in its coat: air, water, plants, earth or fire. A few in a hundred carry light, shadow or plasma instead: white with golden eyes, black as pitch, or glowing.
+- There are only a few in a box, each with a lair and a territory. They hunt, sleep, take off, circle and land. Now and then, years apart, one that can fly comes down on a town; guards shoot at it, houses burn, and the chronicle tells how it went.
+- **Meet one:** it warns first. Go back slowly, or creep. Then it fights with teeth, from the air, and with its breath, and every element does something else to you. It draws breath before; that is the moment to dodge or to raise a shield.
+- **Win one over** with several large meals, thrown while it is calm or too weak to be proud. It follows you, fights for you, carries you over land and through the air, and breathes where you look.
+- New boxes are born with them unless you say no. In any other box **Beasts, Dragons** sets one down, in the coat you choose. The workshop can change them, and what comes out still flies and breathes.
 
 **Nature**
 - Trees grow branch by branch. Every branch competes for light: the favoured ones fork, the shaded ones dry out, hang bare for a while and fall. A tree on its own spreads; in a wood it climbs. It is a sapling, young, grown, old and at last dead wood, and then another one takes its place. Speed time up to Years and watch.
@@ -237,12 +261,15 @@ src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
                near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
-               on the ground, towns of the player's own (claim), and living.js, which ties it to the picture
+               on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
+               breath (breath) and where a long body can be hit (beads), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the Azhurans: who they are by birth (azhuran), their thrones
+               and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
                hand-made people
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
-src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles
+src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles, what lies in
+               front of what (layers)
 src/basement   room, boxes, the small worlds on the table
 src/god        camera, tools and powers, disasters, the great wave (surge), input
 src/cosmos     the infinite: galaxies, stars and planets from an address (universe, planet), balls seen from space
@@ -255,13 +282,16 @@ src/hero       the avatar: its body in the world (hero), camera and state (rider
 src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), the hollow the body walks in (hall), ways (walk),
                who is at home (folk), going in and out (visit), houses of one's own (homes, furnish)
 src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
-               (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
+               (trade), what people say (talk), tasks (quests) and those of a court (errands), wells and spells (magic), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
-               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star) and children (kin)
+               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), children (kin),
+               the dragon in an Azhuran (form, dragon) and the arts of its blood: the trees (elements) and the player's use of them (adept)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
                the collection (shelf), and the bench they are shaped on
-src/audio      synthesised sound (sound, chorus), the composer (score), the band that plays it (music) and what it listens to (scene)
+src/audio      finished sound: waves, filters and cries as numbers (dsp), which sound is made of what (recipes), what goes on
+               all the time (loops), the composer (score) and the band (band), all baked by a worker of their own; the shelf
+               they lie on (bank) and the player (sound, music). Nothing is synthesised while the game runs
 src/ui         interface, first steps (steps, guide), the handbook, and buttons that answer a second finger (taps)
 dist           the built game (committed: the menu opens it without a build step)
 ```

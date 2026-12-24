@@ -7,7 +7,7 @@ import { el, icon } from './dom.js';
 import { ICON } from './icons.js';
 import { DEEP_KINDS } from '../world/deep.js';
 import { stationOf, served } from '../life/rails.js';
-import { AGES, AGE_IDS, ERAS, LAST, SEASONS, seasonOf } from '../life/eras.js';
+import { AGES, AGE_IDS, LAST, SEASONS, seasonOf } from '../life/eras.js';
 import { BANNERS, CULTURES, TRAITS } from '../life/names.js';
 import { raceOf, titleOf, families, eraName } from '../life/races.js';
 import { courtRows, bloodText } from './court.js';

@@ -16,7 +16,7 @@ import { pulse, live as wyrmLife } from './wyrm.js';
 import { ringOf } from './ring.js';
 import { doorOf } from '../build/foot.js';
 import { homesOf } from '../inside/folk.js';
-import { cityAt, dwell, live as cityLife, plan as cityPlan, halt, back } from './burrow.js';
+import { cityAt, dwell, live as cityLife, halt, back } from './burrow.js';
 import { hornWho, marchBlood, starOf, plan as hornPlan, live as formLife, settle, brood as gather, turn, mayTurn, enlist } from './hornfolk.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), TAU = Math.PI * 2, face = (dx, dz) => Math.atan2(-dx, dz);
 const WORK = { farmer: 5, gatherer: 3, woodcutter: 2, builder: 2, fisher: 1.4, trader: 1.2, guard: 1.6, priest: 0.6, smith: 0.6 };

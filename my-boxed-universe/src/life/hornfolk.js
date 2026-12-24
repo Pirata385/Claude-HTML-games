@@ -5,7 +5,7 @@
 import { hash2 } from '../core/rng.js';
 import { SPECIES } from '../creatures/species.js';
 import { RACES } from './races.js';
-import { bloodOf, bloodWith, jobOf, rankOf } from './azhuran.js';
+import { bloodOf, bloodWith, jobOf } from './azhuran.js';
 import { seated } from './court.js';
 import { personName } from './names.js';
 import { Rng, hashInt } from '../core/rng.js';
@@ -38,12 +38,12 @@ export function settle(c, a) { if (a.type === 'b' && (a.dead || a.v || a.held ||
 // Attacked: those who can fight do it with teeth.
 export function rouse(c, a) { if (a.type !== 'p' || a.kid || a.tried > c.t || a.age > 62) return; a.tried = c.t + 6; const b = a.who.blood, will = a.job === 'guard' || a.job === 'soldier' || a.job === 'captain' ? 0.85 : a.job === 'archer' ? 0.3 : b.horns >= 5 || b.horns === 1 ? 0.7 : 0.35; if (c.rnd() < will && mayTurn(c, a, true)) turn(c, a, true); }
 // ---- a plan for the next while. True when it was made; the rest of the day is that of any villager.
-const roofs = (c, t, own) => { const l = []; for (const b of t.b) { if (!(b.p >= 1)) continue; const [k] = look(b, 'azhur', 0.5), s = scaleOf(b, t.seed), at = { [K.ZHOLD]: [3.05, 3.0, 0], [K.ZMANOR]: [3.5, 3.2, -0.7], [K.ZPRISM]: [8.55, 2.3, 0], [K.ZROOST]: [5.2, 3.6, 0], [K.ZPALACE]: [4.75, 5.6, 0] }[k]; if (at) l.push([b, at[0] * s, at[1] * s, at[2] * s, k === K.ZPRISM || k === K.ZROOST]); } void own; void c; return l; };
+const roofs = (t) => { const l = []; for (const b of t.b) { if (!(b.p >= 1)) continue; const [k] = look(b, 'azhur', 0.5), s = scaleOf(b, t.seed), at = { [K.ZHOLD]: [3.05, 3.0, 0], [K.ZMANOR]: [3.5, 3.2, -0.7], [K.ZPRISM]: [8.55, 2.3, 0], [K.ZROOST]: [5.2, 3.6, 0], [K.ZPALACE]: [4.75, 5.6, 0] }[k]; if (at) l.push([b, at[0] * s, at[1] * s, at[2] * s, k === K.ZPRISM || k === K.ZROOST]); } return l; };
 export function plan(c, a) {
   const t = a.town, r = c.rnd, h = c.hour, B = a.who.blood, late = (hash2(t.seed, a.i, 7) - 0.5) * 1.4, night = h + late > 21.2 || h + late < 5.3; a.perch = 0; a.form = null; if (c.life.units.some((u) => u.state === 'siege' && u.to === t.id)) return false; if (night && a.job !== 'guard') return false;
   if (a.job === 'guard' && r() < 0.42 && mayTurn(c, a)) return go(c, a, 'watch'); if (a.kid && a.age > 3 && r() < 0.3 && mayTurn(c, a)) return go(c, a, 'play'); if (a.job === 'woodcutter' && r() < 0.35 && mayTurn(c, a)) return go(c, a, 'haul');
   if (!B.wings || a.kid) return false; if (a.job === 'guard' && r() < 0.5) { const q = r() * TAU, d = 20 + r() * 22; a.perch = 8 + r() * 7; c._go(a, t.x + Math.cos(q) * d, t.z + Math.sin(q) * d, 'hover', 7 + r() * 10, face(Math.cos(q), Math.sin(q))); return true; }
-  if (r() < 0.3) { const l = roofs(c, t); if (l.length) { const [b, y, z, x, flat] = l[Math.floor(r() * l.length)], u = flat ? (r() - 0.5) * 2.4 : x, v = flat ? z * 0.6 + r() * 1.4 : z, cs = Math.cos(b.r), sn = Math.sin(b.r), X = b.x + u * cs - v * sn, Z = b.z + u * sn + v * cs; a.perch = Math.max(0, c.env.ground(b.x, b.z).h + y - c.env.ground(X, Z).h); a.tx = X; a.tz = Z; a.route = null; a.next = 'ledge'; a.wait = 9 + r() * 16; a.turnTo = b.r; a.there = false; a.act = ''; return true; } }
+  if (r() < 0.3) { const l = roofs(t); if (l.length) { const [b, y, z, x, flat] = l[Math.floor(r() * l.length)], u = flat ? (r() - 0.5) * 2.4 : x, v = flat ? z * 0.6 + r() * 1.4 : z, cs = Math.cos(b.r), sn = Math.sin(b.r), X = b.x + u * cs - v * sn, Z = b.z + u * sn + v * cs; a.perch = Math.max(0, c.env.ground(b.x, b.z).h + y - c.env.ground(X, Z).h); a.tx = X; a.tz = Z; a.route = null; a.next = 'ledge'; a.wait = 9 + r() * 16; a.turnTo = b.r; a.there = false; a.act = ''; return true; } }
   return false;
 }
 // A place with room first, then the change.
@@ -51,7 +51,7 @@ function go(c, a, form) { const p = perch(c, a.x, a.z, a.kid ? 1 : 3, a.kid ? 14
 // While somebody gathers strength: turns when the time has come.
 export function brood(c, a, dt) { if (a.type !== 'p' || a.act !== 'turning' || !a.there) return false; a.a += dt; a.wait -= dt; c._stand(a, dt); if (a.wait > 0) return true; const f = a.form; if (f && mayTurn(c, a)) { turn(c, a, true); a.form = f; a.left = f === 'watch' ? 26 + c.rnd() * 30 : f === 'play' ? 16 + c.rnd() * 14 : 3; a.way = null; a.T = 0; a.leg2 = 0; if (f === 'watch' && SPECIES[a.spec].wings) rise(a); return true; } a.form = null; a.act = ''; c._plan(a); return true; }
 const gait = (s, a) => (s.stride || Math.max(0.12, s.big * 0.5)) * a.size;
-const end = (c, a) => { turn(c, a, false); a.act = 'up'; a.act = ''; a.wait = 0; a.there = false; if (a.town) c._plan(a); };
+const end = (c, a) => { turn(c, a, false); a.wait = 0; a.there = false; if (a.town) c._plan(a); };
 // Down to a free place and back into the human form.
 function home(c, a, s, dt) {
   if (!a.up) { end(c, a); return; } if (!a.spot || (a.T += dt) > 22) { a.spot = perch(c, a.town ? a.town.x : a.x, a.town ? a.town.z : a.z, 6, 44) || perch(c, a.x, a.z, 0, 60); a.T = 0; if (!a.spot) { fly(c, a, s, a.x - Math.sin(a.yaw + 0.5) * 40, a.y + 2, a.z + Math.cos(a.yaw + 0.5) * 40, s.wings * 0.5, dt); return; } } const [x, z] = a.spot, g = c.env.ground(x, z).h, d = Math.hypot(x - a.x, z - a.z), far = d > 26; fly(c, a, s, x, far ? g + 9 + (d - 26) * 0.2 : g + Math.max(0, d - 2) * 0.3, z, far ? s.wings * 0.55 : Math.max(3.5, Math.min(s.wings * 0.42, d * 0.6)), dt, far ? 1.2 : 2.6, far ? 3 : 0); const here = c.env.ground(a.x, a.z); if (a.y - here.h < 1.6 && here.water < here.h + 0.2 && d < 12) { a.y = here.h; a.spot = null; end(c, a); }
@@ -67,4 +67,3 @@ export function live(c, a, dt) {
   const at = a.way; if (!at || Math.hypot(at[0] - a.x, at[1] - a.z) < 1.5 + s.big * 0.3 || (a.T += dt) > 9) { a.T = 0; if (a.form === 'watch' ? a.left < 0 : a.form === 'play' ? a.left < 0 : a.leg2 >= 3) { a.over = true; return; } a.leg2++; let p = null; if (a.form === 'play') { const pals = c.list.filter((b) => b !== a && b.kid && b.town === t && !b.hide && Math.hypot(b.x - a.x, b.z - a.z) < 30); if (pals.length && c.rnd() < 0.6) { const b = pals[Math.floor(c.rnd() * pals.length)]; p = [b.x + (c.rnd() - 0.5) * 3, b.z + (c.rnd() - 0.5) * 3]; } else p = [a.x + (c.rnd() - 0.5) * 14, a.z + (c.rnd() - 0.5) * 14]; } else if (a.form === 'haul') p = a.leg2 === 2 ? c._drySpot(t, 32, 60) : [t.x + (c.rnd() - 0.5) * 24, t.z + (c.rnd() - 0.5) * 24]; else { a.turnA = (a.turnA === undefined ? c.rnd() * TAU : a.turnA) + 0.7; const R0 = 32 + c.rnd() * 14; p = [t.x + Math.cos(a.turnA) * R0, t.z + Math.sin(a.turnA) * R0]; } if (!p) { a.over = true; return; } const m = c.ways.around(...p); if (m && m.shut(...p)) { a.leg2--; a.way = null; a.T = 0; c._stand(a, dt); if ((a.lost = (a.lost || 0) + 1) > 40) { a.over = true; a.lost = 0; } return; } a.way = p; return; }
   c._roam(a, at[0], at[1], (a.form === 'play' ? s.run * 0.6 : s.walk * 1.5) * Math.sqrt(a.size), dt, gait(s, a));
 }
-export { rankOf };

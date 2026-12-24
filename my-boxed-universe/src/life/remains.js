@@ -5,7 +5,7 @@ import { SPECIES, skinId, skinOf } from '../creatures/species.js';
 import { GENOMES } from '../creatures/genomes.js';
 import { buildBody } from '../creatures/body.js';
 import { buildHuman, humanRig, HB } from '../creatures/human.js';
-import { buildAzhuran, azRig } from '../creatures/azhuran.js';
+import { buildAzhuran } from '../creatures/azhuran.js';
 import { tear, bake, cutSoup, measure } from '../creatures/tear.js';
 import { Chunk } from './chunk.js';
 import { mass } from './web.js';

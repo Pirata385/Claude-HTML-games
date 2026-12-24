@@ -564,5 +564,39 @@ Correções pedidas depois da 1.1:
 - **Problema:** o som era sintetizado ao vivo, com 54 a 112 peças novas por segundo na thread de áudio e a menor reserva que o navegador dá. Num celular ocupado com o 3D ela atrasava, e o som cortava e arranhava. O volume não estourava (pico de 0,84).
 - **Solução:** o mesmo princípio de Ring of The Beakeds, do Água-Tinta e do Compositor 16-bit. Tudo é onda pronta, calculada antes por um worker só do som (`src/worker/sounds.js`), a 32 kHz. O contexto é aberto para reprodução (`latencyHint`), com cola, limitador e borda suave no fim.
 - As ondas não têm harmônicos acima de metade da taxa, os laços emendam sem costura e a música chega em partes de 4 s, com 9 s de folga.
-- Medido na mesma cena de luta: de 112 para 18 peças por segundo e de 71 para 17 ms de processamento por segundo.
+- Medido na mesma cena de luta: de 112 para 18 peças por segundo e de 71 para 19 ms de processamento por segundo, com o mesmo volume médio (0,103 contra 0,112).
 - Ajuste **Does the sound crackle?**: guarda mais áudio pronto (0,25 s) para aparelhos que ainda falharem.
+
+## Nascimento (`src/life/azhuran.js`)
+- Um número por pessoa decide tudo: chifres, elementos, corpo de dragão, cor, cauda e asas. Em 100 mil sorteios nenhuma regra é quebrada.
+- 2 a 4 chifres: 74%. 5 a 7: 21%. 8 a 10: 4,6%. 11: 0,3%, ou 60% entre filhos da realeza. O ofício vem da classe.
+- Luz, Sombra e Plasma somam 1,5% e vêm sempre sozinhos. Hydra só com três elementos, em um de cada quatro casos.
+- 1 chifre não sai do sorteio comum: `life.chosen` guarda no máximo um por elemento. O lugar só reabre 5 anos depois da morte.
+
+## Corpo (`src/creatures/azhuran.js`)
+- O corpo humano mais doze ossos: quatro da cauda e quatro de cada asa. Pele e cabelo são os dos humanos, sem escama.
+- Chifres em pares, um no meio para números ímpares, um sozinho para os escolhidos, onze retos em volta da testa.
+- A máscara de roupas está cheia, então chifres, caudas e asas usam os lugares de chapéus e armas de fogo, que esse povo não usa. O corpo do jogador é montado sob medida.
+- A pele da asa já tem a cor do dragão (quinta cor por instância, em `a1.w`).
+
+## Reinos (`src/life/court.js`, `life.js`, `races.js`)
+- `apart` continua sendo só dos Astranthropus. `social()` diz quem participa de estradas, comércio e guerra; `rails()`, quem recebe trem, fábrica, carro e poste.
+- `crag()` procura alturas e mede ali mesmo se cabe uma cidade com palácio.
+- Só 11 chifres reinam. Sem herdeiro, regência de uma casa nobre até achar um. Cada pessoa da corte tem uma porta fixa na capital (0 a 17), para ser reencontrada.
+- Força na guerra: 1,35 por soldado e mais 35% por escolhido adulto. Em dez mundos de 300 anos ficam com 14% a 40% do povo.
+- Quem é vivido pelo jogador não morre de velhice nem se encontra no trono. Quando a vida acaba, o trono ou o chifre passa adiante.
+
+## Arquitetura (`src/build/azhuran.js`)
+- Treze prédios em quatro fases para as sete eras. Plataformas e varandas são usadas de verdade por quem voa.
+- Interiores novos: sala com fogo e quarto da varanda, berçário, templo com um cristal por elemento.
+
+## Perto da câmera (`src/life/hornfolk.js`)
+- Na outra forma o agente vira um animal do tipo do seu dragão e usa voo, luta e sopro que já existiam. Volta sempre a ser pessoa, e morre como pessoa.
+- No máximo 3 (Low) ou 5 transformados por vez, mais um em luta. Crianças não podem ser feridas em nenhuma forma. O sopro de um guarda poupa a cidade dele.
+
+## Cidades na rocha (`src/world/undercity.js`, `src/life/burrow.js`)
+- A cidade traz a própria rede de caminhos, retas no meio dos túneis, então ninguém procura rota: mais de 99% dos trajetos chegam ao fim.
+- `digCities()` procura uma vez por capital, num raio de cerca de 100 m, duas medidas e seis profundidades. Onde a rocha é fina, o reino fica sem.
+- Os moradores são as mesmas pessoas da cidade de cima, vistas aqui enquanto o jogador está embaixo.
+- Veios de minério não aparecem nas salas. Em salas fechadas a superfície deixa de ser desenhada, o que tira uns 80 mil triângulos (também em salões e criptas): no Low, de 295 para 181 mil na caverna.
+

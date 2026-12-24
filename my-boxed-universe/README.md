@@ -59,6 +59,17 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - New worlds can be born with them. In any other box the tool **People** calls them: choose the race first.
 - **Be one of them:** choose the race when you begin a mortal life, or take over the life of somebody in a village. Jump twice to fly, lift trees and rocks with empty hands and throw them. All of it costs breath and makes hungry; whoever runs out of breath falls. In an infinite box, fly up until the sky turns black and choose another world under the same bulb, no gate needed. A trunk that hits the ground breaks into wood and sticks. They have more breath than humans and recover faster, and the skill Breath makes them faster, up to the speed of sound in the air and 456 km/h on foot. The dial in the corner sets how much of it is used.
 
+**The Azhurans**
+- One is an Azhuran, several are Azhurans, their kind is the Azhurana, and what is theirs is Azhuranic. They look human, skin and all, but for horns, a tail (smooth, with a tuft or with a club) and claws; about one in five also has wings and flies with them.
+- **Horns are rank.** Two to four: common people. Five to seven: guards, traders, craftspeople. Eight to ten: noble houses. Eleven, straight like a crown: the royal house, and nobody else may rule. A monarch without such an heir leaves a regent from the noble houses until a child of eleven horns is found.
+- **The chosen** have a single horn and a single element. There is at most one for each of the eight elements in a world, they turn wars, and when one dies years pass before the next is born.
+- **Elements:** air, water, plants, earth and fire, up to three of them. Light, shadow and plasma are hardly ever born and always come alone. They decide which of the six dragons somebody becomes.
+- **The other form.** Every one of them can become a dragon. Guards patrol as dragons, porters fetch timber as one, children play as small ones, an army has a few overhead, and whoever is attacked fights as one.
+- **Realms** on heights, with a court, war, trade, treaties and ages of their own, but without railways and factories. Houses of dark stone and crystal with a ledge for those who come through the air, a forge, a roost, a fortress, a palace and a temple of the eight elements, all of them with rooms inside.
+- **Cities in the rock.** Under or beside many a capital a gate leads down to a great cavern with houses cut into its walls, a market around a crystal, a forge, a nursery, a throne room and galleries behind them. The same people live there as in the town above.
+- New boxes are born with them unless you say no, and so is about one in four of the inhabited worlds of an infinite box. In any other box the tool **People** calls them.
+- **Live as one of them:** take over the life of anybody in their towns, monarchs and the chosen included, with their horns, tail, elements, strength and wings.
+
 **Dragons**
 - Six kinds. *Drakes* are squat and strong and stay on the ground. *Wyverns* walk on the wrists of their wings. *Dragons* have four legs and two wings. *Lung dragons* are sixteen metres long, have no wings and wind their way through the air faster than all the others. *Hydras* have three heads that seldom agree, and swim. *Basilisks* have six legs, four eyes and a flat head.
 - Each is born to an element that shows in its coat: air, water, plants, earth or fire. A few in a hundred carry light, shadow or plasma instead: white with golden eyes, black as pitch, or glowing.
@@ -246,7 +257,8 @@ src/life       the simulation: towns, realms, wars, herds, history (life), weath
                near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
                on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
-               breath (breath) and where a long body can be hit (beads), and living.js, which ties it to the picture
+               breath (breath) and where a long body can be hit (beads), the Azhurans: who they are by birth (azhuran), their thrones
+               and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
                hand-made people
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)

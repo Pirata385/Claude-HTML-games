@@ -10,6 +10,7 @@ import { U } from '../render/shaders.js';
 import { Beam } from '../render/beam.js';
 import { lonLat, overGlobe } from '../cosmos/globe.js';
 import { Blade } from './blade.js';
+import { Burning } from '../life/burning.js';
 const R = Math.random, WOOD = [206, 164, 104];
 // wide: of the beam. deep: metres under the surface. r: half the width of the cut. far: how far it still bites. burn: seconds until a body gives in.
 export const LEVELS = [

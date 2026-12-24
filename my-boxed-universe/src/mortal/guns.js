@@ -1,6 +1,5 @@
 // Pistols, revolvers, rifles and shotguns in the hands of the player, and the shots of guards and soldiers.
 import { beads } from '../life/beads.js';
-import { SPECIES } from '../creatures/species.js';
 import { ITEMS } from './items.js';
 import { clamp } from '../core/noise.js';
 const R = Math.random;

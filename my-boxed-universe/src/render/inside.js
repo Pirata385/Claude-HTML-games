@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Deeps } from './deeps.js';
 import { Geo } from './geo.js';
+import { layered } from './layers.js';
 import { insideMaterial } from './shaders.js';
 import { FURNITURE, TINTS, CRYSTALS, PANE } from './furniture.js';
 import { KIT } from '../inside/kit.js';
@@ -48,7 +49,7 @@ export function shell(P, L) {
 export class InsideView extends Deeps {
   constructor() { super(FURNITURE); this.mat = insideMaterial(); this.deep = true; this.hall = null; this.shell = null; }
   // look: colours of the walls (lookOf), flag: the realm's colour
-  open(hall, look, flag) { this.close(); this.hall = hall; this.flag = flag; const geo = shell(hall.plan, look).build(new THREE.InstancedBufferGeometry()), a = new THREE.InstancedInterleavedBuffer(new Float32Array([hall.x, hall.y, hall.z, 1, 0, 0, 1, 0]), 8, 1); for (let i = 0; i < 2; i++) geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(a, 4, i * 4)); geo.instanceCount = 1; this.shell = new THREE.Mesh(geo, this.mat); this.shell.frustumCulled = false; this.group.add(this.shell); this.refresh(); }
+  open(hall, look, flag) { this.close(); this.hall = hall; this.flag = flag; const geo = layered(shell(hall.plan, look)).build(new THREE.InstancedBufferGeometry()), a = new THREE.InstancedInterleavedBuffer(new Float32Array([hall.x, hall.y, hall.z, 1, 0, 0, 1, 0]), 8, 1); for (let i = 0; i < 2; i++) geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(a, 4, i * 4)); geo.instanceCount = 1; this.shell = new THREE.Mesh(geo, this.mat); this.shell.frustumCulled = false; this.group.add(this.shell); this.refresh(); }
   close() { if (this.shell) { this.group.remove(this.shell); this.shell.geometry.dispose(); this.shell = null; } this.hall = null; for (const e of this.kinds.values()) e.mesh.visible = false; }
   // extra: a piece that is only being tried out
   refresh(extra = null) { const h = this.hall, by = new Map(); if (!h) return; for (const p of extra ? [...h.plan.props, extra] : h.plan.props) { let l = by.get(p.k); if (!l) by.set(p.k, (l = [])); const [x, y, z] = h.world(p), tall = p.h && KIT[p.k].h ? p.h / KIT[p.k].h : 1; l.push({ x, y, z, yaw: -(p.turn || 0) * Math.PI / 2, s: tall < 1 ? Math.min(1, tall * 1.02) : 1, c: p.tone || (p.k === 'BANNER' ? this.flag : p.c !== undefined ? (p.k === 'CRYSTAL' ? CRYSTALS[p.c % 16] : TINTS[p.c % 6]) : [255, 255, 255]), out: 1, ghost: p.ghost }); } for (const [id, e] of this.kinds) if (!by.has(id)) e.mesh.visible = false; this._fill(by); }

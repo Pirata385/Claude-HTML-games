@@ -1,4 +1,5 @@
 // Furniture of the complexes under the ground, and the gates that mark them on the surface. One instanced mesh per kind.
+import { layered, raised } from './layers.js';
 import * as THREE from 'three';
 import { Geo } from './geo.js';
 import { deepMaterial, deepDepth } from './shaders.js';
@@ -42,7 +43,7 @@ const HUES = [[110, 224, 236], [206, 140, 246], [140, 240, 164]], N = 8;
 export class Deeps {
   constructor(table = KINDS) { this.table = table; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.mat = deepMaterial(); this.depth = deepDepth(); this.kinds = new Map(); this.deep = null; this.lights = []; this.age = 9; this.sig = ''; }
   set(deep) { this.deep = deep; this.sig = ''; this.lights = []; for (const e of this.kinds.values()) e.mesh.visible = false; }
-  _kind(id) { let e = this.kinds.get(id); if (e) return e; const geo = this.table[id]().build(new THREE.InstancedBufferGeometry()); e = { geo, n: 0, cap: 0 }; e.mesh = new THREE.Mesh(geo, this.mat); e.mesh.frustumCulled = false; e.mesh.visible = false; this.group.add(e.mesh); this.kinds.set(id, e); return e; }
+  _kind(id) { let e = this.kinds.get(id); if (e) return e; const geo = raised(layered(this.table[id](), 0.03)).build(new THREE.InstancedBufferGeometry()); e = { geo, n: 0, cap: 0 }; e.mesh = new THREE.Mesh(geo, this.mat); e.mesh.frustumCulled = false; e.mesh.visible = false; this.group.add(e.mesh); this.kinds.set(id, e); return e; }
   // Everything of the complexes nearby when somebody is down there, otherwise only the gates.
   update(cam, inside, Z) {
     if (!this.deep) return; const c = cam.position, near = [], gates = []; for (const b of this.deep.all) { const d = Math.hypot(b.d.x - c.x, b.d.z - c.z); if (d < 900 * Z && (Z < 30 || this.deep.all.length < 40)) gates.push(b); if (c.x > b.x0 - 34 && c.x < b.x1 + 34 && c.z > b.z0 - 34 && c.z < b.z1 + 34 && Z < 1.3) near.push(b); } this.lights = near.flatMap((b) => b.lights); const cell = inside ? `${Math.round(c.x / 10)},${Math.round(c.z / 10)}` : '', sig = `${gates.map((b) => b.d.seed).join()}|${near.map((b) => b.d.seed).join()}|${cell}|${inside}`; if (sig === this.sig) return; this.sig = sig; const by = new Map(), put = (p) => { const id = p.k === 'ORE' ? `ORE${p.hue || 0}` : p.k; let l = by.get(id); if (!l) by.set(id, (l = [])); l.push(p); };

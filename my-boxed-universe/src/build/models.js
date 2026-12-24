@@ -1,5 +1,6 @@
 // Houses and everything else people build, in metres, door towards +z. The fourth colour byte says how a part behaves:
 // plain, tinted like the roof, coloured like the realm's banner, turning (mill sails) or lit from inside at night.
+import { layered } from '../render/layers.js';
 import { K } from './kinds.js';
 import { ROOF, FLAG, SPIN, LIT, CROP, W, PLANK, PLASTER, BEAM, STONE, DARK, BRICK, ADOBE, WHITE, REED, DOOR, GLASS, ROPE, IRON, CLOTH, k, g, wall, slab, roof, hip, pane, door, win, round, peak, hollow, rim, post, chimney, flag, beams } from './parts.js';
 import { MODELS } from './modern.js';
@@ -70,4 +71,4 @@ M[K.PEN] = [() => { const q = g(); for (let i = 0; i < 10; i++) { const a = i / 
 // Poles and boards around a house on its way up; it is cut off a little above the walls. 8 by 7.2 metres.
 M[K.SCAFFOLD] = [() => { const q = g(), X = 4, Z = 3.6, P = [[-X, -Z], [0, -Z], [X, -Z], [X, 0], [X, Z], [0, Z], [-X, Z], [-X, 0]]; for (const [x, z] of P) post(q, x, z, -1.2, 12.4, 0.07, k(PLANK, 0.8)); for (let l = 0; l < 5; l++) { const y = 2 + l * 2.3; slab(q, -X, -Z - 0.34, X, -Z + 0.34, y, y + 0.09, PLANK); slab(q, -X, Z - 0.34, X, Z + 0.34, y, y + 0.09, PLANK); for (const x of [-X, X]) slab(q, x - 0.34, -Z + 0.34, x + 0.34, Z - 0.34, y, y + 0.09, k(PLANK, 0.93)); q.tube([l % 2 ? -X : 0, y - 2, Z + 0.1], [l % 2 ? 0 : -X, y, Z + 0.1], 0.05, 0.05, 3, k(PLANK, 0.7)); } return q; }, null];
 for (const [i, m] of MODELS) M[i] = m;
-export function buildings() { return M.map((pair) => pair.map((f) => (f ? f() : null))); }
+export function buildings() { return M.map((pair) => pair.map((f) => (f ? layered(f()) : null))); }

@@ -1,0 +1,2 @@
+/* The app always fills the screen, so the fullscreen buttons have nothing to do. */
+.fullbtn, [data-more="full"], button[aria-label="Fullscreen"] { display: none !important; }

@@ -598,5 +598,5 @@ Correções pedidas depois da 1.1:
 - A cidade traz a própria rede de caminhos, retas no meio dos túneis, então ninguém procura rota: mais de 99% dos trajetos chegam ao fim.
 - `digCities()` procura uma vez por capital, num raio de cerca de 100 m, duas medidas e seis profundidades. Onde a rocha é fina, o reino fica sem.
 - Os moradores são as mesmas pessoas da cidade de cima, vistas aqui enquanto o jogador está embaixo.
-- Veios de minério não aparecem nas salas. Em salas fechadas a superfície deixa de ser desenhada, o que tira uns 80 mil triângulos (também em salões e criptas): no Low, de 295 para 181 mil na caverna.
+- Veios de minério não aparecem nas salas. Em salas fechadas a superfície deixa de ser desenhada, o que tira uns 80 mil triângulos (também em salões e criptas): no Low, de 295 para cerca de 180 mil na caverna.
 

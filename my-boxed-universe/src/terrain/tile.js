@@ -143,6 +143,8 @@ function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
   // (when the camera is far, only the first metres behind a cave mouth; the rest is walled up).
   const seen = new Uint8Array(D.length), deepest = enclosed ? 1e9 : 10; let ring = []; for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) for (let j = ny - 1, q = at(i, 0, k); j >= 0 && D[q + j] < 0; j--) { seen[q + j] = 1; ring.push(q + j); }
   for (let step = 0; ring.length && step < deepest; step++) { const next = [], go = (p) => { if (!seen[p] && D[p] < 0) { seen[p] = 1; next.push(p); } }; for (const q of ring) { const j = q % ny, r = (q - j) / ny, i = r % N, k = (r - i) / N; if (j) go(q - 1); if (j < ny - 1) go(q + 1); if (i) go(q - ny); if (i < N - 1) go(q + ny); if (k) go(q - N * ny); if (k < N - 1) go(q + N * ny); } ring = next; }
+  // Does daylight, going from here, reach a room or tunnel that was built? Then no part of this square may be left out down there.
+  let lit = 0; if (deep.length) for (let k = 0; k < N && !lit; k++) for (let i = 0; i < N && !lit; i++) { const q = at(i, 0, k), x = x0 + i - 1, z = z0 + k - 1; for (let j = Math.min(ny - 1, Math.floor(cols[k * N + i].h0 - 2.5 - y0)); j > 0 && !lit; j--) if (seen[q + j] && deep.some((p) => partDist(p, x, y0 + j, z) < 0.5)) lit = 1; }
   if (!enclosed) for (let q = 0; q < D.length; q++) if (D[q] < 0 && !seen[q]) D[q] = 0.35;
   // Nothing opens to the sky here: the plain height mesh shows the same ground with fewer triangles.
   if (!enclosed && !ops.length) { let open = false; for (let k = 0; k < N && !open; k++) for (let i = 0; i < N && !open; i++) { const h = cols[k * N + i].h0; for (let j = Math.min(ny - 1, Math.floor(h - 0.75 - y0)), q = at(i, 0, k); j > 1; j--) if (seen[q + j]) { open = true; break; } } if (!open) return null; }
@@ -184,7 +186,7 @@ function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
   const Big = vn + gn > 65535 ? Uint32Array : Uint16Array, idx = new Big(shown.length + hid.length); idx.set(shown); idx.set(hid, shown.length);
   // From afar its shadow is cast by a coarse sheet over the ground.
   let cast = null; if (!enclosed) { const g = RES / 2 + 1; cast = new Float32Array(g * g * 3); for (let k = 0; k < g; k++) for (let i = 0; i < g; i++) { const e = (k * g + i) * 3; cast[e] = i * 2; cast[e + 1] = cols[(k * 2 + 1) * N + i * 2 + 1].h - 0.35; cast[e + 2] = k * 2; } }
-  return { ore: G ? G.idx.length / 3 : 0, pos: Float32Array.from(P), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, F, bottom: y0, cast };
+  return { lit, ore: G ? G.idx.length / 3 : 0, pos: Float32Array.from(P), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, F, bottom: y0, cast };
 }
 // cube edges: corner a, corner b, start xyz, direction xyz. Corner bits: 1 = x, 2 = y, 4 = z
 const EDGES = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) EDGES.push([a, a | b, a & 1, (a >> 1) & 1, (a >> 2) & 1, b === 1 ? 1 : 0, b === 2 ? 1 : 0, b === 4 ? 1 : 0]);

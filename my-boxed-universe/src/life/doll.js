@@ -45,7 +45,7 @@ export class Doll {
     for (let r = 0; r < ROUNDS; r++) {
       for (const [a, b, l, k] of A.rods) { const i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d < 1e-7) continue; const f = (d - l * S) / d * 0.5 * k; p[i] += dx * f; p[i + 1] += dy * f; p[i + 2] += dz * f; p[j] -= dx * f; p[j + 1] -= dy * f; p[j + 2] -= dz * f; }
       for (const [a, b, l] of A.loose) { const i = a * 3, j = b * 3, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], dz = p[j + 2] - p[i + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6; if (d >= l * S) continue; const f = (d - l * S) / d * 0.5; p[i] += dx * f; p[i + 1] += dy * f; p[i + 2] += dz * f; p[j] -= dx * f; p[j + 1] -= dy * f; p[j + 2] -= dz * f; }
-      if (r === 2 || r === ROUNDS - 1) this._ground(r === 2);
+      if (r === 2 || r === ROUNDS - 1) this._ground(r === 2); if (this.nails) for (const [i, P] of this.nails) for (let e = 0; e < 3; e++) p[i * 3 + e] = q[i * 3 + e] = P[e]; /* impaled: one joint stays where it is */
     }
     for (let i = 0; i < n * 3; i++) fast += Math.abs(p[i] - q[i]); fast /= n; const low = p[1] - E.floor(p[0], p[1], p[2]) < 0.42 * this.size; this.down = low ? (this.down || 0) + STEP : 0; if (fast < 0.004 * Math.max(1, this.size * 0.6)) this.calm += STEP; else this.calm = 0; if (this.calm > 0.35 || this.age > 7) this.asleep = true;
   }

@@ -584,11 +584,11 @@ Correções pedidas depois da 1.1:
 - `crag()` procura alturas e mede ali mesmo se cabe uma cidade com palácio.
 - Só 11 chifres reinam. Sem herdeiro, regência de uma casa nobre até achar um. Cada pessoa da corte tem uma porta fixa na capital (0 a 17), para ser reencontrada.
 - Força na guerra: 1,35 por soldado e mais 35% por escolhido adulto. Em dez mundos de 300 anos ficam com 14% a 40% do povo.
-- Quem é vivido pelo jogador não morre de velhice nem se encontra no trono. Quando a vida acaba, o trono ou o chifre passa adiante.
+- Quem é vivido pelo jogador não morre de velhice na simulação nem se encontra no trono. Quem assume a vida de alguém muito velho ganha de 4 a 8 anos (`upto`), cerca de 6 a 13 horas de jogo. Quando a vida acaba, o trono ou o chifre passa adiante.
 
 ## Arquitetura (`src/build/azhuran.js`)
 - Treze prédios em quatro fases para as sete eras. Plataformas e varandas são usadas de verdade por quem voa.
-- Interiores novos: sala com fogo e quarto da varanda, berçário, templo com um cristal por elemento.
+- Interiores novos: sala com fogo e quarto da varanda, berçário, templo com um cristal por elemento. Paredes de pedra escura em quatro níveis (`LOOKS.azhur`). Um teste passa por todos os povos, prédios e eras e exige cores, título, gente e horário.
 
 ## Perto da câmera (`src/life/hornfolk.js`)
 - Na outra forma o agente vira um animal do tipo do seu dragão e usa voo, luta e sopro que já existiam. Volta sempre a ser pessoa, e morre como pessoa.

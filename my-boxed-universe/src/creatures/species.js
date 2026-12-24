@@ -2,6 +2,7 @@
 // group: usual herd. big: metres, how tall it looks from afar. walk, run: m/s. fang: how dangerous it is (0 = harmless).
 import { B } from '../world/biomes.js';
 import { GENOMES } from './genomes.js';
+import { BODIES as DRAGONS, coatsOf, dragonGenome } from './dragons.js';
 const { BEACH, GRASS, FOREST, AUTUMN, JUNGLE, SAVANNA, DESERT, BADLANDS, SWAMP, TAIGA, TUNDRA, SNOW, ALPINE, ASH, GLOAM, GLASS, OCEAN } = B, WOODS = [FOREST, AUTUMN, TAIGA, GLOAM], OPEN = [GRASS, SAVANNA], SEA = [OCEAN], COLD = [TUNDRA, SNOW, TAIGA];
 const S = {}, add = (id, name, era, realm, home, group, diet, big, walk, run, fang, extra = {}) => { S[id] = { id, name, plural: `${name}s`, era, realm, home, group, diet, big, walk, run, fang, ...extra }; };
 // ---- today
@@ -57,6 +58,11 @@ add('trilobite', 'Trilobite', 'Cambrian', 'sea', SEA, 12, 'plant', 0.35, 0.2, 0.
 add('anomalocaris', 'Anomalocaris', 'Cambrian', 'sea', SEA, 3, 'meat', 0.9, 1, 3, 1, { plural: 'Anomalocaris' });
 // ---- kept by people, never wild
 add('cow', 'Cow', 'Today', 'land', [], 4, 'plant', 1.6, 0.8, 5, 0, { tame: true }); add('sheep', 'Sheep', 'Today', 'land', [], 6, 'plant', 1, 0.7, 4, 0, { tame: true, plural: 'Sheep' }); add('chicken', 'Chicken', 'Today', 'land', [], 5, 'plant', 0.45, 0.5, 3, 0, { tame: true });
+// ---- dragons: rare, one or two of a kind. land, wings: how fast on the ground and in the air.
+const LEGEND = { drake: [[FOREST, BADLANDS, AUTUMN, TAIGA], 'meat', 7], wyvern: [[ALPINE, SNOW, TUNDRA], 'meat', 8], dragon: [[ASH, ALPINE, BADLANDS], 'meat', 14], lung: [[JUNGLE, BEACH, GLASS], 'both', 10], hydra: [[SWAMP, JUNGLE], 'meat', 13], basilisk: [[DESERT, SWAMP, SAVANNA], 'meat', 15] };
+for (const [id, [home, diet, fang]] of Object.entries(LEGEND)) { const D = DRAGONS[id]; add(id, D.name, 'Legend', id === 'lung' ? 'air' : 'land', home, 1, diet, D.big, id === 'lung' ? 6 : 1.6, D.air && id === 'lung' ? D.air : D.land, fang, { dragon: true, shield: 0.3, ...(D.air ? { wings: D.air } : {}), ...(id === 'lung' ? { low: false } : {}) }); GENOMES[id] = dragonGenome(id); }
+// The body of somebody who may wear one of several coats: a = { spec, coat }. Coats are made when they are first seen.
+export function skinId(a) { if (!a.coat || a.coat === coatsOf(a.spec)[0]) return a.spec; const id = `${a.spec}~${a.coat}`; if (!GENOMES[id]) Object.defineProperty(GENOMES, id, { value: dragonGenome(a.spec, a.coat), enumerable: false, configurable: true }); return id; }
 export const SPECIES = S;
 export const ERA_ORDER = ['Cambrian', 'Devonian', 'Carboniferous', 'Permian', 'Triassic', 'Jurassic', 'Cretaceous', 'Ice Age', 'Today'];
 // Which creatures a new box may hold.

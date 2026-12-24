@@ -4,9 +4,10 @@ import { Geo } from './geo.js';
 import { deepMaterial, deepDepth } from './shaders.js';
 import { growOre } from '../terrain/oreMesh.js';
 import { CITY } from './cityprops.js';
-const g = () => new Geo(), k = (c, f) => c.map((v) => v * f), STONE = [168, 160, 152], DARK = [120, 112, 110], PALE = [204, 196, 182], WOOD = [134, 94, 60], BEAM = [104, 72, 48], IRON = [92, 92, 102], GOLD = [236, 190, 82], BONE = [224, 214, 192], CLAY = [176, 108, 74], RED = [150, 44, 38], W = [255, 255, 255], ROCK = [118, 108, 100], GLOW = 1, HUE = 0.5;
+import { FIRES } from './flames.js';
+const g = () => new Geo(), k = (c, f) => c.map((v) => v * f), STONE = [168, 160, 152], DARK = [120, 112, 110], PALE = [204, 196, 182], WOOD = [134, 94, 60], BEAM = [104, 72, 48], IRON = [92, 92, 102], GOLD = [236, 190, 82], BONE = [224, 214, 192], CLAY = [176, 108, 74], RED = [150, 44, 38], W = [255, 255, 255], ROCK = [118, 108, 100], GLOW = 1, FIRE = 0.95, HUE = 0.5; // FIRE: a flame that is only seen from afar; near by flames.js draws it
 export const drum = (q, y0, y1, r0, r1, n, c, turn = 0.2) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + turn, b = (i + 1) / n * 6.2832 + turn, P = (t, y, r) => [Math.cos(t) * r, y, Math.sin(t) * r]; q.quad(P(b, y0, r0), P(a, y0, r0), P(a, y1, r1), P(b, y1, r1), k(c, 0.92 + 0.08 * (i & 1))); } return q; }, cap = (q, y, r, n, c, turn = 0.2) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + turn, b = (i + 1) / n * 6.2832 + turn; q.tri([0, y, 0], [Math.cos(b) * r, y, Math.sin(b) * r], [Math.cos(a) * r, y, Math.sin(a) * r], c); } return q; };
-export const flame = (q, y, s = 1) => q.cone([0, y, 0], 0.16 * s, 0.5 * s, 5, [255, 196, 90], GLOW).cone([0.05 * s, y, 0.04 * s], 0.1 * s, 0.68 * s, 4, [255, 238, 170], GLOW, 0.5);
+export const flame = (q, y, s = 1) => q.cone([0, y, 0], 0.16 * s, 0.5 * s, 5, [255, 196, 90], FIRE).cone([0.05 * s, y, 0.04 * s], 0.1 * s, 0.68 * s, 4, [255, 238, 170], FIRE, 0.5);
 const shard = (q, x, z, h, r, lean) => { const n = 5, t = [x + lean[0] * h, h, z + lean[1] * h], m = [x + lean[0] * h * 0.72, h * 0.72, z + lean[1] * h * 0.72]; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, P = (o, e, y) => [o[0] + Math.cos(e) * r, y, o[2] + Math.sin(e) * r]; q.quad(P([x, 0, z], b, -0.2), P([x, 0, z], a, -0.2), P(m, a, m[1]), P(m, b, m[1]), k(W, 0.78 + 0.1 * (i % 3)), HUE); q.tri(P(m, b, m[1]), P(m, a, m[1]), t, k(W, 0.95 + 0.05 * (i & 1)), HUE); } return q; };
 const figure = (q) => { drum(q, 0, 0.35, 0.62, 0.58, 6, DARK); cap(q, 0.35, 0.58, 6, DARK); drum(q, 0.35, 1.25, 0.34, 0.27, 7, STONE); drum(q, 1.25, 1.78, 0.27, 0.36, 7, STONE); drum(q, 1.78, 1.95, 0.36, 0.13, 7, STONE); q.blob([0, 2.14, 0.02], 0.18, PALE, 0, 0, 1.15, 0.04, 3); q.tube([0.36, 1.78, 0], [0.24, 1.2, 0.22], 0.1, 0.08, 5, STONE).tube([-0.36, 1.78, 0], [-0.24, 1.2, 0.22], 0.1, 0.08, 5, STONE); q.box(-0.05, 0.4, 0.24, 0.05, 1.5, 0.32, PALE); q.box(-0.2, 1.22, 0.23, 0.2, 1.3, 0.33, PALE); return q; };
 export const KINDS = {
@@ -50,6 +51,7 @@ export class Deeps {
   }
   // by: kind -> [{ x, y, z, yaw, s, hue, out, tilt }]
   _fill(by) {
+    this.items = []; for (const [id, l] of by) if (FIRES[id]) for (const p of l) this.items.push({ ...p, k: id });
     for (const [id, l] of by) { const e = this._kind(id); if (l.length > e.cap) { e.cap = Math.ceil(l.length * 1.5); if (e.buf) e.geo.dispose(); e.buf = new THREE.InstancedInterleavedBuffer(new Float32Array(e.cap * N), N, 1); e.buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 2; i++) e.geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(e.buf, 4, i * 4)); } const a = e.buf.array; l.forEach((p, i) => { const h = p.c || HUES[p.hue || 0]; a.set([p.x, p.y, p.z, p.s, -p.yaw, h[0] * 65536 + h[1] * 256 + h[2], p.ghost || (p.out ? 1 : 0), p.tilt || 0], i * N); }); e.buf.needsUpdate = true; e.geo.instanceCount = l.length; e.mesh.visible = true; }
   }
   shadow(r, cam) { if (!this.deep) return; for (const e of this.kinds.values()) e.mesh.material = this.depth; r.render(this.group, cam); for (const e of this.kinds.values()) e.mesh.material = this.mat; }

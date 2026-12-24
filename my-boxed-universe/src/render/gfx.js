@@ -1,7 +1,7 @@
 // Renderer: everything is drawn small, dithered to few tones, and enlarged by the browser with hard pixels.
 import * as THREE from 'three';
 import { U, skyMaterial, postMaterial } from './shaders.js';
-import { detailTexture } from './textures.js';
+import { detailTexture, cloudTexture } from './textures.js';
 import { pixelSize } from '../save/settings.js';
 import { Lenses } from './lens.js';
 THREE.ColorManagement.enabled = false;
@@ -16,7 +16,7 @@ export class Gfx {
     this.sky = new THREE.Mesh(tri(), skyMaterial(this.skyU)); this.sky.frustumCulled = false;
     this.postU = { uSrc: { value: this.rt.texture }, uSize: { value: new THREE.Vector2(4, 4) }, uVig: { value: 0.55 }, uFadeOut: { value: 1 }, uWells: { value: 0 } }; this.wells = new Lenses(); this.postU.uWell = { value: this.wells.out.at }; this.postU.uWarp = { value: this.wells.out.warp };
     this.post = new THREE.Mesh(tri(), postMaterial(this.postU)); this.post.frustumCulled = false;
-    U.uTex.value = detailTexture(); this.lines = 450; this.pixels = 'normal'; this.touch = matchMedia('(pointer: coarse)').matches; this.scaleDown = 1; this.shadowCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10); this.setShadow(1024); this.shadowAge = 99; this.lastFocus = new THREE.Vector3(1e9, 0, 0); this.lastExtent = 0; this.resize();
+    U.uTex.value = detailTexture(); U.uNoise.value = cloudTexture(); this.lines = 450; this.pixels = 'normal'; this.touch = matchMedia('(pointer: coarse)').matches; this.scaleDown = 1; this.shadowCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10); this.setShadow(1024); this.shadowAge = 99; this.lastFocus = new THREE.Vector3(1e9, 0, 0); this.lastExtent = 0; this.resize();
   }
   setShadow(size) {
     if (this.sm) { this.sm.depthTexture.dispose(); this.sm.dispose(); this.sm = null; } this.shadowSize = size; U.uShadowInfo.value.w = size ? 1 : 0; if (!size) return;

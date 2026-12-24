@@ -13,7 +13,7 @@ const GROW = 0.55, BREATH = 13, AGAIN = 2.6; // seconds the change takes, what a
 export class Dragon {
   constructor(H) { this.H = H; this.q = null; this.turnN = 0; this.age = 0; this.dreadT = 0; }
   get on() { return !!this.q; } get able() { const m = this.H.m; return !!(m && m.blood && !m.divine); }
-  begin() { this.q = null; this.turnN = 0; }
+  begin() { this.q = null; this.turnN = 0; const m = this.H.m; if (m && m.formed) m.change(false); /* nobody arrives anywhere as one */ }
   // What stands in the way of changing now, in words, or ''.
   hindered(on) {
     const H = this.H, h = H.h, m = H.m; if (H.dying || H.asleep) return ' '; if (!on) return h.mode === 'fly' && !m.blood.wings && this._up() > 4 ? 'Come down first. You have no wings of your own.' : ''; if (H.r.visit.on) return 'The walls would not hold. Go outside.'; if (h.boat) return 'Not in here.'; if (H.mount) return 'Get off first.'; if (H.star.load) return 'Put it down first.'; if (m.weary > 0) return `The dragon in you is beaten. It needs ${Math.ceil(m.weary)} more seconds.`; return fits(m.blood, h.x, h.y, h.z, (x, y, z) => H.w.density(x, y, z), H.r._near(h.x, h.z)) ? '' : 'There is no room for a dragon here.';

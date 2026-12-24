@@ -15,7 +15,7 @@ const fan = (d, a) => (a ? [d[0] * Math.cos(a) - d[2] * Math.sin(a), d[1], d[0] 
 const soft = (k) => Math.sqrt(clamp(k, 0.3, 9)); // what grows with might, but not without end
 export class ArtWorld {
   constructor(env) { this.e = env; this.clear(); }
-  clear() { this.live = []; this.solid = []; this.floes = []; this.bound = []; this.rings = []; }
+  clear() { this.live = []; this.solid = []; this.floes = []; this.bound = []; this.rings = []; if (this.e.dim) this.e.dim(0, false); }
   shift(dx, dz) { for (const l of [this.solid, this.floes, this.bound, this.rings]) for (const q of l) { q.x += dx; q.z += dz; } for (const q of this.live) if (q.shift) q.shift(dx, dz); }
   // Returns { ok, why }. why: in words, when it cannot be done here.
   cast(id, C) { const A = ARTS[id]; if (!A || A.rank > READY || !this[`_${id}`]) return { ok: false }; const why = this[`_${id}`](C, A, C.at()); return why ? { ok: false, why } : { ok: true }; }

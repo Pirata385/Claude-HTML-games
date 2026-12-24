@@ -7,7 +7,7 @@ import { wearsBlood } from '../creatures/azhuran.js';
 import { mouthOf } from '../life/breath.js';
 import { pack } from '../creatures/human.js';
 import { clamp } from '../core/noise.js';
-const OPEN = new Set(['updraft', 'healingrain', 'rockwall', 'regrowth', 'flamedash', 'plasmaorb', 'roots']); // not under a roof
+const OPEN = new Set(['updraft', 'healingrain', 'rockwall', 'regrowth', 'flamedash', 'plasmaorb', 'roots', 'cyclone', 'whirlpool', 'greatwave', 'livingforest', 'fissure', 'mountain', 'firewall', 'eruption', 'sunfall']); // not under a roof
 const STONE = pack([148, 142, 134]), NIGHT = pack([44, 34, 62]), WHY = { horns: 'Your horns are too few for that.', skill: 'You have to practise more before you can do that.', later: 'That one still sleeps.' };
 export class Adept {
   constructor(H) { this.H = H; this.begin(); }

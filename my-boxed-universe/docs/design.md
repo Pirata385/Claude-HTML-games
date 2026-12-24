@@ -689,7 +689,7 @@ Correções pedidas depois da 1.1:
 # Correções depois da 2.0 (2.0.1)
 
 ## Distorção do espaço
-- Existe só enquanto o botão de esmagar está apertado, na mão (`src/hero/clutch.js`) e em planetas (`src/cosmos/clench.js`). Ao soltar, some em um décimo de segundo (`Lenses.let`). A explosão final não distorce nada.
+- Existe só enquanto o botão de esmagar está apertado, na mão (`src/hero/clutch.js`) e em planetas (`src/cosmos/clench.js`). Ao soltar, some em um décimo de segundo (`Lenses.let`). Em planetas, "apertado" conta por quadro e não por tempo: em um celular lento um quadro dura mais do que qualquer margem em segundos. A explosão final não distorce nada.
 - Nenhuma habilidade dos elementos usa mais o efeito. Fica apenas em quem se transforma em dragão, como provisório.
 
 ## Faces que brigavam (z-fighting)

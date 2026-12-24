@@ -63,6 +63,8 @@ const LEGEND = { drake: [[FOREST, BADLANDS, AUTUMN, TAIGA], 'meat', 7], wyvern: 
 for (const [id, [home, diet, fang]] of Object.entries(LEGEND)) { const D = DRAGONS[id]; const g = dragonGenome(id); add(id, D.name, 'Legend', 'land', home, 1, diet, D.big, 1.8, D.land, fang, { shield: 0.4, ...wyrmFacts(g) }); GENOMES[id] = g; }
 // The body of somebody who may wear one of several coats: a = { spec, coat }. Coats are made when they are first seen.
 export function skinId(a) { if (!a.coat || a.coat === 'own' || a.coat === coatsOf(a.spec)[0]) return a.spec; const id = `${a.spec}~${a.coat}`; if (!GENOMES[id]) Object.defineProperty(GENOMES, id, { value: dragonGenome(a.spec, a.coat), enumerable: false, configurable: true }); return id; }
+// Which body somebody wears.
+export const skinOf = (a) => (S[a.spec].dragon ? a.skin || (a.skin = skinId(a)) : a.spec);
 export const SPECIES = S;
 export const ERA_ORDER = ['Cambrian', 'Devonian', 'Carboniferous', 'Permian', 'Triassic', 'Jurassic', 'Cretaceous', 'Ice Age', 'Today', 'Legend'];
 // Which creatures a new box may hold.

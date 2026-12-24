@@ -1,6 +1,7 @@
 // Aiming over the shoulder in narrow places: what is behind the head is never the target.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Powers } from '../src/hero/powers.js';
 import { makeWorld } from './_world.mjs';
 import { ahead, through } from '../src/hero/sight.js';
 // A tunnel deep in the rock, twenty metres long.
@@ -10,3 +11,8 @@ test('a wall between the camera and the head is not what one looks at', () => { 
 test('what lies ahead stays what it is', () => { const hit = { x: P[0], y: P[1], z: P[2] - 9, t: 7 }; assert.equal(ahead(w, hit, eye, [P[0], P[1] + 1, P[2]], [0, 0, -1], 100), hit); assert.equal(ahead(w, null, eye, [0, 0, 0], [0, 0, -1], 100), null); });
 test('a wall right beside the head does not turn the ray aside', () => { const side = { x: P[0] + 1.5, y: P[1] + 0.3, z: P[2] - 4.4, t: 2 }, g = ahead(w, side, eye, [P[0] + 0.5, P[1] + 0.8, P[2] - 1.2], [0, 0, -1], 100); assert.ok(Math.abs(g.x - eye[0]) < 0.05, `it leaves the line by ${g.x - eye[0]} m`); });
 test('a line meets the walls of a house where they stand', () => { const c = Math.cos(0.6), s = Math.sin(0.6), o = { x: 10, z: 0, hx: 3, hz: 2, c, s }, [a, b] = through(o, 0, 0, 1, 0); assert.ok(a > 5.5 && a < 8.5 && b > 11.5 && b < 14.5, `${a} ${b}`); for (const t of [a, b]) { const X = t - 10, u = X * c, v = -X * s; assert.ok(Math.abs(Math.abs(u) - 3) < 1e-6 || Math.abs(Math.abs(v) - 2) < 1e-6); } assert.equal(through(o, 0, 6, 1, 0), null); assert.deepEqual(through({ x: 5, z: 0, r: 1 }, 0, 0, 1, 0), [4, 6]); const q = through(o, 10, 0, 1, 0); assert.ok(q[0] < 0 && q[1] > 0, 'from inside'); });
+// A house, somebody before or behind it, and a sight that looks at it.
+const lookAt = (persons, up = 0) => { const b = { x: 0, z: 0, y: 0, t: 'home', p: 1, a: 0, i: 0, s: 0.4 }, t = { x: 0, z: 0, r: 30, pop: 60, seed: 5, cul: 0, b: [b] }, p = Object.create(Powers.prototype); Object.assign(p, { app: { terrain: { treesNear: () => [] }, world: { sample: () => ({ h: 0, h0: 0, water: -9 }) }, living: { crowd: { list: persons }, life: { towns: [t] } } }, r: { pad: { touch: false } } }); const c = [0.3, 1.5 + up, 14], d = [0, 0, -1]; return p._along(c, d, 200, 0.3, { t: 60, x: 0.3, y: 0, z: -46 }); };
+const person = (x, z, y = 0) => ({ type: 'p', x, y, z });
+test('whoever is behind a house is behind it: the sight stops at the wall', () => { const wall = lookAt([]); assert.ok(wall.house && !wall.body && wall.t < 14, 'the house alone'); const o = lookAt([person(0.3, -12)]); assert.ok(o.house && !o.body, 'the house, and not the person behind it'); assert.ok(Math.abs(o.t - wall.t) < 1e-6); assert.ok(!lookAt([person(0.3, -12), person(0.4, -20)]).body); });
+test('whoever stands before it, leans on its wall or can be seen above it is what one aims at', () => { const wall = 14 - lookAt([]).t; for (const z of [8, wall + 0.6, wall + 0.25]) { const o = lookAt([person(0.3, z)]); assert.ok(o.body && !o.house, `${z}`); assert.ok(Math.abs(o.t - (14 - z)) < 1); } const near = person(0.3, 9); assert.equal(lookAt([person(0.3, -12), near]).body, near); assert.ok(lookAt([person(0.3, -12, 30)], 30).body, 'far above the roof nothing is in the way'); });

@@ -704,3 +704,6 @@ Medido na tela: o mesmo quadro parado, com o plano próximo movido um pouco. O q
 | Casa moderna, 5 objetos | 18.240 pixels | 0 |
 | Escritório, 5 objetos | 14.526 | 0 |
 | Rua, 8 vistas de 45 a 230 m | 21.999 | 1.105, folhas de árvores distantes |
+
+## Mira através das casas
+- `Powers._along` procurava gente antes e só olhava as casas se não achasse ninguém, então a telecinese pegava quem estava atrás da parede. Agora uma parede na frente ganha. Quem está diante da casa, encostado nela ou no telhado continua sendo o alvo (`tests/sight.test.mjs`).

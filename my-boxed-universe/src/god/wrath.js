@@ -9,8 +9,8 @@ import { planWave, levelAt, place } from './surge.js';
 const R = Math.random, near = (list, x, z) => list.reduce((a, b) => (!a || (b.x - x) ** 2 + (b.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? b : a), null);
 export class Wrath {
   shift(dx, dz) { for (const a of this.acts) { a.x += dx; a.z += dz; if (a.flows) a.flows = null; } }
-  constructor(living) { this.L = living; this.app = living.app; this.acts = []; this.count = 0; this.boltWait = 0; this.burnT = 0; this.coolT = 0; }
-  clear() { this.acts = []; }
+  constructor(living) { this.L = living; this.app = living.app; this.acts = []; this.whirls = []; /* of the arts, for one frame */ this.count = 0; this.boltWait = 0; this.burnT = 0; this.coolT = 0; }
+  clear() { this.acts = []; this.whirls.length = 0; }
   get life() { return this.L.life; } get w() { return this.L.world; } get fx() { return this.L.fx; }
   y(x, z) { const s = this.w.sample(x, z, 1); return Math.max(s.h, s.water) * U.uVex.value; }
   // Ground work of one act. All parts of it are undone together.
@@ -40,7 +40,7 @@ export class Wrath {
   bolt(x, z, k = 0.6, quiet = false) { const l = this.life, y = this.y(x, z), top = (this.w.m.relief * 0.95 + 28) * U.uVex.value, S = this._scale(); this.fx.strike(x, y, z, Math.max(top, y + 30), this.app.gfx.cam.position); this.fx.emit('spark', x, y + 0.3, z, 14, { speed: 7 * S, scale: S * 1.4 }); this.fx.emit('smoke', x, y + 0.3, z, 5, { spread: 0.8 * S, scale: S }); l.strike(x, z, 3.5 + k * 3, { power: 0.9, cause: 'lightning', quiet }); this.L.crowd.hit(x, z, 3 + k * 2.5, 1, 7); this.L.crowd.stir(x, z, 34, 'fear', 5); this.L.woods.struck(x, z); this.L.sky.ignite(x, z, 2 + k * 5); this._sound('thunder', x, z, 0.6 + k * 0.4); }
   // ---- frame
   update(dt) {
-    const L = this.L, sky = L.sky, S = this._scale(); for (let i = this.acts.length - 1; i >= 0; i--) { const a = this.acts[i]; a.t += dt; this[`_${a.k}`](a, dt, S); if (a.t >= a.T) this.acts.splice(i, 1); } const fun = this.acts.filter((a) => a.k === 'tornado'); this.fx.funnels.forEach((m, i) => { const a = fun[i]; m.visible = !!a; if (a) { const f = Math.min(1, a.t * 0.7, (a.T - a.t) * 0.6); m.u.uAt.value.set(a.x, this.y(a.x, a.z) - 0.5, a.z, f); m.u.uBig.value.set(a.r * 1.5 * f + 0.5, (this.w.m.relief * 0.85 + 26) * U.uVex.value - this.y(a.x, a.z)); } }); if (!this.acts.some((a) => a.k === 'wave') && this.fx.surge) this.fx.surge.hide();
+    const L = this.L, sky = L.sky, S = this._scale(); for (let i = this.acts.length - 1; i >= 0; i--) { const a = this.acts[i]; a.t += dt; this[`_${a.k}`](a, dt, S); if (a.t >= a.T) this.acts.splice(i, 1); } const fun = this.acts.filter((a) => a.k === 'tornado'); this.fx.funnels.forEach((m, i) => { const a = fun[i], q = a ? null : this.whirls[i - fun.length]; m.visible = !!(a || q); if (q) { m.u.uAt.value.set(q[0], (q[1] - 0.3) * U.uVex.value, q[2], q[4]); m.u.uBig.value.set(q[3] * 1.9 + 0.3, (16 + q[3] * 3) * q[4] + 2); } if (a) { const f = Math.min(1, a.t * 0.7, (a.T - a.t) * 0.6); m.u.uAt.value.set(a.x, this.y(a.x, a.z) - 0.5, a.z, f); m.u.uBig.value.set(a.r * 1.5 * f + 0.5, (this.w.m.relief * 0.85 + 26) * U.uVex.value - this.y(a.x, a.z)); } }); if (dt > 0) this.whirls.length = 0; if (!this.acts.some((a) => a.k === 'wave') && this.fx.surge) this.fx.surge.hide();
     // Storms throw lightning on their own.
     if (dt > 0 && L.flow < 4) for (const s of sky.systems) if (s.kind === 'storm' && s.p > 0.5 && R() < dt * 0.16 * (s.god ? 1.4 : 0.55)) { const a = R() * 6.28, d = Math.sqrt(R()) * s.r * 0.85, x = clamp(s.x + Math.cos(a) * d, -this.w.edge + 1, this.w.edge - 1), z = clamp(s.z + Math.sin(a) * d, -this.w.edge + 1, this.w.edge - 1); if (R() < 0.35) this.bolt(x, z, 0.3, true); else { U.uFlash.value = Math.max(U.uFlash.value, 0.35); this._sound('thunder', x, z, 0.35); } }
     // Flames eat houses; flames and embers are drawn near the camera only.

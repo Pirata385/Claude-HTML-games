@@ -1,6 +1,6 @@
 // The player and the arts of its blood: what a call costs, where the hand is, and what stone skin, a veil, a charge or a
 // likeness mean for this body. What an art does to the world stands in life/arts.js.
-import { ARTS, opens, artCost, mightOf, practise, openArts, skillOf } from './elements.js';
+import { ARTS, learn, pureOf, opens, artCost, mightOf, practise, openArts } from './elements.js';
 import { AFFINITY } from '../life/elements.js';
 import { SPECIES } from '../creatures/species.js';
 import { wearsBlood } from '../creatures/azhuran.js';
@@ -17,10 +17,10 @@ export class Adept {
   _hand(d) { const H = this.H, h = H.h; if (H.dragon.on) return mouthOf(H.dragon.q.a); const e = H.r.head, y = H.r.yaw, s = H.r.first ? 0.22 : 0.3; return [e[0] + d[0] * 0.55 + Math.cos(y) * s, h.y + 1.32 + d[1] * 0.5, e[2] + d[2] * 0.55 - Math.sin(y) * s]; }
   caller(id) {
     const H = this.H, m = H.m, el = ARTS[id].el, t = H.aim(), far = t.sky || !(t.t < 400), mark = far ? null : { x: t.x, y: t.y, z: t.z, b: t.body && !t.body.dead ? t.body : null }; let n = 0, last = null; return {
-      me: true, id, el, k: mightOf(m, id), big: H.dragon.on ? 1.8 * H.dragon.q.size : 1, a: H.dragon.on ? H.dragon.q.a : null, mark, spare: (b) => !!(b.pet || b.self || b.role === 'friend' || b.role === 'pet'), gone: () => H.m !== m || H.dying > 0,
+      me: true, pure: pureOf(m), id, el, k: mightOf(m, id), big: H.dragon.on ? 1.8 * H.dragon.q.size : 1, a: H.dragon.on ? H.dragon.q.a : null, mark, spare: (b) => !!(b.pet || b.self || b.role === 'friend' || b.role === 'pet'), gone: () => H.m !== m || H.dying > 0,
       // Whatever goes on for a while follows the eyes.
       at: () => { const d0 = H._look(), h = H.h, o = this._hand(d0); if (last && last.t === h.t) return last.r; const q = H.target, to = q && !q.sky && q.t < 60 ? [q.x - o[0], q.y - o[1], q.z - o[2]] : null, l = to ? Math.hypot(...to) : 0, d = to && l > 2.5 && (to[0] * d0[0] + to[1] * d0[1] + to[2] * d0[2]) / l > 0.6 ? to.map((v) => v / l) : d0; const r = { o, d, feet: [h.x, h.y, h.z] }; last = { t: h.t, r }; return r; },
-      hit: (b, d, o) => { if (n++ < 4) H.grown(el, { level: m.gain(skillOf(el), 1.1), news: this._news(m) }); return H._hit(b, d, { ...o, w: null, art: el }); }, heal: (v) => { m.hp = Math.min(m.maxHp, m.hp + v * (m.formed ? 2 : 1)); m.ill = 0; }, lift: (v) => { const h = H.h; h.vy = Math.max(h.vy, 0) + v; h.ground = false; if (h.mode === 'swim') h.mode = 'walk'; H.soft = 7; },
+      hit: (b, d, o) => { if (n++ < 4) H.grown(el, { level: learn(m, el, 1.1), news: this._news(m) }); return H._hit(b, d, { ...o, w: null, art: el }); }, heal: (v) => { m.hp = Math.min(m.maxHp, m.hp + v * (m.formed ? 2 : 1)); m.ill = 0; }, lift: (v) => { const h = H.h; h.vy = Math.max(h.vy, 0) + v; h.ground = false; if (h.mode === 'swim') h.mode = 'walk'; H.soft = 7; },
       dash: (d, v, secs) => { const h = H.h; h.vx = d[0] * v; h.vz = d[2] * v; if (d[1] > 0.1 || h.mode === 'fly') { h.vy = d[1] * v; h.ground = false; } h.dashT = secs; H.evade = secs + 0.12; H.soft = 3; }, jump: (x, y, z) => { const h = H.h; h.x = x; h.y = y; h.z = z; h.vx = h.vz = 0; h.vy = Math.min(0, h.vy); h.ground = false; H.soft = 2; H.r.eye = y; H.r.near.x = undefined; if (mark && mark.b) H.r.yaw = Math.atan2(-(mark.b.x - x), -(mark.b.z - z)); }, state: (k, secs) => this._state(k, secs),
     };
   }

@@ -12,11 +12,11 @@ const AFOOT = new Set(['flamedash', 'shadowstep', 'rockwall']); // not for a bod
 const FIGHTS = new Set(['guard', 'soldier', 'archer', 'captain', 'noble', 'ruler', 'chosen', 'priest']), face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const bloodOf = (a) => (a.az && a.who && a.who.blood) || null;
 export function knows(a) { if (a.kid || a.job === 'child') return []; const b = bloodOf(a); if (!b) return a.type === 'b' && SPECIES[a.spec].dragon && ELS.includes(a.el) ? TREES[a.el].slice(0, READY).filter((k) => USE[k] && !AFOOT.has(k)).slice(0, 2) : []; const n = Math.min(READY, depthOf(b.horns), a.age < 20 ? 1 : FIGHTS.has(a.job) || b.horns >= 8 || b.horns === 1 ? READY : 1); return b.els.flatMap((e) => TREES[e].slice(0, n)).filter((k) => USE[k]); }
-export const forceOf = (a) => { const b = bloodOf(a); return b ? 0.3 + 0.38 * powerOf(b.horns) : 0.9 * Math.sqrt(a.size || 1); };
+export const forceOf = (a) => { const b = bloodOf(a); return b ? (0.3 + 0.38 * powerOf(b.horns)) * (a.pure ? 1.25 : 1) : 0.9 * Math.sqrt(a.size || 1); };
 const height = (t) => (t.type === 'b' ? SPECIES[t.spec].big * 0.55 * (t.size || 1) : 1.1);
 function caller(F, a, t, id) {
   const c = F.c, me = t === F.me, aim = { v: null, t: -1 }, hero = me ? { hero: true, x: t.x, y: t.y, z: t.z, wide: t.wide, tall: t.tall } : t, k = (a.town || a.unit || {}).k; return {
-    me: false, a, id, el: ARTS[id].el, k: forceOf(a), big: a.type === 'b' ? 1.6 * (a.size || 1) : 1, mark: { x: t.x, y: (t.y || 0) + (me ? 0.1 : 0), z: t.z, b: hero }, gone: () => a.dead || a.gone || a.stun > 0 || !!a.v,
+    me: false, a, pure: !!a.pure, id, el: ARTS[id].el, k: forceOf(a), big: a.type === 'b' ? 1.6 * (a.size || 1) : 1, mark: { x: t.x, y: (t.y || 0) + (me ? 0.1 : 0), z: t.z, b: hero }, gone: () => a.dead || a.gone || a.stun > 0 || !!a.v,
     // A stream follows whoever runs from it, but not at once.
     at: () => { const o = a.type === 'b' ? mouthOf(a) : [a.x - Math.sin(a.yaw) * 0.5, a.y + 1.35, a.z + Math.cos(a.yaw) * 0.5], T = me ? F.me || t : t, v = [T.x - o[0], (T.y || 0) + (me ? 1.1 : height(T)) - o[1], T.z - o[2]], l = Math.hypot(...v) || 1, d = v.map((q) => q / l); if (!aim.v) aim.v = d; else if (c.t !== aim.t) { const q = Math.min(1, (c.t - aim.t) * 2.2), u = aim.v.map((e, i) => e + (d[i] - e) * q), m = Math.hypot(...u) || 1; aim.v = u.map((e) => e / m); } aim.t = c.t; return { o, d: aim.v, feet: [a.x, a.y, a.z] }; },
     spare: (b) => { if (b.hero) return !me && !(a.hate > 0 && !a.foe); if (b === a.foe || b === t) return false; if (b.role === 'home') return true; if (a.role) return a.role === b.role || !!b.role; if (!bloodOf(a)) return !!(a.herd && b.herd === a.herd); return !b.role && (b.town || b.unit || {}).k === k; },

@@ -5,15 +5,18 @@ import { AFFINITY } from '../life/elements.js';
 import { nameOf } from '../creatures/dragons.js';
 import { LAST } from '../life/breath.js';
 import { raceOf } from '../life/races.js';
-import { TREES, practise, mightOf } from './elements.js';
+import { TREES, practise, mightOf, pureOf } from './elements.js';
 import { sizeOf, formOf, fits } from './form.js';
 import { specOf } from './star.js';
 import { clamp, smooth } from '../core/noise.js';
+const ITSELF = { air: 'wind', water: 'water', plant: 'forest', earth: 'rock', fire: 'fire', light: 'light', shadow: 'darkness', plasma: 'lightning' };
 const GROW = 0.55, BREATH = 13, AGAIN = 2.6; // seconds the change takes, what a breath costs, seconds between two
 export class Dragon {
   constructor(H) { this.H = H; this.q = null; this.turnN = 0; this.age = 0; this.dreadT = 0; }
   get on() { return !!this.q; } get able() { const m = this.H.m; return !!(m && m.blood && !m.divine); }
   begin() { this.q = null; this.turnN = 0; const m = this.H.m; if (m && m.formed) m.change(false); /* nobody arrives anywhere as one */ }
+  // The chosen, once they know their element well enough, are the element itself.
+  _rise() { const H = this.H, m = H.m, a = this.q.a, el = m.blood.els[0]; a.pure = 1; this._burst(AFFINITY[el].c, this.full * 1.3); H.app.god.shake = Math.max(H.app.god.shake || 0, 0.5); H.app.sound.play({ fire: 'fire', water: 'wave', air: 'gust', plant: 'leaf', earth: 'rumble', light: 'bless', shadow: 'wind', plasma: 'zap' }[el], 1); if (H.told2.pure) return; H.told2.pure = 1; H.say(`You are ${ITSELF[el]} itself. In this form every art of yours turns into something greater.`, true); }
   // What stands in the way of changing now, in words, or ''.
   hindered(on) {
     const H = this.H, h = H.h, m = H.m; if (H.dying || H.asleep) return ' '; if (!on) return h.mode === 'fly' && !m.blood.wings && this._up() > 4 ? 'Come down first. You have no wings of your own.' : ''; if (H.r.visit.on) return 'The walls would not hold. Go outside.'; if (h.boat) return 'Not in here.'; if (H.mount) return 'Get off first.'; if (H.star.load) return 'Put it down first.'; if (m.weary > 0) return `The dragon in you is beaten. It needs ${Math.ceil(m.weary)} more seconds.`; return fits(m.blood, h.x, h.y, h.z, (x, y, z) => H.w.density(x, y, z), H.r._near(h.x, h.z)) ? '' : 'There is no room for a dragon here.';
@@ -21,7 +24,7 @@ export class Dragon {
   _up() { const h = this.H.h, s = this.H.w.sample(h.x, h.z, 1); return h.y - Math.max(s.h, s.water); }
   toggle() { if (!this.able) return false; const on = !this.on, no = this.hindered(on); if (no) { if (no !== ' ') this.H.say(no, true); this.H.app.sound.play('undo', 0.4); return false; } if (!this.H.m.change(on)) return false; if (on) this._come(); else this._go(); return true; }
   _come() {
-    const H = this.H, h = H.h, m = H.m, b = m.blood, s = SPECIES[b.body], k = sizeOf(b), c = AFFINITY[b.els[0]].c; H.line3 = null; H.guns.stop(); H.aiming = H.held = false; H.charge = 0; if (H.r.powers === H.r.gods) H.r.gift(null); const a = H.host({ type: 'b', spec: b.body, coat: b.coat, el: b.els[0], role: 'pet', pet: { n: m.name, s: b.body }, self: true, x: h.x, z: h.z, size: k * 0.3, meal: 1e9 }); Object.assign(a, { held: true, v: null, act: '', y: h.y, yaw: H.r.body.yaw, air: h.mode === 'fly' ? 1 : 0, up: false, blow: 0, gasp: 0, cool: 0.6, seed: b.hue, fade: 1 }); this.age = 0; this.full = k; this.q = { a, p: a.pet, s, self: true, act: '', seat: Math.max(0, s.head * k * 0.86 - 1.1), size: k };
+    const H = this.H, h = H.h, m = H.m, b = m.blood, s = SPECIES[b.body], k = sizeOf(b), c = AFFINITY[b.els[0]].c; H.line3 = null; H.guns.stop(); H.aiming = H.held = false; H.charge = 0; if (H.r.powers === H.r.gods) H.r.gift(null); const a = H.host({ type: 'b', spec: b.body, coat: b.coat, el: b.els[0], role: 'pet', pet: { n: m.name, s: b.body }, self: true, x: h.x, z: h.z, size: k * 0.3, meal: 1e9 }); Object.assign(a, { held: true, v: null, act: '', y: h.y, yaw: H.r.body.yaw, air: h.mode === 'fly' ? 1 : 0, up: false, blow: 0, gasp: 0, cool: 0.6, seed: b.hue, fade: 1 }); a.pure = 0; this.age = 0; this.full = k; this.q = { a, p: a.pet, s, self: true, act: '', seat: Math.max(0, s.head * k * 0.86 - 1.1), size: k };
     this._kin(); H.guardT = -1; H.swing = null; H.act = { id: '', a: 0 }; this._burst(c, k); H.app.sound.call(H.L._voice(s), 0.34); H.app.god.shake = Math.max(H.app.god.shake || 0, 0.25); if (!H.told2.form) { H.told2.form = 1; const t = H.r.pad.touch; H.say(`${s.wings ? (t ? 'Jump twice to fly. ' : 'Space twice to fly. ') : ''}${t ? 'The big button bites, held it sweeps the tail; the flame is your breath.' : 'Left button bites, held it sweeps the tail; right button breathes.'}`, true); } H.hud.sync(); H.hud.fresh();
   }
   // broke: it did not go by itself
@@ -38,7 +41,7 @@ export class Dragon {
   // A blow began: which one, and the side it comes from.
   strike(w) { const q = this.q; q.act = w.act; q.a.a = 0; q.a.act = w.act; q.long = w.rate; this.turnN++; q.side = this.turnN % 4 < 2 ? 1 : -1; if (this.turnN % 3 === 1) this.H.app.sound.call(this.H.L._voice(q.s), 0.12); }
   update(dt) {
-    const H = this.H, q = this.q; if (!q) return; if (!H.m.formed) { this._go(true); return; } const a = q.a, h = H.h; this.age += dt; a.size = this.full * (0.3 + 0.7 * smooth(0, 1, clamp(this.age / GROW, 0, 1))); a.held = true; a.eyes = H.r.first; if (q.act && a.a > (q.long || 0.6)) { q.act = ''; } a.spin = q.act === 'sweep' ? -6.2832 * q.side * smooth(0.1, 0.9, a.a / q.long) : 0; a.turn = q.act === 'sweep' ? q.side * Math.sin(Math.min(1, a.a / q.long) * Math.PI) * 1.4 : 0; a.side = q.side; H._ride(dt, q);
+    const H = this.H, q = this.q; if (!q) return; if (!H.m.formed) { this._go(true); return; } const a = q.a, h = H.h; this.age += dt; a.size = this.full * (0.3 + 0.7 * smooth(0, 1, clamp(this.age / GROW, 0, 1))); a.held = true; a.eyes = H.r.first; if (!a.pure && this.age > GROW && pureOf(H.m)) this._rise(); if (q.act && a.a > (q.long || 0.6)) { q.act = ''; } a.spin = q.act === 'sweep' ? -6.2832 * q.side * smooth(0.1, 0.9, a.a / q.long) : 0; a.turn = q.act === 'sweep' ? q.side * Math.sin(Math.min(1, a.a / q.long) * Math.PI) * 1.4 : 0; a.side = q.side; H._ride(dt, q);
     if (q.act && q.act !== 'sweep') { const f = H._look(), to = Math.atan2(-f[0], f[2]); a.yaw += Math.atan2(Math.sin(to - a.yaw), Math.cos(to - a.yaw)) * Math.min(1, dt * 10); } if (h.mode === 'walk' && h.ground && h.speed > 2 && q.s.big * q.size > 1.8) { this.pace = (this.pace || 0) + h.speed * dt; if (this.pace > 2.6 * q.size) { this.pace = 0; H.app.sound.play('thud', clamp(0.1 + q.size * 0.14, 0, 0.3)); H.fx.emit('dust', h.x, h.y + 0.1, h.z, 3, { ring: 0.8, speed: 1.4, flat: true, scale: 0.8 }); } }
     if ((this.dreadT -= dt) < 0) { this.dreadT = 0.7; this._dread(); }
   }

@@ -635,7 +635,7 @@ Correções pedidas depois da 1.1:
 | 1 | 5 | 4 | 110 |
 
 ## NPCs (`src/life/adept.js`)
-- Sangue, classe e idade dizem o que cada um sabe. Quem trabalha no campo conhece só a primeira; dragões selvagens, as duas primeiras do seu elemento.
+- Sangue, classe e idade dizem o que cada um sabe. Quem trabalha no campo conhece só a primeira; dragões selvagens, duas do seu elemento que caibam num corpo daquele tamanho.
 - Antes de cada uma há 0,55 s de aviso com brilho na mão ou na boca. Entre duas passam de 5 a 11 s, e só um começa a cada 0,6 s.
 - Poupam a própria gente e quem só está por perto. Véu, espelho e corrente de ar ascendente são só do jogador.
 

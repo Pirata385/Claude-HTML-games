@@ -1,6 +1,7 @@
 // What the avatar can do. One power is chosen at a time; use() begins and ends it. Every power works on the same world
 // the god's hand shapes: digs are real, houses fall, and whoever dies is gone from their town.
 import * as THREE from 'three';
+import { beads } from '../life/beads.js';
 import { SPECIES } from '../creatures/species.js';
 import { P } from '../plants/types.js';
 import { look as shapeOf, HIGH } from '../build/kinds.js';
@@ -52,7 +53,7 @@ export class Powers {
   // The first thing on a line from c in the direction d, no closer than near. g: where the line meets the ground.
   _along(c, d, far, near, g) {
     const o = { x: 0, y: 0, z: 0, t: far, dir: d, body: null, house: null, tree: null, ground: false, sky: false, name: '' }, wide = this.r.pad.touch ? 0.022 : 0.009; if (g && g.t < far) { o.t = g.t; o.at = g; o.ground = true; const S = this.w.sample(g.x, g.z, 1); o.wet = S.water > S.h && g.y > S.h + 0.3; } else o.sky = true; let best = 1e9;
-    for (const b of this.L.crowd.list) { if (b.hide || b.gone || b.dead || b.held) continue; const big = b.type === 'b' ? SPECIES[b.spec].big : 1.75, q = bent({ x: b.x, y: b.y + big * 0.5, z: b.z }), x = q.x - c[0], y = q.y - c[1], z = q.z - c[2], t = x * d[0] + y * d[1] + z * d[2]; if (t < near || t > o.t + 1.5) continue; const m = Math.hypot(x - d[0] * t, y - d[1] * t, z - d[2] * t) - big * 0.45 - t * wide; if (m < 0 && t + m < best) { best = t + m; o.body = b; } } if (o.body) { const b = o.body; o.t = Math.min(o.t, Math.hypot(b.x - c[0], b.y + 0.9 - c[1], b.z - c[2])); }
+    for (const b of this.L.crowd.list) { if (b.hide || b.gone || b.dead || b.held) continue; const long = b.type === 'b' && SPECIES[b.spec].front, big = b.type === 'b' ? SPECIES[b.spec].big : 1.75; for (const g of long ? beads(b) : [b]) { const q = bent({ x: g.x, y: long ? (g.y0 + g.y1) / 2 : b.y + big * 0.5, z: g.z }), x = q.x - c[0], y = q.y - c[1], z = q.z - c[2], t = x * d[0] + y * d[1] + z * d[2]; if (t < near || t > o.t + 1.5) continue; const m = Math.hypot(x - d[0] * t, y - d[1] * t, z - d[2] * t) - (long ? Math.max(g.r, (g.y1 - g.y0) * 0.45) : big * 0.45) - t * wide; if (m < 0 && t + m < best) { best = t + m; o.body = b; } } } if (o.body) { const b = o.body; o.t = Math.min(o.t, Math.hypot(b.x - c[0], b.y + 0.9 - c[1], b.z - c[2])); }
     else {
       const hh = d[0] * d[0] + d[2] * d[2] || 1e-6; for (const t of this.L.life.towns) { if (!inTown(t, c[0], c[2], 260)) continue; const style = CULTURES[t.cul].style; for (const b of t.b) {
         if (b.p < 0.99 || b.t === 'fire' || b.t === 'dock') continue; const r = YARD[b.t] || 4, X = b.x - c[0], Z = b.z - c[2], t1 = (X * d[0] + Z * d[2]) / hh, m2 = (X - d[0] * t1) ** 2 + (Z - d[2] * t1) ** 2, R2 = r * r * 1.5; if (m2 > R2 || t1 + Math.sqrt((R2 - m2) / hh) < near) continue; const y0 = b.y || (b.y = this.w.sample(b.x, b.z, 1).h); let s = 1e9, top = 0;

@@ -2,8 +2,8 @@
 // come back to it, hardly ever have young, do not starve, and once in many years one of them comes down on a town. How one
 // moves and fights near the camera is in wyrm.js.
 import { SPECIES } from '../creatures/species.js';
-import { BODIES, coatsOf } from '../creatures/dragons.js';
-import { RULING } from './elements.js';
+import { BODIES, coatsOf, nameOf } from '../creatures/dragons.js';
+import { RULING, ELS } from './elements.js';
 import { Rng, hashInt } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 const ROOM = { small: 1, medium: 4, large: 6, huge: 9, colossal: 12 }, REACH = 900, GAP = [9, 22], LONE = 130, OWN = 150; // REACH: how far one flies to a town. GAP: years between two raids. LONE, OWN: how far a lair is from people, and from another lair
@@ -14,7 +14,7 @@ export const isWyrm = (h) => !!(SPECIES[h.s] && SPECIES[h.s].dragon), wyrms = (l
 export const hoard = (l) => { const own = l.own; return Math.round((ROOM[l.w.m.params.size] || clamp(l.side / 420, 2, 12)) * (own ? 0.3 + 0.7 * own.life : 1)); };
 // What one is born with. A few in a hundred carry one of the three elements that rule the whole body.
 export function birthmark(id, r, want = null) {
-  const own = coatsOf(id), rare = id !== 'hydra' && r.next() < 0.035, pick = r.next(), el = r.next(); let coat = rare ? RULING[Math.floor(pick * 3)] : own[Math.floor(pick * own.length)]; if (id === 'wyvern' && rare && r.next() < 0.6) coat = 'plasma'; if (want && (own.includes(want) || (RULING.includes(want) && id !== 'hydra'))) coat = want; const e = RULING.includes(coat) ? [coat] : BODIES[id].coats[coat]; return { coat, el: e[Math.floor(el * e.length)] };
+  if (!BODIES[id]) { const e = BODIES[SPECIES[id].dragon].els; return { coat: 'own', el: ELS.includes(want) ? want : e[Math.floor(r.next() * e.length)] }; } const own = coatsOf(id), rare = id !== 'hydra' && r.next() < 0.035, pick = r.next(), el = r.next(); let coat = rare ? RULING[Math.floor(pick * 3)] : own[Math.floor(pick * own.length)]; if (id === 'wyvern' && rare && r.next() < 0.6) coat = 'plasma'; if (want && (own.includes(want) || (RULING.includes(want) && id !== 'hydra'))) coat = want; const e = RULING.includes(coat) ? [coat] : BODIES[id].coats[coat]; return { coat, el: e[Math.floor(el * e.length)] };
 }
 // The lair in the coordinates a herd uses just now: on a round world the nearer way.
 export const lairOf = (l, h) => [h.x + l.w.way(h.x, h.lair[0]), h.z + l.w.way(h.z, h.lair[1])];
@@ -37,7 +37,7 @@ export function prize(l, h) { let best = null, m = 0; for (const t of l.towns) {
 // It sets out. Nobody else does for years.
 export function strike(l, h, t) { h.raid = t.id; for (const q of wyrms(l)) q.calm = l.year + l.rng.range(...GAP); }
 // What a visit was, in words. o: { dead, houses, slain, fled }
-export function verdict(l, h, t, o) { const s = SPECIES[h.s], who = `${h.coat === 'light' ? 'shining white' : h.coat === 'shadow' ? 'pitch-black' : h.coat === 'plasma' ? 'glowing' : h.coat === 'navy' ? 'dark blue' : h.coat === 'moss' ? 'mossy' : h.coat === 'jade' ? 'green' : h.coat === 'gold' ? 'golden' : h.coat} ${s.name.toLowerCase()}`, a = /^[aeiou]/.test(who) ? 'An' : 'A', n = Math.round(o.dead), lost = `${n ? `${n === 1 ? 'One dies' : `${n} die`}` : 'Nobody dies'}${o.houses ? `, and ${o.houses === 1 ? 'a house is' : `${o.houses} houses are`} lost` : ''}`; l.tell('raid', o.slain ? `${a} ${who} comes down on ${t.name}. ${lost}, but the people bring it down.` : `${a} ${who} comes down on ${t.name}. ${lost}.`, t.x, t.z, true); }
+export function verdict(l, h, t, o) { const s = SPECIES[h.s], who = nameOf(h.s, h.coat, s.name), a = /^[aeiou]/.test(who) ? 'An' : 'A', n = Math.round(o.dead), lost = `${n ? `${n === 1 ? 'One dies' : `${n} die`}` : 'Nobody dies'}${o.houses ? `, and ${o.houses === 1 ? 'a house is' : `${o.houses} houses are`} lost` : ''}`; l.tell('raid', o.slain ? `${a} ${who} comes down on ${t.name}. ${lost}, but the people bring it down.` : `${a} ${who} comes down on ${t.name}. ${lost}.`, t.x, t.z, true); }
 // The visit itself, when nobody is there to see it.
 export function sack(l, h, t) {
   const r = l.rng, k = l.realm(t.k), s = SPECIES[h.s], slain = r.next() < VALOUR[k ? k.era : 0] * Math.min(1, t.pop / 120), dead = Math.max(1, Math.round(Math.min(t.pop * 0.12, r.range(1, 3 + s.fang * 0.5) * (slain ? 0.6 : 1)))); let houses = 0; const want = r.int(3); if (t.b) for (const b of t.b) { if (houses >= want) break; if (b.t === 'home' && b.p >= 1 && r.next() < 0.2) { l._break(t, b); houses++; } } t.pop -= dead; t.fear = Math.min(1, t.fear + 0.3); h.raid = 0; h.f = 1; verdict(l, h, t, { dead, houses, slain }); if (slain) l.gone(h);

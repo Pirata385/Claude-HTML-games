@@ -1,6 +1,8 @@
 // Somebody and a dragon. It eats for several and trusts nobody quickly: large meals, thrown from a little way off, while it
 // is calm or too weak to be proud. Afterwards it carries its friend over land and through the air and breathes where told.
 import { SPECIES } from '../creatures/species.js';
+import { nameOf } from '../creatures/dragons.js';
+import { progress } from './quests.js';
 import { AFFINITY } from '../life/elements.js';
 import { breathe, LAST } from '../life/breath.js';
 import { ITEMS } from './items.js';
@@ -24,7 +26,7 @@ export class Tamer {
     const H = this.H, s = SPECIES[a.spec], m = H.m, name = s.name.toLowerCase(), h = H.h; m.take(id, n); H.act = { id: 'throw', a: 0 }; const D = Math.hypot(h.x - a.x, h.z - a.z) || 1, k = Math.min(0.6, (s.front + 1.5) / D), x = a.x + (h.x - a.x) * k, z = a.z + (h.z - a.z) * k; H.fx.emit('chip', x, H.w.sample(x, z, 1).h + 0.4, z, 4 + n, { speed: 1.5, up: 1, col: [190, 70, 60] }); H.app.sound.call(H.L._voice(s), 0.1); a.trust = (a.trust || 0) + trustOf(s, m.skill('hunting'), hurt, ITEMS[id].v > 6); Object.assign(a, { hate: 0, fear: 0, warn: 0, foe: null, wind: 0, prey: null, quiet: 40, plan: '', gasp: 0, blow: 0 }); a.sit = Math.max(a.sit || 0, 45); if (a.hp !== undefined) a.hp = Math.min(H.F.health(a), a.hp + H.F.health(a) * 0.06); H.L.crowd._go(a, a.x + (x - a.x) * 0.2, a.z + (z - a.z) * 0.2, 'eat', 4, face(x - a.x, z - a.z)); H.learn('hunting', 6); H.hud.fresh(); if (a.trust >= 1) { this.bond(a); return; } H.hud.work(a.trust); H.say(a.trust > 0.7 ? `The ${name} lowers its head and lets you come closer.` : a.trust > 0.4 ? `The ${name} eats and does not take its eyes off you.` : `The ${name} eats. It would eat you as well.`);
   }
   // It has made up its mind. The world loses a wild one, and the chronicle has a line about it.
-  bond(a) { const H = this.H, h = a.herd, l = H.L.life, s = SPECIES[a.spec]; if (H.m.pets.length >= 6) { H.tame(a); return; } a.up = false; a.sit = 1e9; H.tame(a); if (!a.pet) return; Object.assign(a.pet, { coat: a.coat, el: a.el }); if (h && !h.wild) { const i = l.herds.indexOf(h); if (i >= 0) l.herds.splice(i, 1); l.bodies.delete(h); } l.tell('beast', `${H.m.name} has won the trust of a ${a.coat === 'own' ? '' : `${a.coat} `}${s.name.toLowerCase()}.`, a.x, a.z, true); }
+  bond(a) { const H = this.H, h = a.herd, l = H.L.life, s = SPECIES[a.spec]; if (H.m.pets.length >= 6) { H.tame(a); return; } a.up = false; a.sit = 1e9; H.tame(a); if (!a.pet) return; for (const q of H.m.quests) if (progress(q, { k: 'kill', s: a.spec })) H._quest(q); /* it troubles nobody any more */ Object.assign(a.pet, { coat: a.coat, el: a.el }); if (h && !h.wild) { const i = l.herds.indexOf(h); if (i >= 0) l.herds.splice(i, 1); l.bodies.delete(h); } l.tell('beast', `${H.m.name} has won the trust of a ${nameOf(a.spec, a.coat, s.name)}.`, a.x, a.z, true); }
   // ---- on its back
   breath() { const H = this.H, q = H.mount; if (!q || !q.s.dragon) return false; const a = q.a; if (a.blow > 0 || a.cool > 0) return false; a.blow = LAST; a.gasp = 0; a.puff = 0; a.tick = 0; a.cool = LAST + AGAIN; a.act = 'breath'; a.a = 0; a.aim = H._look(); H.learn('sailing', 1.5); H.app.sound.call(H.L._voice(q.s), 0.22); return true; }
   // Every frame while it is ridden.

@@ -2,6 +2,7 @@
 // times a second it takes hold of everybody inside. How it looks and what it sets on fire is up to the outside (env.breath).
 import { SPECIES } from '../creatures/species.js';
 import { AFFINITY, ELS } from './elements.js';
+import { beads } from './beads.js';
 import { clamp } from '../core/noise.js';
 const face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // dmg: share of a bite over a whole breath. far: of the usual reach. wide: how it opens. push: metres a second. hold: seconds
@@ -23,7 +24,7 @@ export function aimOf(c, a) {
 export function breathe(c, a, dt) {
   const J = aimOf(c, a), k = breathOf(a), F = c.fight, first = !(a.puff > 0); a.puff = (a.puff || 0) + dt; a.blow -= dt; if (!J || a.blow <= 0) { a.blow = 0; a.puff = 0; a.tick = 0; a.jet = null; return; } a.jet = J; J.leaps = null; if (c.env.breath) c.env.breath(a, J, dt, first); if ((a.tick = (a.tick || 0) - dt) > 0) return; a.tick += TICK; const { o, d } = J, dmg = F.bite(a) * k.dmg * TICK / LAST, mine = friend(a), hits = [];
   const inside = (x, y, z, r) => { const v = [x - o[0], y - o[1], z - o[2]], t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]; if (t < -0.6 || t > J.far + r) return false; return Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t) < 0.5 + k.wide * Math.max(0, t) + r; };
-  for (const b of c.list) if (b !== a && !b.dead && !b.gone && !b.held && !b.hide && !(mine && friend(b)) && inside(b.x, b.y + tall(b), b.z, thick(b))) hits.push(b); if (k.leap && hits.length) { const from = hits[0], n = c.list.filter((b) => b !== a && !hits.includes(b) && !b.dead && !b.gone && !b.held && !b.hide && !(mine && friend(b)) && Math.hypot(b.x - from.x, b.z - from.z) < k.leap).slice(0, 3); J.leaps = n.map((b) => [from, b]); for (const b of n) hurt(c, a, b, dmg * 0.6, k); }
+  for (const b of c.list) if (b !== a && !b.dead && !b.gone && !b.held && !b.hide && !(mine && friend(b)) && (b.type === 'b' && SPECIES[b.spec].front ? beads(b).some((g) => inside(g.x, (g.y0 + g.y1) / 2, g.z, g.r)) : inside(b.x, b.y + tall(b), b.z, thick(b)))) hits.push(b); if (k.leap && hits.length) { const from = hits[0], n = c.list.filter((b) => b !== a && !hits.includes(b) && !b.dead && !b.gone && !b.held && !b.hide && !(mine && friend(b)) && Math.hypot(b.x - from.x, b.z - from.z) < k.leap).slice(0, 3); J.leaps = n.map((b) => [from, b]); for (const b of n) hurt(c, a, b, dmg * 0.6, k); }
   for (const b of hits) hurt(c, a, b, dmg, k); const me = F.me; if (me && !mine && !me.cave && inside(me.x, me.y + 1, me.z, 0.35) && F.onBite) F.onBite(a, dmg, a.el);
 }
 function hurt(c, a, b, dmg, k) {

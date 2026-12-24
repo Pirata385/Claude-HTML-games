@@ -13,6 +13,9 @@ export const COATS = {
   slate: { back: [92, 112, 136], belly: [184, 192, 190], mark: [66, 82, 106], horn: [150, 146, 140], eye: [240, 210, 80] }, moss: { back: [92, 104, 52], belly: [198, 188, 132], mark: [66, 78, 40], horn: [150, 136, 108], eye: [250, 170, 60] },
   light: { back: [244, 244, 246], belly: [252, 252, 250], mark: [232, 232, 238], horn: [250, 244, 226], eye: [252, 200, 52], web: [250, 248, 240] }, shadow: { back: [14, 13, 18], belly: [20, 18, 26], mark: [9, 8, 12], horn: [22, 20, 28], eye: [214, 170, 255], web: [16, 14, 22] }, plasma: { back: [230, 88, 212], belly: [168, 178, 255], mark: [122, 104, 252], horn: [240, 220, 255], eye: [255, 255, 255], web: [250, 122, 206] },
 };
+// The coats in words, before a name.
+export const COATED = { brown: 'brown', green: 'green', grey: 'grey', navy: 'dark blue', white: 'white', red: 'red', black: 'black', orange: 'orange', blue: 'blue', jade: 'green', gold: 'golden', slate: 'blue-grey', moss: 'mossy', light: 'shining white', shadow: 'pitch-black', plasma: 'glowing', own: '' };
+export const nameOf = (id, coat, name) => `${COATED[coat] || ''} ${name.toLowerCase()}`.trim();
 // els: what a body may speak of. leans: which of the rare three it is born with most often. big: how high it stands with its head
 // up. hp: what it can take before armour. wings: metres from the shoulder to the tip. air, land: metres a second. coats: [colours, elements they hint at]
 export const BODIES = {

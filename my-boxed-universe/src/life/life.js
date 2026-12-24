@@ -17,7 +17,7 @@ import { sound } from '../creatures/check.js';
 import { buildBody } from '../creatures/body.js';
 import { Wilds } from './wilds.js';
 import { Web } from './web.js';
-import { nest, brood, prowl, sack, mark } from './brood.js';
+import { nest, brood, prowl, sack, mark, mend } from './brood.js';
 import { Land } from './land.js';
 import { findPath, pathLength } from './path.js';
 import { ledge, planTown, flatness } from './layout.js';
@@ -322,7 +322,7 @@ export class Life {
   static parse(world, d) {
     try {
       if (!d || d.v !== 1) return null; for (const k of ['rng', 'towns', 'realms', 'units', 'herds', 'roads', 'ruins', 'log', 'lost']) if (!Array.isArray(d[k])) return null; const c = JSON.parse(JSON.stringify(d)); const had = Array.isArray(c.natives); c.natives = (had ? c.natives : []).filter(sound); c.fossils = Array.isArray(c.fossils) ? c.fossils.filter((q) => q && (ORDERS[q.order] || (q.order === undefined && /^m/.test(q.id))) && typeof q.name === 'string') : []; c.kinds = Number.isFinite(c.kinds) ? c.kinds : c.natives.length; enroll(c.natives); if (had) c.herds = c.herds.filter((h) => h && (SPECIES[h.s] || !/^[nm]/.test(h.s))); const fin = (...v) => v.every((q) => Number.isFinite(q)), ok = fin(c.year, c.months, c.acc, c.next, ...c.rng) && c.rng.length === 4 && c.towns.every((t) => fin(t.id, t.x, t.z, t.pop, t.k) && c.realms.some((r) => r.id === t.k)) && c.realms.every((r) => fin(r.id, r.era, r.tech) && ERAS[r.era] && r.rule && TRAITS[r.rule.trait] && CULTURES[r.cul] && BANNERS[r.color]) && c.herds.every((h) => SPECIES[h.s] && fin(h.x, h.z, h.n)) && c.units.every((u) => Array.isArray(u.path) && fin(u.x, u.z, u.n)) && c.age && AGES[c.age.id]; if (!ok) return null; c.rails = (Array.isArray(c.rails) ? c.rails : []).filter((r) => r && Array.isArray(r.p) && r.p.length >= 4 && r.p.every((v) => Number.isFinite(v)) && c.towns.some((t) => t.id === r.a) && c.towns.some((t) => t.id === r.b)); if (!c.league || !Array.isArray(c.league.in)) c.league = null;
-      const l = new Life(world); [l.rng.a, l.rng.b, l.rng.c, l.rng.d] = c.rng; for (const k of ['year', 'months', 'acc', 'next', 'towns', 'realms', 'units', 'herds', 'roads', 'rails', 'league', 'ruins', 'log', 'rel', 'lost', 'age', 'opt', 'natives', 'fossils', 'kinds']) if (c[k] !== undefined) l[k] = c[k]; for (const t of l.towns) l._pave(t); l.sole = Number.isFinite(c.sole) ? c.sole : 0; l.web.restore(c.web); if (!had && (BEASTS[l.opt.beasts] || BEASTS.all).natives) { l._populate(l.opt.beasts, true); l.came = true; } l._borders(); return l;
+      const l = new Life(world); [l.rng.a, l.rng.b, l.rng.c, l.rng.d] = c.rng; for (const k of ['year', 'months', 'acc', 'next', 'towns', 'realms', 'units', 'herds', 'roads', 'rails', 'league', 'ruins', 'log', 'rel', 'lost', 'age', 'opt', 'natives', 'fossils', 'kinds']) if (c[k] !== undefined) l[k] = c[k]; for (const t of l.towns) l._pave(t); l.sole = Number.isFinite(c.sole) ? c.sole : 0; l.web.restore(c.web); if (!had && (BEASTS[l.opt.beasts] || BEASTS.all).natives) { l._populate(l.opt.beasts, true); l.came = true; } for (const h of l.herds) if (SPECIES[h.s].dragon) mend(l, h); l._borders(); return l;
     } catch (e) { return null; }
   }
 }

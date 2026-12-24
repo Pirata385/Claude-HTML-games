@@ -510,3 +510,50 @@ Correções pedidas depois da 1.1:
 - **Lança arremessada:** voa quase reta, abre um túnel e atravessa casas, árvores e pessoas. Vai de 12 a 95 m de rocha, conforme a pressão. Quando perde a força, fica cravada.
 - **Planetas e luas:** `src/cosmos/clench.js`. O anel da mira enche duas vezes: na primeira o mundo racha, e só no fim da segunda, a potência máxima, ele implode e se despedaça. Leva cerca de 7 s num planeta, menos numa lua e mais num gigante gasoso. Soltando antes, ele se recupera. Funciona do espaço e do chão de um mundo vizinho.
 - **Herdeiros** do semideus com o poder Mind chegam a 70%: fazem a lança, mas não a explosão nem planetas. Esmagar gasta mais fôlego.
+
+# Etapa 15 — Dragões (1.7)
+
+## Corpos
+- `src/creatures/dragons.js` tem as formas, as cores e as medidas. São genomas comuns, montados por `body.js`: por isso retratos, oficina, bonecos de pano e corpos partidos funcionam sem código próprio.
+
+| Corpo | Comprimento | Anda | Voa | Elementos | Vida |
+|---|---|---|---|---|---|
+| Drake | 5 m | 15 m/s | não | terra, plantas | 300 |
+| Wyvern | 7 m | 9 m/s | 24 m/s | água, ar | 360 |
+| Dragon | 10 m | 12 m/s | 24 m/s | fogo, terra, plantas | 680 |
+| Lung dragon | 16 m | 8 m/s | 29 m/s | ar, água, plantas | 520 |
+| Hydra | 10 m | 9 m/s | não, nada | três dos cinco | 760 |
+| Basilisk | 13 m | 10 m/s | não | terra, água, plantas, fogo | 720 |
+
+- `body.js` ganhou pescoços e cabeças extras, segundo par de olhos, pernas presas em qualquer osso, asa de couro com dedos articulados (fecha como leque) e asa que serve de pata.
+- `pose.js` mistura a pose de chão e a de voo pela altura (`air`, 0 a 1). O Lung não bate nada: uma onda percorre a cauda, o corpo e o pescoço.
+- Luz, Sombra e Plasma têm cores próprias em qualquer corpo, menos na Hydra. Entre os selvagens, 3,5% nascem assim.
+- Corpos longos são uma corrente de colunas (`src/life/beads.js`), para que espada, flecha, bala, mira e sopro acertem a cabeça e a cauda, não só o meio.
+
+## No mundo
+- `src/life/brood.js`: cada dragão é um bando de um só, com ninho, pelagem e elemento. Uma caixa média tem até 4, no máximo dois por espécie. Eles não morrem de fome; quase nunca nasce outro.
+- O sorteio é próprio, então uma caixa sem dragões é idêntica à que seria antes.
+- **Ataques:** de 9 a 22 anos de intervalo no mundo inteiro, só os que voam. Longe da câmera o resultado é sorteado; as pessoas às vezes o matam, mais nas eras com pólvora. Perto dela, ele voa sobre a cidade, sopra em gente e casas, e guardas atiram.
+- Nos planetas da caixa infinita, dois em cada cinco mundos verdes têm dragões, e o primeiro sempre.
+
+## Perto da câmera
+- `src/life/wyrm.js`: descansa, decola, circula, caça do ar e pousa. Avisa antes de lutar; quem anda agachado ou fica parado é notado bem mais tarde. Com menos de 22% da vida, foge para o ninho.
+- `src/life/breath.js`: os oito sopros. Ele puxa o ar por meio segundo antes, e essa é a hora de desviar.
+
+| Elemento | Sopro | Efeito |
+|---|---|---|
+| Ar | vendaval | pouco dano, arremessa |
+| Água | jato | empurra |
+| Plantas | espinhos | prende os pés |
+| Terra | cascalho | dano alto, empurra pouco |
+| Fogo | chamas | incendeia |
+| Luz | raio | alcance maior, ofusca |
+| Sombra | trevas | cura o dragão, rouba fôlego |
+| Plasma | raios | salta para outros, trava |
+
+- Crianças só fogem: nenhum sopro as fere.
+
+## Domar e montar
+- `src/mortal/tamer.js`: de 2 a 4 pedaços de carne ou peixe por refeição, de 5 a 9 refeições. Menos quando está ferido, a comida é boa ou a perícia de caça é alta. Só aceita calmo ou com menos de metade da vida.
+- Montado, um pulo decola. O botão direito (ou a chama no celular) sopra para onde se olha. Queimar gente com ele é crime como qualquer outro.
+- Missões podem pedir a morte de um dragão. Domá-lo também conta.

@@ -2,6 +2,7 @@
 // group: usual herd. big: metres, how tall it looks from afar. walk, run: m/s. fang: how dangerous it is (0 = harmless).
 import { B } from '../world/biomes.js';
 import { GENOMES } from './genomes.js';
+import { RULING } from '../life/elements.js';
 import { BODIES as DRAGONS, coatsOf, dragonGenome, wyrmFacts } from './dragons.js';
 const { BEACH, GRASS, FOREST, AUTUMN, JUNGLE, SAVANNA, DESERT, BADLANDS, SWAMP, TAIGA, TUNDRA, SNOW, ALPINE, ASH, GLOAM, GLASS, OCEAN } = B, WOODS = [FOREST, AUTUMN, TAIGA, GLOAM], OPEN = [GRASS, SAVANNA], SEA = [OCEAN], COLD = [TUNDRA, SNOW, TAIGA];
 const S = {}, add = (id, name, era, realm, home, group, diet, big, walk, run, fang, extra = {}) => { S[id] = { id, name, plural: `${name}s`, era, realm, home, group, diet, big, walk, run, fang, ...extra }; };
@@ -62,7 +63,7 @@ add('cow', 'Cow', 'Today', 'land', [], 4, 'plant', 1.6, 0.8, 5, 0, { tame: true 
 const LEGEND = { drake: [[FOREST, BADLANDS, AUTUMN, TAIGA], 'meat', 7], wyvern: [[ALPINE, SNOW, TUNDRA], 'meat', 8], dragon: [[ASH, ALPINE, BADLANDS], 'meat', 14], lung: [[JUNGLE, BEACH, GLASS], 'both', 10], hydra: [[SWAMP, JUNGLE], 'meat', 13], basilisk: [[DESERT, SWAMP, SAVANNA], 'meat', 15] };
 for (const [id, [home, diet, fang]] of Object.entries(LEGEND)) { const D = DRAGONS[id]; const g = dragonGenome(id); add(id, D.name, 'Legend', 'land', home, 1, diet, D.big, 1.8, D.land, fang, { shield: 0.4, ...wyrmFacts(g) }); GENOMES[id] = g; }
 // The body of somebody who may wear one of several coats: a = { spec, coat }. Coats are made when they are first seen.
-export function skinId(a) { if (!a.coat || a.coat === 'own' || a.coat === coatsOf(a.spec)[0]) return a.spec; const id = `${a.spec}~${a.coat}`; if (!GENOMES[id]) Object.defineProperty(GENOMES, id, { value: dragonGenome(a.spec, a.coat), enumerable: false, configurable: true }); return id; }
+export function skinId(a) { const D = DRAGONS[a.spec]; if (!D || !(D.coats[a.coat] || (RULING.includes(a.coat) && a.spec !== 'hydra')) || a.coat === coatsOf(a.spec)[0]) return a.spec; const id = `${a.spec}~${a.coat}`; if (!GENOMES[id]) Object.defineProperty(GENOMES, id, { value: dragonGenome(a.spec, a.coat), enumerable: false, configurable: true }); return id; }
 // Which body somebody wears.
 export const skinOf = (a) => (S[a.spec].dragon ? a.skin || (a.skin = skinId(a)) : a.spec);
 export const SPECIES = S;

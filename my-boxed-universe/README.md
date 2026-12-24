@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, and towns and children of one's own. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, towns and children of one's own, and dragons. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do
 
@@ -58,6 +58,14 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - In an infinite box families leave for other worlds and arrive from them, and the chronicle tells where they went.
 - New worlds can be born with them. In any other box the tool **People** calls them: choose the race first.
 - **Be one of them:** choose the race when you begin a mortal life, or take over the life of somebody in a village. Jump twice to fly, lift trees and rocks with empty hands and throw them. All of it costs breath and makes hungry; whoever runs out of breath falls. In an infinite box, fly up until the sky turns black and choose another world under the same bulb, no gate needed. A trunk that hits the ground breaks into wood and sticks. They have more breath than humans and recover faster, and the skill Breath makes them faster, up to the speed of sound in the air and 456 km/h on foot. The dial in the corner sets how much of it is used.
+
+**Dragons**
+- Six kinds. *Drakes* are squat and strong and stay on the ground. *Wyverns* walk on the wrists of their wings. *Dragons* have four legs and two wings. *Lung dragons* are sixteen metres long, have no wings and wind their way through the air faster than all the others. *Hydras* have three heads that seldom agree, and swim. *Basilisks* have six legs, four eyes and a flat head.
+- Each is born to an element that shows in its coat: air, water, plants, earth or fire. A few in a hundred carry light, shadow or plasma instead: white with golden eyes, black as pitch, or glowing.
+- There are only a few in a box, each with a lair and a territory. They hunt, sleep, take off, circle and land. Now and then, years apart, one that can fly comes down on a town; guards shoot at it, houses burn, and the chronicle tells how it went.
+- **Meet one:** it warns first. Go back slowly, or creep. Then it fights with teeth, from the air, and with its breath, and every element does something else to you. It draws breath before; that is the moment to dodge or to raise a shield.
+- **Win one over** with several large meals, thrown while it is calm or too weak to be proud. It follows you, fights for you, carries you over land and through the air, and breathes where you look.
+- New boxes are born with them unless you say no. In any other box **Beasts, Dragons** sets one down, in the coat you choose. The workshop can change them, and what comes out still flies and breathes.
 
 **Nature**
 - Trees grow branch by branch. Every branch competes for light: the favoured ones fork, the shaded ones dry out, hang bare for a while and fall. A tree on its own spreads; in a wood it climbs. It is a sapling, young, grown, old and at last dead wood, and then another one takes its place. Speed time up to Years and watch.
@@ -237,7 +245,8 @@ src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
                near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
-               on the ground, towns of the player's own (claim), and living.js, which ties it to the picture
+               on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
+               breath (breath) and where a long body can be hit (beads), and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
                hand-made people
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
@@ -257,7 +266,7 @@ src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), t
 src/mortal     the life without powers: things and recipes (items), the person (self), ore in the rock (ore), prices
                (trade), what people say (talk), tasks (quests), wells and spells (magic), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
-               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star) and children (kin)
+               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer) and children (kin)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
                the collection (shelf), and the bench they are shaped on

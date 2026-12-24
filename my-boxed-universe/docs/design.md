@@ -685,3 +685,22 @@ Correções pedidas depois da 1.1:
 - Medido numa arena sem tela: dano por mana contra um e contra cinco. Floresta viva, parede de fogo e ciclone baixaram; onda, redemoinho, fenda, montanha, erupção e garras de sombra subiram.
 - Vida e força do dragão agora seguem o tamanho: 1 para sete chifres, 0,80 para dois, 1,16 para onze e 1,27 para um. A mordida passou o melhor aço, o que antes não acontecia.
 - Sangue de fogo aquece, e um dragão sente menos frio.
+
+# Correções depois da 2.0 (2.0.1)
+
+## Distorção do espaço
+- Existe só enquanto o botão de esmagar está apertado, na mão (`src/hero/clutch.js`) e em planetas (`src/cosmos/clench.js`). Ao soltar, some em um décimo de segundo (`Lenses.let`). A explosão final não distorce nada.
+- Nenhuma habilidade dos elementos usa mais o efeito. Fica apenas em quem se transforma em dragão, como provisório.
+
+## Faces que brigavam (z-fighting)
+Medido na tela: o mesmo quadro parado, com o plano próximo movido um pouco. O que muda de cor está brigando. A cena `flicker` repete essa medição.
+
+- **Causa 1, posições em `float32`.** Os shaders somavam a posição do mundo inteiro antes de olhar da câmera. A 7 km do centro sobram de 1 a 4 mm de erro, a mesma espessura das camadas de um quadro, de uma tela ou de uma roupa. Agora `roll(B, q)` em `shaders.js` mede tudo a partir do olho antes de somar.
+- **Causa 2, camadas finas vistas de longe.** Molduras e vidros ficam de 13 a 22 mm à frente da parede, e o buffer de profundidade perde isso a partir de 80 a 150 m. `src/render/layers.js` descobre pela própria forma o que está na frente do quê, uma vez por modelo (28 ms para todos os prédios), e `lift()` puxa cada camada alguns passos para perto do olho, em qualquer distância.
+- **Arrumação das salas:** móveis altos podiam parar na frente de quadros, espelhos e lousas, porque a regra comparava alturas erradas (`fitsIn` em `src/inside/plan.js`).
+
+| A 9,5 km do centro | Antes | Depois |
+|---|---|---|
+| Casa moderna, 5 objetos | 18.240 pixels | 0 |
+| Escritório, 5 objetos | 14.526 | 0 |
+| Rua, 8 vistas de 45 a 230 m | 21.999 | 1.105, folhas de árvores distantes |

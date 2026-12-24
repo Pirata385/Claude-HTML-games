@@ -1,6 +1,6 @@
 // One instanced mesh per kind of body, near and far. Everybody's bones share one float texture, refilled every frame.
 import * as THREE from 'three';
-import { layered } from './layers.js';
+import { layered, COATS } from './layers.js';
 import { actorMaterial, actorDepth, senseMaterial } from './shaders.js';
 const N = 16, WIDE = 1024;
 export class Actors {
@@ -10,7 +10,7 @@ export class Actors {
   // make: function that returns [near skin, far skin]; called once, when the kind is first seen.
   // paint: a material of its own, for bodies that are not made of flesh
   kind(id, make, paint = null) {
-    let k = this.kinds.get(id); if (k) return k; k = make().map((skin) => { if (!skin) return null; const g = layered(skin, 0.014).build(new THREE.InstancedBufferGeometry()), e = { geo: g, own: paint, tris: skin.count / 3, cap: 0, n: 0, m: 0, data: null, buf: null }; this._grow(e, 8); e.mesh = new THREE.Mesh(g, paint || this.mat); e.mesh.frustumCulled = false; e.mesh.visible = false; this.group.add(e.mesh); return e; }); this.kinds.set(id, k); return k;
+    let k = this.kinds.get(id); if (k) return k; k = make().map((skin) => { if (!skin) return null; const g = layered(skin, 0.014, COATS).build(new THREE.InstancedBufferGeometry()), e = { geo: g, own: paint, tris: skin.count / 3, cap: 0, n: 0, m: 0, data: null, buf: null }; this._grow(e, 8); e.mesh = new THREE.Mesh(g, paint || this.mat); e.mesh.frustumCulled = false; e.mesh.visible = false; this.group.add(e.mesh); return e; }); this.kinds.set(id, k); return k;
   }
   drop(id) { const k = this.kinds.get(id); if (!k) return; this.kinds.delete(id); for (const e of k) if (e) { e.geo.dispose(); e.mesh.removeFromParent(); } }
   _grow(e, n) { e.cap = Math.ceil(n * 1.5); const old = e.data; e.data = new Float32Array(e.cap * N); if (old) e.data.set(old.subarray(0, e.n * N)); if (e.buf) e.geo.dispose(); e.buf = new THREE.InstancedInterleavedBuffer(e.data, N, 1); e.buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 4; i++) e.geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(e.buf, 4, i * 4)); }

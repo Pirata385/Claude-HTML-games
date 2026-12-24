@@ -268,7 +268,8 @@ src/creatures  species facts, genomes, the orders that breed natives, the genome
                hand-made people
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
-src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles
+src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles, what lies in
+               front of what (layers)
 src/basement   room, boxes, the small worlds on the table
 src/god        camera, tools and powers, disasters, the great wave (surge), input
 src/cosmos     the infinite: galaxies, stars and planets from an address (universe, planet), balls seen from space

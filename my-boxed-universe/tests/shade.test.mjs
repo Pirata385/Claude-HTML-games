@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Actors } from '../src/render/actors.js';
 import { PRESETS } from '../src/save/settings.js';
-const body = () => ({ count: 3, build: (g) => g });
+const body = () => ({ count: 3, p: [], n: [], c: [], build: (g) => g });
 const xs = (e, n) => Array.from({ length: n }, (_, i) => e.data[i * 16]).sort((a, b) => a - b);
 test('only the near ones cast shadows, and nobody is lost', () => {
   const A = new Actors(1), k = A.kind('x', () => [body(), null]), draw = []; A.begin(); A.shade(10, 0, 5); for (const x of [30, 11, -20, 8, 90, 14, 10]) A.put(k, 0, x, 0, 0, 1, 0, 0, 1, [0, 0, 0, 0], 0); A.end();

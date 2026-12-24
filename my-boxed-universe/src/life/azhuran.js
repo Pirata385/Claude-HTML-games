@@ -3,7 +3,7 @@
 // horns is their rank. Two to eleven are a matter of birth. A single horn is not: there is at most one such person for each
 // element in the whole world, and life.js keeps the list. Nothing is drawn or simulated here.
 import { Rng, hashInt } from '../core/rng.js';
-import { BODIES } from '../creatures/dragons.js';
+import { BODIES, COATS } from '../creatures/dragons.js';
 import { RULING, COMMON } from './elements.js';
 export const RANKS = { chosen: { name: 'Chosen', many: 'the chosen' }, royal: { name: 'Royal blood', many: 'the royal house' }, noble: { name: 'Noble', many: 'the noble houses' }, middle: { name: 'Free citizen', many: 'guards, traders and craftspeople' }, common: { name: 'Commoner', many: 'the common people' } };
 export const rankOf = (n) => (n === 1 ? 'chosen' : n === 11 ? 'royal' : n >= 8 ? 'noble' : n >= 5 ? 'middle' : 'common');
@@ -24,6 +24,10 @@ function born(horns, r) {
 }
 // Who somebody is by birth. roll: the number between 0 and 1 that decides everything about a person (see crowd.who).
 export function bloodOf(roll) { const r = new Rng(hashInt(Math.floor(roll * 4294967295) >>> 0, 1107, 16)), q = r.next(); return born(q < 0.003 ? 11 : q < 0.049 ? 8 + Math.floor(r.next() ** 1.5 * 3) : q < 0.259 ? 5 + Math.floor(r.next() ** 1.4 * 3) : 2 + Math.floor(r.next() * 3), r); }
+// Of a known rank, for the houses of a court.
+export const bloodWith = (horns, r) => born(horns, r);
+// Is this what somebody could be born as? Saves are read by more than this game.
+export const cleanBlood = (b) => (b && Number.isInteger(b.horns) && b.horns >= 1 && b.horns <= 11 && Array.isArray(b.els) && b.els.length >= 1 && b.els.length <= 3 && b.els.every((e) => RULING.includes(e) || COMMON.includes(e)) && BODIES[b.body] && COATS[b.coat] && TAILS.includes(b.tail) ? { horns: b.horns, els: b.els.slice(), body: b.body, coat: b.coat, tail: b.tail, wings: !!b.wings, curl: Number(b.curl) || 0, hue: Number(b.hue) || 0 } : null);
 // One horn. r: dice of the world.
 export function chosenBlood(el, r) { const fit = Object.keys(BODIES).filter((id) => id !== 'hydra' && (RULING.includes(el) || BODIES[id].els.includes(el))); return shape(1, [el], pick(fit, r), r); }
 // A child of the royal house: three of five have all eleven.

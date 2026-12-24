@@ -1,19 +1,28 @@
 // Who lives in a world. Most peoples are human; a culture may belong to another race (race in names.js), and everything
 // that sets that race apart is written here. A new race is one entry here and one culture there.
 import { CULTURES } from './names.js';
+import { ERAS } from './eras.js';
 export const RACES = {
   human: { id: 'human', name: 'Humans', one: 'Human', note: 'They settle, build, trade, quarrel and join their towns into realms.' },
   // apart: no realm but their own village, no roads, wars or treaties. era: what their houses are like. most: people in a
   // village, split: when a family leaves, family: how many it is. high: how much they love a height.
   // hp, dmg: against a human's. run, fly: metres per second. flyMost, runMost: with the best breath there is. lungs, airs: how much breath and how fast it comes back. fall: speed they land with unhurt. tough: share of a blow they feel.
   astran: { id: 'astran', name: 'Astranthropus', one: 'Astranthropus', note: 'Small villages in high and lonely places. They fly, run like the wind, lift what ten people could not, and want to be left alone.', apart: true, era: 2, family: 5, most: 32, split: 27, high: 1, hp: 4.5, dmg: 3, run: 13, fly: 58, soar: 10, fall: 40, tough: 0.3, age: 1.6, flyMost: 343, runMost: 456 / 3.6, lungs: 1.6, airs: 1.7 },
+  // peaks: they build on heights and need little from the soil there. rails: do railways, factories and airfields come to them?
+  // army: what one of their soldiers is worth. wings: how fast those fly who have some. eras: their own names for the ages.
+  azhuran: { id: 'azhuran', name: 'Azhurans', one: 'Azhuran', note: 'Horns, a tail and claws, and a dragon in every one of them. Their realms stand on heights and in the mountains, and the number of horns says who rules.', peaks: true, rails: false, army: 1.35, high: 0.8, hp: 2.2, dmg: 1.8, run: 9, wings: 13, fly: 0, tough: 0.6, age: 1.2, lungs: 1.25, airs: 1.3, eras: ['Age of Caves', 'Age of Embers', 'Age of Iron', 'Age of Towers', 'Age of Wings', 'Age of Crystal', 'Age of Light'] },
 };
 export const raceOf = (cul) => RACES[(CULTURES[cul] && CULTURES[cul].race) || 'human'];
 export const isHuman = (cul) => raceOf(cul) === RACES.human;
+// Part of the world of realms: roads, trade, treaties and wars.
+export const social = (cul) => !raceOf(cul).apart;
+export const rails = (cul) => raceOf(cul).rails !== false && !raceOf(cul).apart;
+// What the age a realm lives in is called there.
+export const eraName = (k) => (raceOf(k.cul).eras || ERAS.map((e) => e.name))[k.era];
 // The culture of a race that is not human.
 export const culOf = (id) => CULTURES.findIndex((c) => c.race === id);
 export const HUMANS = CULTURES.map((_, i) => i).filter(isHuman);
 export const families = (pop, R = RACES.astran) => Math.max(1, Math.round(pop / R.family));
 // What people of a race call their trades.
-const TITLES = { astran: { priest: 'stargazer', guard: 'warden', ruler: 'eldest', woodcutter: 'hauler', gatherer: 'forager' } };
+const TITLES = { azhuran: { ruler: 'monarch', noble: 'noble', chosen: 'chosen one', woodcutter: 'porter', gatherer: 'forager', priest: 'keeper of the elements' }, astran: { priest: 'stargazer', guard: 'warden', ruler: 'eldest', woodcutter: 'hauler', gatherer: 'forager' } };
 export const titleOf = (job, cul) => (TITLES[raceOf(cul).id] || {})[job] || job;

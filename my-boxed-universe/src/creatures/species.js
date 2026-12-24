@@ -2,7 +2,7 @@
 // group: usual herd. big: metres, how tall it looks from afar. walk, run: m/s. fang: how dangerous it is (0 = harmless).
 import { B } from '../world/biomes.js';
 import { GENOMES } from './genomes.js';
-import { BODIES as DRAGONS, coatsOf, dragonGenome } from './dragons.js';
+import { BODIES as DRAGONS, coatsOf, dragonGenome, wyrmFacts } from './dragons.js';
 const { BEACH, GRASS, FOREST, AUTUMN, JUNGLE, SAVANNA, DESERT, BADLANDS, SWAMP, TAIGA, TUNDRA, SNOW, ALPINE, ASH, GLOAM, GLASS, OCEAN } = B, WOODS = [FOREST, AUTUMN, TAIGA, GLOAM], OPEN = [GRASS, SAVANNA], SEA = [OCEAN], COLD = [TUNDRA, SNOW, TAIGA];
 const S = {}, add = (id, name, era, realm, home, group, diet, big, walk, run, fang, extra = {}) => { S[id] = { id, name, plural: `${name}s`, era, realm, home, group, diet, big, walk, run, fang, ...extra }; };
 // ---- today
@@ -60,14 +60,14 @@ add('anomalocaris', 'Anomalocaris', 'Cambrian', 'sea', SEA, 3, 'meat', 0.9, 1, 3
 add('cow', 'Cow', 'Today', 'land', [], 4, 'plant', 1.6, 0.8, 5, 0, { tame: true }); add('sheep', 'Sheep', 'Today', 'land', [], 6, 'plant', 1, 0.7, 4, 0, { tame: true, plural: 'Sheep' }); add('chicken', 'Chicken', 'Today', 'land', [], 5, 'plant', 0.45, 0.5, 3, 0, { tame: true });
 // ---- dragons: rare, one or two of a kind. land, wings: how fast on the ground and in the air.
 const LEGEND = { drake: [[FOREST, BADLANDS, AUTUMN, TAIGA], 'meat', 7], wyvern: [[ALPINE, SNOW, TUNDRA], 'meat', 8], dragon: [[ASH, ALPINE, BADLANDS], 'meat', 14], lung: [[JUNGLE, BEACH, GLASS], 'both', 10], hydra: [[SWAMP, JUNGLE], 'meat', 13], basilisk: [[DESERT, SWAMP, SAVANNA], 'meat', 15] };
-for (const [id, [home, diet, fang]] of Object.entries(LEGEND)) { const D = DRAGONS[id]; add(id, D.name, 'Legend', id === 'lung' ? 'air' : 'land', home, 1, diet, D.big, id === 'lung' ? 6 : 1.6, D.air && id === 'lung' ? D.air : D.land, fang, { dragon: true, shield: 0.3, ...(D.air ? { wings: D.air } : {}), ...(id === 'lung' ? { low: false } : {}) }); GENOMES[id] = dragonGenome(id); }
+for (const [id, [home, diet, fang]] of Object.entries(LEGEND)) { const D = DRAGONS[id]; const g = dragonGenome(id); add(id, D.name, 'Legend', 'land', home, 1, diet, D.big, 1.8, D.land, fang, { shield: 0.4, ...wyrmFacts(g) }); GENOMES[id] = g; }
 // The body of somebody who may wear one of several coats: a = { spec, coat }. Coats are made when they are first seen.
-export function skinId(a) { if (!a.coat || a.coat === coatsOf(a.spec)[0]) return a.spec; const id = `${a.spec}~${a.coat}`; if (!GENOMES[id]) Object.defineProperty(GENOMES, id, { value: dragonGenome(a.spec, a.coat), enumerable: false, configurable: true }); return id; }
+export function skinId(a) { if (!a.coat || a.coat === 'own' || a.coat === coatsOf(a.spec)[0]) return a.spec; const id = `${a.spec}~${a.coat}`; if (!GENOMES[id]) Object.defineProperty(GENOMES, id, { value: dragonGenome(a.spec, a.coat), enumerable: false, configurable: true }); return id; }
 export const SPECIES = S;
-export const ERA_ORDER = ['Cambrian', 'Devonian', 'Carboniferous', 'Permian', 'Triassic', 'Jurassic', 'Cretaceous', 'Ice Age', 'Today'];
+export const ERA_ORDER = ['Cambrian', 'Devonian', 'Carboniferous', 'Permian', 'Triassic', 'Jurassic', 'Cretaceous', 'Ice Age', 'Today', 'Legend'];
 // Which creatures a new box may hold.
 export const BEASTS = { all: { name: 'Everything', eras: ERA_ORDER, natives: true }, today: { name: 'Today', eras: ['Today'] }, ice: { name: 'Ice Age', eras: ['Ice Age', 'Today'], skip: ['elephant', 'lion', 'zebra', 'giraffe', 'camel', 'crocodile'] }, dinosaurs: { name: 'Dinosaurs', eras: ['Triassic', 'Jurassic', 'Cretaceous'] }, ancient: { name: 'Before dinosaurs', eras: ['Cambrian', 'Devonian', 'Carboniferous', 'Permian'] }, native: { name: 'Only natives', eras: [], natives: true }, none: { name: 'None', eras: [] } };
-export const wild = (beasts) => { const b = BEASTS[beasts] || BEASTS.all; return Object.values(S).filter((s) => !s.tame && b.eras.includes(s.era) && !(b.skip || []).includes(s.id)); };
+export const wild = (beasts) => { const b = BEASTS[beasts] || BEASTS.all; return Object.values(S).filter((s) => !s.tame && !s.dragon && b.eras.includes(s.era) && !(b.skip || []).includes(s.id)); };
 // Creatures bred for one world join the list while its box is open. q: { f: facts, g: genome }, see orders.js.
 export const enroll = (list) => { for (const { f, g } of list) { S[f.id] = f; GENOMES[f.id] = g; } };
 export const dismiss = () => { for (const k of Object.keys(S)) if (S[k].era === 'Native' || S[k].era === 'Made') { delete S[k]; delete GENOMES[k]; } };

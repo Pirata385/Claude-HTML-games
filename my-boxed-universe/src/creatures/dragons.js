@@ -14,14 +14,14 @@ export const COATS = {
   light: { back: [244, 244, 246], belly: [252, 252, 250], mark: [232, 232, 238], horn: [250, 244, 226], eye: [252, 200, 52], web: [250, 248, 240] }, shadow: { back: [14, 13, 18], belly: [20, 18, 26], mark: [9, 8, 12], horn: [22, 20, 28], eye: [214, 170, 255], web: [16, 14, 22] }, plasma: { back: [230, 88, 212], belly: [168, 178, 255], mark: [122, 104, 252], horn: [240, 220, 255], eye: [255, 255, 255], web: [250, 122, 206] },
 };
 // els: what a body may speak of. leans: which of the rare three it is born with most often. big: how high it stands with its head
-// up. wings: metres from the shoulder to the tip. air, land: metres a second. coats: [colours, elements they hint at]
+// up. hp: what it can take before armour. wings: metres from the shoulder to the tip. air, land: metres a second. coats: [colours, elements they hint at]
 export const BODIES = {
-  drake: { name: 'Drake', long: 5, big: 2.1, land: 15, els: ['earth', 'plant'], coats: { brown: ['earth'], green: ['plant'] } },
-  wyvern: { name: 'Wyvern', long: 7, big: 2.9, land: 9, air: 24, wings: 5, els: ['water', 'air'], leans: 'plasma', coats: { grey: ['air'], navy: ['water'], white: ['air', 'water'] } },
-  dragon: { name: 'Dragon', long: 10, big: 4.1, land: 12, air: 24, wings: 7.6, els: ['fire', 'earth', 'plant'], coats: { red: ['fire'], black: ['earth', 'fire'], orange: ['fire', 'plant'] } },
-  lung: { name: 'Lung dragon', long: 16, big: 2.5, land: 8, air: 29, els: ['air', 'water', 'plant'], coats: { blue: ['water'], jade: ['plant'], gold: ['air'] } },
-  hydra: { name: 'Hydra', long: 10, big: 4, land: 9, swims: true, els: ['air', 'water', 'plant', 'earth', 'fire'], coats: { green: ['water', 'plant', 'earth'], navy: ['water', 'air', 'earth'], red: ['fire', 'earth', 'air'], slate: ['water', 'air', 'plant'] } },
-  basilisk: { name: 'Basilisk', long: 13, big: 2.6, land: 10, els: ['earth', 'water', 'plant', 'fire'], coats: { blue: ['water'], slate: ['water', 'earth'], moss: ['plant'], brown: ['earth', 'fire'] } },
+  drake: { name: 'Drake', hp: 300, long: 5, big: 2.1, land: 15, els: ['earth', 'plant'], coats: { brown: ['earth'], green: ['plant'] } },
+  wyvern: { name: 'Wyvern', hp: 360, long: 7, big: 2.9, land: 9, air: 24, wings: 5, els: ['water', 'air'], leans: 'plasma', coats: { grey: ['air'], navy: ['water'], white: ['air', 'water'] } },
+  dragon: { name: 'Dragon', hp: 680, long: 10, big: 4.1, land: 12, air: 24, wings: 7.6, els: ['fire', 'earth', 'plant'], coats: { red: ['fire'], black: ['earth', 'fire'], orange: ['fire', 'plant'] } },
+  lung: { name: 'Lung dragon', hp: 520, long: 16, big: 2.5, land: 8, air: 29, els: ['air', 'water', 'plant'], coats: { blue: ['water'], jade: ['plant'], gold: ['air'] } },
+  hydra: { name: 'Hydra', hp: 760, long: 10, big: 4, land: 9, swims: true, els: ['air', 'water', 'plant', 'earth', 'fire'], coats: { green: ['water', 'plant', 'earth'], navy: ['water', 'air', 'earth'], red: ['fire', 'earth', 'air'], slate: ['water', 'air', 'plant'] } },
+  basilisk: { name: 'Basilisk', hp: 720, long: 13, big: 2.6, land: 10, els: ['earth', 'water', 'plant', 'fire'], coats: { blue: ['water'], slate: ['water', 'earth'], moss: ['plant'], brown: ['earth', 'fire'] } },
 };
 export const coatsOf = (id) => Object.keys(BODIES[id].coats);
 export const coatOf = (id, c) => ({ ...COATS[c], els: RULING.includes(c) ? [c] : BODIES[id].coats[c] || [] });
@@ -45,5 +45,7 @@ const SHAPES = {
 // coat: one of COATS. The three that rule fit any body except the hydra, which only those with three elements become.
 export function dragonGenome(id, coat = coatsOf(id)[0]) {
   if (!SHAPES[id]) throw new Error(`no dragon called ${id}`); const rules = RULING.includes(coat); if (rules && id === 'hydra') throw new Error('a hydra has three elements, and those who have this one have no other'); const c = COATS[coat]; if (!c) throw new Error(`no coat called ${coat}`);
-  const col = { ...c, side: c.side || mix(c.back, c.belly, rules ? 0.08 : 0.16), web: c.web || mix(c.back, c.belly, 0.35), pat: 'scale', leg: k(c.back, rules ? 1 : 0.9), foot: c.horn, claw: c.horn, chin: mix(c.belly, c.back, 0.25), nose: rules ? undefined : k(c.back, 0.72), mouth: coat === 'shadow' ? [58, 30, 78] : [176, 62, 60] }; const g = SHAPES[id](col); return { ...g, col };
+  const col = { ...c, side: c.side || mix(c.back, c.belly, rules ? 0.08 : 0.16), web: c.web || mix(c.back, c.belly, 0.35), pat: 'scale', leg: k(c.back, rules ? 1 : 0.9), foot: c.horn, claw: c.horn, chin: mix(c.belly, c.back, 0.25), nose: rules ? undefined : k(c.back, 0.72), mouth: coat === 'shadow' ? [58, 30, 78] : [176, 62, 60] }; const g = SHAPES[id](col); return { ...g, wyrm: id, col };
 }
+// What the simulation and the fights need to know of a dragon that has this body. k: how much larger than usual it is.
+export function wyrmFacts(g, k = 1) { const id = g.wyrm, D = BODIES[id], n = g.neck.length ? g.neck[g.neck.length - 1] : g.spine[g.spine.length - 1]; return { dragon: id, hp: Math.round(D.hp * Math.min(3, k ** 1.7)), long: Math.round(D.long * k * 100) / 100, front: Math.round((n[0] + g.head.st[g.head.st.length - 1][0] * 0.7) * 100) / 100, head: Math.round(n[1] * 100) / 100, ...(g.air ? { wings: D.air } : {}), ...(D.swims ? { swims: true } : {}) }; }

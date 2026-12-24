@@ -17,6 +17,7 @@ import { sound } from '../creatures/check.js';
 import { buildBody } from '../creatures/body.js';
 import { Wilds } from './wilds.js';
 import { Web } from './web.js';
+import { nest, brood, prowl, sack, mark } from './brood.js';
 import { Land } from './land.js';
 import { findPath, pathLength } from './path.js';
 import { ledge, planTown, flatness } from './layout.js';
@@ -51,10 +52,10 @@ export class Life {
 
   // ---- beginnings
   // epoch: the era the peoples have reached when the box is opened for the first time
-  seed({ peoples = 'few', beasts = 'all', epoch = 0, kin = false } = {}) {
+  seed({ peoples = 'few', beasts = 'all', epoch = 0, kin = false, dragons = false } = {}) {
     this.opt.peoples = peoples; this.opt.beasts = beasts; const own = this.own; if (own && own.dead) { this.opt.peoples = 'none'; if (own.ruins) this._lost(); this._borders(); return; } const r = this.rng, n = peoples === 'none' ? 0 : peoples === 'many' ? clamp(Math.round(this.cap * 0.55), 2, 14) : clamp(Math.round(this.cap * 0.28), 2, 7);
     let gap = this.side / Math.sqrt(n + 1) * 0.8; for (let i = 0; i < n; i++) { let s = null; while (!s && gap > this.minDist * 0.9) { s = this.site(0, 0, 1e9, gap); if (!s) gap *= 0.8; } if (s) this._birth(s[0], s[1], 14 + r.int(10)); } if (epoch > 0) for (const k of this.realms) { const e = Math.min(LAST, epoch); k.era = e; k.tech = ERAS[e].at + r.range(0, 20); for (const t of this.townsOf(k.id)) { t.pop *= 1 + ERAS[e].cap * 1.3; k.name = realmName(k.cul, t.name, e, 1, r); } }
-    if (own && own.ruins) this._lost(); this._populate(beasts); if (kin && peoples !== 'none') for (let i = 0, n = 1 + r.int(Math.max(1, Math.ceil(this.kinCap / 2))); i < n; i++) if (!this.arrive(12 + r.int(14), true)) break; this._borders();
+    if (own && own.ruins) this._lost(); this._populate(beasts); if (kin && peoples !== 'none') for (let i = 0, n = 1 + r.int(Math.max(1, Math.ceil(this.kinCap / 2))); i < n; i++) if (!this.arrive(12 + r.int(14), true)) break; if (dragons) nest(this); this._borders();
   }
   // ---- those who are not human. How many of their villages fit into this box.
   get kinCap() { return { small: 1, medium: 4, large: 8, huge: 12, colossal: 16 }[this.w.m.params.size] || clamp(Math.round(this.side / 420), 2, 12); }
@@ -118,7 +119,9 @@ export class Life {
   welcome(list) {
     const out = []; for (const q of Array.isArray(list) ? list : []) { if (!q || !sound(q) || q.f.era !== 'Made') continue; enroll([{ f: q.f, g: q.g }]); const s = SPECIES[q.f.id], r = this.rng, C = this.land.fert.length, n = clamp(Math.round(q.n) || s.group, 1, 40); let at = null; for (let k = 0; k < 900 && !at; k++) { const c = r.int(C); if (k < 700 && !this.suits(s, c)) continue; const [x, z] = this._spot(c); if (!this.fits(s, x, z) || (k < 500 && this.towns.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 8100))) continue; at = [x, z]; } if (!at) continue; const h = this.addHerd(s.id, at[0], at[1], n); this.tell('beast', `${s.plural} have come into this world. Nobody knows from where.`, h.x, h.z, true); out.push(h); } return out;
   }
-  addHerd(s, x, z, n) { const h = { id: this.id(), s, x: Math.round(x), z: Math.round(z), n, tx: x, tz: z, f: 0.8 }; this.herds.push(h); const own = SPECIES[s]; if (own.era === 'Made' || (this.fossils.length && own.order)) { this.fossils = this.fossils.filter((q) => q.id !== s); if (!this.natives.some((q) => q.f.id === s)) this.natives.push({ f: SPECIES[s], g: GENOMES[s] }); } return h; }
+  // One of the dragons came to a town while nobody was there.
+  sack(h, t) { sack(this, h, t); }
+  addHerd(s, x, z, n, coat = null) { const h = { id: this.id(), s, x: Math.round(x), z: Math.round(z), n, tx: x, tz: z, f: 0.8 }; this.herds.push(h); const own = SPECIES[s]; if (own.dragon) mark(this, h, this.rng, coat); if (own.era === 'Made' || (this.fossils.length && own.order)) { this.fossils = this.fossils.filter((q) => q.id !== s); if (!this.natives.some((q) => q.f.id === s)) this.natives.push({ f: SPECIES[s], g: GENOMES[s] }); } return h; }
   // A new people walks in and looks for a home nearby. Null where nobody can stand.
   tribe(x, z, cul) {
     if (cul !== undefined && raceOf(cul).apart) { const l = this.w.inner - 4; if (!(Math.abs(x) < l && Math.abs(z) < l)) return null; const s = this.eyrie(x, z, Math.max(300, this.side * 0.28)) || this.eyrie(); if (!s) return null; const k = this._birth(x, z, 0, cul); k.era = raceOf(cul).era; this.units.push({ id: this.id(), kind: 'flock', k: k.id, cul, n: 14 + this.rng.int(5), from: 0, to: 0, goal: s, x, z, path: [x, z, s[0], s[1]], leg: 0, d: 0, state: 'march', t: 0, rt: 0 }); this.tell('realm', `Astranthropus come down from the sky, led by ${k.rule.name}. They look around, and then up to the heights.`, x, z, true); return k; }
@@ -253,11 +256,11 @@ export class Life {
 
   // ---- beasts
   _beasts(m, A) {
-    const r = this.rng; this.web.step(m, A.crop, A.beasts);
-    if (m % 6 === 0) for (const t of this.towns) { if (t.pop < 15) continue; const h = this.herds.find((q) => SPECIES[q.s].realm === 'land' && (q.x - t.x) ** 2 + (q.z - t.z) ** 2 < (this.minDist * 0.8) ** 2); if (!h) continue; const s = SPECIES[h.s]; if (s.fang > 3 && r.next() < 0.02 * s.fang) { const d = Math.min(t.pop * 0.2, 1 + r.int(2 + s.fang)); t.pop -= d; if (r.next() < 0.3) this.tell('beast', `${s.plural} prowl around ${t.name}. ${num(Math.ceil(d))}.`, t.x, t.z); } else h.n -= Math.min(h.n * 0.06, t.pop * 0.003) * clamp(h.n / s.group - 0.35, 0, 1); }
+    const r = this.rng; this.web.step(m, A.crop, A.beasts); brood(this, m);
+    if (m % 6 === 0) for (const t of this.towns) { if (t.pop < 15) continue; const h = this.herds.find((q) => SPECIES[q.s].realm === 'land' && !SPECIES[q.s].dragon && (q.x - t.x) ** 2 + (q.z - t.z) ** 2 < (this.minDist * 0.8) ** 2); if (!h) continue; const s = SPECIES[h.s]; if (s.fang > 3 && r.next() < 0.02 * s.fang) { const d = Math.min(t.pop * 0.2, 1 + r.int(2 + s.fang)); t.pop -= d; if (r.next() < 0.3) this.tell('beast', `${s.plural} prowl around ${t.name}. ${num(Math.ceil(d))}.`, t.x, t.z); } else h.n -= Math.min(h.n * 0.06, t.pop * 0.003) * clamp(h.n / s.group - 0.35, 0, 1); }
   }
   _roam(dh, real) {
-    const r = this.rng, H = this.herds; for (const h of H) { const s = SPECIES[h.s], dx = h.tx - h.x, dz = h.tz - h.z, d = Math.hypot(dx, dz), v = Math.min(s.walk * (s.realm === 'land' ? 9 : 16) * dh, real ? Math.max(3, this.land.cell * 0.4) * real : 1e9); if (d > 2) { const k = Math.min(1, v / d), x = h.x + dx * k, z = h.z + dz * k; if (this.suits(s, this.land.cellOf(x, z)) || !this.suits(s, this.land.cellOf(h.x, h.z))) { h.x = x; h.z = z; continue; } } if (r.next() > dh * 0.5) continue; const q = this.web.wish(h, s); if (q) { h.tx = q[0]; h.tz = q[1]; } }
+    const r = this.rng, H = this.herds; for (const h of H.slice()) { const s = SPECIES[h.s]; if (s.dragon) { prowl(this, h, s, dh, real); continue; } const dx = h.tx - h.x, dz = h.tz - h.z, d = Math.hypot(dx, dz), v = Math.min(s.walk * (s.realm === 'land' ? 9 : 16) * dh, real ? Math.max(3, this.land.cell * 0.4) * real : 1e9); if (d > 2) { const k = Math.min(1, v / d), x = h.x + dx * k, z = h.z + dz * k; if (this.suits(s, this.land.cellOf(x, z)) || !this.suits(s, this.land.cellOf(h.x, h.z))) { h.x = x; h.z = z; continue; } } if (r.next() > dh * 0.5) continue; const q = this.web.wish(h, s); if (q) { h.tx = q[0]; h.tz = q[1]; } }
   }
 
   // ---- buildings of the towns the player has come close to

@@ -6,10 +6,11 @@ import { SPECIES, enroll } from '../creatures/species.js';
 import { descend } from '../creatures/orders.js';
 import { clamp, smooth } from '../core/noise.js';
 import { hashInt } from '../core/rng.js';
+import { feed } from './brood.js';
 export const mass = (s) => Math.max(0.02, s.big ** 1.7 * (s.realm === 'air' ? 0.12 : s.order === 'serpent' ? 0.5 : 1));
 // How readily s eats p: 0 never, 1 gladly.
 export function eats(s, p) {
-  if (s === p || s.id === p.id || s.diet === 'plant' || p.tame) return 0; const hard = p.fang + (p.shield || 0) * 5; let lim;
+  if (s === p || s.id === p.id || s.diet === 'plant' || p.tame || p.dragon) return 0; const hard = p.fang + (p.shield || 0) * 5; let lim;
   if (s.diet === 'fish') { if (p.realm !== 'sea' || p.big > 1 || p.group < 5 || p.fang > s.fang + 1) return 0; return p.big <= Math.max(0.7, s.big * 0.75) ? 0.9 : 0; }
   if (hard >= s.fang) return 0; if (s.realm === 'sea') { if (p.realm !== 'sea') return 0; lim = s.big * 1.3; } else if (s.realm === 'air') { if (p.realm === 'sea') return 0; lim = s.big * (p.realm === 'air' ? 0.8 : 0.45); } else { if (p.realm !== 'land') return 0; lim = s.big * (s.diet === 'both' ? 0.55 : 2.4); }
   if (p.big > lim + 1e-6) return 0; return clamp(1.15 - 0.4 * p.big / lim - (p.shield || 0) * 0.5 - Math.max(0, p.run / s.run - 1) * 0.5, 0.1, 1) * (p.diet === 'meat' ? 0.35 : 1);
@@ -32,7 +33,7 @@ export class Web {
   step(m, crop = 1, room = 1) {
     const l = this.l, L = l.land, r = l.rng, n = L.fert.length, g = 0.17 * GROW[m % 12]; for (let i = 0; i < n; i++) { this.green[i] += (this.capG[i] * crop - this.green[i]) * g; this.leaf[i] += (this.capL[i] * crop - this.leaf[i]) * g * 0.5; this.dead[i] *= 0.72; }
     for (const h of l.herds.slice()) {
-      const s = SPECIES[h.s], M = mass(s), top = s.group * 1.7 * room, at = L.cellOf(h.x, h.z), home = s.realm === 'sea' ? L.wet[at] === 2 : s.realm === 'air' || s.home.includes(L.bio[at]); if (h.f === undefined) h.f = 0.8; let fed = 0;
+      const s = SPECIES[h.s], M = mass(s); if (s.dragon) { feed(this, h, s, M); continue; } const top = s.group * 1.7 * room, at = L.cellOf(h.x, h.z), home = s.realm === 'sea' ? L.wet[at] === 2 : s.realm === 'air' || s.home.includes(L.bio[at]); if (h.f === undefined) h.f = 0.8; let fed = 0;
       if (s.low) fed = 1; else if (s.diet === 'plant' || s.diet === 'both') { const need = h.n * M * (s.diet === 'both' ? 10 : 20), reach = clamp(40 + 5 * Math.sqrt(h.n * M), 40, 170), a = s.browse ? this._take(this.leaf, h.x, h.z, reach, need) : 0; fed = (a + (a < need ? this._take(this.green, h.x, h.z, reach, need - a) : 0)) / need; } else if (s.diet === 'fish') { const need = h.n * M * 5; fed = this._take(this.green, h.x, h.z, 110, need, 1) / need; }
       if (s.scav || s.diet === 'both') { const need = h.n * M * TEETH * 40; fed = Math.max(fed, this._take(this.dead, h.x, h.z, 170, need) / need * 1.6); } if (s.diet === 'meat' || ((s.diet === 'both' || s.diet === 'fish') && (m + h.id) % 4 === 0)) fed = Math.max(fed, this._hunt(h, s, M));
       if (s.diet === 'meat') fed = Math.max(fed, MICE * this.green[at] / 0.6); h.f = clamp(h.f + (Math.min(1, fed * 1.6) - h.f) * (s.diet === 'meat' ? 0.09 : 0.2), 0, 1); const quick = clamp(s.big ** -0.35, 0.7, 1.7), was = h.n; h.n += h.n * (0.018 * quick * smooth(0.25, 0.6, h.f) * (1 - h.n / top) * (home || h.n >= top ? 1 : -0.35) - Math.max(0, 0.32 - h.f) * 0.26); this.fall(h.x, h.z, (h.n * 0.006 + Math.max(0, was - h.n)) * M);

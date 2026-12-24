@@ -21,6 +21,7 @@ import { ITEMS, metalOf } from './items.js';
 import { oreAt, ORES, yieldOf } from './ore.js';
 import { SPELLS, ELEMENTS, spellsOf, costOf, mightOf } from './magic.js';
 import { progress } from './quests.js';
+import { late } from './errands.js';
 import { endOf, lifespan } from './book.js';
 import { dwellers, treasure, FOLK } from './lairs.js';
 import { clamp } from '../core/noise.js';
@@ -152,10 +153,13 @@ export class Hands extends Powers {
   }
   // Somebody fell, by the mortal or by a friend of his.
   _slain(a, by) {
-    const m = this.m; if (!m) return; if (this.dragon.on && by === this.dragon.q.a) by = 'me'; if (this.mount && by === this.mount.a && a.type === 'p') by = 'me'; /* whoever holds the reins has done it */ const mine = by === 'me' || (by && (by.pet || by.role === 'friend')); if (!mine) return; m.kills++; if (a.type === 'p') for (const q of m.quests.slice()) if (progress(q, { k: 'slay', realm: (a.town || a.unit || {}).k })) { this._quest(q); if (q.done) this.hud.finish(q, ''); } if (a.type === 'b' && a.role !== 'foe') { for (const q of m.quests) if (progress(q, { k: 'kill', s: a.spec })) this._quest(q); if (by === 'me') this.learn('hunting', 4 + SPECIES[a.spec].big * 3); if (SPECIES[a.spec].dragon) this.L.life.tell('beast', `${m.name} has slain a ${nameOf(a.spec, a.coat, SPECIES[a.spec].name)}.`, a.x, a.z, true); }
+    const m = this.m; if (!m) return; if (this.dragon.on && by === this.dragon.q.a) by = 'me'; if (this.mount && by === this.mount.a && a.type === 'p') by = 'me'; /* whoever holds the reins has done it */ const mine = by === 'me' || (by && (by.pet || by.role === 'friend')); if (!mine) return; m.kills++; if (a.type === 'p') for (const q of m.quests.slice()) if (progress(q, { k: 'slay', realm: (a.town || a.unit || {}).k })) { this._quest(q); if (q.done) this.hud.finish(q, ''); } if (a.type === 'b' && a.role !== 'foe') { for (const q of m.quests) if (progress(q, { k: 'kill', s: a.spec, formed: by === 'me' && this.dragon.on })) this._quest(q); if (by === 'me') this.learn('hunting', 4 + SPECIES[a.spec].big * 3); if (SPECIES[a.spec].dragon) this.L.life.tell('beast', `${m.name} has slain a ${nameOf(a.spec, a.coat, SPECIES[a.spec].name)}.`, a.x, a.z, true); }
     if (a.role === 'foe' && !a.town) { this.learn('blades', 5 + (a.chief ? 30 : 0)); if (a.lairKey) { const L = this.lairs.get(a.lairKey); if (L) { L.left--; if (a.chief) this._chief(a, L); } } } else if (a.type === 'p' && by === 'me' && !this.war(a)) { const key = this._key(a); if (a.town && !a.unit) { this.away.add(key); this.S.book.done[key] = this.L.life.year; } /* the dead do not come home */ this._crime(a.town || a.unit, 120, `${a.who.name} is dead.`); m.bond(key, -100); for (const b of this.L.crowd.list) if (b.town && b.town === a.town && b !== a && !b.dead && Math.hypot(b.x - a.x, b.z - a.z) < 30) m.bond(this._key(b), -25); if (key === m.spouse) m.spouse = null; }
   }
   _chief(a, L) { const m = this.m; this.app.sound.play('bless', 0.8); if (L.deep) { this.S.book.empty[L.deep.seed] = this.L.life.year; L.deep.empty = true; for (const q of m.quests) if (progress(q, { k: 'chief', deep: L.deep.seed })) this._quest(q); this.say(`${a.who ? a.who.name : 'The mother of the nest'} is no more. ${L.deep.name} falls silent.`, true); this.L.life.tell('deep', `${m.name} cleared ${L.deep.name}.`, L.deep.x, L.deep.z, true); } else if (L.camp) { this.S.book.done[L.camp.id] = this.L.life.year; for (const q of m.quests) if (progress(q, { k: 'camp', id: L.camp.id })) this._quest(q); this.say(`${L.camp.name} is broken.`, true); for (const b of this.hosts) if (b.lairKey === a.lairKey && !b.dead) { b.hate = 0; b.role = 'foe'; b.fear = 20; } this.L.life.tell('town', `${m.name} drove out ${L.camp.name}.`, L.camp.x, L.camp.z); const g = 25 + Math.floor(R() * 40); m.gold += g; this.say(`+${g} coins from their chest`); this.S.season = -1; } this.app.changed(); }
+  // Something a court asked for.
+  errand(e) { for (const q of this.m.quests) if (progress(q, e)) this._quest(q); }
+  _late() { const m = this.m, y = this.L.life.year; for (const q of m.quests.filter((e) => late(e, y))) { m.quests = m.quests.filter((e) => e !== q); if (q.item) m.take(q.item, 1); m.bond(q.from, -3); this.say(`Too late. ${q.title}: nobody waits for that letter any more.`, true); this.app.sound.play('undo', 0.6); this.hud.fresh(); } }
   _quest(q) { this.hud.quest(q); this.app.sound.play('lift', 0.5); }
   // ---- being struck
   _bitten(a, d, el) {
@@ -233,7 +237,7 @@ export class Hands extends Powers {
   part() { const m = this.m, a = this.hosts.find((q) => q.friendKey === m.friend); if (a) { this.L.crowd.dismiss(a); this.hosts = this.hosts.filter((q) => q !== a); } this.away.delete(m.friend); m.friend = null; this.L.crowd.jump = true; }
   // ---- once a second: who should be here, who hunts, what time does
   _second() {
-    this._year();
+    this._year(); if (!this.m) return; this._late();
     const h = this.h, l = this.L.life, S = this.S, C = this.L.crowd, m = this.m; S.sweep(); this.hosts = this.hosts.filter((a) => !a.gone && C.list.includes(a)); for (const a of this.hosts) { if (a.dead) { if (a.pet) this._lostPet(a); if (a.friendKey && a.friendKey === m.friend) { this.say(`${a.who.name} has fallen.`, true); this.away.delete(m.friend); if (m.spouse === m.friend) m.spouse = null; m.friend = null; a.friendKey = null; } } if (a.role === 'foe' && !a.dead && a.lairKey && !(a.hate > 0)) { const L = this.lairs.get(a.lairKey), f = L && Math.hypot(a.x - h.x, a.z - h.z) > L.far; if (f) { C.dismiss(a); a.out = true; L.men[a.no].in = false; } } }
     // the depths
     if (this.w.deep) for (const b of this.w.deep.near(h.x, h.z, 14)) { const key = `d${b.d.seed}`; let L = this.lairs.get(key); if (!L) { L = { deep: b.d, far: 60, men: b.d.empty ? [] : dwellers(b) }; L.left = L.men.length; this.lairs.set(key, L); } if (this.r.depth < 1 && !b.d.found) continue; L.men.forEach((q, i) => { if (q.in || q.dead || Math.hypot(q.x - h.x, q.z - h.z) > 46 || Math.abs(q.y - h.y) > 16) return; q.in = true; this._foe(q.k, q.x, q.y, q.z, b.d, { key, no: i, chief: q.chief }); }); }

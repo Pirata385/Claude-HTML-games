@@ -1,0 +1,28 @@
+// Work given at the courts of the Azhurans. Like all other work (quests.js) it comes from the state of the world: who the
+// player is, who the chosen are and where they live, which dragons are about.
+import { AFFINITY } from '../life/elements.js';
+import { nameOf, BODIES } from '../creatures/dragons.js';
+import { SPECIES } from '../creatures/species.js';
+import { HOURS_PER_YEAR } from '../life/eras.js';
+import { raceOf } from '../life/races.js';
+import { ARTS, openArts } from './elements.js';
+import { wayTo } from './talk.js';
+export const ERRANDS = ['trial', 'duel', 'swift', 'show', 'seek'];
+const COURT = new Set(['ruler', 'noble', 'chosen', 'priest', 'captain']), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), PRIZES = ['charm_heart', 'charm_wind', 'charm_ember', 'charm_tide', 'charm_star'];
+const soars = (m) => !!(m.blood && (m.blood.wings || BODIES[m.blood.body].air)); // in one form or the other
+export const late = (q, year) => q.k === 'swift' && !q.done && q.until !== undefined && year > q.until;
+// Returns [[weight, task]], to be thrown in with the rest of what somebody might ask for.
+export function errands(l, t, p, m, r) {
+  if (raceOf(t.cul).id !== 'azhuran' || !COURT.has(p.job)) return []; const o = [], b = m.blood, k = l.realm(t.k), taken = (id) => m.quests.some((q) => q.k === id);
+  if (b && ['chosen', 'priest', 'noble'].includes(p.job) && !taken('trial')) { const own = openArts(m), A = own.length && ARTS[own[Math.max(0, own.length - 1 - r.int(2))]]; if (A) { const n = Math.max(3, 9 - A.rank); o.push([6, { k: 'trial', art: A.id, el: A.el, n, xp: 26 * A.rank + 14, pay: 24 + A.rank * 14, title: `Trial of ${AFFINITY[A.el].n.toLowerCase()}`, text: `You have the horns for it. Horns are not enough. Call ${A.n} ${n} times, wherever you like, and come back when your hands have stopped shaking. I will teach you what I know of ${AFFINITY[A.el].n.toLowerCase()}.` }]); } }
+  if (b && ['ruler', 'noble', 'captain'].includes(p.job) && !taken('duel')) { const D = l.herds.filter((h) => SPECIES[h.s].dragon && h.n >= 1).sort((u, v) => dist(u, t) - dist(v, t)).slice(0, 2), h = D.length && D[r.int(D.length)]; if (h) { const s = SPECIES[h.s], beast = nameOf(h.s, h.coat, s.name), one = /^[aeiou]/.test(beast) ? 'An' : 'A'; o.push([5, { k: 'duel', s: h.s, h: h.id, x: h.x, z: h.z, n: 1, pay: 220 + Math.round(s.hp * 0.3), ...(r.next() < 0.5 ? { prize: PRIZES[r.int(PRIZES.length)] } : {}), title: `Tooth against tooth`, text: `${one} ${beast} has its lair ${wayTo(t, h)}. Anybody can shoot it from a hill. I want it beaten the way our mothers did it: in your other form, with teeth. Then the ${k ? k.name : 'court'} will know your name.` }]); } }
+  if (soars(m) && !taken('swift')) { const T = l.towns.filter((q) => q !== t).map((q) => [q, dist(q, t)]).filter(([, d]) => d > 260).sort((u, v) => u[1] - v[1]).slice(0, 4), e = T.length && T[r.int(T.length)]; if (e) { const [q, d] = e, hours = (d / 19 + 26) / 60; o.push([4, { k: 'swift', to: q.id, toName: q.name, item: 'letter', until: Math.round((l.year + hours / HOURS_PER_YEAR) * 1e6) / 1e6, pay: Math.round(60 + d * 0.09), title: `${q.name}, through the air`, text: `This must be in ${q.name} before the ink is cold, ${wayTo(t, q)}. ${Math.max(1, Math.round(hours * 60))} minutes, not more. No horse can do it. You can.` }]); } }
+  if (b && p.job !== 'priest' && !taken('show')) o.push([4, { k: 'show', n: 4, pay: 30 + b.horns * 3, title: `The children of ${t.name}`, text: `The little ones play at being dragons all day. Hardly one of them has seen ${b.horns === 1 ? 'one of the chosen' : b.horns === 11 ? 'royal blood' : 'a stranger'} turn. Do it once where they can see it, near enough that they squeal.` }]);
+  if (['ruler', 'noble', 'priest'].includes(p.job) && !taken('seek')) { const C = (l.chosen || []).filter((c) => c.t !== t.id && l.year - c.born >= 15 && l.town(c.t)), c = C.length && C[r.int(C.length)]; if (c) { const q = l.town(c.t); o.push([6, { k: 'seek', to: q.id, toName: q.name, who2: c.name, el: c.el, pay: Math.round(70 + dist(q, t) * 0.07), title: `A word with ${c.name}`, text: `${c.name} carries the single horn of ${AFFINITY[c.el].n.toLowerCase()} and lives in ${q.name}, ${wayTo(t, q)}. Where that horn stands, wars end. Speak with ${c.sex ? 'her' : 'him'} and tell me what you heard.` }]); } }
+  return o;
+}
+export function advance(q, e) {
+  const step = (n = 1) => { q.got = Math.min(q.n || 1, q.got + n); if (q.got >= (q.n || 1)) q.done = 1; return true; }; if (q.k === 'trial') return e.k === 'art' && e.id === q.art && step(); if (q.k === 'duel') return e.k === 'kill' && e.s === q.s && !!e.formed && step(); if (q.k === 'show') return e.k === 'turned' && e.town === q.town && e.kids > 0 && step(e.kids); if (q.k === 'swift') return e.k === 'meet' && e.town === q.to && step(); if (q.k === 'seek') return e.k === 'meet' && e.town === q.to && e.job === 'chosen' && step(); return false;
+}
+export function saysOf(q, l) { const s = SPECIES[q.s]; switch (q.k) { case 'trial': return `${ARTS[q.art].n}: ${q.got} of ${q.n}.`; case 'duel': return `Beat the ${s ? s.name.toLowerCase() : 'dragon'} in your other form.`; case 'swift': { const m = Math.max(0, (q.until - l.year) * HOURS_PER_YEAR * 60); return `Anybody in ${q.toName}, within ${m >= 60 ? `${Math.floor(m / 60)} min ` : ''}${Math.floor(m % 60)} s.`; } case 'show': return `${q.got} of ${q.n} children have seen it. Turn in ${q.tname}.`; case 'seek': return `Speak with ${q.who2} in ${q.toName}.`; default: return ''; } }
+export const sound = (q, items) => !(q.art !== undefined && !ARTS[q.art]) && !(q.el !== undefined && !AFFINITY[q.el]) && !(q.prize !== undefined && !items[q.prize]) && (q.k !== 'trial' || !!q.art) && (q.k !== 'duel' || !!(SPECIES[q.s] && SPECIES[q.s].dragon));

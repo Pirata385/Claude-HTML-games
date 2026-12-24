@@ -6,7 +6,7 @@ import { planCamps } from './lairs.js';
 import { cleanBook, PLACED } from './book.js';
 import { planGate } from './gate.js';
 import { handOver } from '../life/claim.js';
-import { Kin, KIN, numberOf, ageOf, keyOf, birthOf, wonderOf, chance } from './kin.js';
+import { Kin, KIN, numberOf, ageOf, keyOf, birthOf, firstOf, wonderOf, chance } from './kin.js';
 import { BANNERS } from '../life/names.js';
 import { SHAPE, MOST as LITTER } from './drops.js';
 import { holds, MOST } from './torch.js';
@@ -24,7 +24,7 @@ export class Stead {
   }
   // Children arrive, grow and surprise. Goes on whether or not the player is in a body.
   _family(dt) {
-    if ((this.kinT -= dt) > 0) return; this.kinT = 1.5; const K = this.kin, l = this.life, ui = this.L.app.ui.mortal; for (const k of K.arrive(chance())) { const t = l.town(k.town); l.tell('town', birthOf(k), t.x, t.z, true); ui.born(k); this.L.app.changed(); } for (const [k, g] of K.shows()) { const t = l.town(k.town) || { x: 0, z: 0 }; l.tell('wrath', wonderOf(k, g, ageOf(k, l.year)), t.x, t.z, true); } if (!ui.ui.modal) for (const k of K.grew()) this.L.crowd.renew(keyOf(k)); K.settle(this.homes);
+    if ((this.kinT -= dt) > 0) return; this.kinT = 1.5; const K = this.kin, l = this.life, ui = this.L.app.ui.mortal; for (const k of K.arrive(chance())) { const t = l.town(k.town); l.tell('town', birthOf(k), t.x, t.z, true); ui.born(k); this.L.app.changed(); } for (const [k, g] of K.shows()) { const t = l.town(k.town) || { x: 0, z: 0 }; l.tell('wrath', wonderOf(k, g, ageOf(k, l.year)), t.x, t.z, true); } if (!ui.ui.modal) for (const k of K.grew()) { this.L.crowd.renew(keyOf(k)); if (k.blood && Math.floor(ageOf(k, l.year) / 2) === 2) { const t = l.town(k.town) || { x: 0, z: 0 }; l.tell('town', firstOf(k), t.x, t.z, true); } } K.settle(this.homes);
   }
   serialize(me) { if (me) this.book.me = me; return this.book; }
   // The things near the eye. extra: arrows, floats and sparks of this moment.

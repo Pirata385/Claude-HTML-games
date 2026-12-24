@@ -43,4 +43,6 @@ export const manaOf = (b) => 30 + (b.horns === 1 ? 80 : b.horns * 5);
 // hits: how many felt it. Returns { level, news }: the new level if there is one, and the arts that open with it.
 // The chosen of an element know it as one knows one's own hand.
 export const learn = (m, el, n) => m.gain(skillOf(el), n * (m.blood && m.blood.horns === 1 ? 1.6 : 1));
+// n points at once, from somebody who knows more.
+export function taught(m, el, n) { const had = openArts(m), l = learn(m, el, n); return { level: l, news: l ? openArts(m).filter((k) => !had.includes(k)) : [] }; }
 export function practise(m, id, hits = 0) { const el = ARTS[id].el, had = openArts(m), l = learn(m, el, 2.4 + ARTS[id].cost * 0.13 + Math.min(4, hits) * 1.1); return { level: l, news: l ? openArts(m).filter((k) => !had.includes(k)) : [] }; }

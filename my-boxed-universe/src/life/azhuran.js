@@ -32,3 +32,11 @@ export const cleanBlood = (b) => (b && Number.isInteger(b.horns) && b.horns >= 1
 export function chosenBlood(el, r) { const fit = Object.keys(BODIES).filter((id) => id !== 'hydra' && (RULING.includes(el) || BODIES[id].els.includes(el))); return shape(1, [el], pick(fit, r), r); }
 // A child of the royal house: three of five have all eleven.
 export function heirBlood(parent, r) { const b = born(r.next() < 0.6 ? 11 : 8 + Math.floor(r.next() * 3), r); if (parent && parent.els && r.next() < 0.7 && !RULING.includes(b.els[0]) && !RULING.includes(parent.els[0]) && b.body !== 'hydra' && parent.body !== 'hydra') return shape(b.horns, parent.els.slice(), parent.body, r); return b; }
+// A child of two people. a, b: their blood, null for a parent of another people; god: that other parent walks here as a
+// god, and takes nothing away. Horns lie about the mean, elements come from the parents. One horn is never handed down,
+// and eleven only by somebody who has them.
+export function childBlood(a, b, r, god = false) {
+  if (!a) [a, b] = [b, a]; const h = (q) => (q.horns === 1 ? 9.5 : q.horns), top = [a, b].some((q) => q && q.horns === 11) ? 11 : 10, m = b ? (h(a) + h(b)) / 2 : god ? h(a) : h(a) * 0.68, horns = Math.max(2, Math.min(top, Math.round(m + (r.next() + r.next() - 1) * 2.4))), P = b ? [a, b] : [a], rule = P.filter((q) => RULING.includes(q.els[0])), rest = P.filter((q) => !rule.includes(q));
+  if (rule.length && (!rest.length || r.next() < 0.34)) { const q = pick(rule, r); return shape(horns, [q.els[0]], q.body, r); }
+  const pool = shuffle([...new Set(rest.flatMap((q) => q.els))], r), most = horns <= 4 ? 2 : 3, els = pool.filter((_, i) => i === 0 || r.next() < 0.6).slice(0, most), fits = (id) => (id === 'hydra' ? els.length === 3 : els.some((e) => BODIES[id].els.includes(e))), own = rest.map((q) => q.body).filter(fits); return shape(horns, els, own.length && r.next() < 0.75 ? pick(own, r) : pick(Object.keys(BODIES).filter((id) => id !== 'hydra' && fits(id)), r), r);
+}

@@ -1,6 +1,8 @@
 // The player's children. They live among the people of a town, one after the other as numbers from KIN on, grow up six
 // times as fast as the world grows old, and may have as many as two of the powers of a parent who is a god in a body.
 import { personName } from '../life/names.js';
+import { CULTURES } from '../life/names.js';
+import { bloodOf } from '../life/azhuran.js';
 import { raceOf } from '../life/races.js';
 import { Rng } from '../core/rng.js';
 const fin = Number.isFinite, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -35,7 +37,7 @@ export class Kin {
   at(i) { return this.list.find((k) => k.no === i - KIN) || null; }
   // Everybody of the family in a town, as the crowd wants to see them.
   in(town) { return this.list.filter((k) => k.town === town && !k.dead).map((k) => KIN + k.no); }
-  who(i) { const k = this.at(i); if (!k) return null; const age = ageOf(k, this.life.year); return { cul: k.cul, name: k.name, sex: k.sex, age, job: jobOf(k, age), roll: k.roll, hearth: k.hearth, house: k.house, gifts: age >= 10 ? k.gifts : age >= 6 ? k.gifts.slice(0, 1) : [], kin: k.of }; }
+  who(i) { const k = this.at(i); if (!k) return null; const age = ageOf(k, this.life.year); return { cul: k.cul, name: k.name, sex: k.sex, age, job: jobOf(k, age), roll: k.roll, hearth: k.hearth, house: k.house, gifts: age >= 10 ? k.gifts : age >= 6 ? k.gifts.slice(0, 1) : [], kin: k.of, ...(raceOf(k.cul).id === 'azhuran' ? { blood: bloodOf(k.roll) } : {}) }; }
   // May these two raise a child? Returns 'yes', 'soon' or why not.
   may(m, w, tie) { const y = this.life.year; if (this.book.due.some((d) => d.of === m.uid)) return 'soon'; if (!w || w.age < 18 || (!m.divine && m.age < 18)) return 'young'; if (w.age > 55 || (!m.divine && m.age > 65)) return 'old'; const l = this.of(m.uid); if (l.length >= MOST) return 'many'; if (l.some((k) => y - k.born < 0.5)) return 'little'; return tie < 60 ? 'tie' : 'yes'; }
   expect(m, key, w) { const at = numberOf(key); this.book.due.push({ of: m.uid, a: m.name, b: w.name, with: key, at: Math.round((this.life.year + WAIT) * 1000) / 1000, town: at ? at.town : w.town || 0, hearth: at ? at.i : 0, cul: w.cul === undefined ? null : w.cul, mine: m.divine ? null : m.cul, gifts: m.divine ? 'all' : (m.gifts || []).slice(), god: m.divine ? 1 : 0 }); }
@@ -56,6 +58,6 @@ export const birthOf = (k) => `${k.b} and ${k.god ? 'the god who walks among the
 export const wonderOf = (k, g, age) => `${k.name}, ${Math.floor(age)} years old, ${GIFTS[g].shows}. ${GIFTS[g].n} comes from ${k.god ? 'the god in the family' : k.a}.`;
 const text = (v, n) => (typeof v === 'string' ? v.slice(0, n) : ''), gifts = (l) => (Array.isArray(l) ? [...new Set(l.filter((g) => GIFTS[g]))].slice(0, 2) : []);
 export const cleanGifts = gifts;
-export const cleanKids = (l) => (Array.isArray(l) ? l : []).filter((k) => k && fin(k.no) && k.name && fin(k.born) && fin(k.town) && fin(k.of)).slice(0, 40).map((k) => ({ no: clamp(Math.floor(k.no), 0, 9e5), name: text(k.name, 30), sex: k.sex ? 1 : 0, cul: clamp(Math.floor(k.cul) || 0, 0, 6), roll: fin(k.roll) ? clamp(k.roll, 0, 1) : 0.5, born: k.born, of: k.of, a: text(k.a, 40), b: text(k.b, 40), with: text(k.with, 40), town: k.town, hearth: fin(k.hearth) ? k.hearth : 0, house: fin(k.house) ? k.house : null, gifts: gifts(k.gifts), god: k.god ? 1 : 0, seen: clamp(Math.floor(k.seen) || 0, 0, 2), ...(k.dead ? { dead: k.dead } : {}), ...(fin(k.realm) ? { realm: k.realm } : {}) }));
+export const cleanKids = (l) => (Array.isArray(l) ? l : []).filter((k) => k && fin(k.no) && k.name && fin(k.born) && fin(k.town) && fin(k.of)).slice(0, 40).map((k) => ({ no: clamp(Math.floor(k.no), 0, 9e5), name: text(k.name, 30), sex: k.sex ? 1 : 0, cul: clamp(Math.floor(k.cul) || 0, 0, CULTURES.length - 1), roll: fin(k.roll) ? clamp(k.roll, 0, 1) : 0.5, born: k.born, of: k.of, a: text(k.a, 40), b: text(k.b, 40), with: text(k.with, 40), town: k.town, hearth: fin(k.hearth) ? k.hearth : 0, house: fin(k.house) ? k.house : null, gifts: gifts(k.gifts), god: k.god ? 1 : 0, seen: clamp(Math.floor(k.seen) || 0, 0, 2), ...(k.dead ? { dead: k.dead } : {}), ...(fin(k.realm) ? { realm: k.realm } : {}) }));
 export const cleanDue = (l) => (Array.isArray(l) ? l : []).filter((d) => d && fin(d.at) && fin(d.of)).slice(0, 4).map((d) => ({ of: d.of, a: text(d.a, 40), b: text(d.b, 40), with: text(d.with, 40), at: d.at, town: fin(d.town) ? d.town : 0, hearth: fin(d.hearth) ? d.hearth : 0, cul: fin(d.cul) ? d.cul : null, mine: fin(d.mine) ? d.mine : null, gifts: d.gifts === 'all' ? 'all' : gifts(d.gifts), god: d.god ? 1 : 0 }));
 export const chance = () => new Rng(Math.floor(Math.random() * 1e9));

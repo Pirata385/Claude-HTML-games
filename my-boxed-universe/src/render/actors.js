@@ -13,7 +13,7 @@ export class Actors {
   }
   drop(id) { const k = this.kinds.get(id); if (!k) return; this.kinds.delete(id); for (const e of k) if (e) { e.geo.dispose(); e.mesh.removeFromParent(); } }
   _grow(e, n) { e.cap = Math.ceil(n * 1.5); const old = e.data; e.data = new Float32Array(e.cap * N); if (old) e.data.set(old.subarray(0, e.n * N)); if (e.buf) e.geo.dispose(); e.buf = new THREE.InstancedInterleavedBuffer(e.data, N, 1); e.buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 4; i++) e.geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(e.buf, 4, i * 4)); }
-  begin() { this.at = 0; for (const k of this.kinds.values()) for (const e of k) if (e) e.n = e.m = 0; }
+  begin() { this.at = 0; this.mine = null; /* the kind of the player's own dragon */ for (const k of this.kinds.values()) for (const e of k) if (e) e.n = e.m = 0; }
   // Whoever is farther than r from here casts no shadow. To be said before anybody is put.
   shade(x, z, r) { this.cx = x; this.cz = z; this.cr = r * r; }
   // Room for some bones: where to write the matrices, or -1 when the texture is full.
@@ -22,5 +22,5 @@ export class Actors {
   end() { if (this.at) this.tex.needsUpdate = true; for (const k of this.kinds.values()) for (const e of k) if (e) { e.geo.instanceCount = e.n; e.mesh.visible = e.n > 0; if (e.n) { e.buf.clearUpdateRanges(); e.buf.addUpdateRange(0, e.n * N); e.buf.needsUpdate = true; } } }
   shadow(r, cam) { for (const k of this.kinds.values()) for (const e of k) if (e) { e.mesh.material = this.depth; e.geo.instanceCount = e.m; e.mesh.visible = e.m > 0; } r.render(this.group, cam); for (const k of this.kinds.values()) for (const e of k) if (e) { e.mesh.material = e.own || this.mat; e.geo.instanceCount = e.n; e.mesh.visible = e.n > 0; } }
   render(r, cam) { r.render(this.group, cam); }
-  sense(r, cam) { const me = [...this.kinds].filter(([k]) => k === 'hero' || k.startsWith('hero~')).map(([, k]) => [k[0].mesh, k[0].mesh.visible]); for (const [m] of me) m.visible = false; for (const k of this.kinds.values()) for (const e of k) if (e) e.mesh.material = this.warm; r.render(this.group, cam); for (const [m, was] of me) m.visible = was; for (const k of this.kinds.values()) for (const e of k) if (e) e.mesh.material = e.own || this.mat; }
+  sense(r, cam) { const me = [...this.kinds].filter(([k, q]) => k === 'hero' || k.startsWith('hero~') || q === this.mine).map(([, k]) => [k[0].mesh, k[0].mesh.visible]); for (const [m] of me) m.visible = false; for (const k of this.kinds.values()) for (const e of k) if (e) e.mesh.material = this.warm; r.render(this.group, cam); for (const [m, was] of me) m.visible = was; for (const k of this.kinds.values()) for (const e of k) if (e) e.mesh.material = e.own || this.mat; }
 }

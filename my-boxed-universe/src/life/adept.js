@@ -7,7 +7,8 @@ import { mouthOf } from './breath.js';
 import { clamp } from '../core/noise.js';
 export const WARN = 0.55; // seconds between the first glow in the hand and the blow
 // How near and how far it is worth while. hurt: only below this share of health. Those that are missing are for the player.
-export const USE = { gust: [0, 11], airblades: [3, 28], waterjet: [0, 14], healingrain: [0, 40, 0.65], freeze: [0, 9], thorns: [0, 22], roots: [2, 20], regrowth: [0, 40, 0.55], stonethrow: [0, 32], rockwall: [6, 26, 0.6], stoneskin: [0, 14, 0.75], firestream: [0, 9], fireball: [5, 34], flamedash: [4, 13], flash: [0, 10], lightlance: [3, 42], shadowstep: [0, 15], lifedrain: [0, 11], arc: [0, 15], chargedbody: [0, 10], plasmaorb: [3, 20] };
+export const USE = { gust: [0, 11], airblades: [3, 28], waterjet: [0, 14], healingrain: [0, 40, 0.65], freeze: [0, 9], thorns: [0, 22], roots: [2, 20], regrowth: [0, 40, 0.55], stonethrow: [0, 32], rockwall: [6, 26, 0.6], stoneskin: [0, 14, 0.75], firestream: [0, 9], fireball: [5, 34], flamedash: [4, 13], flash: [0, 10], lightlance: [3, 42], shadowstep: [0, 15], lifedrain: [0, 11], arc: [0, 15], chargedbody: [0, 10], plasmaorb: [3, 20],
+  vacuum: [4, 28], cyclone: [6, 40], whirlpool: [3, 24], greatwave: [2, 34], spores: [5, 26], livingforest: [2, 22], fissure: [3, 20], firewall: [3, 17], eruption: [5, 38], sanctuary: [0, 40, 0.5], sunfall: [6, 50], grasp: [0, 11], eclipse: [4, 34, 0.8], magnet: [2, 14], nova: [0, 12] };
 const AFOOT = new Set(['flamedash', 'shadowstep', 'rockwall']); // not for a body of ten metres
 const FIGHTS = new Set(['guard', 'soldier', 'archer', 'captain', 'noble', 'ruler', 'chosen', 'priest']), face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const bloodOf = (a) => (a.az && a.who && a.who.blood) || null;

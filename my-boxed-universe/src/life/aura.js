@@ -17,8 +17,9 @@ const SHED = {
   plasma: [['spark', 34, { speed: 3, scale: 1.6, col: [236, 150, 255] }, 0], ['light', 6, { speed: 1, scale: 0.8, col: [150, 170, 255] }, 0]],
 };
 const LAMP = new Set(['fire', 'light', 'plasma']);
+// L.eye: where the camera is; no flame stands right before it
 export function aura(L, a, dt, rnd = Math.random) {
   const S = a.size || 1, big = Math.max(0.6, SPECIES[a.spec].big * S * 0.25); for (const [k, n, o, side] of SHED[a.el] || []) { let m = n * dt; m = Math.floor(m) + (rnd() < m % 1 ? 1 : 0); for (let i = 0; i < m; i++) { const [x, y, z, r, y0, y1] = pureSpot(a, rnd()), g = rnd() * 6.283, c = Math.cos(g) * r, s = Math.sin(g) * r; L.fx.emit(k, x + c, side > 0 ? y1 : side < 0 ? y0 + (y1 - y0) * 0.3 : y + (rnd() - 0.5) * (y1 - y0), z + s, 1, { ...o, scale: (o.scale || 1) * Math.sqrt(big) }); } }
-  if (a.el === 'fire') { const n = 11; for (let i = 0; i < n; i++) { const [x, , z, r, , y1] = pureSpot(a, 0.03 + 0.76 * i / (n - 1)), w = (i * 0.618) % 1; L.tongues.push([x + (w - 0.5) * r, y1 - r * 0.75, z + (0.5 - w) * r, 0.7 + (1.3 + 0.5 * w) * r, 0.4 + r * 0.7, 0.95, i * 7.7]); } }
+  if (a.el === 'fire') { const n = 11; for (let i = 0; i < n; i++) { const [x, , z, r, , y1] = pureSpot(a, 0.03 + 0.76 * i / (n - 1)), w = (i * 0.618) % 1; if (L.eye && Math.hypot(L.eye.x - x, L.eye.y - y1, L.eye.z - z) < 4) continue; L.tongues.push([x + (w - 0.5) * r, y1 - r * 0.75, z + (0.5 - w) * r, 0.7 + (1.3 + 0.5 * w) * r, 0.4 + r * 0.7, 0.95, i * 7.7]); } }
   if (LAMP.has(a.el) && L.lamps) { const p = pureSpot(a, 0.6); L.lamps.push([p[0], p[5], p[2], 15]); }
 }

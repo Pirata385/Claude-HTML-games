@@ -6,6 +6,7 @@ import { clamp } from '../core/noise.js';
 import { Quaternion, Vector3 } from 'three';
 import { logsOf, scatter } from './drops.js';
 import { bodyOf } from './kin.js';
+import { formOf } from './form.js';
 import { P } from '../plants/types.js';
 import { SPECIES } from '../creatures/species.js';
 const R = Math.random;
@@ -21,9 +22,9 @@ const EASY = 16, STROLL = 6; // the least the regulator lets through, in the air
 // What a mortal's body can do beyond a human's: that of its race, or what an heir of the avatar has. Null for the rest.
 // An Azhuran in the human form: strong and quick, and in the air only with wings of its own.
 const HORNED = { heir: true, soar: 0, hp: 2.2, dmg: 1.8, fly: 0, flyMost: 0, run: 8, runMost: 15, fall: 17, lift: false }, WINGS = { ...HORNED, fly: 26, flyMost: 96, fall: 30 };
-export const specOf = (m) => (!m || m.divine ? null : m.blood ? (m.blood.wings ? WINGS : HORNED) : raceOf(m.cul).fly ? raceOf(m.cul) : bodyOf(m.gifts));
+export const specOf = (m) => (!m || m.divine ? null : m.formed ? formOf(m.blood) : m.blood ? (m.blood.wings ? WINGS : HORNED) : raceOf(m.cul).fly ? raceOf(m.cul) : bodyOf(m.gifts));
 // Has it speeds that need a regulator?
-export const swiftOf = (m) => { const R = specOf(m); return !!R && (R.fly > 0 || R.runMost > 20); };
+export const swiftOf = (m) => { const R = specOf(m); return !!R && (R.fly > 0 || R.runMost > 20 || !!m.blood /* the dragon in them */); };
 export class Star {
   constructor(H) { this.H = H; this.load = null; this.told = false; this.k = 0; }
   get spec() { return specOf(this.H.m); } get on() { return !!this.spec; } get lifts() { const R = this.spec; return !!R && (!R.heir || R.lift); } get L() { return this.H.L; } get h() { return this.H.h; }

@@ -12,7 +12,7 @@ export class Fight {
   constructor(crowd) { this.c = crowd; this.me = null; this.wanted = new Set(); this.onBite = null; this.onShoot = null; this.onFell = null; this.clock = 0; }
   health(a) { if (a.top) return a.top; if (a.type === 'p') return Math.round((a.kid ? 20 : a.job === 'captain' ? 110 : ARMED.has(a.job) ? 78 : a.age > 60 ? 30 : 46) * (a.star ? a.star.hp : 1)); const s = SPECIES[a.spec]; if (s.hp) return Math.round(s.hp * (a.size || 1)); return Math.max(3, Math.round(36 * Math.pow(s.big, 1.72) * (a.size || 1) + s.fang * 5)); }
   // What is left of a blow after horn, shell or iron.
-  turned(a, d) { if (a.type === 'p') return d * (a.hard ? 1 - a.hard : a.job === 'captain' ? 0.6 : ARMED.has(a.job) ? 0.75 : 1); return d * (1 - 0.7 * (SPECIES[a.spec].shield || 0)); }
+  turned(a, d) { if (a.stone > 0) d *= 0.25; if (a.type === 'p') return d * (a.hard ? 1 - a.hard : a.job === 'captain' ? 0.6 : ARMED.has(a.job) ? 0.75 : 1); return d * (1 - 0.7 * (SPECIES[a.spec].shield || 0)); }
   // by: 'me' or another agent. o.stun: seconds on the ground, o.push: metres per second
   strike(a, d, by, o = {}) {
     if (a.dead || a.gone || a.held) return { dealt: 0 }; if (a.kid) { const from = by === 'me' ? this.me : by; if (from) { a.fear = Math.max(a.fear, 7); a.fx = from.x; a.fz = from.z; a.act = ''; a.there = false; } return { dealt: 0 }; } /* children run, and nothing else happens to them */ if (a.hp === undefined) a.hp = this.health(a); const k = this.turned(a, d); a.hp -= k; a.sore = 0.35; const from = by === 'me' ? this.me : by; if (by === 'me') a.mine = true; if (a.hp <= 0) { a.keep = by === 'me' || (by && by.role && by.role !== 'foe') ? 1 : 0; this.c._die(a); if (this.onFell) this.onFell(a, by); return { dealt: k, dead: true }; }
@@ -45,7 +45,7 @@ export class Fight {
   // The nearest of the mortal and its friends, or for friends whoever threatens them.
   _aim(a) {
     const c = this.c, me = this.me; if (a.foe && (a.foe.dead || a.foe.gone || !c.list.includes(a.foe))) a.foe = null; if (a.role === 'friend' || a.role === 'pet') { if (a.foe && Math.hypot(a.foe.x - a.x, a.foe.z - a.z) < 26) return a.foe; a.foe = null; if ((a.look2 = (a.look2 || 0) - 1) > 0) return null; a.look2 = 12; let m = 20, best = null; for (const b of c.list) { if (b.dead || b.gone || !(b.hate > 0) || b.role === 'friend' || b.role === 'pet') continue; const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < m && Math.abs(b.y - a.y) < 5) { m = d; best = b; } } return (a.foe = best); }
-    if (!me) return a.foe || null; if (a.foe && Math.hypot(a.foe.x - a.x, a.foe.z - a.z) < Math.hypot(me.x - a.x, me.z - a.z) + 1) return a.foe; return me;
+    if (!me) return a.foe || null; if (a.foe && (me.hide || Math.hypot(a.foe.x - a.x, a.foe.z - a.z) < Math.hypot(me.x - a.x, me.z - a.z) + 1)) return a.foe; return me;
   }
   // One agent at war. Returns true when it has nothing else to do this frame.
   act(a, dt) {

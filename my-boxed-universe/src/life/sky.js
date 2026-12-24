@@ -43,6 +43,8 @@ export class Sky {
   _key(i, j) { return (i + 32768) * 65536 + (j + 32768); }
   fuel(x, z) { const q = this.w.sample(x, z, 1); if (q.water > q.h) return 0; const b = BIOMES[this.w.landBiome(x, z, 1)], e = this.w.edits.forest(x, z); return clamp(b.density + e, 0, 1) * 0.85 + b.grass * 0.16; }
   ignite(x, z, r = 0) { const c = this.cell, R = Math.max(0, Math.floor(r / c)), I = Math.floor(x / c), J = Math.floor(z / c); let n = 0; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (i * i + j * j <= R * R + 0.5 && this._light(I + i, J + j, true)) n++; return n; }
+  // Water over a fire.
+  quench(x, z, r) { let n = 0; for (const [k, f] of [...this.fires]) if (Math.hypot(f.x - x, f.z - z) < r + this.cell * 0.6) { this.fires.delete(k); n++; } return n; }
   _light(i, j, force) { const k = this._key(i, j); if (this.fires.has(k) || this.fires.size > 260) return false; const x = (i + 0.5) * this.cell, z = (j + 0.5) * this.cell, h = this.side / 2; if (Math.abs(x) > h || Math.abs(z) > h || this.scars.some((s) => s[4] === 0 && Math.abs(s[0] - x) < this.cell * 0.5 && Math.abs(s[1] - z) < this.cell * 0.5 && this.life.year - s[3] < 0.6)) return false; const f = this.fuel(x, z); if (f < (force ? 0.02 : 0.12)) return false; this.fires.set(k, { i, j, x, z, y: this.w.S.h, f: 0.35 + f, f0: 0.35 + f, heat: 0 }); return true; }
   _burn(dh, real) {
     const dt = clamp(Math.max(dh * 60, real || 0), 0, 3); this.fireT += dt; const old = this.life.year - 1.3; if (this.scars.length && this.scars[0][3] < old) { const n = this.scars.length; this.scars = this.scars.filter((s) => s[3] >= old || s[4] > 0); if (this.scars.length !== n && this.onScar) this.onScar(); }

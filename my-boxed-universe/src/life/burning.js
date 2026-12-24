@@ -30,7 +30,7 @@ export class Burning {
     if (L.sky) { const S = L.sky, on = this.map.update(S.fires, S.cell, c.x, c.z, dt); if (on) { this.tex.needsUpdate = true; const s = 1 / (GRID * S.cell); U.uBurnAt.value.set(this.map.i0 * S.cell, this.map.j0 * S.cell, s, near ? 1 : 0); } else U.uBurnAt.value.w = 0; if (near) for (const [k, f] of S.fires) { const d = Math.hypot(f.x - c.x, f.z - c.z); if (d > NEAR + 6 || Math.abs(f.y * vex - c.y) > NEAR) continue; this.near++; const g = wasted(f); for (const a of this._of(f, k)) { const s = alight(a, f); if (s > 0.03) F.put(a.x, a.y * vex, a.z, a.h * (0.75 + 0.35 * s), a.w, s, a.seed); if (dt > 0 && s > 0.3 && a.kind !== 'grass' && R() < dt * 0.9) L.fx.emit('ember', a.x, a.y * vex + a.h * 0.6, a.z, 1, { spread: a.w * 0.4, up: 2.6, scale: 1.3 }); if (dt > 0 && s > 0.2 && R() < dt * (a.kind === 'grass' ? 0.25 : 0.8) * (0.5 + g)) L.fx.emit('soot', a.x, a.y * vex + a.h * 0.9, a.z, 1, { spread: a.w * 0.3, up: 2.2, scale: 0.45 + a.h * 0.13, a: 0.75 }); } } }
     if (near) {
       for (const f of L.builds.fires) { const lit = this.lit; if (!lit) break; F.put(f[0], f[1] * vex + 0.22, f[2], 1.9, 1.7, 1, (f[0] * 3.7) % 40); F.put(f[0] + 0.25, f[1] * vex + 0.22, f[2] - 0.2, 1.35, 1.2, 0.95, (f[2] * 5.1) % 40); }
-      if (L.deeps.items) F.things(L.deeps.items, vex); if (L.stead.things.items) F.things(L.stead.things.items, vex); this._bodies(dt, vex); this._hands(cam, vex);
+      if (L.deeps.items) F.things(L.deeps.items, vex); if (L.stead.things.items) F.things(L.stead.things.items, vex); this._bodies(dt, vex); this._hands(cam, vex); this._arts(vex);
     }
     F.end();
   }
@@ -38,6 +38,8 @@ export class Burning {
   // Torches that are carried: at the end of somebody's arm, or before one's own eyes.
   _hands(cam, vex) { const F = this.flames, L = this.L, g = L.grip; L.figures.torches.forEach((q, i) => F.put(q[0], (q[1] - 0.04) * vex, q[2], 0.62, 0.34, 1, i * 7 + 3)); if (g.mesh.visible && g.flame) { const q = throughLens(g.flame, g.u.uLens.value, cam); F.put(q.x, q.y - 0.02 * q.k, q.z, 0.17 * q.k, 0.095 * q.k, 1, 5, null, 1); } }
   // Behind a door only what the house holds.
-  inside(cam, items, dt) { const F = this.flames, c = cam.position; F.most = 60; F.begin(c.x, c.y, c.z); U.uBurnAt.value.w = 0; F.things(items); if (this.L.stead.things.items) F.things(this.L.stead.things.items); this._bodies(dt, 1); this._hands(cam, 1); F.end(); }
+  inside(cam, items, dt) { const F = this.flames, c = cam.position; F.most = 60; F.begin(c.x, c.y, c.z); U.uBurnAt.value.w = 0; F.things(items); if (this.L.stead.things.items) F.things(this.L.stead.things.items); this._bodies(dt, 1); this._hands(cam, 1); this._arts(1); F.end(); }
+  // Flames that somebody calls (life/arts.js). They are asked for anew every frame.
+  _arts(vex) { const l = this.L.tongues; if (!l) return; for (const [x, y, z, ...q] of l) this.flames.put(x, y * vex, z, ...q); if (!(this.L.pace <= 0)) l.length = 0; }
   render(r, cam) { this.flames.render(r, cam); }
 }

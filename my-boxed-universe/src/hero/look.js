@@ -1,5 +1,6 @@
 // How the demigod looks: a handful of choices that turn into the same wearable groups and tints everybody else uses.
 import { G, bits, pack } from '../creatures/human.js';
+import { webOf } from '../creatures/azhuran.js';
 import { SKIN, HAIR, BANNERS } from '../life/names.js';
 export const HUES = [...HAIR, [238, 234, 228], [250, 212, 108], [92, 150, 222], [196, 84, 150], [104, 128, 222], [156, 108, 212], [88, 194, 190], [206, 214, 255]];
 export const BODIES = ['Broad', 'Slender'], HAIRS = ['Short', 'Long', 'Bun', 'Shaved'], OUTFITS = ['Tunic', 'Robe', 'Armour', 'Shirt', 'Suit'], HEADS = ['Bare', 'Crown', 'Hood', 'Helm', 'Straw hat', 'Top hat', 'Cap', 'Hard hat'], CLOTHS = [...BANNERS, [246, 242, 232], [30, 28, 34]];
@@ -11,6 +12,8 @@ export function randomLook(r = Math.random) { const l = {}; for (const k in LIMI
 export function dressMortal(w, gear) {
   let mask = w.mask & ~((1 << G.HELM) | (1 << G.ARMOUR) | (1 << G.CAPE) | (1 << G.CROWN) | (1 << G.PACK)); const t = w.tints.slice(), b = gear.body, hold = []; if (b) { if (b.metal) { mask |= (1 << G.ARMOUR) | (1 << G.HELM); mask &= ~(bits(G.HOOD, G.STRAW, G.TOPHAT, G.PEAK, G.HARDHAT, G.HELMET, G.COAT)[0]); } if (b.look === 'fur') { mask |= (1 << G.CAPE) | (1 << G.HOOD); t[1] = pack([124, 92, 64]); t[2] = pack([146, 116, 84]); } if (b.look === 'leather') { t[1] = pack([112, 74, 48]); t[2] = pack([84, 58, 42]); } } const h = gear.hand, o = gear.off; if (h && h.hold) hold.push(G[h.hold]); if (o && o.hold) hold.push(o.light ? G.LIGHT : G[o.hold]); return { mask, hold: bits(...hold)[1], tints: t, scale: w.scale };
 }
+// An Azhuran that the player made: nothing over the horns, and no cape over wings. Its horns and wings are built into the body.
+export function dressSelf(l, blood) { const d = dressHero({ ...l, head: 0, stars: false, cape: l.cape && !blood.wings }), leather = SKIN[l.skin].map((v, i) => v * 0.62 * 0.35 + webOf(blood.coat)[i] * 0.65); return { ...d, tints: [...d.tints, pack(leather)] }; }
 export function dressHero(l) {
   const g = [l.body ? G.WOMAN : G.MAN, [G.TUNIC, G.ROBE, G.TUNIC, 0, G.COAT][l.outfit], [G.SHORT, G.LONG, G.BUN, 0][l.hair], [0, G.CROWN, G.HOOD, G.HELM, G.STRAW, G.TOPHAT, G.PEAK, G.HARDHAT][l.head]]; if (l.outfit === 2) g.push(G.ARMOUR); if (l.stars) g.push(G.STARS); if (l.beard) g.push(G.BEARD); if (l.cape) g.push(G.CAPE);
   const [mask, hold] = bits(...g); return { mask, hold, tints: [pack(SKIN[l.skin]), pack(CLOTHS[l.main]), pack(CLOTHS[l.second]), pack(HUES[l.hue])], scale: l.body ? 1 : 1.05 };

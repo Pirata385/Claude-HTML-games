@@ -4,7 +4,7 @@
 import { Rng, hashInt } from '../core/rng.js';
 import { raceOf } from './races.js';
 import { personName, townName, TRAITS } from './names.js';
-import { bloodWith, heirBlood, chosenBlood, cleanBlood } from './azhuran.js';
+import { bloodOf, bloodWith, heirBlood, chosenBlood, cleanBlood } from './azhuran.js';
 import { AFFINITY, ELS, RULING } from './elements.js';
 export const crowned = (cul) => raceOf(cul).id === 'azhuran';
 const GROWN = 15, WAIT = 5, BIRTHS = 0.04 * 0.001; // children per head and year, and how many of them have one horn
@@ -39,8 +39,11 @@ export const adult = (l, c) => l.year - c.born >= GROWN;
 export const elementOf = (c) => AFFINITY[c.el].n;
 const bear = (l, t, el, age) => { const c = { el, t: t.id, ...somebody(l, t.cul, 1, age, l.rng, chosenBlood(el, l.rng)) }; l.chosen.push(c); return c; };
 const place = (l) => { const T = l.towns.filter((t) => crowned(t.cul)), n = T.reduce((s, t) => s + t.pop, 0); let q = l.rng.next() * n; for (const t of T) { q -= t.pop; if (q <= 0) return t; } return T[0]; };
-const free = (l) => ELS.filter((e) => !l.chosen.some((c) => c.el === e) && !(l.empty && l.year - l.empty[e] < WAIT));
+const free = (l) => ELS.filter((e) => !(l.chosen || []).some((c) => c.el === e) && !(l.empty && l.year - l.empty[e] < WAIT));
 const draw = (l, F) => { const w = F.map((e) => (RULING.includes(e) ? 0.4 : 1)); let q = l.rng.next() * w.reduce((s, v) => s + v, 0); for (let i = 0; i < F.length; i++) { q -= w[i]; if (q <= 0) return F[i]; } return F[F.length - 1]; };
+// The player, born somewhere far from any of their towns. One in a thousand has the single horn, if there is an element that
+// waits for somebody. While such a player lives nobody else is born with it (see bereft).
+export function wanderer(l, r) { const roll = r.next(), F = r.next() < 0.001 ? free(l) : []; if (!F.length) return bloodOf(roll); const el = F[Math.floor(roll * F.length)]; (l.empty = l.empty || {})[el] = l.year + 1000; return chosenBlood(el, r); }
 // The world may have one from the start.
 export function firstChosen(l) { l.chosen = l.chosen || []; const t = place(l), F = free(l); if (t && F.length && l.rng.next() < 0.7) bear(l, t, draw(l, F), l.rng.range(16, 50)); }
 export function chosenYear(l) {
@@ -64,7 +67,7 @@ const free5 = (k) => { for (let i = 5; i < 10; i++) if (!k.court.kids.some((c) =
 // Is the player living this person's life just now? Then years do not take it.
 const played = (l, p) => l.soul !== undefined && !!p && p.roll === l.soul;
 // The life the player led is over: a throne, a house or the horn of an element is without its bearer.
-export function bereft(l, roll, end) { const c = (l.chosen || []).find((q) => q.roll === roll); if (c) { slain(l, { seat: 'chosen', el: c.el }, l.town(c.t) || { x: 0, z: 0, k: 0 }, end); return true; } for (const k of l.realms) { const t = k.court && l.town(k.capital); if (!t) continue; for (const [, [p, seat, house]] of seated(l, t)) if (p.roll === roll) { slain(l, { seat, name: p.name, house }, t, end); return true; } } return false; }
+export function bereft(l, roll, end, blood) { if (blood && blood.horns === 1 && !(l.chosen || []).some((q) => q.roll === roll)) { (l.empty = l.empty || {})[blood.els[0]] = l.year; return false; } const c = (l.chosen || []).find((q) => q.roll === roll); if (c) { slain(l, { seat: 'chosen', el: c.el }, l.town(c.t) || { x: 0, z: 0, k: 0 }, end); return true; } for (const k of l.realms) { const t = k.court && l.town(k.capital); if (!t) continue; for (const [, [p, seat, house]] of seated(l, t)) if (p.roll === roll) { slain(l, { seat, name: p.name, house }, t, end); return true; } } return false; }
 // ---- saves
 const person = (p) => { const b = p && cleanBlood(p.b); return b && typeof p.name === 'string' && Number.isFinite(p.born) && Number.isFinite(p.roll) ? { ...p, sex: p.sex ? 1 : 0, b } : null; };
 export function mendCourt(l) {

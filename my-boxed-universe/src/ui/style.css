@@ -355,3 +355,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 @media(max-width:640px) and (max-aspect-ratio:1/1){.housebar{top:calc(max(6px,env(safe-area-inset-top)) + 98px)}.hero:has(.housebar)~.toast,.hero.mortal:has(.housebar)~.toast{top:148px}}
 /* a phone held upright: the label stays above the thumbs also when no row of kinds lies between them */
 @media(max-width:640px) and (max-aspect-ratio:1/1){.touch .hero:not(.mortal):not(.more):not(.hands) .hdock .act{margin-bottom:162px}}
+/* ---- the page on which a new Azhuran learns what it is */
+.birth .come{animation:come .5s ease-out both;animation-delay:calc(var(--i)*.55s + .15s)}@keyframes come{from{opacity:0;transform:translateY(8px)}}
+.essence{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.essence span{padding:3px 12px 4px;border-radius:99px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--e) 45%,var(--paper));border:2px solid var(--e)}
+@media(prefers-reduced-motion:reduce){.birth .come{animation:none}}

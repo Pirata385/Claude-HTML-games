@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { globeMaterial, haloMaterial, ringMaterial, galaxyMaterial, bulbsMaterial, lineMaterial, shardMaterial, U } from '../render/shaders.js';
 import { Geo } from '../render/geo.js';
+import { heroBody } from '../render/heroes.js';
 import { Actors } from '../render/actors.js';
-import { buildHuman, poseHero } from '../creatures/human.js';
+import { poseHero } from '../creatures/human.js';
 import { Rng, hashInt } from '../core/rng.js';
 import { Lamp } from './lamp.js';
 import { globe, overGlobe } from './globe.js';
@@ -73,7 +74,7 @@ export class Space {
     const g = this.app.gfx, cam = g.cam, r = g.r, sys = level === 'system', L = sys ? this.star.light : [1, 1, 1], c = cam.position; U.uBend.value.set(0, 0, 0, 1); U.uVex.value = 1; U.uZoom.value = 1; U.uFogMax.value = 0; U.uShadowInfo.value.w = 0; U.uDetail.value = 0.6; U.uGlow.value.set(0, 0, 0); U.uUnder.value = 0; U.uSense.value = 0; U.uFlash.value = 0; for (const f of U.uFires.value) f.set(0, -1e5, 0, 1); U.uBulb.value.set(0, 0, 0); U.uSun.value.set(...L).multiplyScalar(1.75 * lit); U.uSky.value.set(0.07, 0.085, 0.14).multiplyScalar(0.45 + 0.55 * lit); U.uGnd.value.set(0.03, 0.03, 0.05);
     const su = g.skyU; su.uZen.value.set(0.0016, 0.002, 0.0045); su.uHor.value.set(0.0016, 0.002, 0.0045); su.uInside.value = 1; su.uNight.value = level === 'universe' ? 0.25 : 0.85; su.uVoid.value = 1; su.uMilky.value = level === 'universe' ? 0 : 1;
     this.sys.visible = sys; this.gal.visible = level === 'galaxy'; this.uni.visible = level === 'universe'; if (sys) { this.lamp.set(this.s.star.r * SYS, this.star.glow, lit, 1, 5.5); for (const o of this.list) if (!o.gone) { const d = c.distanceTo(o.pos), px = o.r * g.focal / d; o.mesh.geometry = px > 34 && o.high ? o.high : o.low; o.mesh.visible = px > 0.5 && !o.split; if (o.halo) o.halo.visible = px > 9 && !o.split; if (o.ring) o.ring.visible = px > 1; } }
-    this._rush(hero, speed); const A = this.actors; if (hero) { A.begin(); const at = A.room(16); poseHero(hero.st, A.bones, at * 4); A.put(A.kind('hero', () => [buildHuman(1), null]), 0, hero.x, hero.y, hero.z, hero.dress.scale, hero.yaw, at, 1.5, hero.dress.tints, hero.dress.mask, hero.dress.hold); A.end(); }
+    this._rush(hero, speed); const A = this.actors; if (hero) { A.begin(); const own = heroBody(A, hero.blood), at = A.room(own.rig.bones.length); poseHero(hero.st, A.bones, at * 4, own.rig); A.put(own.kind, 0, hero.x, hero.y, hero.z, hero.dress.scale, hero.yaw, at, 1.5, hero.dress.tints, hero.dress.mask, hero.dress.hold); A.end(); }
     r.info.reset(); g.postU.uVig.value = 0.45; g.frame((q, sky) => { sky(); r.render(this.group, q); if (hero && hero.show) { const s = U.uSun.value.clone(), k = U.uSky.value.clone(); U.uSky.value.set(0.34, 0.36, 0.44); if (!sys) { U.uBulb.value.set(c.x + 400, c.y + 700, c.z + 300); U.uSun.value.set(0.9, 0.9, 1); } A.render(r, q); U.uSun.value.copy(s); U.uSky.value.copy(k); } }); this.app.calls = r.info.render.calls; this.app.tris = r.info.render.triangles;
   }
   _rush(hero, v) { const s = this.streaks, m = s.mesh; if (!hero || !v || Math.hypot(...v) < 40) { m.visible = false; return; } m.visible = true; const c = this.app.gfx.cam.position, R = 340, l = Math.hypot(...v), k = Math.min(60, l * 0.03) / l; s.at.forEach((p, i) => { const q = [0, 1, 2].map((e) => { const o = [c.x, c.y, c.z][e]; return o + (((p[e] * R - o) % R) + R) % R - R / 2; }); s.d.set([q[0], q[1], q[2], q[0] - v[0] * k, q[1] - v[1] * k, q[2] - v[2] * k], i * 6); }); s.g.getAttribute('position').needsUpdate = true; }

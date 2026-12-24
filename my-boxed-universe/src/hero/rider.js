@@ -7,6 +7,7 @@ import { Powers } from './powers.js';
 import { Hands } from '../mortal/hands.js';
 import { ITEMS } from '../mortal/items.js';
 import { dress } from '../creatures/human.js';
+import { dressAzhuran } from '../creatures/azhuran.js';
 import { cleanLook, dressHero, dressMortal } from './look.js';
 import { U } from '../render/shaders.js';
 import { saveSettings } from '../save/settings.js';
@@ -46,7 +47,7 @@ export class Rider {
   dressUp(look) { this.look = cleanLook(look); this.redress(); }
   // Clothes and what the hands hold.
   redress() {
-    const m = this.mortal, l = this.app.living.life; if (!m || !l) { this.body.dress = dressHero(this.look); this.body.st.hold = 0; if (this.soul && this.powers === this.hands) { const g = {}; for (const s in this.soul.gear) g[s] = this.soul.gear[s] ? ITEMS[this.soul.gear[s]] : null; const own = this.body.dress; this.body.dress = dressMortal(own, g); if (!g.body) this.body.dress.mask = own.mask; /* the cape and the crown stay */ this.body.st.hold = this.body.dress.hold; } return; } const t = l.town(m.town), k = t && l.realm(t.k), base = m.look ? dressHero({ ...m.look, cape: false }) : dress({ roll: m.roll, cul: m.cul, era: k ? k.era : 1, job: m.job === 'stranger' ? 'gatherer' : m.job, sex: m.sex, old: clamp((m.age - 40) / 30, 0, 1), banner: k ? BANNERS[k.color] : undefined }), g = {}; for (const s in m.gear) g[s] = m.gear[s] ? ITEMS[m.gear[s]] : null; this.body.dress = dressMortal(base, g); this.body.st.hold = this.body.dress.hold;
+    const m = this.mortal, l = this.app.living.life; if (!m || !l) { this.body.blood = null; this.body.dress = dressHero(this.look); this.body.st.hold = 0; if (this.soul && this.powers === this.hands) { const g = {}; for (const s in this.soul.gear) g[s] = this.soul.gear[s] ? ITEMS[this.soul.gear[s]] : null; const own = this.body.dress; this.body.dress = dressMortal(own, g); if (!g.body) this.body.dress.mask = own.mask; /* the cape and the crown stay */ this.body.st.hold = this.body.dress.hold; } return; } const t = l.town(m.town), k = t && l.realm(t.k), base = m.look && !m.blood ? dressHero({ ...m.look, cape: false }) : (m.blood ? dressAzhuran : dress)({ blood: m.blood, own: true, roll: m.roll, cul: m.cul, era: k ? k.era : 1, job: m.job === 'stranger' ? 'gatherer' : m.job, sex: m.sex, old: clamp((m.age - 40) / 30, 0, 1), banner: k ? BANNERS[k.color] : undefined }), g = {}; for (const s in m.gear) g[s] = m.gear[s] ? ITEMS[m.gear[s]] : null; this.body.blood = m.blood || null; this.body.dress = dressMortal(base, g); this.body.st.hold = this.body.dress.hold;
   }
   // What the box keeps of its mortals, with whoever is alive right now.
   page() { const m = this.mortal; this._keep(); return this.app.living.stead.serialize(m && !m.dead ? this._leave(m) : undefined); }

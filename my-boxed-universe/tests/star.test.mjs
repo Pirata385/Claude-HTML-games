@@ -8,6 +8,7 @@ import { Hero, MACH } from '../src/hero/hero.js';
 import { Mortal, cleanMortal, xpFor } from '../src/mortal/self.js';
 import { ask, season, join } from '../src/mortal/citizen.js';
 import { raceOf, culOf, RACES } from '../src/life/races.js';
+import { CULTURES } from '../src/life/names.js';
 import { breathe, tireOf, WAKE, topsOf } from '../src/mortal/star.js';
 const macro = generateMacro({ ...defaultParams(), seed: 'x3', size: 'medium', mountains: 0.8 }), A = culOf('astran'), IDLE = { mx: 0, mz: 0, up: 0, run: false, jump: false, yaw: 0, pitch: 0 };
 const make = (env) => { const w = new World(macro, new Edits()), h = new Hero(w, env); h.human = true; h.kin = RACES.astran; return { w, h }; }, run = (h, secs, input = {}, step = 1 / 30) => { const ev = []; for (let i = 0; i < secs / step; i++) ev.push(...h.step(step, { ...IDLE, ...input, jump: !!input.jump && i === 0 })); return ev; };

@@ -1,5 +1,5 @@
 // What a planet is like, and the orders it gives to the generator that also makes the finite boxes.
-import { native, lairs } from './kin.js';
+import { native, lairs, highborn } from './kin.js';
 import { clamp, lerp } from '../core/noise.js';
 // life: [chance, least]. folk: chance of people where there is life. The colours are leanings, not final colours.
 export const KINDS = {
@@ -23,7 +23,7 @@ export function dress(b, r) {
 // The world itself, in the words of a box. Null where there is no ground.
 export function worldOf(seed, b, sun = [1, 1, 1]) {
   if (!b.land_ok) return null; const none = b.life <= 0;
-  return { params: { seed: `${seed}/${b.id}`, size: b.size, land: b.land, mountains: b.hills, heat: b.heat, rain: b.rain, strange: b.odd, wrap: true, planet: { id: b.id, kind: b.kind, name: b.name, air: b.air, sky: b.sky, sea: b.sea, soil: b.soil, leaf: b.leaf, sun, molten: b.kind === 'lava', life: b.life, dead: none, ruins: b.ruins, craters: !b.air ? 1 : b.kind === 'desert' && b.bands > 0.6 ? 0.4 : 0 } }, peoples: b.folk, kin: native(seed, b), dragons: lairs(seed, b), beasts: b.first ? 'all' : 'native', past: b.folk === 'none' ? (b.ruins ? 40 : none ? 0 : 24) : Math.round(lerp(60, 130, b.bands)) };
+  return { params: { seed: `${seed}/${b.id}`, size: b.size, land: b.land, mountains: b.hills, heat: b.heat, rain: b.rain, strange: b.odd, wrap: true, planet: { id: b.id, kind: b.kind, name: b.name, air: b.air, sky: b.sky, sea: b.sea, soil: b.soil, leaf: b.leaf, sun, molten: b.kind === 'lava', life: b.life, dead: none, ruins: b.ruins, craters: !b.air ? 1 : b.kind === 'desert' && b.bands > 0.6 ? 0.4 : 0 } }, peoples: b.folk, kin: native(seed, b), dragons: lairs(seed, b), azhurans: highborn(seed, b), beasts: b.first ? 'all' : 'native', past: b.folk === 'none' ? (b.ruins ? 40 : none ? 0 : 24) : Math.round(lerp(60, 130, b.bands)) };
 }
 // One line about the weather there.
 export const climateWord = (b) => (!b.air ? 'No air' : b.heat < -0.6 ? 'Frozen' : b.heat < -0.25 ? 'Cold' : b.heat < 0.3 ? 'Mild' : b.heat < 0.62 ? 'Hot' : 'Scorching');

@@ -25,7 +25,11 @@ export function reign(l, k, cap) {
     if (r.next() < mortalAt(age)) regency(l, k, cap, `${R.name} dies on a throne that was only lent.`); return;
   }
   const a = l.year - R.born; if (a > 19 && a < 58 && C.kids.length < 5 && r.next() < 0.11) { const c = kid(l, k); if (c.b.horns === 11) l.tell('ruler', `A child with eleven horns is born to ${R.name} in ${cap.name}: ${c.name}, heir of the ${k.name}.`, cap.x, cap.z); }
-  if (r.next() >= mortalAt(age)) return; const heirs = C.kids.filter((c) => c.b.horns === 11).sort((p, q) => p.born - q.born), next = heirs[0], end = `${R.name} ${TRAITS[R.trait].name} dies at ${whole(a)}.`; if (next && l.year - next.born >= GROWN) { take(l, k, next, (q) => `${end} ${their(R.sex)} ${child(q.sex)} ${q.name} wears the eleven horns and rules the ${k.name}.`, cap); return; } C.heir = next || null; regency(l, k, cap, next ? `${end} The heir ${next.name} is only ${whole(l.year - next.born)}.` : `${end} No child of the house has eleven horns.`);
+  if (r.next() < mortalAt(age)) passes(l, k, cap, `${R.name} ${TRAITS[R.trait].name} dies at ${whole(a)}.`);
+}
+// The throne is empty. end: how that came about.
+function passes(l, k, cap, end) {
+  const R = k.rule, C = k.court, heirs = C.kids.filter((c) => c.b.horns === 11).sort((p, q) => p.born - q.born), next = heirs[0]; if (next && l.year - next.born >= GROWN) { take(l, k, next, (q) => `${end} ${their(R.sex)} ${child(q.sex)} ${q.name} wears the eleven horns and rules the ${k.name}.`, cap); return; } C.heir = next || null; regency(l, k, cap, next ? `${end} The heir ${next.name} is only ${whole(l.year - next.born)}.` : `${end} No child of the house has eleven horns.`);
 }
 function regency(l, k, cap, why) { const C = k.court, h = C.houses.slice().sort((p, q) => q.head.b.horns - p.head.b.horns)[0], p = h.head; k.rule = { name: p.name, sex: p.sex, born: p.born, trait: l.rng.pick(Object.keys(TRAITS)), since: l.year, b: p.b, roll: p.roll, regent: true }; C.kids = []; h.head = somebody(l, k.cul, 8 + l.rng.int(3), l.rng.range(20, 40), l.rng); l.tell('ruler', `${why} ${C.heir ? `${p.name} of ${h.name} keeps the throne until then.` : `The noble houses quarrel, and ${p.name} of ${h.name} holds the throne.`}`, cap.x, cap.z, true); }
 // ---- the chosen
@@ -46,6 +50,10 @@ export function chosenYear(l) {
 }
 // Somebody the player met, was or killed: the place is free again.
 export function lostChosen(l, el) { const c = (l.chosen || []).find((q) => q.el === el); if (!c) return null; l.chosen.splice(l.chosen.indexOf(c), 1); (l.empty = l.empty || {})[el] = l.year; return c; }
+// Somebody from the court or one of the chosen was killed in front of the player.
+export function slain(l, w, t) {
+  const k = l.realm(t.k), C = k && k.court; if (w.seat === 'chosen') { const c = lostChosen(l, w.el); if (c) l.tell('ruler', `${c.name}, chosen of ${elementOf(c)}, is dead. For years nobody will carry that horn.`, t.x, t.z, true); return; } if (!C || k.capital !== t.id) return; if (w.seat === 'ruler' && k.rule.name === w.name) passes(l, k, t, `${k.rule.name} ${TRAITS[k.rule.trait].name} is killed in ${t.name}.`); else if (w.seat === 'regent' && k.rule.name === w.name) regency(l, k, t, `${k.rule.name} is killed in ${t.name}.`); else if (w.seat === 'heir') { C.kids = C.kids.filter((c) => c.name !== w.name); if (C.heir && C.heir.name === w.name) C.heir = null; } else if (w.seat === 'house') for (const h of C.houses) if (h.head.name === w.name) h.head = somebody(l, k.cul, 8 + l.rng.int(3), l.rng.range(18, 34), l.rng);
+}
 // How much more than numbers a realm is worth in war.
 export function might(l, k) { const m = raceOf(k.cul).army || 1; return m === 1 ? 1 : m * (1 + 0.35 * chosenOf(l, k).filter((c) => adult(l, c)).length); }
 export const courtOf = (l, k) => ({ ruler: k.rule, kids: k.court ? k.court.kids : [], houses: k.court ? k.court.houses : [], heir: k.court ? k.court.heir || null : null, chosen: chosenOf(l, k) });

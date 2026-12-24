@@ -6,7 +6,7 @@ import { HB, shows } from './human.js';
 const BONE = [236, 226, 204], flesh = (c) => (j) => c.map((v) => v * (j % 3 === 0 ? 1.18 : j % 3 === 1 ? 0.94 : 0.8));
 // Which bones stay together: [name, ...bones].
 function limbs(rig, human) {
-  if (human) return [['hips', HB.HIPS], ['chest', HB.CHEST, HB.CAPE], ['head', HB.HEAD], ['arm', HB.UAL], ['arm', HB.FAL, HB.OFF], ['arm', HB.UAR], ['arm', HB.FAR, HB.TOOL], ['leg', HB.THL], ['leg', HB.SHL, HB.FTL], ['leg', HB.THR], ['leg', HB.SHR, HB.FTR]];
+  if (human) return [['hips', HB.HIPS], ['chest', HB.CHEST, HB.CAPE], ['head', HB.HEAD], ['arm', HB.UAL], ['arm', HB.FAL, HB.OFF], ['arm', HB.UAR], ['arm', HB.FAR, HB.TOOL], ['leg', HB.THL], ['leg', HB.SHL, HB.FTL], ['leg', HB.THR], ['leg', HB.SHR, HB.FTR], ...(rig.bones.length > 16 ? [['tail', 16, 17], ['tail', 18, 19], ['wing', 20, 21, 22, 23], ['wing', 24, 25, 26, 27]] : [])];
   const o = [['hips', rig.hips], ['chest', rig.chest]], n = rig.neck, t = rig.tail, h = n.length > 2 ? n.length >> 1 : 0; if (h) o.push(['neck', ...n.slice(0, h)]); o.push(['head', rig.head, ...n.slice(h), ...(rig.jaw >= 0 ? [rig.jaw] : []), ...rig.trunk]); if (t.length > 2) o.push(['tail', ...t.slice(0, t.length >> 1)], ['tail', ...t.slice(t.length >> 1)]); else if (t.length) o.push(['tail', ...t]); for (const L of rig.legs) o.push(['leg', L.u], ['leg', L.l, L.f]); for (const w of rig.wings) o.push(['wing', w.a], ['wing', w.e]); const f = rig.fins, m = Math.max(1, Math.ceil(f.length / 6)); for (let i = 0; i < f.length; i += m) o.push(['fin', ...f.slice(i, i + m).map((q) => q.b)]); return o;
 }
 // Corners that touch the ground first: four points far from each other.
@@ -28,7 +28,7 @@ export function tear(s, rig, o) {
 // The body as it stands this moment: bones applied, tints baked in, only what is worn. out: bone matrices (poseBody).
 export function bake(s, out, { tints = [], mask, hold = 0 } = {}) {
   const T = new Skin(), rgb = tints.map((t) => [Math.floor(t / 65536) / 255, (Math.floor(t / 256) % 256) / 255, (t % 256) / 255]), at = (v) => { const p = [s.p[v * 3], s.p[v * 3 + 1], s.p[v * 3 + 2]], w = s.b[v * 4 + 2] / 255, m = (b, e) => { const o = b * 12 + e * 4; return out[o] * p[0] + out[o + 1] * p[1] + out[o + 2] * p[2] + out[o + 3]; }; return [0, 1, 2].map((e) => m(s.b[v * 4], e) * w + m(s.b[v * 4 + 1], e) * (1 - w)).concat(0, 0, 1); };
-  for (let i = 0; i < s.count; i += 3) { const g = s.n[i * 4 + 3]; if (g && mask !== undefined && !shows(g, mask, hold)) continue; const sl = s.c[i * 4 + 3], t = rgb[sl - 1]; T.group = g; T.tri(at(i), at(i + 1), at(i + 2), [0, 1, 2].map((e) => s.c[i * 4 + e] * (t ? t[e] * 1.02 : 1)), 0); } T.group = 0; return T;
+  for (let i = 0; i < s.count; i += 3) { const g = s.n[i * 4 + 3]; if (g && mask !== undefined && !shows(g, mask, hold)) continue; const sl = s.c[i * 4 + 3], t = rgb[sl === 6 ? 4 : sl - 1]; T.group = g; T.tri(at(i), at(i + 1), at(i + 2), [0, 1, 2].map((e) => s.c[i * 4 + e] * (t ? t[e] * 1.02 : 1)), 0); } T.group = 0; return T;
 }
 // Splits a mesh along the plane [x, y, z, d]. Returns [in front, behind], each closed with a lid, or null if it was missed.
 // o.flesh: colour of the lids. What is a lid starts at .lid in the list of corners.

@@ -19,7 +19,9 @@ export const hungerOf = (e) => [0, 0.075, 0.1, 0.17][e.fly || 0] + (e.load ? 0.0
 export function breathe(m, h, i) { const air = h.mode === 'fly'; return { fall: air && m.breath <= 0, jump: !!i.jump && (air || h.ground || m.breath >= WAKE), run: !!i.run && (!air || m.breath > 4) }; }
 const EASY = 16, STROLL = 6; // the least the regulator lets through, in the air and on foot
 // What a mortal's body can do beyond a human's: that of its race, or what an heir of the avatar has. Null for the rest.
-export const specOf = (m) => (!m || m.divine ? null : raceOf(m.cul).fly ? raceOf(m.cul) : bodyOf(m.gifts));
+// An Azhuran in the human form: strong and quick, and in the air only with wings of its own.
+const HORNED = { heir: true, soar: 0, hp: 2.2, dmg: 1.8, fly: 0, flyMost: 0, run: 8, runMost: 15, fall: 17, lift: false }, WINGS = { ...HORNED, fly: 26, flyMost: 96, fall: 30 };
+export const specOf = (m) => (!m || m.divine ? null : m.blood ? (m.blood.wings ? WINGS : HORNED) : raceOf(m.cul).fly ? raceOf(m.cul) : bodyOf(m.gifts));
 // Has it speeds that need a regulator?
 export const swiftOf = (m) => { const R = specOf(m); return !!R && (R.fly > 0 || R.runMost > 20); };
 export class Star {

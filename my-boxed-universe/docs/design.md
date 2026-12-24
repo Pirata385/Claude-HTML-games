@@ -622,7 +622,7 @@ Correções pedidas depois da 1.1:
 - Humanos que não são azhurans correm de quem está nessa forma.
 
 ## Habilidades (`src/mortal/elements.js`, `src/life/arts.js`)
-- `elements.js` só tem dados e regras: 40 habilidades, custo, teto por chifres, força e prática exigida (0, 3, 8, 16 e 28). `READY = 3` diz quantas estão acordadas; as da etapa 18 já aparecem na página, com cadeado.
+- `elements.js` só tem dados e regras: 40 habilidades, custo, teto por chifres, força e prática exigida.
 - `arts.js` age no mundo e não sabe quem chama. Quem lança descreve a própria mão, quem poupa e o que significa um golpe seu. Por isso jogador e NPCs usam o mesmo código, e os testes rodam sem tela.
 - Magia dos poços e habilidades do sangue são separadas e dividem a mana e a mão que lança (`hot`).
 
@@ -639,3 +639,49 @@ Correções pedidas depois da 1.1:
 - Antes de cada uma há 0,55 s de aviso com brilho na mão ou na boca. Entre duas passam de 5 a 11 s, e só um começa a cada 0,6 s.
 - Poupam a própria gente e quem só está por perto. Véu, espelho e corrente de ar ascendente são só do jogador.
 
+# Etapa 18 — Domínio (2.0)
+
+## As grandes habilidades (`src/life/mastery.js`)
+- São a 4ª e a 5ª de cada elemento, em arquivo próprio pelo tamanho. São métodos de `ArtWorld` e seguem as mesmas regras de `arts.js`.
+- Tudo o que tocam passa por `src/life/means.js`: funil, dobra da luz, terreno, lava, escuridão, objetos no chão, arma do jogador.
+- **Terreno:** fenda, montanha e lava alteram o mundo de verdade, numa única etapa de desfazer. Só o jogador faz isso, e nunca dentro de uma cidade nem debaixo da terra. Na mão de um NPC a fenda é só desenhada, e ninguém mais usa a montanha.
+- **Esporos:** quem respira fica com um inimigo novo entre os vizinhos por 1,6 s (`mad`). **Ímã:** `bare` são os segundos sem arma. **Santuário:** `rings`, consultado antes de qualquer golpe.
+- **Eclipse:** escurece o céu; para quem chamou, os vivos brilham como nos supersentidos.
+
+| Elemento | 4ª | 5ª |
+|---|---|---|
+| Ar | Vacuum | Cyclone |
+| Água | Whirlpool | Great wave |
+| Plantas | Spores | Living forest |
+| Terra | Fissure | Mountain |
+| Fogo | Wall of fire | Eruption |
+| Luz | Sanctuary | Sunfall |
+| Sombra | Grasp | Eclipse |
+| Plasma | Magnet | Nova |
+
+## Prática
+- Degraus em 0, 3, 7, 12 e 18, e a forma pura em 22 (antes 0, 3, 8, 16 e 28). A quinta habilidade pede de 120 a 240 usos.
+- Quem tem um chifre só aprende o seu elemento 1,6 vez mais depressa.
+
+## Forma pura (`pureOf` em `elements.js`, `src/life/aura.js`, `pureMaterial` em `shaders.js`)
+- Só para um chifre, na forma dragão, a partir do nível 22. É passiva.
+- O corpo é o mesmo, pintado por outro programa: oito aparências, com pontos sólidos ou ausentes em vez de transparência, para não precisar ordenar nada. Custa uma chamada de desenho.
+- Os cantos se movem por ruído calculado da posição, não da normal; por isso o corpo continua fechado.
+- `aura.js` solta partículas, línguas de fogo e luz ao longo do corpo.
+- Força ×1,4 além do ×1,4 da forma dragão, e cada habilidade tem um efeito próprio (`PURER`).
+- Os escolhidos das cidades também a têm quando se transformam.
+
+## Filhos (`childBlood` em `src/life/azhuran.js`, `src/mortal/kin.js`)
+- Chifres: média dos pais com variação de até 2,4. Um escolhido conta como 9,5. Um chifre nunca é herdado, e 11 só quando um dos pais tem 11.
+- Com um pai de outro povo, 68% dos chifres. Com o semideus, nada se perde.
+- Elementos só dos pais. Luz, sombra e plasma passam em 34% dos casos e vêm sozinhos.
+- O sangue fica no registro da criança. As de caixas antigas continuam como eram, sorteadas do número delas.
+
+## Corte (`src/mortal/errands.js`)
+- Cinco tarefas: prova de um elemento (ensina), duelo na forma dragão (às vezes com um amuleto), carta pelo ar com prazo, transformação para as crianças verem, conversa com um escolhido.
+- Só em cidades dos azhurans e só de quem é da corte. Cada uma conta como duas para virar cidadão.
+
+## Equilíbrio (`tests/balance2.test.mjs`)
+- Medido numa arena sem tela: dano por mana contra um e contra cinco. Floresta viva, parede de fogo e ciclone baixaram; onda, redemoinho, fenda, montanha, erupção e garras de sombra subiram.
+- Vida e força do dragão agora seguem o tamanho: 1 para sete chifres, 0,80 para dois, 1,16 para onze e 1,27 para um. A mordida passou o melhor aço, o que antes não acontecia.
+- Sangue de fogo aquece, e um dragão sente menos frio.

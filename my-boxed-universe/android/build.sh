@@ -9,7 +9,9 @@ cd "$(dirname "$0")"
 KEYSTORE=${KEYSTORE:-release.keystore} KEYSTORE_PASS=${KEYSTORE_PASS:-boxeduniverse}
 version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' ../package.json)
 IFS=. read -r major minor patch <<<"$version"
-code=$((major * 10000 + minor * 100 + patch))
+# The last digits count app builds of the same game version: raise APP_BUILD when releasing one again.
+APP_BUILD=2
+code=$(((major * 10000 + minor * 100 + patch) * 10 + APP_BUILD))
 
 rm -rf build && mkdir -p build/assets/dist build/classes build/dex
 cp ../dist/game.js ../dist/game.css build/assets/dist/

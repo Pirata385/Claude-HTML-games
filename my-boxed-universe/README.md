@@ -253,7 +253,7 @@ It needs WebGL 2. Opening `index.html` straight from disk works.
 
 ## Android app
 
-`android/` wraps the built game in a small app (Android 7 or newer) that plays offline, always fullscreen, so the fullscreen buttons are hidden there and only there. Export and import use the phone's file picker, and the Back button works like Escape. How to build the APK is at the top of [`android/build.sh`](android/build.sh).
+`android/` wraps the built game in a small app (Android 7 or newer) that plays offline, always fullscreen and in landscape, so the fullscreen buttons are hidden there and only there. Export and import use the phone's file picker, and the Back button works like Escape. How to build the APK is at the top of [`android/build.sh`](android/build.sh).
 
 ## Code
 

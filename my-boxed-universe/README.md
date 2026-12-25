@@ -119,7 +119,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Come down without powers, as a wanderer with a name and a face, or tap anybody of 18 or more and live their life: their trade, their tools, the people they know. The avatar can also give up its powers on the spot.
 - The body has health, breath and food. Falls, cold, fire and drowning hurt. Skills grow by use. **Breath** is one of them: running trains it, other hard work a little.
 - **Fight** with quick and heavy blows, a shield raised at the right moment, a step aside, a bow. Beasts and people have as much life as their bodies suggest; some run, some come back with the pack. At night predators grow bold, and a fire keeps them off.
-- **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore grow out of the rock, each at its own depth and in its own shape: gold, copper and silver in raised veins, iron in rough lumps, coal in slabs, crystals and gems in clusters. Sixty things to make, by hand, at a fire, a bench or a forge. Set up a camp: fire, tent, workbench, furnace, chest.
+- **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Eight kinds of ore grow out of the rock, each at its own depth and in its own shape: gold, copper and silver in raised veins, iron in rough lumps, coal in slabs, crystals and gems in clusters. Sixty things to make, each at its own station: a fire only cooks, a furnace smelts ore into bars, an anvil makes arms, armour and tools of metal, and a workbench does the rest, along with all that bare hands can do. Set up a camp: fire, tent, workbench, furnace, anvil, chest.
 - **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them.
 - **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
 - **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
@@ -324,7 +324,7 @@ A race that is not human is one entry in `src/life/races.js` (how it lives, how 
 
 A piece of furniture is one line in `src/inside/kit.js` and one shape in `src/render/furniture.js`; the tests check its size, that it has no holes and no flickering faces. A new kind of building gets its rooms in `src/inside/plan.js`; the tests walk through every one of them.
 
-A thing a mortal can carry is one line in `src/mortal/items.js`, a recipe another, and its picture one in `src/ui/glyphs.js`; the tests check that everything can be had somehow. Ore is a function of the seed and the place (`oreAt`), read both by the mesh that colours the rock and by the pick.
+A thing a mortal can carry is one line in `src/mortal/items.js`, a recipe another (its `at` names the one station that offers it, see `STATIONS`), and its picture one in `src/ui/glyphs.js`; the tests check that everything can be had somehow. Ore is a function of the seed and the place (`oreAt`), read both by the mesh that colours the rock and by the pick.
 
 A hurt tree is saved as a list of cut branches, counted in the order they grew. If `src/plants/grow.js` or `flora.js` changes how trees grow, old cuts land on other branches; nothing breaks.
 

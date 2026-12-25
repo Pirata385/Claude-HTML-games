@@ -11,7 +11,7 @@ import { BANNERS } from '../life/names.js';
 import { SHAPE, MOST as LITTER } from './drops.js';
 import { holds, MOST } from './torch.js';
 import { Homes } from '../inside/homes.js';
-const SOLID = { tent: [1.05, 1.5], workbench: [0.8, 0.95], furnace: [0.8, 1.6], chest: [0.45, 0.7] };
+const SOLID = { tent: [1.05, 1.5], workbench: [0.8, 0.95], furnace: [0.8, 1.6], anvil: [0.45, 0.85], chest: [0.45, 0.7] };
 export class Stead {
   constructor(living) { this.L = living; this.things = new Things(); this.extra = []; this.lights = []; this.clear(); }
   clear() { this.book = cleanBook(null); this.homes = new Homes(this.book, null); this.kin = new Kin(this.book, null); this.wells = []; this.camps = []; this.gate = null; this.season = -1; this.world = null; this.extra = []; this.lights = []; this.v = (this.v || 0) + 1; this.things.show([]); }

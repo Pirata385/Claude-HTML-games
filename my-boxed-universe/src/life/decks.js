@@ -18,6 +18,8 @@ export class Decks {
   }
   // Extents of those that touch a region.
   near(x0, z0, x1, z1) { return this.all.filter((d) => d[0] < x1 && d[2] > x0 && d[1] < z1 && d[3] > z0); }
+  // Could there be boards within r metres of a point?
+  about(x, z, r) { if (!this.grid.size) return false; const w = this.life.w; if (w.wrap) { x = w.at(x); z = w.at(z); } for (let i = Math.floor((x - r) / G); i <= Math.floor((x + r) / G); i++) for (let j = Math.floor((z - r) / G); j <= Math.floor((z + r) / G); j++) if (this.grid.has(key(i, j))) return true; return false; }
   // Height of the boards over a point, or null.
   at(x, z) {
     const w = this.life.w; if (w.wrap) { x = w.at(x); z = w.at(z); } const l = this.grid.get(key(Math.floor(x / G), Math.floor(z / G))); if (!l) return null; let y = null; for (const d of l) { if (d.len === undefined) { const X = x - d.x, Z = z - d.z, u = X * d.c + Z * d.s, v = -X * d.s + Z * d.c; if (Math.abs(u) < (d.u || 1.3) && v > (d.v0 || -2) && v < (d.v1 || 12.1) && !(y > d.y)) y = d.y; continue; } const ex = d.b[0] - d.a[0], ez = d.b[1] - d.a[1], f = ((x - d.a[0]) * ex + (z - d.a[1]) * ez) / (d.len * d.len), v = Math.abs((x - d.a[0]) * ez - (z - d.a[1]) * ex) / d.len; let h; if (d.ya !== undefined) { if (f < -0.05 || f > 1.05) continue; const bank = d.up < 1.5, over = Math.max(0, v - HALF); if (over > (bank ? Math.max(0.2, d.up) : 0.3)) continue; h = d.ya + (d.yb - d.ya) * f - (bank ? over : 0); } else { if (f < 0 || f > 1 || v > (d.wide || WIDE)) continue; h = boards(d, f); } if (!(y > h)) y = h; } return y;

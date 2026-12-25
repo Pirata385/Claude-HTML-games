@@ -713,3 +713,43 @@ Medido na tela: o mesmo quadro parado, com o plano próximo movido um pouco. O q
 - **Fogueira, lareira, fogão:** só comida. **Fornalha:** só barras. **Bigorna:** espadas, armaduras e ferramentas de metal, escudo de ferro, joias, armas de fogo e munição. **Bancada:** baú, barcos, couro, escudo de madeira, arco longo, poções, pólvora, veículos e a própria bigorna, além de tudo que a mão faz. **Mão** (tecla K): só o básico.
 - A bigorna é feita na bancada com 4 barras de bronze ou 3 de ferro, mais 2 madeiras, então ninguém precisa de uma bigorna para ter a primeira.
 - A ferraria da cidade, vista da rua, oferece bigorna, fornalha e bancada em abas separadas. Dentro dela, cada móvel abre a sua (`tests/stations.test.mjs`, cena `stations` do e2e).
+
+## Corpos sobre o relevo (`src/creatures/lay.js`, `src/life/relief.js`)
+
+**O problema.** `pose.js` move todos como se o mundo fosse um piso. A inclinação vinha de um único ponto à frente e girava o corpo em volta do quadril, mas os pés eram devolvidos a um plano horizontal invisível. A cauda não sabia do terreno. E o bicho que o jogador monta, ou em que se transforma, recebia inclinação zero (`_ride` em `src/mortal/hands.js`).
+
+**Caminhos pensados**
+
+| Caminho | A favor | Contra |
+|---|---|---|
+| Só alinhar o corpo inteiro à normal | Barato, simples | Corpo longo continua rígido: enterra a cabeça no vale e a cauda na encosta |
+| Deformar a malha no shader pela altura do chão | Sem custo na CPU | Estica ossos e dentes, não dobra pernas, e golpes e ragdoll não saberiam da pose |
+| **Dobrar a pose de piso sobre o relevo, osso por osso** (escolhido) | Vale para qualquer esqueleto e qualquer ação, e todos que usam os ossos veem a mesma pose | Custa CPU por bicho visível |
+
+**Como funciona**
+- A pose de piso diz o que cada parte *quer* fazer. O que nela está perto do chão continua perto do chão de verdade; o que ela carrega no alto fica com o corpo e só desvia. Por isso pastar, deitar, saltar e morder não precisaram de regra própria.
+- **Tronco:** arfagem, rolagem e curva da coluna pelos apoios de trás, do meio e da frente. Desce até os pés alcançarem o chão, sobe se um pé pisa alto demais ou se a barriga encosta.
+- **Cauda:** elo por elo, cada um segue o plano do chão embaixo dele. Na beira de um precipício ela segue reta, em vez de perseguir o fundo, e um apoio sobre um buraco não conta como apoio.
+- **Pescoço e cabeça:** buscam o nível, e todas as juntas dividem o desvio.
+- **Pés:** cada um vai ao chão que existe embaixo dele e se inclina com ele. A perna abre para o lado, e a articulação desliza um pouco dentro do corpo, como uma escápula.
+- **Cada espécie do seu jeito, sem tabela.** `measure` lê da pele pronta: distância entre apoios, largura, altura da perna, espessura e a parte de baixo. Corpo longo e baixo deita na encosta, corpo alto e estreito fica em pé e as pernas compensam, quem anda em duas pernas mantém o equilíbrio. Nativos e bichos da oficina entram sozinhos.
+- **O chão** é uma grade com o mesmo passo e os mesmos triângulos do terreno desenhado perto da câmera, então o pé pisa no que se vê. Cada altura é calculada uma vez e guardada; `Terrain.touch` avisa o que mudou. Pontes, água para quem nada e chão de caverna contam.
+- `beads.js` usa a mesma grade: golpes, tiros e sopros acertam o corpo onde ele está.
+- Quem está longe sente menos pontos, e quem não aparece na tela não custa nada.
+
+**De quebra.** Correndo, pastando, deitando ou mordendo, corpos baixos já afundavam até em piso plano: o basilisco corria com 69% da altura dentro do chão. O limite agora é o solo, não a pose.
+
+**O que fica de fora.** Pessoas seguem como antes. A navegação não mudou: o caminho e a posição do bicho são os mesmos. Mortos longe demais para o ragdoll ainda podem afundar. Tronco tem dois ossos, então num vale mais curto que ele o meio não encosta.
+
+**Medido** em 60 pontos do mapa `x3` com montanhas em 0,9 e inclinação média de 0,30, parado e andando. Parte do corpo abaixo do chão e erro dos pés, em % da altura do bicho:
+
+| | Corpo enterrado, p95 / máximo | | Pés fora do chão, p95 | |
+|---|---|---|---|---|
+| | Antes | Depois | Antes | Depois |
+| Basilisco | 53 / 120 | 0 / 0 | 85 | 5 |
+| Crocodilo | 41 / 80 | 0 / 0 | 94 | 2 |
+| Hidra | 12 / 33 | 0 / 0 | 20 | 0 |
+| Dragão | 0 / 19 | 0 / 0 | 17 | 1 |
+| Cervo | 0 / 0 | 0 / 0 | 13 | 1 |
+
+Os pés que restam no ar estão sobre bocas de caverna. Custo por bicho visível e por quadro, em Node: cervo de 3 para 15 µs, dragão de 5 para 23, basilisco de 5 para 29. Quem voa ou está fora da tela não paga nada, e quem fica parado não calcula alturas novas. Provas em `tests/land.test.mjs`, com todas as espécies, 4 mundos de nativos e bichos da oficina.

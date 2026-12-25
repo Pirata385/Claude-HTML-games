@@ -6,7 +6,7 @@ import { cleanMortal } from './self.js';
 import { cleanQuest } from './quests.js';
 import { MOST } from './torch.js';
 import { cleanHomes } from '../inside/homes.js';
-export const PLACED = { campfire: 'CAMPFIRE', tent: 'TENT', workbench: 'WORKBENCH', furnace: 'FURNACE', chest: 'CHEST', raft: 'RAFT', boat: 'BOAT', motor: 'CRAFT', car: 'CRAFT', plane: 'CRAFT', steamer: 'CRAFT' };
+export const PLACED = { campfire: 'CAMPFIRE', tent: 'TENT', workbench: 'WORKBENCH', furnace: 'FURNACE', anvil: 'ANVIL', chest: 'CHEST', raft: 'RAFT', boat: 'BOAT', motor: 'CRAFT', car: 'CRAFT', plane: 'CRAFT', steamer: 'CRAFT' };
 const fin = Number.isFinite, list = (v) => (Array.isArray(v) ? v : []), at = (q) => q && fin(q.x) && fin(q.y) && fin(q.z), bagOf = (b) => list(b).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 60).map(([k, n]) => [k, Math.min(99, Math.floor(n))]);
 export function cleanBook(b) {
   const o = { v: 1, me: null, placed: [], torches: [], graves: [], empty: {}, opened: {}, done: {}, past: [], homes: [], drops: [], kids: [], due: [] }; if (!b || typeof b !== 'object') return o; o.me = cleanMortal(b.me); if (o.me) { o.me.quests = o.me.quests.map(cleanQuest).filter(Boolean); if (!fin(o.me.left)) delete o.me.left; }

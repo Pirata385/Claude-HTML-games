@@ -230,7 +230,7 @@ A Etapa 5 foi aprovada ("ficou ótimo"). Junto veio um pedido, feito antes: a **
 **Fazer**
 - **Combate:** golpe leve e pesado, bloqueio, esquiva, arco. Cada bicho e pessoa tem vida tirada do corpo e do ofício, foge ou revida conforme o temperamento.
 - **Minerar:** a picareta cava o terreno de verdade. Veios de carvão, cobre, estanho, ferro, prata, ouro e gemas aparecem na rocha conforme a profundidade.
-- **Colher, derrubar, pescar, esfolar**, e fabricar na mão, na fogueira, na bancada ou na forja. Acampamento próprio: fogueira, tenda, bancada, fornalha, baú.
+- **Colher, derrubar, pescar, esfolar**, e fabricar na mão, na fogueira, na bancada, na fornalha ou na bigorna. Acampamento próprio: fogueira, tenda, bancada, fornalha, bigorna, baú.
 - **Montar e domar:** quem alimenta um animal pode conquistá-lo. Vale para nativos e para criaturas da oficina; as que voam levam o mortal pelo ar.
 - **Barcos:** jangada e veleiro, comprados no cais ou construídos.
 
@@ -707,3 +707,9 @@ Medido na tela: o mesmo quadro parado, com o plano próximo movido um pouco. O q
 
 ## Mira através das casas
 - `Powers._along` procurava gente antes e só olhava as casas se não achasse ninguém, então a telecinese pegava quem estava atrás da parede. Agora uma parede na frente ganha. Quem está diante da casa, encostado nela ou no telhado continua sendo o alvo (`tests/sight.test.mjs`).
+
+## Estações de fabricação
+- Cada receita pertence a uma estação só (`STATIONS` e `recipesAt` em `src/mortal/items.js`), e a tela mostra apenas a lista da estação aberta.
+- **Fogueira, lareira, fogão:** só comida. **Fornalha:** só barras. **Bigorna:** espadas, armaduras e ferramentas de metal, escudo de ferro, joias, armas de fogo e munição. **Bancada:** baú, barcos, couro, escudo de madeira, arco longo, poções, pólvora, veículos e a própria bigorna, além de tudo que a mão faz. **Mão** (tecla K): só o básico.
+- A bigorna é feita na bancada com 4 barras de bronze ou 3 de ferro, mais 2 madeiras, então ninguém precisa de uma bigorna para ter a primeira.
+- A ferraria da cidade, vista da rua, oferece bigorna, fornalha e bancada em abas separadas. Dentro dela, cada móvel abre a sua (`tests/stations.test.mjs`, cena `stations` do e2e).

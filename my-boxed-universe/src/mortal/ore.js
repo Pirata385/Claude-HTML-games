@@ -31,14 +31,10 @@ export function bouldersOf(v) {
   } return o;
 }
 
-// ---- what a pick does. Holes grow with it: 1.1 m wide with a stone pick, 1.7 m with one of steel, nearly as large as a person.
-export const BITE = [0.66, 0.74, 0.84, 0.94]; // radius in metres
-// The middle of the hole for a blow at p in the direction d. The rock is drawn from points one metre apart, and a small hole
-// between them would not be seen; so it leans towards the nearest one that is still rock, but never leaves p behind.
-export function biteAt(p, d, tier, solid) {
-  const r = BITE[tier], c = p.map((v, e) => v + d[e] * r * 0.45), f = c.map(Math.floor); let best = null, m = 1e9; for (let i = 0; i < 8; i++) { const q = [f[0] + (i & 1), f[1] + (i >> 1 & 1), f[2] + (i >> 2)], l = Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]); if (l < m && solid(...q)) { m = l; best = q; } }
-  if (best && m > r - 0.25) for (let e = 0; e < 3; e++) c[e] += (best[e] - c[e]) / m * (m - r + 0.25); const l = Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]), k = Math.min(1, r * 0.92 / (l || 1)); return { x: p[0] + (c[0] - p[0]) * k, y: p[1] + (c[1] - p[1]) * k, z: p[2] + (c[2] - p[2]) * k, r };
-}
+// ---- what a pick does. Holes grow with it: 1.7 m wide with a stone pick, and about a quarter of a metre more with every better one.
+export const BITE = [0.95, 1.1, 1.25, 1.4]; // radius in metres
+// The hole for a blow at p in the direction d.
+export function biteAt(p, d, tier) { const r = BITE[tier], [x, y, z] = p.map((v, e) => v + d[e] * r * 0.45); return { x, y, z, r }; }
 // One bite out of the ground. what: 'soil' or 'stone'. tier: of the pick, -1 for bare hands. Soil hardly ever holds a stone.
 export function yieldOf(what, tier, rnd = Math.random) { if (tier < 0) return []; if (what === 'soil') return rnd() > 0.97 ? [['stone', 1]] : []; return [['stone', 1 + (rnd() < tier * 0.2 ? 1 : 0)]]; }
 // One blow at a boulder: how much ore comes loose, 0 when the pick is too soft for it.

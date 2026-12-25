@@ -775,17 +775,17 @@ Os pés que restam no ar estão sobre bocas de caverna. Custo por bicho visível
 - **Pedras da superfície:** quebrada, a pedra conta como árvore derrubada que nunca volta. A caixa lembra as últimas 1500 árvores e pedras.
 - **Solo:** `rocky` decide a cor e o que a picareta acha, com uma transição de cerca de 1 m em volta dos 11. Rocha nua recebe a luz do fogo com menos laranja, senão o cinza parecia terra à luz da tocha.
 
-**Buracos.** Diâmetro medido na parede, em metros, e o que se vê na malha de 1 m:
+**Buracos.** Largura da abertura na parede, em metros. O jogador tem 1,8:
 
-| Picareta | Antes, visto | Agora | Agora, visto |
-|---|---|---|---|
-| Pedra | 2,1 | 1,1 | 1,6 |
-| Bronze | 2,3 | 1,3 | 1,8 |
-| Ferro | 2,6 | 1,5 | 2,0 |
-| Aço | 2,8 | 1,7 | 2,3 |
+| Picareta | Antes | Agora |
+|---|---|---|
+| Pedra | 1,7 | 1,7 |
+| Bronze | 1,9 | 2,0 |
+| Ferro | 2,0 | 2,2 |
+| Aço | 2,2 | 2,5 |
 
-O jogador tem 1,8 m. Buracos menores que isso somem entre os pontos da malha, por isso o centro de cada um se inclina para o ponto de rocha mais próximo.
+A primeira versão encolhia todos, até 1,1 na de pedra, para que a de aço ficasse quase do tamanho do jogador. O dono do jogo preferiu a de pedra como era e as seguintes um pouco maiores.
 
 **De quebra.** Em túneis abaixo do nível do mar a mira batia numa água que não estava lá, e o golpe caía no próprio rosto. No inverno nevava dentro de túneis fechados.
 
-**Medido.** Em 40 cavernas do mapa `x3`, 23 rochas em 24 m de cada uma. Em 200 túneis retos entre 6 e 32 m de fundo, de 1 a 2 rochas a cada 100 m, e outras 3 a 5 que brilham atrás da parede. Achar o que está à vista custa de 0,02 a 0,23 ms por quadro em Node, no pior 3,6. No Low, visto de 12 m de altura, de 220 para 217 mil triângulos. Provas em `tests/ore.test.mjs` e `tests/lodes.test.mjs`, e no navegador em `mining`.
+**Medido.** Em 40 cavernas do mapa `x3`, 23 rochas em 24 m de cada uma. Em 200 túneis retos entre 6 e 32 m de fundo, de 1 a 3 rochas a cada 100 m com a picareta de bronze, e outras 2 a 5 que brilham atrás da parede. Achar o que está à vista custa de 0,02 a 0,23 ms por quadro em Node, no pior 3,6. No Low, visto de 12 m de altura, de 220 para 217 mil triângulos. Provas em `tests/ore.test.mjs` e `tests/lodes.test.mjs`, e no navegador em `mining`.

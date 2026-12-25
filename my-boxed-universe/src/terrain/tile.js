@@ -1,7 +1,6 @@
 // Builds everything one square of the world needs for drawing: ground, water and plants.
 // Far squares use the height field. Leaf squares near the camera can use real volume (caves, holes, overhangs).
-import { veinAt } from '../mortal/ore.js';
-import { growOre } from './oreMesh.js';
+import { rocky } from '../mortal/ore.js';
 import { hash2, hashInt } from '../core/rng.js';
 import { clamp, smooth } from '../core/noise.js';
 import { BIOMES, B } from '../world/biomes.js';
@@ -14,7 +13,7 @@ import { tinter, lean } from '../cosmos/tint.js';
 
 export const RES = 32, LEAF_SIZE = 32;
 export const leafLevel = (side) => { let l = 0; while (side > LEAF_SIZE) { side /= 2; l++; } return l; };
-const SAND = [222, 186, 118], CARD = [201, 150, 92], STONE = [[116, 98, 88], [98, 84, 80], [131, 112, 96], [86, 76, 78]];
+const SAND = [222, 186, 118], CARD = [201, 150, 92], SOILS = [[122, 84, 52], [106, 72, 45], [134, 95, 60], [94, 64, 41]], STONE = [[120, 119, 122], [101, 101, 106], [134, 133, 134], [88, 89, 95]]; // the ground below the grass: brown layers, then grey ones
 const EARTH = [156, 120, 78], TILLED = [118, 82, 50], PAVED = [150, 142, 134], TAR = [78, 78, 84];
 const out = { r: 0, g: 0, b: 0, w0: 0, w1: 0, w2: 0, glow: 0 };
 
@@ -85,9 +84,9 @@ function scatter(world, x0, z0, T, step, o) {
 export function buildTile(world, lvl, ix, iz, opt = {}) {
   const own = world.m.params && world.m.params.planet; tint = tinter(own);
   const side = world.m.side, T = side / 2 ** lvl, step = T / RES, x0 = -side / 2 + ix * T, z0 = -side / 2 + iz * T, n = RES + 1;
-  const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep, opt.ore === false || opt.quick ? 0 : opt.dense === false ? 1 : 2)) || heights(world, x0, z0, step);
+  const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep)) || heights(world, x0, z0, step);
   t.water = waterMesh(x0, step, t.H, t.W, n, t.F); delete t.H; delete t.W; delete t.F;
-  // quick: only the ground itself, for a hole somebody is waiting to see. Trees, grass and ore follow in a moment.
+  // quick: only the ground itself, for a hole somebody is waiting to see. Trees and grass follow in a moment.
   if (opt.quick) { t.quick = true; t.props = t.start = null; } else { const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; } t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE);
   let min = 1e9, max = -1e9; for (let i = 1; i < t.pos.length; i += 3) { const v = t.pos[i]; if (v < min) min = v; if (v > max) max = v; } t.min = min; t.max = Math.max(max, t.water ? 0 : max); return t;
 }
@@ -113,7 +112,7 @@ const MEMO = new Map();
 export const forget = () => MEMO.clear();
 // Takes away what stood in the ground that holes have removed. props: eight numbers each, the fourth is the size.
 export function unroot(props, ops) { for (let i = 0; i < props.length; i += 8) for (const o of ops) { const x = props[i] - o[0], y = props[i + 1] - o[1], z = props[i + 2] - o[2], r = o[3] + 0.35; if (x * x + y * y + z * z < r * r) { props[i + 3] = 0; break; } } }
-function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
+function volume(world, x0, z0, depth, enclosed, span) {
   const N = 34, n = RES + 1, ed = world.edits, ny0 = (lo) => Math.floor((Math.max(Math.floor(world.floor) - 2, Math.floor(span ? Math.min(lo - 8, span[0]) : lo - depth))) / 8) * 8, top = (lo, hi) => (span && lo - 8 > span[1] ? Math.ceil(span[1]) : Math.ceil(hi) + 2), at = (i, j, k) => (k * N + i) * ny + j;
   // What was worked out before is kept: a hole that is dug changes a few cells of it, and nothing has to be asked anew.
   const key = `${x0}|${z0}|${depth}|${span ? span.join() : ''}`, reaches = (o) => o[0] + o[3] + 2 > x0 - 2 && o[0] - o[3] - 2 < x0 + 34 && o[2] + o[3] + 2 > z0 - 2 && o[2] - o[3] - 2 < z0 + 34; let memo = MEMO.get(key); if (memo && (memo.world !== world || memo.turn !== ed.turn || memo.count > ed.ops.length)) memo = null; let news = null; if (memo) { news = ed.ops.slice(memo.count).filter(reaches); let lo = memo.lo; for (const o of news) lo = Math.min(lo, o[1] - o[3]); if (ny0(lo) !== memo.y0 || top(lo, memo.hi) !== memo.y1) memo = null; else memo.lo = lo; }
@@ -167,7 +166,7 @@ function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
     q = p + N * ny; if (D[q] > 0 !== s) quad(i, j, k, 1, !s, seen[s ? q : p]);
     q = p + 1; if (D[q] > 0 !== s) quad(i, j, k, 2, !s, seen[s ? q : p]);
   }
-  const vn = pos.length / 3, o = { nrm: new Int8Array(vn * 4), col: new Uint8Array(vn * 4), mat: new Uint8Array(vn * 4) }, nr = [0, 0, 0], tones = new Array(N * N), plain = new Uint8Array(vn);
+  const vn = pos.length / 3, o = { nrm: new Int8Array(vn * 4), col: new Uint8Array(vn * 4), mat: new Uint8Array(vn * 4) }, nr = [0, 0, 0], tones = new Array(N * N);
   for (let e = 0; e < vn; e++) {
     const px = pos[e * 3], py = pos[e * 3 + 1], pz = pos[e * 3 + 2], i = clamp(Math.round(px + 1), 0, N - 1), k = clamp(Math.round(pz + 1), 0, N - 1), q = k * N + i, c = cols[q]; nr[0] = nor[e * 3]; nr[1] = nor[e * 3 + 1]; nr[2] = nor[e * 3 + 2];
     let open = c.h; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = i + a, Y = k + b; if (X >= 0 && Y >= 0 && X < N && Y < N) open = Math.min(open, cols[Y * N + X].h); }
@@ -175,18 +174,16 @@ function volume(world, x0, z0, depth, enclosed, span, fine = 2) {
     if (tones[q] === undefined) { Object.assign(world.S, c); tones[q] = world.landBiome(wx, wz, 1); }
     if (dep < 1.7 && nr[1] > 0.3) paint(world, wx, wz, 1, nr[1], tones[q], c);
     else {
-      const wob = world.n2(world.s2 + 60, wx, wz, 23) * 3, band = STONE[(Math.floor((py + wob) / 3.2) & 3)], f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tones[q]].side, near = smooth(7, 1, dep) * 0.8;
-      out.r = (band[0] + (s[0] - band[0]) * near) * f; out.g = (band[1] + (s[1] - band[1]) * near) * f; out.b = (band[2] + (s[2] - band[2]) * near) * f; out.w0 = 0; out.w1 = 1; out.w2 = 0; out.glow = 0; for (const p of deep) if (p.k !== 'mine' && py > p.y0 - 0.8 && py < p.y1 + 0.8 && partDist(p, x0 + px, py, z0 + pz) < 0.7) { const c = p.k === 'crypt' ? (nr[1] > 0.7 ? [150, 142, 136] : [122, 114, 116]) : nr[1] > 0.7 ? [126, 142, 146] : [96, 112, 122], b = 0.84 + 0.24 * hash2(11, Math.round((wx + (Math.round(py) & 1)) / 2), Math.round(py) * 7 + Math.round(wz / 2)); out.r = c[0] * b; out.g = c[1] * b; out.b = c[2] * b; out.w1 = 0.6; break; }
-      plain[e] = out.w1 === 1 && dep > 1.5 ? 1 : 0;
+      // Soil, with a little of what the land is made of here, and below it bare rock. The pick asks the same question (mortal/ore.js).
+      const wob = world.n2(world.s2 + 60, wx, wz, 23) * 3, n = Math.floor((py + wob) / 3.2) & 3, hard = rocky(world, wx, wz, dep), f = 0.9 + 0.2 * hash2(hashInt(world.s2, Math.round(py)), wx, wz), s = BIOMES[tones[q]].side, own = 0.18 + 0.67 * smooth(2, 0.8, dep), tone = [0, 1, 2].map((e) => { const soil = SOILS[n][e] + (s[e] - SOILS[n][e]) * own; return (soil + (STONE[n][e] - soil) * hard) * f; });
+      out.r = tone[0]; out.g = tone[1]; out.b = tone[2]; out.w0 = 0; out.w1 = 0.25 + 0.75 * hard; out.w2 = 0.75 * (1 - hard); out.glow = 0; for (const p of deep) if (p.k !== 'mine' && py > p.y0 - 0.8 && py < p.y1 + 0.8 && partDist(p, x0 + px, py, z0 + pz) < 0.7) { const c = p.k === 'crypt' ? (nr[1] > 0.7 ? [150, 142, 136] : [122, 114, 116]) : nr[1] > 0.7 ? [126, 142, 146] : [96, 112, 122], b = 0.84 + 0.24 * hash2(11, Math.round((wx + (Math.round(py) & 1)) / 2), Math.round(py) * 7 + Math.round(wz / 2)); out.r = c[0] * b; out.g = c[1] * b; out.b = c[2] * b; out.w1 = 0.6; break; }
       if (py < world.floor + 0.8) { const F = world.wrap ? [92, 40, 26] : CARD; out.r = F[0]; out.g = F[1]; out.b = F[2]; out.w1 = 0.2; if (world.wrap) out.glow = 1; }
     } put(o, e, nr, clamp(sky * 255, 26, 255));
   }
-  // Ore grows out of the bare rock. It goes last, where nothing casts a shadow.
-  let any = false; if (enclosed && fine) for (let e = 0; e < vn && !any; e++) any = plain[e] === 1; const all = any ? shown.concat(hid) : null, dep = (x, y, z) => { const i = clamp(Math.round(x + 1), 0, N - 1), k = clamp(Math.round(z + 1), 0, N - 1); return cols[k * N + i].h0 - y; }, near = new Set(); if (any) for (let e = 0; e < vn; e++) if (plain[e]) near.add(e); const rock = any ? all.filter((_, i) => { const t = i - (i % 3); return near.has(all[t]) && near.has(all[t + 1]) && near.has(all[t + 2]); }) : null, homes = deep.filter((p) => p.k === 'city') /* whoever lives in the rock has long dug out what was to be seen */, G = rock && rock.length ? growOre({ fine, pos, nor, idx: rock, x0, z0, seed: world.m.seed, dep, sky: (e) => o.mat[e * 4 + 3], vein: (x, y, z, d) => (homes.length && homes.some((p) => partDist(p, x, y, z) < 1.3) ? null : veinAt(world.m.seed, x, y, z, d)) }) : null, gn = G ? G.pos.length / 3 : 0; let P = pos; if (G) { P = pos.concat(G.pos); for (const [k, L] of [['nrm', Int8Array], ['col', Uint8Array], ['mat', Uint8Array]]) { const b = new L((vn + gn) * 4); b.set(o[k]); o[k] = b; } for (let e = 0; e < gn; e++) { const q = (vn + e) * 4, a = e * 3; for (let c = 0; c < 3; c++) { o.nrm[q + c] = Math.round(G.nor[a + c] * 127); o.col[q + c] = clamp(G.col[a + c], 0, 255); } o.col[q + 3] = 255 - G.glow[e] * 255; o.mat[q] = o.mat[q + 1] = o.mat[q + 2] = 204; o.mat[q + 3] = G.sky[e]; } for (const i of G.idx) hid.push(vn + i); }
-  const Big = vn + gn > 65535 ? Uint32Array : Uint16Array, idx = new Big(shown.length + hid.length); idx.set(shown); idx.set(hid, shown.length);
+  const Big = vn > 65535 ? Uint32Array : Uint16Array, idx = new Big(shown.length + hid.length); idx.set(shown); idx.set(hid, shown.length);
   // From afar its shadow is cast by a coarse sheet over the ground.
   let cast = null; if (!enclosed) { const g = RES / 2 + 1; cast = new Float32Array(g * g * 3); for (let k = 0; k < g; k++) for (let i = 0; i < g; i++) { const e = (k * g + i) * 3; cast[e] = i * 2; cast[e + 1] = cols[(k * 2 + 1) * N + i * 2 + 1].h - 0.35; cast[e + 2] = k * 2; } }
-  return { lit, ore: G ? G.idx.length / 3 : 0, pos: Float32Array.from(P), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, F, bottom: y0, cast };
+  return { lit, pos: Float32Array.from(pos), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, F, bottom: y0, cast };
 }
 // cube edges: corner a, corner b, start xyz, direction xyz. Corner bits: 1 = x, 2 = y, 4 = z
 const EDGES = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) EDGES.push([a, a | b, a & 1, (a >> 1) & 1, (a >> 2) & 1, b === 1 ? 1 : 0, b === 2 ? 1 : 0, b === 4 ? 1 : 0]);

@@ -1,8 +1,8 @@
-// The few trees that have a story: a branch was broken, or somebody felled them. All others follow from the seed. A tree is
+// The few trees that have a story: a branch was broken, or somebody felled them. Stones that were broken up count as felled, for good. All others follow from the seed. A tree is
 // given as a prop: { x, z, type, scale, rot, q }. Nothing here draws.
 import { ageOf, lifeOf, luckOf, stageAt, variantOf } from './age.js';
 import { skeleton, stepOf, unitOf } from './mesh.js';
-const MOST = 700, CUTS = 9;
+const MOST = 1500, CUTS = 9;
 export const keyAt = (x, z) => (Math.round(x * 8) + 262144) * 524288 + Math.round(z * 8) + 262144;
 export class Grove {
   constructor(flora, world = null) { this.w = world; this.flora = flora; this.trees = new Map(); this.v = 0; }

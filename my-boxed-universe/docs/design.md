@@ -753,3 +753,39 @@ Medido na tela: o mesmo quadro parado, com o plano próximo movido um pouco. O q
 | Cervo | 0 / 0 | 0 / 0 | 13 | 1 |
 
 Os pés que restam no ar estão sobre bocas de caverna. Custo por bicho visível e por quadro, em Node: cervo de 3 para 15 µs, dragão de 5 para 23, basilisco de 5 para 29. Quem voa ou está fora da tela não paga nada, e quem fica parado não calcula alturas novas. Provas em `tests/land.test.mjs`, com todas as espécies, 4 mundos de nativos e bichos da oficina.
+
+## Rochas de minério, geodos e solo
+
+**Pedido.** Os minérios deixam de ficar encrustados no solo. Ficam em rochas que se sobressaem e soltam um pouco a cada batida da picareta certa, até se esgotar; aí a pedra se estilhaça e dá mais um pouco de minério e pedras. Podem ser achados nas cavernas ou cavando. Picaretas melhores abrem buracos um pouco maiores, a última quase do tamanho do jogador. Cristais vêm em geodos. As pedras da superfície se estilhaçam e somem. De 1 a 11 m o solo é marrom e quase nunca dá pedra; dali para baixo é cinza e dá pedra.
+
+**Caminhos vistos**
+
+| | A favor | Contra |
+|---|---|---|
+| Rochas dentro da malha do terreno, como os veios de antes | Nenhum desenho a mais | Não perdem pedaços nem se quebram sem refazer o quadrado inteiro |
+| Rochas guardadas na caixa, uma a uma | Simples de ler | A caixa cresce com o mundo, e caixas antigas não teriam nenhuma |
+| **Rochas que seguem da semente, e a caixa guarda só o que já foi batido** (escolhido) | Valem em caixas antigas e planetas, e quase não ocupam lugar | É preciso descobrir quais estão à vista |
+
+**Como funciona**
+- **Onde:** os veios são os de antes (`veinOf`), e cada um agora é um punhado de 4 a 8 rochas. Perto de uma caverna a rocha encosta na parede; longe, fica enterrada até um túnel chegar nela. A busca usa o terreno sem buracos (`World.grown`), então cavar nunca muda o lugar de uma rocha.
+- **À vista:** 14 pontos na superfície dizem se há ar em volta. A que um túnel só roçou sai um pouco da parede, a que perde todo apoio cai até o piso, e uma explosão bem maior que uma picareta a destrói. De cima do chão só aparecem as que ficam perto de uma abertura.
+- **Batida:** cada golpe solta de 1 a 3 unidades, de um total de 4 a 9. O que não cabe na bolsa fica na rocha. No fim ela se parte de verdade, com a mesma física dos troncos, e dá mais 1 a 3 de minério e 2 a 4 de pedra. Picareta fraca só avisa de qual precisa.
+- **Geodo:** casca opaca com uma rachadura. Abre em dois tempos, virado para o lado livre, e só solta de 3 a 6 cristais quando quebra.
+- **Pista:** quem cava ao lado de uma rocha escondida vê um brilho da cor do minério naquele lado da parede.
+- **Pedras da superfície:** quebrada, a pedra conta como árvore derrubada que nunca volta. A caixa lembra as últimas 1500 árvores e pedras.
+- **Solo:** `rocky` decide a cor e o que a picareta acha, com uma transição de cerca de 1 m em volta dos 11. Rocha nua recebe a luz do fogo com menos laranja, senão o cinza parecia terra à luz da tocha.
+
+**Buracos.** Diâmetro medido na parede, em metros, e o que se vê na malha de 1 m:
+
+| Picareta | Antes, visto | Agora | Agora, visto |
+|---|---|---|---|
+| Pedra | 2,1 | 1,1 | 1,6 |
+| Bronze | 2,3 | 1,3 | 1,8 |
+| Ferro | 2,6 | 1,5 | 2,0 |
+| Aço | 2,8 | 1,7 | 2,3 |
+
+O jogador tem 1,8 m. Buracos menores que isso somem entre os pontos da malha, por isso o centro de cada um se inclina para o ponto de rocha mais próximo.
+
+**De quebra.** Em túneis abaixo do nível do mar a mira batia numa água que não estava lá, e o golpe caía no próprio rosto. No inverno nevava dentro de túneis fechados.
+
+**Medido.** Em 40 cavernas do mapa `x3`, 23 rochas em 24 m de cada uma. Em 200 túneis retos entre 6 e 32 m de fundo, de 1 a 2 rochas a cada 100 m, e outras 3 a 5 que brilham atrás da parede. Achar o que está à vista custa de 0,02 a 0,23 ms por quadro em Node, no pior 3,6. No Low, visto de 12 m de altura, de 220 para 217 mil triângulos. Provas em `tests/ore.test.mjs` e `tests/lodes.test.mjs`, e no navegador em `mining`.

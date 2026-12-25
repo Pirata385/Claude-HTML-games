@@ -1,29 +1,14 @@
 // Turns "how it moves" into bone matrices. Pure functions of a small state; feet are placed by a two-bone reach, so
 // they stay planted while the body travels. Twelve numbers per bone, three texels of the bone texture.
 import { clamp, lerp, smooth } from '../core/noise.js';
-const LOC = new Float32Array(64 * 3), POS = new Float32Array(64 * 3), W = new Float32Array(64 * 12), wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-// Writes world matrices for all bones. LOC: rotation x, y, z per bone; POS: extra shift per bone.
-export function solve(rig, out, at) {
-  const B = rig.bones; for (let i = 0; i < B.length; i++) {
-    const b = B[i], x = LOC[i * 3], y = LOC[i * 3 + 1], z = LOC[i * 3 + 2], cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);
-    // R = Ry * Rx * Rz
-    const r0 = cy * cz + sy * sx * sz, r1 = -cy * sz + sy * sx * cz, r2 = sy * cx, r3 = cx * sz, r4 = cx * cz, r5 = -sx, r6 = -sy * cz + cy * sx * sz, r7 = sy * sz + cy * sx * cz, r8 = cy * cx, tx = b.x + POS[i * 3] - r0 * b.x - r1 * b.y - r2 * b.z, ty = b.y + POS[i * 3 + 1] - r3 * b.x - r4 * b.y - r5 * b.z, tz = b.z + POS[i * 3 + 2] - r6 * b.x - r7 * b.y - r8 * b.z, o = i * 12;
-    if (b.p < 0) { W[o] = r0; W[o + 1] = r1; W[o + 2] = r2; W[o + 3] = tx; W[o + 4] = r3; W[o + 5] = r4; W[o + 6] = r5; W[o + 7] = ty; W[o + 8] = r6; W[o + 9] = r7; W[o + 10] = r8; W[o + 11] = tz; continue; }
-    const p = b.p * 12; for (let e = 0; e < 12; e += 4) { const a = W[p + e], c = W[p + e + 1], d = W[p + e + 2]; W[o + e] = a * r0 + c * r3 + d * r6; W[o + e + 1] = a * r1 + c * r4 + d * r7; W[o + e + 2] = a * r2 + c * r5 + d * r8; W[o + e + 3] = a * tx + c * ty + d * tz + W[p + e + 3]; }
-  } out.set(W.subarray(0, B.length * 12), at);
-}
-const rot = (i, x, y, z) => { LOC[i * 3] = x; LOC[i * 3 + 1] = y; LOC[i * 3 + 2] = z; }, turnX = (i, x) => { LOC[i * 3] += x; }, clear = (n) => { LOC.fill(0, 0, n * 3); POS.fill(0, 0, n * 3); };
-// Bends a leg so that its toe reaches (z, y) in its parent's rest space; heel lifts the ankle around the toe.
-function reach(L, z, y, heel) {
-  const [H, K, A, T] = L.P, ch = Math.cos(heel), sh = Math.sin(heel), dz = A[0] - T[0], dy = A[1] - T[1], az = z + dy * sh + dz * ch, ay = y + dy * ch - dz * sh, a = L.L1, b = L.L2; let vz = az - H[0], vy = ay - H[1], d = Math.hypot(vz, vy) || 1e-6; const q = clamp(d, Math.abs(a - b) * 1.02 + 1e-4, (a + b) * 0.998); vz *= q / d; vy *= q / d; d = q;
-  const side = (K[0] - H[0]) * (A[1] - H[1]) - (K[1] - H[1]) * (A[0] - H[0]) > 0 ? 1 : -1, th = Math.atan2(vz, vy), al = Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), kn = th + side * al, kz = H[0] + Math.sin(kn) * a, ky = H[1] + Math.cos(kn) * a, u = wrapA(kn - Math.atan2(K[0] - H[0], K[1] - H[1])), lo = wrapA(Math.atan2(H[0] + vz - kz, H[1] + vy - ky) - Math.atan2(A[0] - K[0], A[1] - K[1])); LOC[L.u * 3] = u; LOC[L.l * 3] = wrapA(lo - u); LOC[L.f * 3] = heel - lo;
-}
+import { LOC, POS, clear, reach, rot, solve, toEuler, turnX } from './bones.js';
+import { drape } from './lay.js';
 // Wings of something that walks lie folded along its sides: the arm up and back, the hand down and back. The three angles
 // belong to the left side; the right one mirrors them. open: 0 folded, 1 spread.
 const FOLD = (() => { const a = -0.8, c = Math.cos(a), s = Math.sin(a), m = [[0, -1, 0], [-s, 0, c], [-c, 0, -s]]; return [Math.asin(-m[1][2]) * 0.97, Math.atan2(m[0][2], m[2][2]), Math.atan2(m[1][0], m[1][1])]; })();
 // Leather wings are far larger: the arm lies back along the flank, the hand runs on from it towards the tail, and the
 // skin hangs from both like a cloak. x: where the bone points, up: where its leading edge looks.
-const toEuler = (m) => [Math.asin(clamp(-m[1][2], -1, 1)), Math.atan2(m[0][2], m[2][2]), Math.atan2(m[1][0], m[1][1])], unit = (v) => { const l = Math.hypot(...v); return v.map((q) => q / l); }, dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (v) => { const l = Math.hypot(...v); return v.map((q) => q / l); }, dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const frame = (x, up) => { x = unit(x); const d = dot3(up, x), z = unit(up.map((v, i) => v - x[i] * d)), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]; return [0, 1, 2].map((i) => [x[i], y[i], z[i]]); }, under = (P, Q) => [0, 1, 2].map((i) => [0, 1, 2].map((j) => P[0][i] * Q[0][j] + P[1][i] * Q[1][j] + P[2][i] * Q[2][j]));
 const CLOAK = (() => { const A = frame([0.42, 0.5, -0.78], [0.3, 0.8, 0.5]), H = frame([-0.1, -0.2, -0.97], [0.45, 0.88, -0.2]); return [toEuler(A), toEuler(under(A, H))]; })();
 const set3 = (b, s, q, k) => { LOC[b * 3] = q[0] * k; LOC[b * 3 + 1] = s * q[1] * k; LOC[b * 3 + 2] = s * q[2] * k; }, shut = (w, k) => { LOC[w.f2 * 3 + 1] = w.side * w.t2 * k; LOC[w.f3 * 3 + 1] = w.side * w.t3 * k; };
@@ -76,9 +61,10 @@ function aloft(rig, st) {
 }
 const keepL = new Float32Array(64 * 3), keepP = new Float32Array(64 * 3);
 // air: 0 on its feet, 1 flying, between: taking off or coming down. Only for bodies that do both.
+// land: the ground under it (see lay.js), or nothing for a level floor.
 export function poseBody(rig, st, out, at) {
-  const n = rig.bones.length, k = rig.air ? clamp(st.air || 0, 0, 1) : 0; if (k < 1) stand(rig, st); if (k > 0) { if (k < 1) { keepL.set(LOC); keepP.set(POS); } clear(n); aloft(rig, st); if (k < 1) for (let i = 0; i < n * 3; i++) { LOC[i] = keepL[i] + (LOC[i] - keepL[i]) * k; POS[i] = keepP[i] + (POS[i] - keepP[i]) * k; } } solve(rig, out, at);
+  const n = rig.bones.length, k = rig.air ? clamp(st.air || 0, 0, 1) : 0; if (k < 1) { stand(rig, st); if (st.land) drape(rig, st); } if (k > 0) { if (k < 1) { keepL.set(LOC); keepP.set(POS); } clear(n); aloft(rig, st); if (k < 1) for (let i = 0; i < n * 3; i++) { LOC[i] = keepL[i] + (LOC[i] - keepL[i]) * k; POS[i] = keepP[i] + (POS[i] - keepP[i]) * k; } } solve(rig, out, at);
 }
-export { LOC, POS, clear, rot, reach };
+export { LOC, POS, clear, rot, reach, solve };
 // For other skeletons: a frame from two directions, a turn within a turn, and the three angles that make it.
 export const shapes = { frame, under, euler: toEuler };

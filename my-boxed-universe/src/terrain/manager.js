@@ -34,8 +34,8 @@ export class Terrain {
   lookup(no) { return this.asked.get(no); }
   // Whoever looks has walked over the seam and is put back into the map; every square goes along, so nothing changes on screen.
   shift(dx, dz) { const old = [...this.nodes.values()]; this.nodes.clear(); for (const n of old) { n.x += Math.round(dx / n.T); n.z += Math.round(dz / n.T); n.x0 += dx; n.z0 += dz; n.key = id(n.l, n.x, n.z); this.nodes.set(n.key, n); for (const m of [n.mesh, n.water, n.cast]) if (m) { m.matrix.elements[12] += dx; m.matrix.elements[14] += dz; m.matrixWorld.copy(m.matrix); } if (n.tile) { const p = n.tile.props; for (let i = 0; i < p.length; i += 8) { p[i] += dx; p[i + 2] += dz; } } } this.sig = -1; }
-  // The player changed something inside this rectangle.
-  touch(b) { const w = this.world, p = w.edits.drain(); this.stamp++; this.hot = 2.5; this.pool.all({ t: 'patch', patch: p }); const S = w.m.side, O = w.wrap ? [-2 * S, -S, 0, S, 2 * S] : [0]; for (const n of this.nodes.values()) { const e = n.T / RES * 2 + 1; for (const X of O) for (const Z of O) if (n.x0 - e < b.x1 + X && n.x0 + n.T + e > b.x0 + X && n.z0 - e < b.z1 + Z && n.z0 + n.T + e > b.z0 + Z) n.dirty = this.stamp; } }
+  // The player changed something inside this rectangle. moved: somebody who wants to know.
+  touch(b) { if (this.moved) this.moved(b); const w = this.world, p = w.edits.drain(); this.stamp++; this.hot = 2.5; this.pool.all({ t: 'patch', patch: p }); const S = w.m.side, O = w.wrap ? [-2 * S, -S, 0, S, 2 * S] : [0]; for (const n of this.nodes.values()) { const e = n.T / RES * 2 + 1; for (const X of O) for (const Z of O) if (n.x0 - e < b.x1 + X && n.x0 + n.T + e > b.x0 + X && n.z0 - e < b.z1 + Z && n.z0 + n.T + e > b.z0 + Z) n.dirty = this.stamp; } }
   // Streets, yards and fields. box: what to draw again; null when the squares have not been asked for yet.
   setMarks(list, box) { for (const [k, m] of list) if (m) this.marks.set(k, m); else this.marks.delete(k); this.pool.all({ t: 'marks', list }); if (box) this.touch(box); }
   touchAll() { const h = this.world.half; this.touch({ x0: -h, z0: -h, x1: h, z1: h }); }

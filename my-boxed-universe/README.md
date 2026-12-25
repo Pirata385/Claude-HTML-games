@@ -87,6 +87,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Trees grow branch by branch. Every branch competes for light: the favoured ones fork, the shaded ones dry out, hang bare for a while and fall. A tree on its own spreads; in a wood it climbs. It is a sapling, young, grown, old and at last dead wood, and then another one takes its place. Speed time up to Years and watch.
 - Leaves turn in autumn, fall in winter and come back. Every world has its own flora with its own names: trees, bushes, ferns, flowers, creepers, climbers on cliffs and on abandoned houses.
 - What breaks a tree leaves its mark: tall beasts tear off branches, woodcutters fell trunks, and so do storms, lightning and your own hands. The box remembers it.
+- **Beasts walk on the land as it is.** Trunk, tail, neck and every foot follow the slope below them: a basilisk bends over a crest, a deer keeps its back upright on a hillside while its legs do the work, and one that raises its head from a hollow does not push it into the hill.
 - **Native creatures.** Every world breeds its own, in 17 orders (hoofkin, highnecks, thornbacks, titans, burrowers, fangrunners, stalkers, striders, hoppers, mirelurks, serpents, skitterers, featherwings, skinwings, gleamwings, finfolk, leviathans). Each order has its own rules for body, size, diet, defence, colours and gait, and the climate changes the result. Strange worlds have beasts with six legs.
 - **A whole food web.** Grass and leaves are eaten and grow back; herds follow the green, go hungry, are hunted, and the dead feed the scavengers. Kinds die out, and now and then a herd that lives apart becomes a new species.
 - Tap a tree or a beast to read about it. The Chronicle has a page for every species with a moving portrait, what it eats and who eats it.
@@ -266,9 +267,10 @@ src/life       the simulation: towns, realms, wars, herds, history (life), weath
                near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
                on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
-               breath (breath) and where a long body can be hit (beads), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the Azhurans: who they are by birth (azhuran), their thrones
+               breath (breath) and where a long body can be hit (beads), the ground as bodies feel it (relief), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the Azhurans: who they are by birth (azhuran), their thrones
                and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
-src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits, and the
+src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits (pose), the skeleton
+               (bones), how a body lies on uneven ground (lay), and the
                hand-made people
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
@@ -316,7 +318,7 @@ Nothing of an infinite box is stored but what was touched: the box remembers whe
 
 A planet is a flat map that meets itself. `World.at` brings any place back into the map and `World.way` gives the shortest way; whoever crosses the seam is shifted by one map together with everything near (`App._seam`). The curve is only drawn: `roll()` in the shaders bends every point around the viewer, and `src/render/bend.js` does the same sums for aiming and labels. Physics stays flat.
 
-A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet. A new order goes into `src/creatures/orders.js`. Natives are saved whole (facts and genome), so changing an order changes only new boxes. What a creature may eat is never written down: `eats` in `src/life/web.js` works it out from the bodies.
+A new species needs its facts in `src/creatures/species.js` and a body in `src/creatures/genomes.js`; the tests check that both exist and that it stands on its feet. A new order goes into `src/creatures/orders.js`. Natives are saved whole (facts and genome), so changing an order changes only new boxes. How a body lies on a slope is not written down either: `measure` in `src/creatures/lay.js` reads its feet, its underside and how far it bends from the finished skin, and `tests/land.test.mjs` puts every species on hills and in hollows. What a creature may eat is never written down: `eats` in `src/life/web.js` works it out from the bodies.
 
 A creature of the workshop is a plan: the genome of the species it started from and what was changed. `src/workshop/plan.js` turns it into the same facts and genome a native has, so nothing else in the game treats it differently. A box keeps its own copy.
 

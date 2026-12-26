@@ -8,24 +8,28 @@ import { lineage } from '../life/memory.js';
 import { FACTS as REAL } from './facts.js';
 import { lives } from './lives.js';
 import { peoples, metals } from './studies.js';
+import { spell, element, house } from './arcana.js';
 import { ashOf } from '../life/halls.js';
 import { textOf } from './own.js';
 import { TALES, fitting, taleOf } from './tales.js';
 import { loreOf, groundOf, beastsNear } from './lore.js';
 import { blocks, fill, Title, low } from './words.js';
 import { mind, fate, singed, worn, PACE } from './fade.js';
-const FACTS = { ...REAL, lives, peoples, metals };
+const FACTS = { ...REAL, lives, peoples, metals, spell, element, house };
 // What is read where: how many books stand in a case, and how likely each sort is. tale: all the invented ones together.
 const PLACES = {
   home: { n: [4, 7], tale: 11, annals: 1.2, reign: 1.4, realm: 0.7, war: 0.8, woe: 1, beasts: 1, stones: 0.7, road: 1.1, trade: 2, wells: 0.6 }, study: { n: [6, 9], tale: 6, annals: 1.2, reign: 2, realm: 1.4, war: 1.4, woe: 1, beasts: 1.5, stones: 1.3, road: 1.4, trade: 0.8, wells: 1.2 },
   archive: { n: [8, 11], tale: 2, annals: 3, reign: 3, realm: 2, war: 2.4, woe: 2.4, beasts: 0.8, stones: 0.8, road: 1.2, trade: 0.5, wells: 0.8 }, library: { n: [9, 12], tale: 6, annals: 1.6, reign: 3.4, realm: 1.6, war: 2.2, woe: 2, beasts: 1.8, stones: 1.4, road: 1.6, trade: 1.2, wells: 1.4 }, school: { n: [7, 10], tale: 3, annals: 1, reign: 2, realm: 1.4, war: 1, woe: 0.6, beasts: 2.4, stones: 2.4, road: 2, trade: 1.6, wells: 1 }, office: { n: [5, 8], tale: 2, annals: 2, reign: 1, realm: 1, war: 0.5, woe: 1, beasts: 0.3, stones: 1, road: 2, trade: 2.4, wells: 0.2 },
 };
 // The library of a realm keeps its books by subject. n: name of the shelf, at: where the librarian sends people
+export const subjectsOf = (name) => Object.fromEntries(Object.entries(SUBJECTS).filter(([, q]) => (q.in || 'library') === name));
 export const SUBJECTS = {
   realm: { name: 'Chronicles of the realm', at: 'on the left wall of the reading room, near the door', say: 'the chronicles', n: [8, 11], annals: 3, realm: 3, road: 1.6, trade: 1.2, war: 1.6, woe: 1.6 }, lives: { name: 'The people of the town', at: 'on the left wall of the reading room, at the back', say: 'the lives of ordinary people', n: [6, 9], lives: 5, tale: 2.4, of: ['Diary', 'Love story', 'Sayings', 'Songs', 'Cookery'] }, kings: { name: 'Those who ruled', at: 'on the right wall of the reading room, near the door, and upstairs in the gallery', say: 'the lives of the rulers', n: [30, 30], reign: 1 },
   wars: { name: 'Wars and bad years', at: 'on the right wall of the reading room, at the back', say: 'the wars', n: [6, 9], war: 3, woe: 2 }, studies: { name: 'Studies', at: 'in the stacks on the right, the far room', say: 'beasts, stones, wells, roads and neighbours', n: [5, 8], beasts: 2.6, stones: 0.8, wells: 0.8, road: 2.6, trade: 1.6, peoples: 2.4, metals: 1, tale: 2.6, of: ['Treatise', 'Teaching', 'Omens', 'Riddles', 'Voyage'] }, tales: { name: 'Tales', at: 'in the stacks on the left, and in the near room on the right', say: 'the tales', n: [7, 10], tale: 1 }, given: { name: 'Given by readers', at: 'in the copying room, on the left as one comes in', say: 'what people have given us', n: [0, 0] },
+  // only in a school of magic. in: which house has these shelves, when it is not the library
+  magic: { in: 'academy', name: 'On magic', at: 'in the library of a school of magic', say: 'magic', n: [6, 9], spell: 5, element: 2.2, house: 0.7, wells: 0.7, tale: 1.6, of: ['Riddles', 'Omens', 'Teaching', 'Treatise'] },
 };
-const WORDS = ['name', 'at', 'say']; for (const [k, q] of Object.entries(SUBJECTS)) PLACES[`lib:${k}`] = Object.fromEntries(Object.entries(q).filter(([e]) => !WORDS.includes(e)));
+const WORDS = ['name', 'at', 'say', 'in']; for (const [k, q] of Object.entries(SUBJECTS)) PLACES[`lib:${k}`] = Object.fromEntries(Object.entries(q).filter(([e]) => !WORDS.includes(e)));
 const inLibrary = (where) => where.startsWith('lib:');
 // The rooms of a house, as plan.js calls them.
 export const placeOf = (room) => ({ study: 'study', study6: 'study', stars: 'study', priest: 'study', archive: 'archive', library: 'library', class: 'school', office5: 'office' })[room] || 'home';
@@ -44,7 +48,7 @@ export function compose(env, spec) {
   if (spec.scar) b.ready = singed(b.ready || blocks(r, b.lines, slots), spec.scar, hashInt(spec.s, 91)); const era = k.era, look = hashInt(spec.s, 77); return { ...spec, title: b.title, kind: b.kind, by: by.n, town: t.name, realm: k.name, race, era, skill: b.skill || '', sign: b.sign, color: k.color, sigil: k.sigil, cul: k.cul, look, old: Math.max(0, l.year - spec.y), about: b.about || null, blocks: b.ready || blocks(r, b.lines, slots) };
 }
 // Of these a house has one at most, in one of its cases.
-const ONCE = ['annals', 'realm', 'beasts', 'stones', 'wells', 'road'];
+const ONCE = ['annals', 'realm', 'beasts', 'stones', 'wells', 'road', 'house'];
 // ---- one case. where: placeOf the room, seed: of the house, i: which of its cases, of how many. Returns the books from left to right, and { gone: year, wet }
 // where one was burnt or drowned and nobody has put another there yet.
 export function caseOf(env, t, seed, i, where, of = 1) {

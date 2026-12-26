@@ -1,23 +1,26 @@
-// Houses of learning: a library for every realm, in its capital, from the Bronze Age on. Like the statues (honour.js) they
+// Houses of learning: a library for every realm, in its capital, from the Bronze Age on, and for humans a school of magic. Like the statues (honour.js) they
 // stand in a list of their own, so that neither builders nor the dice of the world take notice, and a world goes the same way
 // with them. When the town grows into one it makes room and is built again elsewhere.
 //   t.halls: [{ t: what it is, s: a number of its own, x, z, r, p: how far it is built, l: era, y: year, of: realm }]
 //   t.lib: { ash }: what fire and water did to the library alone; it outlives the building
 import { hash2 } from '../core/rng.js';
-import { raceOf } from './races.js';
+import { raceOf, isHuman } from './races.js';
 import { face } from './layout.js';
 import { onRail } from './rails.js';
 import { singe, cleanAsh } from '../books/fade.js';
-export const HALLS = { library: { s: -70, r: 5.2, era: 1, say: ['builds a library. Everybody has to bring one book, and one chair.', 'opens the doors of a new library. The first visitor asks where the bread is.'] } };
+export const HALLS = { library: { s: -70, r: 5.2, era: 1, say: ['builds a library. Everybody has to bring one book, and one chair.', 'opens the doors of a new library. The first visitor asks where the bread is.'] }, academy: { s: -71, r: 5.4, wide: 18, era: 1, who: isHuman, say: ['raises a tower with six lights around it: a school of magic. The neighbours ask for thicker walls.', 'has a school of magic now. On the first evening every candle in the street goes blue.'] } };
 export const hallOf = (t, what = 'library') => (t && t.halls ? t.halls.find((h) => h.t === what && h.p >= 1) || null : null);
+// The school of magic nearest to a place.
+export const schoolNear = (l, x, z) => l.towns.filter((t) => hallOf(t, 'academy')).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || null;
 // Which town keeps the library of a realm.
 export const libraryOf = (l, k) => { const t = l.town(k.capital); return t && hallOf(t) ? t : l.townsOf(k.id).find((q) => hallOf(q)) || null; };
 const SIZE = { home: 3.6, fire: 3, well: 1.6, market: 4.2, store: 3.4, forge: 3.5, mill: 3.4, idol: 1.7, shrine: 6, keep: 7.6, hall: 5.8, factory: 9, station: 10, school: 7.4, office: 7, hospital: 7.6, power: 8, airport: 13, dock: 4 }, q8 = (v) => Math.round(v * 8) / 8, tried = new WeakMap(), seen = new WeakMap();
 const beside = (b, x, z, r) => Math.hypot(b.x - x, b.z - z) < r + (SIZE[b.t] || 4);
 // A level place inside the town, off the streets and clear of what stands there; land that is still meant for houses only if need be.
-function spot(l, t, r) {
+// wide: a school may also stand a little outside, where the last houses are.
+function spot(l, t, r, wide = 0) {
   const P = t.plan || l.planOf(t), F = t.far, w = l.w, lim = w.inner - 8, start = hash2(t.seed, 3, 73) * 6.283, stands = t.b.filter((b) => b.p > -1), had = [...(t.stand || []), ...(t.halls || [])], taken = new Set(t.b.map((b) => b.s)), roads = [...P.streets, ...(F ? F.r : [])], fields = l.fields(t); let out = 24; for (const b of stands) if (SIZE[b.t] < 9 && b.t !== 'dock') out = Math.max(out, Math.hypot(b.x - t.x, b.z - t.z) + 2.5);
-  let best = null, top = 6; for (let d = 11; d <= Math.min(out, 74); d += 1.5) for (let i = 0, n = Math.round(d * 1.5); i < n; i++) {
+  let best = null, top = wide ? 9 : 6; for (let d = 11; d <= Math.min(out + wide, 74); d += 1.5) for (let i = 0, n = Math.round(d * 1.5); i < n; i++) {
     const a = start + i / n * 6.283, x = Math.cos(a) * d, z = Math.sin(a) * d, X = t.x + x, Z = t.z + z; let v = d * 0.035; if (Math.abs(X) > lim || Math.abs(Z) > lim || v > top) continue; if (stands.some((b) => beside(b, X, Z, r)) || had.some((s) => Math.hypot(s.x - X, s.z - Z) < r + 2)) continue;
     let near = 1e9, at = null; for (const s of roads) for (let e = 0; e < s.length; e += 2) { const c = Math.hypot(s[e] - x, s[e + 1] - z); if (c < near) { near = c; at = [s[e], s[e + 1]]; } } if (near < r + 1.2) continue; v += Math.max(0, near - 14) * 0.05;
     P.slots.forEach((s, j) => { if (!taken.has(j) && Math.hypot(s[0] - x, s[1] - z) < r + 3.6) v += 1.3 - j / 80; }); P.big.forEach((s) => { if (Math.hypot(s[0] - x, s[1] - z) < r + 6 && !stands.some((b) => Math.hypot(b.x - t.x - s[0], b.z - t.z - s[1]) < 1)) v += 2.2; }); P.plots.forEach((s, j) => { if (Math.hypot(s[0] - x, s[1] - z) < r + 7) v += j < fields + 1 ? 9 : 0.5; }); if (F) { for (const s of F.lots) if (Math.hypot(s[0] - x, s[1] - z) < r + 8) v += 1.6; F.slots.forEach((s, j) => { if (!taken.has(100 + j) && Math.hypot(s[0] - x, s[1] - z) < r + 3.6) v += 0.8; }); } if (v > top) continue;
@@ -26,9 +29,9 @@ function spot(l, t, r) {
 }
 // Raises what a realm lacks. all: a town that is seen for the first time has had it for long.
 export function learned(l, k, all = false) {
-  const t = l.town(k.capital); if (!t || t.k !== k.id || !t.b || raceOf(k.cul).apart) return null; for (const [what, H] of Object.entries(HALLS)) {
-    if (k.era < H.era || (t.halls || []).some((h) => h.t === what)) continue; if (!all && l.year - (tried.get(t) || -99) < 6) continue; tried.set(t, l.year); const p = spot(l, t, H.r); if (!p) continue; const h = { t: what, s: H.s, x: t.x + p[0], z: t.z + p[1], r: p[2], p: all ? 1 : 0.02, l: k.era, y: Math.round((all ? Math.min(l.year, Math.max(t.born, l.year - 90 * hash2(t.seed, 5, 5))) : l.year) * 10) / 10, of: k.id }; (t.halls = t.halls || []).push(h); t.v++; if (!all) l.tell('town', `${t.name} ${H.say[Math.floor(hash2(t.seed, Math.floor(l.year), 9) * H.say.length)]}`, t.x, t.z); return h;
-  } return null;
+  const t = l.town(k.capital); if (!t || t.k !== k.id || !t.b || raceOf(k.cul).apart) return null; const T = tried.get(t) || {}; let last = null; tried.set(t, T); for (const [what, H] of Object.entries(HALLS)) {
+    if (k.era < H.era || (H.who && !H.who(t.cul)) || (t.halls || []).some((h) => h.t === what)) continue; if (!all && l.year - (T[what] === undefined ? -99 : T[what]) < 6) continue; T[what] = l.year; const p = spot(l, t, H.r) || (H.wide && spot(l, t, H.r, H.wide)); if (!p) continue; const h = { t: what, s: H.s, x: t.x + p[0], z: t.z + p[1], r: p[2], p: all ? 1 : 0.02, l: k.era, y: Math.round((all ? Math.min(l.year, Math.max(t.born, l.year - 90 * hash2(t.seed, 5, 5))) : l.year) * 10) / 10, of: k.id }; (t.halls = t.halls || []).push(h); t.v++; if (!all) l.tell('town', `${t.name} ${H.say[Math.floor(hash2(t.seed, Math.floor(l.year), 9) * H.say.length)]}`, t.x, t.z); last = h; if (!all) break;
+  } return last;
 }
 const fall = (l, t, h) => { h.p = -0.5; t.v++; if (l.onBreak) l.onBreak(h, t); };
 // Building, crumbling, new roofs for a new age, and room for whatever the town has built. dh: hours

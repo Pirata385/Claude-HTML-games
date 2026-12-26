@@ -26,6 +26,8 @@ export const AZ_FLESH = { ...HUMAN_FLESH, still: [...HUMAN_FLESH.still, ...azRig
 const E1 = [1.92, 1.74, -0.2], E2 = [1.7, 0.88, -0.2], E3 = [1.12, 0.62, -0.18], E4 = [0.07, 0.98, -0.085], dir = (a, b) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]], turn = (e) => Math.atan2(e[1] - WR[1], e[0] - WR[0]), SHUT = [(turn(E1) - turn(E2)) * 0.93, (turn(E1) - turn(E3)) * 0.93];
 const { frame, under, euler } = shapes, turned = (from, up, to, up2) => { const A = frame(from, up), B = frame(to, up2); return [0, 1, 2].map((i) => [0, 1, 2].map((j) => B[i][0] * A[j][0] + B[i][1] * A[j][1] + B[i][2] * A[j][2])); };
 const FOLDED = (() => { const arm = turned(dir(SH, WR), [0, 1, 0], [0.24, 0.66, -0.2], [0.75, 0.1, -0.6]), hand = turned(dir(WR, E1), [0, 1, 0], [-0.05, -1, -0.02], [0.72, 0, -0.7]); return [euler(arm), euler(under(arm, hand))]; })();
+// Where tail and wings run, for whoever draws only the bones (skeleton.js).
+export const FRAME = { T, TIP, SH, WR, TIPS: [E1, E2, E3] };
 // open: 0 folded, 1 spread; beat: forward and back
 function wing(w, open, beat, lift = 0) { const s = w.side, k = 1 - open, a = w.a * 3, set = (o, q) => { LOC[o] = q[0] * k; LOC[o + 1] = s * q[1] * k; LOC[o + 2] = s * q[2] * k; }; set(a, FOLDED[0]); set(a + 3, FOLDED[1]); LOC[a + 1] += s * beat * open; LOC[a + 2] += s * lift * open; LOC[a + 4] += s * beat * 0.7 * open; LOC[a + 8] = s * SHUT[0] * k; LOC[a + 11] = s * SHUT[1] * k; }
 // Tail and wings follow whatever the body does. lie, sit: 0..1 as in poseHuman.
@@ -36,7 +38,9 @@ azRig.after = (st, lie, sit) => {
 };
 // ---- what is added to the mesh. own: the one person this body is made for, or null for the body that all share.
 const BONE = [66, 54, 56], POINT = [222, 206, 176], CLAW = [58, 48, 50], one = (b) => [b, b, 1], W3 = (f) => [255 * f, 255 * f, 255 * f];
-function extras(d, own) {
+// The groups of parts one person has.
+export const ownOf = (blood) => new Set([...hornsOf(blood.horns), blood.tail === 'tuft' ? Z.TUFT : blood.tail === 'club' ? Z.CLUB : 0, blood.wings ? Z.WINGS : 0]);
+export function extras(d, own) {
   const s = new Skin(), H = one(HB.HEAD), put = (g, make) => { if (own && !own.has(g)) return; s.group = own ? 0 : g; make(); s.group = 0; };
   // A horn through points, thick at its root and pointed at the end, dark below and pale above.
   const horn = (pts, r, rings = 0) => { const n = pts.length, shade = (i) => { const f = (i + (rings && d ? (i & 1 ? 0.35 : -0.2) : 0)) / (n - 1.4); return BONE.map((v, e) => lerp(v, POINT[e], clamp(f, 0, 1) ** 1.6)); }; s.tube(pts, pts.map((_, i) => r * (1 - (i / (n - 1)) ** 1.35)), d ? 5 : 3, (i) => shade(i), H, 0, 0); /* open below, where the skull hides it */ }, both = (f) => { f(1); f(-1); }, arc = (a, b, c, n) => Array.from({ length: n }, (_, i) => { const u = i / (n - 1), v = 1 - u; return [0, 1, 2].map((e) => a[e] * v * v + 2 * b[e] * u * v + c[e] * u * u); }), k = d ? 1 : 0;
@@ -56,7 +60,7 @@ function extras(d, own) {
 }
 // d: 1 close by, 0 far away. blood: made for one person; without it, the body that all of them share.
 export function buildAzhuran(d = 1, blood = null) {
-  const h = buildHuman(d, blood ? 2 : 0), o = new Skin(), own = blood ? new Set([...hornsOf(blood.horns), blood.tail === 'tuft' ? Z.TUFT : blood.tail === 'club' ? Z.CLUB : 0, blood.wings ? Z.WINGS : 0]) : null, add = (s, ok) => { for (let i = 0; i < s.count; i += 3) { if (!ok(s.n[i * 4 + 3])) continue; for (const [k, m] of [['p', 3], ['n', 4], ['c', 4], ['b', 4]]) for (let v = i * m; v < (i + 3) * m; v++) o[k].push(s[k][v]); } }; add(h, (g) => (blood ? g !== G.STARS && !(blood.wings && g === G.CAPE) : !TAKEN.has(g))); add(extras(d, own), () => true); return o;
+  const h = buildHuman(d, blood ? 4 : 0), o = new Skin(), own = blood ? ownOf(blood) : null, add = (s, ok) => { for (let i = 0; i < s.count; i += 3) { if (!ok(s.n[i * 4 + 3])) continue; for (const [k, m] of [['p', 3], ['n', 4], ['c', 4], ['b', 4]]) for (let v = i * m; v < (i + 3) * m; v++) o[k].push(s[k][v]); } }; add(h, (g) => (blood ? g !== G.STARS && !(blood.wings && g === G.CAPE) : !TAKEN.has(g))); add(extras(d, own), () => true); return o;
 }
 // ---- clothes: long, dark and split for the tail; what shows rank are the horns and the hem. No hat fits over horns.
 const DUSK = [[62, 58, 74], [88, 64, 62], [56, 74, 78], [96, 84, 66], [74, 66, 92], [108, 96, 88]], HEM = [[186, 150, 78], [150, 158, 170], [160, 84, 66], [92, 132, 128]];

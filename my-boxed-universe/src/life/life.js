@@ -7,6 +7,7 @@ import { clamp } from '../core/noise.js';
 import { ERAS, AGES, AGE_IDS, HOURS_PER_YEAR, LAST, STEAM, MODERN } from './eras.js';
 import { raceOf, culOf, families, social, rails, eraName } from './races.js';
 import { found as crown, reign, chosenYear, firstChosen, might, mendCourt, crowned, slain } from './court.js';
+import { observe, closing, mendPast } from './memory.js';
 import { planDistrict, planStrip, cleared, PORT, spanOf } from './district.js';
 import { railLine } from './rails.js';
 import { CULTURES, BANNERS, TRAITS, personName, townName, realmName } from './names.js';
@@ -171,12 +172,13 @@ export class Life {
   // Moves the seat of a realm that lost it, or ends the realm.
   _crown(k) {
     if (!k || (this.town(k.capital) && this.town(k.capital).k === k.id)) return; const own = this.townsOf(k.id).sort((a, b) => b.pop - a.pop)[0]; if (own) { k.capital = own.id; if (k.name) this.tell('realm', `${own.name} is now the seat of the ${k.name}.`, own.x, own.z); return; } if (this.units.some((u) => u.k === k.id && (u.kind === 'settlers' || u.kind === 'flock'))) return;
-    this.realms.splice(this.realms.indexOf(k), 1); this.units = this.units.filter((u) => u.k !== k.id); for (const q of Object.keys(this.rel)) if (q.split('|').includes(String(k.id))) delete this.rel[q]; const l = this.log[this.log.length - 1]; this.lost.push({ name: k.name, color: k.color, born: k.born, end: this.year }); if (this.lost.length > 30) this.lost.shift(); this.tell('realm', `The ${k.name} is no more.`, l ? l.x : 0, l ? l.z : 0, true);
+    this.realms.splice(this.realms.indexOf(k), 1); this.units = this.units.filter((u) => u.k !== k.id); for (const q of Object.keys(this.rel)) if (q.split('|').includes(String(k.id))) delete this.rel[q]; const l = this.log[this.log.length - 1]; this.lost.push({ name: k.name, color: k.color, born: k.born, end: this.year, cul: k.cul, led: closing(this, k) }); if (this.lost.length > 30) this.lost.shift(); this.tell('realm', `The ${k.name} is no more.`, l ? l.x : 0, l ? l.z : 0, true);
   }
   _sweep() { for (const k of this.realms.slice()) this._crown(k); }
 
   // ---- realms, once a year
   _reign(k, A) {
+    observe(this, k);
     if (raceOf(k.cul).apart) { const t = this.townsOf(k.id)[0], R0 = k.rule, r0 = this.rng, old = (this.year - R0.born) / raceOf(k.cul).age; if (!t) return; if (!k.led && r0.next() < (old < 40 ? 0.002 : old < 60 ? 0.02 : 0.02 + (old - 58) * 0.012)) { k.rule = this._ruler(k.cul, true); k.kings++; this.tell('ruler', `${R0.name}, the eldest of ${t.name}, dies at ${Math.floor(this.year - R0.born)}. ${k.rule.name} is the eldest now.`, t.x, t.z); } this._kinYear(t); return; }
     const r = this.rng, own = this.townsOf(k.id); if (!own.length) return; const cap = this.town(k.capital) || own[0], R = k.rule, age = this.year - R.born, T = TRAITS[R.trait]; let folk = 0; for (const t of own) folk += t.pop; const friends = this.realms.filter((q) => q !== k && social(q.cul) && this.touching.has(pair(q.id, k.id))), ahead = friends.some((q) => q.era > k.era);
     k.tech += (0.42 + 0.17 * Math.log(1 + folk / 18)) * T.tech * A.tech * (ahead ? 1.35 : 1); k.tech += this._learn(k); if (k.era < LAST && k.tech >= ERAS[k.era + 1].at) this._advance(k);
@@ -334,7 +336,7 @@ export class Life {
   static parse(world, d) {
     try {
       if (!d || d.v !== 1) return null; for (const k of ['rng', 'towns', 'realms', 'units', 'herds', 'roads', 'ruins', 'log', 'lost']) if (!Array.isArray(d[k])) return null; const c = JSON.parse(JSON.stringify(d)); const had = Array.isArray(c.natives); c.natives = (had ? c.natives : []).filter(sound); c.fossils = Array.isArray(c.fossils) ? c.fossils.filter((q) => q && (ORDERS[q.order] || (q.order === undefined && /^m/.test(q.id))) && typeof q.name === 'string') : []; c.kinds = Number.isFinite(c.kinds) ? c.kinds : c.natives.length; enroll(c.natives); if (had) c.herds = c.herds.filter((h) => h && (SPECIES[h.s] || !/^[nm]/.test(h.s))); const fin = (...v) => v.every((q) => Number.isFinite(q)), ok = fin(c.year, c.months, c.acc, c.next, ...c.rng) && c.rng.length === 4 && c.towns.every((t) => fin(t.id, t.x, t.z, t.pop, t.k) && c.realms.some((r) => r.id === t.k)) && c.realms.every((r) => fin(r.id, r.era, r.tech) && ERAS[r.era] && r.rule && TRAITS[r.rule.trait] && CULTURES[r.cul] && BANNERS[r.color]) && c.herds.every((h) => SPECIES[h.s] && fin(h.x, h.z, h.n)) && c.units.every((u) => Array.isArray(u.path) && fin(u.x, u.z, u.n)) && c.age && AGES[c.age.id]; if (!ok) return null; c.rails = (Array.isArray(c.rails) ? c.rails : []).filter((r) => r && Array.isArray(r.p) && r.p.length >= 4 && r.p.every((v) => Number.isFinite(v)) && c.towns.some((t) => t.id === r.a) && c.towns.some((t) => t.id === r.b)); if (!c.league || !Array.isArray(c.league.in)) c.league = null;
-      const l = new Life(world); [l.rng.a, l.rng.b, l.rng.c, l.rng.d] = c.rng; for (const k of ['year', 'months', 'acc', 'next', 'towns', 'realms', 'units', 'herds', 'roads', 'rails', 'league', 'ruins', 'log', 'rel', 'lost', 'age', 'opt', 'natives', 'fossils', 'kinds', 'chosen', 'empty']) if (c[k] !== undefined) l[k] = c[k]; mendCourt(l); for (const t of l.towns) l._pave(t); l.sole = Number.isFinite(c.sole) ? c.sole : 0; l.web.restore(c.web); if (!had && (BEASTS[l.opt.beasts] || BEASTS.all).natives) { l._populate(l.opt.beasts, true); l.came = true; } for (const h of l.herds) if (SPECIES[h.s].dragon) mend(l, h); l._borders(); return l;
+      const l = new Life(world); [l.rng.a, l.rng.b, l.rng.c, l.rng.d] = c.rng; for (const k of ['year', 'months', 'acc', 'next', 'towns', 'realms', 'units', 'herds', 'roads', 'rails', 'league', 'ruins', 'log', 'rel', 'lost', 'age', 'opt', 'natives', 'fossils', 'kinds', 'chosen', 'empty']) if (c[k] !== undefined) l[k] = c[k]; mendCourt(l); for (const k of l.realms) mendPast(k); for (const t of l.towns) l._pave(t); l.sole = Number.isFinite(c.sole) ? c.sole : 0; l.web.restore(c.web); if (!had && (BEASTS[l.opt.beasts] || BEASTS.all).natives) { l._populate(l.opt.beasts, true); l.came = true; } for (const h of l.herds) if (SPECIES[h.s].dragon) mend(l, h); l._borders(); return l;
     } catch (e) { return null; }
   }
 }

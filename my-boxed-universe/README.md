@@ -336,4 +336,4 @@ A thing a mortal can carry is one line in `src/mortal/items.js`, a recipe anothe
 
 A hurt tree is saved as a list of cut branches, counted in the order they grew. If `src/plants/grow.js` or `flora.js` changes how trees grow, old cuts land on other branches; nothing breaks.
 
-Libraries and fonts, with their licences in [`licenses/`](licenses/): three.js (MIT), Saira Stencil One and Barlow Semi Condensed (SIL OFL).
+Libraries and fonts, with their licences in [`licenses/`](licenses/): three.js (MIT), Saira Stencil One, Barlow Semi Condensed and IM Fell English (SIL OFL).

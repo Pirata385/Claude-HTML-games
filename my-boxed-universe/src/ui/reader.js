@@ -1,0 +1,60 @@
+// Books in the hand: the shelf from which one is taken, and the open book. The shelf and all words around it are part of the
+// page; the book is drawn by tome.js on a canvas of its own. What can be seen is also there as text, for screen readers.
+import { el, icon } from './dom.js';
+import { shelfOf, annalsOf, compose } from '../books/library.js';
+import { layOut, spoken } from '../books/pages.js';
+import { paintPage, paintCover, paper, hideOf, paperOf, measurer, ready } from '../render/leaves.js';
+import { Tome, Flat } from '../render/tome.js';
+import { yearOf } from '../books/words.js';
+import { hashInt, hash2, seedFrom } from '../core/rng.js';
+import { clamp } from '../core/noise.js';
+const css = (c, f = 1) => `rgb(${c.map((v) => Math.round(clamp(v * f, 0, 255))).join()})`, READ = 160;
+export class Reader {
+  constructor(ui) { this.ui = ui; this.app = ui.app; this.tome = null; this.pics = new Map(); this.places = new Map(); }
+  get M() { return this.ui.mortal; } get on() { return !!this.tome; }
+  // What the books are written from.
+  get env() { const L = this.app.living, w = this.app.world; return { l: L.life, wells: L.stead.wells, deep: w && w.deep ? w.deep.list : [], beast: (id) => this._beast(id) }; }
+  // A beast as an old print shows it: the shape from the world, the colours nearly gone.
+  _beast(id) {
+    let c = this.pics.get(id); if (c !== undefined) return c; if (this.pics.size > 40) this.pics.clear(); c = document.createElement('canvas'); c.width = 330; c.height = 170; let ok = false; try { ok = this.app.living.portraits.draw(id, c, { sp: 0 }, 1.2, 0.66, 0.86); } catch (e) { ok = false; } if (!ok) { this.pics.set(id, null); return null; }
+    const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const v = clamp((d[i] * 0.35 + d[i + 1] * 0.5 + d[i + 2] * 0.15) / 215, 0, 1) ** 0.85; for (let k = 0; k < 3; k++) d[i + k] = ([58, 40, 28][k] + ([232, 214, 178][k] - [58, 40, 28][k]) * v) * 0.72 + d[i + k] * 0.28; } g.putImageData(im, 0, 0); this.pics.set(id, c); return c;
+  }
+  // ---- the shelf. t: town, seed: of the house, i: which case, of how many, where: what sort of room (library.js)
+  shelf(t, seed, i, where, of = 1, sel = 0) {
+    const books = shelfOf(this.env, t, seed, i, where, of); this.app.sound.play('step', 0.25); if (!books.length) { this.M.say('Empty boards, and dust in the shape of books.'); return; } let at = clamp(sel, 0, books.length - 1); const row = el('div', { class: 'spines', role: 'listbox', 'aria-label': 'Books' }), card = el('div', { class: 'bookcard' }), again = (k) => () => this.shelf(t, seed, i, where, of, k);
+    const draw = (focus) => {
+      row.replaceChildren(...books.map((b, k) => { const c = hideOf(b), h = 168 + (hashInt(b.look, 3) % 5) * 9, fat = 44 + (hashInt(b.look, 4) % 4) * 4; return el('button', { role: 'option', class: `spine${b.era >= 6 ? ' print' : ''}`, 'aria-selected': k === at ? 'true' : 'false', 'aria-label': b.title, style: `--c:${css(c)};--d:${css(c, 0.66)};height:${h}px;width:${fat}px`, onclick: () => { if (k === at && this.quick) { this.open(b, again(k)); return; } at = k; this.quick = true; setTimeout(() => { this.quick = false; }, 420); this.app.sound.play('tap', 0.3); draw(true); } }, el('span', {}, b.title)); }));
+      const b = books[at], cover = el('canvas', { width: 200, height: 284, class: 'cover', role: 'img', 'aria-label': `Cover of ${b.title}` }), first = b.blocks.find((q) => q.t || q.v), line = first ? (first.t || first.v.join(' ')) : ''; ready(b).then(() => paintCover(cover, b)); card.replaceChildren(cover, el('div', { class: 'grow' }, el('b', {}, b.title), el('p', { class: 'step' }, `${b.kind}, set down by ${b.by} in ${yearOf(b.y)}.`), el('button', { class: 'main', onclick: () => this.open(b, again(at)) }, 'Read'), el('p', { class: 'first' }, line.length > 170 ? `${line.slice(0, line.lastIndexOf(' ', 165))} …` : line))); if (focus && row.children[at]) row.children[at].focus({ preventScroll: true });
+    }; draw(); this.M.sheet('shelf', 'wide shelf', 'On the shelf', row, card);
+  }
+  // The book on a desk: what the town has written down about itself.
+  annals(t) { const b = annalsOf(this.env, t); if (b) this.open(b); }
+  // ---- the open book. back: what comes when it is closed.
+  async open(b, back = null) {
+    const M = this.M; if (this.tome) return; await ready(b); if (this.tome) return; const env = this.env, pages = [{ first: true, rows: [], at: [] }, ...layOut(b.blocks, measurer(b))], app = this.app, canvas = el('canvas', { class: 'tomeview', role: 'img', 'aria-label': b.title }), read = el('div', { class: 'sr', 'aria-live': 'polite' }), num = el('span', { class: 'folio' }), marks = el('div', { class: 'tomemarks' }), prev = icon('left', 'Page back', () => this.step(-1)), next = icon('right', 'Next page', () => this.step(1)); this.quick = false;
+    const paint = (i, c) => { const g = c.getContext('2d'); if (i === 'cover' || i === 'back') { paintCover(c, i === 'cover' ? b : { ...b, title: '', by: '', sign: 'star' }); return; } if (i === 'blank') { paper(g, c.width, c.height, b, 99, true); return; } paintPage(c, b, i, pages[i], i % 2 === 0, env); }, o = { paint, sound: (n, v) => app.sound.play(n, v), turned: () => this._turned(), done: () => this._shut(), calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
+    const box = M.sheet('read', 'tome', b.title, canvas, read, el('div', { class: 'tomebar' }, prev, num, next), marks), gone = this.ui.modal.gone; let T; try { T = new Tome(canvas, o); } catch (e) { const c2 = el('canvas', { class: 'tomeview' }); canvas.replaceWith(c2); T = new Flat(c2, o); } this.tome = T; this.book = b; this.pages = pages; this.back = back; this.ui.modal.gone = () => { this._end(); if (gone) gone(); }; this.parts = { box, read, num, marks, prev, next };
+    const x = box.querySelector('.sheethead .icon'); if (x) { const y = icon('close', 'Close the book', () => this.close()); x.replaceWith(y); y.focus({ preventScroll: true }); } const size = () => { const r = box.getBoundingClientRect(); T.resize(Math.max(2, r.width), Math.max(2, r.height), Math.min(2, window.devicePixelRatio || 1)); }; this.size = size; size(); T.load({ pages: pages.length, hide: hideOf(b), paper: paperOf(b), at: this.places.get(b.id) || 0 }); window.addEventListener('resize', size); this.keys = (e) => this._key(e); window.addEventListener('keydown', this.keys, true); this._hand(T.canvas); app.sound.play('lift', 0.2); this._turned(); this._learn(b); let was = performance.now(); const loop = (now) => { if (this.tome !== T) return; T.frame((now - was) / 1000); was = now; requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  }
+  step(d) { const T = this.tome; if (!T) return; if (!T.step(d)) { if (d > 0 && T.open === 1 && T.goal === 1 && T.at === T.last) this.close(); } this._turned(); }
+  close() { const T = this.tome; if (!T || T.goal === 0) return; this.places.set(this.book.id, T.at); T.close(); }
+  _shut() { const f = this.back; this.back = null; if (this.ui.modal && this.ui.modal.mine === 'read') this.M.close(); if (f) f(); }
+  _end() { const T = this.tome; if (!T) return; this.places.set(this.book.id, T.at); if (this.places.size > 60) this.places.delete(this.places.keys().next().value); this.tome = null; window.removeEventListener('resize', this.size); window.removeEventListener('keydown', this.keys, true); T.dispose(); }
+  // What is in view now, for the numbers below, the marks beside it and whoever listens.
+  _turned() {
+    const T = this.tome, P = this.parts; if (!T || !P) return; const s = T.seen, n = this.pages.length, shown = s.filter(Boolean); P.num.textContent = shown.length ? `${shown.join(' and ')} of ${n - 1}` : s.length ? 'Title page' : 'The end'; P.prev.disabled = !(T.at > 0 || (T.one && T.side > 0 && T.at > 0)); P.next.setAttribute('aria-label', T.at === T.last && !(T.one && T.side < 0 && T.at * 2 < n) ? 'Close the book' : 'Next page'); P.read.textContent = s.map((i) => (i ? spoken(this.pages[i]) : `${this.book.title}. ${this.book.kind} by ${this.book.by}, ${yearOf(this.book.y)}.`)).join(' ');
+    const m = this.M.m, L = [...new Map(s.flatMap((i) => this.pages[i].at).map((q) => [q.n, q])).values()]; if (!L.length) this.wide = false; P.marks.replaceChildren(...(m && m.marks && L.length > 1 && !this.wide ? [el('button', { 'aria-expanded': 'false', onclick: () => { this.wide = true; this._turned(); } }, 'Mark a place on the compass')] : m && m.marks ? L.map((q) => { const has = m.marks.some((e) => e.n === q.n); return el('button', { disabled: has, onclick: () => { m.marks.unshift({ x: Math.round(q.x), z: Math.round(q.z), n: q.n }); m.marks.length = Math.min(6, m.marks.length); this.M.goalT = 0; this.app.changed(); this.app.sound.play('tap', 0.5); this._turned(); } }, has ? `${q.n} is marked` : `Mark ${q.n} on the compass`); }) : []));
+  }
+  _key(e) { const k = e.key, d = { ArrowRight: 1, ArrowLeft: -1, PageDown: 1, PageUp: -1, d: 1, a: -1 }[k]; if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(); return; } if (d) { e.preventDefault(); e.stopPropagation(); this.step(d); } else if (k === 'Home' || k === 'End') { e.preventDefault(); e.stopPropagation(); this.tome.go(k === 'Home' ? 0 : this.tome.last); this._turned(); } else if (k !== 'Tab' && k !== 'Enter' && k !== ' ' && k !== 'Shift') e.stopPropagation(); }
+  // Pull a page over by its edge, or tap beside it.
+  _hand(c) {
+    const T = () => this.tome, X = (e) => { const r = c.getBoundingClientRect(), t = T(); return t._width ? (e.clientX - r.left - r.width / 2) / t._width() + t.look : ((e.clientX - r.left) / r.width - 0.5) * 2; }; let from = null, held = false; c.addEventListener('pointerdown', (e) => { if (e.button) return; from = { x: X(e), px: e.clientX, py: e.clientY, y0: T() ? T().pan : 0 }; held = false; try { c.setPointerCapture(e.pointerId); } catch (q) { /* a finger that has gone */ } });
+    c.addEventListener('pointermove', (e) => { if (!from || !T()) return; if (!held && T().low && Math.abs(e.clientY - from.py) > 8 && Math.abs(e.clientY - from.py) > Math.abs(e.clientX - from.px)) held = 'pan'; if (held === 'pan') { T().slide(from.y0 - (e.clientY - from.py) / T()._width()); return; } if (!held && Math.abs(e.clientX - from.px) > 8) held = T().grab(from.x) ? 'leaf' : 'none'; if (held === 'leaf') T().pull(X(e)); }); const up = (e) => { if (!from || !T()) return; const f = from, d = e.clientX - f.px; from = null; if (held === 'leaf') T().drop(); else if (held === 'none') { if (Math.abs(d) > 40) this.step(d < 0 ? 1 : -1); } else if (e.type === 'pointerup') this.step(f.x > T().look ? 1 : -1); held = false; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('wheel', (e) => { const t = T(); if (!t || t.turn || Math.abs(e.deltaY) < 8) return; if (t.low && t.can2(e.deltaY > 0 ? 1 : -1)) { t.slide(t.pan + e.deltaY / t._width()); return; } this.step(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+  }
+  // The first time that a title is read, something of it stays.
+  _learn(b) { const H = this.app.rider.hands, m = this.M.m; if (!m || !H || !H.m) return; const id = seedFrom(b.title) % 1e9; m.read = m.read || []; if (m.read.includes(id)) return; m.read.push(id); if (m.read.length > READ) m.read.shift(); H.learn(b.skill || 'speech', b.skill ? 9 : 3); if (b.kind === 'Treatise' && m.spells.length) H.learn('magic', 2); this.app.changed(); }
+  // ---- what is told where nobody writes: the old know these by heart
+  told(who, t) { const env = this.env, day = Math.floor(env.l.year * 4), s = hashInt(seedFrom(who.key || who.name), day), K = ['shadow', 'council', 'bulb', 'grain', 'mirror', 'ninth', 'knocking', 'monster', 'wager', 'dug', 'treasure', 'treasure', 'monster'], w = K[Math.floor(hash2(s, 1, 2) * K.length)]; return this.write({ id: `told.${s}`, k: 'tale', w, s, t: t.id, y: env.l.year }); }
+  // Any book at all, from its few numbers (see compose).
+  write(spec) { return compose(this.env, spec); }
+}

@@ -27,6 +27,7 @@ import { Burning } from './burning.js';
 import { Deeps } from '../render/deeps.js';
 import { LodeView } from '../render/lodes.js';
 import { Lodes } from '../mortal/lodes.js';
+import { ORES } from '../mortal/ore.js';
 import { Portraits } from '../render/portrait.js';
 import { Loose } from '../hero/loose.js';
 import { Woods } from './woods.js';
@@ -130,7 +131,15 @@ export class Living {
   // The engine one hears most: one's own, or the nearest on the move.
   _engine(c, low) { const T = this.traffic; if (!T || !this.flow || this.app.mode !== 'play') return null; const b = this.app.rider.on && this.app.rider.hero.boat; if (b && (b.guest || (b.item && ITEMS[b.item.k].craft))) { const J = this.app.rider.hands.garage.trip, k = J ? { rail: J.last && J.last.stands ? 'rail' : 'rail', sea: 'steam', air: 'plane' }[J.kind] : b.fly ? 'plane' : this.app.rider.hero.mode === 'sail' ? 'steam' : 'car'; return { k, v: clamp(J ? (J.last && J.last.stands ? 0 : 0.7) : b.fly ? 0.25 + 0.75 * (b.gas || 0) : Math.abs(b.v) / (b.top || 20), 0, 1), near: J && J.kind === 'air' ? 0.5 : 0.8 }; } let best = null, m = 0.03; for (const v of T.list) { if (!v.v || v.no) continue; const d = Math.hypot(v.x + v.ox - c.x, v.y - c.y, v.z + v.oz - c.z), n = (1 - d / (v.air ? 220 : v.long > 3 ? 130 : 55)) * 0.55 * low; if (n > m) { m = n; best = { k: v.air ? 'plane' : v.ship || v.steam ? 'steam' : v.id && v.id.startsWith('rail') ? 'rail' : 'car', v: 0.5, near: n }; } } return best; }
   // Boulders with ore: only somebody close to the ground sees into caves.
-  _ore(dt, cam, Z) { const c = cam.position, low = Z < 1.3 && this.app.god.alt < 60, L = this.lodes, S = this.struck; if (low) L.tick(c.x, c.y, c.z, this.app.q.oreFar); else if (L.list.length) { L.list = []; L.from = null; L.v++; } if (S && (S.t -= dt) <= 0) this.struck = null; this.lodeView.show(L, this.struck); }
+  _ore(dt, cam, Z) { const c = cam.position, low = Z < 1.3 && this.app.god.alt < 60, L = this.lodes, S = this.struck; if (low) L.tick(c.x, c.y, c.z, this.app.q.oreFar); else if (L.list.length) { L.list = []; L.from = null; L.v++; } if (S && (S.t -= dt) <= 0) this.struck = null; this.lodeView.show(L, this.struck); this._shine(dt, L); }
+  // Stones that shine by themselves: the nearest ones colour the rock around them, and sparks rise from them.
+  _shine(dt, L) {
+    const r = this.app.rider, at = r.on && r.hero ? r.hero : this.app.gfx.cam.position, lit = L.list.filter((q) => ORES[q.k].lit && Math.hypot(q.X - at.x, q.y - at.y, q.Z - at.z) < 34).sort((a, b) => Math.hypot(a.X - at.x, a.y - at.y, a.Z - at.z) - Math.hypot(b.X - at.x, b.y - at.y, b.Z - at.z)), G = this.shine || (this.shine = { x: 0, y: 0, z: 0, r: 0, c: [0, 0, 0], k: 0 }), O = U.uOre.value; let goal = null;
+    if (lit.length) { const n0 = lit[0], near = lit.filter((q) => Math.hypot(q.X - n0.X, q.y - n0.y, q.Z - n0.Z) < 4), s = [0, 0, 0, 0, 0, 0]; let far = 0; for (const q of near) { const c = ORES[q.k].c, dim = 1 - 0.8 * Math.min(1, q.sky); s[0] += q.X; s[1] += q.y; s[2] += q.Z; for (let e = 0; e < 3; e++) s[3 + e] += (c[e] / 255) ** 2 * dim; far = Math.max(far, ORES[q.k].lit); } goal = { x: s[0] / near.length, y: s[1] / near.length + 0.3, z: s[2] / near.length, r: 3 + far * (1 + 0.12 * (near.length - 1)), c: s.slice(3).map((v) => v / near.length * 2.6) }; }
+    // Another one: the old light goes out before the new one comes up, so that nothing jumps.
+    const same = goal && Math.hypot(goal.x - G.x, goal.y - G.y, goal.z - G.z) < 0.6; if (same || G.k <= 0) { if (goal) Object.assign(G, goal); } G.k = clamp(G.k + dt * (same ? 2.2 : -3.2), 0, 1); if (goal && G.k <= 0) Object.assign(G, goal); O.set(G.x, G.y * U.uVex.value, G.z, G.k > 0 ? G.r : 0); const b = G.k * (1 + 0.07 * Math.sin(U.uTime.value * 1.4)); U.uOreC.value.set(G.c[0] * b, G.c[1] * b, G.c[2] * b);
+    if (dt > 0) for (const q of lit.slice(0, 5)) { const o = ORES[q.k]; if (Math.random() < dt * (o.crest ? 3.4 : 0.9)) this.fx.emit('light', q.X, q.y + q.r * 0.6, q.Z, 1, { spread: q.r * 1.1, up: 0.35, scale: o.crest ? 0.8 : 0.55, col: o.c }); }
+  }
   shadow(r, cam, ext) { this.builds.shadow(r, cam, ext, this.app.q.houseNear * U.uZoom.value); this.figures.shadow(r, cam); if (this.app.rider.under < 0.5) { this.deeps.shadow(r, cam); this.stead.shadow(r, cam); } this.loose.shadow(r, cam); this.remains.shadow(r, cam); }
   render(r, cam) { if (this.grip.mesh.visible) r.render(this.grip.mesh, cam); this.builds.render(r, cam); this.deeps.render(r, cam); this.lodeView.render(r, cam); this.stead.render(r, cam); this.figures.render(r, cam); this.loose.render(r, cam); this.remains.render(r, cam); }
   inner(r, cam) { if (this.grip.mesh.visible) r.render(this.grip.mesh, cam); this.stead.render(r, cam); this.figures.render(r, cam); this.loose.render(r, cam); this.remains.render(r, cam); }

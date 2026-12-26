@@ -11,6 +11,8 @@ export const U = {
   uTime: f(0), uCam: v3(), uBulb: v3(0, 1, 0), uSun: v3(1, 1, 1), uSky: v3(0.4, 0.5, 0.6), uGnd: v3(0.3, 0.25, 0.2), uFog: v4(0, 0, 0, 0), uFogMax: f(0), uGlow: v3(),
   uVex: f(1), uZoom: f(1), uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowInfo: v4(1, 1, 1, 0), uTex: { value: null }, uBrush: v4(0, 0, 1, 0), uBrushCol: v3(1, 1, 1), uDetail: f(1), uFocal: f(400), uWind: f(1), uGrass: f(40), uFlash: f(0),
   // uFate: what the sky and the god did to each part of the world (snow, wet, scorched, glow). uFires: near flames, xyz + reach. uLamps: how lit the windows are.
+  // uOre, uOreC: the light of a stone that shines by itself, xyz + reach, and its colour. There is one at a time.
+  uOre: { value: new THREE.Vector4(0, -1e5, 0, 0) }, uOreC: v3(0, 0, 0),
   uFate: { value: blank() }, uSide: f(1), uFires: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector4(0, -1e5, 0, 1)) }, uLamps: f(0), uCrisp: f(0), uUnder: f(0), uSense: f(0), uSeason: v3(0, 0, 0), uRealm: { value: blank() }, uBorders: f(0),
   // uBend: where a round world is bent around (x, z), how much (1 / radius), and how flat its hills get from high up. uSea: colour of its water, and whether it is molten.
   uBend: v4(0, 0, 0, 1), uCap: f(0), uSea: v4(1, 1, 1, 0), uStars: v3(1, 1, 1),
@@ -22,7 +24,7 @@ export const U = {
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex,uFate,uRealm; uniform float uSide,uLamps,uBorders,uFlash,uCrisp,uUnder,uSense; uniform vec3 uSeason; uniform vec4 uFires[8]; uniform vec4 uBend,uSea; uniform float uCap; uniform vec3 uPane; uniform vec4 uFlame; uniform sampler2D uNoise,uBurn; uniform vec4 uBurnAt;
+uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex,uFate,uRealm; uniform float uSide,uLamps,uBorders,uFlash,uCrisp,uUnder,uSense; uniform vec3 uSeason; uniform vec4 uFires[8]; uniform vec4 uBend,uSea; uniform float uCap; uniform vec3 uPane; uniform vec4 uFlame; uniform sampler2D uNoise,uBurn; uniform vec4 uBurnAt,uOre; uniform vec3 uOreC;
 vec2 burnAt(vec2 p){ if(uBurnAt.w<.5) return vec2(0.); vec2 q=(p-uBurnAt.xy)*uBurnAt.z; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return vec2(0.); return textureLod(uBurn,q,0.).rg; }
 vec4 fateAt(vec2 p){ return textureLod(uFate,p/uSide+.5,0.); }
 float warmth(vec3 w){ float s=0.; for(int i=0;i<8;i++){ if(uFires[i].w<=1.) continue; vec3 d=uFires[i].xyz-w; float k=max(0.,1.-length(d)/uFires[i].w); s+=k*k; } return s; }
@@ -44,7 +46,8 @@ float shadowAt(vec3 wp, vec3 n, float b){
 }
 vec3 lit(vec3 alb, vec3 n, vec3 wp, float sky){
   float b=bayer(); vec3 L=normalize(uBulb-wp); float q=clamp(dot(n,L)*1.12,0.,1.); if(q>0.) q*=shadowAt(wp,n,b)*smoothstep(.15,.7,sky);
-  float st=mix(5.,40.,uCrisp*uCrisp); q=clamp(floor(q*st+b)/st,0.,1.); return alb*(mix(uGnd,uSky,n.y*.5+.5)*(.12+.88*sky)+uSun*q+vec3(.8,.9,1.)*uFlash*(.3+.7*max(n.y,0.)));
+  float st=mix(5.,40.,uCrisp*uCrisp); q=clamp(floor(q*st+b)/st,0.,1.); vec3 own=vec3(0.); if(uOre.w>1.){ vec3 e=uOre.xyz-wp; float d=length(e), k=max(0.,1.-d/uOre.w); own=uOreC*k*k*(.45+.55*max(0.,dot(n,e/max(d,.01)))); }
+  return alb*(mix(uGnd,uSky,n.y*.5+.5)*(.12+.88*sky)+uSun*q+own+vec3(.8,.9,1.)*uFlash*(.3+.7*max(n.y,0.)));
 }
 #define FIRELIGHT uFlame.rgb
 // Bare rock stays grey by the light of a fire, or nobody could tell it from soil. k: how bare it is.

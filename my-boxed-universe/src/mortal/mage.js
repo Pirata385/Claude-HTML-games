@@ -5,6 +5,7 @@ import { levelIn, taken } from './academy.js';
 import { pack } from '../creatures/human.js';
 import { U } from '../render/shaders.js';
 import { ORES } from './ore.js';
+import { inTown } from '../life/district.js';
 import { clamp } from '../core/noise.js';
 const BARK = pack([116, 86, 56]), LEAF = pack([96, 128, 62]), SKY = 'It needs the open sky.';
 export class Mage {
@@ -27,8 +28,10 @@ export class Mage {
   // Returns true when it happened. price: what it costs here, might: what land, world and practice make of it
   cast(k, price, might) {
     const H = this.H, m = H.m, h = H.h, S = SPELLS[k]; if (!S || !S.school || S.kind === 'passive' || h.boat || (H.mount && k === 'cinder')) return false; if (H.cool > 0 || (this.wait.get(k) || 0) > h.t) return false; if (S.kind === 'great' && (H.r.visit.on || H.r.depth > 3)) { H.say(SKY, true); return false; } if (H.r.visit.on && k === 'recall' && !m.recall) { H.say('Not under a roof.', true); return false; } if (m.mana < price) { H.app.sound.play('undo', 0.4); H.hud.puff('mana'); return false; }
-    if (H.r.powers === H.r.gods) H.r.gift(null); const r = H.L.arts.work(k, this.caller(k, might * this.deep(k)), S); if (!r.ok) { if (r.why) H.say(r.why, true); return false; } if (H.hide > 0 && S.dmg && !(this.t.mirror > 0)) H.hide = 0; m.mana -= price; H.cool = Math.max(H.cool, 0.32); this.wait.set(k, h.t + (k === 'recall' && this.back ? 1.5 : S.cool || 0.5)); H.act = { id: 'spell', a: 0 }; H.r.near.x = undefined; return true;
+    if (H.r.powers === H.r.gods) H.r.gift(null); const r = H.L.arts.work(k, this.caller(k, might * this.deep(k)), S); if (!r.ok) { if (r.why) H.say(r.why, true); return false; } if (k === 'meteor') this._blame(); if (H.hide > 0 && S.dmg && !(this.t.mirror > 0)) H.hide = 0; m.mana -= price; H.cool = Math.max(H.cool, 0.32); this.wait.set(k, h.t + (k === 'recall' && this.back ? 1.5 : S.cool || 0.5)); H.act = { id: 'spell', a: 0 }; H.r.near.x = undefined; return true;
   }
+  // Fire from the sky over a town is remembered by those who live there, whomever it was meant for.
+  _blame() { const q = this.H.aim(); if (q.sky || !(q.t < 400)) return; const t = this.H.L.life.towns.find((e) => inTown(e, q.x, q.z, 6)); if (t) this.H.wrong(t, 1.5); }
   _state(k, secs, v) { const H = this.H, m = H.m; this.t[k] = secs; if (k === 'bark') { m.bark = secs; this._boon(); } else if (k === 'wind') this._boon(); else if (k === 'bubble') m.shell = v; else if (k === 'mirror') this._twin(secs, this.deep('mirrored'), this.third('mirrored') ? 3 : 1); this._show(); }
   _end(k) { const H = this.H, m = H.m; if (!(this.t[k] > 0)) return; this.t[k] = 0; if (k === 'bark') { m.bark = 0; this._boon(); H.fx.emit('chip', H.h.x, H.h.y + 1, H.h.z, 14, { ring: 0.5, speed: 2 }); H.app.sound.play('crack', 0.3); } else if (k === 'wind') this._boon(); else if (k === 'bubble') m.shell = 0; else if (k === 'mirror') this._untwin(); this._show(); }
   // What the wards that are up do for this body, in the words of metals.js.

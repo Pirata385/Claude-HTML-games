@@ -26,7 +26,7 @@ add('armour_fur', 'Fur coat', 'body', 30, { guard: 0.1, warm: 0.9, look: 'fur' }
 const BAR = (t) => I[t].v; for (const [t, q] of Object.entries(METALS)) {
   const make = (id, what, k, bars, o) => { if (!I[id]) add(id, `${q.n} ${what}`, k, Math.ceil((BAR(t) * bars + 6) * 1.3), o); }, blade = (o) => ({ tier: 3, hold: 'SWORD', skill: 'blades', ...o }); make(`sword_${t}`, 'sword', 'hand', 3, blade({ dmg: q.edge, reach: 2.05, rate: 0.5, tire: 10 })); make(`spear_${t}`, 'spear', 'hand', 1, blade({ dmg: Math.round(q.edge * 0.88), reach: 2.8, rate: 0.62, tire: 12, hold: 'SPEAR', stab: 1 }));
   make(`bow_${t}`, 'bow', 'hand', 2, { tier: 3, bow: 1, dmg: q.bow, rate: 0.95, tire: 10, hold: 'BOW', two: 1, skill: 'archery' }); make(`armour_${t}`, 'armour', 'body', 6, { guard: q.guard, warm: 0.2, look: t, metal: 1 }); make(`band_${t}`, 'band', 'band', 2, {});
-  for (const [s, k] of [['sword', 'arm'], ['spear', 'arm'], ['bow', 'arm'], ['armour', 'coat'], ['band', 'band']]) Object.assign(I[`${s}_${t}`], { of: t, perk: q[k] });
+  for (const [s, k] of [['sword', 'arm'], ['spear', 'arm'], ['bow', 'arm'], ['armour', 'coat'], ['band', 'band']]) Object.assign(I[`${s}_${t}`], { of: t, perk: q[k], ...(q.hours ? { hours: q.hours, wake: q[`${k}2`] } : {}) });
 } I.pick_tungsten.of = 'tungsten'; for (const t of ['bronze', 'iron', 'steel']) I[`axe_${t}`].of = I[`pick_${t}`].of = t;
 // ---- firearms. gun: ammo it takes, shots before it is loaded again, seconds to load it, pellets a shot, spread (radians), how
 // far it carries. They need gunpowder, and a people that has got as far as steam.

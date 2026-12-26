@@ -56,7 +56,7 @@ function extras(d, own) {
 }
 // d: 1 close by, 0 far away. blood: made for one person; without it, the body that all of them share.
 export function buildAzhuran(d = 1, blood = null) {
-  const h = buildHuman(d, blood ? 2 : 0), o = new Skin(), own = blood ? new Set([...hornsOf(blood.horns), blood.tail === 'tuft' ? Z.TUFT : blood.tail === 'club' ? Z.CLUB : 0, blood.wings ? Z.WINGS : 0]) : null, add = (s, ok) => { for (let i = 0; i < s.count; i += 3) { if (!ok(s.n[i * 4 + 3])) continue; for (const [k, m] of [['p', 3], ['n', 4], ['c', 4], ['b', 4]]) for (let v = i * m; v < (i + 3) * m; v++) o[k].push(s[k][v]); } }; add(h, (g) => (blood ? g !== G.STARS && !(blood.wings && g === G.CAPE) : !TAKEN.has(g))); add(extras(d, own), () => true); return o;
+  const h = buildHuman(d, blood ? 4 : 0), o = new Skin(), own = blood ? new Set([...hornsOf(blood.horns), blood.tail === 'tuft' ? Z.TUFT : blood.tail === 'club' ? Z.CLUB : 0, blood.wings ? Z.WINGS : 0]) : null, add = (s, ok) => { for (let i = 0; i < s.count; i += 3) { if (!ok(s.n[i * 4 + 3])) continue; for (const [k, m] of [['p', 3], ['n', 4], ['c', 4], ['b', 4]]) for (let v = i * m; v < (i + 3) * m; v++) o[k].push(s[k][v]); } }; add(h, (g) => (blood ? g !== G.STARS && !(blood.wings && g === G.CAPE) : !TAKEN.has(g))); add(extras(d, own), () => true); return o;
 }
 // ---- clothes: long, dark and split for the tail; what shows rank are the horns and the hem. No hat fits over horns.
 const DUSK = [[62, 58, 74], [88, 64, 62], [56, 74, 78], [96, 84, 66], [74, 66, 92], [108, 96, 88]], HEM = [[186, 150, 78], [150, 158, 170], [160, 84, 66], [92, 132, 128]];

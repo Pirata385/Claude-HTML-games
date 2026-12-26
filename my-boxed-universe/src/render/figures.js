@@ -17,6 +17,7 @@ import { buildAzhuran, dressAzhuran, azRig } from '../creatures/azhuran.js';
 import { marchBlood } from '../life/hornfolk.js';
 import { BANNERS, CULTURES } from '../life/names.js';
 import { hash2 } from '../core/rng.js';
+import { FIRST_CRYSTAL } from '../mortal/metals.js';
 import { clamp } from '../core/noise.js';
 const IDLE_HANDS = new Set(['talk', 'sit', 'seat', 'pray', 'cheer', 'dance', 'panic', 'carry', 'gather', 'sleep', 'dead', 'fall', 'point']), KEEP = only(G.SPEAR, G.SHIELD, G.STAFF, G.SWORD, G.MUSKET, G.BOW, G.RIFLE, G.CASE), LOAD = only(G.BUNDLE), BARE = ~only(G.SPEAR, G.SHIELD, G.SWORD, G.MUSKET, G.BOW, G.RIFLE, G.PISTOL, G.REVOLVER, G.SHOTGUN, G.AXE, G.HAMMER), STONE = only(G.BOULDER), TRUNK = only(G.LOG), WHITE = [0xffffff, 0xffffff, 0xffffff, 0xffffff];
 const FAR_ACT = { graze: 1, eat: 1 };
@@ -37,10 +38,10 @@ export class Figures {
   forget() { for (const [id] of this.rigs) if (SPECIES[id] === undefined || SPECIES[id].era === 'Native' || SPECIES[id].era === 'Made') { this.rigs.delete(id); this.actors.drop(id); } }
   // The same body as its element. Painted by another program, made the first time one is seen.
   _pure(id, b) { if (!b.skins) return b.kind; this.paint = this.paint || pureMaterial(this.actors.u); return this.actors.kind(`pure~${id}`, () => b.skins, this.paint); }
-  // Three bodies: for the old ages, for the new ones, and one that can wear anything.
-  _people(mask = 0, hold = 0) { const g = ageOf(mask, hold); return this.actors.kind(['human', 'recent', 'anyone'][g], () => [buildHuman(1, g), buildHuman(0, g)]); }
+  // Five bodies: for the old ages, for the new ones, one that can wear anything, one with a band as well, and one with crystals.
+  _people(mask = 0, hold = 0, metal = 0) { const g = (metal & 31) >= FIRST_CRYSTAL || ((metal >> 5) & 31) >= FIRST_CRYSTAL ? 4 : metal >> 10 ? 3 : ageOf(mask, hold); return this.actors.kind(['human', 'recent', 'anyone', 'finery', 'crystal'][g], () => [buildHuman(1, g), buildHuman(0, g)]); }
   // Skeleton and mesh of somebody: human, or with horns, tail and wings.
-  _folk(blood, mask, hold) { return blood ? this.actors.kind('azhuran', () => [buildAzhuran(1), buildAzhuran(0)]) : this._people(mask, hold); }
+  _folk(blood, mask, hold, metal) { return blood ? this.actors.kind('azhuran', () => [buildAzhuran(1), buildAzhuran(0)]) : this._people(mask, hold, metal); }
   update(dt, crowd, life, cam, frustum, D, q, focal) {
     crowd.relief.tick(); this.wyrms = 0; this.torches = []; const A = this.actors, c = cam.position, vex = U.uVex.value, Z = U.uZoom.value; A.begin(); this.t += dt; this.drawn = 0; if (!life) { A.end(); return; }
     const see = (x, y, z, r) => { bent(this.sphere.center.set(x, y * vex, z)); this.sphere.radius = r; return frustum.intersectsSphere(this.sphere); };
@@ -65,7 +66,7 @@ export class Figures {
     const kind = a.pure ? this._pure(skinOf(a), b) : b.kind; if (a.self) this.actors.mine = kind; this.actors.put(kind, far, a.x, a.y, a.z, a.size * s * (a.pinch || 1), a.yaw + (a.spin || 0), at, a.pure ? 1 : 1.6 / Math.max(0.5, big), a.tint, 0, a.pure ? PURE_LOOK[a.el] || 0 : 0, a.held ? 1 : 0, a.sear || 0);
   }
   _drawPerson(a, d, s, q, life) {
-    const far = d > q.actNear ? 1 : 0, at = this.actors.room(a.az ? azRig.bones.length : 16); if (at < 0) return; const [w, hold] = this._dress(a, life); this._personPose(a, hold, this.actors.bones, at * 4); if (!far && !a.dead) { const T = tipOf(hold, this.actors.bones, at * 4, { x: a.x, y: a.y, z: a.z, yaw: a.yaw, scale: w.scale * s }); if (T) this.torches.push(T); } this.actors.put(this._folk(a.az, w.mask, hold), far, a.x, a.y, a.z, w.scale * s * (a.pinch || 1), a.yaw, at, 1.5 + 8 * (w.metal || 0), w.tints, w.mask, hold, a.held ? 1 : 0, a.sear || 0);
+    const far = d > q.actNear ? 1 : 0, at = this.actors.room(a.az ? azRig.bones.length : 16); if (at < 0) return; const [w, hold] = this._dress(a, life); this._personPose(a, hold, this.actors.bones, at * 4); if (!far && !a.dead) { const T = tipOf(hold, this.actors.bones, at * 4, { x: a.x, y: a.y, z: a.z, yaw: a.yaw, scale: w.scale * s }); if (T) this.torches.push(T); } this.actors.put(this._folk(a.az, w.mask, hold, w.metal), far, a.x, a.y, a.z, w.scale * s * (a.pinch || 1), a.yaw, at, 1.5 + 8 * (w.metal || 0), w.tints, w.mask, hold, a.held ? 1 : 0, a.sear || 0);
   }
   _icons(life, crowd, see, Z, c, focal, q) {
     const w = life.w, sc = Math.pow(Z, 0.84), taken = [], fit = Math.min(1, (Z - 1.25) * 3); let n = 0; const near = crowd.list.length ? crowd.near * 0.8 : 0; const list = life.herds.map((h) => [SPECIES[h.s].big * (1 + Math.min(h.n, 8) * 0.03), h]).sort((a, b) => b[0] - a[0]);

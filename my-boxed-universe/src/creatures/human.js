@@ -13,13 +13,15 @@ export const G = { SHORT: 1, LONG: 2, BUN: 3, BEARD: 4, HOOD: 5, HELM: 6, STRAW:
   // held (up to 39) and worn (from 40) in the ages of steam and of asphalt
   RIFLE: 32, PISTOL: 33, REVOLVER: 34, SHOTGUN: 35, CASE: 36, WRENCH: 37, BOULDER: 38, LOG: 39, TOPHAT: 40, COAT: 41, HARDHAT: 42, SKIRT: 43, PEAK: 44, HELMET: 45, SCARF: 46,
   // eyes that shine and freckles like stars: colour slot 5 gives light of its own
-  STARS: 47 };
+  STARS: 47,
+  // drawn only for those who have them (number of the material, see ACTOR_V): a band, and what Vesperite and Dawndosite look like
+  BAND: 48, CSWORD: 49, CSPEAR: 50, CBOW: 51, CREST: 52 };
 export const GUNS = [G.MUSKET, G.RIFLE, G.PISTOL, G.REVOLVER, G.SHOTGUN];
 const W = [255, 255, 255], k = (f) => W.map((v) => v * f), WOOD = [122, 84, 54], STEEL = [176, 182, 192], IRON = [104, 106, 116], GOLD = [240, 196, 84], LEATHER = [106, 70, 46], STRAW = [226, 192, 108];
-const FAR_PARTS = new Set([0, G.TUNIC, G.ROBE, G.HELM, G.SPEAR, G.SWORD, G.SHIELD, G.CAPE, G.STRAW, G.STAFF, G.MUSKET, G.RIFLE, G.TOPHAT, G.COAT, G.HARDHAT, G.SKIRT, G.HELMET, G.STARS, G.BOULDER, G.LOG]);
+const FAR_PARTS = new Set([0, G.TUNIC, G.ROBE, G.HELM, G.SPEAR, G.SWORD, G.SHIELD, G.CAPE, G.STRAW, G.STAFF, G.MUSKET, G.RIFLE, G.TOPHAT, G.COAT, G.HARDHAT, G.SKIRT, G.HELMET, G.STARS, G.BOULDER, G.LOG, G.CSWORD, G.CSPEAR]);
 // From afar the groups that nobody could make out are never built; hair and trunk are the same for all.
 // age: 0 only what the first five ages wear and hold, 1 only what is needed with something of the last two, 2 everything.
-const OLD_ONLY = new Set([G.HELM, G.CROWN, G.ARMOUR, G.TUNIC, G.SPEAR, G.SWORD, G.SHIELD, G.BOW, G.MUSKET, G.TORCH]), KEPT = [(g) => g < 32 || g === G.STARS, (g) => !OLD_ONLY.has(g), () => true];
+const OLD_ONLY = new Set([G.HELM, G.CROWN, G.ARMOUR, G.TUNIC, G.SPEAR, G.SWORD, G.SHIELD, G.BOW, G.MUSKET, G.TORCH]), KEPT = [(g) => g < 32 || g === G.STARS, (g) => !OLD_ONLY.has(g), () => true, (g) => g <= G.BAND, () => true];
 // The marks of the Astranthropus. Laid on after the body was closed: they have no back.
 function starry(s, d) {
   const B = HB, H = [B.HEAD, B.HEAD, 1], one = (b) => [b, b, 1];
@@ -29,8 +31,25 @@ function starry(s, d) {
   else for (const x of [-1, 1]) s.quad([x * 0.033 - 0.016, 1.64, 0.112, ...H], [x * 0.033, 1.626, 0.112, ...H], [x * 0.033 + 0.016, 1.64, 0.112, ...H], [x * 0.033, 1.654, 0.112, ...H], [170, 220, 255], 5);
   s.group = 0; return s;
 }
-export function buildHuman(d = 1, age = 2) {
-  const s = starry(human(d).seal(), d); if (d && age === 2) return s; const o = new Skin(); for (let i = 0; i < s.count; i += 3) { let g = s.n[i * 4 + 3]; if (!KEPT[age](g)) continue; if (!d) { if (g === G.SHORT || g === G.MAN) g = 0; if (!FAR_PARTS.has(g)) continue; } for (let v = i; v < i + 3; v++) { o.p.push(...s.p.slice(v * 3, v * 3 + 3)); o.n.push(...s.n.slice(v * 4, v * 4 + 3), g); o.c.push(...s.c.slice(v * 4, v * 4 + 4)); o.b.push(...s.b.slice(v * 4, v * 4 + 4)); } } return o;
+// Bands and crystals. Slot 7: red is how far up the crystal (0 foot, 1 point), green how much light the facet gets.
+function regalia(s, d) {
+  const B = HB, T = [B.TOOL, B.TOOL, 1], O = [B.OFF, B.OFF, 1], hx = J[13][1], hy = J[13][2], hz = J[13][3] + 0.03, ox = J[14][1], oy = J[14][2], oz = J[14][3], n = d ? 6 : 4, lit = (j) => [0.62, 1, 0.78, 0.92, 0.7, 0.86][j % 6];
+  // A six-sided crystal from a to b, thickest a little above its foot. t0, t1: which part of the colours it shows.
+  const shard = (a, b, r, bones, t0 = 0, t1 = 1, m = n) => { const at = (f) => a.map((v, i) => v + (b[i] - v) * f); s.tube([a, at(0.28), at(0.76), b], [r * 0.7, r, r * 0.82, r * 0.02], m, (i, j) => [255 * (t0 + (t1 - t0) * [0.1, 0.6, 1][Math.min(i, 2)]), 255 * lit(j + i), 0], bones, 7, 3); };
+  const blade = (rings, bones) => s.loft(rings.map(([y, w, z]) => ({ o: [hx, hy + y, hz], u: [z, 0, 0], v: [0, 0, -w], b: bones })), n, (i, j) => [255 * Math.min(1, i / (rings.length - 2)), 255 * lit(j), 0], 7, 3);
+  if (d) { s.group = G.BAND; s.loft([[0.985, 0.041], [1.0, 0.049], [1.045, 0.05], [1.06, 0.043]].map(([y, r]) => ({ o: [0.203, y, 0.007], u: [r, 0, 0], v: [0, 0, -r], b: [B.FAL, B.FAL, 1] })), 7, (i, j) => (j & 1 ? [176, 182, 192] : [150, 156, 168]), 0, 3); s.tube([[0.246, 1.022, 0.007], [0.264, 1.022, 0.007]], [0.017, 0.008], 6, [190, 198, 210], [B.FAL, B.FAL, 1], 0, 3); }
+  s.group = G.CSWORD; blade([[0.055, 0.02, 0.012], [0.16, 0.05, 0.017], [0.46, 0.043, 0.016], [0.74, 0.036, 0.013], [0.93, 0.002, 0.001]], T); s.tube([[hx, hy - 0.08, hz], [hx, hy + 0.06, hz]], 0.017, d ? 5 : 3, [58, 48, 74], T); if (d) { shard([hx, hy + 0.05, hz], [hx, hy + 0.12, hz + 0.13], 0.02, T, 0, 0.7, 5); shard([hx, hy + 0.05, hz], [hx, hy + 0.12, hz - 0.13], 0.02, T, 0, 0.7, 5); shard([hx, hy - 0.07, hz], [hx, hy - 0.15, hz], 0.016, T, 0, 0.6, 5); }
+  s.group = G.CSPEAR; s.tube([[hx, hy - 0.8, hz], [hx, hy + 1.1, hz]], 0.015, d ? 5 : 3, [66, 54, 82], T); shard([hx, hy + 1.04, hz], [hx, hy + 1.56, hz], 0.048, T); if (d) for (const [y, z] of [[1.34, 0.12], [1.3, -0.12], [0.98, 0.09], [0.98, -0.09]]) shard([hx, hy + 1.09, hz], [hx + z * 0.35, hy + y, hz + z], 0.022, T, 0, 0.8, 5);
+  if (d) {
+    s.group = G.CBOW; const P = [[0, 0.08], [0.17, 0.085], [0.36, 0.04], [0.52, -0.05], [0.68, -0.15]]; for (const e of [1, -1]) { for (let i = 0; i < 4; i++) { const [y, z] = P[i], [Y, Z] = P[i + 1]; shard([ox, oy + e * (y - 0.02), oz + z], [ox, oy + e * (Y + 0.05), oz + Z - 0.01], 0.031 - i * 0.004, O, i * 0.22, 0.25 + i * 0.25, 5); } shard([ox, oy + e * 0.3, oz + 0.06], [ox, oy + e * 0.42, oz + 0.16], 0.014, O, 0.2, 1, 4); } s.tube([[ox, oy + 0.66, oz - 0.13], [ox, oy - 0.66, oz - 0.13]], [0.003, 0.003], 3, [226, 232, 246], O); s.tube([[ox, oy - 0.07, oz + 0.08], [ox, oy + 0.07, oz + 0.08]], 0.026, 5, [58, 48, 74], O);
+    // What grows out of the armour: at the shoulders, on the breast and along the helm.
+    s.group = G.CREST; for (const x of [1, -1]) { const U = x > 0 ? [B.UAL, B.CHEST, 0.6] : [B.UAR, B.CHEST, 0.6]; for (const [dx, dy, dz, r, z] of [[0.13, 0.17, -0.02, 0.034, 0], [0.19, 0.07, 0.03, 0.026, 0.03], [0.07, 0.15, -0.09, 0.024, -0.04]]) shard([x * 0.19, 1.43, z], [x * (0.19 + dx), 1.43 + dy, z + dz], r, U, 0, 1, 5); }
+    const C = [B.CHEST, B.CHEST, 1], H = [B.HEAD, B.HEAD, 1]; shard([0, 1.2, 0.125], [0, 1.42, 0.135], 0.036, C, 0.1, 1); for (const x of [1, -1]) shard([x * 0.045, 1.24, 0.12], [x * 0.085, 1.36, 0.128], 0.02, C, 0, 0.8, 5); for (const [z, y, e] of [[0.05, 1.93, 0.03], [-0.02, 1.98, -0.05], [-0.08, 1.9, -0.17]]) shard([0, 1.78, z], [0, y, e], 0.024, H, 0, 1, 5);
+  } s.group = 0; return s;
+}
+// age 3: everything, and bands. 4: crystals as well.
+export function buildHuman(d = 1, age = 4) {
+  const s = starry(human(d).seal(), d); if (age > 2) regalia(s, d); if (d && (age === 2 || age === 4)) return s; const o = new Skin(); for (let i = 0; i < s.count; i += 3) { let g = s.n[i * 4 + 3]; if (!KEPT[age](g)) continue; if (!d) { if (g === G.SHORT || g === G.MAN) g = 0; if (!FAR_PARTS.has(g)) continue; } for (let v = i; v < i + 3; v++) { o.p.push(...s.p.slice(v * 3, v * 3 + 3)); o.n.push(...s.n.slice(v * 4, v * 4 + 3), g); o.c.push(...s.c.slice(v * 4, v * 4 + 4)); o.b.push(...s.b.slice(v * 4, v * 4 + 4)); } } return o;
 }
 // Which of these bodies can wear all of this.
 let oldA = 0, oldB = 0;

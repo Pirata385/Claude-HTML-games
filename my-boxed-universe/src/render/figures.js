@@ -4,7 +4,7 @@ import { Doll, anatomy, girth } from '../life/doll.js';
 import { Dolls } from '../life/dolls.js';
 import * as THREE from 'three';
 import { Actors } from './actors.js';
-import { U, pureMaterial } from './shaders.js';
+import { U, actorMaterial, pureMaterial } from './shaders.js';
 import { PURE_LOOK } from '../life/aura.js';
 import { bent } from './bend.js';
 import { heroBody } from './heroes.js';
@@ -14,13 +14,14 @@ import { buildBody } from '../creatures/body.js';
 import { poseBody } from '../creatures/pose.js';
 import { buildHuman, ageOf, poseHuman, poseHero, dress, only, G, HB, humanRig } from '../creatures/human.js';
 import { buildAzhuran, dressAzhuran, azRig } from '../creatures/azhuran.js';
+import { buildSkeleton } from '../creatures/skeleton.js';
 import { marchBlood } from '../life/hornfolk.js';
 import { BANNERS, CULTURES } from '../life/names.js';
 import { hash2 } from '../core/rng.js';
 import { FIRST_CRYSTAL } from '../mortal/metals.js';
 import { clamp } from '../core/noise.js';
 const IDLE_HANDS = new Set(['talk', 'sit', 'seat', 'pray', 'cheer', 'dance', 'panic', 'carry', 'gather', 'sleep', 'dead', 'fall', 'point']), KEEP = only(G.SPEAR, G.SHIELD, G.STAFF, G.SWORD, G.MUSKET, G.BOW, G.RIFLE, G.CASE), LOAD = only(G.BUNDLE), BARE = ~only(G.SPEAR, G.SHIELD, G.SWORD, G.MUSKET, G.BOW, G.RIFLE, G.PISTOL, G.REVOLVER, G.SHOTGUN, G.AXE, G.HAMMER), STONE = only(G.BOULDER), TRUNK = only(G.LOG), WHITE = [0xffffff, 0xffffff, 0xffffff, 0xffffff];
-const FAR_ACT = { graze: 1, eat: 1 };
+const FAR_ACT = { graze: 1, eat: 1 }, NIGHT = [0x05060e, 0x05060e, 0x05060e, 0x05060e, 0x05060e];
 // What a falling body or one that is getting up does to the pose just worked out.
 const limp = (a, out, at, n) => { if (a.doll) { out.set(a.doll.matrices(a.x, a.y, a.z, a.yaw), at); if (a.doll.kid) grown(out, at); } else if (a.rise) Dolls.rise(a, out, at, n); };
 const grown = (out, at) => { const o = at + HB.HEAD * 12, b = humanRig.bones[HB.HEAD], f = 1.32; for (let e = 0; e < 3; e++) { const m = o + e * 4, x = out[m], y = out[m + 1], z = out[m + 2]; out[m + 3] += (x * b.x + y * b.y + z * b.z) * (1 - f); out[m] = x * f; out[m + 1] = y * f; out[m + 2] = z * f; } };
@@ -38,6 +39,8 @@ export class Figures {
   forget() { for (const [id] of this.rigs) if (SPECIES[id] === undefined || SPECIES[id].era === 'Native' || SPECIES[id].era === 'Made') { this.rigs.delete(id); this.actors.drop(id); } }
   // The same body as its element. Painted by another program, made the first time one is seen.
   _pure(id, b) { if (!b.skins) return b.kind; this.paint = this.paint || pureMaterial(this.actors.u); return this.actors.kind(`pure~${id}`, () => b.skins, this.paint); }
+  // Bones are drawn as if they lay on the skin.
+  _xray() { if (!this.xray) { this.xray = actorMaterial(this.actors.u); this.xray.polygonOffset = true; this.xray.polygonOffsetFactor = 0; this.xray.polygonOffsetUnits = -60000; } return this.xray; }
   // Five bodies: for the old ages, for the new ones, one that can wear anything, one with a band as well, and one with crystals.
   _people(mask = 0, hold = 0, metal = 0) { const g = (metal & 31) >= FIRST_CRYSTAL || ((metal >> 5) & 31) >= FIRST_CRYSTAL ? 4 : metal >> 10 ? 3 : ageOf(mask, hold); return this.actors.kind(['human', 'recent', 'anyone', 'finery', 'crystal'][g], () => [buildHuman(1, g), buildHuman(0, g)]); }
   // Skeleton and mesh of somebody: human, or with horns, tail and wings.
@@ -49,7 +52,7 @@ export class Figures {
       a.unseen = true; if (a.hide || a.eyes || (crowd.within && !a.cave)) continue; const s = a.fade * (1 - a.gone), beast = a.type === 'b', big = beast ? SPECIES[a.spec].big : 1.8; if (s < 0.05 || !see(a.x, a.y + big * 0.5, a.z, beast && SPECIES[a.spec].long ? SPECIES[a.spec].long * 0.95 : big * 1.6)) continue; const d = Math.hypot(a.x - c.x, a.y * vex - c.y, a.z - c.z); if (d < this.clear) continue; const px = big * focal / d; if (px < q.speck) continue; this.drawn++; a.unseen = false;
       if (beast) this._drawBeast(a, d, big, s, q); else this._drawPerson(a, d, s, q, life);
     }
-    const h = this.hero; if (h && h.show) { const own = heroBody(A, h.blood), nb = own.rig.bones.length, at = A.room(nb); if (at >= 0) { poseHero(h.st, A.bones, at * 4, own.rig); if (h.st.whole === 'dead' && dt >= 0 && this.floor) { if (!h.doll) { h.doll = new Doll(anatomy(own.rig, own.flesh), A.bones.subarray(at * 4, at * 4 + nb * 12), { x: h.x, y: h.y, z: h.z, yaw: h.yaw, scale: h.dress.scale }, { floor: this.floor }, { push: [Math.sin(h.yaw), 0, -Math.cos(h.yaw), 2.4] }); } h.doll.update(dt); A.bones.set(h.doll.matrices(h.x, h.y, h.z, h.yaw), at * 4); } else h.doll = null; const [bx, by, bz] = (h.on && h.on.held && h.on.back) || [0, 0, 0]; /* on the back of a beast */ A.put(own.kind, 0, h.x + bx, h.y + by, h.z + bz, h.dress.scale, h.yaw + (h.turn || 0), at, 1.5 + 8 * (h.dress.metal || 0), h.dress.tints, h.dress.mask, h.dress.hold, 1); const T = tipOf(h.dress.hold, A.bones, at * 4, { x: h.x + bx, y: h.y + by, z: h.z + bz, yaw: h.yaw, scale: h.dress.scale }); if (T) this.torches.push(T); } }
+    const h = this.hero; if (h && h.show) { const own = heroBody(A, h.blood), nb = own.rig.bones.length, at = A.room(nb); if (at >= 0) { poseHero(h.st, A.bones, at * 4, own.rig); if (h.st.whole === 'dead' && dt >= 0 && this.floor) { if (!h.doll) { h.doll = new Doll(anatomy(own.rig, own.flesh), A.bones.subarray(at * 4, at * 4 + nb * 12), { x: h.x, y: h.y, z: h.z, yaw: h.yaw, scale: h.dress.scale }, { floor: this.floor }, { push: [Math.sin(h.yaw), 0, -Math.cos(h.yaw), 2.4] }); } h.doll.update(dt); A.bones.set(h.doll.matrices(h.x, h.y, h.z, h.yaw), at * 4); } else h.doll = null; const [bx, by, bz] = (h.on && h.on.held && h.on.back) || [0, 0, 0]; /* on the back of a beast */ const S = h.skel && A.kind(`bones~${own.id}`, () => [buildSkeleton(h.blood), null], this._xray()), P = [h.x + bx, h.y + by, h.z + bz, h.dress.scale, h.yaw + (h.turn || 0), at]; if (S) { /* a shadow of the body, and before it the bones */ A.put(own.kind, 0, ...P, 1.5, NIGHT, h.dress.mask, h.dress.hold, 1, 1); A.put(S, 0, ...P, 1.5, WHITE, 0, 0, 1); } else A.put(own.kind, 0, ...P, 1.5 + 8 * (h.dress.metal || 0), h.dress.tints, h.dress.mask, h.dress.hold, 1); const T = tipOf(h.dress.hold, A.bones, at * 4, { x: h.x + bx, y: h.y + by, z: h.z + bz, yaw: h.yaw, scale: h.dress.scale }); if (T) this.torches.push(T); } }
     if (this.remains) this.remains.draw(A); if (Z > 1.25) this._icons(life, crowd, see, Z, c, focal, q); A.end();
   }
   // k: how large it is drawn. How somebody lies on the land is remembered from picture to picture (a.lay), unless it was out of sight.

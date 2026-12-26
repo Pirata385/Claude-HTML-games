@@ -789,3 +789,47 @@ A primeira versão encolhia todos, até 1,1 na de pedra, para que a de aço fica
 **De quebra.** Em túneis abaixo do nível do mar a mira batia numa água que não estava lá, e o golpe caía no próprio rosto. No inverno nevava dentro de túneis fechados.
 
 **Medido.** Em 40 cavernas do mapa `x3`, 23 rochas em 24 m de cada uma. Em 200 túneis retos entre 6 e 32 m de fundo, de 1 a 3 rochas a cada 100 m com a picareta de bronze, e outras 2 a 5 que brilham atrás da parede. Achar o que está à vista custa de 0,02 a 0,23 ms por quadro em Node, no pior 3,6. No Low, visto de 12 m de altura, de 220 para 217 mil triângulos. Provas em `tests/ore.test.mjs` e `tests/lodes.test.mjs`, e no navegador em `mining`.
+
+# Expansão de minérios
+
+**Pedido.** Minérios novos e, com eles, armas, armaduras, arcos e acessórios; uma fonte de calor nova, a Calorisita; tempo para fundir e cozinhar; dois minérios máximos com poderes de noite e de dia; poços mágicos só para humanos. Feito em cinco etapas, cada uma testada pelo dono do jogo em uma página privada antes da seguinte.
+
+**Respostas do dono do jogo.** Os metais antigos ganham o que faltava. O carvão derrete tudo, só que devagar. A Calorisita só explode na fornalha. A picareta de aço para no tungstênio, e a de tungstênio tira o resto. A qualidade do equipamento dos inimigos vem do tempo jogado no mundo, não do que o jogador tem.
+
+## Minérios (`src/mortal/ore.js`, `src/render/lodes.js`)
+- Os veios antigos ficam idênticos (assinatura fixa em `tests/ore.test.mjs`), então caixas salvas não mudam. Os 17 novos ocupam cerca de 30% das células que estavam vazias.
+- Vesperita e Amanhesita são cristais que saem da rocha, têm luz própria e acendem a caverna. Essa luz é uma só, a da rocha acesa mais próxima, para não pesar.
+- **Rochas que piscavam.** Em um poço aberto até o céu a altura escavada fazia o fundo contar como superfície. Agora vale a altura do terreno como cresceu.
+- **Rochas que saltavam.** O lugar era recalculado a cada buraco. Agora vem do primeiro buraco que tocou a rocha; o que perde apoio cai aos poucos, com poeira e baque.
+
+## Calor (`src/mortal/heat.js`, `src/ui/forge.js`, `src/mortal/blast.js`)
+- O andamento segue do tempo que passou no mundo (`life.year`), então a fornalha trabalha sem ninguém olhando e continua depois de salvar. Fica em `book.works`.
+- Pedras de cores diferentes somam calor (`n / quantas pede`) e somam risco (`n / quantas estilhaçam`). Abaixo do limite não há risco nenhum; acima dele, um sorteio a cada dez segundos, mais provável a cada pedra.
+- Um uso é uma carga de cinco barras. O desgaste é a média por cor, para não ocupar mais lugares na bolsa.
+- A explosão tem pavio de 1,9 s, para dar tempo de correr, um só clarão, e nunca tira o último pedaço de vida.
+
+## Metais (`src/mortal/metals.js`, `src/mortal/edge.js`)
+- Uma tabela gera as peças, e cada propriedade é um número com nome (`PERKS`) que soma entre arma, armadura e bracelete, com teto.
+- O metal cabe em um número que cada corpo já mandava ao shader: arma + 32 × armadura + 1024 × bracelete. Nenhuma chamada de desenho a mais.
+- O aço dava mais dano em todo golpe. Isso passava a forma de dragão, então vale só no golpe carregado.
+
+## Cristais (`src/mortal/feats.js`)
+- Seis poderes sobre o motor das artes (`ArtWorld`), que já sabia lidar com paredes, aliados e projéteis. Quem está em paz não é atingido, a não ser que se mire nele.
+- Quem mira um pouco ao lado ou além de alguém quer dizer esse alguém (`_meant`), senão a luz caía no chão atrás do grupo.
+- Fora da hora a peça perde o poder e parte da força, e ainda passa o aço.
+
+## Inimigos (`src/mortal/outfit.js`)
+
+| | Comum | Chefe |
+|---|---|---|
+| Gentil | até 1 peça | 1 ou 2 |
+| Normal | 1 ou 2 | 2 ou 3 |
+| Difícil | 2 ou 3 | 3 |
+
+- A primeira versão seguia o equipamento do jogador. O dono do jogo preferiu o tempo jogado no mundo: bronze aos 20 min, aço em 1 h 30, tungstênio em 4 h 30, o melhor em 8 h. Só conta o tempo como mortal, somando todas as vidas, e fica em `book.played`.
+- As propriedades valem contra o jogador do mesmo jeito. Parte da vida e da força cresce com o metal, para que uma luta continue sendo uma luta no fim do jogo.
+
+## Poços (`src/mortal/recoil.js`, `src/creatures/skeleton.js`)
+- Humanos aprendem como antes, e o avatar também, por ser deus. Os outros perdem um quarto da vida, nunca abaixo de 5%, e não aprendem nada. Quem já sabia um feitiço continua com ele.
+- **Tempestade:** o corpo vira silhueta e os ossos aparecem por cima, com os chifres, a cauda e as asas de quem os tem. Pisca 2,6 vezes por segundo, abaixo do limite de 3 recomendado para quem é sensível a luz. A vista sai da primeira pessoa enquanto dura e depois volta.
+- **Brasa** queima a garganta, **gelo** congela, **raiz** prende os pés, **estrela** escurece e gira a vista (sem giro com "The screen shakes" desligado). **Maré** é só água.

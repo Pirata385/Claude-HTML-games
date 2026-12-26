@@ -129,10 +129,26 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
 - **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
 - **Below the ground** crypts have their dead, mines their nests, halls their stone guardians, each with a master and a chest.
-- **Magic** belongs to the world. Wells of six elements (ember, frost, root, storm, tide, star) teach twelve spells to humans, which are cheaper on land of their own kind. Azhurans and Astranthropus who drink learn nothing and have to bear it: lightning shows their bones, fire, frost and roots take hold of them, stars turn their heads. It costs a quarter of their health and never the last of it. The well of the tide is only water.
+- **Magic** belongs to the world. Wells of six elements (ember, frost, root, storm, tide, star) teach the first twelve spells to humans, which are cheaper on land of their own kind. The other thirty are taught in schools, see below. Azhurans and Astranthropus who drink learn nothing and have to bear it: lightning shows their bones, fire, frost and roots take hold of them, stars turn their heads. It costs a quarter of their health and never the last of it. The well of the tide is only water.
 - **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. Build or buy a raft or a sailing boat.
 - Choose how rough the world is: Gentle, Fair or Harsh.
 - Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
+
+**Books and memory**
+- The shelves hold real books: a cover, a spine, pages that bend when they are turned with the mouse, a finger or the arrow keys. The older the age and the book, the browner the paper.
+- Some tell what really happened in this world (chronicles of a town, wars, bad years, the lives of rulers), others are studies with figures and maps, and the rest is made up: fables, ghost stories, legends, love stories, diaries, songs, riddles. A realm that begins with the world has a past of its own invention, and all its books agree on it. In the Stone Age the old tell stories instead.
+- **None of it takes up memory.** Which book stands where, and every word in it, follows from the seed, the town, the shelf and the year.
+- **Memory fails.** Copies make mistakes: a letter in a name, twice as many dead, the wrong one to blame, and each town makes its own. Fire, war, flood and falling stars take books away, and some survive with burnt pages.
+- **Realms remember their rulers.** Good ones get a statue on the square of the capital and hang in halls, castles and libraries; the plinth says why. Of tyrants there is an empty frame at most. This goes for you as well.
+- **Libraries** stand in the capitals of humans and Azhurans from the Bronze Age on: a reading room, stacks by subject, a gallery of those who ruled, and a librarian who gives advice, copies books and takes yours. Whoever takes one along without asking leaves a gap.
+- **Write your own.** Make or buy an empty book, choose title, colour and sign, and write up to 32 pages. Books go into the bag, chests and your own bookcase. Given to a library, a book is read and copied by others, outlives you, and in time collects mistakes like all the rest.
+
+**Schools of magic**
+- One in the capital of every human realm: a tower with six crystals that glow at night, a classroom, a library of magic, an observatory and a training hall. Only humans can learn there, and the avatar. Azhurans and Astranthropus may come in and read.
+- **Forty-two spells,** seven for each element: two of the wells, an attack, a defence, something useful, a lasting gift and a great spell. Fire lash, ice wall, wind shield, living grove, a bubble that swallows blows, a likeness that fights in your place, the way back to a marked place, sight through rock, a meteor.
+- **Three degrees.** The second makes a spell stronger and cheaper, the third adds an effect of its own. Lessons cost coins, crystals and half a day.
+- **Five ranks:** novice, apprentice, adept, mage, archmage. Between them lie practice and a trial: ten moving lights, a minute among conjured forms, a guardian of stone that only magic can harm, and at last a treatise you write yourself and leave to the school. Nobody dies in a trial.
+- An adept wears a robe in the colour of the first element, a mage carries a staff, and an archmage hangs in the hall.
 
 **Behind doors**
 - Houses, shops, forges, mills, halls, temples, churches, forts and castles can be entered, and in the late ages factories, stations, schools, offices, hospitals, power stations, airports and garages too. The screen darkens at the door and opens on rooms that may be larger than the walls outside: from a tent with a fire in the middle to a castle with a throne room, a library, barracks, bedrooms upstairs and a dungeon below. Every building has an inside of its own, in the style and the era of its people.
@@ -210,6 +226,8 @@ As a mortal:
 | Do what the label says | E | Tap the label |
 | Things at hand | 1 to 5 | Tap them |
 | Cast, next spell | F, R | Round button, spell on the belt |
+| Spells or arts at hand | 6 to 9 | The round signs above the belt |
+| Turn a page, close the book | Arrow keys or drag, Escape | Drag or tap the edge, the cross |
 | Bag, make, work | I, K, J | Bag button, menu with three lines |
 | Set a torch | X | Torch beside the belt |
 | Top speed, for an Astranthropus or a gifted child of the avatar | [ and ], or the dial in the corner | Dial in the corner |
@@ -271,14 +289,16 @@ src/life       the simulation: towns, realms, wars, herds, history (life), weath
                near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
                on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
-               breath (breath) and where a long body can be hit (beads), the ground as bodies feel it (relief), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the Azhurans: who they are by birth (azhuran), their thrones
+               breath (breath) and where a long body can be hit (beads), the ground as bodies feel it (relief), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the magic of the schools at work (sorcery, grand), what a realm remembers of its rulers (memory), their statues (honour), libraries and schools of magic (halls), the Azhurans: who they are by birth (azhuran), their thrones
                and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits (pose), the skeleton
                (bones), how a body lies on uneven ground (lay), and the
                hand-made people
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
+src/books      which book stands where (library), what happened (facts, lives), studies (studies, arcana), what is made up (tales, lore), how a sentence is put together (words),
+               how memory fails and books burn (fade), the player's own books (own) and how a text becomes pages (pages)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
-src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles, what lies in
+src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles, open books (tome, leaves), pictures on the wall (gallery), what lies in
                front of what (layers)
 src/basement   room, boxes, the small worlds on the table
 src/god        camera, tools and powers, disasters, the great wave (surge), input
@@ -294,7 +314,7 @@ src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), t
 src/mortal     the life without powers: things and recipes (items), the person (self), soil, rock and ore (ore), where its boulders come to light (lodes), work with a pick (miner),
                what melts how, coal and Calorisites (heat) and what happens when there are too many (blast), what each metal does (metals), in a fight (edge), the powers of the two crystals (feats),
                what enemies carry (outfit), wells and those who should not drink from them (recoil), prices
-               (trade), what people say (talk), tasks (quests) and those of a court (errands), wells and spells (magic), who waits below and by the
+               (trade), what people say (talk), tasks (quests) and those of a court (errands), wells and spells (magic), ranks, lessons and what they cost (academy), the player's use of magic (mage), the trials (trials), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
                where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), children (kin),
                the dragon in an Azhuran (form, dragon) and the arts of its blood: the trees (elements) and the player's use of them (adept)
@@ -304,7 +324,7 @@ src/workshop   creatures of your own: the plan and how it becomes a body (plan),
 src/audio      finished sound: waves, filters and cries as numbers (dsp), which sound is made of what (recipes), what goes on
                all the time (loops), the composer (score) and the band (band), all baked by a worker of their own; the shelf
                they lie on (bank) and the player (sound, music). Nothing is synthesised while the game runs
-src/ui         interface, first steps (steps, guide), the handbook, and buttons that answer a second finger (taps)
+src/ui         interface, first steps (steps, guide), the handbook, bookcases and books (reader, stacks, quill), spells and schools (magic, school), and buttons that answer a second finger (taps)
 dist           the built game (committed: the menu opens it without a build step)
 ```
 

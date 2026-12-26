@@ -13,7 +13,7 @@ export class Stacks {
   constructor(reader) { this.R = reader; }
   get M() { return this.R.M; } get m() { return this.M.m; } get app() { return this.R.app; } get V() { return this.app.rider.visit; } get S() { return this.app.living.stead.book; }
   // Whoever looks after the books, when awake.
-  get keeper() { return this.V.on && this.V.name === 'library' ? this.V.folk.find((a) => a.job === 'librarian' && !a.dead && !a.gone && a.act !== 'sleep' && !(a.hate > 0)) || null : null; }
+  get keeper() { const job = { library: 'librarian', academy: 'mage' }[this.V.on ? this.V.name : '']; return job ? this.V.folk.find((a) => a.job === job && !a.dead && !a.gone && a.act !== 'sleep' && !(a.hate > 0)) || null : null; }
   // What people have given, as it stands in a library.
   standing(env, t) { return givenAt(env, t); }
   _full() { if (bookCount(this.S, this.m.bag) >= MOST) return `There are ${MOST} books of yours in this box already.`; return ''; }

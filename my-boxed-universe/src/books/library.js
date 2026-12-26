@@ -62,7 +62,7 @@ export function caseOf(env, t, seed, i, where, of = 1) {
     if (one) y = Math.min(l.year - 0.02, Math.max(y, one.z + 1 + hash2(own, slot, 5) * 25)); /* nobody writes a life before it is over */
     for (let go = 0; go < (lib ? 9 : 6); go++) { const s = hashInt(own, slot * 31 + turn + again, go + 5); let v = hash2(s, 1, 9) * sum, kind = 'tale'; for (const [q, w] of all) { v -= w; if (v <= 0) { kind = q; break; } } if (y < 0 && (kind === 'annals' || kind === 'woe')) { if (lib) continue; kind = 'tale'; } const once = ONCE.indexOf(kind); /* a library has books from all towns of the realm */ let T = t; if (lib && AFAR.includes(kind)) { let m = 0; for (const q of l.townsOf(k.id)) { const h = q === t ? 0.72 : hash2(s, q.id, 8); if (h > m && q.born <= y + 1) { m = h; T = q; } } } if (once >= 0 && of > 1 && hashInt(seed, once + (lib ? T.id * 31 : 0), 23) % of !== i) { if (lib) continue; kind = go % 2 ? 'reign' : 'tale'; } if (kind === 'tale' && !order.length) continue; const nth = (q) => order[(i * 12 + slot + turn * 5 + go * 7 + q) % order.length], spec = { id: `${t.id}.${own.toString(36)}.${slot}.${turn}${again ? 'b' : ''}`, k: kind, s, t: T.id, ...(one ? { who: `${one.n}|${Math.round(one.a)}` } : {}), y: Math.round(y * 100) / 100, c: care, ...(end && end.scar && !again ? { scar: end.scar, wet: end.wet } : {}), ...(kind === 'tale' ? { w: nth(0) } : {}) }; if (kind === 'tale' && !W.of && hash2(s, 4, 4) < 0.3) { spec.k = 'tales'; spec.w = [nth(0), nth(9), ...(hash2(s, 5, 5) < 0.5 ? [nth(17)] : [])]; } const b = compose(env, spec); if (!b || seen.has(clear(b.title))) continue; seen.add(clear(b.title)); out.push(b); break; }
   }
-  return out;
+  /* the treatises of the archmages stand first */ return where === 'lib:magic' ? [...givenAt(env, t, i, of, 'academy'), ...out] : out;
 }
 export const shelfOf = (...a) => caseOf(...a).filter((b) => !b.gone);
 // The book that lies on a desk: what the town has written down about itself, by those who looked after it.
@@ -71,8 +71,8 @@ export const annalsOf = (env, t) => compose(env, { id: `${t.id}.annals`, k: 'ann
 export function bookOf(env, q, now = env.l.year) { const old = Math.max(0, now - q.y); return { ...q, kind: q.pages ? 'Book' : q.kind, realm: '', skill: q.skill || '', color: q.color || 0, sigil: 0, cul: 0, old, own: !!q.pages, blocks: q.blocks || [], ...(q.pages ? {} : { tint: undefined }) }; }
 // What has been given to libraries, as it stands in this one: the book itself, and copies of books that were given elsewhere.
 // Copies make mistakes, and so do the years. Books that fire has taken come back only where another library has a copy.
-export function givenAt(env, t, i = 0, of = 1) {
-  const { l } = env, o = []; for (const g of env.given || []) {
+export function givenAt(env, t, i = 0, of = 1, at = '') {
+  const { l } = env, o = []; for (const g of env.given || []) { if ((g.at || '') !== at) continue;
     const q = textOf(g.id), home = g.t === t.id, id = seedFrom(g.id) % 1e8, h = hash2(id, t.id, 3); if (!q) continue; let y = g.y, n = 0; if (!home) { y = g.y + 14 + h * 90; if (h > 0.6 || y > l.year || t.born > y) continue; n = 1; } const end = fate(ashOf(t), hashInt(id, t.id), y, l.year, 0.6); if (end && end.gone) { if (l.year - end.gone < 40) o.push(end); continue; }
     n += Math.floor((l.year - y) / (PACE * KEPT) + hash2(id, t.id, 7) * 0.55); let b = bookOf(env, q); b.id = home ? g.id : `${g.id}@${t.id}`; b.given = g; b.copy = !home; if (n > 0) { const s = hashInt(id, home ? 1 : t.id, 13), f = (x) => worn(x, n, s); b.wrong = n; if (b.pages) b.pages = b.pages.map(f); else b.blocks = b.blocks.map((e) => (e.t ? { ...e, t: f(e.t) } : e)); } if (end && end.scar) { b.scar = end.scar; b.wet = end.wet; if (b.pages) b.pages = b.pages.map((s, j) => singed(s.split('\n').map((x) => ({ t: x })), end.scar, id + j).map((e) => e.t).join('\n')); else b.blocks = singed(b.blocks, end.scar, id); } o.push(b);
   } return o.filter((_, j) => j % of === i).slice(0, 12);

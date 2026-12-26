@@ -66,7 +66,7 @@ const WISH = {
 };
 // Where the pictures of those who ruled hang, and how many to a room. They find their place last and with dice of their own, so
 // that nothing else in the house moves for them. who: which of the remembered (memory.js), the best first.
-const HANGS = { castle: [['throne', 2], ['library', 2], ['landing', 1], ['chamber', 1], ['gate', 1]], hall: [['greathall', 2], ['archive', 1], ['guests', 1]], church: [['archive', 1]], fort: [['greathall', 1]], school: [['library', 1], ['office5', 1]], library: [['gallery', 7], ['reading', 2]], academy: [['masters', 1]], office: [['lobby', 1]], home4: [['study', 1]] };
+const HANGS = { castle: [['throne', 2], ['library', 2], ['landing', 1], ['chamber', 1], ['gate', 1]], hall: [['greathall', 2], ['archive', 1], ['guests', 1]], church: [['archive', 1]], fort: [['greathall', 1]], school: [['library', 1], ['office5', 1]], library: [['gallery', 7], ['reading', 2]], academy: [['atrium', 3], ['masters', 1]], office: [['lobby', 1]], home4: [['study', 1]] };
 function hang(P) {
   const L = HANGS[P.name]; if (!L) return; const r = new Rng((P.seed ^ 0x5b7e) >>> 0), f = KIT.PORTRAIT; let who = 0; for (const [kind, n] of L) for (const q of P.rooms.filter((e) => e.kind === kind)) for (let i = 0; i < n; i++) for (let k = 0; k < 60; k++) {
     const turn = r.int(4), v = 0.12 + 0.76 * r.next(), e = f.d / 2, [x, z] = turn === 0 ? [q.x0 + (q.x1 - q.x0) * v, q.z0 + e] : turn === 2 ? [q.x0 + (q.x1 - q.x0) * v, q.z1 - e] : turn === 3 ? [q.x0 + e, q.z0 + (q.z1 - q.z0) * v] : [q.x1 - e, q.z0 + (q.z1 - q.z0) * v];

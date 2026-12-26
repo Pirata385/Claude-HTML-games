@@ -833,3 +833,47 @@ A primeira versão encolhia todos, até 1,1 na de pedra, para que a de aço fica
 - Humanos aprendem como antes, e o avatar também, por ser deus. Os outros perdem um quarto da vida, nunca abaixo de 5%, e não aprendem nada. Quem já sabia um feitiço continua com ele.
 - **Tempestade:** o corpo vira silhueta e os ossos aparecem por cima, com os chifres, a cauda e as asas de quem os tem. Pisca 2,6 vezes por segundo, abaixo do limite de 3 recomendado para quem é sensível a luz. A vista sai da primeira pessoa enquanto dura e depois volta.
 - **Brasa** queima a garganta, **gelo** congela, **raiz** prende os pés, **estrela** escurece e gira a vista (sem giro com "The screen shakes" desligado). **Maré** é só água.
+
+
+# Crônicas e legado
+
+Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: estantes, praças, bibliotecas e escolas de magia. Feito em cinco etapas, cada uma jogada e aprovada antes da seguinte.
+
+**Respostas do dono do jogo.** Livros em inglês, como o jogo. Escola com graus e provas. Cinco magias novas por elemento, 42 no total.
+
+## Livros (`src/books/`, `src/render/tome.js`, `src/ui/reader.js`)
+- **Nada é salvo.** Um livro é um lugar e um número: a seed, a vila, a estante e o ano dizem título, autor e texto. O mesmo livro é sempre o mesmo, e com os anos sai da estante para dar lugar a outro.
+- O livro é desenhado em uma tela própria, porque a do jogo tem pontos grandes demais para letras. A folha é uma malha que se curva, e a tela só redesenha quando algo se move.
+- Quem começa com o mundo tem um passado inventado (`lore.js`), e todos os livros e estátuas daquele reino usam o mesmo.
+- **Memória que falha (`fade.js`).** Uma cópia a cada 35 anos, mais ou menos, com um erro. Vila diferente, erro diferente. Desastres guardam só a data e a força, no máximo seis por vila.
+
+## Reis lembrados (`src/life/memory.js`, `honour.js`, `src/build/statue.js`, `src/render/gallery.js`)
+- Cada governo vira uma linha: nome, anos, jeito de governar e um renome calculado. Até 24 por reino.
+- Estátuas em 12 modelos repetidos. Quadros são pinceladas em uma malha só por casa, então não custam chamadas de desenho.
+
+## Bibliotecas e escolas (`src/life/halls.js`, `src/build/learned.js`, `src/build/academy.js`)
+- Ficam em uma lista própria (`t.halls`), fora do plano da vila, e nunca usam os dados da vida. Um teste compara o mesmo mundo com e sem elas: as mesmas guerras, as mesmas casas nos mesmos lugares.
+- Se a vila cresce para cima de uma, a casa ganha, e outra é erguida em outro lugar.
+- Os seis cristais da torre têm um código de material só deles (`GEM`), para brilharem cada um na sua cor à noite. As janelas continuam da cor da lâmpada.
+
+## Livros do jogador (`src/books/own.js`, `src/ui/quill.js`, `stacks.js`)
+- Até 40 por caixa, 32 páginas cada. São registrados em `ITEMS` antes de a bolsa ser lida, senão sumiriam ao carregar.
+
+## Escola de magia (`src/mortal/academy.js`, `mage.js`, `trials.js`, `src/life/sorcery.js`, `grand.js`, `src/ui/school.js`)
+
+| Grau | Pede | Prova | Libera |
+|---|---|---|---|
+| Novice | 60 moedas | | ataque, defesa e dom de um elemento |
+| Apprentice | Magic 5 | dez luzes em movimento | ataque e defesa de todos |
+| Adept | Magic 12 | um minuto entre formas conjuradas | úteis e dons, nível II, 2 dons, manto |
+| Mage | Magic 20 | o guardião de pedra, só com magia | grandes magias, nível III, 3 dons, cajado |
+| Archmage | Magic 30 | um tratado escrito e deixado na escola | 4 dons, tudo custa 20% menos, retrato no átrio |
+
+- **Motor:** as magias são métodos do `ArtWorld`, o mesmo das artes dos Azhurans, que já sabia lidar com paredes, aliados, crianças e projéteis. Cores e formas são próprias.
+- **Nível III:** cada uma das 36 magias que se lançam ganha um efeito escrito em `THIRD`. Os das escolas estão em `AFTER` (`grand.js`), os dos poços em `hands.js`.
+- **Provas:** as luzes contam como alguém que só a magia acerta (`ArtWorld.marks`). Durante uma prova a vida tem um piso (`m.floor`), então ninguém morre. Quem assiste não é atingido.
+- **Dons** são propriedades com nome, as mesmas dos metais (`PERKS`), somadas às do equipamento.
+- O tratado precisa de 60 palavras e tem de ser do próprio jogador. Ele fica na estante de magia e é copiado para outras escolas com o tempo. O retrato guarda só as roupas e cores de quem posou, junto do prédio: se a escola cai, o quadro vai com ela.
+- Antes do jogador, as molduras do átrio têm archmages inventados pela seed.
+- **Sair do corpo com uma magia ativa** fazia a magia procurar um corpo que não existia mais. Agora ela termina onde o corpo estava. Valia também para as artes dos Azhurans.
+- **Ficou de fora:** magos entre os inimigos e escolas para outras raças.

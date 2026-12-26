@@ -10,6 +10,7 @@ import { gapTo, meets } from '../build/foot.js';
 import { clamp, smooth } from '../core/noise.js';
 import { GREAT } from './mastery.js';
 import { SORCERY } from './sorcery.js';
+import { GRAND } from './grand.js';
 const HERO = { hero: true }, ICY = [190, 232, 255], flat = (d) => { const l = Math.hypot(d[0], d[2]) || 1; return [d[0] / l, 0, d[2] / l]; }, yawOf = (d) => Math.atan2(-d[0], d[2]), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const tall = (b) => (b.light ? b.tall : b.hero ? b.tall || 1.8 : b.type === 'b' ? SPECIES[b.spec].big * (b.size || 1) : b.kid ? 1.1 : 1.75), thick = (b) => (b.light ? b.wide : b.hero ? 0.35 + (b.wide || 0) : b.type === 'b' ? SPECIES[b.spec].big * 0.34 * (b.size || 1) : 0.36), mass = (b) => (b.type === 'b' ? SPECIES[b.spec].big * (b.size || 1) : 1.7);
 const fan = (d, a) => (a ? [d[0] * Math.cos(a) - d[2] * Math.sin(a), d[1], d[0] * Math.sin(a) + d[2] * Math.cos(a)] : d); // turned round the upright axis
@@ -127,4 +128,4 @@ export class ArtWorld {
     const near = (p, r) => this._near(C, p[0], p[1], p[2], r).filter((b) => !b.kid); let tick = 0.3; this._shot(C, o, D, { k: 'ORB', v: 6.5, life: A.last, r: 0.4, through: true, wet: true, s: 0.8 + 0.25 * soft(C.k), c: [226, 130, 255], trail: (p, dt) => { this.e.fx.emit('spark', p[0], p[1], p[2], dt * 40, { spread: 0.4, speed: 2, col: [214, 150, 255] }); if (this.e.glow) this.e.glow(p[0], p[1], p[2]); if ((tick -= dt) > 0) return; tick = 0.4; for (const b of near(p, A.wide).slice(0, 5)) { this._zap(p, this._mid(b), 0.035, 0.1); this._hurt(C, b, A.dmg * C.k, { stun: 0.25 }); this.e.sound('zap', 0.35, p[0], p[2]); } }, end: (p) => { for (const b of near(p, 4)) { this._zap(p, this._mid(b), 0.06, 0.2); this._hurt(C, b, A.dmg * C.k * 2.5, { push: 6, stun: 0.8 }); } this.e.fx.emit('spark', p[0], p[1], p[2], 50, { speed: 9, scale: 1.6, col: [236, 150, 255] }); this.e.sound('boom', 0.5, p[0], p[2]); } }); this.e.sound('zap', 0.6, o[0], o[2]);
   }
 }
-Object.assign(ArtWorld.prototype, GREAT, SORCERY);
+Object.assign(ArtWorld.prototype, GREAT, SORCERY, GRAND);

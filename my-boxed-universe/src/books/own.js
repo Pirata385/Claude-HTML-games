@@ -25,5 +25,5 @@ export function booksIn(b, ...more) { const s = new Set(), bag = (l) => { for (c
 export const pack = (ids) => [...ids].map((id) => ALL.get(id)).filter(Boolean);
 export const bookCount = (b, ...more) => booksIn(b, ...more).size;
 export const empty = (q) => !q.pages || !q.pages.some((s) => s.trim());
-// What was given to libraries: [{ id, t: town, y: year }]
-export const cleanGiven = (l) => { const o = []; for (const g of Array.isArray(l) ? l : []) if (g && isBook(g.id) && ALL.has(g.id) && fin(g.t) && fin(g.y) && !o.some((q) => q.id === g.id) && o.length < MOST) o.push({ id: g.id, t: g.t, y: g.y }); return o; };
+// What was given to libraries: [{ id, t: town, y: year, at: 'academy' when it was left in the school of magic }]
+export const cleanGiven = (l) => { const o = []; for (const g of Array.isArray(l) ? l : []) if (g && isBook(g.id) && ALL.has(g.id) && fin(g.t) && fin(g.y) && !o.some((q) => q.id === g.id) && o.length < MOST) o.push({ id: g.id, t: g.t, y: g.y, ...(g.at === 'academy' ? { at: 'academy' } : {}) }); return o; };

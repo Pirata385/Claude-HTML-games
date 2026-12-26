@@ -3,7 +3,8 @@
 // with them. When the town grows into one it makes room and is built again elsewhere.
 //   t.halls: [{ t: what it is, s: a number of its own, x, z, r, p: how far it is built, l: era, y: year, of: realm }]
 //   t.lib: { ash }: what fire and water did to the library alone; it outlives the building
-import { hash2 } from '../core/rng.js';
+import { hash2, hashInt, Rng } from '../core/rng.js';
+import { personName } from './names.js';
 import { raceOf, isHuman } from './races.js';
 import { face } from './layout.js';
 import { onRail } from './rails.js';
@@ -39,6 +40,10 @@ export function tend(l, dh) {
   for (const t of l.towns) if (t.halls) { const e = (l.realm(t.k) || { era: 0 }).era; if (t.b && seen.get(t) !== t.v) { seen.set(t, t.v); for (const h of t.halls) if (h.p > 0 && t.b.some((b) => b.p >= 0 && beside(b, h.x, h.z, HALLS[h.t].r - 1.6))) fall(l, t, h); }
     for (const h of t.halls.slice()) { if (h.p >= 0 && h.p < 1) { h.p = Math.min(1, h.p + dh / 8); if (h.p >= 1) { h.l = e; t.v++; } } else if (h.p < 0) { h.p -= dh * 0.02; if (h.p < -1.5) { t.halls.splice(t.halls.indexOf(h), 1); t.v++; if (!t.halls.length) delete t.halls; } } else if (h.l < e && dh > 0) { const now = h.l < 5 && e >= 5; h.l = e; if (now) h.p = 0.3; t.v++; } } }
 }
+// The archmages of a school, whose pictures hang in its hall: first those who have lived (h.arch, the latest first), then some of
+// whom only the frame is left. { n, s, y: since, z: until, el, d: how the painter saw somebody, o: or the roll of their face }
+export const archmages = (t, h) => { const r = (i, k) => hash2(t.seed ^ 0x5ca1e, i, k), end = Math.floor(h.y), els = ['ember', 'frost', 'root', 'storm', 'tide', 'star']; return [...(h.arch || []), ...[0, 1, 2].map((i) => { const z = end - 2 - i * 31 - Math.floor(r(i, 1) * 14); return { n: personName(t.cul, new Rng(hashInt(t.seed, i, 611))), s: r(i, 2) < 0.5 ? 1 : 0, y: z - 12 - Math.floor(r(i, 3) * 26), z, el: els[Math.floor(r(i, 4) * 6)], o: r(i, 5), old: 0.4 + 0.6 * r(i, 6) }; })].slice(0, 3); };
+const cleanArch = (l) => (Array.isArray(l) ? l : []).filter((q) => q && typeof q.n === 'string' && q.n && Number.isFinite(q.y) && q.d && Array.isArray(q.d.tints) && q.d.tints.length >= 4 && [q.d.mask, q.d.scale, ...q.d.tints].every(Number.isFinite)).slice(0, 3).map((q) => ({ n: q.n.slice(0, 40), s: q.s ? 1 : 0, y: q.y, me: 1, el: String(q.el || ''), d: { mask: q.d.mask | 0, hold: 0, scale: Math.max(0.5, Math.min(1.4, q.d.scale)), tints: q.d.tints.slice(0, 6).map((c) => c >>> 0) } }));
 const lib = (t) => (t.lib = t.lib || { ash: [] });
 export const emptied = (l, t, wet = 0) => singe(l, lib(t), 0.72, wet);
 // Something came down on the town. Whoever is hit falls, and most of what was read there is gone.
@@ -47,4 +52,4 @@ export function razed(l, t, x, z, r, power, wet = 0) { for (const h of t.halls |
 export function pillaged(l, t) { for (const h of t.halls || []) { h.of = t.k; if (h.t === 'library' && h.p >= 1) singe(l, lib(t), 0.34); } }
 // What the shelves of the library have been through: all that befell the town, and what befell them alone.
 export const ashOf = (t) => ({ ash: [...(t.ash || []), ...((t.lib && t.lib.ash) || [])].sort((a, b) => a[0] - b[0]) });
-export function mendHalls(t) { const fin = Number.isFinite; if (t.lib !== undefined) { t.lib = { ash: cleanAsh(t.lib && t.lib.ash) }; if (!t.lib.ash.length) delete t.lib; } if (t.halls === undefined) return; t.halls = (Array.isArray(t.halls) ? t.halls : []).filter((h) => h && HALLS[h.t] && [h.x, h.z, h.r, h.p, h.l].every(fin)).slice(0, 4).map((h) => ({ ...h, s: HALLS[h.t].s, y: fin(h.y) ? h.y : 0 })); if (!t.halls.length) delete t.halls; }
+export function mendHalls(t) { const fin = Number.isFinite; if (t.lib !== undefined) { t.lib = { ash: cleanAsh(t.lib && t.lib.ash) }; if (!t.lib.ash.length) delete t.lib; } if (t.halls === undefined) return; t.halls = (Array.isArray(t.halls) ? t.halls : []).filter((h) => h && HALLS[h.t] && [h.x, h.z, h.r, h.p, h.l].every(fin)).slice(0, 4).map((h) => ({ ...h, s: HALLS[h.t].s, y: fin(h.y) ? h.y : 0, ...(h.t === 'academy' && h.arch ? { arch: cleanArch(h.arch) } : {}) })); if (!t.halls.length) delete t.halls; }

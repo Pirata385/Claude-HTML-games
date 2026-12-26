@@ -17,7 +17,7 @@ export class Furnish {
   drop() { if (this.p) { Object.assign(this.p, this.was); this.h.props.push(this.p); this.p = null; this.V.refit(); } this.id = null; this.at = null; }
   rotate() { if (this.id) { this.turn = (this.turn + 1) & 3; this.t = 0; this.V.app.sound.play('tap', 0.4); } }
   colour() { if (this.id && KIT[this.id].tint) { this.c = (this.c + 1) % 6; this.t = 0; this.V.app.sound.play('tap', 0.4); } }
-  away() { if (!this.id) return; const V = this.V; if (this.p) { if (this.p.bag && this.p.bag.length) { V.H.say('Empty the chest first.', true); return; } this.h.store[this.id] = (this.h.store[this.id] || 0) + 1; this.p = null; V.H.say(`${KIT[this.id].n}: put away. It waits in the list.`); V.app.changed(); } this.id = null; this.at = null; V.view.refresh(); }
+  away() { if (!this.id) return; const V = this.V; if (this.p) { if (this.p.bag && this.p.bag.length) { V.H.say(this.id === 'BOOKS' ? 'Take the books out first.' : 'Empty the chest first.', true); return; } this.h.store[this.id] = (this.h.store[this.id] || 0) + 1; this.p = null; V.H.say(`${KIT[this.id].n}: put away. It waits in the list.`); V.app.changed(); } this.id = null; this.at = null; V.view.refresh(); }
   put() {
     const V = this.V, h = this.h, m = this.m, id = this.id; if (!id || !this.at) return; if (!this.ok) { V.H.say(this.at.bad ? 'That belongs on a wall. Go closer to one.' : 'There is no room for it here.', true); return; }
     if (this.p) { const f = KIT[id], a = this.at; Object.assign(this.p, { x: a.x, z: a.z, turn: a.turn, room: a.q.id, y: a.q.y + (f.hang || 0) + (f.ceil ? a.q.h : 0), ...(f.tint ? { c: this.c } : {}) }); h.props.push(this.p); this.p = null; this.id = null; }

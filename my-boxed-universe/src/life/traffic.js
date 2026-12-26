@@ -4,6 +4,7 @@ import { hash2, hashInt } from '../core/rng.js';
 import { clamp, lerp } from '../core/noise.js';
 import { K } from '../build/kinds.js';
 import { solidsOf, gapTo } from '../build/foot.js';
+import { standing } from './honour.js';
 import { CULTURES } from './names.js';
 import { STEAM, MODERN } from './eras.js';
 import { rails } from './races.js';
@@ -77,5 +78,5 @@ export class Traffic {
 // Cars that stand before the houses of modern towns: { x, z, yaw, c, id }. Whoever takes one, takes it for good.
 const kept = new WeakMap(), hard = new WeakMap();
 // Is there no house within e metres?
-export function roomAt(life, t, x, z, e) { let was = hard.get(t); if (!was || was.v !== t.v) { was = { v: t.v, l: t.b.filter((b) => b.p > -1 && b.t !== 'dock').map((b) => [b.x, b.z, b.s <= -2 ? 24 : 8, solidsOf(b, t.seed, CULTURES[t.cul].style)]) }; hard.set(t, was); } return !was.l.some((q) => Math.abs(q[0] - x) < q[2] + e && Math.abs(q[1] - z) < q[2] + e && q[3].some((o) => gapTo(o, x, z).d < e)); }
+export function roomAt(life, t, x, z, e) { let was = hard.get(t); if (!was || was.v !== t.v) { was = { v: t.v, l: standing(t).filter((b) => b.p > -1 && b.t !== 'dock').map((b) => [b.x, b.z, b.s <= -2 ? 24 : 8, solidsOf(b, t.seed, CULTURES[t.cul].style)]) }; hard.set(t, was); } return !was.l.some((q) => Math.abs(q[0] - x) < q[2] + e && Math.abs(q[1] - z) < q[2] + e && q[3].some((o) => gapTo(o, x, z).d < e)); }
 export function parked(life, t) { if (!t.b || life.realm(t.k).era < STEAM || !rails(t.cul)) return []; const was = kept.get(t); if (was && was.v === t.v) return was.l; const l = []; for (const b of t.b) { if (b.t !== 'home' || b.p < 1 || b.l < STEAM || b.own !== undefined) continue; const h = hash2(t.seed, b.s + 5, 31); if (h > (b.l >= MODERN ? 0.42 : 0.08)) continue; const e = h * 100 % 1 > 0.5 ? 1 : -1, c = Math.cos(b.r), s = Math.sin(b.r), u = e * 2.2, v = 5.25, x = b.x + u * c - v * s, z = b.z + u * s + v * c; if (!roomAt(life, t, x, z, 1.7)) continue; l.push({ x, z, yaw: b.r + Math.PI / 2 * e, old: b.l < MODERN, c: PAINTWORK[Math.floor(h * 977) % 8], id: `car${t.id}.${b.s}` }); } kept.set(t, { v: t.v, l }); return l; }

@@ -5,6 +5,7 @@ import { Hero } from './hero.js';
 import { Pad } from './pad.js';
 import { Powers } from './powers.js';
 import { Hands } from '../mortal/hands.js';
+import { robeOf } from '../mortal/academy.js';
 import { ITEMS } from '../mortal/items.js';
 import { dress } from '../creatures/human.js';
 import { dressAzhuran } from '../creatures/azhuran.js';
@@ -13,6 +14,7 @@ import { U } from '../render/shaders.js';
 import { saveSettings } from '../save/settings.js';
 import { zoomScale } from '../god/camera.js';
 import { solidsOf } from '../build/foot.js';
+import { standing } from '../life/honour.js';
 import { ringOf } from '../life/ring.js';
 import { soulOf, keepSoul } from '../mortal/soul.js';
 import { CULTURES, BANNERS } from '../life/names.js';
@@ -49,10 +51,10 @@ export class Rider {
   dressUp(look) { this.look = cleanLook(look); this.redress(); }
   // Clothes and what the hands hold.
   redress() {
-    const m = this.mortal, l = this.app.living.life; if (!m || !l) { this.body.blood = null; this.body.dress = dressHero(this.look); this.body.st.hold = 0; if (this.soul && this.powers === this.hands) { const g = {}; for (const s in this.soul.gear) g[s] = this.soul.gear[s] ? ITEMS[this.soul.gear[s]] : null; const own = this.body.dress; this.body.dress = dressMortal(own, g); if (!g.body) this.body.dress.mask = own.mask; /* the cape and the crown stay */ this.body.st.hold = this.body.dress.hold; } return; } const t = l.town(m.town), k = t && l.realm(t.k), base = m.look ? (m.blood ? dressSelf({ ...m.look, cape: false }, m.blood) : dressHero({ ...m.look, cape: false })) : (m.blood ? dressAzhuran : dress)({ blood: m.blood, own: true, roll: m.roll, cul: m.cul, era: k ? k.era : 1, job: m.job === 'stranger' ? 'gatherer' : m.job, sex: m.sex, old: clamp((m.age - 40) / 30, 0, 1), banner: k ? BANNERS[k.color] : undefined }), g = {}; for (const s in m.gear) g[s] = m.gear[s] && !(s === 'hand' && m.bare > 0) ? ITEMS[m.gear[s]] : null; this.body.blood = m.blood || null; this.body.dress = dressMortal(base, g); this.body.dress = this.hands.recoil.paint(this.hands.adept.paint(this.body.dress)); this.body.dress.claws = !!m.blood; this.body.st.hold = this.body.dress.hold;
+    const m = this.mortal, l = this.app.living.life; if (!m || !l) { this.body.blood = null; this.body.dress = dressHero(this.look); this.body.st.hold = 0; if (this.soul && this.powers === this.hands) { const g = {}; for (const s in this.soul.gear) g[s] = this.soul.gear[s] ? ITEMS[this.soul.gear[s]] : null; if (g.body && g.body.look === 'robe') g.body = { ...g.body, ...robeOf(this.soul) }; const own = this.body.dress; this.body.dress = dressMortal(own, g); if (!g.body) this.body.dress.mask = own.mask; /* the cape and the crown stay */ this.body.st.hold = this.body.dress.hold; } return; } const t = l.town(m.town), k = t && l.realm(t.k), base = m.look ? (m.blood ? dressSelf({ ...m.look, cape: false }, m.blood) : dressHero({ ...m.look, cape: false })) : (m.blood ? dressAzhuran : dress)({ blood: m.blood, own: true, roll: m.roll, cul: m.cul, era: k ? k.era : 1, job: m.job === 'stranger' ? 'gatherer' : m.job, sex: m.sex, old: clamp((m.age - 40) / 30, 0, 1), banner: k ? BANNERS[k.color] : undefined }), g = {}; for (const s in m.gear) g[s] = m.gear[s] && !(s === 'hand' && m.bare > 0) ? ITEMS[m.gear[s]] : null; if (g.body && g.body.look === 'robe') g.body = { ...g.body, ...robeOf(m) }; this.body.blood = m.blood || null; this.body.dress = dressMortal(base, g); this.body.dress = this.hands.recoil.paint(this.hands.mage.paint(this.hands.adept.paint(this.body.dress))); this.body.dress.claws = !!m.blood; this.body.st.hold = this.body.dress.hold;
   }
   // What the box keeps of its mortals, with whoever is alive right now.
-  page() { const m = this.mortal; this._keep(); return this.app.living.stead.serialize(m && !m.dead ? this._leave(m) : undefined); }
+  page() { const m = this.mortal; this._keep(); const H = this.app.box && this.app.box.hero; return this.app.living.stead.serialize(m && !m.dead ? this._leave(m) : undefined, H && H.me); }
   _leave(m) { const o = m.serialize(); o.left = this.app.living.life.year; return o; }
   // Powers down, or powers back, where the body stands.
   become(m) {
@@ -82,7 +84,7 @@ export class Rider {
   // Houses and trunks around the avatar; asked for again after every few metres.
   _near(x, z) {
     if (this.app.living.stead.v !== this.near.v) { this.near.v = this.app.living.stead.v; this.near.x = undefined; }
-    const n = this.near, l = this.app.living.life; if (n.x !== undefined && Math.hypot(x - n.x, z - n.z) < 5 && this.hero.t - n.t < 0.6 && this.hero.t >= n.t) return n.l; n.x = x; n.z = z; n.t = this.hero.t; const o = n.l = [], w = this.app.world; for (const t of l.towns) { if (!inTown(t, x, z, 190)) continue; const style = CULTURES[t.cul].style; for (const b of t.b) { if (b.p < 0 || Math.hypot(b.x - x, b.z - z) > 26) continue; const y = w.sample(b.x, b.z, 1).h; for (const s of solidsOf(b, t.seed, style)) o.push({ ...s, top: y + s.top, low: y + s.low, flat: true, id: b, b, t }); } const W = ringOf(l, t); if (W) W.solids.forEach((s, i) => { if (Math.abs(s.x - x) < 16 && Math.abs(s.z - z) < 16) o.push({ ...s, flat: true, id: `w${t.id}.${i}` }); }); }
+    const n = this.near, l = this.app.living.life; if (n.x !== undefined && Math.hypot(x - n.x, z - n.z) < 5 && this.hero.t - n.t < 0.6 && this.hero.t >= n.t) return n.l; n.x = x; n.z = z; n.t = this.hero.t; const o = n.l = [], w = this.app.world; for (const t of l.towns) { if (!inTown(t, x, z, 190)) continue; const style = CULTURES[t.cul].style; for (const b of standing(t)) { if (b.p < 0 || Math.hypot(b.x - x, b.z - z) > 26) continue; const y = w.sample(b.x, b.z, 1).h; for (const s of solidsOf(b, t.seed, style)) o.push({ ...s, top: y + s.top, low: y + s.low, flat: true, id: b, b, t }); } const W = ringOf(l, t); if (W) W.solids.forEach((s, i) => { if (Math.abs(s.x - x) < 16 && Math.abs(s.z - z) < 16) o.push({ ...s, flat: true, id: `w${t.id}.${i}` }); }); }
     for (const [X, Z] of this.app.terrain.treesNear(x, z, 12)) o.push({ x: X, z: Z, r: 0.12, top: w.sample(X, Z, 1).h + 4.5, id: `${X.toFixed(1)}|${Z.toFixed(1)}`, tree: true }); this.app.living.stead.blocks(x, z, o); this.app.living.lodes.blocks(x, z, o); this.app.living.arts.blocks(x, z, o); if (this.hands) this.hands.garage.blocks(x, z, o); return o;
   }
   // ---- frame

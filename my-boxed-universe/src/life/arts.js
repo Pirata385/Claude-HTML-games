@@ -9,24 +9,26 @@ import { beads } from './beads.js';
 import { gapTo, meets } from '../build/foot.js';
 import { clamp, smooth } from '../core/noise.js';
 import { GREAT } from './mastery.js';
+import { SORCERY } from './sorcery.js';
+import { GRAND } from './grand.js';
 const HERO = { hero: true }, ICY = [190, 232, 255], flat = (d) => { const l = Math.hypot(d[0], d[2]) || 1; return [d[0] / l, 0, d[2] / l]; }, yawOf = (d) => Math.atan2(-d[0], d[2]), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const tall = (b) => (b.hero ? b.tall || 1.8 : b.type === 'b' ? SPECIES[b.spec].big * (b.size || 1) : b.kid ? 1.1 : 1.75), thick = (b) => (b.hero ? 0.35 + (b.wide || 0) : b.type === 'b' ? SPECIES[b.spec].big * 0.34 * (b.size || 1) : 0.36), mass = (b) => (b.type === 'b' ? SPECIES[b.spec].big * (b.size || 1) : 1.7);
+const tall = (b) => (b.light ? b.tall : b.hero ? b.tall || 1.8 : b.type === 'b' ? SPECIES[b.spec].big * (b.size || 1) : b.kid ? 1.1 : 1.75), thick = (b) => (b.light ? b.wide : b.hero ? 0.35 + (b.wide || 0) : b.type === 'b' ? SPECIES[b.spec].big * 0.34 * (b.size || 1) : 0.36), mass = (b) => (b.type === 'b' ? SPECIES[b.spec].big * (b.size || 1) : 1.7);
 const fan = (d, a) => (a ? [d[0] * Math.cos(a) - d[2] * Math.sin(a), d[1], d[0] * Math.sin(a) + d[2] * Math.cos(a)] : d); // turned round the upright axis
 const soft = (k) => Math.sqrt(clamp(k, 0.3, 9)); // what grows with might, but not without end
 export class ArtWorld {
   constructor(env) { this.e = env; this.clear(); }
-  clear() { this.live = []; this.solid = []; this.floes = []; this.bound = []; this.rings = []; if (this.e.dim) this.e.dim(0, false); }
-  shift(dx, dz) { for (const l of [this.solid, this.floes, this.bound, this.rings]) for (const q of l) { q.x += dx; q.z += dz; } for (const q of this.live) if (q.shift) q.shift(dx, dz); }
+  clear() { this.live = []; this.marks = []; this.solid = []; this.floes = []; this.bound = []; this.rings = []; if (this.e.dim) this.e.dim(0, false); }
+  shift(dx, dz) { for (const l of [this.solid, this.floes, this.bound, this.rings, this.marks]) for (const q of l) { q.x += dx; q.z += dz; } for (const q of this.live) if (q.shift) q.shift(dx, dz); }
   // Returns { ok, why }. why: in words, when it cannot be done here.
   cast(id, C) { const A = ARTS[id]; if (!A || A.rank > READY || !this[`_${id}`]) return { ok: false }; const why = this[`_${id}`](C, A, C.at()); return why ? { ok: false, why } : { ok: true }; }
   // ---- bodies
-  _all(C) { const l = this.e.crowd.list.filter((b) => b !== C.a && !b.dead && !b.gone && !b.held && !b.hide && b.role !== 'home' && !C.spare(b)), m = this.e.crowd.fight.me; if (!C.me && m && !m.hide && !C.spare(HERO)) l.push({ ...HERO, x: m.x, y: m.y, z: m.z, wide: m.wide, tall: m.tall }); return l; }
+  _all(C) { const l = this.e.crowd.list.filter((b) => b !== C.a && !b.dead && !b.gone && !b.held && !b.hide && b.role !== 'home' && !C.spare(b)), m = this.e.crowd.fight.me; if (!C.me && m && !m.hide && !C.spare(HERO)) l.push({ ...HERO, x: m.x, y: m.y, z: m.z, wide: m.wide, tall: m.tall }); if (C.me) l.push(...this.marks); return l; }
   // In a cone from o along d? wide: metres it opens for every metre.
   _cone(o, d, far, wide, b, pad = 0.4) { const P = b.type === 'b' && SPECIES[b.spec].front ? beads(b).map((g) => [g.x, (g.y0 + g.y1) / 2, g.z, g.r]) : [[b.x, b.y + tall(b) * 0.55, b.z, thick(b)], [b.x, b.y + tall(b) * 0.15, b.z, thick(b)]]; return P.some(([x, y, z, r]) => { const v = [x - o[0], y - o[1], z - o[2]], t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]; return t > -0.5 && t < far + r && Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t) < pad + wide * Math.max(0, t) + r; }); }
   _near(C, x, y, z, r) { return this._all(C).filter((b) => Math.hypot(b.x - x, b.z - z) < r + thick(b) && b.y < y + r && b.y + tall(b) > y - r); }
   // o: toss [x, y, z], hold: seconds rooted, push, stun, burn, blind
   _hurt(C, b, dmg, o = {}) {
-    const F = this.e.crowd.fight; if (b.hero) { if (dmg > 0 && F.onBite) F.onBite(C.a, dmg, C.el); if (this.e.fling && (o.toss || o.hold)) this.e.fling(o.toss || [0, 0, 0], o.hold ? Math.min(1.7, o.hold * 0.4) : 0); return { dealt: dmg }; } if (b.kid) { const f = C.at().feet; b.fear = Math.max(b.fear || 0, 6); b.fx = f[0]; b.fz = f[2]; return { dealt: 0 }; } /* they run, and nothing else happens to them */
+    const F = this.e.crowd.fight; if (b.light) { b.hit(dmg); return { dealt: dmg }; } if (b.hero) { if (dmg > 0 && F.onBite) F.onBite(C.a, dmg, C.el); if (this.e.fling && (o.toss || o.hold)) this.e.fling(o.toss || [0, 0, 0], o.hold ? Math.min(1.7, o.hold * 0.4) : 0); return { dealt: dmg }; } if (b.kid) { const f = C.at().feet; b.fear = Math.max(b.fear || 0, 6); b.fx = f[0]; b.fz = f[2]; return { dealt: 0 }; } /* they run, and nothing else happens to them */
     const r = C.hit(b, dmg, { ...(o.push ? { push: o.push } : {}), ...(o.stun || o.hold ? { stun: o.stun || o.hold } : {}) }) || { dealt: 0 }; if (o.burn) b.ablaze = Math.max(b.ablaze || 0, r.dead || b.dead ? 8 : 3); if (r.dead || b.dead) return r; if (o.toss && mass(b) < 2.6 && !b.up) this.e.crowd.toss(b, o.toss); else if (o.hold) { b.flinch = Math.max(b.flinch || 0, o.hold); b.wind = 0; b.sp = 0; } if (o.blind) { if (b.type === 'p') b.daze = Math.max(b.daze || 0, o.blind); else b.flinch = Math.max(b.flinch || 0, Math.min(2, o.blind * 0.5)); } return r;
   }
   // How far it is free to see along d.
@@ -36,7 +38,7 @@ export class ArtWorld {
   _to(C, o, d, v, g = 0) { const m = C.mark; if (!m) return d; const b = m.b && !m.b.dead ? m.b : null, T = Math.hypot(m.x - o[0], m.z - o[2]) / v, s = b && !b.hero ? b.sp || 0 : 0, x = (b ? b.x - Math.sin(b.yaw || 0) * s * T : m.x) - o[0], z = (b ? b.z + Math.cos(b.yaw || 0) * s * T : m.z) - o[2], y = (b ? b.y + tall(b) * 0.55 : m.y) - o[1] + 0.5 * g * T * T, l = Math.hypot(x, y, z); return l < 1.6 && !b ? d : [x / (l || 1), y / (l || 1), z / (l || 1)]; }
   // ---- what stays for a while
   _add(q) { this.live.push(q); return q; }
-  items() { const o = []; for (const q of this.live) if (q.items) o.push(...q.items()); else if (q.item) o.push(q.item()); for (const q of this.solid) for (const s of q.slabs) o.push({ k: 'SLAB', x: s[0], y: s[1] - 3.3 + q.h * 1.06, z: s[2], yaw: s[3], s: s[4], out: 1 }); for (const q of this.floes) o.push({ k: 'FLOE', x: q.x, y: q.y, z: q.z, yaw: q.x * 3, s: q.r * smooth(0, 1, Math.min(q.t * 2, (q.T - q.t) * 0.7, 1)), c: ICY, out: 1 }); for (const q of this.bound) { const up = smooth(0, 1, Math.min(1, q.t * 5, (q.T - q.t) * 3)), b = q.b; if (b) { q.x = b.x; q.z = b.z; } o.push({ k: q.k, x: q.x, y: q.y - 1.2 * q.s * (1 - up), z: q.z, yaw: q.yaw, s: q.s, out: 1, ...(q.k === 'ICE' ? { c: ICY } : {}) }); } return o; }
+  items() { const o = []; for (const q of this.live) if (q.items) o.push(...q.items()); else if (q.item) o.push(q.item()); for (const q of this.solid) for (const s of q.slabs) o.push(q.k ? { k: q.k, x: s[0], y: s[1] - q.high * (1 - Math.min(1, q.h / 3)), z: s[2], yaw: s[3] * 5, s: s[4] * q.fat, c: q.tint, out: 1 } : { k: 'SLAB', x: s[0], y: s[1] - 3.3 + q.h * 1.06, z: s[2], yaw: s[3], s: s[4], out: 1 }); for (const q of this.floes) o.push({ k: 'FLOE', x: q.x, y: q.y, z: q.z, yaw: q.x * 3, s: q.r * smooth(0, 1, Math.min(q.t * 2, (q.T - q.t) * 0.7, 1)), c: ICY, out: 1 }); for (const q of this.bound) { const up = smooth(0, 1, Math.min(1, q.t * 5, (q.T - q.t) * 3)), b = q.b; if (b) { q.x = b.x; q.z = b.z; } o.push({ k: q.k, x: q.x, y: q.y - 1.2 * q.s * (1 - up), z: q.z, yaw: q.yaw, s: q.s, out: 1, ...(q.k === 'ICE' ? { c: ICY } : {}) }); } return o; }
   blocks(x, z, o) { for (const q of this.solid) if (Math.abs(q.x - x) < 16 && Math.abs(q.z - z) < 16) o.push({ x: q.x, z: q.z, hx: q.hx, hz: q.hz, c: q.c, s: q.s, top: q.y + q.h, low: q.y - 1, flat: true, wall: true, id: q }); }
   // How far a line between two points gets, 0..1, before a raised wall.
   stops(a, b) { let m = 1; for (const q of this.solid) { const t = meets(q, a[0], a[2], b[0], b[2], 0.05); if (t < m && a[1] + (b[1] - a[1]) * t < q.y + q.h) m = t; } return m; }
@@ -126,4 +128,4 @@ export class ArtWorld {
     const near = (p, r) => this._near(C, p[0], p[1], p[2], r).filter((b) => !b.kid); let tick = 0.3; this._shot(C, o, D, { k: 'ORB', v: 6.5, life: A.last, r: 0.4, through: true, wet: true, s: 0.8 + 0.25 * soft(C.k), c: [226, 130, 255], trail: (p, dt) => { this.e.fx.emit('spark', p[0], p[1], p[2], dt * 40, { spread: 0.4, speed: 2, col: [214, 150, 255] }); if (this.e.glow) this.e.glow(p[0], p[1], p[2]); if ((tick -= dt) > 0) return; tick = 0.4; for (const b of near(p, A.wide).slice(0, 5)) { this._zap(p, this._mid(b), 0.035, 0.1); this._hurt(C, b, A.dmg * C.k, { stun: 0.25 }); this.e.sound('zap', 0.35, p[0], p[2]); } }, end: (p) => { for (const b of near(p, 4)) { this._zap(p, this._mid(b), 0.06, 0.2); this._hurt(C, b, A.dmg * C.k * 2.5, { push: 6, stun: 0.8 }); } this.e.fx.emit('spark', p[0], p[1], p[2], 50, { speed: 9, scale: 1.6, col: [236, 150, 255] }); this.e.sound('boom', 0.5, p[0], p[2]); } }); this.e.sound('zap', 0.6, o[0], o[2]);
   }
 }
-Object.assign(ArtWorld.prototype, GREAT);
+Object.assign(ArtWorld.prototype, GREAT, SORCERY, GRAND);

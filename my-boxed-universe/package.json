@@ -10,6 +10,7 @@
   },
   "devDependencies": {
     "@fontsource/barlow-semi-condensed": "^5.0.0",
+    "@fontsource/im-fell-english": "^5.3.1",
     "@fontsource/saira-stencil-one": "^5.0.0",
     "esbuild": "0.28.2",
     "three": "0.188.0"

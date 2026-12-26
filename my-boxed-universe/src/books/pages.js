@@ -20,4 +20,4 @@ export function layOut(blocks, measure) {
 // Plain counting, for whoever has no canvas: the letters of the book are about so wide.
 export const counted = (s, k) => s.length * TYPE[k].size * 0.405;
 // What somebody hears who has the page read aloud.
-export const spoken = (p) => p.rows.map((q) => (q.k === 'p' ? '' : (q.cap || '') + q.s)).filter(Boolean).join(' ');
+export const spoken = (p) => p.rows.map((q) => (q.k === 'p' ? '' : (q.cap || '') + q.s)).filter(Boolean).join(' ').replace(/(?:\u2593+ ?)+/g, '… ');

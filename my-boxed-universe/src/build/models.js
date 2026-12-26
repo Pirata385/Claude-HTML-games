@@ -6,6 +6,7 @@ import { ROOF, FLAG, SPIN, LIT, CROP, W, PLANK, PLASTER, BEAM, STONE, DARK, BRIC
 import { MODELS } from './modern.js';
 import './kin.js';
 import './azhuran.js';
+import { statue } from './statue.js';
 const M = [];
 // ---- homes, timber
 M[K.TENT] = [() => { const q = peak(g(), 0, 0, 2.5, -0.1, 3.3, 7, W, ROOF); for (let i = 0; i < 3; i++) { const a = i * 2.1; q.tube([Math.cos(a) * 0.35, 2.7, Math.sin(a) * 0.35], [-Math.cos(a) * 0.5, 3.9, -Math.sin(a) * 0.5], 0.05, 0.04, 3, BEAM); } q.tri([-0.6, 0, 2.38], [0.6, 0, 2.38], [0, 2, 1.1], [40, 28, 22]); return q; }, () => peak(g(), 0, 0, 2.5, -0.5, 3.8, 4, W, ROOF)];
@@ -71,4 +72,5 @@ M[K.PEN] = [() => { const q = g(); for (let i = 0; i < 10; i++) { const a = i / 
 // Poles and boards around a house on its way up; it is cut off a little above the walls. 8 by 7.2 metres.
 M[K.SCAFFOLD] = [() => { const q = g(), X = 4, Z = 3.6, P = [[-X, -Z], [0, -Z], [X, -Z], [X, 0], [X, Z], [0, Z], [-X, Z], [-X, 0]]; for (const [x, z] of P) post(q, x, z, -1.2, 12.4, 0.07, k(PLANK, 0.8)); for (let l = 0; l < 5; l++) { const y = 2 + l * 2.3; slab(q, -X, -Z - 0.34, X, -Z + 0.34, y, y + 0.09, PLANK); slab(q, -X, Z - 0.34, X, Z + 0.34, y, y + 0.09, PLANK); for (const x of [-X, X]) slab(q, x - 0.34, -Z + 0.34, x + 0.34, Z - 0.34, y, y + 0.09, k(PLANK, 0.93)); q.tube([l % 2 ? -X : 0, y - 2, Z + 0.1], [l % 2 ? 0 : -X, y, Z + 0.1], 0.05, 0.05, 3, k(PLANK, 0.7)); } return q; }, null];
 for (const [i, m] of MODELS) M[i] = m;
+for (let i = 0; i < 12; i++) M[K.STATUE0 + i] = [() => statue(i, 1), () => statue(i, 0)];
 export function buildings() { return M.map((pair) => pair.map((f) => (f ? layered(f()) : null))); }

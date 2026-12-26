@@ -1,11 +1,13 @@
 // What a realm remembers of those who led it. Once a year somebody looks who sits on the throne and how the realm does;
 // when another sits there, the last reign becomes one short line. What came before the count of years began is made up from
 // the seed, always the same for the same realm. It never touches the dice of the world, so no world goes another way for it.
-import { Rng, hashInt } from '../core/rng.js';
+import { Rng, hashInt, hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 import { TRAITS, CULTURES, personName } from './names.js';
 import { raceOf } from './races.js';
 export const KEPT = 24; // reigns a realm keeps
+// The same face for a lifetime: whoever lives behind door i of a town (crowd.js) is drawn from this.
+export const LIFE = 66, faceAt = (t, i, year) => hash2(t.seed, i, Math.floor((year + hash2(t.seed, i, 41) * LIFE) / LIFE) + 50);
 const KEYS = Object.keys(TRAITS), fin = Number.isFinite, r2 = (v) => Math.round(v * 100) / 100;
 // How much good a way of ruling is remembered for.
 const LOVED = { bold: 4, wise: 15, kind: 18, cruel: -30, pious: 8, builder: 16, idle: -14, restless: 0 };
@@ -21,7 +23,7 @@ function trim(l) { while (l.length > KEPT) { let at = 0, m = 1e9; for (let i = 0
 export function observe(l, k) {
   const own = l.townsOf(k.id), R = k.rule; if (!own.length || !R) return; let pop = 0; for (const t of own) pop += t.pop; pop = Math.round(pop); if (!Array.isArray(k.past)) k.past = recovered(l, k); const id = idOf(R), S = k.seen;
   if (S && S.id === id) { S.p[1] = pop; S.c[1] = own.length; S.e[1] = k.era; if (l.enemies(k.id).length) S.w++; return; } if (S) trim(k.past).push(shut(S, R.since)); trim(k.past);
-  k.seen = { id, n: R.name, s: R.sex ? 1 : 0, t: R.trait, b: r2(R.born), a: r2(R.since), p: [pop, pop], c: [own.length, own.length], e: [k.era, k.era], w: 0, ...(R.regent ? { g: 1 } : {}), ...(k.led ? { me: 1 } : {}), ...(R.b ? { bl: R.b, o: R.roll } : {}) };
+  k.seen = { id, n: R.name, s: R.sex ? 1 : 0, t: R.trait, b: r2(R.born), a: r2(R.since), p: [pop, pop], c: [own.length, own.length], e: [k.era, k.era], w: 0, ...(R.regent ? { g: 1 } : {}), ...(k.led ? { me: 1 } : {}), ...(R.b ? { bl: R.b, o: R.roll } : { o: Math.round((R.face === undefined ? faceAt(l.town(k.capital) || own[0], 0, l.year) : R.face) * 1e6) / 1e6 }) };
 }
 // A realm ends: the three whom people will still speak of.
 export function closing(l, k) { const all = [...(Array.isArray(k.past) ? k.past : []), ...(k.seen ? [shut(k.seen, l.year)] : [])]; return all.sort((a, b) => Math.abs(b.r) - Math.abs(a.r)).slice(0, 3); }

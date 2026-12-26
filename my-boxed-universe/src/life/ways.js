@@ -1,6 +1,7 @@
 // How people find their way in a town: a map of one-metre squares with everything that stands in the way (houses, walls,
 // water, holes, drops), and the shortest path over it. The ground is read a few rows at a time; houses are laid over it.
 import { solidsOf, gapTo } from '../build/foot.js';
+import { standing } from './honour.js';
 import { CULTURES } from './names.js';
 import { ringOf } from './ring.js';
 const FREE = 0, SHUT = 1, WADE = 2, STEEP = 3, COST = [1, 0, 3.4, 2], BODY = 0.42, KEEP = 4;
@@ -17,7 +18,7 @@ class Map2 {
   lay() {
     const l = this.life, t = this.t, key = `${t.v}|${l.decks.v}|${t.wall}|${t.gaps ? t.gaps.length : 0}`; if (key === this.key) return; this.key = key; const { N, x0, z0, cell } = this; cell.set(this.base); const each = (ax, az, bx, bz, f) => { for (let j = Math.max(0, Math.floor(az - z0)); j <= Math.min(N - 1, Math.floor(bz - z0)); j++) for (let i = Math.max(0, Math.floor(ax - x0)); i <= Math.min(N - 1, Math.floor(bx - x0)); i++) f(j * N + i, x0 + i + 0.5, z0 + j + 0.5); };
     for (const d of l.decks.near(x0, z0, x0 + N, z0 + N)) each(...d, (k, x, z) => { if (l.decks.at(x, z) !== null) cell[k] = FREE; });
-    const put = (o) => { if (o.low > 1.7 && !o.wall) return; const e = (o.r === undefined ? Math.hypot(o.hx, o.hz) : o.r) + BODY; each(o.x - e, o.z - e, o.x + e, o.z + e, (k, x, z) => { if (gapTo(o, x, z).d < BODY) cell[k] = SHUT; }); }, style = CULTURES[t.cul].style; for (const b of t.b) if (b.p >= 0 && b.t !== 'dock') solidsOf(b, t.seed, style).forEach(put); const W = ringOf(l, t); if (W) W.solids.forEach(put);
+    const put = (o) => { if (o.low > 1.7 && !o.wall) return; const e = (o.r === undefined ? Math.hypot(o.hx, o.hz) : o.r) + BODY; each(o.x - e, o.z - e, o.x + e, o.z + e, (k, x, z) => { if (gapTo(o, x, z).d < BODY) cell[k] = SHUT; }); }, style = CULTURES[t.cul].style; for (const b of standing(t)) if (b.p >= 0 && b.t !== 'dock') solidsOf(b, t.seed, style).forEach(put); const W = ringOf(l, t); if (W) W.solids.forEach(put);
   }
   has(x, z) { return x > this.x0 + 1 && z > this.z0 + 1 && x < this.x0 + this.N - 1 && z < this.z0 + this.N - 1; }
   at(x, z) { return this.cell[Math.floor(z - this.z0) * this.N + Math.floor(x - this.x0)]; }

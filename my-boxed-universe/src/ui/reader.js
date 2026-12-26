@@ -1,12 +1,15 @@
 // Books in the hand: the shelf from which one is taken, and the open book. The shelf and all words around it are part of the
 // page; the book is drawn by tome.js on a canvas of its own. What can be seen is also there as text, for screen readers.
 import { el, icon } from './dom.js';
-import { shelfOf, annalsOf, compose } from '../books/library.js';
+import { caseOf, annalsOf, compose } from '../books/library.js';
 import { layOut, spoken } from '../books/pages.js';
 import { paintPage, paintCover, paper, hideOf, paperOf, measurer, ready } from '../render/leaves.js';
 import { Tome, Flat } from '../render/tome.js';
-import { yearOf } from '../books/words.js';
-import { hashInt, hash2, seedFrom } from '../core/rng.js';
+import { yearOf, number, Cap, fill } from '../books/words.js';
+import { inscription } from '../books/facts.js';
+import { loreOf, groundOf } from '../books/lore.js';
+import { paint } from '../render/gallery.js';
+import { hashInt, hash2, seedFrom, Rng } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 const css = (c, f = 1) => `rgb(${c.map((v) => Math.round(clamp(v * f, 0, 255))).join()})`, READ = 160;
 export class Reader {
@@ -21,10 +24,10 @@ export class Reader {
   }
   // ---- the shelf. t: town, seed: of the house, i: which case, of how many, where: what sort of room (library.js)
   shelf(t, seed, i, where, of = 1, sel = 0) {
-    const books = shelfOf(this.env, t, seed, i, where, of); this.app.sound.play('step', 0.25); if (!books.length) { this.M.say('Empty boards, and dust in the shape of books.'); return; } let at = clamp(sel, 0, books.length - 1); const row = el('div', { class: 'spines', role: 'listbox', 'aria-label': 'Books' }), card = el('div', { class: 'bookcard' }), again = (k) => () => this.shelf(t, seed, i, where, of, k);
+    const all = caseOf(this.env, t, seed, i, where, of), books = all.filter((b) => !b.gone), lost = all.filter((b) => b.gone); this.app.sound.play('step', 0.25); if (!books.length && lost.length) { this.M.say(lost[0].wet ? 'The water stood up to here. Nothing on these boards can be read any more.' : 'Black boards, and ashes in the shape of books.', true); return; } if (!books.length) { this.M.say('Empty boards, and dust in the shape of books.'); return; } let at = clamp(sel, 0, books.length - 1); const row = el('div', { class: 'spines', role: 'listbox', 'aria-label': 'Books' }), card = el('div', { class: 'bookcard' }), again = (k) => () => this.shelf(t, seed, i, where, of, k);
     const draw = (focus) => {
-      row.replaceChildren(...books.map((b, k) => { const c = hideOf(b), h = 168 + (hashInt(b.look, 3) % 5) * 9, fat = 44 + (hashInt(b.look, 4) % 4) * 4; return el('button', { role: 'option', class: `spine${b.era >= 6 ? ' print' : ''}`, 'aria-selected': k === at ? 'true' : 'false', 'aria-label': b.title, style: `--c:${css(c)};--d:${css(c, 0.66)};height:${h}px;width:${fat}px`, onclick: () => { if (k === at && this.quick) { this.open(b, again(k)); return; } at = k; this.quick = true; setTimeout(() => { this.quick = false; }, 420); this.app.sound.play('tap', 0.3); draw(true); } }, el('span', {}, b.title)); }));
-      const b = books[at], cover = el('canvas', { width: 200, height: 284, class: 'cover', role: 'img', 'aria-label': `Cover of ${b.title}` }), first = b.blocks.find((q) => q.t || q.v), line = first ? (first.t || first.v.join(' ')) : ''; ready(b).then(() => paintCover(cover, b)); card.replaceChildren(cover, el('div', { class: 'grow' }, el('b', {}, b.title), el('p', { class: 'step' }, `${b.kind}, set down by ${b.by} in ${yearOf(b.y)}.`), el('button', { class: 'main', onclick: () => this.open(b, again(at)) }, 'Read'), el('p', { class: 'first' }, line.length > 170 ? `${line.slice(0, line.lastIndexOf(' ', 165))} …` : line))); if (focus && row.children[at]) row.children[at].focus({ preventScroll: true });
+      row.replaceChildren(...all.map((b) => { if (b.gone) return el('span', { class: `stump${b.wet ? ' wet' : ''}`, title: `${b.wet ? 'Drowned' : 'Burnt'} in the year ${Math.floor(b.gone)}` }); const k = books.indexOf(b); const c = hideOf(b), h = 168 + (hashInt(b.look, 3) % 5) * 9, fat = 44 + (hashInt(b.look, 4) % 4) * 4; return el('button', { role: 'option', class: `spine${b.era >= 6 ? ' print' : ''}${b.scar ? (b.wet ? ' damp' : ' singed') : ''}`, 'aria-selected': k === at ? 'true' : 'false', 'aria-label': b.title, style: `--c:${css(c)};--d:${css(c, 0.66)};height:${h}px;width:${fat}px`, onclick: () => { if (k === at && this.quick) { this.open(b, again(k)); return; } at = k; this.quick = true; setTimeout(() => { this.quick = false; }, 420); this.app.sound.play('tap', 0.3); draw(true); } }, el('span', {}, b.title)); }));
+      const b = books[at], cover = el('canvas', { width: 200, height: 284, class: 'cover', role: 'img', 'aria-label': `Cover of ${b.title}` }), first = b.blocks.find((q) => q.t || q.v), line = first ? (first.t || first.v.join(' ')) : ''; ready(b).then(() => paintCover(cover, b)); card.replaceChildren(cover, el('div', { class: 'grow' }, el('b', {}, b.title), el('p', { class: 'step' }, `${b.kind}, set down by ${b.by} in ${yearOf(b.y)}.${b.scar ? (b.wet ? ' Water has been at it.' : ' It was pulled out of a fire.') : ''}`), el('button', { class: 'main', onclick: () => this.open(b, again(at)) }, 'Read'), el('p', { class: 'first' }, line.length > 170 ? `${line.slice(0, line.lastIndexOf(' ', 165))} …` : line))); if (lost.length) card.lastChild.append(el('p', { class: 'loss' }, `${lost.length === 1 ? 'One book' : `${Cap(number(lost.length))} books`} that stood here ${lost.length === 1 ? 'is' : 'are'} gone since the year ${Math.floor(lost[0].gone)}.`)); if (focus) { const f = row.querySelectorAll('.spine')[at]; if (f) f.focus({ preventScroll: true }); }
     }; draw(); this.M.sheet('shelf', 'wide shelf', 'On the shelf', row, card);
   }
   // The book on a desk: what the town has written down about itself.
@@ -55,6 +58,12 @@ export class Reader {
   _tap(d, y) { const T = this.tome; if (!T.short) { this.step(d); return; } if (this.wait) { clearTimeout(this.wait); this.wait = 0; if (T.near(!T.low, y)) this._turned(); return; } this.wait = setTimeout(() => { this.wait = 0; if (this.tome === T) this.step(d); }, 270); }
   // The first time that a title is read, something of it stays.
   _learn(b) { const H = this.app.rider.hands, m = this.M.m; if (!m || !H || !H.m) return; const id = seedFrom(b.title) % 1e9; m.read = m.read || []; if (m.read.includes(id)) return; m.read.push(id); if (m.read.length > READ) m.read.shift(); H.learn(b.skill || 'speech', b.skill ? 9 : 3); if (b.kind === 'Treatise' && m.spells.length) H.learn('magic', 2); this.app.changed(); }
+  // ---- somebody in stone or in a frame. how: 'statue' or 'picture'
+  honoured(q, k, how) {
+    const l = this.app.living.life, L = loreOf(l, k), t = l.town(k.capital) || l.towns[0], g = groundOf(l, t), S = { town: t.name, other: L.lost, foe: L.foe, place: `the ${L.war.place}`, wild: g.wild, spot: g.spot, birds: g.birds, monster: L.monster, days: L.days, hundreds: L.hundreds, saying: L.saying }, I = inscription(l, k, q, (s, o) => fill(new Rng(seedFrom(q.n)), s, { ...S, ...o })), pic = el('canvas', { class: 'likeness', width: 90, height: 120, role: 'img', 'aria-label': `${how === 'statue' ? 'The likeness' : 'The picture'} of ${q.n}` }); paint(this.app.living.portraits, q, k, pic); if (how === 'statue') this._stone(pic); this.app.sound.play('step', 0.2);
+    const say = q.now ? 'The paint is hardly dry.' : q.cut ? 'Somebody has cut out the face. The name is still there, and people walk past it a little faster.' : q.r > 70 ? 'There are fresh flowers, though nobody can say who brings them.' : q.r > 40 ? 'People touch it in passing, without looking.' : 'One could think that the eyes follow the dust.'; this.M.sheet('honour', 'honour', I.name, el('div', { class: 'bookcard' }, pic, el('div', { class: 'grow' }, el('b', {}, I.line), el('p', { class: 'first' }, I.deed), el('p', { class: 'step' }, say))), el('div', { class: 'end' }, el('button', { class: 'main', onclick: () => this.M.close() }, how === 'statue' ? 'Walk on' : 'Look away')));
+  }
+  _stone(c) { const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = (d[i] * 0.35 + d[i + 1] * 0.5 + d[i + 2] * 0.15) * 0.72 + 52; d[i] = v; d[i + 1] = v * 0.98; d[i + 2] = v * 0.95; } g.putImageData(im, 0, 0); }
   // ---- what is told where nobody writes: the old know these by heart
   told(who, t) { const env = this.env, day = Math.floor(env.l.year * 4), s = hashInt(seedFrom(who.key || who.name), day), K = ['shadow', 'council', 'bulb', 'grain', 'mirror', 'ninth', 'knocking', 'monster', 'wager', 'dug', 'treasure', 'treasure', 'monster'], w = K[Math.floor(hash2(s, 1, 2) * K.length)]; return this.write({ id: `told.${s}`, k: 'tale', w, s, t: t.id, y: env.l.year }); }
   // Any book at all, from its few numbers (see compose).

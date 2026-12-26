@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inversor — Cor e Luz</title>
+<style>
+  :root { --bg:#101115; --panel:#1a1c23; --line:#2e313c; --text:#eceef4; --dim:#9298a8; --accent:#ffd166; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin:0; height:100%; }
+  body { display:flex; flex-direction:column; height:100dvh; background:var(--bg); color:var(--text);
+    font:15px/1.4 system-ui, sans-serif; }
+  header { display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--line); }
+  header h1 { flex:1; margin:0; font-size:16px; }
+  a { color:var(--dim); text-decoration:none; }
+  button { min-height:44px; padding:8px 14px; border:1px solid var(--line); border-radius:10px;
+    background:var(--panel); color:var(--text); font:inherit; cursor:pointer; touch-action:manipulation;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button:disabled { opacity:.4; cursor:default; }
+  button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#171200; font-weight:600; }
+  main { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:12px; position:relative; }
+  canvas { max-width:100%; max-height:100%; object-fit:contain; touch-action:pinch-zoom;
+    background:repeating-conic-gradient(#3a3d47 0 25%, #2a2d35 0 50%) 0 0 / 20px 20px; }
+  .empty { display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; color:var(--dim);
+    border:2px dashed var(--line); border-radius:16px; padding:32px 24px; max-width:420px; }
+  body.drag main { outline:3px dashed var(--accent); outline-offset:-10px; }
+  #status { margin:0; padding:0 12px; min-height:1.4em; text-align:center; color:var(--dim); font-size:13px; }
+  footer { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:8px 12px calc(10px + env(safe-area-inset-bottom)); }
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html#apps">← Menu</a>
+  <h1>Inversor — Cor e Luz</h1>
+  <button id="fullscreen" type="button">⛶ Tela cheia</button>
+</header>
+<main>
+  <div class="empty" id="empty">
+    <div>Arraste uma imagem para cá, cole (Ctrl+V) ou escolha um arquivo.<br>Nada é enviado: tudo acontece no seu aparelho.</div>
+    <button id="pick" type="button">Escolher imagem</button>
+  </div>
+  <canvas id="view" hidden aria-label="Imagem processada"></canvas>
+</main>
+<p id="status" role="status"></p>
+<footer>
+  <button id="luz" type="button" aria-pressed="false" disabled title="Claro vira escuro; as cores se mantêm (L)">☀ Inverter luz</button>
+  <button id="cor" type="button" aria-pressed="false" disabled title="Cores viram as opostas; claro e escuro se mantêm (C)">🎨 Inverter cor</button>
+  <button id="original" type="button" disabled>👁 Segure: original</button>
+  <button id="open" type="button">📂 Abrir</button>
+  <button id="save" type="button" disabled>⬇ Baixar PNG</button>
+</footer>
+<input id="file" type="file" accept="image/*" hidden>
+<script src="inverter.js"></script>
+<script>
+(function () {
+  const MAX_PIXELS = 4096 * 4096; // largest canvas that phones reliably handle
+  const $ = (id) => document.getElementById(id);
+  const view = $('view'), ctx = view.getContext('2d'), status = $('status');
+  const state = { cor: false, luz: false };
+  let source = null, result = null, name = 'imagem', loadId = 0;
+
+  function render() {
+    if (!source) return;
+    result = new ImageData(Inverter.invertPixels(source.data, state), source.width, source.height);
+    ctx.putImageData(result, 0, 0);
+  }
+
+  async function load(file) {
+    if (!file) return;
+    const id = ++loadId;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      if (id !== loadId) return; // a newer image was chosen meanwhile
+      const w = img.naturalWidth || 1024, h = img.naturalHeight || 1024; // SVGs may have no size
+      const size = Inverter.fitSize(w, h, MAX_PIXELS);
+      view.width = size.width; view.height = size.height;
+      ctx.drawImage(img, 0, 0, size.width, size.height);
+      source = ctx.getImageData(0, 0, size.width, size.height);
+      name = (file.name || 'imagem').replace(/\.[^.]*$/, '');
+      render();
+      view.hidden = false; $('empty').hidden = true;
+      for (const b of ['luz', 'cor', 'original', 'save']) $(b).disabled = false;
+      status.textContent = size.width < w
+        ? `Imagem grande: reduzida de ${w}×${h} para ${size.width}×${size.height}.`
+        : `${size.width}×${size.height}`;
+    } catch (e) {
+      if (id === loadId) status.textContent = 'Não foi possível abrir esse arquivo como imagem.';
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function toggle(key) {
+    if (!source) return;
+    state[key] = !state[key];
+    $(key).setAttribute('aria-pressed', String(state[key]));
+    render();
+  }
+  $('luz').onclick = () => toggle('luz');
+  $('cor').onclick = () => toggle('cor');
+
+  // Press and hold to compare with the original.
+  const showOriginal = (on) => { if (source) ctx.putImageData(on ? source : result, 0, 0); };
+  const hold = $('original');
+  hold.addEventListener('pointerdown', () => showOriginal(true));
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) hold.addEventListener(ev, () => showOriginal(false));
+  hold.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') showOriginal(true); });
+  hold.addEventListener('keyup', () => showOriginal(false));
+  hold.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  $('save').onclick = () => {
+    render(); // make sure the canvas holds the result, not the original
+    view.toBlob((blob) => {
+      if (!blob) { status.textContent = 'Não foi possível gerar o PNG.'; return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name + (state.luz ? '-luz' : '') + (state.cor ? '-cor' : '') + '.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }, 'image/png');
+  };
+
+  const fileInput = $('file');
+  $('open').onclick = $('pick').onclick = () => fileInput.click();
+  fileInput.onchange = () => { load(fileInput.files[0]); fileInput.value = ''; };
+
+  addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('drag'); });
+  addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('drag'); });
+  addEventListener('drop', (e) => {
+    e.preventDefault();
+    document.body.classList.remove('drag');
+    load(e.dataTransfer.files[0]);
+  });
+  addEventListener('paste', (e) => {
+    const item = [...e.clipboardData.items].find((i) => i.type.startsWith('image/'));
+    if (item) load(item.getAsFile());
+  });
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.toLowerCase() === 'l') toggle('luz');
+    if (e.key.toLowerCase() === 'c') toggle('cor');
+  });
+
+  const root = document.documentElement, fs = $('fullscreen');
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (!request) fs.hidden = true; // e.g. iPhone Safari
+  fs.onclick = () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else request.call(root);
+  };
+})();
+</script>
+</body>
+</html>

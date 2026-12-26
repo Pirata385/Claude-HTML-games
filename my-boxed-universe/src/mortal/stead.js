@@ -4,6 +4,7 @@ import { Things } from '../render/things.js';
 import { planWells, ELEMENTS } from './magic.js';
 import { planCamps } from './lairs.js';
 import { cleanBook, PLACED } from './book.js';
+import { booksIn, pack } from '../books/own.js';
 import { planGate } from './gate.js';
 import { handOver } from '../life/claim.js';
 import { Kin, KIN, numberOf, ageOf, keyOf, birthOf, firstOf, wonderOf, chance } from './kin.js';
@@ -39,7 +40,7 @@ export class Stead {
   _family(dt) {
     if ((this.kinT -= dt) > 0) return; this.kinT = 1.5; const K = this.kin, l = this.life, ui = this.L.app.ui.mortal; for (const k of K.arrive(chance())) { const t = l.town(k.town); l.tell('town', birthOf(k), t.x, t.z, true); ui.born(k); this.L.app.changed(); } for (const [k, g] of K.shows()) { const t = l.town(k.town) || { x: 0, z: 0 }; l.tell('wrath', wonderOf(k, g, ageOf(k, l.year)), t.x, t.z, true); } if (!ui.ui.modal) for (const k of K.grew()) { this.L.crowd.renew(keyOf(k)); if (k.blood && Math.floor(ageOf(k, l.year) / 2) === 2) { const t = l.town(k.town) || { x: 0, z: 0 }; l.tell('town', firstOf(k), t.x, t.z, true); } } K.settle(this.homes);
   }
-  serialize(me) { if (me) this.book.me = me; return this.book; }
+  serialize(me, soul) { const b = this.book; if (me) b.me = me; const l = pack(booksIn(b, soul && soul.bag)); if (l.length) b.texts = l; else delete b.texts; return b; }
   // The things near the eye. extra: arrows, floats and sparks of this moment.
   update(cam, dt, fx) {
     if (!this.world) return; this.year = (this.year || 0) + dt; if (dt > 0 && this.life) { this._family(dt); this._fires(); } this.blast.tick(dt); const c = cam.position, near = (q, r) => Math.abs(q.x - c.x) < r && Math.abs(q.z - c.z) < r, l = [], S = this.book; this.lights = []; for (const q of S.placed) { if (!near(q, 170) || PLACED[q.k] === 'CRAFT') continue; /* those are drawn with the traffic */ const W = q.k === 'furnace' ? this._work(q) : null, strain = W ? strainOf(W.hot) : 0, at = W && W.jobs[0] ? sourceOf(W, W.jobs[0].out).k : '', shake = Math.max(strain >= 1 - 1e-9 ? 0.02 * Math.min(2, strain) : 0, q.k === 'furnace' ? this.blast.shake(`${this.where(q).key}:furnace`) : 0); l.push({ k: PLACED[q.k], x: q.x + shake * Math.sin(this.year * 91), y: q.y, z: q.z + shake * Math.cos(this.year * 83), yaw: q.yaw, tilt: q.tilt || 0, out: this._out(q) });

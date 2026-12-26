@@ -16,7 +16,7 @@ export function worthy(l, k) { return [...ancestors(l, k).filter((q, i) => !i ||
 // A level place beside the fire, off the streets and away from the houses, or null.
 function place(l, t) {
   const P = t.plan || l.planOf(t), w = l.w, had = t.stand || [], start = hash2(t.seed, had.length, 71) * 6.283; let best = null, top = 0.9; for (const d of [6.6, 7.6, 8.8, 10.4]) for (let i = 0; i < 24; i++) {
-    const a = start + i * 0.2618, x = Math.cos(a) * d, z = Math.sin(a) * d; let v = d * 0.05; for (const s of P.streets) { for (let e = 0; e < s.length; e += 2) if (Math.hypot(s[e] - x, s[e + 1] - z) < 2.5) { v = 9; break; } if (v > 8) break; } if (v > 8 || P.slots.some((s) => Math.hypot(s[0] - x, s[1] - z) < 5.4) || P.big.some((s) => Math.hypot(s[0] - x, s[1] - z) < 9) || had.some((s) => Math.hypot(s.x - t.x - x, s.z - t.z - z) < 4.4)) continue;
+    const a = start + i * 0.2618, x = Math.cos(a) * d, z = Math.sin(a) * d; let v = d * 0.05; for (const s of P.streets) { for (let e = 0; e < s.length; e += 2) if (Math.hypot(s[e] - x, s[e + 1] - z) < 2.5) { v = 9; break; } if (v > 8) break; } if (v > 8 || P.slots.some((s) => Math.hypot(s[0] - x, s[1] - z) < 5.4) || P.big.some((s) => Math.hypot(s[0] - x, s[1] - z) < 9) || had.some((s) => Math.hypot(s.x - t.x - x, s.z - t.z - z) < 4.4) || (t.halls || []).some((s) => Math.hypot(s.x - t.x - x, s.z - t.z - z) < 6.8)) continue;
     let lo = 1e9, hi = -1e9, dry = true; for (const [p, q] of [[0, 0], [0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9]]) { const s = w.sample(t.x + x + p, t.z + z + q, 1); if (s.h < s.water + 0.4 || w.open(t.x + x + p, t.z + z + q)) { dry = false; break; } lo = Math.min(lo, s.h); hi = Math.max(hi, s.h); } if (!dry) continue; v += (hi - lo) * 0.8; if (v < top) { top = v; best = [q8(x), q8(z), Math.round(Math.atan2(x, -z) * 100) / 100]; }
   } return best;
 }
@@ -34,5 +34,5 @@ export function topple(l, t, ok) { const o = (t.stand || []).filter((s) => s.p >
 export function conquered(l, t, name) { const o = topple(l, t, (s) => s.of !== t.k); if (o.length) l.tell('war', `${name} has the ${o.length > 1 ? 'statues' : `statue of ${o[0].q.n}`} of ${t.name} pulled down.`, t.x, t.z); }
 export const struck = (l, t, x, z, r, power) => topple(l, t, (s) => { const e = Math.hypot(s.x - x, s.z - z); return e < r && hash2(t.seed ^ Math.floor(l.year * 50), Math.round(s.x), Math.round(s.z)) < power * (1.1 - 0.6 * e / r); });
 export function mendStand(t) { if (t.stand === undefined) return; const fin = Number.isFinite; t.stand = (Array.isArray(t.stand) ? t.stand : []).filter((s) => s && [s.x, s.z, s.r, s.p, s.l].every(fin) && s.q && typeof s.q.n === 'string' && TRAITS[s.q.t]).slice(0, 8).map((s) => ({ ...s, t: 'statue' })); if (!t.stand.length) delete t.stand; }
-// All that stands in a town: its houses, and its statues.
-export const standing = (t) => (t.stand && t.b ? [...t.b, ...t.stand] : t.b || []);
+// All that stands in a town: its houses, its houses of learning (halls.js), and its statues.
+export const standing = (t) => ((t.stand || t.halls) && t.b ? [...t.b, ...(t.halls || []), ...(t.stand || [])] : t.b || []);

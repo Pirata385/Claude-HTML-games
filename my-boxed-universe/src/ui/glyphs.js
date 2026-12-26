@@ -1,6 +1,8 @@
 // Pictures of things as pixel art. Each is a small grid of letters, at most 14 by 14; the dark rim is drawn around it by
 // itself. Letters are colours: a b c d are the ramp of what the thing is made of, dark to light, the others are fixed.
 import { METALS } from '../mortal/metals.js';
+import { textOf } from '../books/own.js';
+import { hideOf } from '../render/leaves.js';
 const RIM = '#1a1214', INK = {
   k: RIM, 1: '#54331f', 2: '#8a5a30', 3: '#ba8449', x: '#3a2a26', X: '#6b4a36', u: '#453e3d', v: '#6d6462', w: '#968c87', r: '#86202c', R: '#cf3a3d', p: '#f58a78', g: '#2c6034', G: '#55a243', h: '#a3d95c', y: '#a96c1c', Y: '#eeb234', z: '#ffe88e', s: '#565b6e', S: '#8f96ab', t: '#cfd6e4',
   n: '#a98d62', N: '#e2cd9b', m: '#fff5d8', o: '#97391a', O: '#ea7624', q: '#ffbe52', e: '#1d4a80', E: '#3b8ccb', f: '#a2dcf4', i: '#47286f', I: '#8450c2', j: '#cfa2f3',
@@ -9,6 +11,7 @@ const STUFF = { stone: ['#5d5550', '#857b74', '#aba097', '#d0c6bb'], bronze: ['#
   titanium: ['#6b6f8c', '#9ea4c0', '#cfd6ea', '#ffffff'], lead: ['#33374a', '#565c78', '#838aa8', '#b4bcd6'], cobalt: ['#141c5c', '#2438a4', '#4664dc', '#90a8f8'], chromium: ['#5c7480', '#9cc0c8', '#dcf4f4', '#ffffff'], platinum: ['#8c7f66', '#c4b898', '#ece4cc', '#ffffff'], tungsten: ['#23222c', '#44424f', '#747286', '#b8b6cc'], corblue: ['#1c4cb4', '#3c86f4', '#84c0ff', '#e0f2ff'], corred: ['#6c0c24', '#bc1c3c', '#f4485c', '#ffb4b4'], nephrite: ['#1e5236', '#3a8a5a', '#74c490', '#ccf4d4'],
   emberite: ['#5c0c10', '#b41c18', '#f4482c', '#ffc07c'], incendite: ['#6c2c04', '#cc5c08', '#ff9828', '#ffe48c'], ignisite: ['#0c2474', '#1c58d4', '#48a0ff', '#ccecff'], thermorite: ['#0c4c1c', '#189c34', '#4cec68', '#dcffc4'], ardorite: ['#640c48', '#c42c8c', '#ff6cc4', '#ffd4f0'], pyrodite: ['#8c7c6c', '#d4c8b4', '#fff8e4', '#ffffff'] };
 const ART = {
+  book_empty: '..222222222.|.23333333322|.23YYYYYY322|.23Y3333Y322|.23Y3333Y322|.23Y3333Y322|.23YYYYYY322|.23333333322|.22222222222|21mNmmNmmm2.|2.mmNmmNmm..|.2222222222..', tome: '..bbbbbbbbb.|.bccccccccbb|.bcYYYYYYcbb|.bcYcccYYcbb|.bcYYccYYcbb|.bcYYYccYcbb|.bcYYYYYYcbb|.bccccccccbb|.bbbbbbbbbbb|baNNmNNNmNb.|b.mNNmNNNm..|.bbbbbbbbbb..',
   axe: '....bcd.......|...bbccd..33..|..abbbcc.32...|..abbbbb32....|..aabbb32a....|...aaa32a.....|....a32.......|....32........|...32.........|..32..........|.32...........|32............|2.............',
   pick: '..bcccdd......|.b....ccdd....|.......33cd...|......32..cd..|.....32....c..|....32.....cb.|...32.......b.|..32........a.|.32...........|32............|2.............',
   spear: '...........dcc|..........dccb|.........dccb.|.........ccb..|........33b...|.......32.....|......32......|.....32.......|....32........|...32.........|..32..........|.32...........|32............',
@@ -47,6 +50,8 @@ const ROAST = { R: '#a0602c', p: '#dc9a52', r: '#5f3216', E: '#a86a30', f: '#e0a
   ...Object.fromEntries(['titanium', 'lead', 'cobalt', 'chromium', 'platinum', 'tungsten'].map((k) => [k, ['bar', k]])), corblue: ['cut', 'corblue'], corred: ['cut', 'corred'], nephrite: ['pebble', 'nephrite'], vesperite: ['cluster', null, DUSK], dawndosite: ['cluster', null, { ...DAWN, b: '#ff96aa', m: '#ffd2da' }],
    anvil: ['anvil', 'iron'], coal: ['coal', 'coal'], stone: ['stone', 'rock'], tin_ore: ['tin_ore', 'tin'], iron_ore: ['iron_ore', 'ferrous'], bronze: ['bar', 'bronze'], iron: ['bar', 'iron'], steel: ['bar', 'steel'], silver: ['bar', 'silver'], gold: ['bar', 'gold'], meat_cooked: ['meat', null, ROAST], fish_cooked: ['fish', null, ROAST], potion_heal: ['potion', 'red'], potion_vigor: ['potion', 'green'], antidote: ['potion', 'violet'], shield_iron: ['shield_iron', 'iron'], blade_old: ['sword', 'old', { X: '#f58a78' }], charm_wind: ['feather', null, { m: '#cdf2fb', t: '#7fcbe8', S: '#2f7fae' }] };
 const recipeOf = (id) => { if (OF[id]) return OF[id]; if (ART[id]) return [id]; const [k, t] = id.split('_'); return ART[k] && STUFF[t] ? [k, t] : null; }, kept = new Map();
+// A book of one's own has the colour of its cover.
+const hex = (c, f) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v * f))).toString(16).padStart(2, '0')).join('')}`, bound = (id) => { const q = id.startsWith('book:') && textOf(id); if (!q) return null; const c = hideOf({ tint: q.pages ? q.tint : undefined, kind: q.kind, color: q.color, look: q.look, era: q.era }); return ['tome', null, { a: hex(c, 0.45), b: hex(c, 0.72), c: hex(c, 1.12) }]; };
 export const hasGlyph = (id) => !!recipeOf(id);
 const paint = ([art, stuff, swap]) => {
   const rows = ART[art].split('|'), W = Math.max(...rows.map((r) => r.length)), H = rows.length, ox = Math.floor((16 - W) / 2), oy = Math.floor((16 - H) / 2), g = Array.from({ length: 16 }, () => new Array(16).fill(null)), ramp = stuff ? STUFF[stuff] : null; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const c = r[x]; if (c === '.') continue; const k = 'abcd'.indexOf(c); g[y + oy][x + ox] = (swap && swap[c]) || (k >= 0 && ramp ? ramp[k] : INK[c]) || null; } });
@@ -56,6 +61,6 @@ export const pixels = (id) => paint(recipeOf(id) || ['parcel']);
 // Pixels as one path per colour, a rectangle for every run.
 const draw = (g) => { const by = new Map(); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = g[y][x]; if (!c) continue; let n = 1; while (x + n < 16 && g[y][x + n] === c) n++; by.set(c, `${by.get(c) || ''}M${x} ${y}h${n}v1h-${n}z`); x += n - 1; } return `<svg viewBox="0 0 16 16" class="glyph" aria-hidden="true" shape-rendering="crispEdges">${[...by].map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join('')}</svg>`; };
 const cached = (k, r) => { let s = kept.get(k); if (!s) kept.set(k, (s = draw(paint(r)))); return s; };
-export const glyph = (id) => cached(id, recipeOf(id) || ['parcel']);
+export const glyph = (id) => { const own = bound(id); return own ? cached(`tome:${own[2].b}`, own) : cached(id, recipeOf(id) || ['parcel']); };
 const EL = { ember: ['charm_ember'], frost: ['frost'], root: ['herb'], storm: ['storm'], tide: ['tide'], star: ['charm_star'] };
 export const spellGlyph = (el) => cached(`el:${el}`, EL[el]);

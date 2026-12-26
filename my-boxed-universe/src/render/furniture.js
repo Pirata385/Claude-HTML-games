@@ -3,6 +3,7 @@
 import { Geo } from './geo.js';
 import { KINDS as DEEP, drum, cap, flame } from './deeps.js';
 import { THINGS } from './things.js';
+import { turned } from '../inside/kit.js';
 const g = () => new Geo(), k = (c, f) => c.map((v) => v * f), WOOD = [156, 110, 70], OAK = [122, 82, 54], DARK = [92, 62, 44], LINEN = [230, 222, 202], IRON = [96, 98, 108], STONE = [152, 146, 140], CLAY = [184, 118, 82], GOLD = [226, 184, 86], PAPER = [214, 200, 166], LEAF = [84, 136, 70], W = [255, 255, 255];
 export const TINT = 0.5, SHINE = 0.62, PANE = 0.8, GLOW = 1;
 const legs = (q, w, d, h, r, c) => { for (const x of [-1, 1]) for (const z of [-1, 1]) q.box(x * w - r, 0, z * d - r, x * w + r, h, z * d + r, c); return q; };
@@ -61,7 +62,13 @@ const F = {
   BARS: () => { const q = g().box(-1.2, 0, -0.05, 1.2, 0.08, 0.05, IRON).box(-1.2, 2.9, -0.05, 1.2, 3.4, 0.05, k(IRON, 0.8)).box(-1.2, 1.5, -0.03, 1.2, 1.56, 0.03, IRON); for (let i = 0; i < 13; i++) q.tube([-1.15 + i * 0.1917, 0.05, 0], [-1.15 + i * 0.1917, 2.95, 0], 0.022, 0.022, 4, IRON); return q; },
 };
 function rug(w, l) { const a = w / 2, b = l / 2, q = g(), f = (x0, z0, x1, z1, y, c, s) => q.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], c, s); f(-a, -b, a, b, 0.012, W, TINT); f(-a + 0.12, -b + 0.12, a - 0.12, b - 0.12, 0.016, LINEN, 0); f(-a + 0.18, -b + 0.18, a - 0.18, b - 0.18, 0.02, k(W, 0.8), TINT); const m = Math.min(a, b) * 0.55; for (const [r, y, c, s] of [[m, 0.024, LINEN, 0], [m * 0.72, 0.028, k(W, 1), TINT]]) { q.tri([-r * 1.3, y, 0], [0, y, r], [r * 1.3, y, 0], c, s).tri([r * 1.3, y, 0], [0, y, -r], [-r * 1.3, y, 0], c, s); } for (let i = 0; i < 9; i++) for (const s of [-1, 1]) f(s > 0 ? a : -a - 0.06, -b + 0.05 + i * (l - 0.1) / 8 - 0.02, s > 0 ? a + 0.06 : -a, -b + 0.05 + i * (l - 0.1) / 8 + 0.02, 0.01, LINEN, 0); return q; }
+// A bookcase of the player's is empty until something is put into it; its books are drawn one by one.
+F.CASE = () => shelf(1.3, 2.1, 0.38, 5);
 export const FURNITURE = F;
+// cases: [{ x, y, z, turn, books: [{ c: colour, look }] }]. One shape in the axes of the house, or null.
+export function spines(cases) {
+  const q = new Geo(); for (const p of cases) p.books.forEach((b, i) => { const row = i < 6 ? 0 : 1, t = 0.085 + (b.look % 4) * 0.012, h = 0.25 + (b.look >> 3) % 4 * 0.022, x = -0.5 + (i % 6) * 0.155 + (b.look >> 6) % 3 * 0.01, y = p.y + 0.08 + (3 - row) * 0.4, at = (u, v) => { const [X, Z] = turned(u, v, p.turn); return [p.x + X, p.z + Z]; }, box = (x0, x1, y0, y1, z1, c) => { const [a, e] = at(x0, -0.12), [d, f] = at(x1, z1); q.box(Math.min(a, d), y0, Math.min(e, f), Math.max(a, d), y1, Math.max(e, f), c); }; box(x, x + t, y, y + h, 0.11, b.c); for (const e of [0.03, h - 0.05]) box(x - 0.001, x + t + 0.001, y + e, y + e + 0.014, 0.114, GOLD); }); return q.count ? q : null;
+}
 // Crystals: six colours to choose from, and from 8 on one for each element.
 export const CRYSTALS = [[150, 224, 255], [206, 156, 255], [255, 158, 92], [150, 240, 170], [255, 214, 120], [240, 236, 255], [150, 224, 255], [150, 224, 255], [206, 232, 240], [70, 170, 226], [120, 206, 84], [196, 140, 84], [255, 132, 48], [255, 238, 176], [122, 78, 190], [232, 110, 255]];
 export const TINTS = [[176, 62, 54], [62, 104, 152], [92, 128, 78], [204, 156, 72], [122, 78, 124], [216, 204, 178]];

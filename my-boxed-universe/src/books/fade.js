@@ -35,6 +35,15 @@ export function mind(l, t, k, y, care = 1) {
     },
   }; return M;
 }
+// The same with a text of which nobody knows what it is about: it has been copied n times by hand. Names slip, always in the
+// same way, numbers grow, and here and there a word turns into its neighbour.
+const TURN = ['always never', 'friend enemy', 'white black', 'river sea', 'mother grandmother', 'father uncle', 'king queen', 'morning evening', 'summer winter', 'small large', 'dog wolf', 'loved feared', 'left right', 'before after', 'gold silver', 'laughed wept', 'house tower', 'young old', 'found lost', 'east west', 'north south', 'horse goat', 'bread honey', 'good strange', 'dark bright', 'sword spoon', 'dragon goose', 'night day', 'won lost', 'cold hot'].flatMap((q) => { const [a, b] = q.split(' '); return [[a, b], [b, a]]; }), INTO = new Map(TURN);
+export function worn(text, n, seed) {
+  let first = true, at = 0; return text.replace(/[A-Za-zÀ-ÿ]+|\d+|[.!?\n]+/g, (w) => {
+    if (/^[.!?\n]/.test(w)) { first = true; return w; } const start = first; first = false; at++; let o = w; if (/^\d/.test(w)) { if (w.length > 6) return w; let v = +w; for (let i = 0; i < n; i++) if (hash2(seed, v % 1e5, i + 3) < 0.5) v = Math.max(v + 1, Math.round(v * (1.1 + 0.8 * hash2(seed, v % 1e5, i + 7)))); return String(v); }
+    if (!start && w.length > 3 && /^[A-ZÀ-Þ][a-zß-ÿ]+$/.test(w) && !NOW.has(w)) { const own = seedFrom(w) % 1e6; for (let i = 0; i < n; i++) { const h = hash2(seed, own, i + 11); if (h < 0.42) o = slip(o, h / 0.42); } return o; } for (let i = 0; i < n; i++) if (hash2(seed, at, i + 23) < 0.16) { const k = INTO.get(o.toLowerCase()); if (k) o = /^[A-Z]/.test(o) ? Cap(k) : k; } return o;
+  });
+}
 // ---- what fire and water do. A town keeps the year and the share of what it lost: t.ash = [[year, share, wet], ...]
 export const MARKS = 6;
 export function singe(l, t, share, wet = 0) { if (!(share > 0.004)) return; const y = Math.round(l.year * 10) / 10, A = Array.isArray(t.ash) ? t.ash : (t.ash = []), last = A[A.length - 1]; if (last && y - last[0] < 1) { last[1] = Math.min(0.96, Math.round((last[1] + share) * 1000) / 1000); if (wet) last[2] = 1; return; } A.push([y, Math.min(0.96, Math.round(share * 1000) / 1000), wet ? 1 : 0]); if (A.length > MARKS) { let at = 0; for (let i = 1; i < A.length - 1; i++) if (A[i][1] < A[at][1]) at = i; A.splice(at, 1); } }

@@ -8,6 +8,7 @@ import { kindling, alight, wasted, BurnMap, GRID } from './blaze.js';
 import { beads } from './beads.js';
 import { SPECIES } from '../creatures/species.js';
 import { CULTURES } from './names.js';
+import { standing } from './honour.js';
 import { look, HIGH } from '../build/kinds.js';
 import { BIOMES } from '../world/biomes.js';
 const R = Math.random;
@@ -20,7 +21,7 @@ export class Burning {
     const env = { cell: L.sky.cell, grass: s.water > s.h ? 0 : b.grass, ground: (x, z) => w.sample(x, z, 1).h, trees: (x, z, r) => T.treesNear(x, z, r).slice(0, 4).map(([X, Z]) => { const p = T.propAt(X, Z); if (!p) return null; const d = L.woods.shape(p); return { x: p.x, y: p.y, z: p.z, tall: d.d.tall * p.scale * d.grow }; }).filter((q) => q && q.tall > 1), houses: (x, z, r) => this._houses(x, z, r) };
     e = { t: this.t + R(), l: kindling(f, env) }; this.known.set(f, e); if (this.known.size > 300) for (const q of this.known.keys()) if (!L.sky.fires.has(k) || q.f <= 0) this.known.delete(q); return e.l;
   }
-  _houses(x, z, r) { const o = [], L = this.L; for (const t of L.life.towns) { if (!t.b || Math.abs(t.x - x) > 260 || Math.abs(t.z - z) > 260) continue; const style = CULTURES[t.cul].style; for (const b of t.b) if (b.p > 0.4 && b.t !== 'fire' && b.t !== 'dock' && b.t !== 'well' && Math.hypot(b.x - x, b.z - z) < r) { const [kind] = look(b, style, 0.5), [high, r] = this._size(kind); o.push({ x: b.x, y: L.world.sample(b.x, b.z, 1).h, z: b.z, r, high }); } } return o; }
+  _houses(x, z, r) { const o = [], L = this.L; for (const t of L.life.towns) { if (!t.b || Math.abs(t.x - x) > 260 || Math.abs(t.z - z) > 260) continue; const style = CULTURES[t.cul].style; for (const b of standing(t)) if (b.p > 0.4 && b.t !== 'fire' && b.t !== 'dock' && b.t !== 'well' && Math.hypot(b.x - x, b.z - z) < r) { const [kind] = look(b, style, 0.5), [high, r] = this._size(kind); o.push({ x: b.x, y: L.world.sample(b.x, b.z, 1).h, z: b.z, r, high }); } } return o; }
   // How high and how wide a kind of house is, taken from its own shape.
   _size(kind) { this.sizes = this.sizes || new Map(); let q = this.sizes.get(kind); if (q) return q; const e = this.L.builds.kinds[kind], g = e && e[0] && e[0].geo && e[0].geo.getAttribute('position'); q = [HIGH[kind] || 4, 2.6]; if (g) { let h = 0, r = 0; for (let i = 0; i < g.count; i++) { const y = g.getY(i); h = Math.max(h, y); if (y > 0.6) r = Math.max(r, Math.min(Math.abs(g.getX(i)) + 0.01, 30), Math.min(Math.abs(g.getZ(i)), 30)); } q = [Math.min(h, 14), Math.min(r * 0.92, 9)]; } this.sizes.set(kind, q); return q; }
   // Somebody's clothes or fur catch fire.

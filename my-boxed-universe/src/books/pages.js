@@ -17,6 +17,31 @@ export function layOut(blocks, measure) {
   }
   turn(); return out;
 }
+// ---- a page that somebody writes on: nothing is stretched or moved to the next page for its looks, and every line knows at
+// which letter of the text it begins. A paragraph that begins with "# " is a heading, one with "~ " stands in the middle.
+// Returns { rows: [{ k, y, s, from, to, x or mid }], over: the first letter that no longer fits, or -1 }
+export const SHEETS = 32; // pages in an empty book
+const WIDE = PAGE.w - PAGE.in - PAGE.out, HIGH = PAGE.h - PAGE.top - PAGE.foot, MARK = { '# ': 'h', '~ ': 'q' };
+export function pageOf(text, measure) {
+  const rows = []; let y = 0, from = 0; for (const p of text.split('\n')) {
+    const k = MARK[p.slice(0, 2)] || 't', skip = k === 't' ? 0 : 2, wide = k === 'q' ? WIDE * 0.92 : WIDE, lead = TYPE[k].lead; let at = skip; do {
+      // as many words as fit; a word that is wider than the page is cut
+      let n = p.length, s = p.slice(at); if (measure(s.trimEnd(), k) > wide) { n = at; for (const w of s.match(/\s*\S+\s*/g) || [s]) { if (measure(p.slice(at, n + w.length).trimEnd(), k) > wide) break; n += w.length; } if (n === at) { n = at + 1; while (n < p.length && measure(p.slice(at, n + 1), k) <= wide) n++; } }
+      if (y + lead > HIGH) return { rows, at: [], over: at === skip ? from : from + at }; s = p.slice(at, n); rows.push({ k, y, s, from: from + at, to: from + n, x: 0, ...(k === 'q' ? { mid: 1 } : {}) }); y += lead; at = n;
+    } while (at < p.length); from += p.length + 1;
+  } return { rows, at: [], over: -1 };
+}
+// What does not fit on page i goes to the top of the next one, and so on. c: the letter on page i before which the pen stands; it goes
+// along with its word. Returns { pages, i, c }, or null when the book is full.
+export function flow(pages, i, measure, c = 0, most = SHEETS) {
+  const o = pages.slice(); let at = i; for (let j = i; ; j++) {
+    const text = o[j] || '', q = pageOf(text, measure); if (q.over < 0) return { pages: o, i: at, c }; if (j + 1 >= most) return null;
+    const cut = q.over, line = text[cut - 1] === '\n', head = text.slice(0, line ? cut - 1 : cut), rest = text.slice(cut), next = o[j + 1] || '', begun = head.slice(head.lastIndexOf('\n') + 1).slice(0, 2), mark = !line && MARK[begun] ? begun : ''; o[j] = head; o[j + 1] = mark + rest + (next ? (/\s$/.test(rest) ? '' : '\n') + next : ''); if (at === j && c > head.length) { at++; c = Math.max(0, c - cut) + mark.length; }
+  }
+}
+// Where a letter stands: { row, x }, and the letter nearest to a place on the page.
+export function spotOf(p, c, measure) { const R = p.rows; let r = R[0] || null; for (const q of R) if (q.from <= c) r = q; if (!r) return { row: null, x: 0, y: 0 }; const s = r.s.slice(0, Math.max(0, c - r.from)); return { row: r, y: r.y, x: (r.mid ? (WIDE - measure(r.s.trimEnd(), r.k)) / 2 : 0) + measure(s, r.k) }; }
+export function letterAt(p, x, y, measure) { const R = p.rows; if (!R.length) return 0; let r = R[0]; for (const q of R) if (y >= q.y - 6) r = q; const x0 = r.mid ? (WIDE - measure(r.s.trimEnd(), r.k)) / 2 : 0; let best = 0, m = 1e9; for (let i = 0; i <= r.s.length; i++) { const d = Math.abs(x0 + measure(r.s.slice(0, i), r.k) - x); if (d < m) { m = d; best = i; } } if (best === r.s.length && best && r.to !== undefined && /\s$/.test(r.s) && R[R.indexOf(r) + 1] && R[R.indexOf(r) + 1].from === r.to) best--; return r.from + best; }
 // Plain counting, for whoever has no canvas: the letters of the book are about so wide.
 export const counted = (s, k) => s.length * TYPE[k].size * 0.405;
 // What somebody hears who has the page read aloud.

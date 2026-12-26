@@ -125,11 +125,13 @@ export class World {
   // indoor: the inside of a house somebody is in just now. It is no part of the land and is never saved or drawn with it.
   density(x, y, z) {
     if (this.indoor) { const d = this.indoor.solid(x, y, z); if (d !== undefined) return d; }
-    if (this.wrap) { x = this.at(x); z = this.at(z); }
+    if (this.wrap) { x = this.at(x); z = this.at(z); } let d = this.grown(x, y, z); if (this.edits.any) { d = this.edits.solid(x, y, z, d); const bed = this.floor - y; if (bed > d) d = bed; } return d;
+  }
+  // The same without the holes that were dug: the ground as it grew, with its caves and what was built in it.
+  grown(x, y, z) {
     const S = this.sample(x, z, 1), h0 = S.h0, dep = h0 - y; let d = dep;
     if (dep > -2) { const cv = Math.min(this.cave(x, y, z), dep - this.roof(x, z, S), y - this.floor - 3); if (-cv < d) d = -cv; }
-    if (this.deep) d = this.deep.solid(x, y, z, d, dep); if (this.edits.any) d = this.edits.solid(x, y, z, d);
-    const bed = this.floor - y; return bed > d ? bed : d;
+    if (this.deep) d = this.deep.solid(x, y, z, d, dep); const bed = this.floor - y; return bed > d ? bed : d;
   }
   // Is this spot the mouth of a cave, so that the ground of the height field is not really there?
   open(x, z) { if (this.wrap) { x = this.at(x); z = this.at(z); } const S = this.sample(x, z, 1), h = S.h0; if (S.h < h - 0.01 || S.water > h || (this.roof(x, z, S) > 0.8 && !(this.deep && this.deep.under(x, z)))) return false; return this.density(x, h - 0.8, z) < 0; }
@@ -138,7 +140,7 @@ export class World {
   // First hit of a ray (y already unstretched). Uses real density near the camera, the height field further away.
   pick(ox, oy, oz, dx, dy, dz, far, vex, exact) {
     const H = this.half, B = this.bend, q = { x: 0, y: 0, z: 0 }; let t = 0, prev = 0, step; const put = (T) => { q.x = ox + dx * T; q.y = oy + dy * T; q.z = oz + dz * T; if (B) B(q); q.y /= vex; };
-    const air = (T) => { put(T); const { x, y, z } = q; if (!this.wrap && (x < -H || z < -H || x > H || z > H)) return 1; if (exact) { const d = this.density(x, y, z), w = this.indoor ? -1e9 : this.S.water; return Math.min(-d, y - w); } const s = this.sample(x, z, Math.max(1, T * 0.004)); return y - Math.max(s.h, s.water); };
+    const air = (T) => { put(T); const { x, y, z } = q; if (!this.wrap && (x < -H || z < -H || x > H || z > H)) return 1; if (exact) { const d = this.density(x, y, z), S = this.S; /* water lies on the ground, not in the caves and tunnels below it */ return this.indoor || S.water <= S.h || y < S.h - 0.5 ? -d : Math.min(-d, y - S.water); } const s = this.sample(x, z, Math.max(1, T * 0.004)); return y - Math.max(s.h, s.water); };
     while (t < far) {
       const a = air(t); if (a <= 0) { let lo = prev, hi = t; for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (air(mid) <= 0) hi = mid; else lo = mid; } put(hi); const { x, y, z } = q; if (!this.wrap && (Math.abs(x) > H || Math.abs(z) > H)) return null; return { x, y, z, t: hi }; }
       prev = t; step = Math.max(exact ? 0.35 : 0.4, a * vex * 0.45, t * 0.006); if (exact) step = Math.min(step, 6); t += step;

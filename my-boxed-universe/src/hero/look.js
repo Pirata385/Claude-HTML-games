@@ -2,6 +2,7 @@
 import { G, bits, pack } from '../creatures/human.js';
 import { webOf } from '../creatures/azhuran.js';
 import { SKIN, HAIR, BANNERS } from '../life/names.js';
+import { numberOf } from '../mortal/metals.js';
 export const HUES = [...HAIR, [238, 234, 228], [250, 212, 108], [92, 150, 222], [196, 84, 150], [104, 128, 222], [156, 108, 212], [88, 194, 190], [206, 214, 255]];
 export const BODIES = ['Broad', 'Slender'], HAIRS = ['Short', 'Long', 'Bun', 'Shaved'], OUTFITS = ['Tunic', 'Robe', 'Armour', 'Shirt', 'Suit'], HEADS = ['Bare', 'Crown', 'Hood', 'Helm', 'Straw hat', 'Top hat', 'Cap', 'Hard hat'], CLOTHS = [...BANNERS, [246, 242, 232], [30, 28, 34]];
 export const LOOK = { body: 0, skin: 2, hair: 1, hue: 1, beard: false, outfit: 0, main: 16, second: 2, cape: true, head: 1 };
@@ -10,7 +11,7 @@ export function cleanLook(o) { const l = { ...LOOK }; if (!o || typeof o !== 'ob
 export function randomLook(r = Math.random) { const l = {}; for (const k in LIMIT) l[k] = Math.floor(r() * LIMIT[k].length); l.beard = r() < 0.4; l.cape = r() < 0.7; return l; }
 // A mortal wears what it owns over the clothes of its trade. w: what dress() or dressHero() returned, gear: item records.
 export function dressMortal(w, gear) {
-  let mask = w.mask & ~((1 << G.HELM) | (1 << G.ARMOUR) | (1 << G.CAPE) | (1 << G.CROWN) | (1 << G.PACK)); const t = w.tints.slice(), b = gear.body, hold = []; if (b) { if (b.metal) { mask |= (1 << G.ARMOUR) | (1 << G.HELM); mask &= ~(bits(G.HOOD, G.STRAW, G.TOPHAT, G.PEAK, G.HARDHAT, G.HELMET, G.COAT)[0]); } if (b.look === 'fur') { mask |= (1 << G.CAPE) | (1 << G.HOOD); t[1] = pack([124, 92, 64]); t[2] = pack([146, 116, 84]); } if (b.look === 'leather') { t[1] = pack([112, 74, 48]); t[2] = pack([84, 58, 42]); } } const h = gear.hand, o = gear.off; if (h && h.hold) hold.push(G[h.hold]); if (o && o.hold) hold.push(o.light ? G.LIGHT : G[o.hold]); return { mask, hold: bits(...hold)[1], tints: t, scale: w.scale };
+  let mask = w.mask & ~((1 << G.HELM) | (1 << G.ARMOUR) | (1 << G.CAPE) | (1 << G.CROWN) | (1 << G.PACK)); const t = w.tints.slice(), b = gear.body, hold = []; if (b) { if (b.metal) { mask |= (1 << G.ARMOUR) | (1 << G.HELM); mask &= ~(bits(G.HOOD, G.STRAW, G.TOPHAT, G.PEAK, G.HARDHAT, G.HELMET, G.COAT)[0]); } if (b.look === 'fur') { mask |= (1 << G.CAPE) | (1 << G.HOOD); t[1] = pack([124, 92, 64]); t[2] = pack([146, 116, 84]); } if (b.look === 'leather') { t[1] = pack([112, 74, 48]); t[2] = pack([84, 58, 42]); } } const h = gear.hand, o = gear.off; if (h && h.hold) hold.push(G[h.hold]); if (o && o.hold) hold.push(o.light ? G.LIGHT : G[o.hold]); return { mask, hold: bits(...hold)[1], tints: t, scale: w.scale, metal: numberOf(h && h.of) + 32 * numberOf(b && b.of) };
 }
 // An Azhuran that the player made: nothing over the horns, and no cape over wings. Its horns and wings are built into the body.
 export function dressSelf(l, blood) { const d = dressHero({ ...l, head: 0, stars: false, cape: l.cape && !blood.wings }), leather = SKIN[l.skin].map((v, i) => v * 0.62 * 0.35 + webOf(blood.coat)[i] * 0.65); return { ...d, tints: [...d.tints, pack(leather)] }; }

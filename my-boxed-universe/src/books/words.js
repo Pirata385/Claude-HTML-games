@@ -17,7 +17,7 @@ export function fill(r, text, slots, kept = new Map()) {
     const v = slots[k]; if (v === undefined || v === null) return `<?${k}>`; if (!how) return show(v); const w = low(how); if (SEX[w]) { const o = SEX[w][v.s ? 1 : 0]; return how === w ? o : Cap(o); }
     if (w === 'of') return owns(show(v)); if (how === 'a') return an(show(v)); if (how === 'A') return Cap(an(show(v))); if (how === 'Up') return Cap(String(show(v))); if (how === 'low') return low(String(show(v))); if (how === 'th') return ordinal(v); return `<?${how}>`;
   });
-  return s.replace(/"([^"]*)"/g, '“$1”').replace(/ {2,}/g, ' ').replace(/ ([,.;:!?])/g, '$1').replace(/([.!?]) ([a-z])/g, (_, a, b) => `${a} ${b.toUpperCase()}`).trim();
+  return s.replace(/"([^"]*)"/g, '“$1”').replace(/([?!])[,.]”/g, '$1”').replace(/ {2,}/g, ' ').replace(/ ([,.;:!?])/g, '$1').replace(/([.!?]) ([a-z])/g, (_, a, b) => `${a} ${b.toUpperCase()}`).trim();
 }
 // Lines of a story: '# heading', '> words set apart', '~ a / verse / line by line', '^ picture', the rest are paragraphs.
 export const blocks = (r, lines, slots, kept = new Map()) => lines.flat(3).filter(Boolean).map((t) => { if (typeof t !== 'string') return t.t ? { ...t, t: Cap(t.t) } : t; const m = /^([#>~]) /.exec(t), s = fill(r, m ? t.slice(2) : t, slots, kept); return m && m[1] === '#' ? { h: Cap(s) } : m && m[1] === '>' ? { q: s } : m && m[1] === '~' ? { v: s.split(' / ') } : { t: Cap(s) }; });

@@ -25,12 +25,14 @@ export class Rest {
   }
   // A herd stays where its beasts wait, unless some of it are awake.
   herds() { const L = this.c.life, up = new Set(this.c.list.map((a) => a.herd)), still = new Set(); for (const a of this.all.values()) if (a.herd && !up.has(a.herd)) still.add(a.herd); L.resting = still; }
-  drop(a) { this.all.delete(a.key); if (this.c.byKey.get(a.key) === a) this.c.byKey.delete(a.key); }
+  // Their patch of the wild may be forgotten again (wilds.js).
+  _free(a) { if (a.herd && a.herd.wild) a.herd.met = false; }
+  drop(a) { this._free(a); this.all.delete(a.key); if (this.c.byKey.get(a.key) === a) this.c.byKey.delete(a.key); }
   // The whole crowd is out of reach (high up in the air): those who were met wait as well.
   allDown() { for (const a of this.c.list) if (this.ours(a) && !a.dead && !a.gone) { if (a.unseen === false) a.met = true; if (a.met) this.lay(a); } }
   // Those who come into view go on at once. sees(a): is it in the picture, and large enough to be drawn?
   look(sees) { if (!this.all.size || this.c.within || this.c.below) return; for (const a of [...this.all.values()]) if (sees(a)) this.wake(a); }
   shift(dx, dz) { for (const a of this.all.values()) { a.x += dx; a.z += dz; if (a.tx !== undefined) { a.tx += dx; a.tz += dz; } a.hx = 1e9; a.tree = a.lookAt = undefined; a.there = false; } }
   // Nobody walks the land any more.
-  end() { for (const a of [...this.all.values()]) this.wake(a); if (this.c.life) this.c.life.resting = null; }
+  end() { for (const a of [...this.all.values()]) { this._free(a); this.wake(a); } if (this.c.life) this.c.life.resting = null; }
 }

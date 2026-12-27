@@ -18,7 +18,7 @@ export class Edge {
   landed(a, r, o) {
     const p = this.p, H = this.H, m = H.m, y = a.y + (a.type === 'b' ? SPECIES[a.spec].big : 1.7) * 0.6; if (!o.w || o.w.gun || !r.dealt) return; if (o.turned) { H.fx.emit('spark', a.x, y, a.z, 8, { speed: 4 }); H.app.sound.play('clang', 0.7); } if (a.perks && !o.far && !r.dead) this.answer(a, r.dealt); if (!o.w.id) return; if (o.crit) { H.fx.emit('spark', a.x, y, a.z, 16, { speed: 6, up: 2, scale: 1.4, col: [255, 244, 214] }); H.app.sound.play('clang', 0.4); }
     if (p.leech) { const v = Math.min(m.maxHp - m.hp, r.dealt * p.leech); if (v > 0) { m.hp += v; H.fx.emit('light', H.h.x, H.h.y + 1, H.h.z, 3, { spread: 0.4, up: 0.8, scale: 0.7, col: [120, 236, 160] }); } }
-    if (p.heat) { this.hot = Math.min(1, this.hot + 0.22 * p.heat); if (this.hot > 0.55) { H.fx.emit('ember', a.x, y, a.z, 8, { spread: 0.3, speed: 3, up: 1.5 }); if (!r.dead) this.ignite(a, 3.2, 5 + 7 * p.heat); } } if (p.knock && !r.dead && (o.heavy || this.rnd() < p.knock)) H._knock(a);
+    if (p.heat) { this.hot = Math.min(1, this.hot + 0.22 * p.heat); if (this.hot > 0.55) { H.fx.emit('ember', a.x, y, a.z, 8, { spread: 0.3, speed: 3, up: 1.5 }); if (!r.dead) this.ignite(a, 3.2, 5 + 7 * p.heat); else a.ablaze = 8; } } if (p.knock && !r.dead && (o.heavy || this.rnd() < p.knock)) H._knock(a);
     if (p.spark && ++this.n % 4 === 0) this.leap(a, r.dealt * p.spark);
   }
   // The bearer struck somebody whose armour strikes back.
@@ -50,6 +50,6 @@ export class Edge {
   turns(o) { const p = this.p, H = this.H; if (!p.deflect || !(this.rnd() < p.deflect)) return false; const s = o.from, v = Math.hypot(o.vx, o.vy, o.vz) * 0.8, d = s ? [s.x - o.x, s.y + 1.1 - o.y, s.z - o.z] : [-o.vx, -o.vy, -o.vz], l = Math.hypot(...d) || 1; o.vx = d[0] / l * v; o.vy = d[1] / l * v + (o.g || 0) * l / v / 2; o.vz = d[2] / l * v; o.mine = true; o.t = 0; H.app.sound.play('clang', 0.7); H.fx.emit('spark', o.x, o.y, o.z, 10, { speed: 5, col: [230, 250, 255] }); return true; }
   tick(dt) {
     const H = this.H, h = H.h; this.shockT -= dt; this.boltT -= dt; this.dazzleT -= dt; if (H.aflame > 0) H.aflame -= dt; if (H.hosts) for (const a of H.hosts) if (a.perks && a.perks.mend && !a.dead && a.hp !== undefined) a.hp = Math.min(H.F.health(a), a.hp + a.perks.mend * 1.5 * dt); if (this.hot > 0) { this.hot = Math.max(0, this.hot - dt * 0.12); if (!this.p.heat) this.hot = 0; else if (this.hot > 0.45 && this.rnd() < dt * 14 * this.hot) { const y = H.r.yaw; H.fx.emit('ember', h.x - Math.sin(y) * 0.5 + Math.cos(y) * 0.32, h.y + 1.2, h.z - Math.cos(y) * 0.5 - Math.sin(y) * 0.32, 1, { spread: 0.15, up: 0.8 }); } }
-    if (this.burning.length) this.burning = this.burning.filter((q) => { const a = q.a; if (a.dead || a.gone) return false; q.t -= dt; if ((q.tick -= dt) <= 0) { q.tick += 0.5; H.F.strike(a, q.dps * 0.5, 'me', { quiet: true }); } return q.t > 0; });
+    if (this.burning.length) this.burning = this.burning.filter((q) => { const a = q.a; if (a.dead || a.gone) return false; q.t -= dt; if ((q.tick -= dt) <= 0) { q.tick += 0.5; H.F.strike(a, q.dps * 0.5, 'me', { quiet: true, burn: true }); } return q.t > 0; });
   }
 }

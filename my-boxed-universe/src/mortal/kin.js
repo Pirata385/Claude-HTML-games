@@ -7,6 +7,7 @@ import { nameOf, BODIES } from '../creatures/dragons.js';
 import { raceOf } from '../life/races.js';
 import { Rng } from '../core/rng.js';
 const fin = Number.isFinite, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const WED = 8999; // the number of whoever the player has married, in the town of the player's house
 export const KIN = 9000, MOST = 6, WAIT = 0.2, FAST = 6, GROWN = 18; // first number, children of one parent, years until one comes, how fast they grow, when they stand on their own feet
 // What can be inherited. use: the power it is among those of the avatar (hero/powers.js); without it, it is simply there.
 export const GIFTS = {

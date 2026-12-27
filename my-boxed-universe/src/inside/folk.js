@@ -1,10 +1,14 @@
 // Who is behind a door, and when. Works on the numbers of a town, so that the same people are met in the street and at home.
 import { hash2 } from '../core/rng.js';
+import { WED } from '../mortal/kin.js';
 export const NIGHT = (h) => h > 21.2 || h < 5.3;
 const HOLY = new Set(['temple', 'church', 'sanctum']), PUBLIC = new Set(['hall', 'temple', 'sanctum', 'church', 'fort', 'castle', 'station', 'airport', 'hospital']), SHOP = new Set(['store', 'forge', 'mill', 'garage']), WORK = new Set(['factory', 'office', 'school', 'power', 'library', 'academy']);
 export const isHome = (name) => name.startsWith('home');
 // Everybody of a town who counts, by slot.
-export function census(crowd, t) { const o = [], n = Math.min(Math.ceil(t.pop), 420); for (let i = 0; i < n; i++) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); if (crowd.kin) for (const i of crowd.kin.in(t.id)) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); return o; }
+export function census(crowd, t) { const o = [], n = Math.min(Math.ceil(t.pop), 420); for (let i = 0; i < n; i++) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); if (crowd.kin) for (const i of crowd.kin.in(t.id)) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); if (crowd.wed && crowd.wed.town === t.id) o.push({ i: WED, key: crowd.wed.key, who: crowd.wed.who }); return o; }
+// Those who have no work to go to.
+const AT_HOME = new Set(['elder', 'noble', 'ruler', 'chosen', 'child', 'stranger', undefined]);
+export const works = (job) => !AT_HOME.has(job);
 export const homesOf = (t) => t.b.filter((b) => b.t === 'home' && b.p >= 1 && b.own === undefined);
 // The family of a house: whoever goes there at night.
 export function family(t, b, all) { const H = homesOf(t), n = H.indexOf(b); const seat = t.b.some((q) => (q.t === 'hall' || (q.t === 'keep' && q.l > 2)) && q.p >= 1); /* a ruler sleeps in the hall */ return n < 0 ? [] : all.filter((p) => (p.who.house === undefined || p.who.house === null) && (p.who.hearth === undefined ? p.i : p.who.hearth) % H.length === n && !(seat && p.who.job === 'ruler')).slice(0, 7); }
@@ -22,7 +26,7 @@ export function staff(t, name, all, seed) {
 }
 // Should somebody be inside at this hour?
 export function due(name, p, h, seed = 0) {
-  const w = p.who, late = (hash2(seed, p.i, 7) - 0.5) * 1.4, night = NIGHT(h + late), r = hash2(seed + Math.floor(h / 2), p.i, 13); if (isHome(name)) { if (night) return w.job !== 'guard' || hash2(seed, p.i, 3) < 0.35; const eve = h > 17.8, k = w.job === 'elder' ? 0.7 : w.job === 'child' ? 0.45 : 0.26; return r < (eve ? 0.72 : h < 7 ? 0.6 : h > 11.8 && h < 13 ? 0.55 : k); }
+  const w = p.who, late = (hash2(seed, p.i, 7) - 0.5) * 1.4, night = NIGHT(h + late), r = hash2(seed + Math.floor(h / 2), p.i, 13); if (isHome(name)) { if (w.wed) return works(w.job) ? h < 6.8 || h > 17.6 || (h > 12 && h < 13) : night || r < 0.85; /* out at work all day, home for a bite at noon */ if (night) return w.job !== 'guard' || hash2(seed, p.i, 3) < 0.35; const eve = h > 17.8, k = w.job === 'elder' ? 0.7 : w.job === 'child' ? 0.45 : 0.26; return r < (eve ? 0.72 : h < 7 ? 0.6 : h > 11.8 && h < 13 ? 0.55 : k); }
   if (SHOP.has(name)) return h > 6 && h < 19; if (name === 'school') return h > 7.5 && h < (p.guest ? 13.5 : 16); if (name === 'academy') return p.guest ? h > 7.5 && h < 19.5 && r < 0.75 : true; if (name === 'library') return p.guest ? h > 8 && h < 19 && r < 0.55 : h > 6.6 && h < 20; if (name === 'factory' || name === 'office') return h > 6.8 && h < 18.2; if (p.guest && !HOLY.has(name)) return name === 'hospital' ? r < 0.8 : r < (night ? 0.12 : 0.6); if (HOLY.has(name)) return p.guest ? h > 6 && h < 20 && r < 0.6 : h > 5 && h < 21.5; return true;
 }
 // Is the door shut for somebody who does not belong here? o: { night, mine, wanted, war, siege }

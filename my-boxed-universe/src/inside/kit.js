@@ -53,6 +53,8 @@ add('BOARD', 2.4, 0.1, 1.2, { hang: 0.95, n: 'Blackboard', cat: 'decor', need: {
 add('WARDBED', 1, 2.05, 0.6, { wall: 1, use: 'sleep', at: [0, 0.6, 0] }); add('LIFT', 2.6, 4.6, 1.8, {}); add('TYRES', 0.8, 0.8, 0.88, {}); add('TOOLS', 1.5, 0.1, 1, { hang: 1.1, n: 'Tools on the wall', cat: 'decor', need: { iron: 3, wood: 2 }, era: 5 }); add('TICKETS', 2.4, 0.8, 2.3, { use: 'sell', at: [0, 0, -0.75], light: [0, 1.9, 0, 6] }); add('SEATS', 2.4, 0.62, 0.45, { use: 'sit', at: [-0.3, 0.45, 0.05] }); add('VENDING', 0.9, 0.8, 1.85, { wall: 1, light: [0, 1.1, 0.75, 5] });
 // ---- a man of straw, for those who learn to aim. at: where one stands to do it
 add('DUMMY', 0.9, 0.6, 1.9, { use: 'drill', at: [0, 0, 4.2] });
+// ---- in a workshop and a town hall: three boards for what is for sale, and the board where everything is pinned up
+add('WARES', 1.7, 0.5, 1.8, { wall: 1, use: 'wares', at: [0, 0, 0.8] }); add('NOTICES', 2, 0.12, 1.3, { hang: 0.9, use: 'notice', at: [0, 0, 0.8] });
 export const KIT = K, KIT_IDS = Object.keys(K);
 export const GROUPS = { rest: 'Rest', store: 'Tables and storage', work: 'Work', light: 'Light', decor: 'Decoration' };
 // Quarter turns only: how much of the floor a thing covers, in its place.

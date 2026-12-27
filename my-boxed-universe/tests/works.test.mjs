@@ -6,6 +6,7 @@ import { Crowd } from '../src/life/crowd.js';
 import { Hero } from '../src/hero/hero.js';
 import { Visit, nameOf } from '../src/inside/visit.js';
 import { shut, due, staff, census } from '../src/inside/folk.js';
+import { Shops } from '../src/inside/shops.js';
 import { Homes } from '../src/inside/homes.js';
 import { cleanBook } from '../src/mortal/book.js';
 import { Mortal } from '../src/mortal/self.js';
@@ -17,7 +18,7 @@ const w = makeWorld('x3', 'medium'), l = new Life(w); l.seed({ peoples: 'many', 
 const nop = () => {}, stage = (hour) => {
   const c = new Crowd({ ground: (x, z) => { const s = w.sample(x, z, 1); return { h: w.footing(x, z), water: s.water }; }, trees: () => [], density: (x, y, z) => w.density(x, y, z), random: Math.random }); c.setLife(l); const book = cleanBook(null), m = new Mortal({ name: 'Me', key: 'x', age: 30, gold: 10 }), said = [], crimes = [], h = new Hero(w); h.human = true;
   const hands = { m, hosts: [], _key: (a) => a.friendKey || a.key, say: (t) => said.push(t), _crime: (t, v, s) => crimes.push([v, s]), give: (id, n) => m.add(id, n), learn: nop, divine: false, asleep: false, hud: { puff: nop, work: nop, fresh: nop, mortal: nop }, act: {} }, rider = { hero: h, hands, powers: hands, gods: { id: 'fist' }, mortal: m, me: m, soul: null, near: {}, body: { st: {}, yaw: 0 }, pad: { reset: nop, read: () => ({ mx: 0, mz: 0 }) }, wield: nop, yaw: 0, pitch: 0, zoom: 5, dist: 3 };
-  const app = { world: w, time: hour, god: {}, gfx: { cam: { position: { x: 0, y: 0, z: 0 } } }, sound: { play: nop }, changed: nop, ui: { toast: nop, hud: { pick: nop, sync: nop }, guide: {}, mortal: {} }, living: { life: l, crowd: c, stead: { homes: new Homes(book, l), book, lost: [] }, remains: {}, fx: { emit: nop } } }; app.rider = rider; const V = new Visit(app, rider); rider.visit = V; return { app, V, c, h, m, said, crimes, hands, rider };
+  const app = { world: w, time: hour, god: {}, gfx: { cam: { position: { x: 0, y: 0, z: 0 } } }, sound: { play: nop }, changed: nop, ui: { toast: nop, hud: { pick: nop, sync: nop }, guide: {}, mortal: {} }, living: { life: l, crowd: c, stead: { homes: new Homes(book, l), shops: new Shops({ shops: [] }, l, null), book, lost: [] }, remains: {}, fx: { emit: nop } } }; app.rider = rider; const V = new Visit(app, rider); rider.visit = V; return { app, V, c, h, m, said, crimes, hands, rider };
 };
 const find = (name, no = 0) => { let n = 0; for (const t of l.towns) for (const b of t.b) if (nameOf(t, b) === name && n++ === no) return { t, b, at: doorOf(b, t.seed, CULTURES[t.cul].style), name }; return null; };
 const go = (S, d) => { S.h.x = d.at[0]; S.h.z = d.at[1]; S.h.y = w.sample(...d.at, 1).h; S.V.enter(S.V.look(d)); for (let i = 0; i < 20 && !S.V.on; i++) S.V.update(0.1); assert.ok(S.V.on); };

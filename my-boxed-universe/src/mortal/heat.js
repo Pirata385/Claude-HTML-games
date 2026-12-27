@@ -13,7 +13,7 @@ export const STONES = {
 };
 // What a furnace makes: [step: 0 copper and its like, 1 iron, 2 titanium ... 10 Vesperite and Dawndosite, seconds a bar takes on coal]
 export const MELT = { bronze: [0, 20], silver: [0, 25], gold: [0, 25], iron: [1, 40], steel: [1, 80], titanium: [2, 120], lead: [3, 160], platinum: [4, 220], chromium: [5, 300], cobalt: [6, 380], tungsten: [7, 480], corblue: [8, 600], corred: [8, 600], nephrite: [9, 760], vesperite: [10, 960], dawndosite: [10, 960] };
-export const COOK = { fish_cooked: 12, meat_cooked: 15, bread: 25, stew: 40 };
+export const COOK = { fish_cooked: 12, meat_cooked: 15, bread: 25, stew: 40, soup: 24, pie: 32, cake: 36 };
 export const recipeFor = (out) => RECIPES.find((r) => r.out === out && (r.at === 'furnace' || r.at === 'fire'));
 // 1: just enough heat for this step. Colours add up, each by its own share.
 export const heatOf = (hot, step) => Object.entries(hot).reduce((s, [k, n]) => s + (STONES[k].need[step] ? n / STONES[k].need[step] : 0), 0);
@@ -48,7 +48,7 @@ export function run(W, secs, rnd = Math.random) {
 // ---- an order
 export const MANY = 6; // orders that wait in one furnace
 // m: who gives it. Takes what it needs out of the bag. Returns false when that cannot be.
-export function order(W, m, r, n) { if (!r || n < 1 || W.jobs.length >= MANY || m.skill('craft') < r.lvl || !Object.entries(r.need).every(([k, c]) => m.has(k, c * n))) return false; for (const [k, c] of Object.entries(r.need)) m.take(k, c * n); const last = W.jobs[W.jobs.length - 1]; if (last && last.out === r.out) { last.n += n; last.all += n; } else W.jobs.push({ out: r.out, n, all: n, p: 0, load: 0 }); W.cold = false; return true; }
+export function order(W, m, r, n) { if (!r || n < 1 || W.jobs.length >= MANY || (m.craftFor ? m.craftFor(r.out) : m.skill('craft')) < r.lvl || !Object.entries(r.need).every(([k, c]) => m.has(k, c * n))) return false; for (const [k, c] of Object.entries(r.need)) m.take(k, c * n); const last = W.jobs[W.jobs.length - 1]; if (last && last.out === r.out) { last.n += n; last.all += n; } else W.jobs.push({ out: r.out, n, all: n, p: 0, load: 0 }); W.cold = false; return true; }
 // Gives back what has not been melted. Returns false when the bag is too full for it.
 export function cancel(W, m, i) { const J = W.jobs[i], r = J && recipeFor(J.out); if (!r) return false; const l = Object.entries(r.need).map(([k, c]) => [k, c * J.n]); if (l.filter(([k]) => !m.has(k)).length > m.room - m.bag.length) return false; for (const [k, c] of l) m.add(k, c); W.jobs.splice(i, 1); return true; }
 // Everything that is finished goes into the bag, as far as there is room. Returns [[id, n]].

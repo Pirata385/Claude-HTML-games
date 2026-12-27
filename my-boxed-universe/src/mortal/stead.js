@@ -12,6 +12,7 @@ import { BANNERS } from '../life/names.js';
 import { SHAPE, MOST as LITTER } from './drops.js';
 import { holds, MOST } from './torch.js';
 import { Homes } from '../inside/homes.js';
+import { Shops } from '../inside/shops.js';
 import { Works, strainOf, sourceOf, SECS } from './heat.js';
 import { ORES } from './ore.js';
 import { Blast } from './blast.js';
@@ -19,8 +20,8 @@ import { ITEMS } from './items.js';
 const SOLID = { tent: [1.05, 1.5], workbench: [0.8, 0.95], furnace: [0.8, 1.6], anvil: [0.45, 0.85], chest: [0.45, 0.7] };
 export class Stead {
   constructor(living) { this.L = living; this.things = new Things(); this.works = new Works(); this.blast = new Blast(living); this.extra = []; this.lights = []; this.clear(); }
-  clear() { this.blast.clear(); this.book = cleanBook(null); this.works.set(this.book.works); this.homes = new Homes(this.book, null); this.kin = new Kin(this.book, null); this.wells = []; this.camps = []; this.gate = null; this.season = -1; this.world = null; this.extra = []; this.lights = []; this.v = (this.v || 0) + 1; this.things.show([]); }
-  set(world, life, book) { this.v++; this.world = world; this.life = life; this.blast.clear(); this.book = cleanBook(book); this.works.set(this.book.works); this.homes = new Homes(this.book, life); this.homes.open(); this.kin = new Kin(this.book, life); this.kinT = 1; this.wells = planWells(world, life.towns); for (const w of this.wells) w.y = world.sample(w.x, w.z, 1).h; const G = this.gate = planGate(world, life.towns); if (G) { G.y = world.sample(G.x, G.z, 1).h; G.awake = 0; } this.season = -1; this.sweep(); if (world.deep) for (const b of world.deep.all) b.props.forEach((p, i) => { if (this.book.opened[`${b.d.seed}:${i}`] && p.k !== 'CHEST' && p.k !== 'SARCO') p.gone = true; }); for (const d of world.deep ? world.deep.list : []) d.empty = this.book.empty[d.seed] !== undefined; }
+  clear() { this.blast.clear(); this.book = cleanBook(null); this.works.set(this.book.works); this.homes = new Homes(this.book, null); this.shops = new Shops(this.book, null, this.homes); this.kin = new Kin(this.book, null); this.wells = []; this.camps = []; this.gate = null; this.season = -1; this.world = null; this.extra = []; this.lights = []; this.v = (this.v || 0) + 1; this.things.show([]); }
+  set(world, life, book) { this.v++; this.world = world; this.life = life; this.blast.clear(); this.book = cleanBook(book); this.works.set(this.book.works); this.homes = new Homes(this.book, life); this.homes.open(); this.shops = new Shops(this.book, life, this.homes); this.shops.who = (t) => this.L.crowd.somebody(t); this.kin = new Kin(this.book, life); this.kinT = 1; this.wells = planWells(world, life.towns); for (const w of this.wells) w.y = world.sample(w.x, w.z, 1).h; const G = this.gate = planGate(world, life.towns); if (G) { G.y = world.sample(G.x, G.z, 1).h; G.awake = 0; } this.season = -1; this.sweep(); if (world.deep) for (const b of world.deep.all) b.props.forEach((p, i) => { if (this.book.opened[`${b.d.seed}:${i}`] && p.k !== 'CHEST' && p.k !== 'SARCO') p.gone = true; }); for (const d of world.deep ? world.deep.list : []) d.empty = this.book.empty[d.seed] !== undefined; }
   // ---- fires at work. Each place has a name of its own, by where it stands.
   where(p) { return { key: `p${p.x.toFixed(1)}:${p.z.toFixed(1)}`, x: p.x, y: p.y, z: p.z }; }
   _work(p) { return this.works.of(`${this.where(p).key}:${p.k === 'campfire' ? 'fire' : 'furnace'}`); }

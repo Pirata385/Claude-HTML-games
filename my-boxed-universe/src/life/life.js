@@ -9,7 +9,7 @@ import { raceOf, culOf, families, social, rails, eraName } from './races.js';
 import { found as crown, reign, chosenYear, firstChosen, might, mendCourt, crowned, slain } from './court.js';
 import { observe, closing, mendPast } from './memory.js';
 import { honour, weather, conquered, struck, mendStand } from './honour.js';
-import { learned, tend, razed, emptied, pillaged, mendHalls } from './halls.js';
+import { learned, civic, tend, razed, emptied, pillaged, mendHalls } from './halls.js';
 import { grow, flattened } from '../inside/barn.js';
 import { singe, cleanAsh } from '../books/fade.js';
 import { planDistrict, planStrip, cleared, PORT, spanOf } from './district.js';
@@ -182,7 +182,7 @@ export class Life {
 
   // ---- realms, once a year
   _reign(k, A) {
-    observe(this, k); honour(this, k); learned(this, k);
+    observe(this, k); honour(this, k); learned(this, k); for (const q of this.townsOf(k.id)) if (q.b) civic(this, q);
     if (raceOf(k.cul).apart) { const t = this.townsOf(k.id)[0], R0 = k.rule, r0 = this.rng, old = (this.year - R0.born) / raceOf(k.cul).age; if (!t) return; if (!k.led && r0.next() < (old < 40 ? 0.002 : old < 60 ? 0.02 : 0.02 + (old - 58) * 0.012)) { k.rule = this._ruler(k.cul, true); k.kings++; this.tell('ruler', `${R0.name}, the eldest of ${t.name}, dies at ${Math.floor(this.year - R0.born)}. ${k.rule.name} is the eldest now.`, t.x, t.z); } this._kinYear(t); return; }
     const r = this.rng, own = this.townsOf(k.id); if (!own.length) return; const cap = this.town(k.capital) || own[0], R = k.rule, age = this.year - R.born, T = TRAITS[R.trait]; let folk = 0; for (const t of own) folk += t.pop; const friends = this.realms.filter((q) => q !== k && social(q.cul) && this.touching.has(pair(q.id, k.id))), ahead = friends.some((q) => q.era > k.era);
     k.tech += (0.42 + 0.17 * Math.log(1 + folk / 18)) * T.tech * A.tech * (ahead ? 1.35 : 1); k.tech += this._learn(k); if (k.era < LAST && k.tech >= ERAS[k.era + 1].at) this._advance(k);
@@ -289,7 +289,7 @@ export class Life {
   way(a, b, boats) { const p = findPath(this.land, a.x, a.z, b.x, b.z, boats), q = byRoad(this, a, b); return q && (!p || pathLength(q) < pathLength(p) * 1.8 + 120) ? q : p; }
   // The plan of a town, whether or not anybody has looked at it yet.
   planOf(t) { if (t.plan || t._plan) return t.plan || t._plan; Object.defineProperty(t, '_plan', { value: planTown(this.w, t.x, t.z, t.seed), enumerable: false, configurable: true, writable: true }); for (const q of this.towns) if (q.far && Math.hypot(q.x - t.x, q.z - t.z) < 330) t._plan.plots = cleared(t._plan, q.far, q.x - t.x, q.z - t.z); return t._plan; }
-  ensure(t) { if (t.b) return t; t.plan = this.planOf(t); t.b = []; const e = this.realm(t.k).era; for (let i = 0; i < 190; i++) { const w = this._want(t); if (!w) break; t.b.push({ ...w, p: 1, l: e }); } this._ring(t); t.v++; const K = this.realm(t.k); if (K.capital === t.id) { honour(this, K, true); learned(this, K, true); } return t; }
+  ensure(t) { if (t.b) return t; t.plan = this.planOf(t); t.b = []; const e = this.realm(t.k).era; for (let i = 0; i < 190; i++) { const w = this._want(t); if (!w) break; t.b.push({ ...w, p: 1, l: e }); } this._ring(t); t.v++; const K = this.realm(t.k); if (K.capital === t.id) { honour(this, K, true); learned(this, K, true); } civic(this, t, true); return t; }
   _want(t) { // the next thing to build, or null
     const k = this.realm(t.k), e = k.era, has = (q) => t.b.some((b) => b.t === q && b.p >= 0), homes = t.b.filter((b) => b.t === 'home' && b.p >= 0 && b.own === undefined).length, P = t.plan, F = e >= STEAM && rails(t.cul) ? this.farOf(t) : t.far || null, many = (q) => t.b.reduce((n, b) => n + (b.t === q && b.p >= 0 ? 1 : 0), 0), at = (q, s, i) => ({ t: q, s: i, x: t.x + s[0], z: t.z + s[1], r: s[2] }), used = new Set(t.b.map((b) => b.s)), lot = (q) => { const i = F ? F.lots.findIndex((_, j) => !used.has(-20 - j)) : -1; return i < 0 ? null : at(q, F.lots[i], -20 - i); }, big = (q) => { const i = P.big.findIndex((_, j) => !used.has(-2 - j)); return i < 0 ? lot(q) : at(q, P.big[i], -2 - i); }, small = (q) => { const i = P.slots.findIndex((_, j) => !used.has(j)); if (i >= 0) return at(q, P.slots[i], i); const k = F ? F.slots.findIndex((_, j) => !used.has(100 + j)) : -1; return k < 0 ? null : at(q, F.slots[k], 100 + k); };
     if (!has('fire')) return at('fire', [0, 0, 0], -1); if (raceOf(t.cul).apart) { if (homes < Math.min(P.slots.length, Math.max(2, families(t.pop, raceOf(t.cul)) + 1))) return small('home'); if (t.pop > 11 && !has('shrine')) { const p = P.big.length ? null : ledge(this.w, t, 5, 10.5); return p ? at('shrine', p, -2) : big('shrine'); } return null; } if (homes < 2) return small('home'); if (F && F.rail && !has('station') && this.rails.some((r) => r.a === t.id || r.b === t.id)) return at('station', F.rail, -60); if (homes < Math.min(P.slots.length + (F ? F.slots.length : 0) - 7, Math.ceil(t.pop / ROOMY[e]))) return small('home');

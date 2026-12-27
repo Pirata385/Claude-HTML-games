@@ -690,7 +690,7 @@ Correções pedidas depois da 1.1:
 
 ## Distorção do espaço
 - Existe só enquanto o botão de esmagar está apertado, na mão (`src/hero/clutch.js`) e em planetas (`src/cosmos/clench.js`). Ao soltar, some em um décimo de segundo (`Lenses.let`). Em planetas, "apertado" conta por quadro e não por tempo: em um celular lento um quadro dura mais do que qualquer margem em segundos. A explosão final não distorce nada.
-- Nenhuma habilidade dos elementos usa mais o efeito. Fica apenas em quem se transforma em dragão, como provisório.
+- Nenhuma habilidade dos elementos usa mais o efeito. A transformação em dragão, que ainda o usava como provisório, ganhou uma animação própria (ver "Ajustes: animais, mapa e transformação").
 
 ## Faces que brigavam (z-fighting)
 Medido na tela: o mesmo quadro parado, com o plano próximo movido um pouco. O que muda de cor está brigando. A cena `flicker` repete essa medição.
@@ -877,3 +877,40 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 - Antes do jogador, as molduras do átrio têm archmages inventados pela seed.
 - **Sair do corpo com uma magia ativa** fazia a magia procurar um corpo que não existia mais. Agora ela termina onde o corpo estava. Valia também para as artes dos Azhurans.
 - **Ficou de fora:** magos entre os inimigos e escolas para outras raças.
+
+# Ajustes: animais, mapa e transformação
+
+## Medo dos animais (`src/life/wary.js`, `fight.js`)
+- Nenhum animal foge do jogador por natureza. Cada golpe direto ensina a espécie dele, em um raio de 170 m, a ter medo por dois dias. O medo cai em linha reta e volta ao máximo a cada golpe.
+- Quem tem medo foge de mais longe no começo e de mais perto no fim. Um caçador faminto volta a arriscar à noite, quando o medo já caiu à metade. Dragões têm regras próprias e ficam de fora.
+- A lista pertence à pessoa e a cada mundo, com até 24 lições.
+
+## Domados e sósias (`Crowd.vacate`)
+- **O defeito:** cada animal de um bando tem um número. Ao domar ou matar um, o número ficava livre e o jogo criava ali mesmo outro igual, selvagem, enquanto o último do bando sumia. O sósia fugia e parecia ser o domado.
+- **A solução:** o último do bando assume o número de quem saiu.
+- O dragão do jogador e os domados contavam como predadores soltos e assustavam quem estivesse a 9 m. Não contam mais.
+- Quando o jogador voa, os domados esperam embaixo.
+
+## Animais que esperam (`src/life/rest.js`)
+- Com alguém em um corpo, um animal que já apareceu na tela não some. Fora da vista e a mais de 45 m ele para no tempo: não se move, não é desenhado e não custa nada. Volta no mesmo lugar assim que entra na tela, sem surgir aos poucos. O bando dele também espera.
+- Mais perto que isso a vida segue às costas do jogador, senão um lobo congelaria ao ser perdido de vista. Quem está fugindo ou lutando termina antes de parar.
+- Até 400 esperam por vez; além disso, saem os mais distantes. Não são gravados no arquivo: ao reabrir a caixa, os bandos estão no mesmo lugar, mas cada animal é colocado de novo.
+
+## Transformação em dragão (`src/creatures/shift.js`, `Figures._drawTurn`)
+- Cada osso do dragão tem um lugar no corpo humano: o focinho no rosto, as patas da frente nos braços, a cauda na cauda. Na wyvern, os braços viram as asas; na hidra, as outras cabeças saem da primeira.
+- Cada parte vira e cresce no seu tempo, da cauda às asas, em 3,2 s (2,1 s na volta). Os pés ficam no chão.
+- Os dois corpos são desenhados juntos. O humano se estica sobre os mesmos ossos, a pele toma a cor do dragão e as escamas aparecem uma a uma por cima dela.
+- O corpo fica parado e não ataca enquanto muda. Só quem é de outro povo e vê acontecer corre, uma vez. Os moradores das cidades mudam do mesmo jeito.
+
+## Família e chifres
+- **O defeito:** ao virar companheiro ou cônjuge, a pessoa era anotada sem o sangue. Um nobre ganhava outros chifres, e em casa não havia nenhum. Agora povo e sangue são anotados, e o que um arquivo antigo não tem é procurado na vila.
+- O cônjuge mora na casa do jogador como um habitante a mais (`WED`), sai para trabalhar das 6h50 às 17h40, almoça em casa e volta.
+
+## Mapa (`src/mortal/atlas.js`, `pins.js`, `src/ui/map.js`)
+- A terra é pintada uma vez em uma imagem de até 640 pontos, poucas linhas por quadro, com luz do noroeste. Tudo o que muda é desenhado por cima.
+- Até 20 marcas do jogador, com nome e cor. A bússola aponta para qualquer sinal e avisa ao chegar.
+- O minimapa pinta só 240 m em volta e refaz o pedaço quando se anda. Desligado por padrão.
+
+## Carne assada
+- Quem morre em chamas (`ablaze`, `sear`) dá carne ou peixe assado. Vale para sopro, magia, armas quentes, visão de calor, meteoro, vulcão e raio.
+

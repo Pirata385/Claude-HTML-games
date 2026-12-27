@@ -64,7 +64,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Horns are rank.** Two to four: common people. Five to seven: guards, traders, craftspeople. Eight to ten: noble houses. Eleven, straight like a crown: the royal house, and nobody else may rule. A monarch without such an heir leaves a regent from the noble houses until a child of eleven horns is found.
 - **The chosen** have a single horn and a single element. There is at most one for each of the eight elements in a world, they turn wars, and when one dies years pass before the next is born.
 - **Elements:** air, water, plants, earth and fire, up to three of them. Light, shadow and plasma are hardly ever born and always come alone. They decide which of the six dragons somebody becomes.
-- **The other form.** Every one of them can become a dragon. Guards patrol as dragons, porters fetch timber as one, children play as small ones, an army has a few overhead, and whoever is attacked fights as one.
+- **The other form.** Every one of them can become a dragon, bone by bone and scale by scale, while they stand still. Guards patrol as dragons, porters fetch timber as one, children play as small ones, an army has a few overhead, and whoever is attacked fights as one.
 - **Realms** on heights, with a court, war, trade, treaties and ages of their own, but without railways and factories. Houses of dark stone and crystal with a ledge for those who come through the air, a forge, a roost, a fortress, a palace and a temple of the eight elements, all of them with rooms inside.
 - **Cities in the rock.** Under or beside many a capital a gate leads down to a great cavern with houses cut into its walls, a market around a crystal, a forge, a nursery, a throne room and galleries behind them. The same people live there as in the town above.
 - New boxes are born with them unless you say no, and so is about one in four of the inhabited worlds of an infinite box. In any other box the tool **People** calls them.
@@ -125,7 +125,9 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Sixteen metals and stones** become swords, spears, bows, armour and bands, each with its own colour in the hand and on the body and with something it does: lighter blows, true strikes, leaping lightning, a mirror for blows and arrows, a blade that glows, more magic, wounds that close.
 - **Vesperite wakes at night, Dawndosite by day.** Then a heavy blow or a fully drawn bow has a power: a step through the dark, a star that draws enemies together, five stars that find five enemies, a wave of sunfire, a pillar of light that heals friends, a small sun that shoots rays. The armour of night makes you quick and hard to see, that of day gives life and closes wounds.
 - **Enemies wear metal too.** How many pieces depends on how rough the world is, from one at most to a full set; how good they are depends on how long you have lived in that world.
-- **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them.
+- **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them. Whoever you marry moves in with you and goes to work by day.
+- **A map** of the whole world, with realms and their borders, towns, roads, your tasks, places you were told about, your house, wells you have found and waypoints of your own, which the compass can point to. A small one for the corner of the screen is off until you want it.
+- **Beasts** are not afraid of you until you strike one. Then its kind, in that part of the land, keeps away for about two days, less and less, and from the start again after every blow. Those you have seen do not vanish: out of sight they stop in time, and they are where you left them when you come back. Whatever dies in flames is roasted.
 - **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
 - **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
 - **Below the ground** crypts have their dead, mines their nests, halls their stone guardians, each with a master and a chest.
@@ -316,7 +318,7 @@ src/mortal     the life without powers: things and recipes (items), the person (
                what enemies carry (outfit), wells and those who should not drink from them (recoil), prices
                (trade), what people say (talk), tasks (quests) and those of a court (errands), wells and spells (magic), ranks, lessons and what they cost (academy), the player's use of magic (mage), the trials (trials), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
-               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), children (kin),
+               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), children (kin), what the map shows (atlas) and the marks on it (pins),
                the dragon in an Azhuran (form, dragon) and the arts of its blood: the trees (elements) and the player's use of them (adept)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
@@ -324,7 +326,7 @@ src/workshop   creatures of your own: the plan and how it becomes a body (plan),
 src/audio      finished sound: waves, filters and cries as numbers (dsp), which sound is made of what (recipes), what goes on
                all the time (loops), the composer (score) and the band (band), all baked by a worker of their own; the shelf
                they lie on (bank) and the player (sound, music). Nothing is synthesised while the game runs
-src/ui         interface, first steps (steps, guide), the handbook, bookcases and books (reader, stacks, quill), spells and schools (magic, school), and buttons that answer a second finger (taps)
+src/ui         interface, first steps (steps, guide), the handbook, bookcases and books (reader, stacks, quill), spells and schools (magic, school), the map (map), and buttons that answer a second finger (taps)
 dist           the built game (committed: the menu opens it without a build step)
 ```
 

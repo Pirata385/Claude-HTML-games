@@ -1,3 +1,29 @@
-export const PINS = 20;
+// What stands on the map of whoever walks through a world: work, places heard of, home, realms and towns, the marks the
+// player has made, and what lies about in between. Plain records without any drawing (ui/map.js).
+import { goalOf, ready } from './quests.js';
+import { realmOf } from './citizen.js';
+import { hallOf } from '../life/halls.js';
+import { ELEMENTS } from './magic.js';
+import { DEEP_KINDS } from '../world/deep.js';
+import { INKS } from './pins.js';
+export const NEAR = 14; // metres at which one has arrived
+// What can be switched off on the map.
+export const LAYERS = [['work', 'Work'], ['told', 'Told of'], ['home', 'Home'], ['realms', 'Realms'], ['pins', 'Waypoints'], ['places', 'Places']];
 const fin = Number.isFinite;
-export const cleanPins = (l) => (Array.isArray(l) ? l : []).filter((q) => q && fin(q.x) && fin(q.z)).slice(0, PINS).map((q) => ({ x: q.x, z: q.z, n: typeof q.n === 'string' ? q.n.slice(0, 40) : '', c: Number.isInteger(q.c) && q.c >= 0 && q.c < 6 ? q.c : 0 }));
+// m: the person, l: life, w: the world, S: what stands about (stead.js).
+// Returns [{ k: kind, layer, x, z, n: name, s: a line about it, c: colour, big: how important, pin: the mark itself, quest }]
+export function gather(m, l, w, S) {
+  const o = [], put = (k, layer, x, z, n, s = '', more = {}) => { if (fin(x) && fin(z)) o.push({ k, layer, x: w.at ? w.at(x) : x, z: w.at ? w.at(z) : z, n, s, big: 1, ...more }); }, mine = realmOf(m, l), home = l.town(m.town), book = S.book || {}, count = (n) => Math.max(1, Math.round(n)).toLocaleString('en-US');
+  for (const t of l.towns) { const k = l.realm(t.k), capital = !!k && k.capital === t.id, war = mine !== null && mine !== t.k && l.enemies(mine).some((q) => q.id === t.k), has = [hallOf(t, 'library') && 'a library', hallOf(t, 'academy') && 'a school of magic'].filter(Boolean); put(capital ? 'capital' : 'town', 'realms', t.x, t.z, t.name, `${k ? (capital ? `Capital of the ${k.name}` : `Town of the ${k.name}`) : 'A town of its own'}, ${count(t.pop)} people.${has.length ? ` Has ${has.join(' and ')}.` : ''}${war ? ' At war with your realm.' : ''}${home === t ? ' You live here.' : ''}`, { realm: k ? k.id : null, color: k ? k.color : null, town: t.id, big: capital ? 3 : 2, war, home: home === t }); }
+  for (const q of m.quests) { const g = goalOf(q, l, w); if (g) put('quest', 'work', g.x, g.z, q.title, ready(q, m) || q.done ? `Done. Go back to ${q.who} in ${q.tname}.` : q.text, { big: 4, quest: q.id }); }
+  for (const q of m.marks) put('told', 'told', q.x, q.z, q.n, 'Somebody told you about it.', { big: 3, told: q });
+  for (const q of S.homes ? S.homes.list : []) { const t = l.town(q.town); put(q.l ? 'house' : 'land', 'home', q.x, q.z, q.l ? 'Your house' : 'Your land', `${t ? `In ${t.name}.` : ''}${q.l ? '' : ' Nothing stands on it yet.'}`.trim(), { big: 4 }); }
+  for (const q of book.placed || []) if (q.k === 'tent') put('tent', 'home', q.x, q.z, 'Your tent', 'You can sleep in it.', { big: 2 }); for (const q of book.graves || []) put('grave', 'home', q.x, q.z, `Grave of ${q.name}`, q.bag && q.bag.length ? 'What they carried is still there.' : '', { big: 1 }); if (m.recall) put('recall', 'home', m.recall.x, m.recall.z, 'Where Recall leads', 'Your spell brings you back here.', { big: 2 });
+  for (const q of S.wells || []) if (q.seen || m.wells[q.id]) put('well', 'places', q.x, q.z, q.name[0].toUpperCase() + q.name.slice(1), `${ELEMENTS[q.el] ? ELEMENTS[q.el].n : 'Old'} magic.${m.wells[q.id] ? ' You have drunk from it.' : ''}`, { c: ELEMENTS[q.el] && ELEMENTS[q.el].c }); if (S.gate) put('gate', 'places', S.gate.x, S.gate.z, 'The old gate', 'It leads to other worlds.', { big: 2 });
+  for (const d of w.deep ? w.deep.list : []) if (d.found && d.k !== 'city') put('deep', 'places', d.x, d.z, d.name || (DEEP_KINDS[d.k] || {}).name || 'A way down', d.empty ? 'Nobody is left down there.' : 'Somebody or something lives down there.');
+  for (const q of m.pins) put('pin', 'pins', q.x, q.z, q.n || 'Waypoint', '', { pin: q, c: INKS[q.c], big: 5 }); return o;
+}
+// Where the name of a realm is written: among its towns, close to the largest.
+export function realmsOn(l) { return l.realms.map((k) => { const T = l.townsOf(k.id); if (!T.length) return null; let x = 0, z = 0, s = 0; for (const t of T) { const v = Math.sqrt(t.pop + 1); x += t.x * v; z += t.z * v; s += v; } return { k, n: k.name, x: x / s, z: z / s, towns: T.length }; }).filter(Boolean); }
+// Where a compass should lead: [name, metres, reached]. course: { x, z, n }
+export const headed = (course, h, w) => { const d = Math.hypot(w.way ? w.way(h.x, course.x) : course.x - h.x, w.way ? w.way(h.z, course.z) : course.z - h.z); return { d, there: d < NEAR }; };

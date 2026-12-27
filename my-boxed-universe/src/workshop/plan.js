@@ -2,6 +2,7 @@
 // changes are applied to the genome, so any body can be the start and nothing else in the game knows the difference.
 //   base: genome (see body.js), m: numbers for the body, parts: things attached, col: colours, size: scale of the whole,
 //   life: how it lives, voice: how it sounds
+import { footed } from '../creatures/shanks.js';
 import { GENOMES } from '../creatures/genomes.js';
 import { SPECIES } from '../creatures/species.js';
 import { buildBody, PARTS } from '../creatures/body.js';
@@ -104,10 +105,10 @@ export function made(P, id) {
 export function setRealm(P, w) { if (P.life.realm === w) return P; P.life.realm = w; if (w === 'air' && !P.parts.some((p) => p.k === 'wings')) addExtra(P, 'feathers'); if (w === 'land' && !(P.m.pairs > 0) && !P.parts.some((p) => p.k === 'crawlers') && P.base.kind && P.base.kind !== 'slither' && P.base.kind !== 'crawl') P.m.pairs = P.parts.some((p) => p.k === 'wings') ? 1 : 2; return P; }
 // ---- the points to pull. at: metres, [x, y, z] of the finished body at rest; moves: controls and the way they pull it
 export function knobs(P) {
-  const { g, m, n } = shape(P), k = P.size || 1, S = g.spine, mid = S[Math.floor(S.length / 2)], end = g.neck.length ? g.neck[g.neck.length - 1] : S[S.length - 1], h = g.head, tip = h.st[h.st.length - 1], c = Math.cos(h.tilt || 0), s = Math.sin(h.tilt || 0), hp = (d, y) => [0, (end[1] + y * c - d * s) * k, (end[0] + d * c + y * s) * k], o = [], add = (id, name, p, ...moves) => o.push({ id, name, at: p, moves });
+  const { g: raw, m, n } = shape(P), g = footed(raw) /* where the built body has it */, k = P.size || 1, S = g.spine, mid = S[Math.floor(S.length / 2)], end = g.neck.length ? g.neck[g.neck.length - 1] : S[S.length - 1], h = g.head, tip = h.st[h.st.length - 1], c = Math.cos(h.tilt || 0), s = Math.sin(h.tilt || 0), hp = (d, y) => [0, (end[1] + y * c - d * s) * k, (end[0] + d * c + y * s) * k], o = [], add = (id, name, p, ...moves) => o.push({ id, name, at: p, moves });
   add('snout', 'Snout', hp(tip[0], tip[1]), ['snout', 1], ['nod', 1]); add('crown', m.neck > 0.04 ? 'Neck' : 'Head', hp(h.st[1][0] * 0.5, h.st[1][1] + h.st[1][3]), ...(m.neck > 0.04 ? [['neck', 1], ['neckUp', 1]] : [['head', 1]])); if (m.neck > 0.04) add('cheek', 'Head', hp(h.st[1][0] * 1.4, h.st[1][1] - h.st[1][3]), ['head', 1]);
   add('back', 'Back', [0, (mid[1] + mid[3]) * k, mid[0] * k], ['deep', 1], ['arch', 1]); add('belly', 'Belly', [0, (mid[1] - mid[3]) * k, mid[0] * k], ['belly', -1]); add('rump', 'Rump', [0, (S[0][1] + S[0][3] * 0.5) * k, S[0][0] * k], ['long', -1], ['tilt', -1]); if (g.tail.length) { const q = g.tail[g.tail.length - 1]; add('tail', 'Tail', [0, q[1] * k, q[0] * k], ['tail', -1], ['tailUp', 1]); }
-  const w = g.parts.find((p) => p.k === 'wings'); if (w) void w; if (n && P.life.realm === 'land') { const l = g.legs[0]; add('leg', 'Legs', [l.x * k, l.p[1][1] * k, (l.p[1][0] + l.r[1]) * k], ['legs', 1]); } return o;
+  const w = g.parts.find((p) => p.k === 'wings'); if (w) void w; if (n && P.life.realm === 'land') { const l = raw.legs[0]; add('leg', 'Legs', [l.x * k, l.p[1][1] * k, (l.p[1][0] + l.r[1]) * k], ['legs', 1]); } return o;
 }
 // ---- chance
 const NAMES = [['Snag', 'Mossy ', 'Long', 'Bog', 'Dusk', 'Grum', 'Thistle', 'Wobble', 'Bram', 'Quill', 'Ember', 'Marsh', 'Tin', 'Hollow', 'Rumble', 'Fen'], ['back', 'snout', 'hopper', 'maw', 'tail', 'strider', 'beast', 'grazer', 'horn', 'whistler', 'foot', 'lurker', 'jaw', 'shade', 'crest', 'wanderer']];

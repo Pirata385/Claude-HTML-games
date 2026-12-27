@@ -690,7 +690,7 @@ Correções pedidas depois da 1.1:
 
 ## Distorção do espaço
 - Existe só enquanto o botão de esmagar está apertado, na mão (`src/hero/clutch.js`) e em planetas (`src/cosmos/clench.js`). Ao soltar, some em um décimo de segundo (`Lenses.let`). Em planetas, "apertado" conta por quadro e não por tempo: em um celular lento um quadro dura mais do que qualquer margem em segundos. A explosão final não distorce nada.
-- Nenhuma habilidade dos elementos usa mais o efeito. Fica apenas em quem se transforma em dragão, como provisório.
+- Nenhuma habilidade dos elementos usa mais o efeito. A transformação em dragão, que ainda o usava como provisório, ganhou uma animação própria (ver "Ajustes: animais, mapa e transformação").
 
 ## Faces que brigavam (z-fighting)
 Medido na tela: o mesmo quadro parado, com o plano próximo movido um pouco. O que muda de cor está brigando. A cena `flicker` repete essa medição.
@@ -877,3 +877,83 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 - Antes do jogador, as molduras do átrio têm archmages inventados pela seed.
 - **Sair do corpo com uma magia ativa** fazia a magia procurar um corpo que não existia mais. Agora ela termina onde o corpo estava. Valia também para as artes dos Azhurans.
 - **Ficou de fora:** magos entre os inimigos e escolas para outras raças.
+
+# Ajustes: animais, mapa e transformação
+
+## Medo dos animais (`src/life/wary.js`, `fight.js`)
+- Nenhum animal foge do jogador por natureza. Cada golpe direto ensina a espécie dele, em um raio de 170 m, a ter medo por dois dias. O medo cai em linha reta e volta ao máximo a cada golpe.
+- Quem tem medo foge de mais longe no começo e de mais perto no fim. Um caçador faminto volta a arriscar à noite, quando o medo já caiu à metade. Dragões têm regras próprias e ficam de fora.
+- A lista pertence à pessoa e a cada mundo, com até 24 lições.
+
+## Domados e sósias (`Crowd.vacate`)
+- **O defeito:** cada animal de um bando tem um número. Ao domar ou matar um, o número ficava livre e o jogo criava ali mesmo outro igual, selvagem, enquanto o último do bando sumia. O sósia fugia e parecia ser o domado.
+- **A solução:** o último do bando assume o número de quem saiu.
+- O dragão do jogador e os domados contavam como predadores soltos e assustavam quem estivesse a 9 m. Não contam mais.
+- Quando o jogador voa, os domados esperam embaixo.
+
+## Animais que esperam (`src/life/rest.js`)
+- Com alguém em um corpo, um animal que já apareceu na tela não some. Fora da vista e a mais de 45 m ele para no tempo: não se move, não é desenhado e não custa nada. Volta no mesmo lugar assim que entra na tela, sem surgir aos poucos. O bando dele também espera.
+- Mais perto que isso a vida segue às costas do jogador, senão um lobo congelaria ao ser perdido de vista. Quem está fugindo ou lutando termina antes de parar.
+- Até 400 esperam por vez; além disso, saem os mais distantes. Não são gravados no arquivo: ao reabrir a caixa, os bandos estão no mesmo lugar, mas cada animal é colocado de novo.
+
+## Transformação em dragão (`src/creatures/shift.js`, `Figures._drawTurn`)
+- Cada osso do dragão tem um lugar no corpo humano: o focinho no rosto, as patas da frente nos braços, a cauda na cauda. Na wyvern, os braços viram as asas; na hidra, as outras cabeças saem da primeira.
+- Cada parte vira e cresce no seu tempo, da cauda às asas, em 3,2 s (2,1 s na volta). Os pés ficam no chão.
+- Os dois corpos são desenhados juntos. O humano se estica sobre os mesmos ossos, a pele toma a cor do dragão e as escamas aparecem uma a uma por cima dela.
+- O corpo fica parado e não ataca enquanto muda. Só quem é de outro povo e vê acontecer corre, uma vez. Os moradores das cidades mudam do mesmo jeito.
+
+## Família e chifres
+- **O defeito:** ao virar companheiro ou cônjuge, a pessoa era anotada sem o sangue. Um nobre ganhava outros chifres, e em casa não havia nenhum. Agora povo e sangue são anotados, e o que um arquivo antigo não tem é procurado na vila.
+- O cônjuge mora na casa do jogador como um habitante a mais (`WED`), sai para trabalhar das 6h50 às 17h40, almoça em casa e volta.
+
+## Mapa (`src/mortal/atlas.js`, `pins.js`, `src/ui/map.js`)
+- A terra é pintada uma vez em uma imagem de até 640 pontos, poucas linhas por quadro, com luz do noroeste. Tudo o que muda é desenhado por cima.
+- Até 20 marcas do jogador, com nome e cor. A bússola aponta para qualquer sinal e avisa ao chegar.
+- O minimapa pinta só 240 m em volta e refaz o pedaço quando se anda. Desligado por padrão.
+
+## Carne assada
+- Quem morre em chamas (`ablaze`, `sear`) dá carne ou peixe assado. Vale para sopro, magia, armas quentes, visão de calor, meteoro, vulcão e raio.
+
+# Ajustes: montarias (dezembro de 2026)
+
+## Onde o cavaleiro senta (`src/creatures/seat.js`)
+- **O defeito:** a altura do assento vinha de um número só do plano do corpo, no meio da espinha, menos 86 cm. Corcova, crista, largura, inclinação e o balanço dos ossos ficavam de fora, e as pernas tinham sempre a mesma abertura. Em 39 montáveis, quase todos os grandes engoliam as pernas ou metade do corpo, e os marinhos levavam o jogador com água pelo peito.
+- **A solução:** a pele do animal vira um relevo visto de cima. Dali saem o lugar mais plano e livre das costas, a altura exata, e quanto as pernas precisam abrir para não entrar no corpo. Vale para as espécies da Terra, as nativas de cada mundo e as da oficina, sem lista escrita à mão.
+- O cavaleiro usa a mesma matriz dos ossos que movem a pele naquele ponto: inclina-se na ladeira, balança no galope e vira com o dragão.
+- Na água, o animal flutua com as costas logo acima da superfície.
+- Quem desce fica ao lado do animal, longe o bastante para o corpo dele, e não mais dentro.
+
+## Quem não se monta
+- Regra pelas partes do corpo (`armed`): espinhos nas costas, placas, vela, casco ou couraça. Anquilossauro, estegossauro, espinossauro, dimetrodonte, gliptodonte, dunkleosteus, drake e basilisco. O que fica na cauda não conta, nem calombos rasos na pele, como os do tiranossauro.
+- Wyvern, dragão, lung e hidra têm uma crista fina, que agora falha no lugar da sela.
+- Eles continuam podendo ser domados e seguem o jogador. Só não carregam ninguém.
+
+## Selas (`src/creatures/tack.js`, `src/mortal/saddle.js`)
+- Bancada: 5 couros, 2 madeiras, 1 vareta. Também com fazendeiros e comerciantes. Uma sela serve em qualquer animal, fica nele e é salva com ele. Se o animal morre ou é solto, ela volta para a bolsa.
+- O modelo (manta, assento, abas, barrigueira e estribos) é costurado sobre o relevo de cada espécie e preso aos ossos da pele. Um desenho a mais por animal selado.
+
+## Sem sela
+- Passo de 85%, galope de 66%, voo de 72%. O animal responde devagar e desvia sozinho.
+- **Equilíbrio:** cai acima de meia velocidade, com curva fechada, salto e pancada; volta parado ou ao passo. Sem prática, um galope reto dura uns seis segundos. Riding and sailing 20 dobra esse tempo.
+- Ao zerar, o jogador cai ao lado, se machuca pela velocidade e nunca morre disso. No ar, o animal desce primeiro.
+- Antes a sela não existia, então os animais já domados começam sem ela.
+- Um animal marinho em terra só se arrasta, em vez de galopar.
+
+# Ajustes: voadores que pousam (dezembro de 2026)
+- **O defeito:** aves, pterossauros e insetos só sabiam girar em volta do bando, de 9 a 23 m de altura. Não havia pouso no código, nem pernas nos corpos. Os dragões já pousavam (metade do tempo no chão) e não mudaram.
+
+## O corpo (`src/creatures/shanks.js`, `pose.js`)
+- `footed` dá pernas a quem voa na hora de montar o corpo, a partir das medidas dele. Por isso vale também para as nativas de caixas antigas, e nada do que está salvo muda.
+- Aves ficam em duas pernas. Quem tem asas de pele anda de quatro, apoiado nos punhos, como os pterossauros. Insetos usam as pernas que já tinham.
+- Asa dobrada: as penas deslizam umas sobre as outras. O osso encolhe no comprimento e na largura, a borda da frente desce pelo flanco e a ponta fica sobre a cauda.
+- No chão: bicar, cabeça sob a asa, espreguiçar, boiar, dormir. No pouso, pés estendidos e corpo empinado; na decolagem, batida mais forte.
+
+## O bando (`src/life/alight.js`)
+- Voa de 40 a 95 s, pousa de 55 a 125 s. De noite dorme no chão; as espécies noturnas dormem de dia. Ao chegar perto, um bando já pode estar pousado.
+- O lugar é aberto, plano, sem árvore, arbusto, pedra ou rua, e de preferência a uns 27 m do jogador, onde dá para ver. Quem vive de peixe fica na margem ou boiando. Carniceiros descem em volta do animal morto.
+- Descem um por vez, cada um no seu espaço. Quem está alto demais perde altura em círculos, depois desce em linha reta, freia, flutua no último metro e fecha as asas. Poeira ou respingo, e o som das asas.
+- Um caçador a poucos metros, ou um golpe, levanta o bando inteiro. Uma pessoa andando não assusta: eles só olham.
+
+## Domar
+- Comida pode ser lançada a um que está no ar, até 34 m. Ele vê, desce e come, e os outros vêm atrás. A última parte da confiança só se ganha no chão.
+- O domado acompanha voando e pousa perto quando a pessoa para. Os grandes levam gente: monta-se no chão, o salto decola, e descer devagar pousa. A pé são lentos.

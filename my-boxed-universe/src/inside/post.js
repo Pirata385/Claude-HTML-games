@@ -1,0 +1,86 @@
+// Letters and parcels of a workshop. Whoever has a name gets letters from towns further and further away. They travel: a
+// courier walks the road with every one of them, and what is ordered goes back the same way, in the hands of the player, of
+// somebody hired for it, or on the next caravan. The pay comes back in a letter. Rules only; the box at the door and the
+// paper are drawn elsewhere (render/things.js, ui/letters.js), and those on the road are people of the crowd (life/crowd.js).
+//   q.mail: [{ id, k: 'order' | 'paid', from: town, who: { key, name }, s: sent, y: when it is in the box, in: it is there,
+//     read, item, n, pay, h, ruler, late, job: walls or words that are asked for, see _special in shops.js }]
+//   an order from afar: { ...order, far: town, sent: { by, y0, y1, y2, fee, rob } }
+import { ITEMS } from '../mortal/items.js';
+import { MISSIONS } from '../mortal/envoy.js';
+import { HOURS_PER_YEAR, ERAS } from '../life/eras.js';
+import { social } from '../life/races.js';
+import { personName } from '../life/names.js';
+import { Rng, seedFrom } from '../core/rng.js';
+import { clamp } from '../core/noise.js';
+export const BOX = 7, REACH = [1.5, 2.4, 3.8, 6, 99]; // letters in one box; how far away one is heard of, by grade, in distances between towns
+export const PACE = { courier: 150, caravan: 66 }; // metres in an hour of the day
+const LEAVE = 12, WARY = 72, NEAR = 45, r4 = (v) => Math.round(v * 1e4) / 1e4, fin = Number.isFinite, HOUR = 1 / HOURS_PER_YEAR;
+const quick = (era) => (era > 5 ? 2.6 : era > 4 ? 1.6 : 1), idOf = (s) => 1e7 + ((seedFrom(s) >>> 0) % 9e6);
+// Letters in a day, by renown. Nobody writes to somebody they have never heard of.
+export const lettersOf = (fame) => (fame < 8 ? 0 : 0.35 + fame / 24);
+export class Post {
+  constructor(shops) { this.S = shops; this.ways = new Map(); this.out = []; this.kept = new Map(); this.camps = null; }
+  get l() { return this.S.life; }
+  // ---- the way to another town: { p: path, len, cum } or null when nobody can get there
+  way(q, id) {
+    const key = `${q.town}|${id}`; let w = this.ways.get(key); if (w !== undefined) return w; const l = this.l, a = l.town(q.town), b = l.town(id); if (!a || !b) return null; const p = l.way(a, b, ERAS[this.S.era(q)].boats); w = null; if (p && p.length >= 4) { const cum = [0]; for (let i = 2; i < p.length; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); w = { p, cum, len: Math.max(1, cum[cum.length - 1]) }; } if (this.ways.size > 60) this.ways.clear(); this.ways.set(key, w); return w;
+  }
+  hours(q, id, by) { const w = this.way(q, id); return w ? Math.max(0.5, w.len / (PACE[by] * quick(this.S.era(q)))) : Infinity; }
+  fee(q, id, by) { const w = this.way(q, id), d = w ? w.len : 0; return by === 'courier' ? Math.max(4, Math.round(5 + d * 0.018)) : Math.max(2, Math.round(2 + d * 0.006)); }
+  // Bandits who sit by that road, or null.
+  danger(q, id) { const w = this.way(q, id); if (!w || !this.camps) return null; for (const c of this.camps()) for (let i = 0; i < w.p.length - 2; i += 2) { const ax = w.p[i], az = w.p[i + 1], dx = w.p[i + 2] - ax, dz = w.p[i + 3] - az, k = clamp(((c.x - ax) * dx + (c.z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(ax + dx * k - c.x, az + dz * k - c.z) < NEAR) return { camp: c, at: (w.cum[i / 2] + Math.hypot(dx, dz) * k) / w.len }; } return null; }
+  // What can be done with a parcel for a town: [{ by, fee, h: hours until it is there, no: why not }]
+  choices(q, id) {
+    const l = this.l, t = l.town(id), own = l.town(q.town), war = !!(t && own && l.atWar(t.k, own.k)), way = t && this.way(q, id), d = way && !war ? this.danger(q, id) : null, y = l.year; return ['courier', 'caravan'].map((by) => { const wait = by === 'caravan' ? (this.next(y) - y) * HOURS_PER_YEAR : 0, mates = by === 'caravan' && q.orders.some((o) => o.far === id && o.sent && o.sent.by === 'caravan' && o.sent.y0 > y); return { by, fee: mates ? Math.max(1, Math.round(this.fee(q, id, by) / 2)) : this.fee(q, id, by), h: way ? wait + this.hours(q, id, by) : Infinity, no: !t ? 'gone' : war ? 'war' : !way ? 'way' : '', camp: d ? d.camp : null }; });
+  }
+  // Caravans leave every eight hours, and take along whatever goes to the same town.
+  next(y) { const n = Math.ceil(y * LEAVE + 0.04) / LEAVE; return n; }
+  send(q, o, by) {
+    const c = this.choices(q, o.far).find((e) => e.by === by); if (!c || c.no || o.sent) return null; const y = this.l.year, y0 = by === 'caravan' ? this.next(y) : y, y1 = y0 + this.hours(q, o.far, by) * HOUR, d = this.danger(q, o.far); o.sent = { by, y0: r4(y0), y1: r4(y1), y2: r4(y1 + (y1 - y0)), fee: c.fee, ...(d && this.S.rnd() < (by === 'courier' ? 0.3 : 0.16) ? { rob: r4(clamp(d.at, 0.05, 0.95)) } : {}) }; return o.sent;
+  }
+  // ---- letters
+  // Who could write: towns within reach where nobody is an enemy, near ones more often.
+  senders(q) { const l = this.l, own = l.town(q.town), far = l.minDist * REACH[this.S.grade(q)]; return own ? l.towns.filter((t) => t !== own && social(t.cul) && t.pop >= 8 && !l.atWar(t.k, own.k) && Math.hypot(t.x - own.x, t.z - own.z) < far) : []; }
+  write(q, craft) {
+    const l = this.l, S = this.S, R = S.rnd, own = l.town(q.town), L = this.senders(q); if (!L.length || !S.who) return null; const w = L.map((t) => 1 / (0.4 + Math.hypot(t.x - own.x, t.z - own.z) / l.minDist)); let r = w.reduce((a, b) => a + b, 0) * R(), t = L[0]; for (let i = 0; i < L.length; i++) { r -= w[i]; if (r <= 0) { t = L[i]; break; } } const way = this.way(q, t.id); if (!way) return null;
+    const k = l.realm(t.k), crown = k && k.capital === t.id && q.fame >= 60 && R() < 0.3, p = crown ? { key: `t${t.id}.0`, name: k.rule.name } : S.who(t, 14); if (!p) return null; const hr = this.hours(q, t.id, 'courier'), date = { id: `m${Math.floor(l.year * 1000)}-${Math.floor(R() * 1e6)}`, k: 'order', from: t.id, who: { key: p.key, name: p.name }, s: r4(l.year), y: r4(l.year + hr * HOUR) };
+    if (q.trade === 'builder' || q.trade === 'diplomat') { const J = q.trade === 'builder' ? S._special(q, p, t) : this._words(q, t); if (J) { const e = { ...date, item: J.item, n: 1, pay: Math.round(J.pay * (q.trade === 'builder' ? 1.25 : 1)), h: Math.ceil(J.h + hr * 2), job: J, ...(crown || J.k === 'mission' ? { ruler: 1 } : {}) }; if (J.k === 'mission') e.who = { key: `t${t.id}.0`, name: k.rule.name }; q.mail.push(e); return e; } if (q.trade === 'builder') return null; }
+    const o = this.S.wishOf(q, craft, crown ? 3 : 1.6, crown ? 1 : R()); if (!o) return null; const far = 1 + Math.min(0.7, way.len / 3600), v = S.worth(o.item) * o.n, e = { ...date, item: o.item, n: o.n, ...(o.big ? { big: 1 } : {}), pay: Math.max(6, Math.round(v * (1.55 + q.fame * 0.005) * far * (crown ? 1.35 : 1))), h: Math.ceil(this.hours(q, t.id, 'caravan') * 1.3 + 8 + [22, 36, 56][Math.floor(R() * 3)]), ...(crown ? { ruler: 1 } : {}) }; q.mail.push(e); return e;
+  }
+  // Another realm would rather talk than frown, and writes to whoever is known for talking.
+  _words(q, t) { const l = this.l, own = l.town(q.town), A = own && l.realm(own.k), B = l.realm(t.k); if (!A || !B || A === B || [...q.orders, ...q.mail.map((e) => e.job || {})].some((o) => o.b === B.id)) return null; const e = l.tie(A.id, B.id); if (e.ally) return null; const m = e.war ? 'peace' : 'pact'; return { k: 'mission', m, a: A.id, b: B.id, far: B.capital, faith: 18, item: MISSIONS[m].icon, pay: Math.round(MISSIONS[m].pay * 1.3), h: 72 }; }
+  // Those in the box, unread ones first.
+  box(q) { return q.mail.filter((e) => e.in).sort((a, b) => (a.read ? 1 : 0) - (b.read ? 1 : 0) || b.y - a.y); }
+  flag(q) { return q.mail.some((e) => e.in && !e.read); }
+  accept(q, e) { q.mail = q.mail.filter((x) => x !== e); const o = { ...(e.job || {}), id: e.id, item: e.item, n: e.n, pay: e.pay, h: e.h, who: e.who, y: e.y, far: e.job && e.job.k === 'mission' ? e.job.far : e.from, ...(e.big ? { big: 1, got: 0 } : {}), ...(e.ruler ? { ruler: 1 } : {}) }; return this.S.take(q, o); }
+  drop(q, e) { q.mail = q.mail.filter((x) => x !== e); }
+  // The coins out of a letter.
+  cash(q, e) { if (e.k !== 'paid') return 0; this.drop(q, e); q.sum += e.pay; return e.pay; }
+  // What goes on while time passes. h: hours. Returns [{ k: 'letter' | 'brought' | 'robbed' | 'back', ... }]
+  run(q, h, craft) {
+    const l = this.l, y = l.year, ev = []; if (!q.mail) q.mail = [];
+    for (const o of q.orders.slice()) {
+      const s = o.sent; if (!s) continue; const u = this.kept.get(o.id); if (u && u.lost) { delete o.sent; this.kept.delete(o.id); ev.push({ k: 'robbed', o, by: 'road' }); continue; } if (s.rob && y >= s.y0 + (s.y1 - s.y0) * s.rob) { delete o.sent; ev.push({ k: 'robbed', o, by: 'bandits' }); continue; } if (y < s.y1) continue; const t = l.town(o.far), own = l.town(q.town);
+      if (!t || !own || l.atWar(t.k, own.k)) { q.orders = q.orders.filter((e) => e !== o); this.S.keep(q, o.item, o.n); ev.push({ k: 'back', o, gone: !t }); continue; } const late = s.y1 > o.due; this.S.done(q, o, false, s.y1); q.mail.push({ id: `${o.id}p`, k: 'paid', from: o.far, who: o.who, s: s.y1, y: s.y2, item: o.item, n: o.n, pay: Math.max(1, Math.round(o.pay * (late ? 0.75 : 1))), ...(late ? { late: 1 } : {}), ...(o.ruler ? { ruler: 1 } : {}) }); ev.push({ k: 'brought', o, late });
+    }
+    for (const e of q.mail.slice()) { if (!e.in && y >= e.y) { e.in = 1; if (e.k === 'paid' && q.help) { q.till += this.cash(q, e); ev.push({ k: 'paid', e }); } else ev.push({ k: 'letter', e }); } if (e.k === 'order' && y - e.y > WARY * HOUR) this.drop(q, e); }
+    const rate = lettersOf(q.fame) / 24; if (rate > 0) for (let left = Math.min(h, 24 * 6); left > 0; left -= 6) if (q.mail.filter((e) => e.k === 'order').length < Math.min(BOX - 1, 2 + this.S.grade(q)) && this.S.rnd() < 1 - Math.exp(-rate * Math.min(6, left))) this.write(q, craft); return ev;
+  }
+  // ---- those on the road just now. They are nobody's army: the crowd shows them, the simulation does not know them.
+  _on(id, way, kind, f, back, o) {
+    let u = this.kept.get(id); if (!u) { const n = idOf(id); this.kept.set(id, (u = { id: n, post: true, kind, state: 'march', n: kind === 'caravan' ? 3 : 1, name: personName(o.cul, new Rng(n)), ...o })); } if (u.back !== back) { u.back = back; let p = way.p; if (back) { p = []; for (let i = way.p.length - 2; i >= 0; i -= 2) p.push(way.p[i], way.p[i + 1]); } u.path = p; } const p = u.path, d = clamp(f, 0, 1) * way.len; let i = 0, at = 0; for (; i < p.length / 2 - 2; i++) { const s = Math.hypot(p[i * 2 + 2] - p[i * 2], p[i * 2 + 3] - p[i * 2 + 1]); if (at + s >= d) break; at += s; }
+    const s = Math.hypot(p[i * 2 + 2] - p[i * 2], p[i * 2 + 3] - p[i * 2 + 1]) || 1, k = clamp((d - at) / s, 0, 1); u.leg = i; u.d = d - at; u.x = p[i * 2] + (p[i * 2 + 2] - p[i * 2]) * k; u.z = p[i * 2 + 1] + (p[i * 2 + 3] - p[i * 2 + 1]) * k; const l = this.l; u.sea = l.land.wet[l.land.cellOf(u.x, u.z)] === 2 && !(l.decks && l.decks.at(u.x, u.z) !== null); u.seen = true; return u;
+  }
+  // Puts everybody where they are at this moment. Called for every picture; a dozen people at the most.
+  frame() {
+    const l = this.l, L = this.S.list; if (!l || !L.length) { if (this.out.length) this.out = []; if (this.kept.size) this.kept.clear(); return this.out; } const y = l.year, out = [], put = (q, id, to, kind, f, back) => { const w = this.way(q, to), t = l.town(q.town); if (!w || !t || out.length > 14) return; const u = this._on(id, w, kind, f, back, { k: t.k, cul: t.cul, from: q.town, to, of: q }); if (!u.lost) out.push(u); }; for (const u of this.kept.values()) u.seen = false;
+    for (const q of L) {
+      const vans = new Set(); for (const o of q.orders) { const s = o.sent; if (!s || y < s.y0 || y >= s.y1) continue; if (s.by === 'caravan') { const id = `v${q.town}|${o.far}|${s.y0}`; if (vans.has(id)) continue; vans.add(id); put(q, id, o.far, 'caravan', (y - s.y0) / (s.y1 - s.y0), false); } else put(q, o.id, o.far, 'courier', (y - s.y0) / (s.y1 - s.y0), false); }
+      for (const e of q.mail || []) if (!e.in && y >= e.s) put(q, e.id, e.from, 'courier', (y - e.s) / Math.max(1e-6, e.y - e.s), true); for (const v of q.vans || []) { if (y < v.y0 || y >= v.y2) continue; const back = y >= v.y1; put(q, v.id, v.to, 'caravan', back ? (y - v.y1) / (v.y2 - v.y1) : (y - v.y0) / (v.y1 - v.y0), back); }
+    } for (const [k, u] of this.kept) if (!u.seen && !u.lost) this.kept.delete(k); this.out = out; return out;
+  }
+}
+const n = (v, a, b, d = 0) => (fin(v) ? clamp(v, a, b) : d);
+export const cleanSent = (s) => (s && typeof s === 'object' && PACE[s.by] && [s.y0, s.y1, s.y2].every(fin) && s.y1 > s.y0 ? { by: s.by, y0: s.y0, y1: s.y1, y2: s.y2, fee: n(s.fee, 0, 1e4), ...(fin(s.rob) ? { rob: clamp(s.rob, 0, 1) } : {}) } : null);
+// special: puts right what a letter asks for when that is no thing (shops.js)
+export const cleanMail = (l, special) => (Array.isArray(l) ? l : []).filter((e) => e && typeof e === 'object' && typeof e.id === 'string' && ['order', 'paid'].includes(e.k) && ITEMS[e.item] && [e.from, e.s, e.y, e.pay, e.n].every(fin) && e.who && typeof e.who.name === 'string').slice(0, BOX + 14).map((e) => ({ id: e.id.slice(0, 40), k: e.k, from: e.from, who: { key: String(e.who.key || '').slice(0, 40), name: e.who.name.slice(0, 40) }, s: e.s, y: e.y, item: e.item, n: Math.floor(n(e.n, 1, 99, 1)), pay: Math.round(n(e.pay, 1, 1e5, 1)), ...(fin(e.h) ? { h: n(e.h, 1, 500, 24) } : {}), ...(e.job && special(e.job) ? { job: { ...special(e.job), item: ITEMS[e.job.item] ? e.job.item : e.item, ...(fin(e.job.far) ? { far: e.job.far } : {}) } } : {}), ...(e.big ? { big: 1 } : {}), ...(e.ruler ? { ruler: 1 } : {}), ...(e.late ? { late: 1 } : {}), ...(e.in ? { in: 1 } : {}), ...(e.read ? { read: 1 } : {}) }));

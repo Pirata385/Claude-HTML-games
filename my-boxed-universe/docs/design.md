@@ -1050,11 +1050,26 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 - **Peças novas:** móveis, roupas, joias, sabão, sopas e outras mercadorias (`goods`). Móvel feito por você vai para o depósito da sua casa.
 - **Desenho:** `src/build/civic.js`. A placa é um modelo à parte, com o mesmo desenho do ícone.
 
+## Etapa 2: renome, cartas e os outros ofícios
+- **Renome (`fame`, 0 a 100, cinco graus):** vendas, pedidos no prazo, entrega em pessoa, qualidade (`fineOf`: mão muito acima do que a receita pede) e encomendas reais sobem; atraso e promessa quebrada descem. Moradores comentam em "What is new?" (`talkOf`), e a partir de Respected até os de outras cidades.
+- **Cartas (`src/inside/post.js`, textos em `letters.js`):** abaixo de 8 de renome ninguém escreve. Depois, o número por dia e o alcance (`REACH`, em distâncias entre cidades) crescem com o grau. Famoso para cima, a coroa também escreve: paga mais, e falhar custa mais. A carta viaja: só aparece na caixa quando o entregador chega.
+- **Caixa de correio:** entre a janela e a porta (`mailOf` em `foot.js`), com bandeirinha levantada enquanto houver carta fechada.
+- **Entregar:** você mesmo (de graça, mais renome; ou deixando com o atendente da prefeitura), entregador (150 m por hora, taxa pela distância) ou caravana (66 m por hora, sai a cada 8 h, metade da taxa quando já há pacote para a mesma cidade). O pagamento volta numa carta. Com ajudante, vai para o caixa.
+- **Na estrada:** entregadores e caravanas são gente do povo (`life.post`, fora da simulação e do arquivo). A posição vem só da hora, então salvar e voltar não perde nada. Acampamento de bandidos a menos de 45 m do caminho pode roubar (30% entregador, 16% caravana); derrubar o acampamento limpa a estrada. Em guerra, só o jogador passa.
+- **Encomendas por quantidade (`big`):** para quem vende produtos sem receita. Entrega aos poucos; o que já foi entregue é pago mesmo se o resto não vier (70%).
+- **Lenhador, mineiro, caçador, pescador:** barraca própria e bônus no trabalho (`MORE` em `src/mortal/jobs.js`).
+- **Comerciante (`market.js`):** cada cidade tem quatro mercadorias de sobra (62% do valor) e quatro em falta (162%), pela terra em volta e pela estação. Compra e vende com o atendente da prefeitura, e manda caravanas próprias (uma por nível da casa).
+- **Curandeiro (`healing.js`):** pacientes no balcão, os outros sentam. A primeira frase pode ser várias coisas; olhar de perto decide. Acertar sem olhar paga e rende mais. Na peste, cada quatro curados encurtam a doença da cidade.
+- **Construtor (`townwork.js`):** a próxima obra que a cidade faria de qualquer jeito, ou uma ruína. Leva o material, ergue com as mãos (`b.site` impede que outros mexam) e recebe na hora. Casa pronta traz uma família.
+- **Diplomata (`envoy.js`):** presentes, pactos e paz. O governante ouve três argumentos, e qual vale depende da fama dele (o Cruel, o Sábio...). Muda a relação de verdade entre os reinos.
+- **Chifres:** cada ofício tem o seu mínimo (`horns`): 2 para a terra, madeira, pedra e cozinha, 5 para os outros, 8 para diplomata. Um chifre só abre tudo.
+
 # Ajuste: cada bando no seu território (dezembro de 2026)
 - **O defeito:** perto do jogador, os bichos vinham de uma malha de quadrados de 64 m e outra de 32 m, e cada quadrado sorteava o seu bando sem olhar os vizinhos. Medido em quatro mundos: 10 a 15 bandos de até 7 espécies num raio de 120 m, outra espécie a uns 30 m, caçador e presa a 17 m, e nenhum lugar vazio.
 - **Regra nova (`src/life/range.js`):** cada espécie tem um espaço em volta do bando, conforme tamanho e dentes (`roomOf`), e a distância entre dois bandos (`gapOf`) soma os dois e cresce 20% entre caçador e presa. Vale também entre bandos da mesma espécie. Terra, água e ar não se atrapalham.
 - **Perto da câmera (`wilds.js`):** uma malha por ambiente. Entre dois candidatos próximos demais fica o de maior prioridade, e os bandos da simulação valem mais que todos. Resultado: 1 ou 2 bandos em 120 m e lugares sem ninguém.
 - **Na caixa inteira (`web.js`, `life.js`):** bandos nascem afastados, evitam a terra dos outros ao andar e contornam quem está no caminho. Um bando só se divide se houver terra livre por perto.
 - **Caçadas:** os caçadores agora ficam longe da presa e saem para caçar até 150 m, de vez em quando, e voltam andando.
+- Custo: cerca de 3,5 ms por ano simulado num mundo médio (antes 2 ms). Nada disso precisa ser salvo.
 - Mundos novos com a mesma seed têm história um pouco diferente de antes, porque os bandos andam por outros caminhos.
 

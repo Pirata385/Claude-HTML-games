@@ -11,7 +11,7 @@ export const STAY = 30, CLOSE = 2.5, FIRST = [50, 110], NEXT = [170, 360]; // se
 const face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), pick = (l, r) => l[Math.min(l.length - 1, Math.floor(r * l.length))], within = (l) => l[0] + Math.random() * (l[1] - l[0]);
 export class Callers {
   constructor(H) { this.H = H; this.reset(); }
-  reset() { this.t = within(FIRST); this.now = null; this.last = null; }
+  reset() { this.hot = false; this.t = within(FIRST); this.now = null; this.last = null; }
   get V() { return this.H.r.visit; }
   mine(a) { const m = this.H.m; return a.i === WED && a.friendKey === m.spouse ? 'wed' : a.who && a.who.kin && a.who.kin === m.uid ? 'kid' : ''; }
   // Would it be a bad moment? The player fights, sleeps, flies, reads, or is somewhere else.
@@ -21,13 +21,15 @@ export class Callers {
     const H = this.H, h = H.h, V = this.V, C = H.L.crowd, l = H.L.life, ok = (a) => this.mine(a) && a.type === 'p' && !a.dead && !a.gone && !(a.fear > 0) && !(a.daze > 0) && !(a.stun > 0) && a.age >= 3; if (V.on) return V.folk.filter((a) => ok(a) && !a.goes && a.act !== 'sleep'); if (NIGHT(H.app.time)) return []; const t = l.towns.find((q) => inTown(q, h.x, h.z, 80)); if (!t || l.units.some((u) => u.state === 'siege' && u.to === t.id)) return []; return C.list.filter((a) => ok(a) && a.town === t && !a.role && !a.held && !a.v && !a.city && Math.hypot(a.x - h.x, a.z - h.z) < 110);
   }
   send(a) { a.call = { t: STAY, near: false, late: 0, r: Math.random() }; a.hide = false; a.there = false; a.route = null; if (a.act === 'inside') a.act = ''; if (a.role === 'home') { if (a.act === 'seat' && this.V.on) this.V._up(a); a.way = null; a.at = null; a.spot = null; } this.now = a; this.last = this.H._key(a); }
+  // Something has happened: do not wait long.
+  soon() { if (!this.now) this.t = Math.min(this.t, 4 + Math.random() * 7); this.hot = true; }
   // Back to the day.
-  end(a = this.now) { if (a && a.call) { a.call = null; a.act = ''; if (a.role === 'home') { a.way = null; a.wait = 0.5; } else if (a.town && !a.dead && !a.gone) this.H.L.crowd._plan(a); } this.now = null; this.t = within(NEXT); }
+  end(a = this.now) { if (a && a.call) { a.call = null; a.act = ''; if (a.role === 'home') { a.way = null; a.wait = 0.5; } else if (a.town && !a.dead && !a.gone) this.H.L.crowd._plan(a); } this.now = null; this.t = this.hot ? 12 + Math.random() * 14 : within(NEXT); }
   // The player listens: what they came for, or null.
   heard(a) { const c = a.call; if (!c) return null; this.end(a); return c; }
   update(dt) {
     const H = this.H, a = this.now; if (!H.m || !(dt > 0)) return; if (a) { const h = H.h, far = Math.hypot(a.x - h.x, a.z - h.z); if (a.dead || a.gone || !a.call) { this.now = null; this.t = Math.max(this.t, within(NEXT)); return; } if (this.busy() || far > 130 || (a.role === 'home') !== this.V.on || a.call.t <= 0 || a.call.late > 75) this.end(a); return; }
-    if ((this.t -= dt) > 0) return; this.t = 6; if (this.busy() || H.app.ui.modal) return; const l = this.free(); if (!l.length) return; const o = l.filter((q) => H._key(q) !== this.last); this.send(pick(o.length ? o : l, Math.random()));
+    if ((this.t -= dt) > 0) return; this.t = 6; if (this.busy() || H.app.ui.modal) return; const l = this.free(); if (!l.length) return; { const A = this.H.absence, w = A && A.next(l); if (w) { this.hot = true; this.send(w); return; } if (this.hot) { /* all has been said */ this.hot = false; this.t = within(NEXT); return; } } const o = l.filter((q) => H._key(q) !== this.last); this.send(pick(o.length ? o : l, Math.random()));
   }
   // One frame of somebody on the way in the street. Called by the crowd.
   walk(a, dt) {
@@ -48,6 +50,7 @@ export function errand(kind, p, c, r) {
   if (kind === 'wed') {
     if (c.food < 0.45) add(9, { t: `You look thin, ${n}. I put this aside for you. Eat it now, where I can see it.`, give: ['bread', 2] }); if (c.hp < 0.5) add(9, { t: 'Show me that. No, the other side. Herbs first, great deeds later.', give: ['herb', 2] });
     add(2, { t: `I only wanted to see your face, ${n}. That is all. You can go on now.` }); add(2, { t: 'I had a free hour. I spent half of it looking for you. It was worth it.' }); add(2, { t: 'Will you be home tonight? I would like to know how many plates.', ask: [['I will be there', 'Then I will wait with the soup. It is the good one.', 4], ['I cannot promise', 'You never could. Take the thick coat, at least.', 0]] }); add(1, { t: 'The roof is dry, the neighbours are loud, and I missed you. In that order. No, the other way round.' }); add(1, { t: 'Somebody asked me today what you do all day. I said: ask the hole in the hill.', ask: [['Do you want to hear about it?', 'Yes. Leave out the part where you nearly died.', 5], ['Better not', 'That is what I thought. Be careful.', 1]] }); add(1, { t: 'I found this in the pocket of your other coat. I thought that you might want it back.', give: ['crystal', 1] });
+    if (c.hope === 'her') { add(5, { t: `Sit for a moment, ${n}. The world can wait, and you carry two already.` }); add(4, { t: 'I have finished the cradle. It rocks. It also walks, a little, when one rocks it hard. I will see to that.' }); } else if (c.hope) { add(5, { t: 'It kicked! Quick, your hand. Here. ... Now it is asleep, of course. It knows you already.' }); add(4, { t: 'I wanted plums, and now that I have plums I do not want them. Would you like some plums?', give: ['berries', 4] }); }
     if (c.kids) add(3, { t: 'The little one asked for you the whole morning. I said that you are saving the world. Then I had to explain what a world is.' }); if (c.house && c.house < 3) add(1, { t: 'I have been thinking about the house. One more room would not hurt. I only say it.' }); if (pet) add(2, { t: `Your ${beast} looked at me the whole morning until I gave it half of my bread. ${pet.n} has you well trained.` }); if (c.hour > 17) add(2, { t: 'It is getting late. The bed is warm on one side only.' }); return pick(L, r);
   }
   if (p.age < TINY) { add(2, { t: 'I made this for you! It is a stone.', give: ['stone', 1] }); add(2, { t: 'Up! Up! Up!', ask: [['Pick up the little one', 'Higher! No, HIGHER! Now down. Again!', 6], ['Not now', 'Then later. Now is later. Up!', 0]] }); add(2, { t: 'Are you going away again?', ask: [['Not today', 'Good. Then I will hold your finger.', 5], ['Only for a little while', 'How long is a little while? Is it one sleep?', 2]] }); add(1, { t: 'I found a flower and it was for you, and then I ate it.' }); add(1, { t: 'I can hop! Look! That was hopping.' }); return pick(L, r); }

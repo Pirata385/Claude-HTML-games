@@ -34,7 +34,7 @@ export class Stead {
   sweep() { const s = Math.floor(this.life.year / 3); if (s === this.season) return; this.season = s; this.camps = planCamps(this.life, this.world).filter((c) => this.book.done[c.id] === undefined); for (const k of Object.keys(this.book.done)) if (/^c\d+-/.test(k) && !k.startsWith(`c${s}-`)) delete this.book.done[k]; }
   // Somebody whom the player lived as is gone for good. A realm they led goes to an heir or to the oldest.
   pass(q) {
-    if (!q || !this.life) return; const at = numberOf(q.key), me = at && at.i >= KIN && this.kin.at(at.i); if (me) me.dead = this.life.year; if (!q.realm) return; const C = this.L.crowd, H = this.kin.heir(q.uid), y = this.life.year; if (H) H.realm = q.realm; handOver(this.life, q.realm, (t) => { const o = H ? { name: H.name, sex: H.sex, age: ageOf(H, y) } : C.eldest(t); return o && { name: o.name, sex: o.sex, age: o.age }; }, !!H); q.realm = 0;
+    if (!q || !this.life) return; const at = numberOf(q.key), me = at && at.i >= KIN && this.kin.at(at.i); if (me) me.dead = this.life.year; if (q.uid) this.kin.mourn(q.uid); if (!q.realm) return; const C = this.L.crowd, H = this.kin.heir(q.uid), y = this.life.year; if (H) H.realm = q.realm; handOver(this.life, q.realm, (t) => { const o = H ? { name: H.name, sex: H.sex, age: ageOf(H, y) } : C.eldest(t); return o && { name: o.name, sex: o.sex, age: o.age }; }, !!H); q.realm = 0;
   }
   // Children arrive, grow and surprise. Goes on whether or not the player is in a body.
   _family(dt) {

@@ -988,3 +988,48 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 
 ## A igreja dos Azhurans
 - **O defeito:** o templo tem oito lados, e um canto ficava para a frente. A porta, plana, afundava 33 cm na pedra. Agora há uma parede na frente, e a entrada ganhou degrau, dois chifres e uma luz. A torre das eras finais tinha o mesmo problema, menor, e também foi corrigida. Um teste confere as portas de todos os prédios deles.
+
+# Regra permanente: histórias novas a cada update (pedido do dono do jogo)
+- **Todo update acrescenta pelo menos uma história a cada categoria de livro que já existe**, mesmo que o update seja sobre outra coisa. Uma por categoria basta. Categoria nova, só quando ele pedir.
+- As categorias são os valores de `kind` em `src/books/tales.js`: Fable, Ghost story, Legend, Love story, Voyage, Diary, Songs, Riddles, Omens, Sayings, Treatise, Cookery, Mystery e Teaching. Vale também para as vidas de moradores (`src/books/lives.js`).
+- Histórias novas entram **no fim** da lista, com o mês em que entraram. No meio, mudariam a conta das estantes. O `id` não pode repetir o de um livro de fatos (`facts.js`).
+- Textos em inglês, com variações entre colchetes. `tests/books.test.mjs` procura buracos, pontuação e nomes repetidos. Vale ler algumas em voz alta antes de entregar.
+- Última rodada: dezembro de 2026 (`right`, `coat`, `shod`, `salt`, `milestones`, `straw`, `songs2`, `riddles2`, `dreams`, `uncle`, `whence`, `pie`, `turned`, `tail`).
+
+# Planejado para outra sessão: update de navegações e comércio
+Pedido do dono do jogo em dezembro de 2026. Nada disto existe ainda.
+
+## Contos de marinheiro (categoria nova de livro)
+- Pessoas contam as suas viagens em alto-mar: tempestade, calmaria, ilhas, bichos do fundo, portos estranhos, motim, o que se vê da gávea, o que se come no terceiro mês.
+- **Só aparecem da era das navegações em diante.** Ela já existe no jogo: é a Age of Sails, a era 4 em `src/life/eras.js`.
+- Técnica: `kind: 'Sailor’s tale'` em `src/books/tales.js` com `era: [4, 6]`, peso maior em vilas com porto (`t.plan.dock`), e a categoria na estante de contos da biblioteca (`SUBJECTS` em `src/books/library.js`).
+- Começar com 5 ou 6 contos, para não repetir logo, e depois um por update, como nas outras categorias.
+- Marinheiros também podem contar em conversa, no cais e na taverna, como os anciãos já fazem com as lendas.
+- As duas histórias de Voyage que se passam no mar (`wall`, `island`) continuam onde estão.
+
+## O que combina com isso (a decidir com ele)
+- Rotas de comércio por mar entre vilas com porto, com preço diferente em cada uma.
+- Barcos maiores, tripulação, carga, e o risco da viagem.
+- O navio e as passagens da Era Industrial já existem (`src/mortal/journey.js`) e servem de base.
+
+# Ajustes: Azhurans, viagens, animais, sexo do mortal (dezembro de 2026)
+
+## Azhurans na forma de dragão são gente (`somebody` em `src/life/hornfolk.js`)
+- **O defeito:** na outra forma, a pessoa vira um agente do tipo animal, com a espécie do dragão dela. A oferta de comida só olhava a espécie, então guardas e crianças podiam ser alimentados como dragões selvagens.
+- Agora o jogo pergunta se há alguém ali. Conversa, comércio, amizade, crime e o nome na tela valem nas duas formas. O dragão para e olha para quem chega perto, e a saudação muda.
+
+## Viajar tendo família (`src/mortal/absence.js`)
+- Com o cônjuge (ou um filho, se não há cônjuge) existe "I have to go away for a while". Vale por dois dias, ou até a volta.
+- **Avisou:** ninguém se preocupa. Na volta há um Hunter’s stew e um presente sorteado de um dos filhos, que ele mesmo traz se estiver acordado e por perto. Passando de 8 dias, comentam que "logo" demorou.
+- **Não avisou:** a preocupação sobe com 1 dia, 2 dias e meio e 5 dias fora. O jogador lê um aviso a cada nível, e na volta cônjuge e filhos têm falas próprias, com resposta para escolher. Não custa amizade.
+- Ausência de menos de 6 horas do mundo não é viagem. Quem viaja junto não sente falta.
+
+## Animais que esperam (`src/life/leisure.js`)
+- Primeiro sentam ou deitam, depois vivem em volta do lugar: andam, comem, farejam, olham, bocejam, descansam e dormem, mais à noite. O raio vai de 3,6 m a 13 m, conforme o tamanho.
+- Não entram na água nem em parede, e voltam se forem espantados. Debaixo da terra ficam parados.
+
+## Homem ou mulher
+- A tela de nascer tem a escolha **Sex**. O avatar segue o corpo escolhido no espelho.
+- Só se casa com o sexo oposto. Casamentos de arquivos antigos continuam como estão.
+- Quem dá à luz é a mulher. Se for o jogador, a página People e a de habilidades dizem quanto falta, e o nascimento tem um texto próprio. Se ela morre antes, a criança não vem.
+

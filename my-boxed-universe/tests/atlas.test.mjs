@@ -1,6 +1,7 @@
 // What the map shows: work, places heard of, home, realms, the player's own marks, and that they are kept.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { makeWorld } from './_world.mjs';
 import { Life } from '../src/life/life.js';
 import { gather, realmsOn, headed, LAYERS, NEAR } from '../src/mortal/atlas.js';
@@ -19,3 +20,4 @@ test('tips, the house, the tent, graves, the way of Recall, wells that were seen
 test('waypoints and the course are kept with the person and belong to their world', () => { const m = one(); m.pins.push({ x: 1, z: 2, n: 'Here', c: 1 }); m.course = { x: 1, z: 2, n: 'Here' }; m.wary.push({ s: 'deer', x: 3, z: 4, t: 5 }); const c = new Mortal(cleanMortal(JSON.parse(JSON.stringify(m.serialize())))); assert.deepEqual(c.pins, m.pins); assert.deepEqual(c.course, m.course); assert.deepEqual(c.wary, m.wary); const o = leaveWorld(m.serialize(), '1.2.3.4'); assert.deepEqual(o.worlds['1.2.3.4'].pins, m.pins);
   assert.deepEqual(cleanPins([{ x: 1, z: NaN }, null, { x: 1, z: 1, n: 7, c: 99 }]), [{ x: 1, z: 1, n: '', c: 0 }]); assert.equal(cleanPins(Array.from({ length: 50 }, () => ({ x: 1, z: 1 }))).length, PINS); assert.equal(cleanCourse({ x: 1, z: 2 }), null); assert.equal(freshName([{ n: 'Waypoint 1' }, { n: 'Waypoint 3' }]), 'Waypoint 2'); assert.equal(INKS.length, 6); });
 test('the compass knows when one has arrived, also over the seam of a round world', () => { assert.ok(!headed({ x: 100, z: 0 }, { x: 0, z: 0 }, w).there); assert.ok(headed({ x: 100, z: 0 }, { x: 100 - NEAR + 1, z: 0 }, w).there); const r = { way: (a, b) => { const d = b - a; return d - 1000 * Math.round(d / 1000); } }; assert.ok(headed({ x: 498, z: 0 }, { x: -498, z: 0 }, r).there); });
+test('everything that is put on the map has a sign to be drawn with', () => { const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8'), kinds = new Set([...read('../src/mortal/atlas.js').matchAll(/put\((?:[a-z.]+ \? )?'([a-z]+)'(?: : '([a-z]+)')?/g)].flatMap((e) => [e[1], e[2]]).filter(Boolean)), src = read('../src/ui/map.js'), signs = src.slice(src.indexOf('const SIGN = {'), src.indexOf('export function sign(')); assert.ok(kinds.has('caravan') && kinds.has('legion') && kinds.has('capital') && kinds.size > 12); for (const k of kinds) assert.match(signs, new RegExp(`[ {,/]${k}: \\(g, s\\)`), k); });

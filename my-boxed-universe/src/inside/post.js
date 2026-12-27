@@ -8,12 +8,12 @@
 import { ITEMS } from '../mortal/items.js';
 import { MISSIONS } from '../mortal/envoy.js';
 import { HOURS_PER_YEAR, ERAS } from '../life/eras.js';
-import { social } from '../life/races.js';
+import { social, raceOf } from '../life/races.js';
 import { personName } from '../life/names.js';
 import { Rng, seedFrom } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 export const BOX = 7, REACH = [1.5, 2.4, 3.8, 6, 99]; // letters in one box; how far away one is heard of, by grade, in distances between towns
-export const PACE = { courier: 150, caravan: 66 }; // metres in an hour of the day
+export const PACE = { courier: 150, caravan: 66 }, WINGS = { courier: 720, caravan: 400 }; // metres in an hour of the day: on foot, and through the air, where a people can fly
 const LEAVE = 12, WARY = 72, NEAR = 45, r4 = (v) => Math.round(v * 1e4) / 1e4, fin = Number.isFinite, HOUR = 1 / HOURS_PER_YEAR;
 const quick = (era) => (era > 5 ? 2.6 : era > 4 ? 1.6 : 1), idOf = (s) => 1e7 + ((seedFrom(s) >>> 0) % 9e6);
 // Letters in a day, by renown. Nobody writes to somebody they have never heard of.
@@ -23,12 +23,12 @@ export class Post {
   get l() { return this.S.life; }
   // ---- the way to another town: { p: path, len, cum } or null when nobody can get there
   way(q, id) {
-    const key = `${q.town}|${id}`; let w = this.ways.get(key); if (w !== undefined) return w; const l = this.l, a = l.town(q.town), b = l.town(id); if (!a || !b) return null; const p = l.way(a, b, ERAS[this.S.era(q)].boats); w = null; if (p && p.length >= 4) { const cum = [0]; for (let i = 2; i < p.length; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); w = { p, cum, len: Math.max(1, cum[cum.length - 1]) }; } if (this.ways.size > 60) this.ways.clear(); this.ways.set(key, w); return w;
+    const key = `${q.town}|${id}`; let w = this.ways.get(key); if (w !== undefined) return w; const l = this.l, a = l.town(q.town), b = l.town(id); if (!a || !b) return null; const air = !!raceOf(a.cul).fly, p = air ? [a.x, a.z, b.x, b.z] : l.way(a, b, ERAS[this.S.era(q)].boats); w = null; if (p && p.length >= 4) { const cum = [0]; for (let i = 2; i < p.length; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); w = { p, cum, len: Math.max(1, cum[cum.length - 1]), ...(air ? { air } : {}) }; } if (this.ways.size > 60) this.ways.clear(); this.ways.set(key, w); return w;
   }
-  hours(q, id, by) { const w = this.way(q, id); return w ? Math.max(0.5, w.len / (PACE[by] * quick(this.S.era(q)))) : Infinity; }
+  hours(q, id, by) { const w = this.way(q, id); return w ? Math.max(0.5, w.len / (w.air ? WINGS[by] : PACE[by] * quick(this.S.era(q)))) : Infinity; }
   fee(q, id, by) { const w = this.way(q, id), d = w ? w.len : 0; return by === 'courier' ? Math.max(4, Math.round(5 + d * 0.018)) : Math.max(2, Math.round(2 + d * 0.006)); }
   // Bandits who sit by that road, or null.
-  danger(q, id) { const w = this.way(q, id); if (!w || !this.camps) return null; for (const c of this.camps()) for (let i = 0; i < w.p.length - 2; i += 2) { const ax = w.p[i], az = w.p[i + 1], dx = w.p[i + 2] - ax, dz = w.p[i + 3] - az, k = clamp(((c.x - ax) * dx + (c.z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(ax + dx * k - c.x, az + dz * k - c.z) < NEAR) return { camp: c, at: (w.cum[i / 2] + Math.hypot(dx, dz) * k) / w.len }; } return null; }
+  danger(q, id) { const w = this.way(q, id); if (!w || w.air || !this.camps) return null; for (const c of this.camps()) for (let i = 0; i < w.p.length - 2; i += 2) { const ax = w.p[i], az = w.p[i + 1], dx = w.p[i + 2] - ax, dz = w.p[i + 3] - az, k = clamp(((c.x - ax) * dx + (c.z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(ax + dx * k - c.x, az + dz * k - c.z) < NEAR) return { camp: c, at: (w.cum[i / 2] + Math.hypot(dx, dz) * k) / w.len }; } return null; }
   // What can be done with a parcel for a town: [{ by, fee, h: hours until it is there, no: why not }]
   choices(q, id) {
     const l = this.l, t = l.town(id), own = l.town(q.town), war = !!(t && own && l.atWar(t.k, own.k)), way = t && this.way(q, id), d = way && !war ? this.danger(q, id) : null, y = l.year; return ['courier', 'caravan'].map((by) => { const wait = by === 'caravan' ? (this.next(y) - y) * HOURS_PER_YEAR : 0, mates = by === 'caravan' && q.orders.some((o) => o.far === id && o.sent && o.sent.by === 'caravan' && o.sent.y0 > y); return { by, fee: mates ? Math.max(1, Math.round(this.fee(q, id, by) / 2)) : this.fee(q, id, by), h: way ? wait + this.hours(q, id, by) : Infinity, no: !t ? 'gone' : war ? 'war' : !way ? 'way' : '', camp: d ? d.camp : null }; });
@@ -40,7 +40,7 @@ export class Post {
   }
   // ---- letters
   // Who could write: towns within reach where nobody is an enemy, near ones more often.
-  senders(q) { const l = this.l, own = l.town(q.town), far = l.minDist * REACH[this.S.grade(q)]; return own ? l.towns.filter((t) => t !== own && social(t.cul) && t.pop >= 8 && !l.atWar(t.k, own.k) && Math.hypot(t.x - own.x, t.z - own.z) < far) : []; }
+  senders(q) { const l = this.l, own = l.town(q.town), far = l.minDist * REACH[this.S.grade(q)] * (own && raceOf(own.cul).fly ? 1.7 : 1); return own ? l.towns.filter((t) => t !== own && social(t.cul) && t.pop >= 8 && !l.atWar(t.k, own.k) && Math.hypot(t.x - own.x, t.z - own.z) < far) : []; }
   write(q, craft) {
     const l = this.l, S = this.S, R = S.rnd, own = l.town(q.town), L = this.senders(q); if (!L.length || !S.who) return null; const w = L.map((t) => 1 / (0.4 + Math.hypot(t.x - own.x, t.z - own.z) / l.minDist)); let r = w.reduce((a, b) => a + b, 0) * R(), t = L[0]; for (let i = 0; i < L.length; i++) { r -= w[i]; if (r <= 0) { t = L[i]; break; } } const way = this.way(q, t.id); if (!way) return null;
     const k = l.realm(t.k), crown = k && k.capital === t.id && q.fame >= 60 && R() < 0.3, p = crown ? { key: `t${t.id}.0`, name: k.rule.name } : S.who(t, 14); if (!p) return null; const hr = this.hours(q, t.id, 'courier'), date = { id: `m${Math.floor(l.year * 1000)}-${Math.floor(R() * 1e6)}`, k: 'order', from: t.id, who: { key: p.key, name: p.name }, s: r4(l.year), y: r4(l.year + hr * HOUR) };
@@ -68,8 +68,8 @@ export class Post {
   }
   // ---- those on the road just now. They are nobody's army: the crowd shows them, the simulation does not know them.
   _on(id, way, kind, f, back, o) {
-    let u = this.kept.get(id); if (!u) { const n = idOf(id); this.kept.set(id, (u = { id: n, post: true, kind, state: 'march', n: kind === 'caravan' ? 3 : 1, name: personName(o.cul, new Rng(n)), ...o })); } if (u.back !== back) { u.back = back; let p = way.p; if (back) { p = []; for (let i = way.p.length - 2; i >= 0; i -= 2) p.push(way.p[i], way.p[i + 1]); } u.path = p; } const p = u.path, d = clamp(f, 0, 1) * way.len; let i = 0, at = 0; for (; i < p.length / 2 - 2; i++) { const s = Math.hypot(p[i * 2 + 2] - p[i * 2], p[i * 2 + 3] - p[i * 2 + 1]); if (at + s >= d) break; at += s; }
-    const s = Math.hypot(p[i * 2 + 2] - p[i * 2], p[i * 2 + 3] - p[i * 2 + 1]) || 1, k = clamp((d - at) / s, 0, 1); u.leg = i; u.d = d - at; u.x = p[i * 2] + (p[i * 2 + 2] - p[i * 2]) * k; u.z = p[i * 2 + 1] + (p[i * 2 + 3] - p[i * 2 + 1]) * k; const l = this.l; u.sea = l.land.wet[l.land.cellOf(u.x, u.z)] === 2 && !(l.decks && l.decks.at(u.x, u.z) !== null); u.seen = true; return u;
+    let u = this.kept.get(id); if (!u) { const n = idOf(id); this.kept.set(id, (u = { id: n, post: true, kind, state: 'march', n: kind === 'caravan' ? 3 : 1, name: personName(o.cul, new Rng(n)), ...(way.air ? { air: true } : {}), ...o })); } if (u.back !== back) { u.back = back; let p = way.p; if (back) { p = []; for (let i = way.p.length - 2; i >= 0; i -= 2) p.push(way.p[i], way.p[i + 1]); } u.path = p; } const p = u.path, d = clamp(f, 0, 1) * way.len; let i = 0, at = 0; for (; i < p.length / 2 - 2; i++) { const s = Math.hypot(p[i * 2 + 2] - p[i * 2], p[i * 2 + 3] - p[i * 2 + 1]); if (at + s >= d) break; at += s; }
+    const s = Math.hypot(p[i * 2 + 2] - p[i * 2], p[i * 2 + 3] - p[i * 2 + 1]) || 1, k = clamp((d - at) / s, 0, 1); u.leg = i; u.d = d - at; u.x = p[i * 2] + (p[i * 2 + 2] - p[i * 2]) * k; u.z = p[i * 2 + 1] + (p[i * 2 + 3] - p[i * 2 + 1]) * k; const l = this.l; u.sea = !way.air && l.land.wet[l.land.cellOf(u.x, u.z)] === 2 && !(l.decks && l.decks.at(u.x, u.z) !== null); u.seen = true; return u;
   }
   // Puts everybody where they are at this moment. Called for every picture; a dozen people at the most.
   frame() {

@@ -1,5 +1,8 @@
 // What stands on the map of whoever walks through a world: work, places heard of, home, realms and towns, the marks the
 // player has made, and what lies about in between. Plain records without any drawing (ui/map.js).
+import { ITEMS } from './items.js';
+import { WORK, siteOf } from './townwork.js';
+import { masterOf } from '../life/conquest.js';
 import { CROPS, placeOf, ripeOf, hoursLeft } from './fields.js';
 import { goalOf, ready } from './quests.js';
 import { realmOf } from './citizen.js';
@@ -15,7 +18,8 @@ const fin = Number.isFinite;
 // Returns [{ k: kind, layer, x, z, n: name, s: a line about it, c: colour, big: how important, pin: the mark itself, quest }]
 export function gather(m, l, w, S) {
   const o = [], put = (k, layer, x, z, n, s = '', more = {}) => { if (fin(x) && fin(z)) o.push({ k, layer, x: w.at ? w.at(x) : x, z: w.at ? w.at(z) : z, n, s, big: 1, ...more }); }, mine = realmOf(m, l), home = l.town(m.town), book = S.book || {}, count = (n) => Math.max(1, Math.round(n)).toLocaleString('en-US');
-  for (const t of l.towns) { const k = l.realm(t.k), capital = !!k && k.capital === t.id, war = mine !== null && mine !== t.k && l.enemies(mine).some((q) => q.id === t.k), has = [hallOf(t, 'library') && 'a library', hallOf(t, 'academy') && 'a school of magic'].filter(Boolean); put(capital ? 'capital' : 'town', 'realms', t.x, t.z, t.name, `${k ? (capital ? `Capital of the ${k.name}` : `Town of the ${k.name}`) : 'A town of its own'}, ${count(t.pop)} people.${has.length ? ` Has ${has.join(' and ')}.` : ''}${war ? ' At war with your realm.' : ''}${home === t ? ' You live here.' : ''}`, { realm: k ? k.id : null, color: k ? k.color : null, town: t.id, big: capital ? 3 : 2, war, home: home === t }); }
+  for (const t of l.towns) { const k = l.realm(t.k), capital = !!k && k.capital === t.id, lord = masterOf(l, t), war = mine !== null && mine !== t.k && l.enemies(mine).some((q) => q.id === t.k), has = [hallOf(t, 'library') && 'a library', hallOf(t, 'academy') && 'a school of magic'].filter(Boolean); put(capital ? 'capital' : 'town', 'realms', t.x, t.z, t.name, `${k ? (capital ? `Capital of the ${k.name}` : `Town of the ${k.name}`) : 'A town of its own'}, ${count(t.pop)} people.${has.length ? ` Has ${has.join(' and ')}.` : ''}${lord ? ` It pays the Astranthropus of ${lord.name}.` : ''}${war ? ' At war with your realm.' : ''}${home === t ? ' You live here.' : ''}`, { realm: k ? k.id : null, color: k ? k.color : null, town: t.id, big: capital ? 3 : 2, war, home: home === t, ...(lord ? { under: lord.k } : {}) }); }
+  for (const u of l.units) if (u.kind === 'legion' && u.state !== 'home' && l.town(u.to)) put('legion', 'realms', u.x, u.z, `Legion of ${u.name}`, `${Math.round(u.n)} of the Astranthropus, ${u.state === 'siege' ? 'over' : 'on their way to'} ${l.town(u.to).name}.`, { big: 3 });
   for (const q of m.quests) { const g = goalOf(q, l, w); if (g) put('quest', 'work', g.x, g.z, q.title, ready(q, m) || q.done ? `Done. Go back to ${q.who} in ${q.tname}.` : q.text, { big: 4, quest: q.id }); }
   for (const q of m.marks) put('told', 'told', q.x, q.z, q.n, 'Somebody told you about it.', { big: 3, told: q });
   for (const q of S.homes ? S.homes.list : []) { const t = l.town(q.town); const pets = q.barn && q.barn.p >= 1 ? m.pets.filter((p) => p.barn === q.town).map((p) => p.n) : []; put(q.l ? 'house' : 'land', 'home', q.x, q.z, q.l ? 'Your house' : 'Your land', `${t ? `In ${t.name}.` : ''}${q.l ? '' : ' Nothing stands on it yet.'}${pets.length ? ` In the stable: ${pets.join(', ')}.` : ''}`.trim(), { big: 4 }); }

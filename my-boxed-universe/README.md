@@ -64,7 +64,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Horns are rank.** Two to four: common people. Five to seven: guards, traders, craftspeople. Eight to ten: noble houses. Eleven, straight like a crown: the royal house, and nobody else may rule. A monarch without such an heir leaves a regent from the noble houses until a child of eleven horns is found.
 - **The chosen** have a single horn and a single element. There is at most one for each of the eight elements in a world, they turn wars, and when one dies years pass before the next is born.
 - **Elements:** air, water, plants, earth and fire, up to three of them. Light, shadow and plasma are hardly ever born and always come alone. They decide which of the six dragons somebody becomes.
-- **The other form.** Every one of them can become a dragon. Guards patrol as dragons, porters fetch timber as one, children play as small ones, an army has a few overhead, and whoever is attacked fights as one.
+- **The other form.** Every one of them can become a dragon, bone by bone and scale by scale, while they stand still. Guards patrol as dragons, porters fetch timber as one, children play as small ones, an army has a few overhead, and whoever is attacked fights as one.
 - **Realms** on heights, with a court, war, trade, treaties and ages of their own, but without railways and factories. Houses of dark stone and crystal with a ledge for those who come through the air, a forge, a roost, a fortress, a palace and a temple of the eight elements, all of them with rooms inside.
 - **Cities in the rock.** Under or beside many a capital a gate leads down to a great cavern with houses cut into its walls, a market around a crystal, a forge, a nursery, a throne room and galleries behind them. The same people live there as in the town above.
 - New boxes are born with them unless you say no, and so is about one in four of the inhabited worlds of an infinite box. In any other box the tool **People** calls them.
@@ -80,7 +80,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Each is born to an element that shows in its coat: air, water, plants, earth or fire. A few in a hundred carry light, shadow or plasma instead: white with golden eyes, black as pitch, or glowing.
 - There are only a few in a box, each with a lair and a territory. They hunt, sleep, take off, circle and land. Now and then, years apart, one that can fly comes down on a town; guards shoot at it, houses burn, and the chronicle tells how it went.
 - **Meet one:** it warns first. Go back slowly, or creep. Then it fights with teeth, from the air, and with its breath, and every element does something else to you. It draws breath before; that is the moment to dodge or to raise a shield.
-- **Win one over** with several large meals, thrown while it is calm or too weak to be proud. It follows you, fights for you, carries you over land and through the air, and breathes where you look.
+- **Win one over** with several large meals, thrown while it is calm or too weak to be proud. It follows you, fights for you, carries you over land and through the air, and breathes where you look. Drakes and basilisks follow as well, but nobody sits between their spikes.
 - New boxes are born with them unless you say no. In any other box **Beasts, Dragons** sets one down, in the coat you choose. The workshop can change them, and what comes out still flies and breathes.
 
 **Nature**
@@ -125,12 +125,16 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Sixteen metals and stones** become swords, spears, bows, armour and bands, each with its own colour in the hand and on the body and with something it does: lighter blows, true strikes, leaping lightning, a mirror for blows and arrows, a blade that glows, more magic, wounds that close.
 - **Vesperite wakes at night, Dawndosite by day.** Then a heavy blow or a fully drawn bow has a power: a step through the dark, a star that draws enemies together, five stars that find five enemies, a wave of sunfire, a pillar of light that heals friends, a small sun that shoots rays. The armour of night makes you quick and hard to see, that of day gives life and closes wounds.
 - **Enemies wear metal too.** How many pieces depends on how rough the world is, from one at most to a full set; how good they are depends on how long you have lived in that world.
-- **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them.
+- **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them. Whoever you marry moves in with you and goes to work by day.
+- **A map** of the whole world, with realms and their borders, towns, roads, your tasks, places you were told about, your house, wells you have found and waypoints of your own, which the compass can point to. A small one for the corner of the screen is off until you want it.
+- **Beasts** are not afraid of you until you strike one. Then its kind, in that part of the land, keeps away for about two days, less and less, and from the start again after every blow. Those you have seen do not vanish: out of sight they stop in time, and they are where you left them when you come back. Whatever dies in flames is roasted.
+- **Birds, winged reptiles and insects** come down from time to time, one after the other: they glide in, hold out their feet, beat back the air and fold their wings. On the ground they peck, walk, clean their feathers and look at you; those that fish keep to the shore or float; at night they sleep. A hunter or a blow sends the whole flock up. Food thrown to one in the air brings it down to you, and a tame one follows you through the sky.
 - **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
 - **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
 - **Below the ground** crypts have their dead, mines their nests, halls their stone guardians, each with a master and a chest.
 - **Magic** belongs to the world. Wells of six elements (ember, frost, root, storm, tide, star) teach the first twelve spells to humans, which are cheaper on land of their own kind. The other thirty are taught in schools, see below. Azhurans and Astranthropus who drink learn nothing and have to bear it: lightning shows their bones, fire, frost and roots take hold of them, stars turn their heads. It costs a quarter of their health and never the last of it. The well of the tide is only water.
-- **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. Build or buy a raft or a sailing boat.
+- **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. A beast with spikes, plates, a sail or a shell carries nobody. Build or buy a raft or a sailing boat.
+- **Saddles** are made at a workbench or bought from farmers and traders, laid on once, and fit every back. Without one you can ride as well, only much worse: the beast is slower and strays, and whoever gallops, turns hard, jumps or is hit loses balance and falls off. High up it takes you down first. Practice helps.
 - Choose how rough the world is: Gentle, Fair or Harsh.
 - Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
 
@@ -286,13 +290,13 @@ src/world      generation (plates, erosion, rivers, climate, biomes), sampling a
 src/terrain    squares of land: a height mesh far away, a volume with caves near the camera
 src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
-               near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
+               near the camera (crowd), flocks that land and leave (alight), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
                on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
                breath (breath) and where a long body can be hit (beads), the ground as bodies feel it (relief), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the magic of the schools at work (sorcery, grand), what a realm remembers of its rulers (memory), their statues (honour), libraries and schools of magic (halls), the Azhurans: who they are by birth (azhuran), their thrones
                and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits (pose), the skeleton
-               (bones), how a body lies on uneven ground (lay), and the
+               (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles (tack), legs and folded wings for whoever flies (shanks), and the
                hand-made people
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
 src/books      which book stands where (library), what happened (facts, lives), studies (studies, arcana), what is made up (tales, lore), how a sentence is put together (words),
@@ -316,7 +320,7 @@ src/mortal     the life without powers: things and recipes (items), the person (
                what enemies carry (outfit), wells and those who should not drink from them (recoil), prices
                (trade), what people say (talk), tasks (quests) and those of a court (errands), wells and spells (magic), ranks, lessons and what they cost (academy), the player's use of magic (mage), the trials (trials), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
-               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), children (kin),
+               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), riding with a saddle and without (saddle), children (kin), what the map shows (atlas) and the marks on it (pins),
                the dragon in an Azhuran (form, dragon) and the arts of its blood: the trees (elements) and the player's use of them (adept)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,
@@ -324,7 +328,7 @@ src/workshop   creatures of your own: the plan and how it becomes a body (plan),
 src/audio      finished sound: waves, filters and cries as numbers (dsp), which sound is made of what (recipes), what goes on
                all the time (loops), the composer (score) and the band (band), all baked by a worker of their own; the shelf
                they lie on (bank) and the player (sound, music). Nothing is synthesised while the game runs
-src/ui         interface, first steps (steps, guide), the handbook, bookcases and books (reader, stacks, quill), spells and schools (magic, school), and buttons that answer a second finger (taps)
+src/ui         interface, first steps (steps, guide), the handbook, bookcases and books (reader, stacks, quill), spells and schools (magic, school), the map (map), and buttons that answer a second finger (taps)
 dist           the built game (committed: the menu opens it without a build step)
 ```
 

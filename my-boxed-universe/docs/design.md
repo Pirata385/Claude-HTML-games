@@ -957,3 +957,34 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 ## Domar
 - Comida pode ser lançada a um que está no ar, até 34 m. Ele vê, desce e come, e os outros vêm atrás. A última parte da confiança só se ganha no chão.
 - O domado acompanha voando e pousa perto quando a pessoa para. Os grandes levam gente: monta-se no chão, o salto decola, e descer devagar pousa. A pé são lentos.
+
+# Ajustes: família, crianças, animais que esperam, estábulo (dezembro de 2026)
+
+## Família sem teleporte (`src/life/abroad.js`, `src/inside/visit.js`)
+- **O defeito:** ao entrar em casa, o cônjuge que estava na rua era tirado de lá e posto dentro. Ao sair, a multidão da vila era refeita do zero, e todos apareciam em outro lugar.
+- Agora a porta anota onde cada morador da vila estava e o que fazia. Quem está fora continua fora. Quem está dentro continua dentro quando o jogador sai, e só aparece na rua quando resolve sair. Vale para a vila inteira, não só para a família.
+- Quem já estava a caminho de casa entra pela porta alguns segundos depois. Depois de horas (dormir), ninguém espera achar os outros no mesmo lugar.
+- Na rua e dentro valem as mesmas horas (`due`). Mesmo assim, de vez em quando alguém resolve sair ou ficar na rua.
+
+## Visitas (`src/mortal/callers.js`)
+- Cônjuge e filhos a partir dos 3 anos, na mesma vila, na rua ou em casa. A primeira visita vem depois de 50 a 110 s, as outras a cada 3 a 6 minutos.
+- A pessoa anda até uns 2,5 m, espera 30 s com uma exclamação sobre a cabeça e volta à sua vida. Acompanha se o jogador andar. Nada abre sozinho, e ignorar não custa nada.
+- Não vem de noite na rua, em cerco, em luta, em voo ou no barco. Quem escuta ouve um assunto próprio, às vezes com resposta para escolher ou um presente.
+
+## Crianças (`src/mortal/small.js`)
+- Todas as menores de 14 falam como crianças: cumprimento, "What is new?", presentes e recusas. As menores de 6 usam frases curtas.
+- As novidades saem do mundo real visto de baixo: bichos por perto, poços, criptas, guerra, escola, trem, estátua, estação do ano. Lugares citados também vão para a bússola.
+
+## Animais que esperam (`src/mortal/keep.js`)
+- Um segundo botão (Y) manda esperar ou vir junto. Também na página People, um por um ou todos.
+- Quem tem patas senta, os outros deitam. O lugar fica salvo com o animal. A mais de 150 m ninguém o simula, e ele está lá na volta. O mapa mostra onde.
+- Animal grande não entra mais na casa junto com o jogador: espera na porta. Quem foi mandado esperar também fica fora.
+
+## Estábulo (`src/build/stables.js`, `src/inside/barn.js`)
+- Opcional, a partir da cabana, na mesma folha de melhorar a casa: 18 madeira, 6 pedra e 1 tecido, ou 110 moedas. Fica pronto em 4 horas do mundo.
+- Encosta numa parede da casa, sem tapar porta, rua, vizinho nem terreno livre. Sem espaço, fica o mais perto possível. Quando a casa cresce, ele abre lugar.
+- Quatro versões, uma por estilo de povo, com o telhado da casa. Três baias; os grandes demais ficam na frente.
+- Cai com a casa ou com um desastre em cima dele. Os animais sobrevivem e esperam nos escombros, e metade do material fica num baú.
+
+## A igreja dos Azhurans
+- **O defeito:** o templo tem oito lados, e um canto ficava para a frente. A porta, plana, afundava 33 cm na pedra. Agora há uma parede na frente, e a entrada ganhou degrau, dois chifres e uma luz. A torre das eras finais tinha o mesmo problema, menor, e também foi corrigida. Um teste confere as portas de todos os prédios deles.

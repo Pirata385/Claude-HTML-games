@@ -3,6 +3,7 @@
 import { KIT, spread } from './kit.js';
 import { planInside, fitsIn, open, rooms } from './plan.js';
 import { ITEMS, worth } from '../mortal/items.js';
+import { STABLE, placeFor, lend, cleanBarn } from './barn.js';
 import { hashInt } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 export const MOST = 4, THINGS = 140; // houses in one box, things in one house
@@ -15,6 +16,8 @@ export const priceOf = (id) => Math.max(2, Math.round(Object.entries(KIT[id].nee
 export class Homes {
   constructor(book, life) { this.book = book; this.life = life; }
   get list() { return this.book.homes; }
+  // A box is opened: the towns get their stables back.
+  open() { for (const h of this.list) { const t = h.barn && this.life.town(h.town); if (t) this.life.ensure(t); } lend(this.life, this.list); }
   // The page of a building, if it is one of the player's.
   at(t, b) { return b && b.own !== undefined ? this.list.find((h) => h.town === t.id && h.s === b.s) || null : null; }
   of(t) { return this.list.find((h) => h.town === t.id) || null; }
@@ -26,9 +29,15 @@ export class Homes {
   // A town can only build what its people know how to build.
   knows(h, l = h.l + 1) { const t = this.life.town(h.town), k = t && this.life.realm(t.k); return !!LEVELS[l] && (k ? k.era : 0) >= (LEVELS[l].era || 0); }
   raise(h) { const b = this.building(h); if (!b || b.p < 0 || !this.knows(h) || (b.p < 1 && b.own > 0)) return false; b.own = h.l + 1; b.p = h.l ? 0.3 : 0.02; this.life.town(h.town).v++; return true; }
+  // ---- the stable (barn.js). It can be had from the first level on, and stays when the house grows.
+  // Where it would stand, or null when there is no room for one.
+  yard(h) { const t = this.life.town(h.town), b = this.building(h); return t && b && h.l && !h.barn ? placeFor(this.life, t, b) : null; }
+  shelter(h) { const p = this.yard(h); if (!p) return false; h.barn = { ...p, p: 0.02 }; this.life.town(h.town).v++; lend(this.life, this.list); return true; }
+  // The stable of a house that somebody at x, z stands at, once it is built.
+  stable(x, z, r = 4.6) { const w = this.life.w; return this.list.find((h) => h.barn && h.barn.p >= 1 && Math.hypot(w.way(x, h.barn.x), w.way(z, h.barn.z)) < r) || null; }
   // Looks after all houses: which are finished, which are gone. Returns what is worth telling: { k, h, bag }
   sync() {
-    const ev = []; for (const h of this.list.slice()) { const t = this.life.town(h.town), b = t && (this.life.ensure(t), this.building(h)); if (b && b.p >= 1 && b.own > h.l) { this._settle(h, b.own); ev.push({ k: 'done', h, t }); } else if (h.l > 0 && (!b || b.p < 0)) { ev.push({ k: 'gone', h, t, bag: this.rubble(h) }); h.l = 0; h.props = []; h.store = {}; h.wall = h.floor = -1; if (b) b.own = 0; } if (!t) this.list.splice(this.list.indexOf(h), 1); else if (!this.building(h)) { if (t.b.some((q) => q.s === h.s)) this.list.splice(this.list.indexOf(h), 1); else { t.b.push({ t: 'home', s: h.s, x: h.x, z: h.z, r: ((h.s >= 100 && t.far ? t.far.slots[h.s - 100] : t.plan.slots[h.s]) || [0, 0, 0])[2], p: 0.01, l: 1, own: 0 }); t.v++; } } } return ev;
+    const ev = []; for (const h of this.list.slice()) { const t = this.life.town(h.town), b = t && (this.life.ensure(t), this.building(h)); if (b && b.p >= 1 && b.own > h.l) { this._settle(h, b.own); if (h.barn) { /* the house is wider now: the stable makes room */ const p = placeFor(this.life, t, b, h.barn); if (p) Object.assign(h.barn, p); } ev.push({ k: 'done', h, t }); } else if (h.l > 0 && (!b || b.p < 0)) { ev.push({ k: 'gone', h, t, bag: this.rubble(h) }); delete h.barn; h.l = 0; h.props = []; h.store = {}; h.wall = h.floor = -1; if (b) b.own = 0; } if (!t) this.list.splice(this.list.indexOf(h), 1); else if (!this.building(h)) { if (t.b.some((q) => q.s === h.s)) this.list.splice(this.list.indexOf(h), 1); else { t.b.push({ t: 'home', s: h.s, x: h.x, z: h.z, r: ((h.s >= 100 && t.far ? t.far.slots[h.s - 100] : t.plan.slots[h.s]) || [0, 0, 0])[2], p: 0.01, l: 1, own: 0 }); t.v++; } } if (h.barn) { if (h.barn.p < 0) { delete h.barn; ev.push({ k: 'barn', h, t, bag: Object.entries(STABLE.need).map(([k, n]) => [k, Math.ceil(n / 2)]) }); } else if (h.barn.p >= 1 && !h.barn.told) { h.barn.told = 1; ev.push({ k: 'barned', h, t }); } } } lend(this.life, this.list); return ev;
   }
   // Everything that can still be used: what lay in the chests, and half of what the furniture was made of.
   rubble(h) { const m = new Map(), add = (k, n) => { if (n >= 1 && ITEMS[k]) m.set(k, Math.min(99, (m.get(k) || 0) + Math.floor(n))); }; for (const [k, n] of h.left || []) add(k, n); delete h.left; for (const p of h.props) { for (const [k, n] of p.bag || []) add(k, n); for (const [k, n] of Object.entries(KIT[p.k].need || {})) add(k, Math.ceil(n / 2)); } for (const [k, n] of Object.entries(h.store)) for (const [q, c] of Object.entries(KIT[k].need || {})) add(q, Math.ceil(c / 2) * n); return [...m].slice(0, 60); }
@@ -55,5 +64,5 @@ export class Homes {
 }
 const fin = Number.isFinite, bagOf = (b) => (Array.isArray(b) ? b : []).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 60).map(([k, n]) => [k, Math.min(99, Math.floor(n))]);
 export function cleanHomes(l) {
-  const o = []; for (const h of Array.isArray(l) ? l : []) { if (!h || ![h.town, h.s, h.x, h.z].every(fin) || o.length >= MOST || o.some((q) => q.town === h.town)) continue; const L = clamp(Math.floor(fin(h.l) ? h.l : 0), 0, TOP), R = L ? rooms(`home${L}`).rooms : [], q = { town: h.town, s: h.s, x: h.x, z: h.z, l: L, wall: fin(h.wall) ? clamp(Math.floor(h.wall), -1, 7) : -1, floor: fin(h.floor) ? clamp(Math.floor(h.floor), -1, 5) : -1, props: [], store: {} }; for (const p of Array.isArray(h.props) ? h.props : []) { const f = p && KIT[p.k], room = f && f.need && R.find((e) => e.id === p.room); if (!room || !fin(p.x) || !fin(p.z) || q.props.length >= THINGS) continue; const x = clamp(p.x, room.x0, room.x1), z = clamp(p.z, room.z0, room.z1); q.props.push({ k: p.k, x, z, y: room.y + (f.hang || 0) + (f.ceil ? room.h : 0), turn: [0, 1, 2, 3].includes(p.turn) ? p.turn : 0, room: room.id, ...(f.tint ? { c: fin(p.c) ? clamp(Math.floor(p.c), 0, 5) : 0 } : {}), ...(p.k === 'CHEST' ? { bag: bagOf(p.bag) } : p.k === 'BOOKS' ? { bag: bagOf(p.bag).filter((e) => ITEMS[e[0]].k === 'book').slice(0, CASE) } : {}) }); } for (const [k, n] of Object.entries(h.store && typeof h.store === 'object' ? h.store : {})) if (KIT[k] && KIT[k].need && n >= 1) q.store[k] = Math.min(99, Math.floor(n)); const left = bagOf(h.left); if (left.length) q.left = left; o.push(q); } return o;
+  const o = []; for (const h of Array.isArray(l) ? l : []) { if (!h || ![h.town, h.s, h.x, h.z].every(fin) || o.length >= MOST || o.some((q) => q.town === h.town)) continue; const L = clamp(Math.floor(fin(h.l) ? h.l : 0), 0, TOP), R = L ? rooms(`home${L}`).rooms : [], q = { town: h.town, s: h.s, x: h.x, z: h.z, l: L, wall: fin(h.wall) ? clamp(Math.floor(h.wall), -1, 7) : -1, floor: fin(h.floor) ? clamp(Math.floor(h.floor), -1, 5) : -1, props: [], store: {} }; for (const p of Array.isArray(h.props) ? h.props : []) { const f = p && KIT[p.k], room = f && f.need && R.find((e) => e.id === p.room); if (!room || !fin(p.x) || !fin(p.z) || q.props.length >= THINGS) continue; const x = clamp(p.x, room.x0, room.x1), z = clamp(p.z, room.z0, room.z1); q.props.push({ k: p.k, x, z, y: room.y + (f.hang || 0) + (f.ceil ? room.h : 0), turn: [0, 1, 2, 3].includes(p.turn) ? p.turn : 0, room: room.id, ...(f.tint ? { c: fin(p.c) ? clamp(Math.floor(p.c), 0, 5) : 0 } : {}), ...(p.k === 'CHEST' ? { bag: bagOf(p.bag) } : p.k === 'BOOKS' ? { bag: bagOf(p.bag).filter((e) => ITEMS[e[0]].k === 'book').slice(0, CASE) } : {}) }); } for (const [k, n] of Object.entries(h.store && typeof h.store === 'object' ? h.store : {})) if (KIT[k] && KIT[k].need && n >= 1) q.store[k] = Math.min(99, Math.floor(n)); const left = bagOf(h.left); if (left.length) q.left = left; const barn = L ? cleanBarn(h.barn) : null; if (barn) q.barn = barn; o.push(q); } return o;
 }

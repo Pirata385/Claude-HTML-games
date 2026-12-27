@@ -18,11 +18,14 @@ export const CALLINGS = {
   cook: { n: 'Cook', shop: 'Cookshop', era: 0, sign: 'stew', at: ['HEARTH', 'HEARTH'], raw: ['wheat', 'meat', 'fish', 'mushroom', 'berries', 'honey', 'herb'], t: 'Bread, roasts, soups and cakes. Never short of friends.', makes: set('bread', 'meat_cooked', 'fish_cooked', 'stew', 'soup', 'pie', 'cake') },
   binder: { n: 'Bookbinder', shop: 'Bindery', era: 1, sign: 'book_empty', at: ['WORKBENCH', 'DESK'], raw: ['cloth', 'hide', 'feather'], t: 'Paper, ledgers and almanacs, empty books, and copies of full ones.', makes: (id) => isBook(id) || ['book_empty', 'paper', 'ledger', 'almanac'].includes(id) },
   mechanic: { n: 'Mechanic', shop: 'Machine shop', era: 5, sign: 'revolver', at: ['WORKBENCH', 'ANVIL', 'FURNACE'], raw: ['iron', 'steel', 'silver', 'coal', 'wood', 'cloth', 'hide'], t: 'Firearms, cartridges, watches, lanterns, cars and planes.', makes: (id) => !!(ITEMS[id] && ITEMS[id].gun) || ['powder', 'bullet', 'shell', 'lantern', 'watch', 'motor', 'car', 'plane', 'steamer'].includes(id) },
+  // Those who bring in what others work with. goods: what they deal in; nobody has to make it, only to fetch it
+  farmer: { n: 'Farmer', shop: 'Farm shop', era: 0, sign: 'wheat', at: ['WORKBENCH', 'HEARTH'], raw: ['stick', 'wood', 'cloth', 'stone'], t: 'Works fields of their own outside the town: sows, hoes and brings in the harvest.', goods: ['wheat', 'cabbage', 'meat', 'hide'], makes: set('wheat', 'cabbage', 'meat', 'hide') },
+  gatherer: { n: 'Gatherer', shop: 'Wild pantry', era: 0, sign: 'berries', at: ['WORKBENCH', 'HEARTH'], raw: ['stick', 'wood', 'cloth', 'hide'], t: 'Knows where berries, herbs and mushrooms grow, and finds more of them than others.', goods: ['berries', 'mushroom', 'herb', 'honey', 'feather', 'stick'], makes: set('berries', 'mushroom', 'herb', 'honey', 'feather', 'stick') },
 };
 export const ORDER = Object.keys(CALLINGS), signOf = (id) => ORDER.indexOf(id);
 // ---- who may have which
 // Among the Azhurans the horns decide. Returns '' when somebody may, else why not: 'era', 'horns', 'young'
-export const SEATS = { noble: 8, middle: 5, common: 2 }, LOW = new Set(['cook']); // what those with few horns may do
+export const SEATS = { noble: 8, middle: 5, common: 2 }, LOW = new Set(['cook', 'farmer', 'gatherer']); // what those with few horns may do
 export function closed(id, m, era) { const C = CALLINGS[id]; if (!C) return 'none'; if (C.era > era) return 'era'; if (m.age < 14 && !m.divine) return 'young'; if (raceOf(m.cul).id === 'azhuran' && m.blood && m.blood.horns !== 1 && m.blood.horns < SEATS.middle && !LOW.has(id)) return 'horns'; return ''; }
 // What the licence costs. Nothing for those who belong to the realm.
 export const feeFor = (m, l, k) => (m.divine || (k && isOne(m, l, k.id)) ? 0 : 30 + (k ? k.era : 0) * 20);
@@ -31,7 +34,7 @@ export const cleanCalling = (c) => (c && typeof c === 'object' && CALLINGS[c.id]
 // ---- its goods
 const kept = new Map();
 // Everything it can make: recipes, the simple ones first. known: the latest age a people has reached
-export function recipesOf(id, known = 9) { let l = kept.get(id); if (!l) kept.set(id, (l = CALLINGS[id] ? RECIPES.filter((r) => CALLINGS[id].makes(r.out)).sort((a, b) => a.lvl - b.lvl) : [])); return l.filter((r) => !(r.era > known)); }
+export function recipesOf(id, known = 9) { let l = kept.get(id); if (!l) kept.set(id, (l = CALLINGS[id] && CALLINGS[id].goods ? CALLINGS[id].goods.map((out) => ({ out, need: {}, at: '', n: 1, lvl: 0 })) : CALLINGS[id] ? RECIPES.filter((r) => CALLINGS[id].makes(r.out)).sort((a, b) => a.lvl - b.lvl) : [])); return l.filter((r) => !(r.era > known)); }
 export const isWare = (id, item) => !!(CALLINGS[id] && ITEMS[item] && CALLINGS[id].makes(item));
 // Metals that people of an age have heard of. Nobody orders a sword of something no one has ever seen.
 const HEARD = [1, 1, 2, 3, 5, 6, 7];

@@ -1040,7 +1040,9 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 - **Prefeitura (`townhall` em `src/life/halls.js`, função `civic`):** toda cidade social da Idade do Bronze em diante tem uma, na lista própria `t.halls`. Não joga os dados do mundo. Se a cidade constrói o seu salão grande (`hall`, acima de 120 habitantes), a prefeitura dá lugar a ele, e o atendente trabalha lá.
 - **Onde não há prefeitura** (Idade da Pedra, aldeias Astranthropus), o ancião ou o governante anota o ofício.
 - **Ofícios (`src/mortal/callings.js`):** tabela única com o que cada um faz, as ferramentas e a matéria-prima. Um por vez, guardado em `m.calling`. A ordem da tabela é a ordem das placas (`SIGN0`...), então ofício novo entra no fim.
-- **Chifres:** abaixo de 5, só cozinheiro entre os artesanatos. Um chifre só abre tudo.
+- **Chifres:** abaixo de 5, só cozinheiro, fazendeiro e coletor (`LOW`, pedido do dono do jogo). Um chifre só abre tudo.
+- **Fazendeiro (`src/mortal/fields.js`):** cada nível da loja dá um campo da própria cidade, o mais perto dela. Semear trigo (9 h) ou repolho (13 h), capinar para adiantar e colher. O campo do jogador tem relógio próprio; os da cidade seguem a estação.
+- **Coletor:** acha mais em cada planta e às vezes mel. Os dois vendem produtos sem receita (`goods`) e recebem encomendas por quantidade.
 - **Oficina (`src/inside/shops.js`):** mora na página da caixa (`book.shops`), como as casas, e passa para os herdeiros. Ocupa um lote da cidade (`t: 'work'`). Uma por cidade, três por caixa, três níveis com 9 tipos de mercadoria cada.
 - **Venda:** por hora do mundo, conforme população, renome e preço. A cidade tem um limite do que gasta por dia, então a oficina rende perto de caçar e minerar. Sozinha vende um terço; com ajudante, quase tudo.
 - **Com o jogador dentro (`src/inside/customers.js`):** os fregueses são moradores de verdade, que entram, olham, pagam ou esperam no balcão com um "!".

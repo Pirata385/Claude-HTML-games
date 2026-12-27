@@ -31,6 +31,6 @@ export class Customers {
     if (b.step === 3) { if (b.fetch) { const o = b.fetch; if (q.orders.includes(o)) { this.S.done(q, o); this.H.m.bond(o.who.key, 5, { who: this.H.known(a) }); this.H.say(`${a.who.name} fetches the ${low(o.item, o.n)}.`); this.pay(); } this.leave(a); return; } /* somebody with a wish does not go away at once */ if (b.ask && q.asks.includes(b.ask)) { a.act = 'talk'; a.wait = 2; return; } this.leave(a); return; } this.leave(a);
   }
   // What is in the till goes into the purse of whoever stands beside it.
-  pay() { const q = this.q, m = this.H.m, n = Math.floor(q.till); if (n < 1) return 0; q.till -= n; m.gold += n; this.H.say(`+${n} coins`); this.V.app.sound.play('tap', 0.7); this.H.hud.fresh(); this.V.app.changed(); return n; }
+  pay() { const q = this.q, m = this.H.m, n = q && m ? Math.floor(q.till) : 0; if (n < 1) return 0; q.till -= n; m.gold += n; this.H.say(`+${n} coins`); this.V.app.sound.play('tap', 0.7); this.H.hud.fresh(); this.V.app.changed(); return n; }
 }
 export const hoursTo = (y, now) => Math.max(0, Math.round((y - now) * HOURS_PER_YEAR));

@@ -9,6 +9,7 @@ import { ITEMS } from '../mortal/items.js';
 import { isBook } from '../books/own.js';
 import { HOURS_PER_YEAR } from '../life/eras.js';
 import { planInside, open } from './plan.js';
+import { assign, till, cleanFields } from '../mortal/fields.js';
 import { KIT } from './kit.js';
 import { hashInt } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
@@ -18,7 +19,7 @@ export const TOP = LEVELS.length - 1;
 // What one asks for a thing: [name, times its worth, how many of those who look at it buy it]
 export const PRICES = [['Cheap', 0.8, 0.82], ['Fair', 1, 0.62], ['Dear', 1.3, 0.38], ['Steep', 1.7, 0.17]];
 export const SHORT = 1.4; // what the town is short of is worth more
-const BUNDLE = { arrow: 12, bullet: 12, shell: 8, powder: 4, paper: 3, bread: 2, soap: 2, stick: 6, wood: 4, coal: 6 };
+const BUNDLE = { arrow: 12, bullet: 12, shell: 8, powder: 4, paper: 3, bread: 2, soap: 2, stick: 6, wood: 4, coal: 6, wheat: 8, cabbage: 4, berries: 6, mushroom: 5, herb: 5, feather: 5, meat: 3, hide: 3 };
 const TERMS = [24, 40, 60], ASKS = 3, r3 = (v) => Math.round(v * 1000) / 1000, fin = Number.isFinite;
 export const worthOf = (id) => (isBook(id) ? 60 : ITEMS[id] ? ITEMS[id].v : 0);
 export const priceOf = (id, step = 1, short = false) => Math.max(1, Math.round(worthOf(id) * PRICES[step][1] * (short ? SHORT : 1)));
@@ -50,8 +51,8 @@ export class Shops {
   sync() {
     const ev = []; for (const q of this.list.slice()) {
       const t = this.life.town(q.town); if (!t) { this.list.splice(this.list.indexOf(q), 1); ev.push({ k: 'gone', q, t: null }); continue; } this.life.ensure(t); let b = this.building(q); if (b && b.p >= 1 && b.own > q.l) { q.l = b.own; q.at = this.life.year; if (q.l === 1) q.purse = spendOf(q, t, this.era(q)); ev.push({ k: 'done', q, t }); } else if (q.l > 0 && (!b || b.p < 0)) { const bag = [...q.box.bag, ...q.goods.map(([id, n]) => [id, n])].filter((e) => this.rnd() < 0.7); ev.push({ k: 'gone', q, t, bag }); q.l = 0; q.goods = []; q.box = { bag: [] }; q.asks = []; q.help = null; if (b) b.own = 0; }
-      if (!this.building(q)) { if (t.b.some((e) => e.s === q.s)) this.list.splice(this.list.indexOf(q), 1); else this._put(t, q, q.l ? 1 : 0.01); } else if (b && b.p >= 1 && b.e < this.era(q) && this.era(q) > 4 && b.e < 5) { b.e = this.era(q); t.v++; }
-    } return ev;
+      if (!this.building(q)) { if (t.b.some((e) => e.s === q.s)) this.list.splice(this.list.indexOf(q), 1); else this._put(t, q, q.l ? 1 : 0.01); } else if (b && b.p >= 1 && b.e < this.era(q) && this.era(q) > 4 && b.e < 5) { b.e = this.era(q); t.v++; } if (q.trade === 'farmer' && q.l) assign(this.life, t, q);
+    } till(this.life, this.list); return ev;
   }
   // The rooms, always the same ones, with everything in them that the trade needs.
   plan(q) { const key = `${q.town}|${q.s}|${q.l}|${q.trade}`; let P = plans.get(key); if (P) return P; const need = CALLINGS[q.trade].at, w = wishes(q), base = hashInt(q.town, q.s, 91 + q.l); for (let i = 0; i < 24; i++) { P = planInside(`work${q.l}`, base + i * 7919, { wish: w }); const n = {}; for (const p of P.props) n[p.k] = (n[p.k] || 0) + 1; if ([...new Set(need)].every((k) => n[k]) && n.CHEST && n.COUNTER && open(P)) break; } P.own = true; if (plans.size > 20) plans.clear(); plans.set(key, P); return P; }
@@ -73,7 +74,7 @@ export class Shops {
   // What somebody would like to have made. who: { key, name }
   ask(q, who, craft) {
     const t = this.life.town(q.town), era = this.era(q); if (!t) return null; const top = spendOf(q, t, era) * 2.2, l = asked(q.trade, era, craft).filter((r) => worthOf(r.out) <= top && !q.asks.some((o) => o.item === r.out) && !q.orders.some((o) => o.item === r.out)); if (!l.length) return null; const w = l.map((r) => 1 / Math.pow(worthOf(r.out) + 12, 0.35)); let s = w.reduce((a, b) => a + b, 0) * this.rnd(), r = l[0]; for (let i = 0; i < l.length; i++) { s -= w[i]; if (s <= 0) { r = l[i]; break; } }
-    const v = worthOf(r.out), many = v < 12 ? 4 + Math.floor(this.rnd() * 6) : v < 30 ? 2 + Math.floor(this.rnd() * 3) : v < 90 && this.rnd() < 0.4 ? 2 : 1, n = (BUNDLE[r.out] > 7 ? 24 : many), h = TERMS[Math.floor(this.rnd() * TERMS.length)], hurry = h === TERMS[0] ? 1.15 : 1;
+    const v = worthOf(r.out), basket = CALLINGS[q.trade].goods ? 10 + Math.floor(this.rnd() * (v < 5 ? 26 : 10)) : 0, many = basket || (v < 12 ? 4 + Math.floor(this.rnd() * 6) : v < 30 ? 2 + Math.floor(this.rnd() * 3) : v < 90 && this.rnd() < 0.4 ? 2 : 1), n = (!basket && BUNDLE[r.out] > 7 ? 24 : many), h = TERMS[Math.floor(this.rnd() * TERMS.length)], hurry = h === TERMS[0] ? 1.15 : 1;
     return { id: `o${Math.floor(this.life.year * 1000)}-${Math.floor(this.rnd() * 1e6)}`, item: r.out, n, pay: Math.max(4, Math.round(v * n * (1.45 + q.fame * 0.004) * hurry)), h, who: { key: who.key, name: who.name }, y: r3(this.life.year) };
   }
   // The word is given: from now on the time runs.
@@ -108,5 +109,5 @@ const order = (o) => (o && typeof o === 'object' && typeof o.id === 'string' && 
 const bagOf = (l) => (Array.isArray(l) ? l : []).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1 && fin(e[1])).slice(0, 80).map((e) => [e[0], Math.floor(e[1])]);
 export function cleanShops(l) {
   const o = []; for (const q of Array.isArray(l) ? l : []) { if (!q || o.length >= MOST || !CALLINGS[q.trade] || ![q.town, q.s, q.x, q.z, q.l].every(fin) || o.some((e) => e.town === q.town)) continue; const n = (v, a, b, d = 0) => (fin(v) ? clamp(v, a, b) : d);
-    o.push({ town: q.town, s: q.s, x: q.x, z: q.z, r: n(q.r, -10, 10), trade: q.trade, l: Math.floor(n(q.l, 0, TOP)), name: typeof q.name === 'string' && q.name ? q.name.slice(0, 40) : CALLINGS[q.trade].shop, by: n(q.by, 0, 9e15), goods: bagOf(q.goods).slice(0, TOP * RACK).map((e, i) => [e[0], Math.min(99, e[1]), Math.floor(n((q.goods.filter((f) => Array.isArray(f) && ITEMS[f[0]] && f[1] >= 1)[i] || [])[2], 0, PRICES.length - 1, 1))]), box: { bag: bagOf(q.box && q.box.bag), ...(q.box && q.box.worn && typeof q.box.worn === 'object' ? { worn: q.box.worn } : {}) }, till: Math.round(n(q.till, 0, 1e6)), purse: n(q.purse, 0, 1e5), fame: n(q.fame, 0, 100), asks: (Array.isArray(q.asks) ? q.asks : []).map(order).filter(Boolean).slice(0, ASKS), orders: (Array.isArray(q.orders) ? q.orders : []).map(order).filter((e) => e && fin(e.due)).slice(0, 12), help: q.help && fin(q.help.i) && typeof q.help.name === 'string' && fin(q.help.paid) ? { i: q.help.i, key: String(q.help.key || ''), name: q.help.name.slice(0, 40), wage: n(q.help.wage, 1, 500, 20), paid: q.help.paid, owed: n(q.help.owed, 0, 9) } : null, at: n(q.at, -1e9, 1e9), sum: n(q.sum, 0, 1e9), ...(q.made > 0 ? { made: Math.floor(n(q.made, 0, 1e6)) } : {}) }); } return o;
+    o.push({ town: q.town, s: q.s, x: q.x, z: q.z, r: n(q.r, -10, 10), trade: q.trade, l: Math.floor(n(q.l, 0, TOP)), name: typeof q.name === 'string' && q.name ? q.name.slice(0, 40) : CALLINGS[q.trade].shop, by: n(q.by, 0, 9e15), goods: bagOf(q.goods).slice(0, TOP * RACK).map((e, i) => [e[0], Math.min(99, e[1]), Math.floor(n((q.goods.filter((f) => Array.isArray(f) && ITEMS[f[0]] && f[1] >= 1)[i] || [])[2], 0, PRICES.length - 1, 1))]), box: { bag: bagOf(q.box && q.box.bag), ...(q.box && q.box.worn && typeof q.box.worn === 'object' ? { worn: q.box.worn } : {}) }, till: Math.round(n(q.till, 0, 1e6)), purse: n(q.purse, 0, 1e5), fame: n(q.fame, 0, 100), asks: (Array.isArray(q.asks) ? q.asks : []).map(order).filter(Boolean).slice(0, ASKS), orders: (Array.isArray(q.orders) ? q.orders : []).map(order).filter((e) => e && fin(e.due)).slice(0, 12), help: q.help && fin(q.help.i) && typeof q.help.name === 'string' && fin(q.help.paid) ? { i: q.help.i, key: String(q.help.key || ''), name: q.help.name.slice(0, 40), wage: n(q.help.wage, 1, 500, 20), paid: q.help.paid, owed: n(q.help.owed, 0, 9) } : null, at: n(q.at, -1e9, 1e9), sum: n(q.sum, 0, 1e9), ...(q.made > 0 ? { made: Math.floor(n(q.made, 0, 1e6)) } : {}), ...(q.fields ? { fields: cleanFields(q.fields) } : {}) }); } return o;
 }

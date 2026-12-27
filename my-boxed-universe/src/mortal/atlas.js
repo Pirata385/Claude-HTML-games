@@ -1,5 +1,6 @@
 // What stands on the map of whoever walks through a world: work, places heard of, home, realms and towns, the marks the
 // player has made, and what lies about in between. Plain records without any drawing (ui/map.js).
+import { CROPS, placeOf, ripeOf, hoursLeft } from './fields.js';
 import { goalOf, ready } from './quests.js';
 import { realmOf } from './citizen.js';
 import { hallOf } from '../life/halls.js';
@@ -19,6 +20,7 @@ export function gather(m, l, w, S) {
   for (const q of m.marks) put('told', 'told', q.x, q.z, q.n, 'Somebody told you about it.', { big: 3, told: q });
   for (const q of S.homes ? S.homes.list : []) { const t = l.town(q.town); const pets = q.barn && q.barn.p >= 1 ? m.pets.filter((p) => p.barn === q.town).map((p) => p.n) : []; put(q.l ? 'house' : 'land', 'home', q.x, q.z, q.l ? 'Your house' : 'Your land', `${t ? `In ${t.name}.` : ''}${q.l ? '' : ' Nothing stands on it yet.'}${pets.length ? ` In the stable: ${pets.join(', ')}.` : ''}`.trim(), { big: 4 }); }
   for (const q of S.shops ? S.shops.list : []) { const t = l.town(q.town), n = q.orders.length; put('house', 'home', q.x, q.z, q.l ? q.name : 'Land for your workshop', `${t ? `In ${t.name}.` : ''}${q.l ? (n ? ` ${n} ${n === 1 ? 'order' : 'orders'} to finish.` : '') : ' Nothing stands on it yet.'}`.trim(), { big: 4 }); }
+  for (const q of S.shops ? S.shops.list : []) for (const f of q.fields || []) { const p = placeOf(l, q, f); if (p) put('land', 'home', p.x, p.z, 'Your field', !f.k ? 'Nothing is sown.' : ripeOf(f, l.year) >= 1 ? `The ${CROPS[f.k].n} can be brought in.` : `The ${CROPS[f.k].n} need${CROPS[f.k].n.endsWith('s') ? '' : 's'} another ${Math.max(1, Math.round(hoursLeft(f, l.year)))} hours.`, { big: 3 }); }
   for (const p of m.pets || []) if (p.wait) put('pet', 'home', p.wait.x, p.wait.z, p.n, 'Waits for you here.', { big: 3 });
   for (const q of book.placed || []) if (q.k === 'tent') put('tent', 'home', q.x, q.z, 'Your tent', 'You can sleep in it.', { big: 2 }); for (const q of book.graves || []) put('grave', 'home', q.x, q.z, `Grave of ${q.name}`, q.bag && q.bag.length ? 'What they carried is still there.' : '', { big: 1 }); if (m.recall) put('recall', 'home', m.recall.x, m.recall.z, 'Where Recall leads', 'Your spell brings you back here.', { big: 2 });
   for (const q of S.wells || []) if (q.seen || m.wells[q.id]) put('well', 'places', q.x, q.z, q.name[0].toUpperCase() + q.name.slice(1), `${ELEMENTS[q.el] ? ELEMENTS[q.el].n : 'Old'} magic.${m.wells[q.id] ? ' You have drunk from it.' : ''}`, { c: ELEMENTS[q.el] && ELEMENTS[q.el].c }); if (S.gate) put('gate', 'places', S.gate.x, S.gate.z, 'The old gate', 'It leads to other worlds.', { big: 2 });

@@ -80,7 +80,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Each is born to an element that shows in its coat: air, water, plants, earth or fire. A few in a hundred carry light, shadow or plasma instead: white with golden eyes, black as pitch, or glowing.
 - There are only a few in a box, each with a lair and a territory. They hunt, sleep, take off, circle and land. Now and then, years apart, one that can fly comes down on a town; guards shoot at it, houses burn, and the chronicle tells how it went.
 - **Meet one:** it warns first. Go back slowly, or creep. Then it fights with teeth, from the air, and with its breath, and every element does something else to you. It draws breath before; that is the moment to dodge or to raise a shield.
-- **Win one over** with several large meals, thrown while it is calm or too weak to be proud. It follows you, fights for you, carries you over land and through the air, and breathes where you look.
+- **Win one over** with several large meals, thrown while it is calm or too weak to be proud. It follows you, fights for you, carries you over land and through the air, and breathes where you look. Drakes and basilisks follow as well, but nobody sits between their spikes.
 - New boxes are born with them unless you say no. In any other box **Beasts, Dragons** sets one down, in the coat you choose. The workshop can change them, and what comes out still flies and breathes.
 
 **Nature**
@@ -132,7 +132,8 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
 - **Below the ground** crypts have their dead, mines their nests, halls their stone guardians, each with a master and a chest.
 - **Magic** belongs to the world. Wells of six elements (ember, frost, root, storm, tide, star) teach the first twelve spells to humans, which are cheaper on land of their own kind. The other thirty are taught in schools, see below. Azhurans and Astranthropus who drink learn nothing and have to bear it: lightning shows their bones, fire, frost and roots take hold of them, stars turn their heads. It costs a quarter of their health and never the last of it. The well of the tide is only water.
-- **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. Build or buy a raft or a sailing boat.
+- **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. A beast with spikes, plates, a sail or a shell carries nobody. Build or buy a raft or a sailing boat.
+- **Saddles** are made at a workbench or bought from farmers and traders, laid on once, and fit every back. Without one you can ride as well, only much worse: the beast is slower and strays, and whoever gallops, turns hard, jumps or is hit loses balance and falls off. High up it takes you down first. Practice helps.
 - Choose how rough the world is: Gentle, Fair or Harsh.
 - Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
 
@@ -294,7 +295,7 @@ src/life       the simulation: towns, realms, wars, herds, history (life), weath
                breath (breath) and where a long body can be hit (beads), the ground as bodies feel it (relief), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the magic of the schools at work (sorcery, grand), what a realm remembers of its rulers (memory), their statues (honour), libraries and schools of magic (halls), the Azhurans: who they are by birth (azhuran), their thrones
                and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits (pose), the skeleton
-               (bones), how a body lies on uneven ground (lay), and the
+               (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles (tack), and the
                hand-made people
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
 src/books      which book stands where (library), what happened (facts, lives), studies (studies, arcana), what is made up (tales, lore), how a sentence is put together (words),
@@ -318,7 +319,7 @@ src/mortal     the life without powers: things and recipes (items), the person (
                what enemies carry (outfit), wells and those who should not drink from them (recoil), prices
                (trade), what people say (talk), tasks (quests) and those of a court (errands), wells and spells (magic), ranks, lessons and what they cost (academy), the player's use of magic (mage), the trials (trials), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
-               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), children (kin), what the map shows (atlas) and the marks on it (pins),
+               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), riding with a saddle and without (saddle), children (kin), what the map shows (atlas) and the marks on it (pins),
                the dragon in an Azhuran (form, dragon) and the arts of its blood: the trees (elements) and the player's use of them (adept)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,

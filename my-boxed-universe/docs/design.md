@@ -914,3 +914,27 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 ## Carne assada
 - Quem morre em chamas (`ablaze`, `sear`) dá carne ou peixe assado. Vale para sopro, magia, armas quentes, visão de calor, meteoro, vulcão e raio.
 
+# Ajustes: montarias (dezembro de 2026)
+
+## Onde o cavaleiro senta (`src/creatures/seat.js`)
+- **O defeito:** a altura do assento vinha de um número só do plano do corpo, no meio da espinha, menos 86 cm. Corcova, crista, largura, inclinação e o balanço dos ossos ficavam de fora, e as pernas tinham sempre a mesma abertura. Em 39 montáveis, quase todos os grandes engoliam as pernas ou metade do corpo, e os marinhos levavam o jogador com água pelo peito.
+- **A solução:** a pele do animal vira um relevo visto de cima. Dali saem o lugar mais plano e livre das costas, a altura exata, e quanto as pernas precisam abrir para não entrar no corpo. Vale para as espécies da Terra, as nativas de cada mundo e as da oficina, sem lista escrita à mão.
+- O cavaleiro usa a mesma matriz dos ossos que movem a pele naquele ponto: inclina-se na ladeira, balança no galope e vira com o dragão.
+- Na água, o animal flutua com as costas logo acima da superfície.
+- Quem desce fica ao lado do animal, longe o bastante para o corpo dele, e não mais dentro.
+
+## Quem não se monta
+- Regra pelas partes do corpo (`armed`): espinhos nas costas, placas, vela, casco ou couraça. Anquilossauro, estegossauro, espinossauro, dimetrodonte, gliptodonte, dunkleosteus, drake e basilisco. O que fica na cauda não conta, nem calombos rasos na pele, como os do tiranossauro.
+- Wyvern, dragão, lung e hidra têm uma crista fina, que agora falha no lugar da sela.
+- Eles continuam podendo ser domados e seguem o jogador. Só não carregam ninguém.
+
+## Selas (`src/creatures/tack.js`, `src/mortal/saddle.js`)
+- Bancada: 5 couros, 2 madeiras, 1 vareta. Também com fazendeiros e comerciantes. Uma sela serve em qualquer animal, fica nele e é salva com ele. Se o animal morre ou é solto, ela volta para a bolsa.
+- O modelo (manta, assento, abas, barrigueira e estribos) é costurado sobre o relevo de cada espécie e preso aos ossos da pele. Um desenho a mais por animal selado.
+
+## Sem sela
+- Passo de 85%, galope de 66%, voo de 72%. O animal responde devagar e desvia sozinho.
+- **Equilíbrio:** cai acima de meia velocidade, com curva fechada, salto e pancada; volta parado ou ao passo. Sem prática, um galope reto dura uns seis segundos. Riding and sailing 20 dobra esse tempo.
+- Ao zerar, o jogador cai ao lado, se machuca pela velocidade e nunca morre disso. No ar, o animal desce primeiro.
+- Antes a sela não existia, então os animais já domados começam sem ela.
+- Um animal marinho em terra só se arrasta, em vez de galopar.

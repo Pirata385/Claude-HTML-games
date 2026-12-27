@@ -3,12 +3,13 @@
 // uniform, orders that end at an hour, and a rank less for whoever fails. Rules and words only; what happens out there is
 // followed by service.js, what one reads is in ui/service.js.
 //   m.career: { a: 'army' | 'legion', k: realm, t: town one serves in, r: rank, pts, y: since, day: last day that was paid,
-//     owed, strikes, done, call: when the last roll call was, order, whip: a punishment that is still to come }
+//     owed, strikes, done, call: when the last roll call was, order, whip: a punishment that is still to come, kit: what was handed out }
 import { SPECIES } from '../creatures/species.js';
 import { HOURS_PER_YEAR } from '../life/eras.js';
 import { raceOf, social } from '../life/races.js';
 import { guardOf, heldBy } from '../life/conquest.js';
 import { wayTo } from './talk.js';
+import { ITEMS } from './items.js';
 import { clamp } from '../core/noise.js';
 // at: points it takes, pay: coins a day, men: how many walk with one on an order, t: what it means
 export const ARMIES = {
@@ -20,13 +21,15 @@ export const ARMIES = {
     { n: 'Subduer', at: 150, pay: 52, men: 1, t: 'Is sent alone to a town, and comes back with a town. Roll call every other morning.' }, { n: 'Tribune', at: 240, pay: 74, men: 2, t: 'Two wardens fly with you.' }, { n: 'Legate', at: 350, pay: 100, men: 3, t: 'Leads others down out of the sky. Three wardens fly with you.' }, { n: 'Conqueror', at: 480, pay: 140, men: 4, t: 'Answers to nobody but the eldest. Names the town that the legion takes next.' }] },
 };
 export const UNIFORM = 'uniform_legion', DAY = 4; // days in a year
+// What is handed out on the first day: [thing, how many, does it go back]
+export const kitOf = (a, era) => (a === 'legion' ? [[UNIFORM, 1, true]] : era > 4 ? [[era > 5 ? 'pistol' : 'revolver', 1, true], ['bullet', 24]] : [[['spear_stone', 'spear_bronze', 'spear_iron', 'spear_iron', 'spear_steel'][era] || 'spear_iron', 1, true], ['shield_wood', 1, true]]);
 const HOUR = 1 / HOURS_PER_YEAR, r3 = (v) => Math.round(v * 1000) / 1000, fin = Number.isFinite, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const ranksOf = (c) => ARMIES[c.a].ranks, rankOf = (c) => ranksOf(c)[c.r], topOf = (c) => c.r >= ranksOf(c).length - 1, nextOf = (c) => ranksOf(c)[c.r + 1] || null;
 export const dayOf = (year) => Math.floor(year * DAY + 1e-9), hourOf = (year) => ((year * HOURS_PER_YEAR) % 24 + 24) % 24;
 export const payOf = (c, era) => Math.round(rankOf(c).pay * (1 + era * 0.22));
 // ---- to join and to leave. Returns '' or why not: 'young', 'horns', 'race', 'wanted', 'out'
 export function mayServe(m, l, t) { const k = l.realm(t.k), R = raceOf(t.cul); if (!k) return 'none'; if (m.age < 16 && !m.divine) return 'young'; if (R.apart && raceOf(m.cul) !== R) return 'race'; if (raceOf(m.cul).id === 'azhuran' && m.blood && m.blood.horns !== 1 && m.blood.horns < 5) return 'horns'; if ((m.law[k.id] || 0) >= 25) return 'wanted'; if (((m.out || {})[k.id] || -99) > l.year - 3) return 'out'; return ''; }
-export function enlist(m, l, t) { const a = raceOf(t.cul).apart ? 'legion' : 'army'; m.career = { a, k: t.k, t: t.id, r: 0, pts: 0, y: r3(l.year), day: dayOf(l.year), owed: 0, strikes: 0, done: 0, call: r3(l.year), order: null }; return m.career; }
+export function enlist(m, l, t) { const a = raceOf(t.cul).apart ? 'legion' : 'army'; m.career = { a, k: t.k, t: t.id, r: 0, pts: 0, y: r3(l.year), day: dayOf(l.year), owed: 0, strikes: 0, done: 0, call: r3(l.year), kit: [], order: null }; return m.career; }
 // ---- orders. ctx: { camps, deep, ring(town): how far out one walks around it, dry(x, z) }
 const near = (l, t, L, far) => L.filter((q) => dist(q, t) < far).sort((a, b) => dist(a, t) - dist(b, t));
 export function orderFor(l, c, ctx, R = Math.random) {
@@ -79,5 +82,5 @@ export function missed(c, year) { if (!calledOn(c, year)) return null; c.call = 
 export function wages(c, year, era) { const d = dayOf(year), n = clamp(d - c.day, 0, 4); c.day = d; c.owed += n * payOf(c, era); return n; }
 export function cleanCareer(c) {
   if (!c || typeof c !== 'object' || !ARMIES[c.a] || !fin(c.k) || !fin(c.t)) return null; const n = (v, a, b, d = 0) => (fin(v) ? clamp(v, a, b) : d), o = c.order, KINDS = ['patrol', 'watch', 'swift', 'hunt', 'camp', 'lair', 'defend', 'march', 'tribute', 'subdue'], ok = o && typeof o === 'object' && KINDS.includes(o.k) && fin(o.due) && fin(o.n) && fin(o.pts) && typeof o.title === 'string' && typeof o.text === 'string' && ['x', 'z', 'to', 'foe', 'hid', 'deep', 'gold'].every((q) => o[q] === undefined || fin(o[q])) && (!['patrol', 'watch'].includes(o.k) || (Array.isArray(o.at) && o.at.length && o.at.every((p) => Array.isArray(p) && p.every(fin)))) && (o.k !== 'hunt' || typeof o.s === 'string');
-  return { a: c.a, k: c.k, t: c.t, r: Math.floor(n(c.r, 0, ARMIES[c.a].ranks.length - 1)), pts: n(c.pts, 0, 1e5), y: n(c.y, -1e9, 1e9), day: n(c.day, -1e9, 1e9), owed: Math.round(n(c.owed, 0, 1e5)), strikes: Math.floor(n(c.strikes, 0, 3)), done: Math.floor(n(c.done, 0, 1e6)), call: n(c.call, -1e9, 1e9), ...(c.whip ? { whip: 1 } : {}), order: ok ? { ...o, title: o.title.slice(0, 80), text: o.text.slice(0, 400), got: n(o.got, 0, 999), done: o.done ? 1 : 0, id: String(o.id || 's').slice(0, 40), ...(o.k === 'patrol' ? { got: Math.min(Math.floor(n(o.got, 0, 9)), o.at.length - (o.done ? 0 : 1)) } : {}) } : null };
+  return { a: c.a, k: c.k, t: c.t, r: Math.floor(n(c.r, 0, ARMIES[c.a].ranks.length - 1)), pts: n(c.pts, 0, 1e5), y: n(c.y, -1e9, 1e9), day: n(c.day, -1e9, 1e9), owed: Math.round(n(c.owed, 0, 1e5)), strikes: Math.floor(n(c.strikes, 0, 3)), done: Math.floor(n(c.done, 0, 1e6)), call: n(c.call, -1e9, 1e9), ...(c.whip ? { whip: 1 } : {}), kit: (Array.isArray(c.kit) ? c.kit : []).filter((id) => ITEMS[id]).slice(0, 4), ...(fin(c.sent) ? { sent: c.sent } : {}), order: ok ? { ...o, title: o.title.slice(0, 80), text: o.text.slice(0, 400), got: n(o.got, 0, 999), done: o.done ? 1 : 0, id: String(o.id || 's').slice(0, 40), ...(o.k === 'patrol' ? { got: Math.min(Math.floor(n(o.got, 0, 9)), o.at.length - (o.done ? 0 : 1)) } : {}) } : null };
 }

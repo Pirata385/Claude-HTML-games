@@ -7,6 +7,7 @@ import { ringOf } from '../life/ring.js';
 import { raceOf } from '../life/races.js';
 import { personName } from '../life/names.js';
 import { leave } from './citizen.js';
+import { ITEMS } from './items.js';
 import { Rng } from '../core/rng.js';
 const ARMED = new Set(['guard', 'soldier', 'archer', 'captain']), R = Math.random;
 export class Service {
@@ -25,7 +26,7 @@ export class Service {
   next() { const o = orderFor(this.l, this.c, this._ctx(), R); if (o) { this.H.hud.track = o.id; this.H.hud.goalT = 0; this.app.changed(); } return o; }
   // Back in the garrison. Returns { pay, done, whip }
   report() { const c = this.c, m = this.m; wages(c, this.l.year, this.era); const pay = c.owed; c.owed = 0; const whip = c.whip; if (whip) { c.whip = 0; m.hp = Math.max(1, Math.min(m.hp, m.maxHp * 0.3)); } const done = c.order && c.order.done ? finish(c, this.era) : null; m.gold += pay + (done ? done.coins : 0); if (done) { m.done++; m.deeds[c.k] = (m.deeds[c.k] || 0) + 2; } this.app.changed(); return { pay, done, whip }; }
-  discharge(driven) { const m = this.m, c = this.c; if (!c) return; if (driven && c.a === 'legion') leave(m, this.l, c.k, true); m.career = null; this.dismiss(); if (m.gear.body === UNIFORM) { m.gear.body = null; this.H.r.redress(); } if (m.has(UNIFORM)) m.take(UNIFORM, m.count(UNIFORM)); this.H.hud.goalT = 0; this.app.changed(); }
+  discharge(driven) { const m = this.m, c = this.c; if (!c) return; if (driven && c.a === 'legion') leave(m, this.l, c.k, true); m.career = null; this.dismiss(); /* what was handed out goes back, or is paid for */ for (const id of c.kit || []) if (m.has(id)) m.take(id, 1); else m.gold = Math.max(0, m.gold - ITEMS[id].v); this.H.r.redress(); this.H.hud.fresh(); this.H.hud.goalT = 0; this.app.changed(); }
   // ---- the order in the field
   hear(e) { const c = this.c; if (!c || !c.order || !report(c.order, e)) return; const o = c.order; this.H.hud.goalT = 0; if (o.done) { this.H.say(`${o.title}: done. Report in ${(this.town || { name: 'the garrison' }).name}.`, true); this.app.sound.play('horn', 0.4); } else if (!['watch', 'patrol'].includes(o.k)) this.H.hud.work && this.H.hud.work(o.got / o.n); this.app.changed(); }
   // Somebody has been struck down by the player or by those who follow them.
@@ -59,9 +60,9 @@ export class Service {
       else if (o.k === 'watch') { const p = o.at[0]; if (Math.hypot(p[0] - h.x, p[1] - h.z) < 6 && h.mode !== 'fly') { this.hear({ k: 'stand', s: d }); this.H.hud.work(o.got / o.n); } }
       else if (o.k === 'swift') { const q = l.town(o.to); if (q && Math.hypot(q.x - h.x, q.z - h.z) < 60) this.hear({ k: 'over', town: q.id }); }
       else if ((o.k === 'subdue' || o.k === 'tribute') && !l.town(o.to)) { c.order = null; this.H.say('There is nobody left to speak to. The order has settled itself.', true); }
-      else if ((o.k === 'defend' || o.k === 'march') && !l.units.some((u) => u.k === (o.k === 'defend' ? o.foe : c.k) && u.state !== 'home' && (o.k === 'march' || u.to === o.to)) && this.done0 !== o.id) { this.done0 = o.id; o.due = Math.min(o.due, l.year + 0.02); this.H.say(`It is over at ${(l.town(o.to) || { name: 'the gates' }).name}. Report, or be late.`, true); if (o.got > 0) { o.done = 1; this.H.hud.goalT = 0; } }
+      else if ((o.k === 'defend' || o.k === 'march') && !l.units.some((u) => u.k === (o.k === 'defend' ? o.foe : c.k) && u.state !== 'home' && (o.k === 'march' || u.to === o.to)) && this.done0 !== o.id) { this.done0 = o.id; this.H.hud.goalT = 0; if (o.got > 0) { o.done = 1; this.H.say(`It is over at ${(l.town(o.to) || { name: 'the gates' }).name}, and you were there. Report in ${t.name}.`, true); } else { c.order = null; this.H.say(`It is over at ${(l.town(o.to) || { name: 'the gates' }).name}, without you. Ask for another order.`, true); } this.app.changed(); }
     }
-    if (late(o, l.year)) this._failed('The hour has passed.'); this._call(c, l); 
+    if (late(o, l.year)) this._failed('The hour has passed.'); this._call(c, l);
   }
   _failed(why) {
     const c = this.c, o = c.order, e = fail(c, this.l.year); this.app.sound.play('undo', 0.8); this.H.hud.goalT = 0; if (e.out) { this.H.say(`${why} ${c.a === 'legion' ? 'The legion has no use for you, and the village has none either.' : 'You are sent home. The spear stays here.'}`, true); this.discharge(true); return; } this.H.say(`${why} ${o ? `${o.title}: failed.` : ''} ${e.down ? `You are ${/^[AEIOU]/.test(rankOf(c).n) ? 'an' : 'a'} ${rankOf(c).n.toLowerCase()} again.` : c.a === 'legion' ? 'They will not forget it.' : 'The sergeant says nothing, which is worse.'}`, true); this.app.changed();

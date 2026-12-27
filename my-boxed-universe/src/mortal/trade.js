@@ -14,4 +14,4 @@ export const TRADERS = Object.keys(WARES);
 export function stockOf(t, p, era, year) { const f = WARES[p.job]; if (!f) return []; const s = seedFrom(p.key), q = Math.floor(year * 4), l = f(era).filter((_, i) => i < 2 || hash2(s, i, q) < 0.72); return l.map(([id, n], i) => [id, Math.max(1, Math.round(n * (0.5 + hash2(s + 7, i, q) * 0.8)))]); }
 export const purseOf = (p, era) => ({ trader: 190, smith: 130, ruler: 260, priest: 60, fisher: 45 }[p.job] || 28) + era * ({ trader: 90, smith: 60, doctor: 30, clerk: 25 }[p.job] || 8) + (era > 4 ? 120 : 0);
 export const buyPrice = (id, tie, speech) => Math.max(1, Math.ceil(ITEMS[id].v * clamp(1.5 - tie * 0.0025 - speech * 0.006, 1, 1.9)));
-export const sellPrice = (id, tie, speech) => (ITEMS[id].k === 'quest' || !ITEMS[id].v ? 0 : Math.floor(ITEMS[id].v * clamp(0.5 + tie * 0.0015 + speech * 0.005, 0.3, 0.88)));
+export const sellPrice = (id, tie, speech) => (ITEMS[id].k === 'quest' || ITEMS[id].issued || !ITEMS[id].v ? 0 : Math.floor(ITEMS[id].v * clamp(0.5 + tie * 0.0015 + speech * 0.005, 0.3, 0.88)));

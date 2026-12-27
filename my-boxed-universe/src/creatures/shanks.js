@@ -16,10 +16,10 @@ export function furled(G) {
   return { off: [low[0] - W.at[2], low[1] - W.at[1]], lead: [d[0] / deep, d[1] / deep, 0], s: [arm / (W.span * 0.42), Math.min(1, deep / chord), hand / (W.span * 0.58), Math.min(1, deep / chord)] };
 }
 export function footed(G) {
-  if (G.bird || (G.kind !== 'fly' && G.kind !== 'bug')) return G; const S = G.spine, r = Math.max(...S.map((q) => q[3])), mid = S[S.length >> 1][1];
+  if (G.bird || (G.kind !== 'fly' && G.kind !== 'bug')) return G; const S = G.spine, r = Math.max(...S.map((q) => q[3])), mid = (S[0][1] + S[S.length - 1][1]) / 2; // an arched back stays arched
   if (G.kind === 'bug') { const c = (G.parts || []).find((p) => p.k === 'crawlers' && p.floor !== undefined); return { ...lifted(G, (c ? -c.floor : r * 1.6 - mid)), bird: true }; }
   if ((G.legs || []).length) return { ...G, kind: 'walk', air: true, bird: true }; const W = (G.parts || []).find((p) => p.k === 'wings'); if (!W) return G;
-  const a = S[0][0], b = S[S.length - 1][0], L = (b - a) / 0.92, N = G.neck && G.neck.length ? G.neck[G.neck.length - 1][0] - b : 0, skin = W.kind === 'skin', H = skin ? clamp(Math.min(W.span * 0.29, L * 1.05), r * 1.7, L * 1.4) : r + L * (0.24 + 0.5 * clamp(N / L, 0, 0.8)), z = lerp(a, b, skin ? 0.16 : 0.42), low = H - r, C = G.col;
+  const a = S[0][0], b = S[S.length - 1][0], L = (b - a) / 0.92, N = G.neck && G.neck.length ? G.neck[G.neck.length - 1][0] - b : 0, skin = W.kind === 'skin', H = skin ? clamp(Math.min(W.span * 0.29, L * 1.05), r * 1.7, L * 1.4) : Math.max(r + L * 0.12, r * 0.6 + L * (0.32 + 0.5 * clamp(N / L, 0, 0.8))), z = lerp(a, b, skin ? 0.16 : 0.42), low = H - r, C = G.col;
   const leg = skin ? { x: r * 0.8, xf: r * 1.25, p: [[z, H - r * 0.2], [z + low * 0.3, H * 0.52], [z - low * 0.12, H * 0.2], [z + L * 0.03, 0]], r: [r * 0.42, r * 0.25, r * 0.15, r * 0.12], toe: L * 0.13 } : { x: r * 0.45, xf: r * 0.55, p: [[z, H - r * 0.4], [z + low * 0.28, H - r * 0.4 - low * 0.32], [z - low * 0.3, low * 0.42], [z + L * 0.03, 0]], r: [r * 0.42, r * 0.22, r * 0.11, r * 0.095], toe: L * 0.17 };
   return { ...lifted(G, H - mid), kind: 'walk', air: true, bird: true, prop: skin || undefined, legs: [{ on: 'hip', foot: 'bird', ...leg }], col: { ...C, leg: C.side || C.back, shin: C.leg || C.back, foot: C.leg || C.back, ...(skin ? { bone: C.leg } : {}) } };
 }

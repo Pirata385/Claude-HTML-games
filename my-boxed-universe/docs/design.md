@@ -1049,3 +1049,12 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 - **Pedidos:** só do que é possível fazer naquela era e com aquela habilidade. No prazo dão renome; atrasados tiram.
 - **Peças novas:** móveis, roupas, joias, sabão, sopas e outras mercadorias (`goods`). Móvel feito por você vai para o depósito da sua casa.
 - **Desenho:** `src/build/civic.js`. A placa é um modelo à parte, com o mesmo desenho do ícone.
+
+# Ajuste: cada bando no seu território (dezembro de 2026)
+- **O defeito:** perto do jogador, os bichos vinham de uma malha de quadrados de 64 m e outra de 32 m, e cada quadrado sorteava o seu bando sem olhar os vizinhos. Medido em quatro mundos: 10 a 15 bandos de até 7 espécies num raio de 120 m, outra espécie a uns 30 m, caçador e presa a 17 m, e nenhum lugar vazio.
+- **Regra nova (`src/life/range.js`):** cada espécie tem um espaço em volta do bando, conforme tamanho e dentes (`roomOf`), e a distância entre dois bandos (`gapOf`) soma os dois e cresce 20% entre caçador e presa. Vale também entre bandos da mesma espécie. Terra, água e ar não se atrapalham.
+- **Perto da câmera (`wilds.js`):** uma malha por ambiente. Entre dois candidatos próximos demais fica o de maior prioridade, e os bandos da simulação valem mais que todos. Resultado: 1 ou 2 bandos em 120 m e lugares sem ninguém.
+- **Na caixa inteira (`web.js`, `life.js`):** bandos nascem afastados, evitam a terra dos outros ao andar e contornam quem está no caminho. Um bando só se divide se houver terra livre por perto.
+- **Caçadas:** os caçadores agora ficam longe da presa e saem para caçar até 150 m, de vez em quando, e voltam andando.
+- Mundos novos com a mesma seed têm história um pouco diferente de antes, porque os bandos andam por outros caminhos.
+

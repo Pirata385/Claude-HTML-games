@@ -89,7 +89,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - What breaks a tree leaves its mark: tall beasts tear off branches, woodcutters fell trunks, and so do storms, lightning and your own hands. The box remembers it.
 - **Beasts walk on the land as it is.** Trunk, tail, neck and every foot follow the slope below them: a basilisk bends over a crest, a deer keeps its back upright on a hillside while its legs do the work, and one that raises its head from a hollow does not push it into the hill.
 - **Native creatures.** Every world breeds its own, in 17 orders (hoofkin, highnecks, thornbacks, titans, burrowers, fangrunners, stalkers, striders, hoppers, mirelurks, serpents, skitterers, featherwings, skinwings, gleamwings, finfolk, leviathans). Each order has its own rules for body, size, diet, defence, colours and gait, and the climate changes the result. Strange worlds have beasts with six legs.
-- **A whole food web.** Grass and leaves are eaten and grow back; herds follow the green, go hungry, are hunted, and the dead feed the scavengers. Kinds die out, and now and then a herd that lives apart becomes a new species.
+- **A whole food web.** Every herd and pack keeps to land of its own, with empty land between them. Grass and leaves are eaten and grow back; herds follow the green, go hungry, are hunted, and the dead feed the scavengers. Kinds die out, and now and then a herd that lives apart becomes a new species.
 - Tap a tree or a beast to read about it. The Chronicle has a page for every species with a moving portrait, what it eats and who eats it.
 
 **Beasts**

@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pastime, actOf, yardOf, around, linger } from '../src/life/leisure.js';
+import { SPECIES } from '../src/creatures/species.js';
+import { sits } from '../src/mortal/keep.js';
+import { Rng } from '../src/core/rng.js';
+const dice = (n = 3) => { const r = new Rng(n); return () => r.next(); };
+// A field, or one with a pond to the east. Beasts walk in straight lines.
+const field = (o = {}) => { const r = dice(o.seed), c = { rnd: r, hour: o.hour === undefined ? 11 : o.hour, t: 0, ways: { around: () => o.walls || null }, env: { ground: (x) => ({ h: 0, water: o.pond && x > o.pond ? 1 : -9 }), trees: () => o.trees || [] }, _guide: () => null }; const F = { c, me: o.me || null, _rest(a, dt) { a.sp += (0 - a.sp) * Math.min(1, dt * 8); }, _move(a, x, z, v, dt) { const X = x - a.x, Z = z - a.z, l = Math.hypot(X, Z) || 1, m = Math.min(l, v * dt); a.sp = v; a.x += X / l * m; a.z += Z / l * m; }, _home(a, q, d, s, dt) { this._move(a, q.x, q.z, s.walk, dt); } }; return F; };
+const live = (id, F, secs, fn, at = {}) => { const s = SPECIES[id], q = { x: 5, z: 5, kind: 'wait', yaw: 0 }, a = { type: 'b', spec: id, x: 5, z: 5, yaw: 0, sp: 0, act: '', sits: sits(id), seed: 0.3, ...at }; for (let i = 0; i < secs * 10; i++) { linger(F, a, q, s, 0.1); if (fn) fn(a, i / 10); } return a; };
+test('it wanders, eats, looks, sits and sleeps, and never leaves its place', () => {
+  for (const id of ['horse', 'wolf', 'bear', 'cow', 'elephant', 'raptor', 'trex']) { const s = SPECIES[id], did = new Map(), R = yardOf(s); let far = 0, way = 0, last = [5, 5]; live(id, field({ seed: id.length }), 900, (a) => { const k = a.spree.do; did.set(k, (did.get(k) || 0) + 0.1); far = Math.max(far, Math.hypot(a.x - 5, a.z - 5)); way += Math.hypot(a.x - last[0], a.z - last[1]); last = [a.x, a.z]; }); assert.ok(far > R * 0.4 && far <= R + 0.6, `${id}: ${far.toFixed(1)} m of ${R.toFixed(1)}`); assert.ok(way > 25, `${id} walks ${way.toFixed(0)} m in a quarter of an hour`); for (const k of ['stroll', 'stand', 'rest', 'nap']) assert.ok(did.get(k) > 0, `${id} never does "${k}"`); assert.ok(s.diet === 'meat' ? !did.has('eat') && did.has('sniff') : did.get('eat') > 60, `${id}: ${[...did]}`); }
+});
+test('first it does as it was told, and by night it mostly sleeps', () => { live('wolf', field(), 8, (a, t) => { if (t > 1) assert.equal(a.act, 'sit'); }); live('horse', field(), 8, (a, t) => { if (t > 1) assert.equal(a.act, 'lie'); }); let nap = 0, all = 0; live('horse', field({ hour: 23 }), 600, (a) => { all++; if (a.act === 'lie') nap++; }); assert.ok(nap > all * 0.6, `${nap} of ${all}`); });
+test('it stays out of the water and off the walls, comes back when it was driven away, and looks at whoever comes', () => {
+  live('horse', field({ pond: 7, seed: 9 }), 600, (a) => assert.ok(a.x < 7.3, `${a.x}`)); const F = field({ walls: { shut: (x, z) => z > 7 } }); live('cow', F, 600, (a) => assert.ok(a.z < 7.4)); const a = live('wolf', field(), 30, null, { x: 40, z: 5 }); assert.ok(Math.hypot(a.x - 5, a.z - 5) < yardOf(SPECIES.wolf) + 0.5); let seen = 0; live('horse', field({ me: { x: 9, z: 5 }, seed: 5 }), 600, (b) => { if (b.spree.do === 'stand' && Math.abs(b.turnTo - Math.atan2(-(9 - b.x), 5 - b.z)) < 1e-6) seen++; }); assert.ok(seen > 0);
+  assert.equal(around({ x: 0, z: 0 }, 5, () => ({ h: 0, water: 3 }), null, dice()), null, 'no dry spot, no walk');
+});
+test('those who reach into trees do so', () => { let n = 0; const id = Object.keys(SPECIES).find((k) => SPECIES[k].browse && SPECIES[k].realm === 'land'); live(id, field({ trees: [[8, 6], [2, 3]] }), 900, (a) => { if (a.act === 'browse') n++; }); assert.ok(n > 30, id); for (const k of ['stroll', 'stand', 'eat', 'sniff', 'rest', 'nap', 'yawn', 'pick']) assert.equal(typeof actOf(k, true), 'string'); assert.ok(pastime(SPECIES.cow, 12, 'eat', dice()).t > 0); });

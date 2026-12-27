@@ -7,6 +7,7 @@ import { AFFINITY } from '../life/elements.js';
 import { breathe, LAST } from '../life/breath.js';
 import { ITEMS } from './items.js';
 import { U } from '../render/shaders.js';
+import { somebody } from '../life/hornfolk.js';
 import { clamp } from '../core/noise.js';
 const face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), MEAT = ['meat', 'meat_cooked', 'fish_cooked', 'fish'], FAR = 24, AGAIN = 3.2; // AGAIN: seconds between two breaths on command
 // How many pieces one meal is, and what it is worth. From 1 on it stays.
@@ -21,7 +22,7 @@ export class Tamer {
   constructor(H) { this.H = H; }
   // What the act button offers near a dragon that is in front.
   offer(a, d) {
-    const H = this.H, s = SPECIES[a.spec], n = feast(s), tired = weak(a, H.F.health(a)); if (d > FAR || a.up || (a.hate > 0 && !tired)) return null; const id = MEAT.find((k) => H.m.has(k, n)), name = s.name.toLowerCase(); if (!id) return MEAT.some((k) => H.m.has(k)) ? { t: `The ${name} wants ${n} pieces of meat or fish`, go: () => H.say(`A ${name} does not get up for less than ${n} pieces at once.`) } : null; return { t: `Throw ${n} ${ITEMS[id].n.toLowerCase()} to the ${name}`, go: () => this.feed(a, id, n, tired) };
+    if (somebody(a)) return null; const H = this.H, s = SPECIES[a.spec], n = feast(s), tired = weak(a, H.F.health(a)); if (d > FAR || a.up || (a.hate > 0 && !tired)) return null; const id = MEAT.find((k) => H.m.has(k, n)), name = s.name.toLowerCase(); if (!id) return MEAT.some((k) => H.m.has(k)) ? { t: `The ${name} wants ${n} pieces of meat or fish`, go: () => H.say(`A ${name} does not get up for less than ${n} pieces at once.`) } : null; return { t: `Throw ${n} ${ITEMS[id].n.toLowerCase()} to the ${name}`, go: () => this.feed(a, id, n, tired) };
   }
   feed(a, id, n, hurt) {
     const H = this.H, s = SPECIES[a.spec], m = H.m, name = s.name.toLowerCase(), h = H.h; m.take(id, n); H.act = { id: 'throw', a: 0 }; const D = Math.hypot(h.x - a.x, h.z - a.z) || 1, k = Math.min(0.6, (s.front + 1.5) / D), x = a.x + (h.x - a.x) * k, z = a.z + (h.z - a.z) * k; H.fx.emit('chip', x, H.w.sample(x, z, 1).h + 0.4, z, 4 + n, { speed: 1.5, up: 1, col: [190, 70, 60] }); H.app.sound.call(H.L._voice(s), 0.1); a.trust = (a.trust || 0) + trustOf(s, m.skill('hunting'), hurt, ITEMS[id].v > 6); Object.assign(a, { hate: 0, fear: 0, warn: 0, foe: null, wind: 0, prey: null, quiet: 40, plan: '', gasp: 0, blow: 0 }); a.sit = Math.max(a.sit || 0, 45); if (a.hp !== undefined) a.hp = Math.min(H.F.health(a), a.hp + H.F.health(a) * 0.06); H.L.crowd._go(a, a.x + (x - a.x) * 0.2, a.z + (z - a.z) * 0.2, 'eat', 4, face(x - a.x, z - a.z)); H.learn('hunting', 6); H.hud.fresh(); if (a.trust >= 1) { this.bond(a); return; } H.hud.work(a.trust); H.say(a.trust > 0.7 ? `The ${name} lowers its head and lets you come closer.` : a.trust > 0.4 ? `The ${name} eats and does not take its eyes off you.` : `The ${name} eats. It would eat you as well.`);

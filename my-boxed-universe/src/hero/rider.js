@@ -35,7 +35,7 @@ export class Rider {
   get bulk() { const H = this.hands; return H.mount || (H.dragon && H.dragon.q) || null; }
   // Whoever is inside this body: a mortal, or the person that the avatar is when it does not use its powers.
   get me() { return this.mortal || this.soul; }
-  _soul() { const a = this.app; return soulOf(a.box.hero && a.box.hero.me, a.planet ? a.planet.id : null); }
+  _soul() { const a = this.app, s = soulOf(a.box.hero && a.box.hero.me, a.planet ? a.planet.id : null); s.sex = this.look.body ? 1 : 0; /* as the body is that it has chosen */ return s; }
   _keep() { const a = this.app; if (this.soul && a.box) a.box.hero = { look: { ...this.look }, ...(a.box.hero || {}), me: keepSoul(this.soul) }; }
   // The avatar uses its hands like a mortal, or its powers again.
   wield(on) { if (this.mortal || !this.soul || (!on && this.visit.on)) return; const p = on ? this.hands : this.gods; if (p === this.powers) return; this.powers.use(false); this.powers.alt(false); this.powers = p; this.hands.aimT = 0; this.redress(); }

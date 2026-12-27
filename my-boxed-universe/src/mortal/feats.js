@@ -1,6 +1,7 @@
 // The powers of Vesperite and Dawndosite. The first wakes at night, the other by day; then a heavy blow or a fully drawn bow
 // does more than a blow. It costs breath and has to gather itself again. They run in the world of the arts (life/arts.js).
 import { ITEMS } from './items.js';
+import { somebody } from '../life/hornfolk.js';
 import { SPECIES } from '../creatures/species.js';
 import { clamp } from '../core/noise.js';
 // n: name, tire: breath, cool: seconds until it is ready again, say: what it does, with a heavy blow (or a full draw)
@@ -35,7 +36,7 @@ export class Feats {
   loose(w) { if (!FEATS[w.id] || !w.bow || !this._ready()) return false; const C = this.caller(); this[w.id](C, w, C.at()); return true; }
   // Who calls, as the arts want to know it. Nobody who is at peace gets hurt, except whom one looks at.
   caller() {
-    const H = this.H, m = H.m, h = H.h, t = H.aim(), far = t.sky || !(t.t < 400), eye = t.body && !t.body.dead ? t.body : null, C = { me: true, pure: false, id: 'feat', el: m.light === 'night' ? 'shadow' : 'light', k: 1, big: 1, a: null, mark: far ? null : { x: t.x, y: t.y, z: t.z, b: eye }, spare: (b) => !!(b.pet || b.self || b.kid || b.role === 'friend' || b.role === 'pet' || (b.type === 'p' && b.role !== 'foe' && !(b.hate > 0) && b !== eye)), gone: () => H.m !== m || H.dying > 0, at: () => { const d = H._look(); return { o: H.adept._hand(d), d, feet: [h.x, h.y, h.z] }; }, hit: (b, d, o) => H._hit(b, d, { ...o, w: null, feat: 1 }), heal: (v) => { m.hp = Math.min(m.maxHp, m.hp + v); } }; return C;
+    const H = this.H, m = H.m, h = H.h, t = H.aim(), far = t.sky || !(t.t < 400), eye = t.body && !t.body.dead ? t.body : null, C = { me: true, pure: false, id: 'feat', el: m.light === 'night' ? 'shadow' : 'light', k: 1, big: 1, a: null, mark: far ? null : { x: t.x, y: t.y, z: t.z, b: eye }, spare: (b) => !!(b.pet || b.self || b.kid || b.role === 'friend' || b.role === 'pet' || (somebody(b) && b.role !== 'foe' && !(b.hate > 0) && b !== eye)), gone: () => H.m !== m || H.dying > 0, at: () => { const d = H._look(); return { o: H.adept._hand(d), d, feet: [h.x, h.y, h.z] }; }, hit: (b, d, o) => H._hit(b, d, { ...o, w: null, feat: 1 }), heal: (v) => { m.hp = Math.min(m.maxHp, m.hp + v); } }; return C;
   }
   // Something that goes on for a while at a place c, which moves with the world. step(t, dt): false when it is over.
   _at(c, step) { const q = { t: 0, shift: (dx, dz) => { c[0] += dx; c[2] += dz; }, step: (dt) => step(q.t, dt) }; return this.W._add(q); }

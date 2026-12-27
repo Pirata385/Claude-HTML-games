@@ -14,6 +14,7 @@ export const ridable = (id) => !!SPECIES[id] && strong(SPECIES[id]) && !armed(GE
 export const barred = (id) => (SPECIES[id] && strong(SPECIES[id]) && armed(GENOMES[id])) || '';
 // ---- how it goes. bare: what is left of its pace without a saddle; hold: how quickly it follows (4 with a saddle)
 export const BARE = { walk: 0.85, run: 0.66, wings: 0.72, hold: 1.5 }, SLIP = 0.35, DOWN = 1.35;
+// On foot whoever flies is slow, on four or on two.
 export function paces(s, skill, saddled) { const K = 1 + skill * 0.006, b = saddled ? { walk: 1, run: 1, wings: 1 } : BARE; return { realm: s.realm, walk: s.walk * b.walk, run: Math.min(16, s.run * K) * b.run, ...(s.wings ? { wings: s.wings * K * b.wings } : {}), ...(saddled ? {} : { hold: BARE.hold }) }; }
 // How much practice takes off every trouble: half of it at 20.
 export const ease = (skill) => 1 / (1 + skill * 0.05);
@@ -39,7 +40,7 @@ export class Riding {
   sit(q) { const H = this.H; q.b = 1; q.calm = 0; q.legs = seatFor(q.a.spec).legs; q.loose = !q.p.saddle; H.h.mount = paces(q.s, H.m.skill('sailing'), !!q.p.saddle); this.place(q, 1); }
   // Height of the seat over the feet of the rider, and of the beast in water: its back stays just above it.
   place(q, k) {
-    const H = this.H, h = H.h, a = q.a, o = seatFor(a.spec), size = a.size || 1; let up = q.s.realm === 'air' ? 0.9 : 0; a.afloat = undefined; if (h.mode === 'swim') { const deep = Math.max(0.2, o.y * size - 0.1), top = h.y + 1.35, floor = H.w.sample(h.x, h.z, 1).h; if (top - deep > floor || q.s.realm === 'sea') { a.afloat = deep; up = top - deep - h.y; } else up = floor - h.y; }
+    const H = this.H, h = H.h, a = q.a, o = seatFor(a.spec), size = a.size || 1; let up = 0; a.afloat = undefined; if (h.mode === 'swim') { const deep = Math.max(0.2, o.y * size - 0.1), top = h.y + 1.35, floor = H.w.sample(h.x, h.z, 1).h; if (top - deep > floor || q.s.realm === 'sea') { a.afloat = deep; up = top - deep - h.y; } else up = floor - h.y; }
     q.up = q.up === undefined ? up : q.up + (up - q.up) * k; a.y = h.y + q.up; q.fore = o.z * size; q.seat = q.up + o.y * size + (q.p.saddle ? PAD : 0) - SIT;
   }
   // Whoever has got off stands at its flank and not inside it. The beast makes room, to the side the player looks from.
@@ -53,6 +54,12 @@ export class Riding {
     this.place(q, 1 - Math.exp(-dt * 7)); if (!this.bare || !(dt > 0)) return; const H = this.H, h = H.h, a = q.a, m = h.mount, air = h.mode === 'fly', top = air ? m.wings || m.run : m.run, v = Math.hypot(h.vx, h.vz, air ? h.vy : 0), spin = q.was === undefined ? 0 : wrap(a.yaw - q.was) / dt; q.was = a.yaw; q.spin = (q.spin || 0) + (spin - (q.spin || 0)) * Math.min(1, dt * 6); q.pace = v / top;
     q.b = balance(q.b, dt, { pace: q.pace, spin: q.spin, air, skill: H.m.skill('sailing') }); if (q.b < SLIP && !q.warned) { q.warned = true; H.hud.slip(); H.say('You are slipping!', true); } else if (q.b > 0.6) q.warned = false;
     if (q.calm) { const up = h.y - Math.max(H.w.sample(h.x, h.z, 1).h, H.w.sample(h.x, h.z, 1).water); if (!air || up < 1.3) this.fall(q, 0); return; } if (q.b <= 0) { if (air && h.y - H.w.sample(h.x, h.z, 1).h > 2) { q.calm = 1; H.say(`You hang on to ${q.p.n} with both hands. It takes you down.`, true); } else this.fall(q, Math.hypot(h.vx, h.vz)); }
+  }
+  // A mount with wings and no other way to get about: it walks on the ground, takes off with a jump, and lands where the
+  // rider brings it down slowly.
+  wing(dt, q, air) {
+    const H = this.H, h = H.h, a = q.a, g = H.w.sample(h.x, h.z, 1), up = h.y - Math.max(g.h, g.water); a.wing = air ? 'fly' : 'sit'; a.swim = !air && h.mode === 'swim' ? 1 : 0; a.do = ''; a.tuck = a.gaze = 0; a.spread = 0; a.watch = false; a.air = clamp((a.air || 0) + (air ? dt * 5 : -dt * 3), 0, 1); a.rose = air ? (a.rose || 0) + dt : 0; a.effort = air ? clamp(1 - a.rose, 0, 1) : 0; a.feet = air ? clamp(1 - up / 3, 0, 1) * (h.vy < 0.3 ? 1 : 0.4) : 0; if (!air) a.pitch = 0;
+    if (air && up < 0.7 && h.vy <= 0.5 && g.water < g.h + 0.4 && (H.r.pad.read().up < 0 || h.speed < 4.5) && a.rose > 1) h.fly(false);
   }
   // Something shook them: a hard landing, a blow. k: how much of the balance it costs
   jolt(k) { if (!this.bare) return; const q = this.H.mount; q.b = Math.max(0, q.b - k * ease(this.H.m.skill('sailing') * 0.5)); this.H.hud.slip(); }

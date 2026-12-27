@@ -128,6 +128,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them. Whoever you marry moves in with you and goes to work by day.
 - **A map** of the whole world, with realms and their borders, towns, roads, your tasks, places you were told about, your house, wells you have found and waypoints of your own, which the compass can point to. A small one for the corner of the screen is off until you want it.
 - **Beasts** are not afraid of you until you strike one. Then its kind, in that part of the land, keeps away for about two days, less and less, and from the start again after every blow. Those you have seen do not vanish: out of sight they stop in time, and they are where you left them when you come back. Whatever dies in flames is roasted.
+- **Birds, winged reptiles and insects** come down from time to time, one after the other: they glide in, hold out their feet, beat back the air and fold their wings. On the ground they peck, walk, clean their feathers and look at you; those that fish keep to the shore or float; at night they sleep. A hunter or a blow sends the whole flock up. Food thrown to one in the air brings it down to you, and a tame one follows you through the sky.
 - **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
 - **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
 - **Below the ground** crypts have their dead, mines their nests, halls their stone guardians, each with a master and a chest.
@@ -289,13 +290,13 @@ src/world      generation (plates, erosion, rivers, climate, biomes), sampling a
 src/terrain    squares of land: a height mesh far away, a volume with caves near the camera
 src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
-               near the camera (crowd), the quarters of the late ages (district), railways (rails), everything that drives, sails and
+               near the camera (crowd), flocks that land and leave (alight), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
                on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
                breath (breath) and where a long body can be hit (beads), the ground as bodies feel it (relief), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the magic of the schools at work (sorcery, grand), what a realm remembers of its rulers (memory), their statues (honour), libraries and schools of magic (halls), the Azhurans: who they are by birth (azhuran), their thrones
                and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits (pose), the skeleton
-               (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles (tack), and the
+               (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles (tack), legs and folded wings for whoever flies (shanks), and the
                hand-made people
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
 src/books      which book stands where (library), what happened (facts, lives), studies (studies, arcana), what is made up (tales, lore), how a sentence is put together (words),

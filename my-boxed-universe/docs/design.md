@@ -938,3 +938,22 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 - Ao zerar, o jogador cai ao lado, se machuca pela velocidade e nunca morre disso. No ar, o animal desce primeiro.
 - Antes a sela não existia, então os animais já domados começam sem ela.
 - Um animal marinho em terra só se arrasta, em vez de galopar.
+
+# Ajustes: voadores que pousam (dezembro de 2026)
+- **O defeito:** aves, pterossauros e insetos só sabiam girar em volta do bando, de 9 a 23 m de altura. Não havia pouso no código, nem pernas nos corpos. Os dragões já pousavam (metade do tempo no chão) e não mudaram.
+
+## O corpo (`src/creatures/shanks.js`, `pose.js`)
+- `footed` dá pernas a quem voa na hora de montar o corpo, a partir das medidas dele. Por isso vale também para as nativas de caixas antigas, e nada do que está salvo muda.
+- Aves ficam em duas pernas. Quem tem asas de pele anda de quatro, apoiado nos punhos, como os pterossauros. Insetos usam as pernas que já tinham.
+- Asa dobrada: as penas deslizam umas sobre as outras. O osso encolhe no comprimento e na largura, a borda da frente desce pelo flanco e a ponta fica sobre a cauda.
+- No chão: bicar, cabeça sob a asa, espreguiçar, boiar, dormir. No pouso, pés estendidos e corpo empinado; na decolagem, batida mais forte.
+
+## O bando (`src/life/alight.js`)
+- Voa de 40 a 95 s, pousa de 55 a 125 s. De noite dorme no chão; as espécies noturnas dormem de dia. Ao chegar perto, um bando já pode estar pousado.
+- O lugar é aberto, plano, sem árvore, arbusto, pedra ou rua, e de preferência a uns 27 m do jogador, onde dá para ver. Quem vive de peixe fica na margem ou boiando. Carniceiros descem em volta do animal morto.
+- Descem um por vez, cada um no seu espaço. Quem está alto demais perde altura em círculos, depois desce em linha reta, freia, flutua no último metro e fecha as asas. Poeira ou respingo, e o som das asas.
+- Um caçador a poucos metros, ou um golpe, levanta o bando inteiro. Uma pessoa andando não assusta: eles só olham.
+
+## Domar
+- Comida pode ser lançada a um que está no ar, até 34 m. Ele vê, desce e come, e os outros vêm atrás. A última parte da confiança só se ganha no chão.
+- O domado acompanha voando e pousa perto quando a pessoa para. Os grandes levam gente: monta-se no chão, o salto decola, e descer devagar pousa. A pé são lentos.

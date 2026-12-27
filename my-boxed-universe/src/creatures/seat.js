@@ -16,7 +16,7 @@ const HIP = [0.09, 0.92 - SIT], THIGH = 0.42, SHIN = 0.42, STEP = 0.04, wings = 
 export function placeOf(G) { const S = G.spine, a = S[0][0], b = S[S.length - 1][0], W = wings(G); if (W) return Math.min(b - Math.min(0.24, (b - a) * 0.16), W[0] + 0.38); return a + (b - a) * ((G.legs || []).some((l) => l.front) || !(G.legs || []).length ? 0.58 : 0.46); }
 export const GAP = 0.36; // metres of the crest that are missing to both sides of it
 // Bones that carry nobody: wings and fins beat, and a leg passes in front of them.
-const limbs = (rig) => new Set([...rig.wings.flatMap((w) => [w.a, w.e, w.f2, w.f3]), ...rig.fins.map((f) => f.b)]);
+const limbs = (rig) => new Set([...(rig.bird ? [rig.head, rig.jaw] : []) /* a crest may reach back over the shoulders */, ...rig.wings.flatMap((w) => [w.a, w.e, w.f2, w.f3]), ...rig.fins.map((f) => f.b)]);
 // The body as a relief seen from above: how high its skin reaches over every spot, and how low it hangs below.
 export function relief(skin, rig, far = 3) {
   const no = limbs(rig), low = new Set(rig.legs.flatMap((l) => [l.u, l.l, l.f])), top = new Map(), under = new Map(), wide = new Map(), P = (i) => [skin.p[i * 3], skin.p[i * 3 + 1], skin.p[i * 3 + 2]];
@@ -40,6 +40,8 @@ export function trunk(skin, rig) {
 // Everything about the seat of one kind of body: { y, z, bones [a, b, weight of a], legs: what each joint of a leg does, knee, ankle, R }
 export function seatOf(G, skin, rig) {
   const R = relief(skin, rig), S = G.spine, a = S[0][0], b = S[S.length - 1][0], want = placeOf(G); let z = want; if (!(G.parts || []).some((p) => p.k === 'ridge') && !wings(G)) { let m = 1e9; for (let q = a + (b - a) * 0.12; q <= b - Math.min(0.12, (b - a) * 0.08); q += STEP) { const c = R.crown(q); if (c < -1e8) continue; let rough = 0, neck = 0; for (let d = -0.2; d <= 0.201; d += STEP) rough = Math.max(rough, Math.abs(R.crown(q + d) - c)); for (let d = 0.2; d <= 0.62; d += STEP) neck = Math.max(neck, R.crown(q + d) - c); const cost = 1.1 * Math.abs(q - want) / Math.max(1, (b - a) * 0.8) + 1.5 * rough + 2.2 * Math.max(0, neck - 0.22); if (cost < m) { m = cost; z = q; } } }
+  // Behind the crest of a flier, which would go through whoever sits there.
+  if (rig.bird) { let tip = 1e9; for (let i = 0; i < skin.count; i++) if (skin.b[i * 4] === rig.head && Math.abs(skin.p[i * 3]) < 0.25 && skin.p[i * 3 + 2] < tip) tip = skin.p[i * 3 + 2]; z = Math.max(a + (b - a) * 0.22, Math.min(z, tip - 0.2)); }
   let y = -1e9; for (let d = -0.1; d <= 0.101; d += STEP) for (let x = 0; x <= 0.1; x += STEP) { const t = R.roof(x, z + d); if (t !== undefined && t > y) y = t; } if (y < -1e8) y = R.crown(z) > -1e8 ? R.crown(z) : S[S.length >> 1][1] + S[S.length >> 1][3];
   const L = straddle(R, y, z, rig.kind === 'walk' && rig.legs.length ? 0.1 : -9), o = { y, z, bones: trunk(skin, rig)(0, y, z), legs: L.turns, hip: L.hip, knee: L.knee, ankle: L.ankle, R }; return o;
 }

@@ -134,7 +134,10 @@ export function dress({ roll, cul, era, job, sex, old = 0, banner = [160, 60, 50
 }
 // Light clothes that do not catch the wind, bare hands, and hair in colours no human is born with.
 export const STAR_HAIR = [[234, 238, 248], [104, 128, 222], [156, 108, 212], [88, 194, 190], [206, 214, 255], [62, 72, 140]];
+// What the legion wears: one cloth for all of them, and a cape in blood red for whoever leads.
+export const LEGION = { cloth: [228, 230, 236], trim: [44, 46, 66], cape: [150, 28, 36] };
 function starlit({ c, r, skin, job, sex, old }) {
+  if (job === 'soldier' || job === 'captain') { const hair = old > 0.8 ? STAR_HAIR[0] : STAR_HAIR[Math.floor(r(2) * STAR_HAIR.length)], [a, b] = bits(sex ? G.WOMAN : G.MAN, G.TUNIC, G.ARMOUR, sex ? G.BUN : G.SHORT, G.CAPE); return { mask: a, hold: b, tints: [pack(skin), pack(LEGION.cloth), pack(job === 'captain' ? LEGION.cape : LEGION.trim), pack(hair)], scale: (sex ? 1 : 1.06) * (0.98 + r(12) * 0.06) }; }
   const g = [sex ? G.WOMAN : G.MAN, job === 'priest' || job === 'ruler' || (sex && r(5) < 0.4) ? G.ROBE : G.TUNIC, G.STARS, r(6) < (sex ? 0.6 : 0.35) ? G.LONG : sex ? G.BUN : G.SHORT], A = c.cloth[Math.floor(r(3) * c.cloth.length)], B2 = c.cloth[Math.floor(r(4) * c.cloth.length)]; if (!sex && r(7) < 0.25 && job !== 'child') g.push(G.BEARD); if (job === 'ruler' || job === 'guard' || (job !== 'child' && r(8) < 0.25)) g.push(G.CAPE); if (job === 'priest') g.push(G.STAFF);
   const hair = old > 0.8 ? STAR_HAIR[0] : STAR_HAIR[Math.floor(r(2) * STAR_HAIR.length)], [a, b] = bits(...g); return { mask: a, hold: b, tints: [pack(skin), pack(A, 0.94 + r(11) * 0.12), pack(B2.map((v) => v * 0.8)), pack(hair)], scale: (job === 'child' ? 0.6 + r(12) * 0.14 : (sex ? 0.98 : 1.04) * (0.97 + r(12) * 0.08)) };
 }

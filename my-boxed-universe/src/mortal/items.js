@@ -24,6 +24,7 @@ add('shield_wood', 'Wooden shield', 'off', 16, { block: 0.72, hold: 'SHIELD' });
 add('armour_fur', 'Fur coat', 'body', 30, { guard: 0.1, warm: 0.9, look: 'fur' }); add('armour_leather', 'Leather armour', 'body', 42, { guard: 0.2, warm: 0.4, look: 'leather' }); add('armour_bronze', 'Bronze armour', 'body', 130, { guard: 0.32, warm: 0.2, look: 'bronze', metal: 1 }); add('armour_iron', 'Iron armour', 'body', 190, { guard: 0.44, warm: 0.2, look: 'iron', metal: 1 }); add('armour_steel', 'Steel armour', 'body', 480, { guard: 0.56, warm: 0.2, look: 'steel', metal: 1 });
 // ---- what a school of magic gives its own people: a robe to an adept, a staff to a mage (academy.js). Its colour is that of the first element
 add('robe_mage', 'Mage’s robe', 'body', 90, { guard: 0.12, warm: 0.5, look: 'robe', perk: { mana: 25, regen: 0.35 }, note: 'Every school weaves them. It takes the colour of the element one began with.' });
+add('uniform_legion', 'Uniform of the legion', 'body', 60, { guard: 0.3, warm: 0.6, look: 'legion', issued: 1, note: 'White cloth that no blade likes. Nobody buys it, and nobody who has it may be seen without it.' });
 arm('staff_mage', 'Mage’s staff', 210, { tier: 3, dmg: 15, reach: 2.4, rate: 0.66, tire: 10, hold: 'STAFF', blunt: 1, skill: 'blades', perk: { art: 0.15, thrift: 0.12 }, note: 'Ash wood, and a crystal that has seen the inside of a tower.' });
 // ---- swords, spears, bows, armour and bands of every metal and stone that can be worked. What each does: metals.js
 const BAR = (t) => I[t].v; for (const [t, q] of Object.entries(METALS)) {

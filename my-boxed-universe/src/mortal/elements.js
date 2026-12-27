@@ -15,6 +15,7 @@ const T = {
   plasma: [['arc', 'Arc', 10, 'A spark that leaps from one enemy to the next.', { kind: 'aim', far: 17, dmg: 28, cool: 0.7, n: 3 }], ['chargedbody', 'Charged body', 18, 'Quick, and whoever strikes you regrets it.', { kind: 'self', cool: 4, last: 12, dmg: 14 }], ['plasmaorb', 'Plasma orb', 26, 'Drifts slowly and strikes at everything near it, then bursts.', { kind: 'ahead', far: 40, dmg: 12, cool: 2.2, last: 4.5, wide: 5.5 }], ['magnet', 'Magnet', 36, 'Tears weapons out of hands and pulls iron to you.', { kind: 'self', far: 15, dmg: 14, cool: 7, last: 18 }], ['nova', 'Nova', 58, 'Everything around you is light for one moment.', { kind: 'self', far: 14, dmg: 115, cool: 10 }]],
 };
 export const ARTS = {}, TREES = Object.fromEntries(ELS.map((el) => [el, T[el].map(([id, n, cost, note, o], i) => { ARTS[id] = { id, el, rank: i + 1, n, cost, note, pure: '', dmg: 0, far: 0, ...o }; return id; })]));
+export const MIGHT = 0.07, CHEAP = 0.05; // what each step in the temple (temple.js) adds to the strength and takes off the mana
 export const READY = 5, NEEDS = [0, 3, 7, 12, 18], PURE = 22; // how many of the five are awake; the practice each one asks for, and the pure form
 // The pure form of the chosen: their dragon is the element itself, and every art of theirs turns into something else.
 export const PURER = {
@@ -36,9 +37,9 @@ export const skillOf = (el) => `el_${el}`;
 // 'open', or what stands in the way: 'blood', 'horns', 'later', 'skill'
 export function opens(m, id) { const A = ARTS[id], b = m.blood; if (!A || !b || !b.els.includes(A.el)) return 'blood'; if (A.rank > depthOf(b.horns)) return 'horns'; if (A.rank > READY) return 'later'; return m.skill(skillOf(A.el)) >= NEEDS[A.rank - 1] ? 'open' : 'skill'; }
 export const openArts = (m) => (m.blood ? m.blood.els.flatMap((el) => TREES[el].filter((id) => opens(m, id) === 'open')) : []);
-export const artCost = (m, id) => Math.max(3, Math.round(ARTS[id].cost * (1 - 0.007 * Math.min(50, m.skill(skillOf(ARTS[id].el))))));
+export const artCost = (m, id) => Math.max(3, Math.round(ARTS[id].cost * (1 - CHEAP * (m.trained || 0)) * (1 - 0.007 * Math.min(50, m.skill(skillOf(ARTS[id].el))))));
 // How strong it is in these hands. A dragon's body carries more of it.
-export const mightOf = (m, id) => powerOf(m.blood.horns) * (1 + 0.016 * m.skill(skillOf(ARTS[id].el))) * (m.formed ? 1.4 : 1) * (pureOf(m) ? 1.4 : 1);
+export const mightOf = (m, id) => powerOf(m.blood.horns) * (1 + MIGHT * (m.trained || 0) /* the steps of the temple (temple.js) */) * (1 + 0.016 * m.skill(skillOf(ARTS[id].el))) * (m.formed ? 1.4 : 1) * (pureOf(m) ? 1.4 : 1);
 export const manaOf = (b) => 30 + (b.horns === 1 ? 80 : b.horns * 5);
 // hits: how many felt it. Returns { level, news }: the new level if there is one, and the arts that open with it.
 // The chosen of an element know it as one knows one's own hand.

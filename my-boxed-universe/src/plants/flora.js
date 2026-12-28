@@ -28,6 +28,8 @@ const FAMILY = {
   [P.REED]: { kind: 'reed', nouns: ['reed', 'bulrush', 'sedge'], tall: 1.8, girth: 0.02, life: 6, leaf: { n: 9, tint: [148, 150, 74] }, bark: [104, 70, 44] }, [P.FERN]: { kind: 'fern', nouns: ['fern', 'bracken', 'plumeleaf'], tall: 0.75, girth: 0.02, life: 12, leaf: { n: 7, tint: [70, 142, 62] }, bark: BARK },
   [P.FLOWER]: { kind: 'flower', nouns: ['bell', 'poppy', 'daisy', 'star'], tall: 0.55, girth: 0.01, life: 3, leaf: { n: 5, tint: [104, 160, 70] }, bark: [232, 120, 140] }, [P.CREEPER]: { kind: 'creeper', nouns: ['ivy', 'creeper', 'groundvine'], tall: 0.22, girth: 0.02, life: 30, leaf: { n: 9, tint: [70, 130, 60] }, bark: [96, 72, 50] },
   [P.LOG]: { kind: 'log', nouns: ['fallen trunk'], tall: 0.7, girth: 0.28, life: 1e9, leaf: { tint: [96, 128, 62] }, bark: [104, 82, 64] }, [P.IVY]: { kind: 'ivy', nouns: ['wall vine', 'ruin ivy'], tall: 2.4, girth: 0.03, life: 80, leaf: { n: 12, tint: [66, 126, 62] }, bark: [92, 70, 50] },
+  // Blue for one summer, then thread and rope. bark: the colour of its flowers
+  [P.FLAX]: { kind: 'flax', nouns: ['flax'], tall: 0.92, girth: 0.01, life: 2, leaf: { n: 11, tint: [112, 158, 92] }, bark: [98, 142, 238] },
 };
 function W3(v) { return [255 * Math.min(1, v), 255 * Math.min(1, v), 255 * Math.min(1, v)]; }
 const LOOKS = ['Moss', 'Amber', 'Hollow', 'Twilight', 'Silver', 'Iron', 'Honey', 'Weeping', 'Broad', 'Lantern', 'Crooked', 'Velvet', 'Thunder', 'Sleeping', 'River', 'Salt', 'Dusk', 'Copper', 'Giant', 'Whisper', 'Grey', 'Sun', 'Fen', 'Hill', 'Old', 'Queen’s', 'Fox', 'Raven', 'Smoke', 'Pearl', 'Bitter', 'Painted'];

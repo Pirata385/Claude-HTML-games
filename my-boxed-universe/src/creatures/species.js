@@ -64,8 +64,11 @@ const LEGEND = { drake: [[FOREST, BADLANDS, AUTUMN, TAIGA], 'meat', 7], wyvern: 
 for (const [id, [home, diet, fang]] of Object.entries(LEGEND)) { const D = DRAGONS[id]; const g = dragonGenome(id); add(id, D.name, 'Legend', 'land', home, 1, diet, D.big, 1.8, D.land, fang, { shield: 0.4, ...wyrmFacts(g) }); GENOMES[id] = g; }
 // The body of somebody who may wear one of several coats: a = { spec, coat }. Coats are made when they are first seen.
 export function skinId(a) { const D = DRAGONS[a.spec]; if (!D || !(D.coats[a.coat] || (RULING.includes(a.coat) && a.spec !== 'hydra')) || a.coat === coatsOf(a.spec)[0]) return a.spec; const id = `${a.spec}~${a.coat}`; if (!GENOMES[id]) Object.defineProperty(GENOMES, id, { value: dragonGenome(a.spec, a.coat), enumerable: false, configurable: true }); return id; }
+// What has a fleece, and what is left when it is off: thinner, and paler where the sun has not been. Made when first seen.
+export const BARE = { sheep: { fat: 0.86, col: [236, 214, 196] } };
+const bareId = (id) => { const k = `${id}~shorn`, q = BARE[id], g = GENOMES[id]; if (!GENOMES[k]) Object.defineProperty(GENOMES, k, { value: { ...g, spine: g.spine.map(([z, y, w, h]) => [z, y, w * q.fat, h * q.fat]), col: { ...g.col, back: q.col, side: q.col, belly: q.col.map((v) => v * 0.95), neck: q.col }, parts: g.parts.filter((p) => p.k !== 'wool') }, enumerable: false, configurable: true }); return k; };
 // Which body somebody wears.
-export const skinOf = (a) => (S[a.spec].dragon ? a.skin || (a.skin = skinId(a)) : a.spec);
+export const skinOf = (a) => (S[a.spec].dragon ? a.skin || (a.skin = skinId(a)) : a.shorn && BARE[a.spec] ? bareId(a.spec) : a.spec);
 export const SPECIES = S;
 export const ERA_ORDER = ['Cambrian', 'Devonian', 'Carboniferous', 'Permian', 'Triassic', 'Jurassic', 'Cretaceous', 'Ice Age', 'Today', 'Legend'];
 // Which creatures a new box may hold.

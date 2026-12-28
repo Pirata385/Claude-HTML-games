@@ -1149,3 +1149,17 @@ Pedido do dono do jogo, depois das classes.
   - Não sai: com inimigo atrás, em barco ou carro, debaixo da terra, em forma de dragão, no meio de um duelo. A família que não foi avisada conta os dias desde o fim do primeiro quilômetro, e nenhum se o destino fica a menos que isso.
   - O mundo anda as mesmas horas (`life.advance`). Animais que seguem e quem acompanha chegam junto; quem espera fica.
 - Testes: `lots`, `games`, `travel`; no navegador `survey`, `surveythumb`, `playmates`, `trips`, `tripthumb`.
+
+# Lã, comércio vivo e entregas de verdade (2.5, dezembro de 2026), em seis etapas
+
+Pedido: tecido só pelo tear; estabelecimentos com donos NPC, com a loja do caçador em toda vila; caravanas e entregadores que existem no mundo. Uma etapa por vez, cada uma completa e testada.
+
+## Etapa 1: lã, linho, corda e tear
+
+- **Lã (`src/mortal/fleece.js`, só regras):** `hasFleece` diz que bicho tem lã (`BARE`, em `creatures/species.js`), `shear` marca `book.shorn[quem] = ano` e devolve quantos fardos saem: 1 com as mãos, 2 ou 3 com faca, mais 1 para o fazendeiro. A lã volta depois de `REGROWS` = 3 dias. O bicho da vila é lembrado pela vaga no cercado (`p<vila>.<n>`), o próprio pelo nome; domar leva a marca junto.
+  - O corpo tosquiado é outro genoma (`sheep~shorn`), que não aparece na lista de espécies: sem a peça da lã, mais magro, cor de pele. `stead.js` acerta `a.shorn` uma vez por segundo.
+  - `herdOf(t, era)` (`life/crowd.js`): o gado principal de antes (vaca, ovelha ou galinha) nas mesmas vagas, e mais duas ovelhas; vilas da Idade da Pedra têm só o par. Bicho morto ou domado só é reposto depois de meio ano (`REPLACE`); antes voltava na hora.
+- **Linho:** planta 23 (`P.FLAX`), por último nas listas de campo e savana, para nada mudar de lugar em mundos antigos. No campo é `CROPS.flax` (11 horas, 22 a 32), com o modelo `K.FLAX`; verde, usa o do trigo novo. "Sow this field" abre uma folha com as três sementes.
+- **Corda e tear:** 2 linhos → corda, à mão. `STATIONS.loom` é estação própria: 2 lãs ou 3 linhos → tecido, e nenhuma outra receita faz tecido. O tear custa madeira, gravetos e corda; vai no chão (`PLACED.loom`) ou em casa (`KIT.LOOM`), com a mesma forma (`THINGS.LOOM`). Os teares das cabanas também funcionam.
+- **Comércio:** lã, linho e corda no fim de `WARES` e de `GOODS`; o alfaiate compra lã e linho e tece; o carpinteiro faz teares; o fazendeiro vende os dois.
+- Testes: `fleece`; no navegador `wool` e `farm`.

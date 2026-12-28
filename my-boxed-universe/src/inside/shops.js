@@ -27,7 +27,7 @@ export const TOP = LEVELS.length - 1;
 // What one asks for a thing: [name, times its worth, how many of those who look at it buy it]
 export const PRICES = [['Cheap', 0.8, 0.82], ['Fair', 1, 0.62], ['Dear', 1.3, 0.38], ['Steep', 1.7, 0.17]];
 export const SHORT = 1.4; // what the town is short of is worth more
-const BUNDLE = { arrow: 12, bullet: 12, shell: 8, powder: 4, paper: 3, bread: 2, soap: 2, stick: 6, wood: 4, coal: 6, wheat: 8, cabbage: 4, berries: 6, mushroom: 5, herb: 5, feather: 5, meat: 3, hide: 3 };
+const BUNDLE = { arrow: 12, bullet: 12, shell: 8, powder: 4, paper: 3, bread: 2, soap: 2, stick: 6, wood: 4, coal: 6, wheat: 8, cabbage: 4, berries: 6, mushroom: 5, herb: 5, feather: 5, meat: 3, hide: 3, wool: 4, flax: 5, rope: 3, cloth: 2 };
 const TERMS = [24, 40, 60], ASKS = 3, r3 = (v) => Math.round(v * 1000) / 1000, fin = Number.isFinite;
 export const worthOf = (id) => (isBook(id) ? 60 : ITEMS[id] ? ITEMS[id].v : 0);
 export const priceOf = (id, step = 1, short = false) => Math.max(1, Math.round(worthOf(id) * PRICES[step][1] * (short ? SHORT : 1)));

@@ -4,7 +4,7 @@
 import { AGES, HOURS_PER_YEAR } from '../life/eras.js';
 import { clamp } from '../core/noise.js';
 // n: name, hours: of the world until it is ripe, cost: coins for the seed, gives: from, to
-export const CROPS = { wheat: { n: 'wheat', hours: 9, cost: 5, gives: [26, 38] }, cabbage: { n: 'cabbages', hours: 13, cost: 9, gives: [18, 26] } };
+export const CROPS = { wheat: { n: 'wheat', hours: 9, cost: 5, gives: [26, 38] }, cabbage: { n: 'cabbages', hours: 13, cost: 9, gives: [18, 26] }, flax: { n: 'flax', hours: 11, cost: 7, gives: [22, 32] } };
 export const EVERY = 2.5, HELP = 0.14; // hours between two rounds with the hoe, and how much of the way one of them saves
 export const WIDE = 6.4, LONG = 5.6; // half of a field, across and along its rows
 const fin = Number.isFinite, r4 = (v) => Math.round(v * 1e4) / 1e4;
@@ -27,4 +27,4 @@ export function under(l, q, x, z) { const t = l.town(q.town); if (!t || !t.plan 
 export const placeOf = (l, q, f) => { const t = l.town(q.town), p = t && t.plan && t.plan.plots[f.i]; return p ? { x: t.x + p[0], z: t.z + p[1], r: p[2] } : null; };
 export const cleanFields = (l) => (Array.isArray(l) ? l : []).filter((f) => f && Number.isInteger(f.i) && f.i >= 0 && f.i < 200).slice(0, 3).map((f) => ({ i: f.i, k: CROPS[f.k] && fin(f.y) ? f.k : '', y: fin(f.y) ? f.y : 0, w: fin(f.w) ? f.w : 0 }));
 // What a gatherer finds where others see a bush: more of it, and now and then a comb of honey. how: 0..1
-export const LUCK = { berries: 2, mushroom: 2, herb: 1, stick: 1 }, comb = (id, how) => (id === 'herb' && how < 0.16) || (id === 'berries' && how < 0.05);
+export const LUCK = { berries: 2, mushroom: 2, herb: 1, stick: 1, flax: 1 }, comb = (id, how) => (id === 'herb' && how < 0.16) || (id === 'berries' && how < 0.05);

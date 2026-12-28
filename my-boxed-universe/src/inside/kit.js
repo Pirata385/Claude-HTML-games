@@ -24,7 +24,7 @@ add('BARREL', 0.72, 0.72, 0.95, { n: 'Barrel', cat: 'store', need: { wood: 3 } }
 add('HEARTH', 1.7, 0.75, 2.5, { wall: 1, use: 'cook', at: [0, 0, 1], light: [0, 0.75, 0.45, 11.5], n: 'Fireplace', cat: 'work', need: { stone: 14, wood: 2 } });
 add('FIREPIT', 1.2, 1.2, 0.3, { use: 'cook', at: [0, 0, 1.15], light: [0, 0.8, 0, 10.5], n: 'Fire pit', cat: 'work', need: { stone: 6, wood: 2 } });
 add('WORKBENCH', 1.9, 0.9, 0.9, { wall: 1, use: 'craft', at: [0, 0, 0.9], n: 'Workbench', cat: 'work', need: { wood: 8 } });
-add('LOOM', 1.3, 0.85, 1.6, { wall: 1, use: 'weave', at: [0, 0, 0.9], n: 'Loom', cat: 'work', need: { wood: 7, cloth: 1 } });
+add('LOOM', 1.3, 0.85, 1.6, { wall: 1, use: 'weave', at: [0, 0, 0.9], n: 'Loom', cat: 'work', need: { wood: 7, stick: 3, rope: 2 } });
 add('ANVIL', 0.95, 0.55, 0.85, { use: 'smith', at: [0, 0, 0.7], n: 'Anvil', cat: 'work', need: { iron: 3, wood: 2 } });
 add('FURNACE', 1.5, 1.45, 1.75, { wall: 1, use: 'smelt', at: [0, 0, 1.2], light: [0, 0.5, 0.85, 9], n: 'Furnace', cat: 'work', need: { stone: 14, wood: 2 } });
 add('COUNTER', 2.4, 0.7, 1, { use: 'sell', at: [0, 0, -0.75] }); add('MILLSTONE', 2, 2, 1, { use: 'grind', at: [0, 0, 1.4] });

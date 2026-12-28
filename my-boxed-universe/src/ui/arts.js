@@ -19,7 +19,7 @@ const CROWN = s('M3 13c0-5 4-9 9-9 4 0 6 2 6 5 0 2-2 3-4 3 3 1 7 1 7 5 0 3-4 4-9
 const PURELY = { air: 'wind', water: 'water', plant: 'forest', earth: 'rock', fire: 'fire', light: 'light', shadow: 'darkness', plasma: 'lightning' };
 const tone = (e) => `--e:rgb(${AFFINITY[e].c.map(Math.round).join()})`, LOCK = s('M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3');
 // The arts at hand. cast(id): a tap or a click, i: which key.
-export function artRow(m, H, cast) { return m.ready.map((k, i) => { const A = ARTS[k], b = el('button', { class: `artslot${m.hot === 'art' && m.art === k ? ' held' : ''}`, style: tone(A.el), 'data-art': k, 'aria-label': `${A.n}, ${artCost(m, k)} mana`, title: `${A.n} (${6 + i})`, onclick: () => cast(k), html: SIGN[k] }, el('i', {}), el('small', {}, String(artCost(m, k)))); return b; }); }
+export function artRow(m, H, cast, from = 0) { return m.ready.map((k, i) => { const A = ARTS[k], b = el('button', { class: `artslot${m.hot === 'art' && m.art === k ? ' held' : ''}`, style: tone(A.el), 'data-art': k, 'aria-label': `${A.n}, ${artCost(m, k)} mana`, title: `${A.n} (${6 + from + i})`, onclick: () => cast(k), html: SIGN[k] }, el('i', {}), el('small', {}, String(artCost(m, k)))); return b; }); }
 const stateOf = (m, id) => { const A = ARTS[id], st = opens(m, id); return st === 'open' ? '' : st === 'blood' ? '' : st === 'horns' ? `Needs ${['', 'any', 'any', 'four', 'six', 'nine'][A.rank]} horns, or a single one` : st === 'later' ? 'Still asleep' : `Opens at ${AFFINITY[A.el].n} ${NEEDS[A.rank - 1]}`; };
 const strength = (m, id) => { const k = mightOf(m, id); return `${k >= 10 ? Math.round(k) : k.toFixed(1)} times as strong`; };
 // The page. at: which tree is open.

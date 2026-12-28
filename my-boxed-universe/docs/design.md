@@ -1078,6 +1078,20 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 - **Aldeias Astranthropus:** ofício com o mais velho, oficina, moedas e imposto como em qualquer cidade. As cartas vão pelo ar, em linha reta: 720 m por hora o voador, 400 m por hora os carregadores, e nenhum bandido no caminho.
 - **Consertado no caminho:** o mapa dava erro com uma encomenda de longe aceita ou com um entregador na estrada (etapa 2), e o jato de fogo dentro de um prédio queimava a cidade por cima.
 
+## Etapa 4: classes, parte 1
+- **Regras (`src/mortal/classes.js`):** classe é opcional e uma por vez. `m.cls = { id, xp: { classe: pontos }, hand: [técnicas], souls }`. Nível 1 a 20 pelo dano e pelas vitórias daquele jeito de lutar, técnicas nos níveis 1, 5, 10 e 16. Uma pessoa sem classe joga exatamente como antes.
+- **Ganha e perde:**
+  - **Swordfighter:** espadas mais fortes e rápidas, anda mais rápido, bloqueio perfeito mais fácil. Arcos e armas de fogo um terço mais fracos e mais lentos.
+  - **Archer:** arcos mais fortes, rápidos e de tiro mais longo, passo silencioso. Menos vida, lâminas mais fracas.
+  - **Reaper:** foices mais fortes; quem cai deixa uma alma que cura e paga as técnicas. Menos vida, e feridas quase não fecham sozinhas.
+- **Técnicas (`src/mortal/skills.js`, `H.skills`):** cada uma pede arma, fôlego, e às vezes flechas ou almas, e tem espera própria. Só atingem quem está em luta ou é inimigo.
+  - Espadachim: Lunge, Counter, Whirl, A thousand cuts. Arqueiro: Three arrows, Pinning arrow, Rain of arrows (acompanha o alvo, mais devagar do que alguém corre), Through and through. Ceifeiro: Harvest, Pull of souls, Shroud of souls, Sentence.
+- **Quatro espaços acima do cinto:** técnicas, artes e magias dividem os mesmos quatro (`four`, `yieldTo`). Teclas 6 a 9 ou os botões redondos. Uma a mais empurra a última.
+- **Equipamento (`src/mortal/regalia.js`, desenho em `src/creatures/regalia.js`):** 12 peças em três qualidades, 36 itens, 36 receitas nos ofícios de ferreiro, carpinteiro, alfaiate e joalheiro. Campo `piece` no item (o campo `kit` é dos móveis). O acessório usa o lugar novo `aide` e não disputa com as relíquias. Os bônus ficam em `own` e só valem para a classe; para os outros é equipamento comum.
+- **Medido:** a primeira qualidade não passa do aço para quem não tem classe. Para a classe, cerca de 20% a mais de dano por segundo no nível 1 e 55 a 65% no nível 20.
+- **Mestres (`src/mortal/masters.js`):** campo de treino perto da prefeitura (bonecos, alvo, armeiro), lugar calculado, nada salvo. Capitais ensinam espada e arco; as outras cidades, um ou os dois; aldeias Astranthropus, nenhum. Presentes das 7 às 20 horas. O eremita do Ceifeiro mora junto de uma cripta, de preferência longe das cidades, e há pelo menos um por mundo com cripta. A prefeitura diz onde está o mais próximo.
+- **Trocar:** 400 moedas e um duelo. Os dois começam inteiros, e perde quem chegar primeiro a um terço; ninguém morre (`a.floor`). Perder não custa nada. O nível antigo fica guardado.
+
 # Ajuste: cada bando no seu território (dezembro de 2026)
 - **O defeito:** perto do jogador, os bichos vinham de uma malha de quadrados de 64 m e outra de 32 m, e cada quadrado sorteava o seu bando sem olhar os vizinhos. Medido em quatro mundos: 10 a 15 bandos de até 7 espécies num raio de 120 m, outra espécie a uns 30 m, caçador e presa a 17 m, e nenhum lugar vazio.
 - **Regra nova (`src/life/range.js`):** cada espécie tem um espaço em volta do bando, conforme tamanho e dentes (`roomOf`), e a distância entre dois bandos (`gapOf`) soma os dois e cresce 20% entre caçador e presa. Vale também entre bandos da mesma espécie. Terra, água e ar não se atrapalham.

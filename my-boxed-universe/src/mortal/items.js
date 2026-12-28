@@ -1,6 +1,7 @@
 // Everything a mortal can carry, wear, eat or set down, and how it is made. Plain data.
 //   n: name, k: kind, v: worth in coins, wild: lies somewhere in the world, shop: sold by people, rare: only in chests
 import { METALS } from './metals.js';
+import { regalia, patterns } from './regalia.js';
 const I = {}, add = (id, n, k, v, o = {}) => { I[id] = { id, n, k, v, ...o }; };
 // ---- raw things
 add('stick', 'Stick', 'mat', 1, { wild: 1 }); add('wood', 'Wood', 'mat', 2, { wild: 1 }); add('stone', 'Stone', 'mat', 1, { wild: 1 }); add('coal', 'Coal', 'mat', 4, { wild: 1 }); add('copper_ore', 'Copper ore', 'mat', 5, { wild: 1 }); add('tin_ore', 'Tin ore', 'mat', 6, { wild: 1 }); add('iron_ore', 'Iron ore', 'mat', 8, { wild: 1 }); add('silver_ore', 'Silver ore', 'mat', 16, { wild: 1 }); add('gold_ore', 'Gold ore', 'mat', 26, { wild: 1 }); add('gem', 'Gemstone', 'mat', 60, { wild: 1 }); add('crystal', 'Crystal shard', 'mat', 22, { wild: 1 });
@@ -32,6 +33,8 @@ const BAR = (t) => I[t].v; for (const [t, q] of Object.entries(METALS)) {
   make(`bow_${t}`, 'bow', 'hand', 2, { tier: 3, bow: 1, dmg: q.bow, rate: 0.95, tire: 10, hold: 'BOW', two: 1, skill: 'archery' }); make(`armour_${t}`, 'armour', 'body', 6, { guard: q.guard, warm: 0.2, look: t, metal: 1 }); make(`band_${t}`, 'band', 'band', 2, {});
   for (const [s, k] of [['sword', 'arm'], ['spear', 'arm'], ['bow', 'arm'], ['armour', 'coat'], ['band', 'band']]) Object.assign(I[`${s}_${t}`], { of: t, perk: q[k], ...(q.hours ? { hours: q.hours, wake: q[`${k}2`] } : {}) });
 } I.pick_tungsten.of = 'tungsten'; for (const t of ['bronze', 'iron', 'steel']) I[`axe_${t}`].of = I[`pick_${t}`].of = t;
+// ---- what belongs to the classes (regalia.js)
+regalia(add);
 // ---- firearms. gun: ammo it takes, shots before it is loaded again, seconds to load it, pellets a shot, spread (radians), how
 // far it carries. They need gunpowder, and a people that has got as far as steam.
 add('powder', 'Gunpowder', 'mat', 6, { era: 5 }); add('bullet', 'Cartridges', 'ammo', 2, { era: 5 }); add('shell', 'Shotgun shells', 'ammo', 3, { era: 5 });
@@ -81,6 +84,7 @@ mk('made_stool', { wood: 2 }, 'bench'); mk('made_chair', { wood: 3, stick: 1 }, 
 mk('hat', { hide: 1, feather: 1 }, 'bench'); mk('blanket', { cloth: 1, hide: 1 }, 'bench', { lvl: 1 }); mk('shirt', { cloth: 2 }, 'bench', { lvl: 3 }); mk('cloak', { cloth: 3, hide: 1 }, 'bench', { lvl: 5 }); mk('dress', { cloth: 4, feather: 3 }, 'bench', { lvl: 9 });
 mk('brooch', { silver: 1 }, 'anvil', { lvl: 5 }); mk('earrings', { gold: 1, crystal: 1 }, 'anvil', { lvl: 10 }); mk('mirror', { silver: 1, crystal: 1 }, 'anvil', { lvl: 8 }); mk('soap', { herb: 2, hide: 1 }, 'bench', { n: 2 }); mk('salve', { herb: 2, honey: 1 }, 'bench', { lvl: 2 }); mk('potion_warm', { herb: 2, berries: 3 }, 'bench', { lvl: 4 });
 mk('soup', { mushroom: 2, herb: 1 }, 'fire'); mk('pie', { wheat: 3, berries: 5 }, 'fire', { lvl: 3 }); mk('cake', { wheat: 3, honey: 1, berries: 2 }, 'fire', { lvl: 6 }); mk('paper', { cloth: 1 }, 'bench', { n: 2 }); mk('ledger', { hide: 1, paper: 2 }, 'bench', { lvl: 3 }); mk('almanac', { book_empty: 1, feather: 2 }, 'bench', { lvl: 8 }); late('lantern', { iron: 1, cloth: 1 }, 'anvil', 9); late('watch', { silver: 1, steel: 1 }, 'anvil', 16);
+patterns(mk);
 export const RECIPES = R;
 // What a station offers to a people that has got as far as this age. Its own recipes come first.
 export const recipesAt = (st, known = 9) => [...R.filter((r) => r.at === st), ...(st === 'bench' ? R.filter((r) => r.at === 'hand') : [])].filter((r) => !(r.era > known));

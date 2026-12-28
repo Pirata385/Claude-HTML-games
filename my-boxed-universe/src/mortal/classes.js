@@ -1,0 +1,68 @@
+// The classes. Nobody has to have one. Whoever does gets better at one way of fighting and worse at another, learns four
+// techniques on the way from level 1 to 20, and wakes what lies in the gear of the class (regalia.js). Learnt from a master
+// (masters.js); what one knows of another class is not forgotten. Rules and words; what a technique does is in skills.js.
+//   m.cls: { id: the class or '', xp: { class: points }, hand: techniques within reach, souls: what a reaper carries }
+import { ITEMS } from './items.js';
+import { clamp } from '../core/noise.js';
+export const TOP = 20;
+const at = (a, b) => (l) => a + (b - a) * (l - 1) / (TOP - 1); // from level 1 to level 20
+// era: the age it takes, gives and takes: in words, perks: like those of metals (metals.js), hand: what it makes of a kind of
+// weapon (kindOf), hp: share of health, mend: share of what heals by itself
+export const CLASSES = {
+  sword: { n: 'Swordfighter', c: [196, 60, 52], era: 1, say: 'Quick feet, one good blade, and a gift for being elsewhere.', gives: ['Swords hit harder and faster', 'You move faster', 'A perfect block forgives more'], takes: ['Bows and guns hit a third less, and slower'], perks: { fast: at(0.05, 0.1), block: at(0.08, 0.15), window: at(0.06, 0.12) }, hand: { blade: { dmg: at(1.1, 1.32), rate: at(0.94, 0.86) }, bow: { dmg: () => 0.65, rate: () => 1.25 }, gun: { dmg: () => 0.65, rate: () => 1.25 } }, tech: ['lunge', 'riposte', 'whirl', 'thousand'] },
+  archer: { n: 'Archer', c: [84, 142, 74], era: 0, say: 'Sees first, shoots first, and is gone before anybody has turned around.', gives: ['Arrows hit harder', 'Bows are drawn faster', 'Foes and beasts notice you late'], takes: ['Less health', 'Blows from close by hit a quarter less'], perks: { sight: at(0.25, 0.4), draw: at(0.1, 0.22) }, hp: 0.84, hand: { bow: { dmg: at(1.12, 1.38) }, blade: { dmg: () => 0.75 }, scythe: { dmg: () => 0.75 }, other: { dmg: () => 0.75 } }, tech: ['triple', 'pin', 'rain', 'pierce'] },
+  reaper: { n: 'Reaper', c: [120, 92, 186], era: 1, say: 'Takes what the fallen leave behind, and does not mean their boots.', gives: ['Scythes hit harder', 'Whoever falls leaves a soul: it heals you and feeds your techniques'], takes: ['Less health', 'Wounds hardly close by themselves'], perks: {}, hp: 0.82, mend: 0.25, hand: { scythe: { dmg: at(1.08, 1.32) } }, tech: ['harvest', 'pull', 'shroud', 'sentence'] },
+};
+export const ORDER = Object.keys(CLASSES), OPENS = [1, 5, 10, 16];
+// need: the kind of weapon it takes, tire: breath, arrows, souls: what it costs, cool: seconds until the next time
+export const TECH = {
+  lunge: { n: 'Lunge', need: 'blade', tire: 16, cool: 4.5, say: 'Six metres in a blink, and a cut for everybody on the way.' },
+  riposte: { n: 'Counter', need: 'blade', tire: 12, cool: 8, say: 'Stand still for a moment. Whoever strikes you now, or shoots, gets it back more than twice over.' },
+  whirl: { n: 'Whirl', need: 'blade', tire: 24, cool: 9, say: 'Two full turns. Nobody within three metres stays where they were.' },
+  thousand: { n: 'A thousand cuts', need: 'blade', tire: 38, cool: 26, say: 'For two seconds you are everywhere before you. The last cut throws them off their feet. Until then blows hurt you half as much.' },
+  triple: { n: 'Three arrows', need: 'bow', arrows: 3, tire: 14, cool: 5, say: 'Three arrows at once, for three different people if there are as many.' },
+  pin: { n: 'Pinning arrow', need: 'bow', arrows: 1, tire: 12, cool: 10, say: 'Nails somebody to the spot for five seconds. The very large pull loose sooner.' },
+  rain: { n: 'Rain of arrows', need: 'bow', arrows: 6, tire: 26, cool: 17, say: 'Six arrows up, and what comes down where you look is more than six.' },
+  pierce: { n: 'Through and through', need: 'bow', arrows: 1, tire: 22, cool: 18, say: 'One arrow through everything on its line, walls and armour too.' },
+  harvest: { n: 'Harvest', need: 'scythe', tire: 20, cool: 6, say: 'A full circle with the scythe. Everybody it touches heals you a little, and some leave a soul.' },
+  pull: { n: 'Pull of souls', need: 'scythe', tire: 14, cool: 10, say: 'Takes hold of what is inside everybody before you, up to fourteen metres away. The rest follows.' },
+  shroud: { n: 'Shroud of souls', souls: 2, most: 6, tire: 6, cool: 16, say: 'Up to six souls stand around you for a while. Each of them takes a blow meant for you.' },
+  sentence: { n: 'Sentence', need: 'scythe', souls: 4, tire: 10, cool: 22, say: 'Whoever stands before you with less than a third of their health is done. The largest, with less than a sixth.' },
+};
+for (const [c, C] of Object.entries(CLASSES)) C.tech.forEach((id, i) => { TECH[id].id = id; TECH[id].cls = c; TECH[id].at = OPENS[i]; });
+// ---- levels
+export const needFor = (l) => Math.round(34 * Math.pow(l - 1, 1.65)), levelFor = (x) => { let l = 1; while (l < TOP && x >= needFor(l + 1)) l++; return l; };
+export const classOf = (m) => (m && m.cls && CLASSES[m.cls.id]) || null, levelIn = (m, id = m.cls && m.cls.id) => (m.cls && CLASSES[id] ? levelFor(m.cls.xp[id] || 0) : 0);
+export const partOf = (m) => { const l = levelIn(m), x = m.cls.xp[m.cls.id] || 0; return l >= TOP ? 1 : clamp((x - needFor(l)) / (needFor(l + 1) - needFor(l)), 0, 1); };
+export const knows = (m, id) => !!TECH[id] && !!classOf(m) && TECH[id].cls === m.cls.id && levelIn(m) >= TECH[id].at;
+// Points for the class. Returns { level, news: technique that opens with it } when a level was reached.
+export function gain(m, n) { const C = classOf(m); if (!C || !(n > 0)) return null; const a = levelIn(m), x = m.cls.xp; x[m.cls.id] = Math.round(((x[m.cls.id] || 0) + n) * 10) / 10; const b = levelIn(m); if (b <= a) return null; m._pk = ''; const news = C.tech.find((id) => TECH[id].at > a && TECH[id].at <= b) || null; if (news && total(m) < 4 && !m.cls.hand.includes(news)) m.cls.hand.push(news); return { level: b, news }; }
+// ---- the four places above the belt: techniques first, then arts or spells
+const spells = (m) => (m.mage ? m.mage.hand.filter(Boolean) : []), own = (m) => (m.ready && m.ready.length ? m.ready.map((id) => ({ k: 'art', id })) : spells(m).map((id) => ({ k: 'spell', id })));
+export const techs = (m) => (classOf(m) ? m.cls.hand.filter((id) => knows(m, id)) : []);
+export const four = (m) => [...techs(m).map((id) => ({ k: 'tech', id })), ...own(m)].slice(0, 4);
+export const total = (m) => techs(m).length + own(m).length, roomFor = (m) => 4 - techs(m).length; // places that are left for arts and spells
+// Makes room for one more of those that keep says: the last one of the other kind goes.
+export function yieldTo(m, keep) { while (total(m) > 4) { if (keep === 'tech' && m.ready && m.ready.length) m.ready.pop(); else if (keep === 'tech' && spells(m).length) { const h = m.mage.hand; for (let i = 3; i >= 0; i--) if (h[i]) { h[i] = null; break; } } else if (m.cls && m.cls.hand.length) { if (keep === 'tech') m.cls.hand.shift(); else m.cls.hand.pop(); } else break; } }
+// Puts a technique within reach, or away. Returns whether it is there now.
+export function arm(m, id) { if (!knows(m, id)) return false; const h = m.cls.hand, i = h.indexOf(id); if (i >= 0) { h.splice(i, 1); return false; } h.push(id); yieldTo(m, 'tech'); return true; }
+// ---- what a class makes of its person
+export function kindOf(I) { return !I || !I.id ? 'other' : I.gun ? 'gun' : I.bow ? 'bow' : I.reaps ? 'scythe' : I.hold === 'SWORD' ? 'blade' : 'other'; }
+export function handOf(m, I) { const C = classOf(m), h = C && C.hand && C.hand[kindOf(I)], l = C ? levelIn(m) : 0; return h ? { dmg: h.dmg ? h.dmg(l) : 1, rate: h.rate ? h.rate(l) : 1 } : { dmg: 1, rate: 1 }; }
+// Its perks, and those that sleep in its gear for everybody else.
+export function traits(m) {
+  const C = classOf(m); if (!C) return null; const o = {}, l = levelIn(m), add = (k, v) => { o[k] = (o[k] || 0) + v; }; for (const [k, f] of Object.entries(C.perks)) add(k, f(l)); for (const id of new Set([m.held, m.gear.body, m.gear.aide])) { const I = ITEMS[id]; if (I && I.cls === m.cls.id && I.own) for (const [k, v] of Object.entries(I.own)) add(k, v); } return o;
+}
+export const healthOf = (m) => { const C = classOf(m); return (C && C.hp) || 1; }, mendOf = (m) => { const C = classOf(m); return C && C.mend !== undefined ? C.mend : 1; };
+export const soulsMost = (m) => (m.cls && m.cls.id === 'reaper' ? 4 + Math.floor(levelIn(m) / 4) + ((m.perks && m.perks.souls) || 0) : 0);
+// ---- to take one up, to change, to leave
+export const CHANGE = 400; // coins for the next class; the first one is free
+export const blank = () => ({ id: '', xp: {}, hand: [], souls: 0 });
+// Returns '' or why not: 'same', 'era', 'young', 'gold'
+export function may(m, id, era = 9) { const C = CLASSES[id]; if (!C) return 'none'; if (m.cls && m.cls.id === id) return 'same'; if (C.era > era) return 'era'; if (m.age < 14 && !m.divine) return 'young'; if (classOf(m) && m.gold < CHANGE && !m.divine) return 'gold'; return ''; }
+export const tested = (m) => !!classOf(m); // whoever has a class already has to show a new master what they can do
+export function take(m, id) { const was = classOf(m), c = m.cls || blank(); if (was && !m.divine) m.gold = Math.max(0, m.gold - CHANGE); c.id = id; c.xp[id] = c.xp[id] || 0; c.souls = 0; c.hand = []; m.cls = c; m._pk = ''; const l = levelIn(m); for (const t of CLASSES[id].tech) if (TECH[t].at <= l && (total(m) < 4 || !c.hand.length)) { c.hand.push(t); yieldTo(m, 'tech'); } m.hp = Math.min(m.hp, m.maxHp); return m.cls; }
+export function quit(m) { if (!m.cls) return; m.cls.id = ''; m.cls.hand = []; m.cls.souls = 0; m._pk = ''; }
+export function cleanClass(c) {
+  if (!c || typeof c !== 'object') return null; const o = blank(), x = c.xp && typeof c.xp === 'object' ? c.xp : {}; o.id = CLASSES[c.id] ? c.id : ''; for (const id of ORDER) if (Number.isFinite(x[id]) && x[id] >= 0) o.xp[id] = Math.min(1e6, x[id]); if (o.id && o.xp[o.id] === undefined) o.xp[o.id] = 0; o.hand = o.id ? [...new Set(Array.isArray(c.hand) ? c.hand : [])].filter((id) => TECH[id] && TECH[id].cls === o.id && TECH[id].at <= levelFor(o.xp[o.id])).slice(0, 4) : []; o.souls = clamp(Number.isFinite(c.souls) ? c.souls : 0, 0, 40); return o.id || Object.keys(o.xp).length ? o : null;
+}

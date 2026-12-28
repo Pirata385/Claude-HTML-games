@@ -133,6 +133,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Under arms:** enlist in the army of a human or Azhuran town, walk the rounds, keep watch, hunt what comes too close, break up camps, defend the gates and march, from recruit to captain, with a wage by the day and soldiers behind you. Among the Astranthropus it is the **legion**: seven ranks, a roll call every morning, a uniform, orders that end at an hour, and punishment. It collects, it subdues towns, and whoever gets to the top names the next one.
 - **Villages of the Astranthropus** have trades and workshops like any town, for their own kind and for guests, and their couriers fly.
 - **The steps of the temple:** an Azhuran with a single horn may take five trials before the altar of a temple of the elements, one a day, up to the first keeper of the element. Each makes the arts stronger and cheaper.
+- **Classes**, for whoever wants one: swordfighter, archer or reaper, taught by masters on the training yards of the towns and by hermits beside the crypts. Twenty levels, earned by fighting that way, four techniques each, and four places above the belt that techniques, arts and spells share. Each class is better at one thing and worse at another, has two weapons, a dress and a piece at the side in three qualities, and can be changed after a duel with another master. Nothing that was learnt is lost.
 - **A map** of the whole world, with realms and their borders, towns, roads, your tasks, places you were told about, your house, wells you have found and waypoints of your own, which the compass can point to. A small one for the corner of the screen is off until you want it.
 - **Beasts** are not afraid of you until you strike one. Then its kind, in that part of the land, keeps away for about two days, less and less, and from the start again after every blow. Those you have seen do not vanish: out of sight they stop in time, and they are where you left them when you come back. Whatever dies in flames is roasted.
 - **Birds, winged reptiles and insects** come down from time to time, one after the other: they glide in, hold out their feet, beat back the air and fold their wings. On the ground they peck, walk, clean their feathers and look at you; those that fish keep to the shore or float; at night they sleep. A hunter or a blow sends the whole flock up. Food thrown to one in the air brings it down to you, and a tame one follows you through the sky.
@@ -238,7 +239,7 @@ As a mortal:
 | Do what the label says | E | Tap the label |
 | Things at hand | 1 to 5 | Tap them |
 | Cast, next spell | F, R | Round button, spell on the belt |
-| Spells or arts at hand | 6 to 9 | The round signs above the belt |
+| Techniques, spells or arts at hand | 6 to 9 | The round signs above the belt |
 | Turn a page, close the book | Arrow keys or drag, Escape | Drag or tap the edge, the cross |
 | Bag, make, work | I, K, J | Bag button, menu with three lines |
 | Set a torch | X | Torch beside the belt |

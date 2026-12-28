@@ -55,6 +55,8 @@ add('WARDBED', 1, 2.05, 0.6, { wall: 1, use: 'sleep', at: [0, 0.6, 0] }); add('L
 add('DUMMY', 0.9, 0.6, 1.9, { use: 'drill', at: [0, 0, 4.2] });
 // ---- in a workshop and a town hall: three boards for what is for sale, and the board where everything is pinned up
 add('WARES', 1.7, 0.5, 1.8, { wall: 1, use: 'wares', at: [0, 0, 0.8] }); add('NOTICES', 2, 0.12, 1.3, { hang: 0.9, use: 'notice', at: [0, 0, 0.8] });
+// ---- in the room of the couriers: letters and parcels in their holes, a saddle on its stand, and the map of the roads
+add('PARCELS', 1.8, 0.46, 2.05, { wall: 1, use: 'sort', at: [0, 0, 0.8] }); add('SADDLE', 0.95, 0.65, 1.1, {}); add('ROUTES', 1.8, 0.1, 1.25, { hang: 1 });
 export const KIT = K, KIT_IDS = Object.keys(K);
 export const GROUPS = { rest: 'Rest', store: 'Tables and storage', work: 'Work', light: 'Light', decor: 'Decoration' };
 // Quarter turns only: how much of the floor a thing covers, in its place.

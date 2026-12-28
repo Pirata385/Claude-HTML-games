@@ -30,6 +30,8 @@ F[K.TOWNTIMBER] = { b: [[-4.1, -2.8, 4.1, 2.3, 6], [-0.95, -1.2, 0.95, 0.7, 10]]
 const SIGNPOST = [-2.95, 3.15, 0.12, 2.7], BOXPOST = [0.12, 3.2, 0.2, 1.3]; F[K.WORKTIMBER] = { b: [[-3, -2.6, 3, 2, 4.4]], r: [SIGNPOST, BOXPOST], door: [1.6, 2.8] }; F[K.WORKADOBE] = { b: [[-3, -2.5, 3, 2, 3.7], [-2.6, 2, -0.1, 2.5, 0.5]], r: [SIGNPOST, BOXPOST], door: [1.6, 2.8] }; F[K.WORKREED] = { b: [[-3.2, -2.8, 3.2, 2.5, 0.3], [-2.8, -2.3, 2.8, 1.8, 4]], r: [SIGNPOST, BOXPOST], door: [1.6, 3.2] }; F[K.WORKNEW] = { b: [[-3.1, -2.7, 3.1, 2, 6.6]], r: [SIGNPOST, BOXPOST], door: [1.85, 2.8] }; F[K.ZWORK] = { b: [[-3.2, -2.8, 3.2, 2.3, 0.35], [-2.9, -2.5, 2.9, 1.9, 3.8]], r: [SIGNPOST, BOXPOST], door: [1.6, 3] };
 // A stable is open in front: one may walk in under its roof.
 for (const [id, d] of [[K.STABLE, 0.12], [K.STABLEMUD, 0.3], [K.STABLEREED, 0.1], [K.ZSTABLE, 0.26]]) F[id] = { b: [[-2.75, -1.6, 2.75, -1.45, 2.7], ...two((s) => [s < 0 ? -2.75 : 2.75 - d, -1.45, s < 0 ? -2.75 + d : 2.75, 0.75, 2.4]), [-2.77, 1.68, -1.35, 2.14, 0.46], [-2.95, -1.6, 2.95, 2, 3, 2.05]] };
+// So is a box of the mews, but for its gate, which nobody pays for in bruises.
+for (const [id, d] of [[K.BOXTIMBER, 0.12], [K.BOXADOBE, 0.24], [K.BOXREED, 0.1], [K.BOXNEW, 0.2], [K.ZBOX, 0.24]]) F[id] = { b: [[-0.92, -1.6, 0.92, -1.6 + d, 2.7], ...two((s) => [s < 0 ? -0.92 : 0.92 - d / 2, -1.6 + d, s < 0 ? -0.92 + d / 2 : 0.92, 1.6, 1.42]), [-1.08, -1.7, 1.08, 2, 3, 2.2]] };
 export const PALE = { [K.PALISADE]: [1.53, 0.35, 2.3], [K.RAMPART]: [1.55, 0.8, 4.2] }, ROUND = { [K.TOWER]: [1.95, 7.2] };
 export const FOOT = F;
 // The same house keeps its number, size and colour for as long as it stands, whatever happens to its neighbours.

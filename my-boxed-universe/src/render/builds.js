@@ -54,6 +54,8 @@ export class Builds {
     });
     // The stable of a player's house, under the same roof as the house.
     for (const b of t.barns || []) { if (b.p < 0) { c.list.push(this._entry(K.RUIN, b.x, b.z, b.r, 0.5, 0, 0.5, flag, 99, 0.3, 0.6)); continue; } const id = idOf(b), [kind, roof] = look(b, style, h(id + (b.l || 0) * 7, 2)), up = b.p < 1 ? Math.max(0.5, b.p * 3.6) : 99; c.list.push(this._entry(kind, b.x, b.z, b.r, 0.9, pack(roof, 0.92 + 0.16 * h(id, 3)), h(id, 1), flag, up)); if (b.p < 1) { c.busy = true; c.list.push(this._entry(K.SCAFFOLD, b.x, b.z, b.r, 0.6, 0, 0.5, flag, Math.min(5.6, (up + 1) / 0.62), 0, 0.62)); } }
+    // The boxes for the horses of the couriers, under the same roof as the town hall.
+    for (const b of t.mews || []) { if (b.p < 0) { c.list.push(this._entry(K.RUIN, b.x, b.z, b.r, 0.2, 0, 0.5, flag, 99, 0.3, 0.32)); continue; } const [kind, roof] = look(b, style, h((b.l || 0) * 7 - 52, 2)); c.list.push(this._entry(kind, b.x, b.z, b.r, 0.7, pack(roof, 0.92 + 0.16 * h(-52, 3)), h(idOf(b), 1), flag)); }
     for (const b of t.stand || []) { const [kind] = look(b, style, 0.5), up = b.p < 1 ? Math.max(0.6, b.p * 4) : 99; if (b.p < 0) c.list.push(this._entry(K.RUIN, b.x, b.z, b.r, 0, 0, 0.5, flag, 99, 0.2, 0.3)); else { c.list.push({ ...this._entry(kind, b.x, b.z, b.r, 0.1, 0, 0.5, flag, up), small: 1 }); if (b.p < 1) { c.busy = true; c.list.push(this._entry(K.SCAFFOLD, b.x, b.z, b.r, 0, 0, 0.5, flag, 12, 0, 0.34)); } } }
     if (t.b) {
       const pole = realm.era >= MODERN ? K.POLE : K.LAMP; c.lamps = lampsOf(l, t).map(([x, z, r]) => { const e = this._entry(pole, x, z, r, -1, 0, 0.3, 0); c.list.push(e); return pole === K.POLE ? [x - Math.sin(r) * 1.5, e.a[1] + 5.4, z + Math.cos(r) * 1.5] : [x, e.a[1] + 3.6, z]; });

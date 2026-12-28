@@ -10,7 +10,7 @@ import { LAYERS, gather, realmsOn } from '../mortal/atlas.js';
 import { INKS, PINS, freshName } from '../mortal/pins.js';
 import { wayTo } from '../mortal/talk.js';
 const rgb = (c, k = 1) => `rgb(${c.map((v) => Math.round(v * k)).join()})`, INK = '#24160d', PAPER = '#f4e8cc', cap = (s) => s[0].toUpperCase() + s.slice(1), FONT = '"Barlow Semi Condensed", "Arial Narrow", sans-serif';
-const COLOR = { quest: [255, 206, 84], told: [159, 212, 255], house: [255, 246, 214], land: [226, 206, 170], tent: [255, 246, 214], pet: [226, 168, 104], grave: [206, 206, 214], recall: [214, 150, 255], well: [150, 220, 255], gate: [143, 216, 255], deep: [206, 182, 150], caravan: [240, 206, 150], legion: [226, 62, 58], shop: [236, 176, 92] };
+const COLOR = { quest: [255, 206, 84], told: [159, 212, 255], house: [255, 246, 214], land: [226, 206, 170], tent: [255, 246, 214], pet: [226, 168, 104], grave: [206, 206, 214], recall: [214, 150, 255], well: [150, 220, 255], gate: [143, 216, 255], deep: [206, 182, 150], caravan: [240, 206, 150], rider: [176, 218, 142], legion: [226, 62, 58], shop: [236, 176, 92] };
 // ---- the land. Rows of a picture from x0, z0 on, c metres to a dot. Light comes from the north-west.
 class Paint {
   constructor(w, x0, z0, n, c) { Object.assign(this, { w, x0, z0, n, c, row: 0 }); this.canvas = document.createElement('canvas'); this.canvas.width = this.canvas.height = n; this.g = this.canvas.getContext('2d'); this.up = new Float32Array(n).fill(NaN); this.wet = new Uint8Array(n); }
@@ -31,6 +31,7 @@ const SIGN = {
   /* the print of a paw */ pet: (g, s) => { g.ellipse(0, s * 0.42, s * 0.62, s * 0.5, 0, 0, 7); for (const [x, y] of [[-0.78, -0.16], [-0.3, -0.66], [0.3, -0.66], [0.78, -0.16]]) { g.moveTo(x * s + s * 0.27, y * s); g.arc(x * s, y * s, s * 0.27, 0, 7); } },
   /* a board that hangs from a post */ shop: (g, s) => { g.rect(-s * 0.95, -s, s * 0.3, s * 2); g.rect(-s * 0.65, -s, s * 1.6, s * 0.28); g.rect(-s * 0.35, -s * 0.5, s * 1.2, s * 0.95); },
   /* a box on two wheels */ caravan: (g, s) => { g.rect(-s * 0.95, -s * 0.65, s * 1.9, s * 0.95); for (const x of [-0.5, 0.5]) { g.moveTo(x * s + s * 0.36, s * 0.5); g.arc(x * s, s * 0.5, s * 0.36, 0, 7); } },
+  /* the head of a horse */ rider: (g, s) => { g.moveTo(-s * 0.5, s * 0.95); for (const [x, y] of [[0.72, 0.95], [0.68, 0.2], [0.34, -0.52], [0.04, -0.76], [0.02, -1.04], [-0.28, -0.76], [-0.64, -0.4], [-1, 0.1], [-0.8, 0.38], [-0.46, 0.26], [-0.08, 0.16], [-0.4, 0.56]]) g.lineTo(x * s, y * s); },
   /* wings */ legion: (g, s) => { g.moveTo(0, s * 0.75); g.lineTo(-s * 0.35, -s * 0.05); g.lineTo(-s * 1.25, -s * 0.75); g.lineTo(-s * 0.3, -s * 0.5); g.lineTo(0, -s * 0.9); g.lineTo(s * 0.3, -s * 0.5); g.lineTo(s * 1.25, -s * 0.75); g.lineTo(s * 0.35, -s * 0.05); },
   you: (g, s) => { g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.8); g.lineTo(0, s * 0.42); g.lineTo(-s * 0.72, s * 0.8); },
 };

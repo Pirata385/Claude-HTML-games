@@ -2,7 +2,7 @@
 // Numbers and words only. How a workshop earns its living: inside/shops.js.
 import { ITEMS, RECIPES } from './items.js';
 import { METALS } from './metals.js';
-import { madeBy, pieceOf } from './regalia.js';
+import { madeBy, pieceOf, PEOPLE } from './regalia.js';
 import { raceOf } from '../life/races.js';
 import { isBook } from '../books/own.js';
 import { hash2 } from '../core/rng.js';
@@ -19,7 +19,7 @@ export const CALLINGS = {
   jeweller: { n: 'Jeweller', shop: 'Jewellery', era: 1, sign: 'ring', at: ['ANVIL', 'FURNACE'], raw: ['silver_ore', 'gold_ore', 'gem', 'crystal', 'coal'], t: 'Rings, brooches, necklaces, and bands of every metal.', makes: (id) => id.startsWith('band_') || madeBy(id, 'jeweller') || ['ring', 'necklace', 'brooch', 'earrings', 'mirror'].includes(id) },
   alchemist: { n: 'Alchemist', shop: 'Apothecary', era: 0, sign: 'potion_heal', at: ['WORKBENCH', 'HEARTH'], raw: ['herb', 'honey', 'berries', 'mushroom', 'hide'], t: 'Draughts, salves and soap, and an answer to every cough.', makes: set('potion_heal', 'potion_vigor', 'antidote', 'salve', 'potion_warm', 'soap') },
   cook: { n: 'Cook', shop: 'Cookshop', era: 0, horns: 2, sign: 'stew', at: ['HEARTH', 'HEARTH'], raw: ['wheat', 'meat', 'fish', 'mushroom', 'berries', 'honey', 'herb'], t: 'Bread, roasts, soups and cakes. Never short of friends.', makes: set('bread', 'meat_cooked', 'fish_cooked', 'stew', 'soup', 'pie', 'cake') },
-  binder: { n: 'Bookbinder', shop: 'Bindery', era: 1, sign: 'book_empty', at: ['WORKBENCH', 'DESK'], raw: ['cloth', 'hide', 'feather'], t: 'Paper, ledgers and almanacs, empty books, and copies of full ones.', makes: (id) => isBook(id) || ['book_empty', 'paper', 'ledger', 'almanac'].includes(id) },
+  binder: { n: 'Bookbinder', shop: 'Bindery', era: 1, sign: 'book_empty', at: ['WORKBENCH', 'DESK'], raw: ['cloth', 'hide', 'feather'], t: 'Paper, ledgers and almanacs, empty books, and copies of full ones.', makes: (id) => madeBy(id, 'binder') || isBook(id) || ['book_empty', 'paper', 'ledger', 'almanac'].includes(id) },
   mechanic: { n: 'Mechanic', shop: 'Machine shop', era: 5, sign: 'revolver', at: ['WORKBENCH', 'ANVIL', 'FURNACE'], raw: ['iron', 'steel', 'silver', 'coal', 'wood', 'cloth', 'hide'], t: 'Firearms, cartridges, watches, lanterns, cars and planes.', makes: (id) => !!(ITEMS[id] && ITEMS[id].gun) || ['powder', 'bullet', 'shell', 'lantern', 'watch', 'motor', 'car', 'plane', 'steamer'].includes(id) },
   // Those who bring in what others work with. goods: what they deal in; nobody has to make it, only to fetch it
   farmer: { n: 'Farmer', shop: 'Farm shop', era: 0, horns: 2, sign: 'wheat', at: ['WORKBENCH', 'HEARTH'], raw: ['stick', 'wood', 'cloth', 'stone'], t: 'Works fields of their own outside the town: sows, hoes and brings in the harvest.', goods: ['wheat', 'cabbage', 'meat', 'hide'], makes: set('wheat', 'cabbage', 'meat', 'hide') },
@@ -52,8 +52,9 @@ export const isWare = (id, item) => !!(CALLINGS[id] && ITEMS[item] && CALLINGS[i
 const HEARD = [1, 1, 2, 3, 5, 6, 7], FINE = [1, 3, 4]; // and the age in which somebody asks for the gear of a class, by its quality
 // What somebody could ask of this workshop: things that can be made in this age by hands as good as these, or nearly.
 const DEEP = { silver_ore: 1, gold_ore: 1, lead_ore: 1, crystal: 1, gem: 1, titanium_ore: 2, cobalt_ore: 3, chromium_ore: 3, tungsten_ore: 4, platinum_ore: 4, silver: 1, gold: 1, iron: 2, mirror: 2 }; // the age in which people begin to ask for it
-export function asked(id, era, craft) { const known = era; return recipesOf(id, known).filter((r) => !(CALLINGS[id].goods && DEEP[r.out] > era)).filter((r) => r.lvl <= craft + 3 && !(inBar.has(r.out) && r.out === 'bronze' && era > 2) && !(ITEMS[r.out].of && METALS[ITEMS[r.out].of] && METALS[ITEMS[r.out].of].rank > HEARD[era]) && !(pieceOf(r.out) && FINE[pieceOf(r.out).i] > era)); }
+const suits = (id, cul) => { const P = pieceOf(id), who = P && PEOPLE[P.cls]; return !who || cul === undefined || raceOf(cul).id === who; };
+export function asked(id, era, craft, cul) { const known = era; return recipesOf(id, known).filter((r) => !(CALLINGS[id].goods && DEEP[r.out] > era)).filter((r) => r.lvl <= craft + 3 && !(inBar.has(r.out) && r.out === 'bronze' && era > 2) && !(ITEMS[r.out].of && METALS[ITEMS[r.out].of] && METALS[ITEMS[r.out].of].rank > HEARD[era]) && !(pieceOf(r.out) && FINE[pieceOf(r.out).i] > era) && suits(r.out, cul)); }
 // Three things that a town is short of this season, and pays more for: [id]
-export function wanted(t, id, era, year) { const l = [...new Set(recipesOf(id, era).filter((r) => !(CALLINGS[id].goods && DEEP[r.out] > era) && r.lvl <= 20 && !(ITEMS[r.out].of && METALS[ITEMS[r.out].of].rank > HEARD[era]) && !(pieceOf(r.out) && FINE[pieceOf(r.out).i] > era)).map((r) => r.out))], s = Math.floor(year * 4), o = []; for (let i = 0; i < 9 && o.length < Math.min(3, l.length); i++) { const q = l[Math.floor(hash2(t.seed ^ (signOf(id) * 977), s, i) * l.length)]; if (!o.includes(q)) o.push(q); } return o; }
+export function wanted(t, id, era, year) { const l = [...new Set(recipesOf(id, era).filter((r) => !(CALLINGS[id].goods && DEEP[r.out] > era) && r.lvl <= 20 && !(ITEMS[r.out].of && METALS[ITEMS[r.out].of].rank > HEARD[era]) && !(pieceOf(r.out) && FINE[pieceOf(r.out).i] > era) && suits(r.out, t.cul)).map((r) => r.out))], s = Math.floor(year * 4), o = []; for (let i = 0; i < 9 && o.length < Math.min(3, l.length); i++) { const q = l[Math.floor(hash2(t.seed ^ (signOf(id) * 977), s, i) * l.length)]; if (!o.includes(q)) o.push(q); } return o; }
 // Hands that do nothing else all day are better at it, at their own bench: levels of craft on top.
 export const KNACK = 2;

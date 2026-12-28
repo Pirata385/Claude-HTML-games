@@ -38,7 +38,7 @@ export function sign(g, k, x, y, s, c, turn = 0) { g.save(); g.translate(Math.ro
 const inkOf = (q) => q.c || (q.color !== undefined && q.color !== null ? BANNERS[q.color] : COLOR[q.k]) || [230, 216, 182];
 // A sign for the row of buttons above the map.
 const stamp = (k, c) => { const n = el('canvas', { width: 36, height: 36, 'aria-hidden': 'true' }); sign(n.getContext('2d'), k, 18, 18, 11, c); return n; };
-const SHOWN = { work: ['quest', COLOR.quest], told: ['told', COLOR.told], home: ['house', COLOR.house], realms: ['capital', [226, 170, 42]], shops: ['shop', COLOR.shop], pins: ['pin', INKS[0]], places: ['well', COLOR.well] };
+const SHOWN = { work: ['quest', COLOR.quest], told: ['told', COLOR.told], home: ['house', COLOR.house], realms: ['capital', [226, 170, 42]], shops: ['shop', COLOR.shop], road: ['caravan', COLOR.caravan], pins: ['pin', INKS[0]], places: ['well', COLOR.well] };
 export class Atlas {
   constructor(hud) { this.hud = hud; this.app = hud.app; this.land = null; this.of = null; this.off = new Set(); this.patch = this.next = null; this.small = null; this.t = 0; }
   get l() { return this.app.living.life; } get w() { return this.app.world; } get r() { return this.app.rider; }

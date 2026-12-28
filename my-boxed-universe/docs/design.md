@@ -1184,3 +1184,17 @@ Pedido: tecido só pelo tear; estabelecimentos com donos NPC, com a loja do caç
 - **Mapa:** camada "Shops", só de perto. Quem governa uma cidade vê a lista das lojas.
 - **Acerto:** a pausa entre duas tentativas de erguer uma biblioteca vivia fora do save; agora é `t.sought`, e um mundo carregado segue igual ao que não foi fechado.
 - Testes: `firms`; no navegador `stalls`.
+
+## Etapa 4: caravanas de verdade
+
+- **Regras (`src/life/caravans.js`):** são unidades do mundo (`life.units`, `kind: 'caravan'`), no lugar do sorteio raro de antes. Uma para cada duas cidades, de 1 a 6 por mundo (`wantOf`). Ciclo: `march` (68 m por hora; mais rápido no Vapor e na Era Moderna), `rest` (24 h exatas, seja qual for o tamanho do passo) e `broken`. Cada uma roda de 10 a 22 anos e outra toma o lugar. Usam dados próprios (`hash2`), então o resto do mundo não sente quantas vezes são jogados; o dado mensal antigo continua sendo jogado para um mundo sem cidades seguir igual.
+- **Para onde ir (`pick`):** uma ou duas cidades adiante pela estrada, antes as que faz tempo não veem ninguém, sem voltar direto, e às vezes por fora das estradas ou pelo mar. Cidade com oficina do jogador (`life.awaits`) sem visita há 40 h é chamada. Vila ocupada por guardiões ou em guerra com o reino da caravana fica de fora. Medido: toda cidade recebe visita a cada 50 a 90 horas.
+- **Roda quebrada:** 1 viagem em 8 (`SNAG`), de 3 a 8 horas, com lugar e duração sorteados na saída (`u.snag`). Matar a mula também para a caravana por 5 horas.
+- **Efeito no mundo:** riqueza, ciência, relações e doença por visita foram divididos para o total por ano ficar igual ao das caravanas raras. Comparado em 8 mundos por 90 anos: população 711 e 756, riqueza 80,8 e 81,6, guerras sem aumento.
+- **Mercadoria (`src/mortal/vans.js`):** a carga é o que sobra na cidade de onde vêm (24% mais barato) e um pouco de tudo; pagam acima do valor pelo que falta aonde vão. Na troca (`fair`), uma coisa conta mais do que renderia em moedas. O teste garante que ninguém enriquece comprando e vendendo à mesma caravana.
+- **Entregas (`inside/post.js`):** o pacote vai com a caravana que descansa na cidade da oficina (`offer`, `send`, `entrust`), e o destino entra na rota dela. Chegou, `life.brought` guarda até a oficina saber. Aviso na tela quando a roda quebra. Caravana destruída perde o pacote; guerra devolve; bandidos a menos de 45 m do caminho ainda roubam. Pacotes de saves antigos terminam pelas regras antigas, e as aldeias dos Astranthropus continuam com seus carregadores até a etapa 6.
+- **À vista (`src/life/camping.js`, `Crowd`, `stead._post`):** na estrada, a mula puxa a carroça e quatro pessoas andam ao lado. Na cidade, carroça, tenda e fogueira num lugar livre (`spot`), alguém atendendo, outros sentados ou carregando; de noite dormem e um vigia. Moradores vêm olhar de dia. Com a roda quebrada, a carroça tomba (`CARTDOWN`) e dois consertam. No mar, um barco.
+- **Conversa (`src/ui/vans.js`):** comprar e vender, trocar, perguntar o caminho e mandar pacotes. A tela de pedidos diz onde a caravana está, quando vem a próxima, e aponta a bússola.
+- **Mapa:** camada "On the road" com todas as caravanas, de onde vêm, para onde vão e quando chegam; a que leva algo seu aparece em destaque na camada de trabalho.
+- **Acertos no caminho:** loja não nasce mais encostada no castelo grande da Era do Vapor; o herdeiro vazio de uma corte Azhuran volta igual do save; morador de cidade sem casas prontas não derruba o jogo.
+- Testes: `caravans` (11); no navegador `vans`.

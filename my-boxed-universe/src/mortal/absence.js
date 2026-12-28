@@ -1,31 +1,36 @@
 // Away from home. Whoever has a family may say that they are going away for a while: then nobody worries, and on the day of
-// the return there is hunter's stew on the table and a present from one of the children. Whoever goes without a word is
-// missed, a little more with every day, and hears about it.
-//   m.trip: { told: year in which it was said, y: year in which one left, lv: how worried they are, back: what waits at home }
+// the return there is hunter's stew on the table and a present from one of the children. Whoever goes further than a
+// kilometre from the town where they live, and without a word, is missed, a little more with every day, and hears about it.
+//   m.trip: { told: year in which it was said, y: year in which one left, or went too far without having said so, lv: how worried they are, back: what waits at home }
 //   back: { d: days away, told, lv, y: year of the return, soup, gift: still to be given, met: those who have had their say }
 import { HOURS_PER_YEAR } from '../life/eras.js';
 import { inTown } from '../life/district.js';
 import { keyOf, ageOf } from './kin.js';
-export const DAY = 24 / HOURS_PER_YEAR, SHORT = 0.25, PATIENCE = 8; // years in a day; days that are no journey yet; days until even those who know begin to wonder
+export const DAY = 24 / HOURS_PER_YEAR, SHORT = 0.25, PATIENCE = 8, AFAR = 1000; // years in a day; days that are no journey yet; days until even those who know begin to wonder; metres from home from where on somebody is missed
 const pick = (l, r) => l[Math.min(l.length - 1, Math.floor(r * l.length))], fin = Number.isFinite;
 // How worried they are after d days: 0 not at all, 1 they wonder, 2 they worry, 3 they fear the worst.
 export const worry = (d, told) => (told ? (d > PATIENCE ? 1 : 0) : d < 1 ? 0 : d < 2.5 ? 1 : d < 5 ? 2 : 3);
 export const daysIn = (d) => (d < 1.5 ? 'a day' : d < 2.5 ? 'two days' : `${Math.round(d)} days`);
 export class Absence {
-  constructor(H) { this.H = H; }
+  constructor(H) { this.H = H; this.seen = undefined; this.close = false; }
   get year() { return this.H.L.life.year; }
   // Those who stay at home: [{ key, kind: 'wed' or 'kid', name, town, age }]. Whoever walks along misses nobody.
   family() { const H = this.H, m = H.m, o = [], C = H.L.crowd, T = m.spouse && m.ties[m.spouse], w = T && T.who; if (w && m.friend !== m.spouse && !H.S.lost.includes(m.spouse)) o.push({ key: m.spouse, kind: 'wed', name: w.name, town: C.wed && C.wed.key === m.spouse ? C.wed.town : w.town, age: 30 }); for (const k of H.S.kin.of(m.uid)) if (keyOf(k) !== m.friend) o.push({ key: keyOf(k), kind: 'kid', name: k.name, town: k.town, age: ageOf(k, this.year) }); return o; }
   at(q) { const t = this.H.L.life.town(q.town), h = this.H.h; return !!t && inTown(t, h.x, h.z, 90); }
+  // How far a place is from the nearest of the towns where the family lives.
+  gap(F, x, z) { const l = this.H.L.life, w = this.H.w || l.w, way = (a, b) => (w && w.way ? w.way(a, b) : b - a); let m = Infinity; for (const q of F) { const t = l.town(q.town); if (t) m = Math.min(m, Math.hypot(way(t.x, x), way(t.z, z))); } return m; }
+  // Would they miss somebody who goes there? Not when they know, and not within a kilometre.
+  missed(x, z) { const F = this.family(); return F.length > 0 && !this.told && this.gap(F, x, z) > AFAR; }
   // ---- once a second
   second() {
-    const m = this.H.m, y = this.year, F = this.family(); if (!F.length) { m.trip = null; return; } const T = m.trip || (m.trip = {}), home = F.some((q) => this.at(q));
-    if (!home) { if (T.back) T.back = undefined; if (T.y === undefined) { T.y = y; T.lv = 0; if (!T.told && !this.H.told2.left) { this.H.told2.left = 1; this.H.say('You left without a word. After a day or so they will worry at home.'); } } const v = worry((y - T.y) / DAY, T.told); if (v > (T.lv || 0)) { T.lv = v; if (!T.told) this.H.say(['', 'At home they begin to wonder where you are.', 'At home somebody lies awake and listens for your steps.', 'At home they hardly dare to speak your name.'][v], true); } return; }
+    const m = this.H.m, y = this.year, F = this.family(); if (!F.length) { m.trip = null; return; } const T = m.trip || (m.trip = {}), home = F.some((q) => this.at(q)), was = this.seen, near = !T.told && this.gap(F, this.H.h.x, this.H.h.z) <= AFAR, stays = near && this.close; this.seen = y; this.close = near;
+    if (!home) { if (T.back) T.back = undefined; if (T.y === undefined) { if (near) return; /* that close by nobody is missed */ T.y = y; T.lv = 0; if (!T.told && !this.H.told2.left) { this.H.told2.left = 1; this.H.say('You are more than a kilometre from home and left without a word. After a day or so they will worry.'); } } else if (stays && was !== undefined) T.y = Math.min(y, T.y + Math.max(0, y - was)); /* back in the neighbourhood: these days do not count */ const v = worry((y - T.y) / DAY, T.told); if (v > (T.lv || 0)) { T.lv = v; if (!T.told) this.H.say(['', 'At home they begin to wonder where you are.', 'At home somebody lies awake and listens for your steps.', 'At home they hardly dare to speak your name.'][v], true); } return; }
     if (T.y !== undefined) { const d = (y - T.y) / DAY, told = T.told ? 1 : 0, lv = worry(d, told); T.y = undefined; T.lv = 0; if (d >= SHORT) { T.told = undefined; if (told || lv) { T.back = { d: Math.round(d * 10) / 10, told, lv, y, soup: told, gift: told && F.some((q) => q.kind === 'kid') ? 1 : 0, met: [] }; this.H.callers.soon(); } } }
     if (T.told && y - T.told > 2 * DAY) T.told = undefined; /* said long ago, and still here */ if (T.back && y - T.back.y > 1.5 * DAY) T.back = undefined;
   }
-  // One sets out on a long way at once (travel.js): the days count from here.
-  leave() { const m = this.H.m, F = this.family(); if (!F.length || !F.some((q) => this.at(q))) return; const T = m.trip || (m.trip = {}); T.back = undefined; T.y = this.year; T.lv = 0; }
+  // One sets out at once on a long way that ends at x, z (travel.js). For those who know, the days count from here, for the others from
+  // where the first kilometre is behind one. metres, hours: of the whole way
+  leave(x, z, metres, hours) { const m = this.H.m, F = this.family(); if (!F.length) return; const T = m.trip || (m.trip = {}); if (T.y !== undefined || !(T.told || this.missed(x, z))) return; T.back = undefined; T.y = this.year + (T.told ? 0 : hours * Math.min(1, AFAR / Math.max(1, metres)) / HOURS_PER_YEAR); T.lv = 0; }
   get told() { const T = this.H.m.trip; return !!(T && T.told); }
   // One says it, or thinks better of it.
   tell(p, r) { const T = this.H.m.trip || (this.H.m.trip = {}); T.told = this.year; return pick(p.kid ? ['How many sleeps? Come back when I have only one hand of fingers left!', 'Bring me something! It may be small. It may also be large.'] : ['Then take the thick coat, and come back in it. I will tell the others.', 'Thank you for saying so. I sleep better when I know that you are only far away, and not lost.', 'Go, then. There will be something on the fire when you come back. Do not let it get cold.', 'I will count the days, and you count your fingers. Both should be complete at the end.'], r); }

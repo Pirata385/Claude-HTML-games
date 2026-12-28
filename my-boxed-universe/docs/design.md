@@ -1023,7 +1023,7 @@ Pedido do dono do jogo em dezembro de 2026. Nada disto existe ainda.
 ## Viajar tendo família (`src/mortal/absence.js`)
 - Com o cônjuge (ou um filho, se não há cônjuge) existe "I have to go away for a while". Vale por dois dias, ou até a volta.
 - **Avisou:** ninguém se preocupa. Na volta há um Hunter’s stew e um presente sorteado de um dos filhos, que ele mesmo traz se estiver acordado e por perto. Passando de 8 dias, comentam que "logo" demorou.
-- **Não avisou:** a preocupação sobe com 1 dia, 2 dias e meio e 5 dias fora. O jogador lê um aviso a cada nível, e na volta cônjuge e filhos têm falas próprias, com resposta para escolher. Não custa amizade.
+- **Não avisou:** só conta a mais de 1 km da vila onde a família mora (`AFAR`, pedido do dono do jogo). Mais perto que isso ninguém sente falta, por mais tempo que passe, e os dias passados de novo dentro desse raio não contam. Em caixas pequenas (512 m) essa distância não existe. A preocupação sobe com 1 dia, 2 dias e meio e 5 dias fora. O jogador lê um aviso a cada nível, e na volta cônjuge e filhos têm falas próprias, com resposta para escolher. Não custa amizade.
 - Ausência de menos de 6 horas do mundo não é viagem. Quem viaja junto não sente falta.
 
 ## Animais que esperam (`src/life/leisure.js`)
@@ -1146,6 +1146,6 @@ Pedido do dono do jogo, depois das classes.
   - Dentro de casa, a criança também faz carinho nos animais que moram lá.
 - **Viagem rápida (`src/mortal/travel.js`, tela `src/ui/travel.js`):** cada metro por segundo da corrida, ou da montaria, vale 15 m por hora de estrada, 12 horas por dia. A pé (6,3 m/s) são uns 1.100 m por dia; a cavalo com sela, uns 2.100. Asas vão em linha reta. Água funda é de barco, 120 m por hora.
   - Comida: horas andando e horas de descanso, na mesma escala da barra (`EATS`), vezes a fome da dificuldade. Só conta o que está na bolsa. `rations` come primeiro o mais simples e nada a mais.
-  - Não sai: com inimigo atrás, em barco ou carro, debaixo da terra, em forma de dragão, no meio de um duelo. A família que não foi avisada conta os dias desde a saída.
+  - Não sai: com inimigo atrás, em barco ou carro, debaixo da terra, em forma de dragão, no meio de um duelo. A família que não foi avisada conta os dias desde o fim do primeiro quilômetro, e nenhum se o destino fica a menos que isso.
   - O mundo anda as mesmas horas (`life.advance`). Animais que seguem e quem acompanha chegam junto; quem espera fica.
 - Testes: `lots`, `games`, `travel`; no navegador `survey`, `surveythumb`, `playmates`, `trips`, `tripthumb`.

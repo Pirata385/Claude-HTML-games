@@ -1101,3 +1101,12 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 - Custo: cerca de 3,5 ms por ano simulado num mundo médio (antes 2 ms). Nada disso precisa ser salvo.
 - Mundos novos com a mesma seed têm história um pouco diferente de antes, porque os bandos andam por outros caminhos.
 
+# Ajuste: o que está na mão fica na mão (primeira pessoa, dezembro de 2026)
+- **O defeito:** a mão e o objeto eram colocados cada um por sua conta. O cabo de quase tudo está 2,5 cm fora do ponto que o jogo tomava por ele, e esse ponto já caía além dos dedos. Medido: o cabo a 9 cm do pulso, o punho fechado acaba em 6. O arco nem tocava a mão, a segunda mão dos golpes ficava no ar, o escudo não tinha onde segurar, e magias e gestos abriam a mão com a arma nela.
+- **Regra nova (`src/hero/wrap.js`):** uma tabela diz por onde cada coisa se segura (`HOLDS`, `PIECE_HOLDS`): meio do cabo, grossura, inclinação, quanto cabo sobra para baixo. `seat` e `close` calculam o vão do punho e quanto cada dedo dobra para encostar no cabo, grosso ou fino, reto ou atravessado.
+- **Montagem (`src/render/grip.js`):** primeiro a coisa, depois a mão em volta dela (`_thing`, `_fist`). O pulso cede até uns 60 graus na direção do cotovelo. A mão com algo dentro nunca abre.
+- **Segunda mão:** machado, picareta, clava, montante e foice longa, se houver cabo; arma longa pela madeira da frente. Na pose só se diz `grip` (quanto segura) e `at` (em que ponto do cabo).
+- **Arco:** a mão fica um pouco abaixo do meio, a flecha passa por cima do punho, e a corda dobra e vem com os dedos.
+- **Escudo:** ganhou uma barra atrás, só na primeira pessoa.
+- Testes em `tests/hold.test.mjs`: medem as malhas desenhadas, para cada objeto em cada gesto. Coisa nova na mão precisa de uma linha em `HOLDS`.
+

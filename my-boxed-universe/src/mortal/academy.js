@@ -2,6 +2,7 @@
 // house stands in life/halls.js, the trials are held by mortal/trials.js, and ui/school.js talks about it all.
 //   m.mage: { rank, el: the element one began with, lv: { spell: how well }, on: passive spells that are awake,
 //             hand: four spells within reach, got: how many times a robe and a staff were given }   m.recall: { x, y, z } where Recall leads, in this world
+import { roomFor, yieldTo } from './classes.js';
 import { SPELLS, ELEMENTS, TREE, passive } from './magic.js';
 import { raceOf } from '../life/races.js';
 export const RANKS = [
@@ -33,7 +34,7 @@ export function study(m, k) {
   const q = may(m, k); if (!q.ok) return 0; if (!m.divine) { m.gold -= q.fee.coins; m.take('crystal', q.fee.crystal); } master(m, k, q.to); return q.to;
 }
 // Knows it from now on, wherever that comes from.
-export function master(m, k, to = 1) { const G = m.mage = m.mage || newMage(); if (!m.spells.includes(k)) { m.spells.push(k); if (passive(k)) { if (G.on.length < RANKS[G.rank].on) G.on.push(k); } else { const i = G.hand.indexOf(null); if (i >= 0) G.hand[i] = k; m.spell = k; m.hot = 'spell'; } } if (to > 1) G.lv[k] = to; m._pk = ''; }
+export function master(m, k, to = 1) { const G = m.mage = m.mage || newMage(); if (!m.spells.includes(k)) { m.spells.push(k); if (passive(k)) { if (G.on.length < RANKS[G.rank].on) G.on.push(k); } else { const i = G.hand.indexOf(null); if (i >= 0 && G.hand.filter(Boolean).length < roomFor(m)) G.hand[i] = k; m.spell = k; m.hot = 'spell'; } } if (to > 1) G.lv[k] = to; m._pk = ''; }
 // What stands before the next rank: { rank, need: magic, have, trial, ok } or null at the top.
 export function nextRank(m) { const G = m.mage || newMage(), r = G.rank + 1, R = RANKS[r]; if (!R) return null; const have = m.skill('magic'); return { rank: r, n: R.n, need: R.magic, have, fee: R.fee || 0, trial: R.trial || '', gives: R.gives, ok: have >= R.magic && (m.divine || m.gold >= (R.fee || 0)) }; }
 export function enrol(m, el) { const q = nextRank(m); if (!taken(m) || !q || q.rank !== 1 || !q.ok || !ELEMENTS[el]) return false; if (!m.divine) m.gold -= q.fee; const G = m.mage = m.mage || newMage(); G.rank = 1; G.el = el; m._pk = ''; return true; }
@@ -41,7 +42,7 @@ export function promote(m) { const q = nextRank(m); if (!q || q.rank < 2 || q.ha
 // Puts a lasting gift to sleep or wakes it. The one that has been awake longest makes room.
 export function wake(m, k) { const G = m.mage; if (!G || !passive(k) || !m.spells.includes(k)) return false; const i = G.on.indexOf(k); if (i >= 0) G.on.splice(i, 1); else { while (G.on.length >= RANKS[G.rank].on) G.on.shift(); G.on.push(k); } m._pk = ''; return true; }
 // Four spells within reach. i: which place, or the first free one.
-export function reach(m, k, i = -1) { const G = m.mage, had = G.hand.indexOf(k); if (had >= 0 && (i < 0 || i === had)) { G.hand[had] = null; return false; } if (passive(k) || !m.spells.includes(k)) return false; if (had >= 0) G.hand[had] = null; let at = i; if (at < 0) at = G.hand.indexOf(null); if (at < 0) { G.hand.shift(); G.hand.push(k); } else G.hand[at] = k; return true; }
+export function reach(m, k, i = -1) { const G = m.mage, had = G.hand.indexOf(k); if (had >= 0 && (i < 0 || i === had)) { G.hand[had] = null; return false; } if (passive(k) || !m.spells.includes(k)) return false; if (had >= 0) G.hand[had] = null; let at = i; if (at < 0) at = G.hand.indexOf(null); if (at < 0) { G.hand.shift(); G.hand.push(k); } else G.hand[at] = k; yieldTo(m, 'spell'); return true; }
 // What the school owes somebody of this rank: the robe of an adept, the staff of a mage. Whoever has lost one pays for the next.
 export const KIT = [['robe_mage', 3, 120], ['staff_mage', MAGE, 260]];
 export const owed = (m) => KIT.map(([id, rank, price], i) => ({ id, i, price: m.mage && m.mage.got[i] && !m.divine ? price : 0, due: !!m.mage && m.mage.rank >= rank && !m.has(id) })).filter((q) => q.due);

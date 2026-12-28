@@ -1,0 +1,19 @@
+// The five steps before the altar: for whom, how often, what they ask and what they give.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Mortal, cleanMortal } from '../src/mortal/self.js';
+import { STEPS, HP, chosen, stepOf, mayStep, step, answers } from '../src/mortal/temple.js';
+import { ARTS, TREES, mightOf, artCost } from '../src/mortal/elements.js';
+import { Trials } from '../src/mortal/trials.js';
+import { planInside } from '../src/inside/plan.js';
+import { bloodOf } from '../src/life/azhuran.js';
+import { knows } from '../src/life/adept.js';
+import { ELS } from '../src/life/elements.js';
+const one = (horns = 1, el = 'fire') => new Mortal({ name: 'Zha', age: 24, cul: 7, blood: { ...bloodOf(0.4), horns, els: [el] } });
+const hall = (m) => { const plan = planInside('sanctum', 3), A1 = plan.rooms.find((q) => q.kind === 'sanctum'), log = { says: [] }, H = { m, h: { x: 100, y: -50, z: 200 + A1.z1 - 2, t: 0 }, hosts: [], r: { visit: { on: true, name: 'sanctum', hall: { x: 100, y: -50, z: 200, plan } } }, L: { arts: { marks: [] }, life: { year: 3 }, crowd: { dismiss: (a) => { a.gone = 0.1; } } }, fx: { emit() {} }, app: { sound: { play() {} }, changed() {}, god: {} }, hud: { trial() {} }, say: (t) => log.says.push(t), learn() {}, host: (o) => { const a = { ...o }; H.hosts.push(a); return a; } }; const T = (H.trials = new Trials(H)); return { H, T, log, run: (s, f) => { for (let t = 0; t < s && T.on; t += 0.1) { T.update(0.1); if (f) f(); } } }; };
+test('only a single horn may take the steps, one of them a day', () => { assert.ok(chosen(one()) && !chosen(one(5)) && !chosen(new Mortal({ name: 'Tam' }))); assert.equal(mayStep(one(5), 1), 'horns'); const m = one(); assert.equal(mayStep(m, 1), ''); assert.equal(step(m, 1), 1); assert.equal(mayStep(m, 1.1), 'rest'); assert.equal(mayStep(m, 1.25), ''); for (let i = 2; i <= 5; i++) step(m, i); assert.equal(m.trained, 5); assert.equal(mayStep(m, 9), 'done'); assert.equal(step(m, 9), 0); assert.equal(stepOf(m), null); assert.equal(STEPS.length, 5); });
+test('each step makes the arts stronger and cheaper, and nobody else gains by it', () => { const a = one(), b = one(); b.trained = 5; for (const id of TREES.fire) { assert.ok(mightOf(b, id) > mightOf(a, id) * 1.3 && mightOf(b, id) < mightOf(a, id) * 1.4); assert.ok(artCost(b, id) < artCost(a, id)); } });
+test('lights and shadows of the element, and at the end the first keeper, whom nothing else can hurt', () => {
+  for (const el of ELS) { const m = one(1, el), S = hall(m); assert.ok(S.T.start(STEPS[0].kind, null, STEPS[0])); for (let i = 0; i < 8; i++) S.T.lights[0].hit(1); assert.equal(m.trained, 1); S.T.start(STEPS[1].kind, null, STEPS[1]); S.run(60); assert.equal(m.trained, 2); assert.equal(S.H.hosts.length, 0); S.T.start(STEPS[4].kind, null, STEPS[4]); S.run(4); const k = S.H.hosts[0]; assert.ok(k && k.keeps === el && k.hp === HP && k.az && k.who.blood.horns === 1); assert.deepEqual(knows(k), answers(el)); assert.ok(knows(k).every((id) => ARTS[id].el === el)); m.hp = 3; S.run(1); assert.equal(S.T.on, null); assert.equal(m.trained, 2, 'try again'); assert.ok(m.hp > 50); S.T.start(STEPS[4].kind, null, STEPS[4]); S.run(4); S.H.hosts[0].hp = 0; S.run(1); assert.equal(m.trained, 3); }
+  const S = hall(one(1, 'shadow')); S.T.start('targets', null, STEPS[0]); const q = S.T.lights[0]; S.H.h.x = q.x; S.H.h.z = q.z; S.run(0.2); assert.ok(S.T.on.done >= 1, 'a shadow stands in the light'); });
+test('the steps go with the person, not with the world, and are put right', () => { const m = one(); step(m, 3); const n = new Mortal(cleanMortal(JSON.parse(JSON.stringify(m.serialize())))); assert.equal(n.trained, 1); assert.equal(n.stepped, 3); assert.equal(new Mortal(cleanMortal({ ...m.serialize(), trained: 99, stepped: 'x' })).trained, 5); assert.equal(new Mortal(cleanMortal({ ...m.serialize(), trained: 'q' })).trained, 0); });

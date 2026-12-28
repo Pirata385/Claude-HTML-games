@@ -6,7 +6,7 @@ import { humanRig, HUMAN_FLESH } from '../creatures/human.js';
 import { azRig, AZ_FLESH } from '../creatures/azhuran.js';
 import { smooth } from '../core/noise.js';
 const RISE = 0.55, R = Math.random;
-export const down = (a) => !a.held && !a.hide && (a.dead > 0 || !!a.v || (a.stun > 0 && a.act !== 'up'));
+export const down = (a) => !a.held && !a.hide && (a.dead > 0 || !!a.v || (a.stun > 0 && a.act !== 'up' && !a.upright /* nailed down or on their knees, not lying */));
 export class Dolls {
   // figures: gives the pose of a body. floor(x, y, z), water(x, z): what it falls on.
   constructor(figures, floor, water) { this.F = figures; this.env = { floor, water }; this.busy = 0; }

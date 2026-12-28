@@ -1,0 +1,82 @@
+// Under arms, out in the world: follows the order that somebody carries (career.js), counts the posts, the seconds on watch
+// and those who fall, blows the horn for the roll call, and leads the men who walk with a sergeant. Also what happens when
+// a town bows, and when one is set free.
+import { report, late, fail, wages, missed, answer, calledOn, dayOf, rankOf, goalOf, CALL, UNIFORM, orderFor, finish } from './career.js';
+import { subdue, send, targets } from '../life/conquest.js';
+import { ringOf } from '../life/ring.js';
+import { raceOf } from '../life/races.js';
+import { personName } from '../life/names.js';
+import { leave } from './citizen.js';
+import { ITEMS } from './items.js';
+import { Rng } from '../core/rng.js';
+const ARMED = new Set(['guard', 'soldier', 'archer', 'captain']), R = Math.random;
+export class Service {
+  constructor(H) { this.H = H; this.t = 0; this.squad = []; this.bell = 0; /* 1: the horn was heard, 2: they are calling the names */ }
+  get m() { return this.H.m; } get c() { return this.m && this.m.career; } get l() { return this.H.L.life; } get h() { return this.H.h; } get app() { return this.H.app; } get crowd() { return this.H.L.crowd; }
+  get town() { return this.c ? this.l.town(this.c.t) : null; }
+  get era() { const k = this.c && this.l.realm(this.c.k); return k ? k.era : 0; }
+  // The town knows whose name to put into the chronicle.
+  begin() { const l = this.l; if (!l) return; l.hero = this.m ? this.m.name : ''; l.onFree = (t, mine) => this._freed(t, mine); this.squad = []; this.bell = 0; }
+  end() { if (this.l) { this.l.hero = ''; this.l.onFree = null; } this.squad = []; }
+  get uniformed() { return this.m.gear && this.m.gear.body === UNIFORM; }
+  // The ring of stones of a village, or its fire.
+  ring() { const t = this.town; if (!t) return null; const b = (t.b || []).find((q) => q.t === 'shrine' && q.p >= 1); return b ? { x: b.x, z: b.z } : { x: t.x, z: t.z }; }
+  _ctx() { const l = this.l, w = l.w; return { camps: this.H.S.camps, deep: w.deep ? w.deep.list : [], ring: (t) => { const q = ringOf(l, t); let far = 30; if (q) for (let i = 0; i < 8; i++) far = Math.max(far, q.radius(i * 0.785)); else for (const b of t.b || []) far = Math.max(far, Math.hypot(b.x - t.x, b.z - t.z) + 5); return Math.min(far, 120); }, dry: (x, z) => { const s = w.sample(x, z, 1), H = w.inner - 6; return s.h > s.water + 0.2 && Math.abs(x) < H && Math.abs(z) < H && !(w.open && w.open(x, z)); } }; }
+  // ---- what the talk and the pages do
+  next() { const o = orderFor(this.l, this.c, this._ctx(), R); if (o) { this.H.hud.track = o.id; this.H.hud.goalT = 0; this.app.changed(); } return o; }
+  // Back in the garrison. Returns { pay, done, whip }
+  report() { const c = this.c, m = this.m; wages(c, this.l.year, this.era); const pay = c.owed; c.owed = 0; const whip = c.whip; if (whip) { c.whip = 0; m.hp = Math.max(1, Math.min(m.hp, m.maxHp * 0.3)); } const done = c.order && c.order.done ? finish(c, this.era) : null; m.gold += pay + (done ? done.coins : 0); if (done) { m.done++; m.deeds[c.k] = (m.deeds[c.k] || 0) + 2; } this.app.changed(); return { pay, done, whip }; }
+  discharge(driven) { const m = this.m, c = this.c; if (!c) return; if (driven && c.a === 'legion') leave(m, this.l, c.k, true); m.career = null; this.dismiss(); /* what was handed out goes back, or is paid for */ for (const id of c.kit || []) if (m.has(id)) m.take(id, 1); else m.gold = Math.max(0, m.gold - ITEMS[id].v); this.H.r.redress(); this.H.hud.fresh(); this.H.hud.goalT = 0; this.app.changed(); }
+  // ---- the order in the field
+  hear(e) { const c = this.c; if (!c || !c.order || !report(c.order, e)) return; const o = c.order; this.H.hud.goalT = 0; if (o.done) { this.H.say(`${o.title}: done. Report in ${(this.town || { name: 'the garrison' }).name}.`, true); this.app.sound.play('horn', 0.4); } else if (!['watch', 'patrol'].includes(o.k)) this.H.hud.work && this.H.hud.work(o.got / o.n); this.app.changed(); }
+  // Somebody has been struck down by the player or by those who follow them.
+  slain(a) { if (a.type === 'b' && !a.az) { this.hear({ k: 'kill', s: a.spec }); return; } const o = a.town || a.unit, c = this.c, u = c && c.a === 'legion' && a.town && ARMED.has(a.job) && this.l.units.find((q) => q.kind === 'legion' && q.k === c.k && q.state === 'siege' && q.to === a.town.id); if (u) u.help = (u.help || 0) + 1; /* one less who stands against them */ if (o) this.hear({ k: 'slay', realm: o.k, town: a.town ? a.town.id : (a.unit || {}).to, armed: ARMED.has(a.job) || a.fought }); }
+  // Is it part of the work to strike this one? Then nobody puts a price on it. Wardens and legions are nobody's neighbours.
+  may(a) { const c = this.c, u = a.unit, o = c && c.order; if (u && (u.kind === 'wardens' || u.kind === 'legion')) return !(c && c.k === u.k); if (!o || o.done) return false; if (o.k === 'subdue' && a.town && a.town.id === o.to) return ARMED.has(a.job) || a.hate > 0; if ((o.k === 'defend' || o.k === 'march') && (u || a.town || {}).k === o.foe) return !!u || ARMED.has(a.job); return false; }
+  // Whoever carries the word for a town: its ruler, or an elder where there is none.
+  speaks(a) { if (!a.town) return false; if (a.job === 'ruler') return true; return ['elder', 'noble'].includes(a.job) && !this.crowd.list.some((b) => b.town === a.town && b.job === 'ruler' && !b.dead && !b.gone); }
+  // The town of the order bows: a new one for the legion, or what one owes already.
+  bow(t) {
+    const c = this.c, o = c.order, v = this.town; if (!o || !v) return null; if (o.k === 'subdue') { if (o.got < o.n) return null; if (!t.under) subdue(this.l, v, t, undefined, this.m.name); this.m.law[t.k] = 0; delete this.m.law[t.k]; this.H.law(); for (const a of this.crowd.list) if (a.town === t) { a.hate = 0; a.fear = 0; } this.crowd.stir(t.x, t.z, 60, 'awe', 9); } else if (o.k === 'tribute') { v.wealth += o.gold / 20; if (t.under) t.under.paid += o.gold; t.fear = Math.min(1, t.fear + 0.08); } this.hear({ k: 'bow', town: t.id }); return o;
+  }
+  // The highest rank names the next town. Returns the unit or null.
+  strike(t) { const c = this.c, v = this.town, d = dayOf(this.l.year); if (!v || c.sent === d) return null; const u = send(this.l, v, t); if (u) { c.sent = d; this.app.changed(); } return u; }
+  get marks() { const v = this.town; return v ? targets(this.l, v) : []; }
+  _freed(t, mine) {
+    const m = this.m; if (!m || !mine) return; const c = this.c; if (c && c.a === 'legion') { this.H.say('You have raised your hand against the legion. Never show your face there again.', true); this.discharge(true); } const g = Math.round(40 + t.pop * 0.8); m.gold += g; m.deeds[t.k] = (m.deeds[t.k] || 0) + 6; for (const a of this.crowd.list) if (a.town === t && a.type === 'p') m.bond(this.H._key(a), 25); this.crowd.stir(t.x, t.z, 90, 'love', 14); this.app.sound.play('bless', 1); this.H.say(`${t.name} is free, and it was you. They press ${g} coins into your hands and will not take them back.`, true); this.H.hud.fresh(); this.app.changed();
+  }
+  // ---- men who walk with a sergeant, or fly with a tribune
+  get most() { return this.c ? rankOf(this.c).men : 0; }
+  get here() { this.squad = this.squad.filter((a) => !a.dead && !a.gone && this.crowd.list.includes(a)); return this.squad; }
+  muster() {
+    const c = this.c, h = this.h, k = this.l.realm(c.k), t = this.town; if (!t || !k || this.H.r.visit.on) return 0; let n = 0; for (let i = this.here.length; i < this.most; i++) { const roll = R(), sex = R() < 0.4 ? 1 : 0, a = i * 1.57 + R(), cul = t.cul; const b = this.H.host({ type: 'p', role: 'friend', squad: true, job: 'soldier', i: i + 1, unit: { k: c.k, cul, kind: 'squad' }, who: { name: personName(cul, new Rng(Math.floor(R() * 1e9))), sex, age: 24 + Math.floor(R() * 14), roll, job: 'soldier', cul }, age: 28, x: h.x + Math.cos(a) * 2.4, z: h.z + Math.sin(a) * 2.4 }); const R0 = raceOf(cul); if (R0.fly) { b.star = R0; b.aloft = 0; } this.squad.push(b); n++; } return n;
+  }
+  dismiss() { for (const a of this.here) { const i = this.H.hosts.indexOf(a); if (i >= 0) this.H.hosts.splice(i, 1); this.crowd.dismiss(a); } this.squad = []; }
+  // ---- twice a second
+  update(dt) {
+    const c = this.c, h = this.h; if (!c || !h || !this.l) return; if ((this.t -= dt) > 0) return; const d = 0.5 - this.t; this.t = 0.5; const l = this.l, V = this.H.r.visit, o = c.order, k = l.realm(c.k), t = this.town; if (!k || !t || t.k !== c.k) { this.H.say(k && t ? `${t.name} flies another flag now. Your service there is over.` : 'There is nobody left whom you could serve.', true); this.discharge(false); return; }
+    if (o && !o.done && !V.on) {
+      if (o.k === 'patrol') { const p = o.at[o.got]; if (Math.hypot(p[0] - h.x, p[1] - h.z) < 5 && h.mode !== 'fly') { this.hear({ k: 'post', i: o.got }); if (!o.done) this.H.say(`Post ${o.got} of ${o.n}.`); this.app.sound.play('tap', 0.6); } }
+      else if (o.k === 'watch') { const p = o.at[0]; if (Math.hypot(p[0] - h.x, p[1] - h.z) < 6 && h.mode !== 'fly') { this.hear({ k: 'stand', s: d }); this.H.hud.work(o.got / o.n); } }
+      else if (o.k === 'swift') { const q = l.town(o.to); if (q && Math.hypot(q.x - h.x, q.z - h.z) < 60) this.hear({ k: 'over', town: q.id }); }
+      else if ((o.k === 'subdue' || o.k === 'tribute') && !l.town(o.to)) { c.order = null; this.H.say('There is nobody left to speak to. The order has settled itself.', true); }
+      else if ((o.k === 'defend' || o.k === 'march') && !l.units.some((u) => u.k === (o.k === 'defend' ? o.foe : c.k) && u.state !== 'home' && (o.k === 'march' || u.to === o.to)) && this.done0 !== o.id) { this.done0 = o.id; this.H.hud.goalT = 0; if (o.got > 0) { o.done = 1; this.H.say(`It is over at ${(l.town(o.to) || { name: 'the gates' }).name}, and you were there. Report in ${t.name}.`, true); } else { c.order = null; this.H.say(`It is over at ${(l.town(o.to) || { name: 'the gates' }).name}, without you. Ask for another order.`, true); } this.app.changed(); }
+    }
+    if (late(o, l.year)) this._failed('The hour has passed.'); this._call(c, l);
+  }
+  _failed(why) {
+    const c = this.c, o = c.order, e = fail(c, this.l.year); this.app.sound.play('undo', 0.8); this.H.hud.goalT = 0; if (e.out) { this.H.say(`${why} ${c.a === 'legion' ? 'The legion has no use for you, and the village has none either.' : 'You are sent home. The spear stays here.'}`, true); this.discharge(true); return; } this.H.say(`${why} ${o ? `${o.title}: failed.` : ''} ${e.down ? `You are ${/^[AEIOU]/.test(rankOf(c).n) ? 'an' : 'a'} ${rankOf(c).n.toLowerCase()} again.` : c.a === 'legion' ? 'They will not forget it.' : 'The sergeant says nothing, which is worse.'}`, true); this.app.changed();
+  }
+  giveUp() { if (this.c.order) this._failed('You give the order back.'); }
+  // A horn before seven; whoever stands in the ring in uniform by nine has been there.
+  _call(c, l) {
+    const H = this.app.time, y = l.year; if (!calledOn(c, y)) { this.bell = 0; return; } if (H > CALL[0] - 1 && H < CALL[0] && !this.bell) { this.bell = 1; this.app.sound.play('horn', 0.6); this.H.say(`Roll call at seven, at the ring of stones in ${this.town.name}.${this.uniformed ? '' : ' In uniform.'}`, true); this.H.hud.goalT = 0; }
+    if (H >= CALL[0] && H < CALL[1]) { if (this.bell !== 2) { if (!this.bell) { this.app.sound.play('horn', 0.6); this.H.say(`Roll call. The ring of stones in ${this.town.name}, until nine.`, true); } this.bell = 2; } const p = this.ring(); if (p && Math.hypot(p.x - this.h.x, p.z - this.h.z) < 13 && !this.H.r.visit.on) { if (!this.uniformed) { if (!this.bare) { this.bare = true; this.H.say('Nobody answers a roll call in these clothes. Put the uniform on.', true); } return; } answer(c, y); this.bell = 0; this.bare = false; this.app.sound.play('bless', 0.4); this.H.say(`“${this.m.name}.” “Here.” That is all, and it is enough.`, true); this.app.changed(); } return; }
+    // Only a morning that somebody has lived through counts.
+    if (this.bell === 2) { this.bell = 0; this.bare = false; const e = missed(c, y); if (!e) return; this.app.sound.play('undo', 0.7); this.H.say(e.down ? `They called your name for the third time and nobody was there. You are ${/^[AEIOU]/.test(rankOf(c).n) ? 'an' : 'a'} ${rankOf(c).n.toLowerCase()} now.` : `They called your name and nobody was there. ${c.strikes} of 3.`, true); this.app.changed(); }
+  }
+  // Where to go: on the compass and on the map
+  places() { const c = this.c, o = []; if (!c) return o; const g = c.order && goalOf(c.order, this.l, c); if (g) o.push({ x: g.x, z: g.z, n: c.order.done ? `Report in ${g.name}` : g.name, order: c.order.id }); const H = this.app.time; if (calledOn(c, this.l.year) && H > CALL[0] - 1 && H < CALL[1]) { const p = this.ring(); if (p) o.push({ ...p, n: 'Roll call', order: 'call', call: true }); } return o; }
+  // Pennants on the posts of a patrol and of a watch.
+  signs(out) { const c = this.c, q = c && c.order; if (!q || q.done || !q.at || this.H.r.visit.on) return; q.at.forEach((p, i) => { if (Math.hypot(p[0] - this.h.x, p[1] - this.h.z) > 160) return; const s = this.H.w.sample(p[0], p[1], 1); out.push({ k: i < q.got && q.k === 'patrol' ? 'POSTDOWN' : 'POST', x: p[0], y: s.h, z: p[1], yaw: i * 1.3 + 0.15 * Math.sin(this.h.t * 2 + i), c: i === q.got || q.k === 'watch' ? [214, 60, 44] : [232, 222, 200], out: 1 }); }); }
+}

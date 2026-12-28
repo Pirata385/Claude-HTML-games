@@ -994,7 +994,8 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 - As categorias são os valores de `kind` em `src/books/tales.js`: Fable, Ghost story, Legend, Love story, Voyage, Diary, Songs, Riddles, Omens, Sayings, Treatise, Cookery, Mystery e Teaching. Vale também para as vidas de moradores (`src/books/lives.js`).
 - Histórias novas entram **no fim** da lista, com o mês em que entraram. No meio, mudariam a conta das estantes. O `id` não pode repetir o de um livro de fatos (`facts.js`).
 - Textos em inglês, com variações entre colchetes. `tests/books.test.mjs` procura buracos, pontuação e nomes repetidos. Vale ler algumas em voz alta antes de entregar.
-- Última rodada: dezembro de 2026 (`right`, `coat`, `shod`, `salt`, `milestones`, `straw`, `songs2`, `riddles2`, `dreams`, `uncle`, `whence`, `pie`, `turned`, `tail`).
+- Penúltima rodada: dezembro de 2026 (`right`, `coat`, `shod`, `salt`, `milestones`, `straw`, `songs2`, `riddles2`, `dreams`, `uncle`, `whence`, `pie`, `turned`, `tail`).
+- Última rodada: dezembro de 2026, com as classes (`counter`, `flag`, `ninthmaster`, `buckles`, `parcel`, `patience`, `songs3`, `riddles3`, `bench`, `mastersaid`, `bang`, `helmet`, `screw`, `rank`), e a vida do mecânico em `lives.js`.
 
 # Planejado para outra sessão: update de navegações e comércio
 Pedido do dono do jogo em dezembro de 2026. Nada disto existe ainda.
@@ -1032,4 +1033,104 @@ Pedido do dono do jogo em dezembro de 2026. Nada disto existe ainda.
 - A tela de nascer tem a escolha **Sex**. O avatar segue o corpo escolhido no espelho.
 - Só se casa com o sexo oposto. Casamentos de arquivos antigos continuam como estão.
 - Quem dá à luz é a mulher. Se for o jogador, a página People e a de habilidades dizem quanto falta, e o nascimento tem um texto próprio. Se ela morre antes, a criança não vem.
+
+# Trabalhos e classes (dezembro de 2026), em seis etapas
+Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os outros ofícios; 3. povos e carreira militar; 4 a 6. as oito classes. Ele testa entre as etapas.
+
+## Etapa 1: prefeitura e oficina
+- **Prefeitura (`townhall` em `src/life/halls.js`, função `civic`):** toda cidade social da Idade do Bronze em diante tem uma, na lista própria `t.halls`. Não joga os dados do mundo. Se a cidade constrói o seu salão grande (`hall`, acima de 120 habitantes), a prefeitura dá lugar a ele, e o atendente trabalha lá.
+- **Onde não há prefeitura** (Idade da Pedra, aldeias Astranthropus), o ancião ou o governante anota o ofício.
+- **Ofícios (`src/mortal/callings.js`):** tabela única com o que cada um faz, as ferramentas e a matéria-prima. Um por vez, guardado em `m.calling`. A ordem da tabela é a ordem das placas (`SIGN0`...), então ofício novo entra no fim.
+- **Chifres:** abaixo de 5, só cozinheiro, fazendeiro e coletor (`LOW`, pedido do dono do jogo). Um chifre só abre tudo.
+- **Fazendeiro (`src/mortal/fields.js`):** cada nível da loja dá um campo da própria cidade, o mais perto dela. Semear trigo (9 h) ou repolho (13 h), capinar para adiantar e colher. O campo do jogador tem relógio próprio; os da cidade seguem a estação.
+- **Coletor:** acha mais em cada planta e às vezes mel. Os dois vendem produtos sem receita (`goods`) e recebem encomendas por quantidade.
+- **Oficina (`src/inside/shops.js`):** mora na página da caixa (`book.shops`), como as casas, e passa para os herdeiros. Ocupa um lote da cidade (`t: 'work'`). Uma por cidade, três por caixa, três níveis com 9 tipos de mercadoria cada.
+- **Venda:** por hora do mundo, conforme população, renome e preço. A cidade tem um limite do que gasta por dia, então a oficina rende perto de caçar e minerar. Sozinha vende um terço; com ajudante, quase tudo.
+- **Com o jogador dentro (`src/inside/customers.js`):** os fregueses são moradores de verdade, que entram, olham, pagam ou esperam no balcão com um "!".
+- **Pedidos:** só do que é possível fazer naquela era e com aquela habilidade. No prazo dão renome; atrasados tiram.
+- **Peças novas:** móveis, roupas, joias, sabão, sopas e outras mercadorias (`goods`). Móvel feito por você vai para o depósito da sua casa.
+- **Desenho:** `src/build/civic.js`. A placa é um modelo à parte, com o mesmo desenho do ícone.
+
+## Etapa 2: renome, cartas e os outros ofícios
+- **Renome (`fame`, 0 a 100, cinco graus):** vendas, pedidos no prazo, entrega em pessoa, qualidade (`fineOf`: mão muito acima do que a receita pede) e encomendas reais sobem; atraso e promessa quebrada descem. Moradores comentam em "What is new?" (`talkOf`), e a partir de Respected até os de outras cidades.
+- **Cartas (`src/inside/post.js`, textos em `letters.js`):** abaixo de 8 de renome ninguém escreve. Depois, o número por dia e o alcance (`REACH`, em distâncias entre cidades) crescem com o grau. Famoso para cima, a coroa também escreve: paga mais, e falhar custa mais. A carta viaja: só aparece na caixa quando o entregador chega.
+- **Caixa de correio:** entre a janela e a porta (`mailOf` em `foot.js`), com bandeirinha levantada enquanto houver carta fechada.
+- **Entregar:** você mesmo (de graça, mais renome; ou deixando com o atendente da prefeitura), entregador (150 m por hora, taxa pela distância) ou caravana (66 m por hora, sai a cada 8 h, metade da taxa quando já há pacote para a mesma cidade). O pagamento volta numa carta. Com ajudante, vai para o caixa.
+- **Na estrada:** entregadores e caravanas são gente do povo (`life.post`, fora da simulação e do arquivo). A posição vem só da hora, então salvar e voltar não perde nada. Acampamento de bandidos a menos de 45 m do caminho pode roubar (30% entregador, 16% caravana); derrubar o acampamento limpa a estrada. Em guerra, só o jogador passa.
+- **Encomendas por quantidade (`big`):** para quem vende produtos sem receita. Entrega aos poucos; o que já foi entregue é pago mesmo se o resto não vier (70%).
+- **Lenhador, mineiro, caçador, pescador:** barraca própria e bônus no trabalho (`MORE` em `src/mortal/jobs.js`).
+- **Comerciante (`market.js`):** cada cidade tem quatro mercadorias de sobra (62% do valor) e quatro em falta (162%), pela terra em volta e pela estação. Compra e vende com o atendente da prefeitura, e manda caravanas próprias (uma por nível da casa).
+- **Curandeiro (`healing.js`):** pacientes no balcão, os outros sentam. A primeira frase pode ser várias coisas; olhar de perto decide. Acertar sem olhar paga e rende mais. Na peste, cada quatro curados encurtam a doença da cidade.
+- **Construtor (`townwork.js`):** a próxima obra que a cidade faria de qualquer jeito, ou uma ruína. Leva o material, ergue com as mãos (`b.site` impede que outros mexam) e recebe na hora. Casa pronta traz uma família.
+- **Diplomata (`envoy.js`):** presentes, pactos e paz. O governante ouve três argumentos, e qual vale depende da fama dele (o Cruel, o Sábio...). Muda a relação de verdade entre os reinos.
+- **Chifres:** cada ofício tem o seu mínimo (`horns`): 2 para a terra, madeira, pedra e cozinha, 5 para os outros, 8 para diplomata. Um chifre só abre tudo.
+
+## Etapa 3: povos e carreira militar
+- **Conquista (`src/life/conquest.js`):** aldeia Astranthropus com gente bastante manda uma legião pelo ar contra a cidade mais próxima que ela consegue vencer. A cidade que perde não é destruída: `t.under = { by, since, n, dead, paid }`. Continua no seu reino, com o seu governante, mas usa a bandeira da aldeia, paga tributo e tem de 2 a 5 vigias.
+- **Como acaba:** revolta (a chance cresce com os anos), liga dos vizinhos (`league`: esquecem as guerras entre si e marcham juntos), aldeia que some, ou alguém derruba o último vigia. O jogador que faz isso ganha moedas, amizade da cidade e boas ações.
+- **Limites:** cada aldeia segura no máximo 3 cidades (`HOLDS`), e nenhuma legião sai quando 40% das cidades já pagam (`SHARE`). Reino guiado pelo jogador não é alvo. Medido em cinco mundos por séculos: em média um quarto a um terço das cidades sob domínio, sempre em disputa; eras no mesmo ritmo e população 20 a 25% menor onde há muitas aldeias.
+- **Dados próprios:** tudo usa `hash2`, então um mundo sem Astranthropus segue exatamente igual (há teste). Caixas existentes com o povo passam a ter conquistas.
+- **Na tela:** a legião voa como uma família em viagem; os vigias (`life.watch`, fora da simulação e do arquivo) pairam sobre os telhados e descem à praça. Uniforme branco com armadura, capa escura, vermelha para quem lidera. A ferramenta War do deus numa aldeia manda a legião.
+- **Carreira (`src/mortal/career.js`, no mundo `service.js`, telas `src/ui/service.js`):** quem serve não tem outro ofício. `m.career` fica na caixa, como o ofício.
+  - **Exército (humanos e Azhurans):** Recruit, Soldier, Sergeant, Captain. Ordens: ronda, vigília, caça, acampamento, covil, defesa da cidade, marcha. Soldo por dia. Sargento leva 2 soldados, capitão 4. Três ordens perdidas custam uma patente.
+  - **Legião (Astranthropus):** Fledgling, Warden, Enforcer, Subduer, Tribune, Legate, Conqueror. Chamada às sete no anel de pedras, de uniforme, até as nove (dia sim, dia não a partir da quarta patente; nenhuma no topo). Três faltas custam uma patente. Só conta a manhã que o jogador viveu. Ordem perdida: uma patente a menos e castigo. Ordens próprias: voo rápido, tributo, subjugar uma cidade (derrubar quem pega em armas e falar com o governante). No topo escolhe-se o próximo alvo.
+  - Ferir quem a ordem manda ferir não é crime. Libertar uma cidade sendo da legião é expulsão.
+- **Azhurans:** soldado pede 5 chifres, ou um só. **Treino do templo (`temple.js`, provas em `trials.js`):** cinco passos diante do altar, um por dia, só para quem tem um chifre: luzes, sombras, mais luzes, mais sombras e o primeiro guardião, que só o próprio elemento fere. Cada passo dá 7% de força às artes e tira 5% do custo. Vai com a pessoa para outros mundos.
+- **Aldeias Astranthropus:** ofício com o mais velho, oficina, moedas e imposto como em qualquer cidade. As cartas vão pelo ar, em linha reta: 720 m por hora o voador, 400 m por hora os carregadores, e nenhum bandido no caminho.
+- **Consertado no caminho:** o mapa dava erro com uma encomenda de longe aceita ou com um entregador na estrada (etapa 2), e o jato de fogo dentro de um prédio queimava a cidade por cima.
+
+## Etapa 4: classes, parte 1
+- **Regras (`src/mortal/classes.js`):** classe é opcional e uma por vez. `m.cls = { id, xp: { classe: pontos }, hand: [técnicas], souls }`. Nível 1 a 20 pelo dano e pelas vitórias daquele jeito de lutar, técnicas nos níveis 1, 5, 10 e 16. Uma pessoa sem classe joga exatamente como antes.
+- **Ganha e perde:**
+  - **Swordfighter:** espadas mais fortes e rápidas, anda mais rápido, bloqueio perfeito mais fácil. Arcos e armas de fogo um terço mais fracos e mais lentos.
+  - **Archer:** arcos mais fortes, rápidos e de tiro mais longo, passo silencioso. Menos vida, lâminas mais fracas.
+  - **Reaper:** foices mais fortes; quem cai deixa uma alma que cura e paga as técnicas. Menos vida, e feridas quase não fecham sozinhas.
+- **Técnicas (`src/mortal/skills.js`, `H.skills`):** cada uma pede arma, fôlego, e às vezes flechas ou almas, e tem espera própria. Só atingem quem está em luta ou é inimigo.
+  - Espadachim: Lunge, Counter, Whirl, A thousand cuts. Arqueiro: Three arrows, Pinning arrow, Rain of arrows (acompanha o alvo, mais devagar do que alguém corre), Through and through. Ceifeiro: Harvest, Pull of souls, Shroud of souls, Sentence.
+- **Quatro espaços acima do cinto:** técnicas, artes e magias dividem os mesmos quatro (`four`, `yieldTo`). Teclas 6 a 9 ou os botões redondos. Uma a mais empurra a última.
+- **Equipamento (`src/mortal/regalia.js`, desenho em `src/creatures/regalia.js`):** 12 peças em três qualidades, 36 itens, 36 receitas nos ofícios de ferreiro, carpinteiro, alfaiate e joalheiro. Campo `piece` no item (o campo `kit` é dos móveis). O acessório usa o lugar novo `aide` e não disputa com as relíquias. Os bônus ficam em `own` e só valem para a classe; para os outros é equipamento comum.
+- **Medido:** a primeira qualidade não passa do aço para quem não tem classe. Para a classe, cerca de 20% a mais de dano por segundo no nível 1 e 55 a 65% no nível 20.
+- **Mestres (`src/mortal/masters.js`):** campo de treino perto da prefeitura (bonecos, alvo, armeiro), lugar calculado, nada salvo. Capitais ensinam espada e arco; as outras cidades, um ou os dois; aldeias Astranthropus, nenhum. Presentes das 7 às 20 horas. O eremita do Ceifeiro mora junto de uma cripta, de preferência longe das cidades, e há pelo menos um por mundo com cripta. A prefeitura diz onde está o mais próximo.
+- **Trocar:** 400 moedas e um duelo. Os dois começam inteiros, e perde quem chegar primeiro a um terço; ninguém morre (`a.floor`). Perder não custa nada. O nível antigo fica guardado.
+
+## Etapa 5: classes, parte 2
+- **Quem pode (`who`, `rank` em `classes.js`):** Battlemage só humanos, Peacekeeper só Astranthropus a partir de Enforcer (terceira patente), Bestial só Azhurans. Um deus em corpo pode tudo. O nome é Battlemage porque "Mage" já é um grau da escola.
+- **Battlemage:** mais mana, magias mais baratas e fortes; armas um terço mais fracas, armadura de metal atrapalha as magias. Cajado e grimório soltam uma luz (`GLINT`) a cada golpe. Técnicas: Channel (parado, puxa mana), Twin spell (a próxima magia acontece duas vezes), Barrier (cúpula de 3,4 m por 8 s: ninguém entra, nem flecha), Overload (10 s de magia livre e mais forte, depois mana a zero).
+- **Peacekeeper:** punhos e marreta; nada o segura nem derruba (`poise`); arcos e armas de fogo não servem; voa um quarto mais devagar. Técnicas: Ground blow, Seize and throw (quem está no caminho também cai), Kneel, Fall from the sky. Com manoplas (`glove`) ainda se levantam árvores e rochas.
+- **Bestial:** garras, artes do sangue e forma de dragão (`wyrm`); tudo que tem cabo quase não machuca. Só uma arma, as garras de osso. Técnicas: Rend (feridas que sangram), Roar (`a.awe`: foge por alguns segundos), Half a dragon (15 s), Heart of the dragon. Rend, Roar e Heart também valem na forma dragão.
+- **Mestres:** diante da escola de magia (sem escola no mundo, na maior cidade humana), junto ao anel de pedras, diante do templo dos elementos (`posts` em `masters.js`). O duelo do mago é à distância.
+- **Encomendas:** cada povo só pede o equipamento das classes que pode ter (`PEOPLE`, `suits`). O grimório é feito pelo encadernador.
+- **Medido (dano por segundo, só a arma):** Peacekeeper com manoplas Veteran no nível 1 igual a uma espada de aço nas mãos dele; no nível 20, cerca do dobro. Bestial com garras Veteran começa um pouco acima do aço e termina perto do Swordfighter do mesmo povo, sem contar as artes.
+
+## Etapa 6: classes, parte 3, e acabamento
+- **Quem pode:** Gunner e Machinist são de qualquer povo, da era 5 (vapor) em diante. O mestre exige que o reino dele já tenha chegado lá.
+- **Gunner:** armas de fogo mais fortes, recarga mais rápida, tiros mais juntos (`steady`) e alcance maior (`range`). De perto, um terço mais fraco; magias mais caras e fracas. Fuzil de assalto (automático) e fuzil de precisão (`gun.scope`: mirar abre a luneta em primeira pessoa, `H.scoping`). Técnicas: Burst, Grenade (2 de pólvora), Combat roll (sai com a arma carregada, 4 s sem errar), Mark (15 s: todo golpe 40% mais forte, as balas acham o alvo, e a marca passa ao próximo).
+- **Machinist:** a pé, um terço mais fraco e com menos vida. Nas máquinas: casco (`plate`), velocidade (`drive`), dano (`cannon`), conserto (`fix`). Técnicas que valem também ao volante (`ride`): Quick repair, Smoke, Special rounds, Turret.
+- **Máquinas (`src/mortal/arsenal.js` dados, `src/mortal/war.js` regras, `src/build/warfare.js` desenho):** carro blindado, tanque e lança-foguetes, um de cada para as eras 5 e 6. São itens de colocar no chão (`war: 1`) e dirigem com `hero/wheels.js`: lagartas giram no lugar e passam por cima de árvores.
+  - Três peças cada (casco, torre, cano), cada uma girando por conta própria sobre o casco inclinado (`stance`). A torre tem velocidade; o anel amarelo mostra para onde o cano aponta de verdade.
+  - Metralhadora acerta na hora. Projéteis e foguetes voam, batem em terreno, casas e corpos e explodem com raio; os foguetes sobem em curva (`lob`) por cima de quem está no meio.
+  - `m.plate`: enquanto alguém está dentro, o casco recebe tudo. Zerado, queima, joga a pessoa fora sem matar, e fica como carcaça até ser erguido (4 ferro, 2 aço). Um quarto do casco custa 2 ferros. `hp` do casco é salvo com a caixa.
+  - Munição nova: Cannon shells e Rockets. Garagens vendem, o ofício Mechanic fabrica, ninguém encomenda por carta.
+- **Mestres:** Range master e Chief engineer perto da prefeitura das capitais humanas (e em cidades grandes, um ou os dois), com sacos de areia e tambores. A partir da era 5; antes disso ninguém ensina, e a prefeitura diz por quê.
+- **Equilíbrio (dano por segundo, com recarga, equipamento e nível do mesmo passo):** no nível 20, Swordfighter 175 a 186, Archer 142 a 178, Reaper 129 mais almas, Peacekeeper 281 (só de perto), Bestial 226, Gunner 133 a 209, Machinist 76 a 86 a pé. O bônus de nível 20 do Peacekeeper caiu de 75% para 60%.
+- **Preços:** nenhuma peça custa mais para fazer do que vale, e nenhuma é dinheiro fácil. Há teste para as duas pontas.
+- Testes em `tests/war.test.mjs`; no navegador, `tank` e `kinclasses`.
+
+# Ajuste: cada bando no seu território (dezembro de 2026)
+- **O defeito:** perto do jogador, os bichos vinham de uma malha de quadrados de 64 m e outra de 32 m, e cada quadrado sorteava o seu bando sem olhar os vizinhos. Medido em quatro mundos: 10 a 15 bandos de até 7 espécies num raio de 120 m, outra espécie a uns 30 m, caçador e presa a 17 m, e nenhum lugar vazio.
+- **Regra nova (`src/life/range.js`):** cada espécie tem um espaço em volta do bando, conforme tamanho e dentes (`roomOf`), e a distância entre dois bandos (`gapOf`) soma os dois e cresce 20% entre caçador e presa. Vale também entre bandos da mesma espécie. Terra, água e ar não se atrapalham.
+- **Perto da câmera (`wilds.js`):** uma malha por ambiente. Entre dois candidatos próximos demais fica o de maior prioridade, e os bandos da simulação valem mais que todos. Resultado: 1 ou 2 bandos em 120 m e lugares sem ninguém.
+- **Na caixa inteira (`web.js`, `life.js`):** bandos nascem afastados, evitam a terra dos outros ao andar e contornam quem está no caminho. Um bando só se divide se houver terra livre por perto.
+- **Caçadas:** os caçadores agora ficam longe da presa e saem para caçar até 150 m, de vez em quando, e voltam andando.
+- Custo: cerca de 3,5 ms por ano simulado num mundo médio (antes 2 ms). Nada disso precisa ser salvo.
+- Mundos novos com a mesma seed têm história um pouco diferente de antes, porque os bandos andam por outros caminhos.
+
+# Ajuste: o que está na mão fica na mão (primeira pessoa, dezembro de 2026)
+- **O defeito:** a mão e o objeto eram colocados cada um por sua conta. O cabo de quase tudo está 2,5 cm fora do ponto que o jogo tomava por ele, e esse ponto já caía além dos dedos. Medido: o cabo a 9 cm do pulso, o punho fechado acaba em 6. O arco nem tocava a mão, a segunda mão dos golpes ficava no ar, o escudo não tinha onde segurar, e magias e gestos abriam a mão com a arma nela.
+- **Regra nova (`src/hero/wrap.js`):** uma tabela diz por onde cada coisa se segura (`HOLDS`, `PIECE_HOLDS`): meio do cabo, grossura, inclinação, quanto cabo sobra para baixo. `seat` e `close` calculam o vão do punho e quanto cada dedo dobra para encostar no cabo, grosso ou fino, reto ou atravessado.
+- **Montagem (`src/render/grip.js`):** primeiro a coisa, depois a mão em volta dela (`_thing`, `_fist`). O pulso cede até uns 60 graus na direção do cotovelo. A mão com algo dentro nunca abre.
+- **Segunda mão:** machado, picareta, clava, montante e foice longa, se houver cabo; arma longa pela madeira da frente. Na pose só se diz `grip` (quanto segura) e `at` (em que ponto do cabo).
+- **Arco:** a mão fica um pouco abaixo do meio, a flecha passa por cima do punho, e a corda dobra e vem com os dedos.
+- **Escudo:** ganhou uma barra atrás, só na primeira pessoa.
+- Testes em `tests/hold.test.mjs`: medem as malhas desenhadas, para cada objeto em cada gesto. Coisa nova na mão precisa de uma linha em `HOLDS`.
 

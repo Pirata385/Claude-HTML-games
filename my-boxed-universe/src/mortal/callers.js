@@ -41,7 +41,8 @@ export class Callers {
     const V = this.V, h = this.H.h, q = a.call, d = Math.hypot(h.x - a.x, h.z - a.z), up = Math.abs(h.y - a.y) > 1.2; if (d > (q.near ? CLOSE + 1.2 : CLOSE - 0.4) || up || (!q.near && V.walled(a, h))) { q.near = false; q.late += dt; if ((q.look = (q.look || 0) - dt) <= 0) { q.look = 1.1; V._route(a, [h.x, h.y, h.z], true); } if (a.way && a.way.length) V._step(a, a.kid ? 2.4 : 1.5, dt); else { calm(); q.late += dt * 2; } return; } a.way = null; this._stand(a, dt, h); calm();
   }
   // The sign over the head of whoever waits, drawn with the other things of this moment.
-  sign(l) { const a = this.now, h = this.H.h; if (!a || !a.call || a.hide || !h || Math.hypot(a.x - h.x, a.z - h.z) > 22) return; const t = this.H.L.crowd.t; l.push({ k: 'CALL', x: a.x, y: a.y + (a.kid ? 1.5 : 2.12) + 0.06 * Math.sin(t * 3.2) + (a.aloft || 0), z: a.z, yaw: t * 1.6, s: this.V.on ? 0.62 : 1, out: 1 }); }
+  // Somebody at the counter of a workshop has the same mark over the head.
+  sign(l) { const b = this.V.shop && this.V.trade.waiting, t0 = this.H.L.crowd.t; if (b) l.push({ k: 'CALL', x: b.x, y: b.y + (b.kid ? 1.5 : 2.12) + 0.06 * Math.sin(t0 * 3.2), z: b.z, yaw: t0 * 1.6, s: 0.62, out: 1 }); const a = this.now, h = this.H.h; if (!a || !a.call || a.hide || !h || Math.hypot(a.x - h.x, a.z - h.z) > 22) return; const t = this.H.L.crowd.t; l.push({ k: 'CALL', x: a.x, y: a.y + (a.kid ? 1.5 : 2.12) + 0.06 * Math.sin(t * 3.2) + (a.aloft || 0), z: a.z, yaw: t * 1.6, s: this.V.on ? 0.62 : 1, out: 1 }); }
 }
 // ---- what they came for. p: { age, sex }, c: { name, hour, hp, food: shares, pets, kids, house: their level, job }, r: 0..1
 // Returns { t, give?: [item or 'coins', how many], ask?: [[what the player may answer, what comes back, how much closer it brings them]] }

@@ -12,7 +12,7 @@ export const USE = { gust: [0, 11], airblades: [3, 28], waterjet: [0, 14], heali
 const AFOOT = new Set(['flamedash', 'shadowstep', 'rockwall']); // not for a body of ten metres
 const FIGHTS = new Set(['guard', 'soldier', 'archer', 'captain', 'noble', 'ruler', 'chosen', 'priest']), face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const bloodOf = (a) => (a.az && a.who && a.who.blood) || null;
-export function knows(a) { if (a.kid || a.job === 'child') return []; const b = bloodOf(a); if (!b) return a.type === 'b' && SPECIES[a.spec].dragon && ELS.includes(a.el) ? TREES[a.el].slice(0, READY).filter((k) => USE[k] && !AFOOT.has(k)).slice(0, 2) : []; const n = Math.min(READY, depthOf(b.horns), a.age < 20 ? 1 : FIGHTS.has(a.job) || b.horns >= 8 || b.horns === 1 ? READY : 1); return b.els.flatMap((e) => TREES[e].slice(0, n)).filter((k) => USE[k]); }
+export function knows(a) { if (a.arts) return a.arts; if (a.kid || a.job === 'child') return []; const b = bloodOf(a); if (!b) return a.type === 'b' && SPECIES[a.spec].dragon && ELS.includes(a.el) ? TREES[a.el].slice(0, READY).filter((k) => USE[k] && !AFOOT.has(k)).slice(0, 2) : []; const n = Math.min(READY, depthOf(b.horns), a.age < 20 ? 1 : FIGHTS.has(a.job) || b.horns >= 8 || b.horns === 1 ? READY : 1); return b.els.flatMap((e) => TREES[e].slice(0, n)).filter((k) => USE[k]); }
 export const forceOf = (a) => { const b = bloodOf(a); return b ? (0.3 + 0.38 * powerOf(b.horns)) * (a.pure ? 1.25 : 1) : 0.9 * Math.sqrt(a.size || 1); };
 const height = (t) => (t.type === 'b' ? SPECIES[t.spec].big * 0.55 * (t.size || 1) : 1.1);
 function caller(F, a, t, id) {

@@ -6,6 +6,7 @@ import { Crowd } from '../src/life/crowd.js';
 import { Hero } from '../src/hero/hero.js';
 import { Visit, nameOf } from '../src/inside/visit.js';
 import { shut, due, staff, census, family, homesOf } from '../src/inside/folk.js';
+import { Shops } from '../src/inside/shops.js';
 import { Homes } from '../src/inside/homes.js';
 import { cleanBook } from '../src/mortal/book.js';
 import { Mortal } from '../src/mortal/self.js';
@@ -18,7 +19,7 @@ const w = makeWorld('x3', 'medium'), l = new Life(w); l.seed({ peoples: 'many', 
 const nop = () => {}, stage = (hour) => {
   const c = new Crowd({ ground: (x, z) => { const s = w.sample(x, z, 1); return { h: w.footing(x, z), water: s.water }; }, trees: () => [], density: (x, y, z) => w.density(x, y, z), random: Math.random }); c.setLife(l); const book = cleanBook(null), m = new Mortal({ name: 'Me', key: 'x', age: 30, gold: 10 }), said = [], crimes = [], h = new Hero(w); h.human = true;
   const hands = { m, hosts: [], _key: (a) => a.friendKey || a.key, say: (t) => said.push(t), _crime: (t, v, s) => crimes.push([v, s]), give: (id, n) => m.add(id, n), learn: nop, divine: false, asleep: false, hud: { puff: nop, work: nop, fresh: nop, mortal: nop }, act: {} }, rider = { hero: h, hands, powers: hands, gods: { id: 'fist' }, mortal: m, me: m, soul: null, near: {}, body: { st: {}, yaw: 0 }, pad: { reset: nop, read: () => ({ mx: 0, mz: 0 }) }, wield: nop, yaw: 0, pitch: 0, zoom: 5, dist: 3 };
-  const app = { world: w, time: hour, god: {}, gfx: { cam: { position: { x: 0, y: 0, z: 0 } } }, sound: { play: nop }, changed: nop, ui: { toast: nop, hud: { pick: nop, sync: nop }, guide: {}, mortal: {} }, living: { life: l, crowd: c, stead: { homes: new Homes(book, l), book, lost: [] }, remains: {}, fx: { emit: nop } } }; app.rider = rider; const V = new Visit(app, rider); rider.visit = V; return { app, V, c, h, m, said, crimes, hands, rider };
+  const app = { world: w, time: hour, god: {}, gfx: { cam: { position: { x: 0, y: 0, z: 0 } } }, sound: { play: nop }, changed: nop, ui: { toast: nop, hud: { pick: nop, sync: nop }, guide: {}, mortal: {} }, living: { life: l, crowd: c, stead: { homes: new Homes(book, l), shops: new Shops({ shops: [] }, l, null), book, lost: [] }, remains: {}, fx: { emit: nop } } }; app.rider = rider; const V = new Visit(app, rider); rider.visit = V; return { app, V, c, h, m, said, crimes, hands, rider };
 };
 const find = (name, no = 0) => { let n = 0; for (const t of l.towns) for (const b of [...t.b, ...(t.halls || [])]) if (nameOf(t, b) === name && n++ === no) return { t, b, at: doorOf(b, t.seed, CULTURES[t.cul].style), name }; return null; };
 const go = (S, d) => { S.h.x = d.at[0]; S.h.z = d.at[1]; S.h.y = w.sample(...d.at, 1).h; S.V.enter(S.V.look(d)); for (let i = 0; i < 20 && !S.V.on; i++) S.V.update(0.1); assert.ok(S.V.on); };
@@ -49,7 +50,7 @@ test('whoever is in the house stays in it when the player leaves, and comes out 
   const S = household(23); S.street(60, 23); go(S, S.d); S.home(3); assert.equal(S.V.folk.length, 3, 'all at home by night'); S.app.time = 10; S.V.leave(true); S.street(0.3, 10); const l3 = ['Ona', 'Mio', 'Lua'].map(S.of); assert.ok(l3.every((a) => a && a.hide && a.act === 'inside'), 'still behind the door'); assert.ok(l3.every((a) => Math.hypot(a.x - S.d.at[0], a.z - S.d.at[1]) < 1.6)); let seen = null; for (let i = 0; i < 90 && !seen; i++) { S.street(1, 10); seen = l3.find((a) => !a.hide && !a.gone); } assert.ok(seen, 'somebody goes out sooner or later'); assert.ok(Math.hypot(seen.x - S.d.at[0], seen.z - S.d.at[1]) < 6, 'by the door'); go(S, S.d); assert.ok(!S.V.folk.some((a) => a.who.name === seen.who.name)); S.V.leave(true);
 });
 test('they come home by themselves: whoever was on the way walks in through the door', () => {
-  const S = household(19); const a = S.of('Mio'); Object.assign(a, { x: S.d.at[0] + 5, z: S.d.at[1], hide: false, act: '', there: false, next: 'inside', tx: S.d.at[0], tz: S.d.at[1], wait: 30, route: null, hx: 1e9 }); go(S, S.d); assert.ok(!S.V.folk.some((q) => q.who.name === 'Mio')); S.home(9); const b = S.V.folk.find((q) => q.who.name === 'Mio'); assert.ok(b, 'home now'); S.V.leave(true); S.street(0.3); assert.ok(S.of('Mio').hide);
+  const S = household(19); const a = S.of('Mio'); Object.assign(a, { x: S.d.at[0] + 5, z: S.d.at[1], hide: false, act: '', there: false, next: 'inside', tx: S.d.at[0], tz: S.d.at[1], wait: 30, route: null, hx: 1e9 }); go(S, S.d); assert.ok(!S.V.folk.some((q) => q.who.name === 'Mio')); let b; for (let i = 0; i < 9 && !b; i++) { /* looked at every second: once in a while somebody steps out again for a breath of air */ S.home(1); b = S.V.folk.find((q) => q.who.name === 'Mio'); } assert.ok(b, 'home now'); S.V.leave(true); S.street(0.3); assert.ok(S.of('Mio').hide);
   // hours later nobody is expected to stand where they stood
   const o = S.of('Ona'); Object.assign(o, { hide: false, act: 'talk', there: true, x: S.d.at[0] + 9, wait: 5 }); go(S, S.d); l.year += 5 / 96; S.V.leave(true); S.street(0.3); assert.ok(S.of('Ona'));
 });

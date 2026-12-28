@@ -6,6 +6,7 @@ import { clamp } from '../core/noise.js';
 import { Quaternion, Vector3 } from 'three';
 import { logsOf, scatter } from './drops.js';
 import { bodyOf } from './kin.js';
+import { ITEMS } from './items.js';
 import { formOf } from './form.js';
 import { P } from '../plants/types.js';
 import { SPECIES } from '../creatures/species.js';
@@ -36,7 +37,7 @@ export class Star {
     this.tops(); if (h.mode === 'fly' && m.breath < m.maxBreath * 0.18 && !(this.warned > h.t)) { this.warned = h.t + 12; this.H.say('Your breath runs short. Come down.', true); } this.up = h.mode === 'fly' ? (i.run && (i.mx || i.mz || i.up) ? 3 : i.mx || i.mz || i.up ? 2 : 1) : 0;
   }
   // What the training allows and the regulator lets through. most: what the training alone allows
-  get most() { return topsOf(this.H.m.skill('breath'), this.spec); }
+  get most() { const T = topsOf(this.H.m.skill('breath'), this.spec); T.fly *= 1 + (this.H.m.perks.wing || 0); return T; }
   tops() { const S = this.H.app.settings, T = this.most; this.h.tops = { fly: T.fly ? EASY * Math.pow(T.fly / EASY, S.wings) : 0, run: STROLL * Math.pow(T.run / STROLL, S.feet) }; return this.h.tops; }
   feel() { return this.on ? { v: this.h.speed, fly: this.h.mode === 'fly' ? this.up || 1 : 0, load: !!this.load } : null; }
   // Into a wall, or out of the sky.
@@ -46,7 +47,7 @@ export class Star {
     if (!this.on || this.h.boat || this.h.mount || this.H.r.visit.on) return null; const h = this.h, w = this.H.w; if (this.load) return { t: 'Put it down', go: () => this.put([0, 0, 0]) }; if (h.mode === 'fly' && this.spec.fly && w.wrap && h.y > airOf(w.m.side) * 0.5) return { t: 'Leave this world', go: () => this.H.app.ui.mortal.ways(null) };
     if (!this.lifts) return null; const own = this.L.loose.list.find((b) => !b.gone && !b.held && b.rest > 0 && b.kind !== 'house' && b.topple === undefined && Math.hypot(b.x - h.x, b.y + b.low * b.scale - h.y, b.z - h.z) < 3 + b.r * 0.5); if (own) return { t: own.kind === 'tree' ? 'Lift the trunk' : 'Lift the rock', go: () => this.lift(own) }; if (!t || !t.near || t.body || !this.empty) return null; if (t.tree) return { t: 'Pull out the tree', go: () => this.pull(t.tree) }; if (t.rock && t.rock.type === P.ROCK) return { t: 'Lift the rock', go: () => this.dig(t.rock) }; return null;
   }
-  get empty() { const g = this.H.m.gear.hand; return !g; } // tools are for those who work; empty hands lift
+  get empty() { const g = this.H.m.gear.hand; return !g || !!ITEMS[g].glove; } // tools are for those who work; empty hands lift, gloved or not
   _pay(n) { if (this.H.m.tired(n)) return true; this.H.hud.puff(); return false; }
   pull(q) { if (!this._pay(14)) return; const p = this.H.app.terrain.propAt(q[0], q[1]), F = p && this.L.woods.flora[p.type], b = this.H._uproot(q); if (!b) return; if (F) b.logs = logsOf(F.tall * p.scale, p.type === P.DEAD || p.type === P.CACTUS, this.H.m.skill('wood')); this.lift(b, true); }
   dig(q) { if (!this._pay(12)) return; const H = this.H, x = q.x, z = q.z, y = this.H.w.sample(x, z, 1).h, s = clamp(q.scale * 1.1, 0.75, 1.25); H.tag = `star${++H.n}`; H._shape(H.tag, (o) => { o.dig(x, y - 0.1, z, 1.3); }); H.fx.emit('dust', x, y + 0.2, z, 10, { ring: 1.2, speed: 3 }); H.fx.emit('rock', x, y + 0.2, z, 8, { spread: 0.8, speed: 3, up: 2 }); this.lift(this.L.loose.add('rock', 0, x, y, z, { tint: H._turf(x, z), r: s, scale: s, low: 0 }), true); }

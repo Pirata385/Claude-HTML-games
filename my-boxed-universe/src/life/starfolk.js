@@ -18,6 +18,13 @@ export function hang(c, a, dt) {
 }
 // Whoever is struck in the air falls out of it.
 export function drop(a) { if (a.aloft > 0 && (a.dead || a.stun > 0 || a.v || a.held)) { if (!a.v && !a.held) { a.v = [0, 0, 0]; a.act = 'fall'; a.a = 0; } a.aloft = 0; } }
+// The wardens of a town that belongs to the legion (conquest.js). They hang over the roofs and look, and come down into the
+// square now and then, so that nobody forgets.
+export function watch(c, a, u, dt) {
+  const t = c.life.town(u.to), r = c.rnd; if (!t) { if (!a.gone) a.gone = 0.001; return; } a.hide = false; a.job = a.i ? 'soldier' : 'captain'; if (!a.set) { a.set = true; a.there = true; a.wait = 0; a.tx = a.x; a.tz = a.z; }
+  if (!a.there) { const d = Math.hypot(a.tx - a.x, a.tz - a.z); if (d > 0.5 && (a.late = (a.late || 0) + dt) < 60) { a.act = ''; c._walk(a, a.tx, a.tz, 1.4, dt); return; } a.there = true; a.late = 0; a.act = a.next || ''; a.a = 0; }
+  a.wait -= dt; c._stand(a, dt); if (a.wait > 0) return; const low = r() < 0.34, q = r() * TAU, d = low ? 4 + r() * 4 : 12 + r() * 20; a.there = false; a.perch = low ? 0 : 6 + r() * 7; a.next = low ? (r() < 0.6 ? 'point' : '') : 'hover'; a.tx = t.x + Math.cos(q) * d; a.tz = t.z + Math.sin(q) * d; a.turnTo = face(-Math.cos(q), -Math.sin(q)); a.wait = low ? 6 + r() * 9 : 10 + r() * 16;
+}
 // What next? Returns true when a plan was made; the rest of the day is that of any villager.
 export function plan(c, a) {
   const t = a.town, r = c.rnd, h = c.hour, late = (hash2(t.seed, a.i, 7) - 0.5) * 1.4, night = h + late > 20.6 || h + late < 5, ring = c._near(t, 'shrine') || { x: t.x, z: t.z }, had = a.load; a.load = false; a.perch = 0; a.hurry = false; a.carry = false; a.fighting = false;

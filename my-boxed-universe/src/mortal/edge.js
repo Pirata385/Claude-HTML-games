@@ -12,7 +12,7 @@ export class Edge {
   // How hard a blow lands. d: before anything of this, o: what _hit was told; what the fight has to know is added to it.
   aim(a, d, o) { return this._against(a, this._mine(a, d, o), o); }
   _mine(a, d, o) {
-    const p = this.p; if (o.art || o.spell) return d * (1 + (p.art || 0)); if (!o.w || !o.w.id || o.w.gun) return d; if (p.heavy && o.heavy) d *= 1 + p.heavy; if (p.dead && undead(a)) d *= 1 + p.dead; if (p.heat) d *= 1 + 0.25 * p.heat * this.hot; if (p.crit && this.rnd() < p.crit) { d *= 2.2; o.crit = true; } if (p.pierce) o.pierce = p.pierce; return d;
+    const p = this.p; if (o.art || o.spell) return d * (1 + (p.art || 0)); if (o.w && o.w.gun && o.w.id !== 'machine' && p.crit && this.rnd() < p.crit) { o.crit = true; return d * 2.2; } if (!o.w || !o.w.id || o.w.gun) return d; if (p.heavy && o.heavy) d *= 1 + p.heavy; if (p.dead && undead(a)) d *= 1 + p.dead; if (p.heat) d *= 1 + 0.25 * p.heat * this.hot; if (p.crit && this.rnd() < p.crit) { d *= 2.2; o.crit = true; } if (p.pierce) o.pierce = p.pierce; return d;
   }
   // After it has landed. r: what came of it.
   landed(a, r, o) {

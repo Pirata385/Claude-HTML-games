@@ -7,7 +7,7 @@ import { raceOf } from '../life/races.js';
 import { clamp } from '../core/noise.js';
 export const TOP = 20;
 const at = (a, b) => (l) => a + (b - a) * (l - 1) / (TOP - 1); // from level 1 to level 20
-const every = (dmg, rate) => Object.fromEntries(['blade', 'bow', 'gun', 'scythe', 'maul', 'fist', 'staff', 'other'].map((k) => [k, rate ? { dmg, rate } : { dmg }]));
+const every = (dmg, rate) => Object.fromEntries(['blade', 'bow', 'gun', 'scythe', 'maul', 'fist', 'staff', 'wrench', 'other'].map((k) => [k, rate ? { dmg, rate } : { dmg }]));
 // era: the age it takes, gives and takes: in words, perks: like those of metals (metals.js), hand: what it makes of a kind of
 // weapon (kindOf), hp: share of health, mend: share of what heals by itself. who: the only people that may learn it, rank: and
 // the rank in the legion it takes
@@ -16,11 +16,14 @@ export const CLASSES = {
   archer: { n: 'Archer', c: [84, 142, 74], era: 0, say: 'Sees first, shoots first, and is gone before anybody has turned around.', gives: ['Arrows hit harder', 'Bows are drawn faster', 'Foes and beasts notice you late'], takes: ['Less health', 'Blows from close by hit a quarter less'], perks: { sight: at(0.25, 0.4), draw: at(0.1, 0.22) }, hp: 0.84, hand: { bow: { dmg: at(1.12, 1.38) }, blade: { dmg: () => 0.75 }, scythe: { dmg: () => 0.75 }, other: { dmg: () => 0.75 } }, tech: ['triple', 'pin', 'rain', 'pierce'] },
   reaper: { n: 'Reaper', c: [120, 92, 186], era: 1, say: 'Takes what the fallen leave behind, and does not mean their boots.', gives: ['Scythes hit harder', 'Whoever falls leaves a soul: it heals you and feeds your techniques'], takes: ['Less health', 'Wounds hardly close by themselves'], perks: {}, hp: 0.82, mend: 0.25, hand: { scythe: { dmg: at(1.08, 1.32) } }, tech: ['harvest', 'pull', 'shroud', 'sentence'] },
   mage: { n: 'Battlemage', c: [92, 128, 222], era: 1, who: 'human', say: 'Does with a word what others do with a week and a ladder.', gives: ['More mana, and it comes back faster', 'Spells cost less and hit harder'], takes: ['Every weapon hits a third less', 'Metal armour gets in the way of your spells'], perks: { mana: at(20, 70), regen: at(0.2, 0.6), thrift: at(0.06, 0.18), art: at(0.1, 0.32) }, hp: 0.9, hand: { ...every(() => 0.66), staff: { dmg: at(1, 1.3) } }, tech: ['channel', 'twin', 'barrier', 'overload'] },
-  peace: { n: 'Peacekeeper', c: [206, 168, 84], era: 0, who: 'astran', rank: 2, say: 'There is nothing peaceful about it. Afterwards it is very quiet.', gives: ['Fists and mauls hit much harder', 'Nothing holds you, and nothing throws you off your feet'], takes: ['Bows and guns are of no use in your hands', 'You fly a quarter slower'], perks: { poise: () => 1, wing: () => -0.25, guard: at(0.03, 0.1) }, hand: { fist: { dmg: at(1.25, 1.75), rate: at(0.95, 0.85) }, maul: { dmg: at(1.12, 1.42) }, bow: { dmg: () => 0.3, rate: () => 1.4 }, gun: { dmg: () => 0.3, rate: () => 1.4 } }, tech: ['quake', 'grab', 'kneel', 'skyfall'] },
+  peace: { n: 'Peacekeeper', c: [206, 168, 84], era: 0, who: 'astran', rank: 2, say: 'There is nothing peaceful about it. Afterwards it is very quiet.', gives: ['Fists and mauls hit much harder', 'Nothing holds you, and nothing throws you off your feet'], takes: ['Bows and guns are of no use in your hands', 'You fly a quarter slower'], perks: { poise: () => 1, wing: () => -0.25, guard: at(0.03, 0.1) }, hand: { fist: { dmg: at(1.25, 1.6), rate: at(0.95, 0.85) }, maul: { dmg: at(1.12, 1.42) }, bow: { dmg: () => 0.3, rate: () => 1.4 }, gun: { dmg: () => 0.3, rate: () => 1.4 } }, tech: ['quake', 'grab', 'kneel', 'skyfall'] },
   bestial: { n: 'Bestial', c: [204, 92, 48], era: 0, who: 'azhuran', say: 'Has stopped telling the dragon inside to sit down.', gives: ['Claws tear much deeper', 'Arts of the blood hit harder', 'As a dragon you have more life and harder teeth'], takes: ['Whatever has a handle does almost nothing in your hands'], perks: { art: at(0.08, 0.26), wyrm: at(0.1, 0.35) }, hand: { ...every(() => 0.35, () => 1.2), claw: { dmg: at(1.35, 1.9), rate: at(0.94, 0.82) } }, tech: ['rend', 'roar', 'halfform', 'heart'] },
+  gunner: { n: 'Gunner', c: [128, 146, 96], era: 5, say: 'Breathes out, and somewhere far away something falls over.', gives: ['Guns hit harder and are loaded faster', 'Shots stay together, and carry further'], takes: ['Blows from close by hit a third less', 'Spells and arts cost more and hit less hard'], perks: { steady: at(0.2, 0.5), load: at(0.1, 0.3), range: at(0.1, 0.3), thrift: () => -0.35, art: () => -0.25 }, hand: { ...every(() => 0.67), bow: { dmg: () => 0.9 }, gun: { dmg: at(1.06, 1.24) } }, tech: ['burst', 'grenade', 'roll', 'mark'] },
+  machine: { n: 'Machinist', c: [214, 140, 66], era: 5, say: 'Talks to engines. They answer.', gives: ['Machines of war are faster, stand more and hit harder', 'You can mend them wherever they stand'], takes: ['On foot every weapon but a wrench hits a third less', 'Less health'], perks: { plate: at(0.08, 0.28), drive: at(0.06, 0.25), cannon: at(0.12, 0.45), fix: at(0.05, 0.5) }, hp: 0.88, hand: { ...every(() => 0.67), wrench: { dmg: at(1, 1.2) } }, tech: ['repair', 'smoke', 'special', 'turret'] },
 };
 export const ORDER = Object.keys(CLASSES), OPENS = [1, 5, 10, 16];
-// need: the kinds of weapon it takes, tire: breath, mana, form: also as a dragon, arrows, souls: what it costs, cool: seconds until the next time
+// need: the kinds of weapon it takes, tire: breath, mana, form: also as a dragon, ride: also at the wheel of a machine of war, arrows,
+// souls, takes: what it costs, cool: seconds until the next time
 export const TECH = {
   lunge: { n: 'Lunge', need: 'blade', tire: 16, cool: 4.5, say: 'Six metres in a blink, and a cut for everybody on the way.' },
   riposte: { n: 'Counter', need: 'blade', tire: 12, cool: 8, say: 'Stand still for a moment. Whoever strikes you now, or shoots, gets it back more than twice over.' },
@@ -46,6 +49,14 @@ export const TECH = {
   roar: { n: 'Roar', tire: 14, cool: 18, form: 1, say: 'Whoever has less courage runs. Whoever has more forgets the next blow.' },
   halfform: { n: 'Half a dragon', need: ['claw'], tire: 20, cool: 45, say: 'For fifteen seconds half of it comes out: claws tear half as deep again, blows hurt you half as much, and your legs remember how to leap.' },
   heart: { n: 'Heart of the dragon', tire: 0, cool: 75, form: 1, say: 'The second heart beats. Half of your health comes back, for ten seconds your arts wait for nothing, and every claw carries your element.' },
+  burst: { n: 'Burst', need: 'gun', tire: 6, cool: 6, say: 'Up to six rounds in half a second, all on the same spot. Slow guns manage three.' },
+  grenade: { n: 'Grenade', takes: { powder: 2 }, tire: 10, cool: 13, say: 'Rolls a little, thinks for a moment, and then nobody within five metres stands.' },
+  roll: { n: 'Combat roll', tire: 12, cool: 7, say: 'Six metres in any direction, and nothing hits you on the way. You come up with a loaded gun, and for four seconds no shot goes astray.' },
+  mark: { n: 'Mark', tire: 8, cool: 28, say: 'Points at somebody, up to a hundred and fifty metres away. For fifteen seconds everything hits them two fifths harder, and your bullets find them. When they fall, the mark moves on to the next.' },
+  repair: { n: 'Quick repair', takes: { iron: 2 }, tire: 14, cool: 14, ride: 1, say: 'More than a third of the hull is whole again, from inside or from beside it. Works on burnt-out ones too.' },
+  smoke: { n: 'Smoke', takes: { coal: 1 }, tire: 8, cool: 22, ride: 1, say: 'A wall of smoke for twelve seconds. Whoever is not in it with you forgets where you were.' },
+  special: { n: 'Special rounds', takes: { powder: 2 }, tire: 4, cool: 30, ride: 1, say: 'The next five shells, or twenty-five bullets, burst wider, hit half as hard again and set on fire.' },
+  turret: { n: 'Turret', takes: { iron: 3 }, tire: 20, cool: 45, ride: 1, say: 'Sets up a gun on three legs that sees to everybody within twenty-four metres by itself, for half a minute.' },
 };
 for (const [c, C] of Object.entries(CLASSES)) C.tech.forEach((id, i) => { if (typeof TECH[id].need === 'string') TECH[id].need = [TECH[id].need]; TECH[id].id = id; TECH[id].cls = c; TECH[id].at = OPENS[i]; });
 // ---- levels
@@ -65,8 +76,8 @@ export function yieldTo(m, keep) { while (total(m) > 4) { if (keep === 'tech' &&
 // Puts a technique within reach, or away. Returns whether it is there now.
 export function arm(m, id) { if (!knows(m, id)) return false; const h = m.cls.hand, i = h.indexOf(id); if (i >= 0) { h.splice(i, 1); return false; } h.push(id); yieldTo(m, 'tech'); return true; }
 // ---- what a class makes of its person
-export function kindOf(I) { return !I ? 'other' : I.glove || !I.id ? (I.wyrm ? 'wyrm' : I.claw ? 'claw' : 'fist') : I.maul ? 'maul' : I.staff ? 'staff' : I.gun ? 'gun' : I.bow ? 'bow' : I.reaps ? 'scythe' : I.hold === 'SWORD' ? 'blade' : 'other'; }
-export function handOf(m, I) { const C = classOf(m), K = kindOf(I), h = C && C.hand && (C.hand[K] || (['fist', 'claw', 'maul', 'staff'].includes(K) && C.hand.other)), l = C ? levelIn(m) : 0; return h ? { dmg: h.dmg ? h.dmg(l) : 1, rate: h.rate ? h.rate(l) : 1 } : { dmg: 1, rate: 1 }; }
+export function kindOf(I) { return !I ? 'other' : I.glove || !I.id ? (I.wyrm ? 'wyrm' : I.claw ? 'claw' : 'fist') : I.maul ? 'maul' : I.staff ? 'staff' : I.wrench ? 'wrench' : I.gun ? 'gun' : I.bow ? 'bow' : I.reaps ? 'scythe' : I.hold === 'SWORD' ? 'blade' : 'other'; }
+export function handOf(m, I) { const C = classOf(m), K = kindOf(I), h = C && C.hand && (C.hand[K] || (['fist', 'claw', 'maul', 'staff', 'wrench'].includes(K) && C.hand.other)), l = C ? levelIn(m) : 0; return h ? { dmg: h.dmg ? h.dmg(l) : 1, rate: h.rate ? h.rate(l) : 1 } : { dmg: 1, rate: 1 }; }
 // Its perks, and those that sleep in its gear for everybody else.
 export function traits(m) {
   const C = classOf(m); if (!C) return null; const o = {}, l = levelIn(m), add = (k, v) => { o[k] = (o[k] || 0) + v; }; for (const [k, f] of Object.entries(C.perks)) add(k, f(l)); for (const id of new Set([m.held, m.gear.body, m.gear.aide])) { const I = ITEMS[id]; if (I && I.cls === m.cls.id && I.own) for (const [k, v] of Object.entries(I.own)) add(k, v); }

@@ -2,7 +2,7 @@
 // into one instanced mesh per kind, near and far. From afar only the most important houses stay, grown larger.
 import * as THREE from 'three';
 import { buildings } from '../build/models.js';
-import { K, look, SIGNS } from '../build/kinds.js';
+import { K, look, SIGNS, WAR_KINDS } from '../build/kinds.js';
 import { idOf, scaleOf } from '../build/foot.js';
 import { buildMaterial, buildDepth, U } from './shaders.js';
 import { CULTURES, BANNERS } from '../life/names.js';
@@ -18,7 +18,7 @@ import { bent } from './bend.js';
 import { hash2 } from '../core/rng.js';
 import { ripeOf } from '../mortal/fields.js';
 import { clamp } from '../core/noise.js';
-const N = 12, pack = (c, f = 1) => (clamp(c[0] * f, 0, 255) & 255) * 65536 + (clamp(c[1] * f, 0, 255) & 255) * 256 + (clamp(c[2] * f, 0, 255) & 255), CRAFT = new Set([K.LOCO, K.COACH, K.RAILCAR, K.SALOON, K.WAGON, K.MOTOR, K.CAR, K.TRUCK, K.STEAMER, K.FREIGHTER, K.PROP, K.LINER, K.TANK, K.CANNON]), MOVING = new Set([K.BANNER, K.CART, K.BOAT, K.SHIP, K.CAMP, ...CRAFT]), SMALL = new Set([K.WHEAT, K.GREENS, K.HAY, K.PEN, K.FIRE, K.LAMP, K.POLE, K.KIOSK]);
+const N = 12, pack = (c, f = 1) => (clamp(c[0] * f, 0, 255) & 255) * 65536 + (clamp(c[1] * f, 0, 255) & 255) * 256 + (clamp(c[2] * f, 0, 255) & 255), CRAFT = new Set([K.LOCO, K.COACH, K.RAILCAR, K.SALOON, K.WAGON, K.MOTOR, K.CAR, K.TRUCK, K.STEAMER, K.FREIGHTER, K.PROP, K.LINER, K.TANK, K.CANNON, ...WAR_KINDS]), MOVING = new Set([K.BANNER, K.CART, K.BOAT, K.SHIP, K.CAMP, ...CRAFT]), SMALL = new Set([K.WHEAT, K.GREENS, K.HAY, K.PEN, K.FIRE, K.LAMP, K.POLE, K.KIOSK]);
 // Blocks of the late ages stand close together and carry hundreds of faces; their windows are painted on the simple shape too, so that one may come sooner.
 const BLOCKS = new Set([K.ROW, K.ARCADE, K.SHOPHOUSE, K.FLATS, K.PATIOS, K.GARDENS, K.SKY, K.SPIRE, K.PAGODA]);
 // What rests on the ground is laid down as the slope is: [y, nose up].

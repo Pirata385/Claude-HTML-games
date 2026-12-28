@@ -14,10 +14,12 @@ function settle(h, b, dt, wet) {
   const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), l = b.long * 0.7, w = b.wide * 0.8, at = (u, v) => { const f = under(h, b.x - sy * v + cy * u, b.z - cy * v - sy * u, b.y, 1.5, wet); return f === null || Number.isNaN(f) ? b.y : f; }, F = at(0, l), B = at(0, -l), L = at(-w, 0), R = at(w, 0), k = soft(10, dt); b.pitch += (Math.atan2(F - B, 2 * l) - b.pitch) * k; b.lean += (Math.atan2(R - L, 2 * w) - b.lean) * k; return Math.max((F + B) / 2, (L + R) / 2);
 }
 function put(h, b, dt, vy = 0) { h.vx = (b.x - h.x) / dt; h.vz = (b.z - h.z) / dt; h.vy = vy; h.x = b.x; h.y = b.y; h.z = b.z; h.speed = Math.abs(b.v); h.ground = !b.air; h.wet = false; }
+// The trunks that something heavy goes over instead of into. Their ids are two numbers with a line between them (rider.js).
+const trunk = (id) => typeof id === 'string' && /^-?[\d.]+\|-?[\d.]+$/.test(id);
 // One moment on wheels. top: how fast it may go here.
 function roll(h, b, dt, ev, wet) {
   const n = Math.max(1, Math.ceil(Math.abs(b.v) * dt / 0.45)), k = dt / n, dir = Math.sign(b.v) || 1, lim = h.w.edge - b.long - 1; for (let e = 0; e < n; e++) {
-    const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), x = b.x - sy * b.v * k, z = b.z - cy * b.v * k; let hit = null; for (const u of [0, -b.wide * 0.8, b.wide * 0.8]) { const X = x - sy * dir * b.long + cy * u, Z = z - cy * dir * b.long - sy * u; hit = wall(h, X, Z, b.y); if (hit !== null) break; }
+    const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), x = b.x - sy * b.v * k, z = b.z - cy * b.v * k; let hit = null; for (const u of [0, -b.wide * 0.8, b.wide * 0.8]) { const X = x - sy * dir * b.long + cy * u, Z = z - cy * dir * b.long - sy * u; hit = wall(h, X, Z, b.y); if (b.heavy && trunk(hit)) { if (!(b.fell || (b.fell = new Set())).has(hit)) { b.fell.add(hit); if (b.fell.size > 40) b.fell.clear(); ev.push({ k: 'crush', id: hit }); b.v *= 0.9; } hit = null; } if (hit !== null) break; }
     if (hit === null) { const f = under(h, x, z, b.y, 1.1, wet); if (Number.isNaN(f) || (f !== null && f - b.y > 0.62)) hit = true; else { const s = h.w.sample(x, z, 1); if (!wet && s.water > s.h && s.water > (f === null ? b.y - 1.6 : f) + 0.55 && b.y < s.water + 1) { if (Math.abs(b.v) > 2) ev.push({ k: 'shore', v: Math.abs(b.v) }); b.v *= -0.2; return; } b.x = x; b.z = z; if (Math.abs(x) > lim || Math.abs(z) > lim) { b.x = clamp(x, -lim, lim); b.z = clamp(z, -lim, lim); b.v = 0; return; }
       if (f === null) { b.fall = (b.fall || 0) + G * k; b.y -= b.fall * k; b.off = true; } else if (b.off && b.y - f > 0.05 && b.fall < 60) { b.fall += G * k; b.y = Math.max(f, b.y - b.fall * k); if (b.y === f) down(b, ev); } else { if (b.off) down(b, ev); b.y = f; } } }
     if (hit !== null) { const v = Math.abs(b.v); if (v > 2.5) ev.push({ k: 'ram', v, id: hit === true ? null : hit, x: b.x - sy * dir * b.long, z: b.z - cy * dir * b.long }); b.v *= v > 2.5 ? -0.22 : 0; if (v <= 2.5) b.v = -dir * 0.6; return; }
@@ -26,7 +28,7 @@ function roll(h, b, dt, ev, wet) {
 function down(b, ev) { if (b.fall > 7) { ev.push({ k: 'ram', v: b.fall, fall: true }); b.v *= 0.6; } b.fall = 0; b.off = false; }
 export function drive(h, dt, i, ev) {
   const b = h.boat, top = b.top * (i.run ? 1 : 0.68) * (b.grip || 1), v = b.v, want = i.mz > 0 ? top * i.mz : i.mz < 0 ? (v > 1 ? 0 : i.mz * 6.5) : 0, brake = v * want < 0 || (i.mz < 0 && v > 1); b.wheel += (i.mx - b.wheel) * soft(7, dt);
-  if (!b.off) { b.v += (want - v) * soft(brake ? 2.4 : Math.abs(i.mz) < 0.05 ? 0.42 : v > want ? 0.7 : 0.62, dt); if (!i.mz && Math.abs(b.v) < 0.25) b.v = 0; b.v -= 7 * Math.sin(b.pitch) * dt * (Math.abs(b.v) > 0.5 || Math.abs(b.pitch) > 0.45 ? 1 : 0); b.yaw -= b.wheel * b.v / (4.4 + Math.abs(b.v) * 0.48) * dt; }
+  if (!b.off) { b.v += (want - v) * soft(brake ? 2.4 : Math.abs(i.mz) < 0.05 ? 0.42 : v > want ? 0.7 : 0.62, dt); if (!i.mz && Math.abs(b.v) < 0.25) b.v = 0; b.v -= 7 * Math.sin(b.pitch) * dt * (Math.abs(b.v) > 0.5 || Math.abs(b.pitch) > 0.45 ? 1 : 0) * (b.tracks ? 0.35 : 1); b.yaw -= b.tracks ? b.wheel * (b.v < -0.5 ? -1 : 1) * 1.05 * dt : b.wheel * b.v / (4.4 + Math.abs(b.v) * 0.48) * dt; /* one track forward, one back */ }
   roll(h, b, dt, ev, false); if (!b.off) { const y = settle(h, b, dt, false); if (Math.abs(y - b.y) < 0.5) b.y += (y - b.y) * soft(18, dt); } put(h, b, dt, -(b.fall || 0));
 }
 export function pilot(h, dt, i, ev) {

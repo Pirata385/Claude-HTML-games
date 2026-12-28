@@ -1163,3 +1163,11 @@ Pedido: tecido só pelo tear; estabelecimentos com donos NPC, com a loja do caç
 - **Corda e tear:** 2 linhos → corda, à mão. `STATIONS.loom` é estação própria: 2 lãs ou 3 linhos → tecido, e nenhuma outra receita faz tecido. O tear custa madeira, gravetos e corda; vai no chão (`PLACED.loom`) ou em casa (`KIT.LOOM`), com a mesma forma (`THINGS.LOOM`). Os teares das cabanas também funcionam.
 - **Comércio:** lã, linho e corda no fim de `WARES` e de `GOODS`; o alfaiate compra lã e linho e tece; o carpinteiro faz teares; o fazendeiro vende os dois.
 - Testes: `fleece`; no navegador `wool` e `farm`.
+
+## Etapa 2: facas, ossos e chifres
+
+- **Carcaça (`src/mortal/carcass.js`, só regras):** `lootOf(espécie, tamanho, { how, roast, knife }, rnd)` devolve o que sai de um bicho morto. Sem faca é o mesmo de antes, sem sorte nenhuma. Com faca na mão, cada tipo de coisa tem a chance `EDGES` de vir mais um: osso 12%, pedra 15%, bronze 20%, ferro 25%, aço 30%.
+- **Facas:** `knife_bone` a `knife_steel`, com `knife` = a chance. O modelo é uma peça desenhada à parte (`DRAW.knife` em `creatures/regalia.js`, qualidades 0 a 4), segurada como uma espada (`PIECE_HOLDS.knife`). As de metal levam um osso no cabo. Caçadores e ferreiros vendem.
+- **Osso:** faca, cabo, flecha no lugar da pedra, `broth` (caldo que esquenta) e `bonemeal`. A farinha vai no campo uma vez por plantio (`strew`, marca `f.b`) e poupa um quarto do tempo.
+- **Chifre:** `cup`, `comb` e `bugle`. A trompa (`_blowHorn`) chama os animais que esperam a até 320 m e espanta bichos pequenos (`shies`) a até 38 m; precisa de 9 segundos de fôlego entre um toque e outro.
+- Testes: `carcass`; no navegador `knife` e `farm` (farinha de osso).

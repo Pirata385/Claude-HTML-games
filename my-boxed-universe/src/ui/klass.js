@@ -4,7 +4,7 @@ import { el } from './dom.js';
 import { glyph } from './glyphs.js';
 import { ITEMS } from '../mortal/items.js';
 import { wordsOf as perksIn } from '../mortal/metals.js';
-import { CLASSES, ORDER, TECH, TOP, CHANGE, classOf, levelIn, partOf, knows, techs, arm, may, needFor, quit } from '../mortal/classes.js';
+import { CLASSES, ORDER, TECH, TOP, CHANGE, classOf, levelIn, partOf, knows, techs, arm, may, needFor, quit, tested, before } from '../mortal/classes.js';
 import { setOf } from '../mortal/regalia.js';
 import { TITLE, nearest } from '../mortal/masters.js';
 import { wayTo } from '../mortal/talk.js';
@@ -31,7 +31,7 @@ export class KlassUi {
     main(); M.sheet('talk', 'talk', a.who.name, el('p', { class: 'step' }, `${TITLE[id]}${a.master.t ? ` of ${a.master.t.name}` : ''}, ${a.who.age}`), say, opts);
   }
   _ask(a, speak, opts, back) {
-    const m = this.m, id = a.master.id, C = CLASSES[id], M = this.M, k = a.master.t && this.l.realm(a.master.t.k), why = may(m, id, k ? k.era : 9), was = classOf(m), known = m.cls && m.cls.xp[id] > 0; if (why) { speak({ young: 'You are not even as long as the thing itself. Come back when you are fourteen.', gold: `You belong to somebody else already. To begin again costs ${CHANGE} coins. My time does, at least.`, era: 'Not yet. Nobody here knows how to make one.' }[why] || 'No.'); return; }
+    const m = this.m, id = a.master.id, C = CLASSES[id], M = this.M, k = a.master.t && this.l.realm(a.master.t.k), why = may(m, id, k ? k.era : 9), was = tested(m, id) ? CLASSES[before(m)] : null, known = m.cls && m.cls.xp[id] > 0; if (why) { speak({ young: 'You are not even as long as the thing itself. Come back when you are fourteen.', gold: `You have learnt from somebody else already. To begin again costs ${CHANGE} coins. My time does, at least.`, era: 'Not yet. Nobody here knows how to make one.' }[why] || 'No.'); return; }
     speak(was ? `So you were ${/^[AEIOU]/.test(was.n) ? 'an' : 'a'} ${was.n.toLowerCase()}. What you learnt there stays with you, but it will sleep. ${CHANGE} coins, and you show me what you can do. You against me, until one of us is down to a third. Nobody dies of it.` : `${C.say} ${known ? 'You have been here before. We go on where you stopped.' : 'Listen to both halves of it before you say yes.'}`);
     opts.replaceChildren(this._card(id), el('button', { class: 'main', onclick: () => { if (was && !m.divine) { M.close(); this.H.masters.teach(a, id); return; } this.H.masters.teach(a, id); M.close(); this.risen(a, id); } }, was && !m.divine ? 'Then let us begin' : 'Teach me'), el('button', { onclick: () => back() }, 'I will think about it'));
   }

@@ -57,12 +57,13 @@ export const healthOf = (m) => { const C = classOf(m); return (C && C.hp) || 1; 
 export const soulsMost = (m) => (m.cls && m.cls.id === 'reaper' ? 4 + Math.floor(levelIn(m) / 4) + ((m.perks && m.perks.souls) || 0) : 0);
 // ---- to take one up, to change, to leave
 export const CHANGE = 400; // coins for the next class; the first one is free
-export const blank = () => ({ id: '', xp: {}, hand: [], souls: 0 });
+export const blank = () => ({ id: '', xp: {}, hand: [], souls: 0 }); // last: the one that was given up, if any
 // Returns '' or why not: 'same', 'era', 'young', 'gold'
-export function may(m, id, era = 9) { const C = CLASSES[id]; if (!C) return 'none'; if (m.cls && m.cls.id === id) return 'same'; if (C.era > era) return 'era'; if (m.age < 14 && !m.divine) return 'young'; if (classOf(m) && m.gold < CHANGE && !m.divine) return 'gold'; return ''; }
-export const tested = (m) => !!classOf(m); // whoever has a class already has to show a new master what they can do
-export function take(m, id) { const was = classOf(m), c = m.cls || blank(); if (was && !m.divine) m.gold = Math.max(0, m.gold - CHANGE); c.id = id; c.xp[id] = c.xp[id] || 0; c.souls = 0; c.hand = []; m.cls = c; m._pk = ''; const l = levelIn(m); for (const t of CLASSES[id].tech) if (TECH[t].at <= l && (total(m) < 4 || !c.hand.length)) { c.hand.push(t); yieldTo(m, 'tech'); } m.hp = Math.min(m.hp, m.maxHp); return m.cls; }
-export function quit(m) { if (!m.cls) return; m.cls.id = ''; m.cls.hand = []; m.cls.souls = 0; m._pk = ''; }
+export function may(m, id, era = 9) { const C = CLASSES[id]; if (!C) return 'none'; if (m.cls && m.cls.id === id) return 'same'; if (C.era > era) return 'era'; if (m.age < 14 && !m.divine) return 'young'; if (tested(m, id) && m.gold < CHANGE && !m.divine) return 'gold'; return ''; }
+// Whoever has had another class has to show a new master what they can do. Laying it down first does not help, and taking the same one up again needs nothing.
+export const before = (m) => (m.cls && (m.cls.id || m.cls.last)) || '', tested = (m, id) => !!before(m) && before(m) !== id;
+export function take(m, id) { const was = tested(m, id), c = m.cls || blank(); if (was && !m.divine) m.gold = Math.max(0, m.gold - CHANGE); c.id = id; delete c.last; c.xp[id] = c.xp[id] || 0; c.souls = 0; c.hand = []; m.cls = c; m._pk = ''; const l = levelIn(m); for (const t of CLASSES[id].tech) if (TECH[t].at <= l && (total(m) < 4 || !c.hand.length)) { c.hand.push(t); yieldTo(m, 'tech'); } m.hp = Math.min(m.hp, m.maxHp); return m.cls; }
+export function quit(m) { if (!m.cls || !m.cls.id) return; m.cls.last = m.cls.id; m.cls.id = ''; m.cls.hand = []; m.cls.souls = 0; m._pk = ''; }
 export function cleanClass(c) {
-  if (!c || typeof c !== 'object') return null; const o = blank(), x = c.xp && typeof c.xp === 'object' ? c.xp : {}; o.id = CLASSES[c.id] ? c.id : ''; for (const id of ORDER) if (Number.isFinite(x[id]) && x[id] >= 0) o.xp[id] = Math.min(1e6, x[id]); if (o.id && o.xp[o.id] === undefined) o.xp[o.id] = 0; o.hand = o.id ? [...new Set(Array.isArray(c.hand) ? c.hand : [])].filter((id) => TECH[id] && TECH[id].cls === o.id && TECH[id].at <= levelFor(o.xp[o.id])).slice(0, 4) : []; o.souls = clamp(Number.isFinite(c.souls) ? c.souls : 0, 0, 40); return o.id || Object.keys(o.xp).length ? o : null;
+  if (!c || typeof c !== 'object') return null; const o = blank(), x = c.xp && typeof c.xp === 'object' ? c.xp : {}; o.id = CLASSES[c.id] ? c.id : ''; if (!o.id && CLASSES[c.last]) o.last = c.last; for (const id of ORDER) if (Number.isFinite(x[id]) && x[id] >= 0) o.xp[id] = Math.min(1e6, x[id]); if (o.id && o.xp[o.id] === undefined) o.xp[o.id] = 0; o.hand = o.id ? [...new Set(Array.isArray(c.hand) ? c.hand : [])].filter((id) => TECH[id] && TECH[id].cls === o.id && TECH[id].at <= levelFor(o.xp[o.id])).slice(0, 4) : []; o.souls = clamp(Number.isFinite(c.souls) ? c.souls : 0, 0, 40); return o.id || o.last || Object.keys(o.xp).length ? o : null;
 }

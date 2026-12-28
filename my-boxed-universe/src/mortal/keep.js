@@ -22,7 +22,7 @@ export class Keep {
   }
   staying(p) { return !!p.wait || p.barn !== undefined || p.home !== undefined; }
   // ---- orders
-  post(p, a, s) { if (!a) return; if (a.game) this.H.games.stop(a.game); a.post = s; a.stay = !!s; a.sits = sits(p.s); a.foe = null; a.hate = 0; a.lost = 0; a.enters = false; a.route = null; a.spree = null; if (!s && !a.wing) { a.act = ''; a.turnTo = null; } }
+  post(p, a, s) { if (!a) return; if (a.game) this.H.games.stop(a.game); if (s && !a.post) a.since = this.H.L.crowd.t; a.post = s; a.stay = !!s; a.sits = sits(p.s); a.foe = null; a.hate = 0; a.lost = 0; a.enters = false; a.route = null; a.spree = null; if (!s && !a.wing) { a.act = ''; a.turnTo = null; } }
   // Sit down here, or there.
   wait(p, at = null) {
     const H = this.H, a = this.body(p); if (H.mount && H.mount.p === p) H.dismount(); const o = at || a || H.h, under = !!(a && a.cave) && !H.r.visit.on; delete p.barn; delete p.home; p.wait = { x: Math.round(o.x * 100) / 100, y: Math.round(o.y * 100) / 100, z: Math.round(o.z * 100) / 100, yaw: Math.round((a ? a.yaw : 0) * 100) / 100, ...(under ? { c: 1 } : {}) }; this.post(p, a, this.spot(p)); H.app.changed();

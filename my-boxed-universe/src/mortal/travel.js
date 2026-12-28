@@ -32,7 +32,7 @@ export class Travel {
   // How one gets about just now: { kind, v: metres a second, air, name } or { no: why not }
   how() {
     const H = this.H, h = H.h, m = H.m, q = H.mount; if (q && !q.self) { const M = h.mount, name = q.p.n; if (q.s.realm === 'sea') return { no: `${name} cannot go ashore.` }; const air = q.s.realm === 'air' || !!M.wings; return { kind: 'ride', v: Math.min(TOP, (air && M.wings) || M.run), air, name }; }
-    if (h.star) { const s = h.swift, k = h.laden || 1; return s.fly ? { kind: 'wings', v: Math.min(TOP, s.fly * k), air: true } : { kind: 'foot', v: Math.min(TOP, s.run * k), air: false }; } return { kind: 'foot', v: ON_FOOT * (1 + ((m.perks && m.perks.fast) || 0)), air: false };
+    if (m.divine) return { kind: 'wings', v: TOP, air: true }; if (h.star) { const s = h.swift, k = h.laden || 1; return s.fly ? { kind: 'wings', v: Math.min(TOP, s.fly * k), air: true } : { kind: 'foot', v: Math.min(TOP, s.run * k), air: false }; } return { kind: 'foot', v: ON_FOOT * (1 + ((m.perks && m.perks.fast) || 0)), air: false };
   }
   // Why one cannot set out from here, or ''.
   refuse() {

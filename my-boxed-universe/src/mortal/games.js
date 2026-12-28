@@ -34,7 +34,7 @@ export class Games {
   // ---- who plays with whom
   calm(a) { return !a.dead && !a.gone && !a.held && !(a.hate > 0) && !a.foe && !a.fighting && !(a.fear > 0) && !(a.stun > 0) && !a.v; }
   open(a) { return this.calm(a) && !a.game && !a.lies && !a.cave && !(SPECIES[a.spec].realm === 'air' && a.wing !== 'sit') && !a.up && !(a.air > 0.05); }
-  kid(a) { return a.type === 'p' && a.kid && a.age >= 4 && a.town && !a.role && !a.city && !a.call && !a.game && !a.hide && !a.az && this.calm(a) && !(a.daze > 0); }
+  kid(a) { return a.type === 'p' && a.kid && a.age >= 4 && a.town && !a.role && !a.city && !a.call && !a.game && !a.hide && a.shift === undefined && this.calm(a) && !(a.daze > 0); }
   mine(a) { return !!(a.who && a.who.kin && this.H.m && a.who.kin === this.H.m.uid); }
   // Is it told to wait, or does it follow somebody who stands still?
   idle(a) { const h = this.H.h; return a.post ? 1 : this.still > 4 && far(a, h) < 12 ? 0.7 : 0; }

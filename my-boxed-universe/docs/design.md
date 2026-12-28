@@ -994,8 +994,9 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 - As categorias são os valores de `kind` em `src/books/tales.js`: Fable, Ghost story, Legend, Love story, Voyage, Diary, Songs, Riddles, Omens, Sayings, Treatise, Cookery, Mystery e Teaching. Vale também para as vidas de moradores (`src/books/lives.js`).
 - Histórias novas entram **no fim** da lista, com o mês em que entraram. No meio, mudariam a conta das estantes. O `id` não pode repetir o de um livro de fatos (`facts.js`).
 - Textos em inglês, com variações entre colchetes. `tests/books.test.mjs` procura buracos, pontuação e nomes repetidos. Vale ler algumas em voz alta antes de entregar.
-- Penúltima rodada: dezembro de 2026 (`right`, `coat`, `shod`, `salt`, `milestones`, `straw`, `songs2`, `riddles2`, `dreams`, `uncle`, `whence`, `pie`, `turned`, `tail`).
-- Última rodada: dezembro de 2026, com as classes (`counter`, `flag`, `ninthmaster`, `buckles`, `parcel`, `patience`, `songs3`, `riddles3`, `bench`, `mastersaid`, `bang`, `helmet`, `screw`, `rank`), e a vida do mecânico em `lives.js`.
+- Antepenúltima rodada: dezembro de 2026 (`right`, `coat`, `shod`, `salt`, `milestones`, `straw`, `songs2`, `riddles2`, `dreams`, `uncle`, `whence`, `pie`, `turned`, `tail`).
+- Penúltima rodada: dezembro de 2026, com as classes (`counter`, `flag`, `ninthmaster`, `buckles`, `parcel`, `patience`, `songs3`, `riddles3`, `bench`, `mastersaid`, `bang`, `helmet`, `screw`, `rank`), e a vida do mecânico em `lives.js`.
+- Última rodada: dezembro de 2026, com a escolha do terreno, as brincadeiras e a viagem (`nest`, `hooves`, `breadway`, `window`, `fourdays`, `stableboy`, `songs4`, `riddles4`, `hoofsigns`, `cart`, `standpoint`, `provisions`, `crumbs`, `smallhorn`), e a vida do carreteiro em `lives.js`.
 
 # Planejado para outra sessão: update de navegações e comércio
 Pedido do dono do jogo em dezembro de 2026. Nada disto existe ainda.
@@ -1134,3 +1135,17 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 - **Escudo:** ganhou uma barra atrás, só na primeira pessoa.
 - Testes em `tests/hold.test.mjs`: medem as malhas desenhadas, para cada objeto em cada gesto. Coisa nova na mão precisa de uma linha em `HOLDS`.
 
+# Ajustes: terreno, brincadeiras e viagem (dezembro de 2026)
+Pedido do dono do jogo, depois das classes.
+- **Escolher o terreno (`src/life/lots.js`, tela `src/ui/survey.js`, desenho `src/render/plat.js`):** casa e oficina deixam de usar só os lotes do plano da cidade. A câmera do jogador (`rider.plan`) olha a vila de cima, sempre com luz de dia. O chão onde o meio do prédio cabe fica claro, o resto escuro.
+  - `Ground.fits(tipo, x, z, giro)` confere o contorno do prédio no maior tamanho que ele pode ter: água, buraco, inclinação (até 2,9 m), prédios, portas dos vizinhos, ruas, praça, plantações em uso, muralha, trilhos e os lotes grandes (templo, salão, castelo), que ficam para a cidade. O motivo aparece escrito (`WHY`).
+  - Prédio do jogador em lugar livre tem número a partir de `FREE` (1000) e guarda o giro (`r`). `blocked(t)` diz quais lotes do plano a cidade perde; `planWith` faz avenidas e estradas novas desviarem; `giveUp` devolve terra de plantação que ninguém semeou.
+  - Casas antigas continuam nos lotes delas.
+- **Crianças e animais (`src/mortal/games.js`):** `chase`, `fetch` (só patas), `feed` (só quem come plantas), `pat`, `gaze` (os grandes demais) e `brush`. Cada criança e cada animal guardam o jogo em `a.game`; a multidão chama `child` e `beast`. No máximo três jogos por vez, de dia, sem perigo, com animais que esperam ou com o jogador parado.
+  - O filho só pede para escovar um animal que alcança (`wishes`), de preferência uma montaria. Com a permissão (`allow`), sai de casa se preciso, vai até ele e escova dos dois lados. "Not alone": espera o jogador chegar. O animal fica com `groom` por um dia.
+  - Dentro de casa, a criança também faz carinho nos animais que moram lá.
+- **Viagem rápida (`src/mortal/travel.js`, tela `src/ui/travel.js`):** cada metro por segundo da corrida, ou da montaria, vale 15 m por hora de estrada, 12 horas por dia. A pé (6,3 m/s) são uns 1.100 m por dia; a cavalo com sela, uns 2.100. Asas vão em linha reta. Água funda é de barco, 120 m por hora.
+  - Comida: horas andando e horas de descanso, na mesma escala da barra (`EATS`), vezes a fome da dificuldade. Só conta o que está na bolsa. `rations` come primeiro o mais simples e nada a mais.
+  - Não sai: com inimigo atrás, em barco ou carro, debaixo da terra, em forma de dragão, no meio de um duelo. A família que não foi avisada conta os dias desde a saída.
+  - O mundo anda as mesmas horas (`life.advance`). Animais que seguem e quem acompanha chegam junto; quem espera fica.
+- Testes: `lots`, `games`, `travel`; no navegador `survey`, `surveythumb`, `playmates`, `trips`, `tripthumb`.

@@ -994,7 +994,8 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 - As categorias são os valores de `kind` em `src/books/tales.js`: Fable, Ghost story, Legend, Love story, Voyage, Diary, Songs, Riddles, Omens, Sayings, Treatise, Cookery, Mystery e Teaching. Vale também para as vidas de moradores (`src/books/lives.js`).
 - Histórias novas entram **no fim** da lista, com o mês em que entraram. No meio, mudariam a conta das estantes. O `id` não pode repetir o de um livro de fatos (`facts.js`).
 - Textos em inglês, com variações entre colchetes. `tests/books.test.mjs` procura buracos, pontuação e nomes repetidos. Vale ler algumas em voz alta antes de entregar.
-- Última rodada: dezembro de 2026 (`right`, `coat`, `shod`, `salt`, `milestones`, `straw`, `songs2`, `riddles2`, `dreams`, `uncle`, `whence`, `pie`, `turned`, `tail`).
+- Penúltima rodada: dezembro de 2026 (`right`, `coat`, `shod`, `salt`, `milestones`, `straw`, `songs2`, `riddles2`, `dreams`, `uncle`, `whence`, `pie`, `turned`, `tail`).
+- Última rodada: dezembro de 2026, com as classes (`counter`, `flag`, `ninthmaster`, `buckles`, `parcel`, `patience`, `songs3`, `riddles3`, `bench`, `mastersaid`, `bang`, `helmet`, `screw`, `rank`), e a vida do mecânico em `lives.js`.
 
 # Planejado para outra sessão: update de navegações e comércio
 Pedido do dono do jogo em dezembro de 2026. Nada disto existe ainda.
@@ -1100,6 +1101,20 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 - **Mestres:** diante da escola de magia (sem escola no mundo, na maior cidade humana), junto ao anel de pedras, diante do templo dos elementos (`posts` em `masters.js`). O duelo do mago é à distância.
 - **Encomendas:** cada povo só pede o equipamento das classes que pode ter (`PEOPLE`, `suits`). O grimório é feito pelo encadernador.
 - **Medido (dano por segundo, só a arma):** Peacekeeper com manoplas Veteran no nível 1 igual a uma espada de aço nas mãos dele; no nível 20, cerca do dobro. Bestial com garras Veteran começa um pouco acima do aço e termina perto do Swordfighter do mesmo povo, sem contar as artes.
+
+## Etapa 6: classes, parte 3, e acabamento
+- **Quem pode:** Gunner e Machinist são de qualquer povo, da era 5 (vapor) em diante. O mestre exige que o reino dele já tenha chegado lá.
+- **Gunner:** armas de fogo mais fortes, recarga mais rápida, tiros mais juntos (`steady`) e alcance maior (`range`). De perto, um terço mais fraco; magias mais caras e fracas. Fuzil de assalto (automático) e fuzil de precisão (`gun.scope`: mirar abre a luneta em primeira pessoa, `H.scoping`). Técnicas: Burst, Grenade (2 de pólvora), Combat roll (sai com a arma carregada, 4 s sem errar), Mark (15 s: todo golpe 40% mais forte, as balas acham o alvo, e a marca passa ao próximo).
+- **Machinist:** a pé, um terço mais fraco e com menos vida. Nas máquinas: casco (`plate`), velocidade (`drive`), dano (`cannon`), conserto (`fix`). Técnicas que valem também ao volante (`ride`): Quick repair, Smoke, Special rounds, Turret.
+- **Máquinas (`src/mortal/arsenal.js` dados, `src/mortal/war.js` regras, `src/build/warfare.js` desenho):** carro blindado, tanque e lança-foguetes, um de cada para as eras 5 e 6. São itens de colocar no chão (`war: 1`) e dirigem com `hero/wheels.js`: lagartas giram no lugar e passam por cima de árvores.
+  - Três peças cada (casco, torre, cano), cada uma girando por conta própria sobre o casco inclinado (`stance`). A torre tem velocidade; o anel amarelo mostra para onde o cano aponta de verdade.
+  - Metralhadora acerta na hora. Projéteis e foguetes voam, batem em terreno, casas e corpos e explodem com raio; os foguetes sobem em curva (`lob`) por cima de quem está no meio.
+  - `m.plate`: enquanto alguém está dentro, o casco recebe tudo. Zerado, queima, joga a pessoa fora sem matar, e fica como carcaça até ser erguido (4 ferro, 2 aço). Um quarto do casco custa 2 ferros. `hp` do casco é salvo com a caixa.
+  - Munição nova: Cannon shells e Rockets. Garagens vendem, o ofício Mechanic fabrica, ninguém encomenda por carta.
+- **Mestres:** Range master e Chief engineer perto da prefeitura das capitais humanas (e em cidades grandes, um ou os dois), com sacos de areia e tambores. A partir da era 5; antes disso ninguém ensina, e a prefeitura diz por quê.
+- **Equilíbrio (dano por segundo, com recarga, equipamento e nível do mesmo passo):** no nível 20, Swordfighter 175 a 186, Archer 142 a 178, Reaper 129 mais almas, Peacekeeper 281 (só de perto), Bestial 226, Gunner 133 a 209, Machinist 76 a 86 a pé. O bônus de nível 20 do Peacekeeper caiu de 75% para 60%.
+- **Preços:** nenhuma peça custa mais para fazer do que vale, e nenhuma é dinheiro fácil. Há teste para as duas pontas.
+- Testes em `tests/war.test.mjs`; no navegador, `tank` e `kinclasses`.
 
 # Ajuste: cada bando no seu território (dezembro de 2026)
 - **O defeito:** perto do jogador, os bichos vinham de uma malha de quadrados de 64 m e outra de 32 m, e cada quadrado sorteava o seu bando sem olhar os vizinhos. Medido em quatro mundos: 10 a 15 bandos de até 7 espécies num raio de 120 m, outra espécie a uns 30 m, caçador e presa a 17 m, e nenhum lugar vazio.

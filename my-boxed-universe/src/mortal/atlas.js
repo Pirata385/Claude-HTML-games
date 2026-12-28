@@ -7,18 +7,21 @@ import { CROPS, placeOf, ripeOf, hoursLeft } from './fields.js';
 import { goalOf, ready } from './quests.js';
 import { realmOf } from './citizen.js';
 import { hallOf } from '../life/halls.js';
+import { firmsOf, titleOf, ageIn } from '../life/firms.js';
+import { needs } from './stalls.js';
 import { ELEMENTS } from './magic.js';
 import { DEEP_KINDS } from '../world/deep.js';
 import { INKS } from './pins.js';
 export const NEAR = 14; // metres at which one has arrived
 // What can be switched off on the map.
-export const LAYERS = [['work', 'Work'], ['told', 'Told of'], ['home', 'Home'], ['realms', 'Realms'], ['pins', 'Waypoints'], ['places', 'Places']];
+export const LAYERS = [['work', 'Work'], ['told', 'Told of'], ['home', 'Home'], ['realms', 'Realms'], ['shops', 'Shops'], ['pins', 'Waypoints'], ['places', 'Places']];
 const fin = Number.isFinite;
 // m: the person, l: life, w: the world, S: what stands about (stead.js).
 // Returns [{ k: kind, layer, x, z, n: name, s: a line about it, c: colour, big: how important, pin: the mark itself, quest }]
 export function gather(m, l, w, S) {
   const o = [], put = (k, layer, x, z, n, s = '', more = {}) => { if (fin(x) && fin(z)) o.push({ k, layer, x: w.at ? w.at(x) : x, z: w.at ? w.at(z) : z, n, s, big: 1, ...more }); }, mine = realmOf(m, l), home = l.town(m.town), book = S.book || {}, count = (n) => Math.max(1, Math.round(n)).toLocaleString('en-US');
   for (const t of l.towns) { const k = l.realm(t.k), capital = !!k && k.capital === t.id, lord = masterOf(l, t), war = mine !== null && mine !== t.k && l.enemies(mine).some((q) => q.id === t.k), has = [hallOf(t, 'library') && 'a library', hallOf(t, 'academy') && 'a school of magic'].filter(Boolean); put(capital ? 'capital' : 'town', 'realms', t.x, t.z, t.name, `${k ? (capital ? `Capital of the ${k.name}` : `Town of the ${k.name}`) : 'A town of its own'}, ${count(t.pop)} people.${has.length ? ` Has ${has.join(' and ')}.` : ''}${lord ? ` It pays the Astranthropus of ${lord.name}.` : ''}${war ? ' At war with your realm.' : ''}${home === t ? ' You live here.' : ''}`, { realm: k ? k.id : null, color: k ? k.color : null, town: t.id, big: capital ? 3 : 2, war, home: home === t, ...(lord ? { under: lord.k } : {}) }); }
+  for (const t of l.towns) { const L = firmsOf(t), e = L.length ? ageIn(l, t) : 0; for (const f of L) { const b = needs(f.id).filter((i) => ITEMS[i]).slice(0, 3).map((i) => ITEMS[i].n.toLowerCase()), s = titleOf(f, e); put('shop', 'shops', f.x, f.z, s[0].toUpperCase() + s.slice(1), `In ${t.name}. Pays well for ${b.slice(0, -1).join(', ')} and ${b[b.length - 1]}.`, { near: true }); } }
   for (const u of l.units) if (u.kind === 'legion' && u.state !== 'home' && l.town(u.to)) put('legion', 'realms', u.x, u.z, `Legion of ${u.name}`, `${Math.round(u.n)} of the Astranthropus, ${u.state === 'siege' ? 'over' : 'on their way to'} ${l.town(u.to).name}.`, { big: 3 });
   for (const q of m.quests) { const g = goalOf(q, l, w); if (g) put('quest', 'work', g.x, g.z, q.title, ready(q, m) || q.done ? `Done. Go back to ${q.who} in ${q.tname}.` : q.text, { big: 4, quest: q.id }); }
   for (const q of m.marks) put('told', 'told', q.x, q.z, q.n, 'Somebody told you about it.', { big: 3, told: q });

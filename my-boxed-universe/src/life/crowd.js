@@ -1,16 +1,15 @@
 // Near the camera, numbers become somebody: the people of a town, the beasts of a herd, the soldiers of an army.
 // Each is a light agent with a goal and an act. What happens to them here is told back to the simulation.
 import { flight, flockOf } from './alight.js';
-import { LIFE } from './memory.js';
 import { hash2, Rng } from '../core/rng.js';
 import { clamp, lerp } from '../core/noise.js';
 import { SPECIES } from '../creatures/species.js';
-import { HUMANS, raceOf } from './races.js';
+import { raceOf } from './races.js';
 import { KIN, WED, bodyOf } from '../mortal/kin.js';
 import { Rest, reachOf } from './rest.js';
-import { STARWORK, soar, ground, hang, drop, plan, watch } from './starfolk.js';
+import { soar, ground, hang, drop, plan, watch } from './starfolk.js';
 import { personName, CULTURES } from './names.js';
-import { STEAM, MODERN } from './eras.js';
+import { STEAM } from './eras.js';
 import { YARD } from './marks.js';
 import { eats } from './web.js';
 import { Fight } from './fight.js';
@@ -22,12 +21,11 @@ import { doorOf } from '../build/foot.js';
 import { homesOf, due } from '../inside/folk.js';
 import { Abroad } from './abroad.js';
 import { cityAt, dwell, live as cityLife, halt, back } from './burrow.js';
-import { hornWho, marchBlood, starOf, plan as hornPlan, live as formLife, settle, brood as gather, turn, mayTurn, enlist } from './hornfolk.js';
+import { dweller } from './people.js';
+import { firmBy } from './firms.js';
+import { marchBlood, starOf, plan as hornPlan, live as formLife, settle, brood as gather, turn, mayTurn, enlist } from './hornfolk.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), TAU = Math.PI * 2, face = (dx, dz) => Math.atan2(-dx, dz);
-const WORK = { farmer: 5, gatherer: 3, woodcutter: 2, builder: 2, fisher: 1.4, trader: 1.2, guard: 1.6, priest: 0.6, smith: 0.6 };
-// Trades of the two last ages.
-const STEAMWORK = { farmer: 3, gatherer: 1, woodcutter: 0.8, builder: 1.8, fisher: 1, trader: 1.4, guard: 1.3, priest: 0.4, smith: 0.4, worker: 4, clerk: 1.4, teacher: 0.4, doctor: 0.3 }, CITYWORK = { farmer: 1.4, gatherer: 0.8, woodcutter: 0.4, builder: 1.7, fisher: 0.7, trader: 2, guard: 1.2, priest: 0.3, smith: 0.4, worker: 2.6, clerk: 3.2, teacher: 0.6, doctor: 0.6 };
-const ALIEN = HUMANS, REPLACE = 0.5; // years until a town has another beast for one that is gone
+const REPLACE = 0.5; // years until a town has another beast for one that is gone
 // The beasts beside the fields of a town, one name for each.
 export function herdOf(t, era) { if (raceOf(t.cul).apart || t.pop < 8) return []; const l = [], put = (k, n) => { for (let i = 0; i < n; i++) l.push(k); }; if (era >= 1 && t.pop >= 30) { const k = ['cow', 'sheep', 'chicken'][t.seed % 3]; put(k, k === 'chicken' ? 5 : 3); } put('sheep', era >= 1 && t.pop >= 30 && t.seed % 3 === 1 ? 1 : 2); return l; }
 export class Crowd {
@@ -41,9 +39,7 @@ export class Crowd {
   // ---- who lives in slot i of a town: the same person for a lifetime
   who(t, i) {
     if (i >= KIN) { const w = this.kin && this.kin.who(i); if (w) return w; } if (i === WED && this.wed && this.wed.town === t.id) return this.wed.who; /* wed: { key, town, house, who }, set by mortal/hands.js */
-    if (raceOf(t.cul).id === 'azhuran') return hornWho(this, t, i); const l = this.life, off = hash2(t.seed, i, 41) * LIFE, turn = Math.floor((l.year + off) / LIFE), age = (l.year + off) - turn * LIFE, roll = hash2(t.seed, i, turn + 50), sex = hash2(t.seed + 1, i, turn) < 0.5 ? 0 : 1, k = l.realm(t.k), ruler = i === 0 && k && k.capital === t.id && !k.led; /* the player leads a realm of their own */ let job; if (ruler) job = 'ruler'; else if (age < 14) job = 'child'; else if (age > 58) job = 'elder'; else { let s = 0; const e = k ? k.era : 0, w = Object.entries(raceOf(t.cul).fly ? STARWORK : e >= MODERN ? CITYWORK : e >= STEAM ? STEAMWORK : WORK).filter(([j]) => (j !== 'smith' || e > 1) && (j !== 'trader' || e > 0) && (j !== 'fisher' || (t.plan && t.plan.dock)) && (j !== 'guard' || t.pop > (raceOf(t.cul).fly ? 14 : 24))); for (const q of w) s += q[1]; let h = hash2(t.seed + 2, i, turn) * s; job = 'gatherer'; for (const [j, v] of w) { h -= v; if (h <= 0) { job = j; break; } } }
-    const cul = !ruler && t.mix > 0 && hash2(t.seed + 9, i, turn) < t.mix ? ALIEN[(t.cul + 1 + Math.floor(hash2(t.seed + 10, i, turn) * (ALIEN.length - 1))) % ALIEN.length] : t.cul;
-    return { cul, name: ruler ? k.rule.name : personName(cul, new Rng((roll * 1e9) | 0)), sex: ruler ? k.rule.sex : sex, age: ruler ? Math.floor(l.year - k.rule.born) : Math.max(1, Math.floor(age)), job, roll: ruler && k.seen && k.seen.n === k.rule.name && k.seen.o !== undefined ? k.seen.o : roll };
+    return dweller(this.life, t, i);
   }
   // The oldest who lives there: { name, sex, age }
   eldest(t) { let o = null; for (let i = 0; i < Math.min(240, Math.floor(t.pop)); i++) { if (`t${t.id}.${i}` === this.me) continue; const w = this.who(t, i); if (!o || w.age > o.age) o = w; } return o; }
@@ -87,14 +83,14 @@ export class Crowd {
   _near(t, kind) { const l = t.b.filter((b) => b.t === kind && b.p >= 1); return l.length ? l[Math.floor(this.rnd() * l.length)] : null; }
   _plan(a) {
     if (a.city) { back(this, a); return; }
-    if (a.az && a.town && hornPlan(this, a)) return; if (a.star && !a.az && !a.star.heir && !this.life.units.some((u) => u.state === 'siege' && u.to === a.town.id) && plan(this, a)) return; const t = a.town, r = this.rnd, h = this.hour, late = (hash2(t.seed, a.i, 7) - 0.5) * 1.4, night = h + late > 21.2 || h + late < 5.3, ev = !night && h > 17.8, mid = h > 11.8 && h < 13, job = a.job, by = (x, z, d) => { const q = r() * TAU; return [x + Math.cos(q) * d, z + Math.sin(q) * d]; }; a.carry = false; const siege = this.life.units.find((u) => u.state === 'siege' && u.to === t.id);
+    if (a.town && !a.kid && this._shops(a)) return; if (a.az && a.town && hornPlan(this, a)) return; if (a.star && !a.az && !a.star.heir && !this.life.units.some((u) => u.state === 'siege' && u.to === a.town.id) && plan(this, a)) return; const t = a.town, r = this.rnd, h = this.hour, late = (hash2(t.seed, a.i, 7) - 0.5) * 1.4, night = h + late > 21.2 || h + late < 5.3, ev = !night && h > 17.8, mid = h > 11.8 && h < 13, job = a.job, by = (x, z, d) => { const q = r() * TAU; return [x + Math.cos(q) * d, z + Math.sin(q) * d]; }; a.carry = false; const siege = this.life.units.find((u) => u.state === 'siege' && u.to === t.id);
     if (siege) { const able = job !== 'child' && job !== 'elder' && job !== 'priest' && (job === 'guard' || a.i % 3 !== 0); if (able) { const q = siege.gate || [siege.x, siege.z], [x, z] = by(q[0], q[1], 1 + r() * 6); a.fighting = true; this._go(a, x, z, this._blade(a), 2 + r() * 3); return; } this._go(a, ...a.home, 'panic', 4); return; } a.fighting = false;
     if (night && job !== 'guard') { this._go(a, a.home[0], a.home[1], 'inside', 30); return; }
     // The family of the player goes home when it wants to be there, by the same hours that hold behind the door, and steps out now and then all the same.
     if (a.who.house !== undefined && a.who.house !== null && !this.within && due('home', { i: a.i, who: a.who }, h, t.seed) && r() < 0.85) { this._go(a, a.home[0], a.home[1], 'inside', 14 + r() * 30); return; }
     if (job === 'guard') { const q = r() * TAU, W = ringOf(this.life, t), R = W ? W.radius(q) - 3 - r() * 2 : 26; this._go(a, t.x + Math.cos(q) * R, t.z + Math.sin(q) * R, '', 3 + r() * 5); return; }
     if (ev || (mid && r() < 0.5)) { const q = r() * TAU, f = r(); if (f < 0.5) { const d = 2.6 + r() * 1.4; this._go(a, t.x + Math.cos(q) * d, t.z + Math.sin(q) * d, ev && f < 0.16 ? 'dance' : f < 0.36 ? 'sit' : 'talk', 9 + r() * 12, face(-Math.cos(q), -Math.sin(q))); } else if (f < 0.7) this._go(a, ...by(a.home[0], a.home[1], r() * 2), 'talk', 6 + r() * 8); else this._chat(a); return; }
-    /* now and then somebody has to buy something at the workshop of the player */ if (!a.kid && job !== 'ruler' && h > 7.5 && h < 18.5) { const s = (t.b || []).find((b) => b.t === 'work' && b.p >= 1); if (s && r() < 0.06) { this._go(a, ...doorOf(s, t.seed, CULTURES[t.cul].style), 'inside', 7 + r() * 9); return; } }
+
     if (job === 'child') { const s = h > 8 && h < 13.5 && hash2(t.seed, a.i, 9) < 0.55 ? this._near(t, 'school') : null; if (s) { this._go(a, ...doorOf(s, t.seed, CULTURES[t.cul].style), 'inside', 30 + r() * 30); return; } const pals = this.list.filter((b) => b.town === t && b.kid && b !== a); if (pals.length && r() < 0.5) { const b = pals[Math.floor(r() * pals.length)]; a.want = 3.4; this._go(a, ...by(b.x, b.z, 1.5), r() < 0.3 ? 'cheer' : '', 0.6 + r()); a.hurry = true; return; } this._go(a, ...by(t.x, t.z, 4 + r() * 14), r() < 0.3 ? 'gather' : '', 1 + r() * 3); a.hurry = r() < 0.6; return; } a.hurry = false;
     if (job === 'elder') { const q = r() * TAU; if (r() < 0.6) this._go(a, t.x + Math.cos(q) * 2.8, t.z + Math.sin(q) * 2.8, 'sit', 20 + r() * 20, face(-Math.cos(q), -Math.sin(q))); else this._chat(a); return; }
     if (job === 'farmer') { const n = this.life.fields(t); if (n) { const p = t.plan.plots[Math.floor(r() * n)], c = Math.cos(p[2]), s = Math.sin(p[2]), u = (r() - 0.5) * 12, v = (r() - 0.5) * 8, sea = this.life.year % 1; this._go(a, t.x + p[0] + u * c - v * s, t.z + p[1] + u * s + v * c, sea > 0.42 && sea < 0.68 ? 'gather' : 'hoe', 10 + r() * 14); return; } }
@@ -105,6 +101,11 @@ export class Crowd {
     if (job === 'smith') { const f = this._near(t, 'forge'); if (f) { this._go(a, ...doorOf(f, t.seed, CULTURES[t.cul].style), 'hammer', 14 + r() * 10, face(Math.sin(f.r), -Math.cos(f.r))); return; } } if (job === 'trader') { const m = this._near(t, 'market'); if (m) { this._go(a, ...by(m.x, m.z, 3.2 + r()), 'talk', 12 + r() * 16, face(m.x - a.x, m.z - a.z)); return; } } if (job === 'priest') { const s = this._near(t, 'shrine') || this._near(t, 'idol'); if (s) { const c = Math.cos(s.r), q = Math.sin(s.r), d = 7.2; this._go(a, s.x - q * d + c * (r() - 0.5) * 4, s.z + c * d + q * (r() - 0.5) * 4, r() < 0.6 ? 'pray' : 'talk', 12 + r() * 14, face(q, -c)); return; } }
     if (job === 'ruler') { const s = this._near(t, 'keep') || { x: t.x, z: t.z }; this._go(a, ...by((s.x + t.x) / 2, (s.z + t.z) / 2, 3 + r() * 6), r() < 0.5 ? 'point' : 'talk', 6 + r() * 8); return; }
     if (r() < 0.5) { const w = this._near(t, 'well') || this._near(t, 'market') || this._near(t, 'store'); if (w) { this._go(a, ...by(w.x, w.z, (YARD[w.t] || 3) * 0.8), r() < 0.5 ? 'gather' : 'talk', 5 + r() * 8, null); a.lookAt = [w.x, w.z]; return; } } if (r() < 0.5) this._chat(a); else this._go(a, ...by(t.x, t.z, 6 + r() * 22), r() < 0.4 ? 'gather' : '', 3 + r() * 6);
+  }
+  // Whoever keeps a shop (firms.js) is there by day, and steps out before the door for a breath of air. The others have to buy something now and then, from them or from the player.
+  _shops(a) {
+    const t = a.town, h = this.hour, r = this.rnd, job = a.job; if (h < 6.3 || h > 18.8 || job === 'guard' || job === 'ruler' || !t.b) return false; const f = t.firms ? firmBy(t, a.i) : null, own = f && f.n === a.who.name; if ((!own && (h < 7.5 || h > 18.5)) || this.life.units.some((u) => u.state === 'siege' && u.to === t.id)) return false;
+    let s = own ? f : null; if (!s) { if (r() > 0.07) return false; const l = [...t.b, ...(t.firms || [])].filter((b) => b.t === 'work' && b.p >= 1); if (!l.length) return false; s = l[Math.floor(r() * l.length)]; } const [x, z] = doorOf(s, t.seed, CULTURES[t.cul].style); a.carry = a.hurry = a.fighting = false; a.perch = 0; a.form = null; if (own && r() < 0.2) this._go(a, x + (r() - 0.5) * 2.4, z + (r() - 0.5) * 1.2, r() < 0.5 ? 'talk' : 'gather', 8 + r() * 10, s.r); else this._go(a, x, z, 'inside', own ? 40 + r() * 60 : 7 + r() * 9); return true;
   }
   _chat(a) { const t = a.town, l = this.list.filter((b) => b.town === t && b !== a && !b.kid && !b.dead && b.act !== 'inside'); if (!l.length) { this._go(a, t.x + (this.rnd() - 0.5) * 12, t.z + (this.rnd() - 0.5) * 12, '', 3); return; } const b = l[Math.floor(this.rnd() * l.length)], q = Math.atan2(a.z - b.z, a.x - b.x); a.pal = b; this._go(a, b.x + Math.cos(q) * 1.15, b.z + Math.sin(q) * 1.15, 'talk', 6 + this.rnd() * 8); if (b.act === '' || b.act === 'talk') b.pal = a; }
   _wander(a) {

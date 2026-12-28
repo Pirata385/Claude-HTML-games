@@ -4,6 +4,7 @@ import { el } from './dom.js';
 import { glyph } from './glyphs.js';
 import { ITEMS } from '../mortal/items.js';
 import { CALLINGS, ORDER, closed, feeFor, takeUp, isWare, wanted, seatOf } from '../mortal/callings.js';
+import { FREE } from '../life/lots.js';
 import { LEVELS, PRICES, FAME, MOST, priceOf, fameOf, spendOf } from '../inside/shops.js';
 import { hoursTo } from '../inside/customers.js';
 import { hallOf } from '../life/halls.js';
@@ -57,8 +58,8 @@ export class TradeUi {
     }; draw(); this.M.sheet('office', 'tall office', seated(t) ? `Town hall of ${t.name}` : `The trades of ${t.name}`, body);
   }
   _land(t, draw) {
-    const m = this.m, S = this.S; if (S.list.length >= MOST) return [el('p', { class: 'note' }, `You keep ${MOST} workshops already. That is as many as one can look after.`)]; const P = S.plots(t); if (!P.length) return [el('p', { class: 'note' }, 'There is not a patch left inside this town. Ask in another one.')];
-    return [el('p', { class: 'note' }, `You buy the land and put up the workshop yourself, or pay for builders. The first one takes ${LEVELS[1].need.wood} wood and ${LEVELS[1].need.stone} stone, or ${LEVELS[1].coins} coins.`), el('div', { class: 'acts' }, ...P.map((p) => el('button', { disabled: m.gold < p.price, onclick: () => { const q = S.claim(t, p, m.calling.id, m); if (!q) return; m.gold -= p.price; this.app.sound.play('lift', 0.6); this.M.fresh(); this.M.goalT = 0; this.app.changed(); this.M.say('It is yours. The corners are staked out, and it is on your compass.', true); draw(); } }, `${p.near}, ${p.price} coins`)))];
+    const m = this.m, S = this.S; if (S.list.length >= MOST) return [el('p', { class: 'note' }, `You keep ${MOST} workshops already. That is as many as one can look after.`)]; const P = S.plots(t);
+    return [el('p', { class: 'note' }, `You buy the land and put up the workshop yourself, or pay for builders. The first one takes ${LEVELS[1].need.wood} wood and ${LEVELS[1].need.stone} stone, or ${LEVELS[1].coins} coins.`), el('div', { class: 'acts' }, el('button', { class: 'main', onclick: () => { const k = this.l.realm(t.k), id = m.calling.id; void draw; if (!this.M.survey.open({ t, what: 'work', title: 'A place for your workshop', b: { t: 'work', l: 1, s: FREE, e: k ? k.era : 0 }, start: P, stake: (x, z, r) => S.stake(t, x, z, r), buy: (p) => { if (m.gold < p.price || !S.claim(t, p, id, m)) return false; m.gold -= p.price; this.app.sound.play('lift', 0.6); this.M.fresh(); this.M.goalT = 0; this.app.changed(); this.M.say('It is yours. The corners are staked out, and it is on your compass.', true); return true; } })) this.M.say('There is not a patch left inside this town.', true); } }, P.length ? `Choose a place, from ${Math.min(...P.map((p) => p.price))} coins` : 'Choose a place'))];
   }
   // ---- the board where everything is pinned up
   notices(t) {

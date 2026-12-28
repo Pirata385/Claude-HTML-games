@@ -2,6 +2,7 @@
 // earth and leave the trees out. Six numbers each: [0 town, x, z, radius, 0, 0], [1 path, x0, z0, x1, z1, width],
 // [2 field, x, z, turn, half width, half depth], [3 yard, x, z, radius, 0, 0], [4 burnt, x, z, radius, 0, 0].
 import { noise2, smooth } from '../core/noise.js';
+import { planWith } from './lots.js';
 import { ringOf } from './ring.js';
 import { STEAM, MODERN } from './eras.js';
 import { rails } from './races.js';
@@ -44,7 +45,7 @@ export function wholeLine(life, r) {
   const l = roadLine(life, r), leg = (id, e) => { const t = life.towns.find((q) => q.id === id), P = t && life.planOf(t); if (!P) return []; const s = P.streets.find((q) => Math.hypot(t.x + q[q.length - 2] - e[0], t.z + q[q.length - 1] - e[1]) < 0.1); if (!s) return []; const o = [[t.x + s[0], t.z + s[1]]]; for (let i = 2; i < s.length - 2; i += 2) o.push([t.x + s[i], t.z + s[i + 1]]); return o; }; return [...leg(r.a, l[0]), ...l, ...leg(r.b, l[l.length - 1]).reverse()];
 }
 function joined(life, t, l) {
-  const P = life.planOf(t); if (!P || !P.streets.length) return l; const rim = 20 + Math.max(20, ...P.slots.map((s) => Math.hypot(s[0], s[1]))); let best = null, m = 1e9, i = 0; l.forEach((p, k) => { if (k < l.length - 1 && Math.hypot(p[0] - t.x, p[1] - t.z) < rim) i = k + 1; }); const q = l[i]; for (const s of P.streets) { const e = [t.x + s[s.length - 2], t.z + s[s.length - 1]], d = Math.hypot(q[0] - e[0], q[1] - e[1]), out = Math.hypot(e[0] - t.x, e[1] - t.z) || 1; let v = d * (1.6 - 0.6 * ((q[0] - e[0]) * (e[0] - t.x) + (q[1] - e[1]) * (e[1] - t.z)) / (d * out || 1)); const n = Math.ceil(d / 3); for (let k = 0; k <= n; k++) { const x = e[0] + (q[0] - e[0]) * k / n, z = e[1] + (q[1] - e[1]) * k / n; if (P.slots.some((o) => Math.hypot(t.x + o[0] - x, t.z + o[1] - z) < 6) || P.big.some((o) => Math.hypot(t.x + o[0] - x, t.z + o[1] - z) < 10)) v += 40; if (hollow(life.w, x, z)) v += 8; } if (v < m) { m = v; best = [e, d]; } }
+  const P = planWith(t, life.planOf(t)); if (!P || !P.streets.length) return l; const rim = 20 + Math.max(20, ...P.slots.map((s) => Math.hypot(s[0], s[1]))); let best = null, m = 1e9, i = 0; l.forEach((p, k) => { if (k < l.length - 1 && Math.hypot(p[0] - t.x, p[1] - t.z) < rim) i = k + 1; }); const q = l[i]; for (const s of P.streets) { const e = [t.x + s[s.length - 2], t.z + s[s.length - 1]], d = Math.hypot(q[0] - e[0], q[1] - e[1]), out = Math.hypot(e[0] - t.x, e[1] - t.z) || 1; let v = d * (1.6 - 0.6 * ((q[0] - e[0]) * (e[0] - t.x) + (q[1] - e[1]) * (e[1] - t.z)) / (d * out || 1)); const n = Math.ceil(d / 3); for (let k = 0; k <= n; k++) { const x = e[0] + (q[0] - e[0]) * k / n, z = e[1] + (q[1] - e[1]) * k / n; if (P.slots.some((o) => Math.hypot(t.x + o[0] - x, t.z + o[1] - z) < 6) || P.big.some((o) => Math.hypot(t.x + o[0] - x, t.z + o[1] - z) < 10)) v += 40; if (hollow(life.w, x, z)) v += 8; } if (v < m) { m = v; best = [e, d]; } }
   const [e, d] = best, n = Math.max(1, Math.ceil(d / 9)), o = []; for (let k = 0; k < n; k++) o.push([e[0] + (q[0] - e[0]) * k / n, e[1] + (q[1] - e[1]) * k / n]); return o.concat(l.slice(i));
 }
 // Water, or the mouth of a cave.

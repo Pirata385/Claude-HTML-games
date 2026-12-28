@@ -1,6 +1,7 @@
 // What a builder does: the next house that a town would put up anyway, or one that lies in ruins. The builder brings the
 // material and raises it with their own hands; as long as they do, nobody else touches it (b.site). Rules only.
 import { ITEMS } from './items.js';
+import { blocked } from '../life/lots.js';
 import { clamp } from '../core/noise.js';
 // need: material, blows: how many strokes of the hammer, pay: for the work alone
 export const WORK = {
@@ -11,7 +12,7 @@ const free = (b) => b.own === undefined && !b.site;
 // What this town could do with: { t, s, x, z, r } like the entries of its list of buildings, again: it is a ruin of its own. Null when there is nothing.
 export function next(l, t) {
   if (!t || !t.b || !t.plan) return null; const old = t.b.find((b) => b.p < 0 && free(b) && WORK[b.t]); if (old) return { t: old.t, s: old.s, x: old.x, z: old.z, r: old.r, again: 1 }; const w = l._want(t); if (w && WORK[w.t]) return w; const going = t.b.find((b) => b.p >= 0 && b.p < 0.6 && free(b) && WORK[b.t]); if (going) return { t: going.t, s: going.s, x: going.x, z: going.z, r: going.r, again: 1 };
-  const used = new Set(t.b.map((b) => b.s)), i = t.plan.slots.findIndex((_, j) => !used.has(j)); if (i < 0) return null; const s = t.plan.slots[i]; return { t: 'home', s: i, x: t.x + s[0], z: t.z + s[1], r: s[2] };
+  const used = new Set([...t.b.map((b) => b.s), ...blocked(t)]), i = t.plan.slots.findIndex((_, j) => !used.has(j)); if (i < 0) return null; const s = t.plan.slots[i]; return { t: 'home', s: i, x: t.x + s[0], z: t.z + s[1], r: s[2] };
 }
 export const worthOfWork = (k) => { const W = WORK[k]; return Object.entries(W.need).reduce((a, [id, n]) => a + ITEMS[id].v * n, 0) * 1.35 + W.pay; };
 // The stakes are set: the place is kept for the builder. Returns the building, or null when somebody was quicker.

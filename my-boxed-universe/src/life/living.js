@@ -153,5 +153,5 @@ export class Living {
   shadow(r, cam, ext) { this.builds.shadow(r, cam, ext, this.app.q.houseNear * U.uZoom.value); this.figures.shadow(r, cam); if (this.app.rider.under < 0.5) { this.deeps.shadow(r, cam); this.stead.shadow(r, cam); } this.loose.shadow(r, cam); this.remains.shadow(r, cam); }
   render(r, cam) { if (this.grip.mesh.visible) r.render(this.grip.mesh, cam); this.builds.render(r, cam); this.deeps.render(r, cam); this.lodeView.render(r, cam); this.stead.render(r, cam); this.figures.render(r, cam); this.loose.render(r, cam); this.remains.render(r, cam); }
   inner(r, cam) { if (this.grip.mesh.visible) r.render(this.grip.mesh, cam); this.stead.render(r, cam); this.figures.render(r, cam); this.loose.render(r, cam); this.remains.render(r, cam); }
-  late(r, cam) { if (!this.life) return; this.remains.floor(r, cam); if (Math.max(U.uSense.value, U.uInner.value) > 0.02) this.figures.actors.sense(r, cam); if (U.uInner.value > 0.02) this.glints.render(r, cam); this.burning.render(r, cam); this.fx.render(r, cam); }
+  late(r, cam) { if (!this.life) return; this.remains.floor(r, cam); if (Math.max(U.uSense.value, U.uInner.value) > 0.02) this.figures.actors.sense(r, cam); if (U.uInner.value > 0.02) this.glints.render(r, cam); this.burning.render(r, cam); if (this.plat) this.plat.render(r, cam); this.fx.render(r, cam); }
 }

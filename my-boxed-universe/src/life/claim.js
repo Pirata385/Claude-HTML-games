@@ -6,6 +6,7 @@ import { raceOf } from './races.js';
 import { CULTURES, realmName, TRAITS } from './names.js';
 import { ERAS } from './eras.js';
 import { findPath } from './path.js';
+import { planWith } from './lots.js';
 import { hash2 } from '../core/rng.js';
 const ASIDE = [4.5, 3.5], STRONG = [0, 1, 2, 3, 4, 5, 6, 12, 13], far = (a, b, x, z) => Math.hypot(a - x, b - z), r8 = (v) => Math.round(v * 8) / 8;
 export const REACH = 126, NEAR = 26, APART = 112, FLAGS = 6; // how far a banner widens a town, how close two may stand, gap to other towns, banners of one town
@@ -27,7 +28,7 @@ export function foundOwn(l, x, z, who) {
 export function widen(l, t, x, z) {
   const P = (t.plan = l.planOf(t)); t.claims = [...flagsOf(t), [r8(x), r8(z)]]; const dx = r8(x) - t.x, dz = r8(z) - t.z, Q = planTown(l.w, t.x + dx, t.z + dz, (t.seed ^ (t.claims.length * 7919)) >>> 0), at = (s) => [r8(s[0] + dx), r8(s[1] + dz), s[2]], clear = (s, L, d) => L.every((q) => Math.hypot(q[0] - s[0], q[1] - s[1]) >= d), line = (p, d) => P.streets.every((S) => { for (let i = 0; i < S.length; i += 2) if (Math.hypot(S[i] - p[0], S[i + 1] - p[1]) < d) return false; return true; }), room = 98 - P.slots.length;
   const add = []; for (const s of Q.slots.map(at)) { if (add.length >= Math.min(16, room)) break; if (Math.hypot(s[0], s[1]) > 9 && clear(s, P.slots, 7.7) && clear(s, add, 7.7) && clear(s, P.big, 12) && clear(s, P.plots, 11) && line(s, 5)) add.push(s); } P.slots.push(...add); for (const s of Q.big.map(at)) if (P.big.length < 7 && clear(s, P.big, 17) && clear(s, P.slots, 12) && line(s, 8)) { P.big.push(s); break; }
-  for (const S of Q.streets.slice(0, 2)) { const p = S.map((v, i) => r8(v + (i % 2 ? dz : dx))); if (P.slots.every((s) => { for (let i = 0; i < p.length; i += 2) if (Math.hypot(s[0] - p[i], s[1] - p[i + 1]) < 4.6) return false; return true; })) P.streets.push(p); } t.v++; t.wait = Math.min(t.wait === undefined ? 1 : t.wait, 1); l.mapStale = true; l._borders(); l.tell('town', `Another banner stands at the edge of ${t.name}. The town has room to grow.`, x, z); return add.length;
+  for (const S of Q.streets.slice(0, 2)) { const p = S.map((v, i) => r8(v + (i % 2 ? dz : dx))); if (planWith(t, P).slots.every((s) => { for (let i = 0; i < p.length; i += 2) if (Math.hypot(s[0] - p[i], s[1] - p[i + 1]) < 4.6) return false; return true; })) P.streets.push(p); } t.v++; t.wait = Math.min(t.wait === undefined ? 1 : t.wait, 1); l.mapStale = true; l._borders(); l.tell('town', `Another banner stands at the edge of ${t.name}. The town has room to grow.`, x, z); return add.length;
 }
 // How many people a town of the player has room for before families stop coming by themselves.
 export const roomIn = (l, t) => Math.max(8 + 6 * flagsOf(t).length, Math.min(l.capacity(t) * 0.8, 14 + 9 * flagsOf(t).length));

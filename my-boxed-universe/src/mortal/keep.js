@@ -5,6 +5,7 @@ import { SPECIES } from '../creatures/species.js';
 import { GENOMES } from '../creatures/genomes.js';
 import { stalls } from '../inside/barn.js';
 import { yardOf, around } from '../life/leisure.js';
+import { cleanGroom, groomed } from './games.js';
 const NEAR = 105, FAR = 150, CALL = 60; // metres: from where on it is played, from where on no more, how far a call carries
 // Beasts with paws sit down on their haunches, those with hoofs and heavy feet lie down.
 export const sits = (id) => { const L = GENOMES[id] && GENOMES[id].legs; return !!L && L.length > 1 && L.every((q) => q.foot === 'paw') && !SPECIES[id].dragon; };
@@ -21,7 +22,7 @@ export class Keep {
   }
   staying(p) { return !!p.wait || p.barn !== undefined || p.home !== undefined; }
   // ---- orders
-  post(p, a, s) { if (!a) return; a.post = s; a.stay = !!s; a.sits = sits(p.s); a.foe = null; a.hate = 0; a.lost = 0; a.enters = false; a.route = null; a.spree = null; if (!s && !a.wing) { a.act = ''; a.turnTo = null; } }
+  post(p, a, s) { if (!a) return; if (a.game) this.H.games.stop(a.game); if (s && !a.post) a.since = this.H.L.crowd.t; a.post = s; a.stay = !!s; a.sits = sits(p.s); a.foe = null; a.hate = 0; a.lost = 0; a.enters = false; a.route = null; a.spree = null; if (!s && !a.wing) { a.act = ''; a.turnTo = null; } }
   // Sit down here, or there.
   wait(p, at = null) {
     const H = this.H, a = this.body(p); if (H.mount && H.mount.p === p) H.dismount(); const o = at || a || H.h, under = !!(a && a.cave) && !H.r.visit.on; delete p.barn; delete p.home; p.wait = { x: Math.round(o.x * 100) / 100, y: Math.round(o.y * 100) / 100, z: Math.round(o.z * 100) / 100, yaw: Math.round((a ? a.yaw : 0) * 100) / 100, ...(under ? { c: 1 } : {}) }; this.post(p, a, this.spot(p)); H.app.changed();
@@ -49,7 +50,8 @@ export class Keep {
   told(p) { const H = this.H; this.wait(p); H.say(`${p.n} ${sits(p.s) ? 'sits down' : 'lies down'} and waits.`); this._sound(p); if (!H.told2.wait) { H.told2.wait = 1; H.say('It stays about here until you fetch it. The page People shows the way.'); } }
   _sound(p) { this.H.app.sound.call(this.H.L._voice(SPECIES[p.s]), 0.1); }
   // In words, for the list of animals.
-  words(p) { const H = this.H, t = H.L.life.town(p.barn !== undefined ? p.barn : p.home); if (p.wait) return 'Waits for you'; if (p.barn !== undefined) return `In your stable${t ? ` in ${t.name}` : ''}`; if (p.home !== undefined) return `Lives in your house${t ? ` in ${t.name}` : ''}`; return ''; }
+  words(p) { const w = groomed(p, this.H.L.life.year), s = this._where(p); return s && w ? `${s}. ${w}` : s || w; }
+  _where(p) { const H = this.H, t = H.L.life.town(p.barn !== undefined ? p.barn : p.home); if (p.wait) return 'Waits for you'; if (p.barn !== undefined) return `In your stable${t ? ` in ${t.name}` : ''}`; if (p.home !== undefined) return `Lives in your house${t ? ` in ${t.name}` : ''}`; return ''; }
 }
 // What a saved page may hold.
-export function cleanPet(p) { const f = Number.isFinite, q = p.wait; if (q !== undefined && !(q && [q.x, q.y, q.z].every(f))) delete p.wait; else if (q) p.wait = { x: q.x, y: q.y, z: q.z, yaw: f(q.yaw) ? q.yaw : 0, ...(q.c ? { c: 1 } : {}) }; if (p.barn !== undefined && !f(p.barn)) delete p.barn; if (p.home !== undefined && !f(p.home)) delete p.home; return p; }
+export function cleanPet(p) { const f = Number.isFinite, q = p.wait; if (q !== undefined && !(q && [q.x, q.y, q.z].every(f))) delete p.wait; else if (q) p.wait = { x: q.x, y: q.y, z: q.z, yaw: f(q.yaw) ? q.yaw : 0, ...(q.c ? { c: 1 } : {}) }; if (p.barn !== undefined && !f(p.barn)) delete p.barn; if (p.home !== undefined && !f(p.home)) delete p.home; if (p.groom !== undefined) { p.groom = cleanGroom(p.groom); if (!p.groom) delete p.groom; } return p; }

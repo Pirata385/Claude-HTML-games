@@ -7,6 +7,7 @@ import { pictureOf } from './pieces.js';
 import { ITEMS } from '../mortal/items.js';
 import { JUDGES, ask, join, leave, isOne, realmOf, taxOf } from '../mortal/citizen.js';
 import { LEVELS, MOST } from '../inside/homes.js';
+import { FREE } from '../life/lots.js';
 import { STABLE } from '../inside/barn.js';
 import { KIT, KIT_IDS, GROUPS } from '../inside/kit.js';
 import { ERAS } from '../life/eras.js';
@@ -28,8 +29,7 @@ export class HouseUi {
     T.opts.replaceChildren(T.btn(q.fee ? `Pay ${q.fee}` : 'I give my word', () => { if (m.gold < q.fee) { T.say('Come back when you have it.'); T.back(); return; } m.gold -= q.fee; join(m, l, k.id); m.bond(this.M.H._key(T.a), 6); this.app.sound.play('bless', 0.9); l.tell('town', `${m.name} becomes a citizen of the ${k.name}.`, T.town.x, T.town.z); this.M.fresh(); this.app.changed(); T.say(`Then you are one of us, ${m.name}. Ask me when you want land to build on.`); T.back(); }, 'main'), T.btn('I must think about it', () => { T.say('Take your time.'); T.back(); }));
   }
   _land(T) {
-    const m = this.m, H = this.homes, P = H.plots(T.town); if (H.list.length >= MOST) { T.say('You have enough roofs to look after already.'); return; } if (!P.length) { T.say('There is not a patch left inside the town. Ask in another one.'); return; } T.say('There is some land left. What you build on it is up to you.');
-    T.opts.replaceChildren(...P.map((p) => T.btn(`${p.near}, ${p.price} coins`, () => { if (m.gold < p.price) { T.say(`That one costs ${p.price}. You have ${m.gold}.`); return; } if (!H.claim(T.town, p)) { T.say('Somebody was faster.'); T.back(); return; } m.gold -= p.price; this.app.sound.play('lift', 0.6); this.M.fresh(); this.M.goalT = 0; this.app.changed(); T.say('It is yours. The corners are staked out, you will find it on your compass. Bring wood and stone, or pay for builders.'); T.back(); }, 'main')), T.btn('Not today', T.back));
+    const m = this.m, H = this.homes, P = H.plots(T.town); if (H.list.length >= MOST) { T.say('You have enough roofs to look after already.'); return; }     T.say('There is land left. Come out with me and show me where. What you build on it is up to you.'); T.opts.replaceChildren(T.btn('Look at the town from above', () => { const t = T.town; if (!this.M.survey.open({ t, what: 'home', title: 'A place for your house', b: { t: 'home', l: 1, s: FREE, own: 1 }, start: P, stake: (x, z, r) => H.stake(t, x, z, r), buy: (p) => { if (m.gold < p.price || !H.claim(t, p)) return false; m.gold -= p.price; this.app.sound.play('lift', 0.6); this.M.fresh(); this.M.goalT = 0; this.app.changed(); this.M.say('It is yours. The corners are staked out, you will find it on your compass. Bring wood and stone, or pay for builders.', true); return true; } })) this.M.say('There is not a patch left inside the town.', true); }, 'main'), T.btn('Not today', T.back));
   }
   // ---- the house on paper
   _need(need) { const m = this.m; return el('div', { class: 'needs' }, ...Object.entries(need).map(([k, n]) => el('span', { class: m.has(k, n) ? '' : 'short', title: ITEMS[k].n, html: glyph(k) }, `${Math.min(m.count(k), 99)}/${n} ${ITEMS[k].n}`))); }

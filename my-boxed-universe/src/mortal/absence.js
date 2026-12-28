@@ -24,6 +24,8 @@ export class Absence {
     if (T.y !== undefined) { const d = (y - T.y) / DAY, told = T.told ? 1 : 0, lv = worry(d, told); T.y = undefined; T.lv = 0; if (d >= SHORT) { T.told = undefined; if (told || lv) { T.back = { d: Math.round(d * 10) / 10, told, lv, y, soup: told, gift: told && F.some((q) => q.kind === 'kid') ? 1 : 0, met: [] }; this.H.callers.soon(); } } }
     if (T.told && y - T.told > 2 * DAY) T.told = undefined; /* said long ago, and still here */ if (T.back && y - T.back.y > 1.5 * DAY) T.back = undefined;
   }
+  // One sets out on a long way at once (travel.js): the days count from here.
+  leave() { const m = this.H.m, F = this.family(); if (!F.length || !F.some((q) => this.at(q))) return; const T = m.trip || (m.trip = {}); T.back = undefined; T.y = this.year; T.lv = 0; }
   get told() { const T = this.H.m.trip; return !!(T && T.told); }
   // One says it, or thinks better of it.
   tell(p, r) { const T = this.H.m.trip || (this.H.m.trip = {}); T.told = this.year; return pick(p.kid ? ['How many sleeps? Come back when I have only one hand of fingers left!', 'Bring me something! It may be small. It may also be large.'] : ['Then take the thick coat, and come back in it. I will tell the others.', 'Thank you for saying so. I sleep better when I know that you are only far away, and not lost.', 'Go, then. There will be something on the fire when you come back. Do not let it get cold.', 'I will count the days, and you count your fingers. Both should be complete at the end.'], r); }

@@ -34,6 +34,7 @@ import { personName } from '../life/names.js';
 import { works } from '../inside/folk.js';
 import { Atlas } from './map.js';
 import { Survey } from './survey.js';
+import { TravelUi } from './travel.js';
 import { INKS } from '../mortal/pins.js';
 import { headed } from '../mortal/atlas.js';
 import { KIN, GIFTS, GROWN, bears, activeOf, ageOf, birthOf, keyOf, numberOf } from '../mortal/kin.js';
@@ -63,7 +64,7 @@ import { share, realmOf, taxOf, join } from '../mortal/citizen.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), far = (d) => (d < 950 ? `${Math.max(1, Math.round(d / 10) * 10)} m` : `${(d / 1000).toFixed(1)} km`), JOB = { ruler: 'ruler', elder: 'elder', child: 'child', stranger: 'wanderer' }, job = (j) => JOB[j] || j, DAYS = 4, cap = (t) => t[0].toUpperCase() + t.slice(1);
 const HUE = { hp: '#e2483a', breath: '#7fc35a', food: '#e0a040', mana: '#8fb4ff', seat: '#d79a5b' }, HEARTS = ['hates you', 'dislikes you', 'does not know you well', 'likes you', 'is a friend', 'is close to you'], feel = (v) => HEARTS[v < -45 ? 0 : v < -10 ? 1 : v < 20 ? 2 : v < 45 ? 3 : v < 75 ? 4 : 5];
 export class MortalUi {
-  constructor(ui) { this.ui = ui; this.app = ui.app; this.tab = 'bag'; this.pick0 = null; this.stalls = new Map(); this.only = false; this.house = new HouseUi(this); this.school = new School(this); this.trades = new TradeUi(this); this.service = new ServiceUi(this); this.temple = new TempleUi(this); this.klass = new KlassUi(this); this.engine = new MachineUi(this); this.map = new Atlas(this); this.survey = new Survey(this); this.spellAt = ''; }
+  constructor(ui) { this.ui = ui; this.app = ui.app; this.tab = 'bag'; this.pick0 = null; this.stalls = new Map(); this.only = false; this.house = new HouseUi(this); this.school = new School(this); this.trades = new TradeUi(this); this.service = new ServiceUi(this); this.temple = new TempleUi(this); this.klass = new KlassUi(this); this.engine = new MachineUi(this); this.map = new Atlas(this); this.survey = new Survey(this); this.travel = new TravelUi(this); this.spellAt = ''; }
   get r() { return this.app.rider; } get H() { return this.r.hands; } get m() { return this.r.me; } get L() { return this.app.living; } get l() { return this.L.life; } get touch() { return this.r.pad.touch; } get day() { return Math.floor(this.l.year * DAYS); }
   // ---- the screen
   // What a body has on screen whether it is a mortal's or the avatar's: people, tasks, belt and spells.

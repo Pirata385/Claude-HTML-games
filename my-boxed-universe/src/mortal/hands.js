@@ -44,6 +44,7 @@ import { Rng } from '../core/rng.js';
 import { Keep } from './keep.js';
 import { Callers } from './callers.js';
 import { Games } from './games.js';
+import { Travel } from './travel.js';
 import { Absence } from './absence.js';
 import { inside as under } from '../inside/barn.js';
 import { somebody } from '../life/hornfolk.js';
@@ -71,7 +72,7 @@ const LOOKS = { dead: () => gear([G.MAN, G.TUNIC, R() < 0.5 ? G.SPEAR : G.SWORD]
 export const bandit = (m, k) => { const cloth = [[92, 70, 54], [70, 62, 58], [104, 60, 48]][Math.floor(m.roll * 3) % 3], skin = [[232, 188, 154], [190, 136, 96], [122, 80, 56]][Math.floor(m.roll * 7) % 3]; return gear([m.sex ? G.WOMAN : G.MAN, G.TUNIC, m.sex ? G.LONG : G.SHORT, k === 'captain' ? G.CAPE : G.HOOD, ...(k === 'captain' ? [G.ARMOUR, G.SWORD, G.SHIELD] : [k === 'archer' ? G.BOW : m.roll < 0.5 ? G.CLUB : G.SPEAR]), ...(m.sex ? [] : [G.BEARD])], [skin, cloth, k === 'captain' ? [150, 36, 36] : [60, 50, 46], [52, 38, 30]], 0.97 + m.roll * 0.08); };
 const FOODS = { plant: ['wheat', 'berries', 'herb', 'mushroom', 'bread', 'honey'], meat: ['meat', 'meat_cooked', 'fish', 'fish_cooked'], fish: ['fish', 'fish_cooked'], both: ['meat', 'berries', 'fish', 'bread', 'honey', 'mushroom', 'meat_cooked'] };
 export class Hands extends Powers {
-  constructor(app, rider) { super(app, rider); this.id = 'hands'; this.m = null; this.away = new Set(); this.guns = new Guns(this); this.garage = new Garage(this); this.arms = new War(this); this.star = new Star(this); this.tamer = new Tamer(this); this.riding = new Riding(this); this.keep = new Keep(this); this.callers = new Callers(this); this.games = new Games(this); this.jobs = new Jobs(this); this.service = new Service(this); this.skills = new Skills(this); this.masters = new Masters(this); this.absence = new Absence(this); this.miner = new Miner(this); this.edge = new Edge(this); this.feats = new Feats(this); this.recoil = new Recoil(this); this.dragon = new Dragon(this); this.adept = new Adept(this); this.mage = new Mage(this); this.trials = new Trials(this); this.aiming = false; }
+  constructor(app, rider) { super(app, rider); this.id = 'hands'; this.m = null; this.away = new Set(); this.guns = new Guns(this); this.garage = new Garage(this); this.arms = new War(this); this.star = new Star(this); this.tamer = new Tamer(this); this.riding = new Riding(this); this.keep = new Keep(this); this.callers = new Callers(this); this.games = new Games(this); this.travel = new Travel(this); this.jobs = new Jobs(this); this.service = new Service(this); this.skills = new Skills(this); this.masters = new Masters(this); this.absence = new Absence(this); this.miner = new Miner(this); this.edge = new Edge(this); this.feats = new Feats(this); this.recoil = new Recoil(this); this.dragon = new Dragon(this); this.adept = new Adept(this); this.mage = new Mage(this); this.trials = new Trials(this); this.aiming = false; }
   get S() { return this.L.stead; } get hud() { return this.app.ui.mortal; } get divine() { return !!(this.m && this.m.divine); } get inUse() { return this.r.powers === this; } get F() { return this.L.crowd.fight; }
   // ---- a life begins or goes on
   begin(m) {

@@ -3,7 +3,7 @@
 // legs that sees to itself, and smoke. Belongs to the hands (H); getting in and out is the garage's.
 import { ITEMS } from './items.js';
 import { K } from '../build/kinds.js';
-import { MACHINES, PAINT, MEND, RAISE, stance, lob, words } from './arsenal.js';
+import { MACHINES, PAINT, MEND, RAISE, stance, lob, words, brief } from './arsenal.js';
 import { trace, scatter } from './guns.js';
 import { levelIn } from './classes.js';
 import { SPECIES } from '../creatures/species.js';
@@ -43,7 +43,7 @@ export class War {
   bill(q) { const M = MACHINES[q.k], hp = this.hullOf(q); if (hp >= M.hull - 1) return null; return hp <= 0 ? { need: RAISE, gain: M.hull * 0.35 } : { need: MEND, gain: M.hull * 0.25 }; }
   fix(q, gain, need) { const H = this.H, m = H.m, M = MACHINES[q.k]; for (const [k, n] of Object.entries(need || {})) if (!m.has(k, n) && !m.divine) { H.say(`That takes ${words(need)}.`, true); this.play('undo', 0.4); return false; } if (!m.divine) for (const [k, n] of Object.entries(need || {})) m.take(k, n); q.hp = Math.min(M.hull, this.hullOf(q) + gain * (1 + this.perk('fix'))); this.play('clang', 0.7); this.play('clack', 0.6); this.fx.emit('spark', q.x, q.y + 1.2, q.z, 26, { spread: 1, speed: 4, up: 2 }); H.learn('craft', 3); H.hud.fresh(); H.app.changed(); H.say(q.hp >= M.hull ? `The ${M.n.toLowerCase()} is whole.` : `The ${M.n.toLowerCase()} stands ${Math.round(q.hp / M.hull * 100)} percent.`); return true; }
   // What the act button says beside one: { t, go }, with the other thing one could do.
-  offer(q) { const M = MACHINES[q.k], n = M.n.toLowerCase(), c = this.bill(q), mend = c && { t: `${this.hullOf(q) <= 0 ? 'Raise' : 'Mend'} the ${n} (${words(c.need)})`, go: () => this.fix(q, c.gain, c.need) }; return this.hullOf(q) <= 0 ? mend : { t: `Get into the ${n}`, go: () => this.H.garage.board(q), other: mend }; }
+  offer(q) { const M = MACHINES[q.k], n = M.n.toLowerCase(), c = this.bill(q), mend = c && { t: `${this.hullOf(q) <= 0 ? 'Raise' : 'Mend'} the ${n} (${brief(c.need)})`, go: () => this.fix(q, c.gain, c.need) }; return this.hullOf(q) <= 0 ? mend : { t: `Get into the ${n}`, go: () => this.H.garage.board(q), other: mend }; }
   // The nearest machine for quick hands: the one around them, or one within reach.
   nearest(far = 5) { if (this.at) return this.at; const h = this.H.h; let best = null, m = far; for (const q of this.H.S.book.placed) { if (!MACHINES[q.k]) continue; const d = Math.hypot(q.x - h.x, q.z - h.z) - MACHINES[q.k].craft.long * 0.6; if (d < m) { m = d; best = q; } } return best; }
   // ---- the two buttons

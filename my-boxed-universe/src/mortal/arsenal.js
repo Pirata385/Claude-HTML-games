@@ -19,7 +19,7 @@ export const isMachine = (id) => !!MACHINES[id], PAINT = [[106, 114, 82], [132, 
 export const MEND = { iron: 2 }, RAISE = { iron: 4, steel: 2 };
 // Two bars of iron, one of steel. For what a thing takes: { item: how many }
 const BARS = new Set(['iron', 'steel']), ONES = { powder: 'gunpowder', coal: 'coal' };
-export const words = (need) => Object.entries(need).map(([k, n]) => (BARS.has(k) ? `${n} ${n > 1 ? 'bars' : 'bar'} of ${k}` : `${n} ${ONES[k] || k}`)).join(' and ');
+export const words = (need) => Object.entries(need).map(([k, n]) => (BARS.has(k) ? `${n} ${n > 1 ? 'bars' : 'bar'} of ${k}` : `${n} ${ONES[k] || k}`)).join(' and '), brief = (need) => Object.entries(need).map(([k, n]) => `${n} ${ONES[k] || k}`).join(', '); // and for a small label
 export const machinesIn = (add) => { for (const [id, M] of Object.entries(MACHINES)) add(id, M.n, 'place', M.v, { era: M.era, model: M.model, craft: { ...M.craft, seat: [0, 0, 0] }, war: 1, note: M.t }); };
 export const plans = (mk) => { for (const [id, M] of Object.entries(MACHINES)) mk(id, M.make[0], 'anvil', { lvl: M.make[1], era: M.era }); };
 // ---- where things are

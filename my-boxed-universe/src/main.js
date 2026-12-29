@@ -14,6 +14,8 @@ import { Deep, planDeep, digCities } from './world/deep.js';
 import { GEN_VERSION } from './world/worldgen.js';
 import { BIOMES } from './world/biomes.js';
 import { Box, RIM } from './basement/box.js';
+import { Intro } from './basement/intro.js';
+import { loading } from './ui/loading.js';
 import { buildRoom, buildSlot, roomUniforms, slotX } from './basement/room.js';
 import { PreviewMesh } from './basement/previewMesh.js';
 import { Void } from './basement/void.js';
@@ -49,7 +51,7 @@ class App {
     this.applySettings(); window.addEventListener('resize', () => { this.gfx.resize(); this.ui.turned(); }); this.gfx.canvas.addEventListener('webglcontextlost', () => this._dark()); document.addEventListener('visibilitychange', () => { this.sound.pause(document.hidden); if (!document.hidden) this._recall().catch(() => {}); if (document.hidden && this.mode === 'play') this.save(false).catch(() => {}); if (document.hidden && this.mode === 'space') this.cosmos.save().catch(() => {}); if (document.hidden && this.mode === 'bench') this.ui.shop.commit(true); this.last = 0; }); window.addEventListener('pagehide', () => { if (this.mode === 'bench') this.ui.shop.commit(true); if (this.mode === 'play') this.save(false).catch(() => {}); if (this.mode === 'space') this.cosmos.save().catch(() => {}); });
   }
   async start() {
-    await this.store.open(); this.shelf.load(); const all = (await this.store.all()).map((b) => (b ? cleanBox(b) : null)); all.forEach((b, i) => { this.slots[i].data = b; this._dress(i); }); const last = all.map((b, i) => [b ? b.played : 0, i]).sort((a, b) => b[0] - a[0])[0]; this.sel = last[0] ? last[1] : 1; this.fs = this.sel; this.mode = 'menu'; this.ui.menu(); if (!this.store.lasting) this.ui.toast('This browser blocks storage here. Boxes will be lost when you leave.', 9000); requestAnimationFrame((t) => this.loop(t));
+    await this.store.open(); this.shelf.load(); const all = (await this.store.all()).map((b) => (b ? cleanBox(b) : null)); all.forEach((b, i) => { this.slots[i].data = b; this._dress(i); }); const last = all.map((b, i) => [b ? b.played : 0, i]).sort((a, b) => b[0] - a[0])[0]; this.sel = last[0] ? last[1] : 1; this.fs = this.sel; loading.to(0.9); this.intro = new Intro(this); this.mode = 'intro'; this.tick(0); /* the first picture takes longest */ await loading.done(); requestAnimationFrame((t) => this.loop(t)); await this.intro.done; this.intro = null; this.mode = 'menu'; this.ui.menu(); if (!this.store.lasting) this.ui.toast('This browser blocks storage here. Boxes will be lost when you leave.', 9000);
   }
   _dress(i) { const s = this.slots[i], d = s.data; s.prev.dispose(); if (d && d.params.size === 'infinite') s.void.show(d.params.seed); else s.void.clear(); s.box.group.visible = !!d || s.temp; s.mark.visible = !d; s.want = d ? 1 : 0; if (d) { s.open = 1; if (d.preview) s.prev.show(d.preview); } }
   // The band looks up five times a second. While a world is being made it goes on with what it plays.
@@ -127,7 +129,7 @@ class App {
   }
   tick(dt) {
     this.gfx.wells.tick(dt);
-    this._band(dt); this.ui.guide.tick(dt); if (!this.settings.shake) { this.god.shake = 0; this.cosmos.quake = 0; } U.uTime.value = (U.uTime.value + dt) % 3600; if (this.cosmos.on && (this.mode === 'space' || this.mode === 'gen')) { this.cosmos.tick(dt); this.sound.update({ inside: 0, day: 0, sea: 0, green: 0, high: 0.35, cold: 0, beam: this.cosmos.voyage.using ? 2.4 : 0 }); return; } if (this.mode === 'bench') { this.bench.tick(dt); this.ui.shop.frame(); this.sound.update({ inside: 0, day: 0.5, sea: 0, green: 0, high: 0, cold: 0 }); return; } const play = this.mode === 'play' || this.mode === 'leave', S = play ? this.world.m.side : 1; if (this.mode === 'play') { if (this.planet) this.cosmos.below(dt); const dh = this.living.tick(dt); if (this.cycle && this.living.flow < 4) this.time = (this.time + dh) % 24; else if (this.cycle && this.living.flow === 4) { let d = 10.5 - this.time; if (d < -12) d += 24; this.time = (this.time + d * Math.min(1, dt * 1.6) + 24) % 24; } this.input.update(dt); this.tools.update(dt); }
+    this._band(dt); if (this.mode === 'intro') { U.uTime.value = (U.uTime.value + dt) % 3600; this.intro.tick(dt); this.sound.update({ inside: 0, day: 0.4, sea: 0, green: 0, high: 0, cold: 0 }); return; } this.ui.guide.tick(dt); if (!this.settings.shake) { this.god.shake = 0; this.cosmos.quake = 0; } U.uTime.value = (U.uTime.value + dt) % 3600; if (this.cosmos.on && (this.mode === 'space' || this.mode === 'gen')) { this.cosmos.tick(dt); this.sound.update({ inside: 0, day: 0, sea: 0, green: 0, high: 0.35, cold: 0, beam: this.cosmos.voyage.using ? 2.4 : 0 }); return; } if (this.mode === 'bench') { this.bench.tick(dt); this.ui.shop.frame(); this.sound.update({ inside: 0, day: 0.5, sea: 0, green: 0, high: 0, cold: 0 }); return; } const play = this.mode === 'play' || this.mode === 'leave', S = play ? this.world.m.side : 1; if (this.mode === 'play') { if (this.planet) this.cosmos.below(dt); const dh = this.living.tick(dt); if (this.cycle && this.living.flow < 4) this.time = (this.time + dh) % 24; else if (this.cycle && this.living.flow === 4) { let d = 10.5 - this.time; if (d < -12) d += 24; this.time = (this.time + d * Math.min(1, dt * 1.6) + 24) % 24; } this.input.update(dt); this.tools.update(dt); }
     const act = play ? this.slot : this.sel; this.fs += (act - this.fs) * (play ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(act - this.fs) < 1e-4) this.fs = act; if (!play && !this.input.pts.size) this.yaw *= Math.exp(-dt * 1.4);
     // Camera
     let yaw; if (play) { if (this.rider.on || this.rider.coming) this.rider.update(dt); else this.god.update(dt); yaw = this.god.cur.yaw; this._seam(); } else { bendTo(null); yaw = this._menuCam(dt); } const inside = play ? this.god.inside : 0, spin = TURN; this.root.matrix.makeScale(S, S, S).multiply(new THREE.Matrix4().makeRotationY(spin)).multiply(new THREE.Matrix4().makeTranslation(-slotX(this.fs), 0, 0)); this.root.matrixWorldNeedsUpdate = true;
@@ -169,5 +171,5 @@ class App {
   }
 }
 void RIM;
-const fail = (e) => { console.error(e); const d = document.createElement('div'); d.className = 'fatal'; d.textContent = 'This browser cannot draw the game. It needs WebGL 2; try an up-to-date Chrome, Firefox, Edge or Safari.'; document.body.append(d); };
-try { const app = new App(); window.__mbu = app; app.start().catch(fail); } catch (e) { fail(e); }
+const fail = (e) => { console.error(e); loading.drop(); const d = document.createElement('div'); d.className = 'fatal'; d.textContent = 'This browser cannot draw the game. It needs WebGL 2; try an up-to-date Chrome, Firefox, Edge or Safari.'; document.body.append(d); };
+loading.to(0.6); setTimeout(() => { try { const app = new App(); window.__mbu = app; app.start().catch(fail); } catch (e) { fail(e); } }, 40); // so that the strip can be seen to move before the long work begins

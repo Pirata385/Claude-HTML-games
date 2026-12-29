@@ -1,6 +1,7 @@
 // Bodies that nobody holds up any more. A skeleton becomes points and rods: every joint is a point, the points of one bone
 // keep their distances, and weight, ground and a little stiffness do the rest. Works for any rig, people and beasts alike.
 import { clamp } from '../core/noise.js';
+import { edge } from './hollow.js';
 const G = 15, STEP = 1 / 60, ROUNDS = 5, V = (a) => Math.hypot(a[0], a[1], a[2]);
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = V(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const frame = (p, q, r) => { const x = unit(sub(q, p)), z = unit(cross(x, sub(r, p))), y = cross(z, x); return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]; }; // columns x, y, z
@@ -24,17 +25,19 @@ export function anatomy(rig, { ends = {}, still = [], thick = null, apart = [] }
 }
 export class Doll {
   // M: the bone matrices it starts from, at: { x, y, z, yaw, scale }. o.v: speed of the whole, o.spin: turns about an axis,
-  // o.push: [x, y, z, strength] a blow at the chest. env.floor(x, y, z), env.water(x, z).
+  // o.push: [x, y, z, strength] a blow at the chest. env.floor(x, y, z), env.water(x, z). env.solid(x, y, z), more than 0 in
+  // the rock: for bodies in caves and houses, where there is more than a floor to run into.
   constructor(A, M, at, env, o = {}) {
     this.A = A; this.S = at.scale; this.env = env; this.age = 0; this.calm = 0; this.asleep = false; this.left = 0; const n = A.P.length, c = Math.cos(at.yaw), s = Math.sin(at.yaw), p = this.p = new Float64Array(n * 3), q = this.q = new Float64Array(n * 3), v = o.v || [0, 0, 0], w = o.spin || [0, 0, 0], owner = (i) => { if (i < A.n) return i; for (let b = 0; b < A.n; b++) if (A.sets[b] && A.sets[b].includes(i)) return b; return 0; };
     for (let i = 0; i < n; i++) { const b = owner(i) * 12, r = A.P[i], l = [0, 1, 2].map((e) => M[b + e * 4] * r[0] + M[b + e * 4 + 1] * r[1] + M[b + e * 4 + 2] * r[2] + M[b + e * 4 + 3]); p[i * 3] = at.x + (l[0] * c - l[2] * s) * this.S; p[i * 3 + 1] = at.y + l[1] * this.S; p[i * 3 + 2] = at.z + (l[0] * s + l[2] * c) * this.S; }
     const m = this.middle(); let top = 0; for (let i = 0; i < n; i++) top = Math.max(top, p[i * 3 + 1] - at.y); for (let i = 0; i < n; i++) { const r = [p[i * 3] - m[0], p[i * 3 + 1] - m[1], p[i * 3 + 2] - m[2]], u = cross(w, r), h = o.push ? o.push[3] * Math.max(0, r[1] / (top || 1) + 0.35) : 0; for (let e = 0; e < 3; e++) q[i * 3 + e] = p[i * 3 + e] - (v[e] + u[e] + (o.push ? o.push[e] * h : 0)) * STEP; }
     this.size = Math.max(top, 0.3); this.stiff = (o.stiff === undefined ? 0.035 : o.stiff) * Math.min(1, 1.8 / this.size) ** 1.5; /* a long neck is heavier than its sinews */ this.out = new Float32Array(A.n * 12);
+    if (env.solid) { /* the last free place of every joint; a hand that is in the wall already comes back to the heart of the body */ const D = env.solid, H = [0.45 * this.size, 0.45, 1, 0.75 * this.size].map((h) => [at.x, at.y + h, at.z]).find((q) => D(...q) <= 0); this.s = H ? p.slice() : null; if (H) for (let i = 0; i < n * 3; i += 3) if (D(p[i], p[i + 1], p[i + 2]) > 0) for (let e = 0; e < 3; e++) this.s[i + e] = p[i + e] = q[i + e] = H[e]; }
   }
   middle() { const p = this.p, n = this.A.P.length, o = [0, 0, 0]; for (let i = 0; i < n * 3; i++) o[i % 3] += p[i] / n; return o; }
   // Where the hips are, and which way the head lies from them.
   get root() { return [this.p[0], this.p[1], this.p[2]]; }
-  move(dx, dy, dz) { const d = [dx, dy, dz]; for (let i = 0; i < this.p.length; i++) { this.p[i] += d[i % 3]; this.q[i] += d[i % 3]; } }
+  move(dx, dy, dz) { const d = [dx, dy, dz]; for (let i = 0; i < this.p.length; i++) { this.p[i] += d[i % 3]; this.q[i] += d[i % 3]; } if (this.s) this._walls(true); }
   blow(v) { for (let i = 0; i < this.p.length; i++) this.q[i] -= v[i % 3] * STEP; this.wake(); }
   wake() { this.asleep = false; this.calm = 0; this.age = Math.min(this.age, 2); }
   update(dt) { if (this.asleep) return; this.left = Math.min(this.left + dt, STEP * 4); while (this.left >= STEP) { this.left -= STEP; this._step(); } }
@@ -49,7 +52,14 @@ export class Doll {
     }
     for (let i = 0; i < n * 3; i++) fast += Math.abs(p[i] - q[i]); fast /= n; const low = p[1] - E.floor(p[0], p[1], p[2]) < 0.42 * this.size; this.down = low ? (this.down || 0) + STEP : 0; if (fast < 0.004 * Math.max(1, this.size * 0.6)) this.calm += STEP; else this.calm = 0; if (this.calm > 0.35 || this.age > 7) this.asleep = true;
   }
-  _ground(rub) { const { A, p, q, S } = this, E = this.env; for (let i = 0; i < A.P.length; i++) { const k = i * 3, h = E.floor(p[k], p[k + 1], p[k + 2]) + A.R[i] * S; if (p[k + 1] >= h) continue; const deep = h - p[k + 1]; p[k + 1] = h; if (rub) { if (deep > 0.25 * S) q[k + 1] = h; /* it was in there already: out of the ground, but without any speed */ continue; } const vy = p[k + 1] - q[k + 1]; q[k + 1] = p[k + 1] + Math.min(0.02, Math.max(0, deep - vy > 0.05 ? deep * 0.12 : 0)) * -1; q[k] += (p[k] - q[k]) * 0.38; q[k + 2] += (p[k + 2] - q[k + 2]) * 0.38; } }
+  _ground(rub) { if (this.s) { this._walls(rub); return; } const { A, p, q, S } = this, E = this.env; for (let i = 0; i < A.P.length; i++) { const k = i * 3, h = E.floor(p[k], p[k + 1], p[k + 2]) + A.R[i] * S; if (p[k + 1] >= h) continue; const deep = h - p[k + 1]; p[k + 1] = h; if (rub) { if (deep > 0.25 * S) q[k + 1] = h; /* it was in there already: out of the ground, but without any speed */ continue; } const vy = p[k + 1] - q[k + 1]; q[k + 1] = p[k + 1] + Math.min(0.02, Math.max(0, deep - vy > 0.05 ? deep * 0.12 : 0)) * -1; q[k] += (p[k] - q[k]) * 0.38; q[k + 2] += (p[k + 2] - q[k + 2]) * 0.38; } }
+  // The same between walls. No joint ever passes through them: it goes back to where it was free, along the wall if it can.
+  _walls(rub) {
+    const { A, p, q, s, S } = this, D = this.env.solid; for (let k = 0; k < A.P.length * 3; k += 3) {
+      const r = A.R[k / 3] * S, a = s[k], b = s[k + 1], c = s[k + 2]; let x = p[k], y = p[k + 1], z = p[k + 2], side = false, flat = false; if (D((x + a) / 2, (y + b) / 2, (z + c) / 2) > 0 /* nor through a thin one */ || D(x, y, z) > 0) { if (D(x, b, z) <= 0 && D((x + a) / 2, b, (z + c) / 2) <= 0) { y = edge(D, x, z, b, y); flat = true; } else { side = true; if (D(x, b, c) <= 0) z = c; else if (D(a, b, z) <= 0) x = a; else { x = a; z = c; } if (D(x, y, z) > 0) { y = D(x, b, z) > 0 ? b : edge(D, x, z, b, y); flat = true; } } }
+      if (D(x, y - r, z) > 0) { const h = edge(D, x, z, y, y - r) + r; if (D(x, h, z) <= 0) y = h; flat = true; } if (D(x, y, z) > 0) { x = a; y = b; z = c; } if (side) { q[k] = x; q[k + 2] = z; } if (flat && !rub) { q[k + 1] = y; q[k] += (x - q[k]) * 0.38; q[k + 2] += (z - q[k + 2]) * 0.38; } p[k] = s[k] = x; p[k + 1] = s[k + 1] = y; p[k + 2] = s[k + 2] = z;
+    }
+  }
   // A little of the old shape stays in neck, limbs and tail.
   _tone() { const { A, p, S } = this, R = this._turns(), k = this.stiff * (this.age < 0.35 ? 1.4 : Math.max(0.4, 1.3 - this.age * 0.9)); for (const b of A.tone) { const q = A.rig.bones[b].p, e = A.end[b]; if (q < 0) continue; const w = on(R[q], A.ways[b]), l = V(sub(A.P[e], A.P[b])) * S, i = b * 3, j = e * 3; for (let a = 0; a < 3; a++) { const d = (p[i + a] + w[a] * l - p[j + a]) * k; p[j + a] += d; p[i + a] -= d * 0.5; } } }
   _turns() {

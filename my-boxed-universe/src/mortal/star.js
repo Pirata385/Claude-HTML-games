@@ -36,8 +36,8 @@ export class Star {
     if (!this.on || this.h.boat || this.h.mount) return; const m = this.H.m, h = this.h, q = breathe(m, h, i); if (q.fall) { h.fly(false); this.H.r.pad.boost = false; this.H.hud.puff(); this.H.say('You are out of breath, and the air lets go of you.', true); } if (i.jump && !q.jump) { i.jump = false; this.H.hud.puff(); } i.run = q.run;
     this.tops(); if (h.mode === 'fly' && m.breath < m.maxBreath * 0.18 && !(this.warned > h.t)) { this.warned = h.t + 12; this.H.say('Your breath runs short. Come down.', true); } this.up = h.mode === 'fly' ? (i.run && (i.mx || i.mz || i.up) ? 3 : i.mx || i.mz || i.up ? 2 : 1) : 0;
   }
-  // What the training allows and the regulator lets through. most: what the training alone allows
-  get most() { const T = topsOf(this.H.m.skill('breath'), this.spec); T.fly *= 1 + (this.H.m.perks.wing || 0); return T; }
+  // What the training allows and the regulator lets through. most: what the training alone allows. Nothing one wears or learns takes any of it away.
+  get most() { return topsOf(this.H.m.skill('breath'), this.spec); }
   tops() { const S = this.H.app.settings, T = this.most; this.h.tops = { fly: T.fly ? EASY * Math.pow(T.fly / EASY, S.wings) : 0, run: STROLL * Math.pow(T.run / STROLL, S.feet) }; return this.h.tops; }
   feel() { return this.on ? { v: this.h.speed, fly: this.h.mode === 'fly' ? this.up || 1 : 0, load: !!this.load } : null; }
   // Into a wall, or out of the sky.

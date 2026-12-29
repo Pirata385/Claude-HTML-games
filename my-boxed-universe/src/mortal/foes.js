@@ -20,6 +20,8 @@ export function needOf(q, l) {
     case 'hunt': case 'duel': return SPECIES[q.s] && Number.isFinite(q.x) ? { k: 'herd', s: q.s, h: q.h === undefined ? q.hid : q.h, x: q.x, z: q.z, n } : null; case 'camp': return { k: 'camp', id: q.camp, x: q.x, z: q.z, name: q.title }; case 'lair': return { k: 'lair', deep: q.deep }; case 'relic': return { k: 'chest', deep: q.deep }; default: return null;
   }
 }
+// How many are still to be beaten: a number, or 0 when it is done or when nobody has to be.
+export const leftOf = (q) => (q && !q.done && ['subdue', 'march', 'defend', 'war', 'hunt', 'duel', 'camp', 'lair'].includes(q.k) ? Math.max(0, (q.n || 1) - (q.got || 0)) : 0);
 // The beasts of a hunt: the herd that was meant, or another of its kind that is not too far away, and never fewer than asked for.
 export function drive(l, w) {
   const near = l.herds.filter((h) => h.s === w.s && dist(h, w) < FAR).sort((a, b) => (b.id === w.h) - (a.id === w.h) || dist(a, w) - dist(b, w)), h = near.find((q) => q.id === w.h && q.n >= 0.5) || near.find((q) => q.n >= 0.5) || near[0]; if (!h) return l.addHerd(w.s, w.x, w.z, w.n); if (h.n < w.n) h.n = w.n; return h;
@@ -34,7 +36,7 @@ export class Foes {
   // Everything the player has agreed to and not yet done.
   get tasks() { const m = this.H.m, c = m && m.career; return m ? [...m.quests, ...(c && c.order ? [c.order] : [])].filter((q) => !q.done) : []; }
   second() {
-    const H = this.H, h = H.h, l = H.L.life, C = H.L.crowd; if (!H.m || !h || !l) return; const T = this.tasks, ids = new Set(T.map((q) => q.id));
+    const H = this.H, h = H.h, l = H.L.life, C = H.L.crowd; if (!H.m || !h || !l) return; const T = this.tasks, ids = new Set(T.filter((q) => needOf(q, l)).map((q) => q.id)); /* a town that has given up is over, too */
     this.sent = this.sent.filter((a) => { if (a.dead || a.gone || !C.list.includes(a)) return false; const over = !ids.has(a.task); if (over) a.hate = Math.min(a.hate || 0, 1); if (!(over ? !(a.hate > 0) : dist(a, h) > OVER * 1.5)) return true; C.dismiss(a); return false; });
     for (const q of T) { const w = needOf(q, l); if (!w) continue; if (w.k === 'herd') drive(l, w); else if (w.k === 'camp') this._camp(w); else if (w.k === 'lair') this._lair(w); else if (w.k === 'chest') this._chest(w); else this._men(q, w); }
   }

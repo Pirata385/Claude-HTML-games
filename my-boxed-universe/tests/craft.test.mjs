@@ -6,7 +6,7 @@ import { ITEMS, RECIPES, recipesAt } from '../src/mortal/items.js';
 import { Mortal } from '../src/mortal/self.js';
 import { stepsOf, couldBe, timesOf, careOf, spared, pieces, wordOf, ACTS, TOOLS, NAMES, SPARE, LEARN, PLACE } from '../src/craft/steps.js';
 import { Meter, BEAT, lineOf } from '../src/craft/gestures.js';
-import { HEARTHS, lieOf, layoutOf, placesOf, onBoard, outOf, into, spotFor } from '../src/craft/layout.js';
+import { HEARTHS, lieOf, share, layoutOf, placesOf, onBoard, outOf, into, spotFor } from '../src/craft/layout.js';
 import { goodsOf, shapeOf, toneOf } from '../src/render/goods.js';
 import { TOOL_IDS, toolShape } from '../src/render/table.js';
 const OWN = RECIPES.filter((r) => r.at === 'hand' || r.at === 'bench'), worker = () => { const m = new Mortal({ name: 'A' }); m.xp.craft = 1e6; m.bag = []; return m; };
@@ -42,6 +42,9 @@ test('everything on the table has a place of its own, within reach and off the b
 test('before every kind of fire everything has its place, off the board and in sight', () => {
   for (const [kind, kinds] of [['fire', ['campfire', 'FIREPIT', 'HEARTH', 'STOVE', 'TOWN']], ['furnace', ['furnace', 'FURNACE']]]) for (const k of kinds) { const L = layoutOf(kind, k), T = TOOLS[kind], P = [...L.tools.slice(0, T.length), ...L.piles]; assert.ok(L.out > 0.7 && L.piles.length >= 8, k); for (let i = 0; i < P.length; i++) { assert.ok(Math.abs(P[i][0]) < L.view.w && !onBoard(L.board, ...P[i], 0), `${k}: ${P[i]}`); for (let j = i + 1; j < P.length; j++) assert.ok(Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) > 0.14, `${k}: ${P[i]} beside ${P[j]}`); } if (kind === 'fire') { for (const id of Object.values(PLACE)) assert.ok(L.gear[id][2] < L.done.z - 0.2, `${k}: ${id} stands on the fire`); assert.equal(!!L.up, !!HEARTHS[k].flat); } }
   for (const r of RECIPES.filter((q) => q.at === 'fire' || q.at === 'furnace')) { const s = stepsOf(r); assert.equal(s.length, 1, r.out); assert.ok(ACTS[s[0].id] && (!s[0].tool || TOOLS[r.at].includes(s[0].tool)), r.out); if (r.at === 'fire') assert.ok(PLACE[r.out], r.out); }
+});
+test('things that lie close together share the room, and none loses its place', () => {
+  const l = share([[100, 100], [130, 104], [100, 130], [300, 300], [301, 301]].map(([X, Y]) => ({ X, Y, W: 48, H: 48 }))), over = (a, b) => Math.abs(a.X - b.X) < (a.W + b.W) / 2 - 1e-6 && Math.abs(a.Y - b.Y) < (a.H + b.H) / 2 - 1e-6; for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) assert.ok(!over(l[i], l[j]), `${i} over ${j}`); assert.ok(l.slice(0, 3).every((q) => q.W >= 20 && q.H >= 20)); assert.deepEqual(l.slice(3).map((q) => [q.W, q.H]), [[48, 48], [48, 48]]);
 });
 test('on a slope the work lies on the highest ground before the fire, and nowhere when there is none', () => {
   const f = { x: 3, y: 5, z: -2, a: 0.7 }, flat = lieOf(f, 0.7, 1.2, () => 5), hill = (x) => 5 + (x - 3) * 0.3, q = lieOf(f, 0.7, 1.2, hill); assert.deepEqual(flat, { y: 5, low: 0 }); assert.ok(q.low > 0.2); for (const [u, v] of [[0.7, 1.5], [-0.7, 1.5], [0.7, 0.9], [0, 1.2]]) { const p = outOf(f, u, 0, v); assert.ok(hill(p[0]) <= q.y + 1e-9); } assert.equal(lieOf(f, 0.7, 1.2, () => null), null);

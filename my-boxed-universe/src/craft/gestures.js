@@ -1,19 +1,22 @@
 // Reads what a hand does on the table: blows in time, strokes to and fro, circles, and a line that is followed. Plain numbers
 // in metres and seconds. Every motion that counts gives a mark from 0 (clumsy) to 1 (well done).
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-export const BEAT = 0.85; // seconds from one blow to the next, as the ring closes
+export const BEAT = 0.85, HOLD = 1.5; // seconds from one blow to the next, as the ring closes; and until something is hot enough
 // The line for the knife and for the needle, from left to right over a board that is w wide and d deep.
 export function lineOf(kind, w, d, n) { const o = []; for (let i = 0; i <= n; i++) { const u = i / n; o.push([(u - 0.5) * w, (kind === 'cut' ? Math.sin(u * Math.PI * 1.5 + 0.5) * 0.36 : Math.sin(u * Math.PI) * 0.62 - 0.3) * d * 0.5]); } return o; }
 export class Meter {
   // way: as in steps.js, o: { line, reach } of the board
-  constructor(way, o = {}) { this.way = way; this.line = o.line || []; this.reach = o.reach || 0.16; this.t0 = null; this.at = 0; this.last = null; this.sum = 0; this.run = []; this.off = 0; this.offN = 0; this.on = false; }
+  constructor(way, o = {}) { this.way = way; this.line = o.line || []; this.reach = o.reach || 0.16; this.t0 = null; this.at = 0; this.last = null; this.sum = 0; this.run = []; this.off = 0; this.offN = 0; this.on = false; this.warm = 0; }
   // How far the ring has closed, 0..1. t: seconds
   beat(t) { return this.t0 === null ? 0 : ((t - this.t0) / BEAT) % 1; }
   start(t) { if (this.t0 === null) this.t0 = t; }
   // A blow. Close to the closing of the ring is good, in the middle between two is not.
   strike(t) { if (this.way !== 'strike') return null; this.start(t); const b = this.beat(t), miss = Math.min(b, 1 - b); return clamp(1.15 - miss * 2.6); }
   down(x, z, t) { this.on = true; this.last = [x, z, t]; this.far = x; this.dir = 0; this.from = x; this.began = t; if (this.way === 'trace') return this._trace(x, z); return null; }
-  up() { this.on = false; this.last = null; }
+  // Letting go. What was held long enough is done: best just when it was ready.
+  up() { this.on = false; this.last = null; return this.way === 'hold' && this.warm >= 0.8 ? clamp(this.warm < 1 ? 1 - (1 - this.warm) * 2.5 : 1.12 - (this.warm - 1) * 1.6, 0.3) : null; }
+  // Time passes while something is held in the heat, or beside it. warm: 1 is just right. What nobody takes out is done as well, only not so well.
+  pass(dt) { if (this.way !== 'hold') return null; if (!this.on) { this.warm = Math.max(0, this.warm - dt * 0.12); return null; } this.warm += dt / HOLD; if (this.warm < 1.5) return null; this.on = false; this.last = null; return 0.3; }
   // Where the hand is now. Returns a mark when one motion is complete, otherwise null.
   move(x, z, t) {
     if (!this.on || !this.last) return null; const [X, Z] = this.last; this.last = [x, z, t]; if (this.way === 'trace') return this._trace(x, z); const dx = x - X;

@@ -89,9 +89,9 @@ const DYES = { 1: [214, 160, 124], 2: [148, 96, 58], 3: [186, 146, 96], 4: [92, 
 let folk = null;
 // s: a skin, keep(group): what of it, of: colour of its metal or null, flat: worn things lie on their back. crystal: its three colours
 function cutOut(s, keep, of, flat, dye = DYES, crystal = null) {
-  const q = g(), A = (i) => { const x = s.p[i * 3], y = s.p[i * 3 + 1], z = s.p[i * 3 + 2]; return flat ? [x, z * 0.5, -y] : [y, x, -z]; };
+  const q = g(), hot = q.hot = []; const A = (i) => { const x = s.p[i * 3], y = s.p[i * 3 + 1], z = s.p[i * 3 + 2]; return flat ? [x, z * 0.5, -y] : [y, x, -z]; };
   for (let i = 0; i < s.count; i += 3) {
-    const gr = s.n[i * 4 + 3]; if (!keep(gr)) continue; const slot = s.c[i * 4 + 3]; let c = [s.c[i * 4], s.c[i * 4 + 1], s.c[i * 4 + 2]], leaf = 0; if (slot === 7 && crystal) { const t = c[0] / 255, e = c[1] / 255, [a, b, d] = crystal; c = a.map((v, j) => (t < 0.5 ? v + (b[j] - v) * t * 2 : b[j] + (d[j] - b[j]) * (t * 2 - 1)) * e); leaf = 0.4; } else if (slot === 5) leaf = GLOW; else if (dye[slot]) c = c.map((v, j) => v * dye[slot][j] / 255); else if (of && c[2] >= c[0]) c = k(of, Math.min(1.1, c[1] / 182)); else if (of && of.wood && c[0] < 180) c = k(of, 1);
+    const gr = s.n[i * 4 + 3]; if (!keep(gr)) continue; const slot = s.c[i * 4 + 3], iron = (crystal && slot === 7) || slot !== 5 && slot !== 7 && !dye[slot] && (s.c[i * 4 + 2] >= s.c[i * 4] * 0.88 || !!(of && of.wood && s.c[i * 4] < 180)); hot.push(iron ? 1 : 0); let c = [s.c[i * 4], s.c[i * 4 + 1], s.c[i * 4 + 2]], leaf = 0; if (slot === 7 && crystal) { const t = c[0] / 255, e = c[1] / 255, [a, b, d] = crystal; c = a.map((v, j) => (t < 0.5 ? v + (b[j] - v) * t * 2 : b[j] + (d[j] - b[j]) * (t * 2 - 1)) * e); leaf = 0.4; } else if (slot === 5) leaf = GLOW; else if (dye[slot]) c = c.map((v, j) => v * dye[slot][j] / 255); else if (of && c[2] >= c[0]) c = k(of, Math.min(1.1, c[1] / 182)); else if (of && of.wood && c[0] < 180) c = k(of, 1);
     if ((gr === G.TORCH || gr === G.LIGHT || gr === G.STAFF) && c[0] > 250 && c[1] > 180) leaf = GLOW; q.tri(A(i), A(i + 1), A(i + 2), c, leaf);
   } return q;
 }
@@ -123,5 +123,12 @@ export function toneOf(id) { let c = tones.get(id); if (c) return c; const e = g
 // { geo, w, d, h, n: corners }: made once and kept. What is larger than a hand is made smaller: at most `most` metres long.
 export function goodsOf(id, dye = dyeOf(id)) {
   const key = dye < 0 ? id : `${id}~${dye}`; let e = kept.get(key); if (e) return e; const { q, way } = shapeOf(id, dye), [a, b] = bounds(q.p), L = Math.max(b[0] - a[0], b[2] - a[2], (b[1] - a[1]) * 0.8), s = way === 'own' || way === 'picture' ? 1 : 0.24 / L, fat = way === 'held' ? Math.min(2, Math.max(1, 0.2 * (b[0] - a[0]) / (b[2] - a[2]))) : 1 /* a blade as long as an arm would be a hair on the table */, x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2; for (let i = 0; i < q.p.length; i += 3) { q.p[i] = (q.p[i] - x) * s; q.p[i + 1] = (q.p[i + 1] - a[1]) * s * fat; q.p[i + 2] = (q.p[i + 2] - z) * s * fat; }
-  e = { geo: q.build(new THREE.BufferGeometry()), w: (b[0] - a[0]) * s, d: (b[2] - a[2]) * s * fat, h: (b[1] - a[1]) * s * fat, n: q.count, way }; if (kept.size > 160) { const [o, v] = kept.entries().next().value; v.geo.dispose(); kept.delete(o); } kept.set(key, e); return e;
+  e = { hot: q.hot, geo: q.build(new THREE.BufferGeometry()), w: (b[0] - a[0]) * s, d: (b[2] - a[2]) * s * fat, h: (b[1] - a[1]) * s * fat, n: q.count, way }; if (kept.size > 160) { const [o, v] = kept.entries().next().value; v.geo.dispose(); kept.delete(o); } kept.set(key, e); return e;
+}
+
+// What of it is metal and glows while it is forged, and what is put to it when it has cooled: { hot, soft }, each { geo, n } or null.
+// c: the colour of its metal. Where nobody has said which is which, the colour tells.
+export function halvesOf(id, c) {
+  const e = goodsOf(id), P = e.geo.attributes.position.array, N = e.geo.attributes.aN.array, C = e.geo.attributes.aC.array, n = e.n / 3, L = (v) => Math.hypot(v[0], v[1], v[2]) || 1, m = c.map((v) => v / L(c)), iron = (t) => { if (e.hot && e.hot.length === n) return !!e.hot[t]; const v = [C[t * 12], C[t * 12 + 1], C[t * 12 + 2]], l = L(v); return C[t * 12 + 3] < 200 && (Math.max(...v) - Math.min(...v) < 34 || Math.hypot(v[0] / l - m[0], v[1] / l - m[1], v[2] / l - m[2]) < 0.17); };
+  const hot = [], soft = []; for (let t = 0; t < n; t++) (iron(t) ? hot : soft).push(t); if (hot.length < n * 0.12) { hot.push(...soft); soft.length = 0; } const cut = (l) => { if (!l.length) return null; const p = new Float32Array(l.length * 9), a = new Int8Array(l.length * 12), b = new Uint8Array(l.length * 12); l.forEach((t, i) => { p.set(P.subarray(t * 9, t * 9 + 9), i * 9); a.set(N.subarray(t * 12, t * 12 + 12), i * 12); b.set(C.subarray(t * 12, t * 12 + 12), i * 12); }); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); q.setAttribute('aN', new THREE.BufferAttribute(a, 4, true)); q.setAttribute('aC', new THREE.BufferAttribute(b, 4, true)); return { geo: q, n: l.length * 3 }; }; return { hot: cut(hot), soft: cut(soft) };
 }

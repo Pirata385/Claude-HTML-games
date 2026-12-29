@@ -4,10 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS, RECIPES, recipesAt } from '../src/mortal/items.js';
 import { Mortal } from '../src/mortal/self.js';
-import { stepsOf, couldBe, timesOf, careOf, spared, pieces, wordOf, ACTS, TOOLS, NAMES, SPARE, LEARN, PLACE } from '../src/craft/steps.js';
-import { Meter, BEAT, lineOf } from '../src/craft/gestures.js';
+import { METALS } from '../src/mortal/metals.js';
+import { stepsOf, couldBe, timesOf, careOf, spared, pieces, wordOf, ACTS, TOOLS, NAMES, SPARE, LEARN, PLACE, metalIn } from '../src/craft/steps.js';
+import { Meter, BEAT, HOLD, lineOf } from '../src/craft/gestures.js';
 import { HEARTHS, lieOf, share, layoutOf, placesOf, onBoard, outOf, into, spotFor } from '../src/craft/layout.js';
-import { goodsOf, shapeOf, toneOf } from '../src/render/goods.js';
+import { goodsOf, halvesOf, shapeOf, toneOf } from '../src/render/goods.js';
 import { TOOL_IDS, toolShape } from '../src/render/table.js';
 const OWN = RECIPES.filter((r) => r.at === 'hand' || r.at === 'bench'), worker = () => { const m = new Mortal({ name: 'A' }); m.xp.craft = 1e6; m.bag = []; return m; };
 test('everything that hands and the bench can make has one or two motions, with a tool that lies there', () => {
@@ -41,6 +42,7 @@ test('everything on the table has a place of its own, within reach and off the b
 });
 test('before every kind of fire everything has its place, off the board and in sight', () => {
   for (const [kind, kinds] of [['fire', ['campfire', 'FIREPIT', 'HEARTH', 'STOVE', 'TOWN']], ['furnace', ['furnace', 'FURNACE']]]) for (const k of kinds) { const L = layoutOf(kind, k), T = TOOLS[kind], P = [...L.tools.slice(0, T.length), ...L.piles]; assert.ok(L.out > 0.7 && L.piles.length >= 8, k); for (let i = 0; i < P.length; i++) { assert.ok(Math.abs(P[i][0]) < L.view.w && !onBoard(L.board, ...P[i], 0), `${k}: ${P[i]}`); for (let j = i + 1; j < P.length; j++) assert.ok(Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) > 0.14, `${k}: ${P[i]} beside ${P[j]}`); } if (kind === 'fire') { for (const id of Object.values(PLACE)) assert.ok(L.gear[id][2] < L.done.z - 0.2, `${k}: ${id} stands on the fire`); assert.equal(!!L.up, !!HEARTHS[k].flat); } }
+  for (const k of ['anvil', 'ANVIL']) { const L = layoutOf('anvil', k), P = [...L.tools.slice(0, TOOLS.anvil.length), ...L.piles]; assert.ok(L.piles.length >= 18 && L.up > 0.5); for (let i = 0; i < P.length; i++) { assert.ok(Math.abs(P[i][0]) < L.view.w && !onBoard(L.board, ...P[i], 0) && Math.abs(P[i][0]) > 0.5, `${P[i]} lies on a table, not in the air`); for (let j = i + 1; j < P.length; j++) assert.ok(Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) > 0.14, `${P[i]} beside ${P[j]}`); } }
   for (const r of RECIPES.filter((q) => q.at === 'fire' || q.at === 'furnace')) { const s = stepsOf(r); assert.equal(s.length, 1, r.out); assert.ok(ACTS[s[0].id] && (!s[0].tool || TOOLS[r.at].includes(s[0].tool)), r.out); if (r.at === 'fire') assert.ok(PLACE[r.out], r.out); }
 });
 test('things that lie close together share the room, and none loses its place', () => {
@@ -56,4 +58,16 @@ test('a cloth is spread on level ground, before whoever kneels there', () => {
 test('every thing there is can be taken in hand', () => {
   const way = {}; for (const id of Object.keys(ITEMS)) { const e = goodsOf(id), p = e.geo.attributes.position.array; way[e.way] = (way[e.way] || 0) + 1; assert.ok(e.n > 0 && e.n % 3 === 0 && e.n < 9000, `${id}: ${e.n} corners`); assert.ok(Math.max(e.w, e.d) > 0.05 && Math.max(e.w, e.d, e.h) < 0.34, `${id}: ${[e.w, e.d, e.h]}`); let lo = 1e9; for (let i = 0; i < p.length; i++) { assert.ok(Number.isFinite(p[i]), id); if (i % 3 === 1) lo = Math.min(lo, p[i]); } assert.ok(Math.abs(lo) < 1e-6, `${id} stands on the table`); }
   assert.ok(way.own > 80 && way.held > 110, JSON.stringify(way)); for (const r of RECIPES) for (const k of Object.keys(r.need)) if (ITEMS[k].k === 'mat') assert.equal(shapeOf(k).way, 'own', `${k} is more than a picture`); const [a, b, c] = toneOf('potion_heal'); assert.ok(a > b * 1.6 && a > c * 1.4, 'a healing draught is red'); for (const t of TOOL_IDS) assert.ok(toolShape(t).count > 0);
+});
+
+test('at the anvil everything is heated before it is struck, cooled before it gets a handle, and powder never comes near the fire', () => {
+  for (const r of RECIPES.filter((q) => q.at === 'anvil')) { const l = stepsOf(r), ids = l.map((q) => q.id), at = (k) => ids.indexOf(k); assert.ok(l.length >= 2 && l.length <= 4, `${r.out}: ${ids}`); for (const q of l) assert.ok(ACTS[q.id] && q.n > 0 && (!q.tool || TOOLS.anvil.includes(q.tool)) && (!q.tool || NAMES[q.tool]), `${r.out}: ${q.id}`); if (r.need.powder) { assert.ok(at('heat') < 0, r.out); continue; } assert.ok(metalIn(r), r.out); assert.equal(at('heat'), 0, r.out); assert.equal(at('beat'), 1, r.out); for (const k of ['grip', 'strap', 'haft', 'set']) if (at(k) >= 0 && at('quench') >= 0) assert.ok(at(k) > at('quench'), r.out); }
+  const of = (id) => stepsOf(RECIPES.find((q) => q.out === id)).map((q) => q.id).join(' '); assert.equal(of('sword_iron'), 'heat beat quench grip'); assert.equal(of('band_gold'), 'heat beat bend quench'); assert.equal(of('axe_steel'), 'heat beat quench haft'); assert.equal(of('armour_iron'), 'heat beat quench strap'); assert.equal(of('tank1'), 'heat beat rivet'); assert.equal(metalIn(RECIPES.find((q) => q.out === 'k_rapier1')), 'iron');
+});
+test('what is held in the embers is best taken out when it glows, and nothing is ever spoilt', () => {
+  const held = (secs) => { const m = new Meter('hold'); let k = null, t = 0; m.down(0, 0, 0); for (; t < secs && k === null; t += 0.01) k = m.pass(0.01); return k === null ? m.up() : k; }; assert.equal(held(HOLD * 0.5), null, 'not yet'); assert.ok(held(HOLD) > 0.95); assert.ok(held(HOLD * 0.85) > 0.5 && held(HOLD * 0.85) < held(HOLD)); assert.ok(held(HOLD * 1.3) < held(HOLD) && held(HOLD * 1.3) > 0.3); assert.equal(held(99), 0.3, 'it is done all the same');
+  const m = new Meter('hold'); m.down(0, 0, 0); for (let i = 0; i < 60; i++) m.pass(0.01); m.up(); const was = m.warm; m.pass(0.5); assert.ok(m.warm < was && m.warm > was - 0.1, 'it cools slowly beside the fire'); m.down(0, 0, 1); let k = null; for (let i = 0; i < 200 && m.warm < 1; i++) k = m.pass(0.01); assert.equal(k, null); assert.ok(m.up() > 0.9, 'one may go on'); assert.equal(new Meter('hold').key(0), 0.5); assert.equal(new Meter('swing').pass(9), null);
+});
+test('the metal of a sword glows, its grip does not, and nothing of it is lost', () => {
+  for (const r of RECIPES.filter((q) => q.at === 'anvil')) { const k = metalIn(r), H = halvesOf(r.out, k ? METALS[k].c : [150, 150, 160]), e = goodsOf(r.out); assert.ok(H.hot && H.hot.n > 0, r.out); assert.equal(H.hot.n + (H.soft ? H.soft.n : 0), e.n, r.out); } for (const id of ['sword_iron', 'axe_steel', 'spear_iron', 'pick_iron', 'bow_steel', 'sword_gold']) assert.ok(halvesOf(id, METALS[ITEMS[id].of].c).soft, id);
 });

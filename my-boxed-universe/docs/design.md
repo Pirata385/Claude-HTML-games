@@ -1097,7 +1097,7 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 ## Etapa 5: classes, parte 2
 - **Quem pode (`who`, `rank` em `classes.js`):** Battlemage só humanos, Peacekeeper só Astranthropus a partir de Enforcer (terceira patente), Bestial só Azhurans. Um deus em corpo pode tudo. O nome é Battlemage porque "Mage" já é um grau da escola.
 - **Battlemage:** mais mana, magias mais baratas e fortes; armas um terço mais fracas, armadura de metal atrapalha as magias. Cajado e grimório soltam uma luz (`GLINT`) a cada golpe. Técnicas: Channel (parado, puxa mana), Twin spell (a próxima magia acontece duas vezes), Barrier (cúpula de 3,4 m por 8 s: ninguém entra, nem flecha), Overload (10 s de magia livre e mais forte, depois mana a zero).
-- **Peacekeeper:** punhos e marreta; nada o segura nem derruba (`poise`); arcos e armas de fogo não servem; voa um quarto mais devagar. Técnicas: Ground blow, Seize and throw (quem está no caminho também cai), Kneel, Fall from the sky. Com manoplas (`glove`) ainda se levantam árvores e rochas.
+- **Peacekeeper:** punhos e marreta; nada o segura nem derruba (`poise`); arcos e armas de fogo não servem; armas leves golpeiam um quarto mais devagar (2.5.2; antes era o voo). Técnicas: Ground blow, Seize and throw (quem está no caminho também cai), Kneel, Fall from the sky. Com manoplas (`glove`) ainda se levantam árvores e rochas.
 - **Bestial:** garras, artes do sangue e forma de dragão (`wyrm`); tudo que tem cabo quase não machuca. Só uma arma, as garras de osso. Técnicas: Rend (feridas que sangram), Roar (`a.awe`: foge por alguns segundos), Half a dragon (15 s), Heart of the dragon. Rend, Roar e Heart também valem na forma dragão.
 - **Mestres:** diante da escola de magia (sem escola no mundo, na maior cidade humana), junto ao anel de pedras, diante do templo dos elementos (`posts` em `masters.js`). O duelo do mago é à distância.
 - **Encomendas:** cada povo só pede o equipamento das classes que pode ter (`PEOPLE`, `suits`). O grimório é feito pelo encadernador.
@@ -1232,3 +1232,9 @@ Pedido: tecido só pelo tear; estabelecimentos com donos NPC, com a loja do caç
 - **Voo do Peacekeeper:** a classe tirava um quarto da velocidade de voo. Como se chega a ela subindo na legião, parecia que o fôlego a mais deixava a pessoa mais lenta (nível 6: 258 km/h; nível 9 com a classe: 216). Sem essa perda; a classe continua sem jeito para arcos e armas de fogo. `topsOf` só cresce com o treino.
 - **Avisos no ar:** plantas, poços, estátuas, fogueiras, forjas e camas mediam a distância só no plano. Agora contam a altura (`_over`, `_plant`), e acima de 16 m/s nada do chão aparece. Comida só para quem está mesmo perto; os que voam continuam podendo ser alimentados do ar.
 - Testes: `hollow` (8), `foes` (9), `classes`; no navegador `rebels`.
+
+## Peacekeeper: armas leves (versão 2.5.2)
+
+- No lugar da perda de voo, a classe tira 25% da velocidade de ataque com armas corpo a corpo leves (`light: 0.75` em `CLASSES`, aplicado em `handOf`). Leve (`isLight`) é a arma de mão, sem arco nem fogo, que golpeia em menos de 0,7 s: manoplas, garras, facas, espadas de uma mão, bastões, porretes, lanças e a chave do mecânico.
+- Não muda: marreta, espadão, foice, corrente, machado e picareta (então cortar árvore e minerar seguem iguais), nem as mãos nuas, que não são arma.
+- **Medido (dano por segundo):** no nível 20, manoplas Master 211 (eram 281) e marreta Master 195. Ainda o mais forte de perto; Swordfighter 175 a 186. Uma espada de aço nas mãos dele cai de 130 para 97.

@@ -20,7 +20,7 @@ export function putIn(l, id, n, most = TRUNK.most, at = null) { let left = Math.
 const placed = (x, z, r) => [clamp(mm(x), -mm(TRUNK.w / 2), mm(TRUNK.w / 2)), clamp(mm(z), -mm(TRUNK.d / 2), mm(TRUNK.d / 2)), turn(r || 0)];
 export const hasPlace = (e) => e.length >= 5 && [e[2], e[3], e[4]].every(fin);
 // Out of a save: what is not a place is forgotten, and the thing is laid somewhere when the chest is opened.
-export const cleanStack = (e, n) => (hasPlace(e) ? [e[0], n, clamp(Math.round(e[2]), -mm(TRUNK.w / 2), mm(TRUNK.w / 2)), clamp(Math.round(e[3]), -mm(TRUNK.d / 2), mm(TRUNK.d / 2)), turn(e[4])] : [e[0], n]);
+export const cleanStack = (e, n) => (hasPlace(e) ? [e[0], n, clamp(Math.round(e[2]), -mm(TRUNK.w / 2), mm(TRUNK.w / 2)), clamp(Math.round(e[3]), -mm(TRUNK.d / 2), mm(TRUNK.d / 2)), turn(e[4]), ...(Number.isInteger(e[5]) && e[5] >= 0 && e[5] < TRUNK.most ? [e[5]] /* its slot: slots.js */ : [])] : [e[0], n]);
 // ---- how it lies. size(id) -> { w, d, h } in metres, as large as it is in the chest
 const wide = (s) => (s.w + s.d) / 4;
 // Where each stack is, and how high: things that lie over each other lie upon each other. [{ e, x, y, z, r }]

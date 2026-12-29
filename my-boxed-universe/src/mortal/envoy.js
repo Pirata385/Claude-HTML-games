@@ -16,7 +16,7 @@ export function mission(l, k, r, reach, but = []) {
 }
 // One argument. o.said: those already used, o.faith: what has been gained so far. Returns { ok, end, d, best }
 export function argue(l, o, id, m, fame, r) {
-  const q = l.realm(o.b), e = l.tie(o.a, o.b), [best, worst] = LIKES[(q && q.rule && q.rule.trait) || 'wise'] || LIKES.wise; o.said = [...(o.said || []), id]; const d = (id === best ? 46 : id === worst ? -12 : 17) + r() * 12; o.faith = Math.round((o.faith || 0) + d); const need = (o.m === 'peace' ? 84 : 78) - clamp(e.v, -60, 60) * 0.25 - m.skill('speech') * 1.1 - fame * 0.22; const ok = o.faith >= need; return { ok, end: ok || o.said.length >= 3, d, best: id === best, left: 3 - o.said.length };
+  const q = l.realm(o.b), e = l.tie(o.a, o.b), [best, worst] = LIKES[(q && q.rule && q.rule.trait) || 'wise'] || LIKES.wise; o.said = [...(o.said || []), id]; const d = (id === best ? 46 : id === worst ? -12 : 17) + r() * 12; o.faith = Math.round((o.faith || 0) + d); const need = (o.m === 'peace' ? 84 : 78) - clamp(e.v, -60, 60) * 0.25 - m.tongue * 1.1 - fame * 0.22; const ok = o.faith >= need; return { ok, end: ok || o.said.length >= 3, d, best: id === best, left: 3 - o.said.length };
 }
 // What it leads to.
 export function agree(l, o) {

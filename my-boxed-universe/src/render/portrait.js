@@ -9,6 +9,8 @@ import { buildBody } from '../creatures/body.js';
 import { poseBody } from '../creatures/pose.js';
 import { buildHuman, poseHuman, humanRig } from '../creatures/human.js';
 import { buildAzhuran, azRig } from '../creatures/azhuran.js';
+import { buildKit } from '../creatures/regalia.js';
+import { heroBody, wardrobe } from './heroes.js';
 const FAR_UP = 9000, KEEP = ['uSun', 'uSky', 'uGnd', 'uGlow', 'uCam', 'uBulb', 'uFog', 'uShadowInfo', 'uSense', 'uZoom', 'uVex', 'uFocal', 'uFogMax'], WHITE = [0xffffff, 0xffffff, 0xffffff, 0xffffff], PAPER = [244, 234, 211];
 export class Portraits {
   constructor(gfx) { this.gfx = gfx; this.actors = null; this.rigs = new Map(); this.kept = new Map(); this.cam = new THREE.PerspectiveCamera(20, 1, 0.05, 900); this.rt = null; }
@@ -27,6 +29,11 @@ export class Portraits {
     const r = this.gfx.r, A = this.actors, c = this.cam, was = KEEP.map((k) => { const v = U[k].value; return typeof v === 'number' ? v : v.clone(); }); if (!this.rt || this.rt.width < w || this.rt.height < h) { if (this.rt) this.rt.dispose(); this.rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
     U.uSun.value.set(1.6, 1.5, 1.25); U.uSky.value.set(0.3, 0.36, 0.46); U.uGnd.value.set(0.24, 0.19, 0.15); U.uGlow.value.set(0, 0, 0); U.uFog.value.set(0, 0, 0, 0); U.uFogMax.value = 0; U.uShadowInfo.value.w = 0; U.uSense.value = 0; U.uZoom.value = 1; U.uVex.value = 1; aim(c); U.uCam.value.copy(c.position); U.uFocal.value = h / (2 * Math.tan(c.fov * Math.PI / 360)); A.begin(); put(); A.end();
     const px = this.px = new Uint8Array(w * h * 4), clear = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha(); this.rt.viewport.set(0, 0, w, h); r.setRenderTarget(this.rt); r.setClearColor(0x000000, 0); r.clear(true, true, false); r.render(A.group, c); r.readRenderTargetPixels(this.rt, 0, 0, w, h, px); r.setRenderTarget(null); r.setClearColor(clear, alpha); KEEP.forEach((k, i) => { if (typeof was[i] === 'number') U[k].value = was[i]; else U[k].value.copy(was[i]); });
+  }
+  // Somebody from head to foot with everything they wear, for when there is no room to step before them. b: the player's body (hero/rider.js)
+  figure(canvas, b, turn = 0) {
+    this.actors = this.actors || new Actors(1); const w = canvas.width, h = canvas.height, A = this.actors, B = heroBody(A, b.blood), D = b.dress, s = D.scale || 1, y = FAR_UP + 0.99 * s, d = 2.3 * s / (2 * Math.tan(Math.PI / 18)); this._shoot(w, h, (c) => { c.aspect = w / h; c.near = 0.5; c.far = 40; c.updateProjectionMatrix(); c.position.set(0, y + 0.35, d); c.lookAt(0, y, 0); c.updateMatrixWorld(); U.uBulb.value.set(-2.5, y + 3.2, 4); }, () => { const at = A.room(B.rig.bones.length), P = [0, 0, FAR_UP, 0, s, turn, at]; poseHuman({ ph: 0, sp: 0, run: 0, t: 1.4, seed: 1, look: 0, hold: D.like || D.hold, a: 0, act: '' }, A.bones, at * 4, B.rig); A.put(B.kind, ...P, 1.5 + 8 * (D.metal || 0), D.tints, D.mask, D.hold); if (D.kit) A.put(A.kind(`kit~${D.kit}`, () => [buildKit(D.kit, 1), null]), ...P, 1.5, D.tints, 0, 0); if (D.wear) A.put(wardrobe(A, D.wear), ...P, 1.5, D.wear.tints, D.wear.mask, D.wear.hold); });
+    const px = this.px, g = canvas.getContext('2d'), im = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = ((h - 1 - y) * w + x) * 4, o = (y * w + x) * 4; if (px[a + 3] < 128) continue; for (let e = 0; e < 3; e++) im.data[o + e] = Math.min(255, px[a + e] * 0.96 + 8); im.data[o + 3] = 255; } g.putImageData(im, 0, 0); return true;
   }
   // Draws into a canvas. st: what it is doing (see poseBody), t: seconds, turn: where we look from, close: less than 1 for a nearer look.
   draw(id, canvas, st = {}, t = 1.2, turn = 0.6, close = 1) {

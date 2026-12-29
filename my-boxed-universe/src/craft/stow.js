@@ -30,7 +30,7 @@ export function freeSpot(l, id, size) { const O = lies(l, size).filter(Boolean),
 // Everything that has no place yet gets one. Returns whether something was laid down.
 export function settle(l, size) { let any = false; for (let i = 0; i < l.length; i++) { const e = l[i]; if (hasPlace(e)) continue; const at = freeSpot(l.filter((q) => q !== e && hasPlace(q)), e[0], size); e.splice(2, 9, ...placed(at.x, at.z, 0)); any = true; } return any; }
 // Tidied up: one stack of each kind, or as many as it takes, the large ones at the bottom, like beside like.
-const ORDER = ['hand', 'off', 'body', 'band', 'aide', 'charm', 'ammo', 'place', 'goods', 'mat', 'food', 'potion', 'misc', 'book', 'quest'];
+const ORDER = ['hand', 'off', 'body', 'wear', 'band', 'aide', 'charm', 'ammo', 'place', 'goods', 'mat', 'food', 'potion', 'misc', 'book', 'quest'];
 export function tidy(l, size) { const m = new Map(); for (const e of l) m.set(e[0], (m.get(e[0]) || 0) + e[1]); const rank = (id) => { const i = ORDER.indexOf(ITEMS[id].k); return i < 0 ? 99 : i; }, ids = [...m.keys()].sort((a, b) => rank(a) - rank(b) || size(b).h - size(a).h || (a < b ? -1 : 1)); l.length = 0; for (const id of ids) putIn(l, id, m.get(id), 1e9); settle(l, size); return l; }
 // ---- shelves
 export const hasBoard = (k, e, i = 2) => SHELVES[k] && [e[i], e[i + 1], e[i + 2]].every(fin) && e[i + 1] >= 0 && e[i + 1] < SHELVES[k].y.length;
@@ -49,7 +49,7 @@ const ROWS = [3, 2, 1];
 export const rackOf = (e, i, racks) => (hasBoard('WARES', e, 4) && fin(e[3]) && e[3] >= 0 && e[3] < racks ? { rack: e[3], x: e[4] / 1000, b: e[5], r: e[6], up: e[7] } : { rack: Math.floor(i / 9), x: [-0.53, 0, 0.53][i % 9 % 3], b: ROWS[Math.floor(i % 9 / 3)], r: 0, up: undefined });
 export const cleanWare = (e) => (hasBoard('WARES', e, 4) && fin(e[3]) && e[3] >= 0 ? [clamp(Math.floor(e[3]), 0, 8), ...stood('WARES', e[4] / 1000, e[5], e[6], e[7])] : []);
 // ---- into a box and out of it. Calorisites keep how worn they are. q: { bag, worn }
-export function give(q, m, id, n, most, at) { const had = countIn(q.bag, id), w = m.worn[id] || 0, k = putIn(q.bag, id, Math.min(n, m.count(id)), most, at); if (!k) return 0; m.take(id, k); if (STONES[id]) q.worn = { ...(q.worn || {}), [id]: blend(had, (q.worn || {})[id], k, w) }; return k; }
+export function give(q, m, id, n, most, at) { const had = countIn(q.bag, id), w = m.worn[id] || 0, k = putIn(q.bag, id, Math.min(n, m.spare(id)), most, at); if (!k) return 0; m.take(id, k); if (STONES[id]) q.worn = { ...(q.worn || {}), [id]: blend(had, (q.worn || {})[id], k, w) }; return k; }
 // The same, onto one certain stack.
-export function giveTo(q, m, e, n) { const id = e[0], k = Math.min(n, STACK - e[1], m.count(id)); if (k < 1) return 0; const had = countIn(q.bag, id), w = m.worn[id] || 0; e[1] += k; m.take(id, k); if (STONES[id]) q.worn = { ...(q.worn || {}), [id]: blend(had, (q.worn || {})[id], k, w) }; return k; }
+export function giveTo(q, m, e, n) { const id = e[0], k = Math.min(n, STACK - e[1], m.spare(id)); if (k < 1) return 0; const had = countIn(q.bag, id), w = m.worn[id] || 0; e[1] += k; m.take(id, k); if (STONES[id]) q.worn = { ...(q.worn || {}), [id]: blend(had, (q.worn || {})[id], k, w) }; return k; }
 export function fetch(q, m, id, n) { const k = m.add(id, Math.min(n, countIn(q.bag, id)), (q.worn || {})[id]); return k; }

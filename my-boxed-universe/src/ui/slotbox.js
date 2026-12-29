@@ -6,7 +6,7 @@ import { BAG, BOX, inSlot, settleSlots, moveSlot, sendOver, sortSlots } from '..
 import { sizeIn } from '../render/showcase.js';
 import { glyph } from './glyphs.js';
 import { el } from './dom.js';
-const HALF = 380, TWICE = 380, ORDER = ['hand', 'off', 'body', 'aide', 'band', 'charm', 'ammo', 'food', 'potion', 'place', 'book', 'quest', 'misc', 'goods', 'mat'];
+const HALF = 380, TWICE = 380, ORDER = ['hand', 'off', 'body', 'wear', 'aide', 'band', 'charm', 'ammo', 'food', 'potion', 'place', 'book', 'quest', 'misc', 'goods', 'mat'];
 export const rankOf = (id) => { const i = ORDER.indexOf(ITEMS[id].k); return i < 0 ? 99 : i; };
 export class SlotBox {
   constructor(M) { this.M = M; this.many = 'all'; this.on = false; }
@@ -18,7 +18,7 @@ export class SlotBox {
     M.sheet('chest', 'wide tall slotted', 'Chest', el('div', { class: 'above' }, M.ui.choice('At a time', [['all', 'All'], ['half', 'Half'], ['one', 'One']], this.many, (v) => { this.many = v; }, 'tight'), el('span', { class: 'grow' }), el('button', { onclick: () => { sortSlots(this.box, rankOf); this._after('step'); } }, 'Sort the chest'), spot || q.yaw === undefined ? '' : el('button', { onclick: () => { M.close(); M.H.unset(q); } }, 'Take it along')), this.body); this.on = true; const modal = M.ui.modal, gone = modal.gone; modal.gone = () => { this.on = false; if (gone) gone(); M.app.sound.play('chest', 0.35); }; M.app.sound.play('chest', 0.6); this.draw(); return true;
   }
   draw() {
-    const worn = Object.values(this.m.gear); for (const Z of [this.box, this.bag]) { const room = Math.max(Z.room, ...Z.l.map((e) => e[Z.k] + 1)), by = new Map(Z.l.map((e) => [e[Z.k], e])); this.count[Z.id].textContent = `${Z.l.length} of ${Z.room}`; this.side[Z.id].replaceChildren(...Array.from({ length: room }, (_, s) => { const e = by.get(s), I = e && ITEMS[e[0]], on = this.sel && this.sel.Z === Z && this.sel.e === e && e; return el('button', { class: `slot${e ? ' full' : ''}${on ? ' sel' : ''}${e && Z === this.bag && worn.includes(e[0]) ? ' worn' : ''}`, 'data-zone': Z.id, 'data-slot': String(s), title: e ? I.n : '', 'aria-label': e ? `Slot ${s + 1}: ${I.n}, ${e[1]}` : `Slot ${s + 1}, empty`, 'aria-pressed': on ? 'true' : 'false', html: e ? glyph(e[0]) : '', onclick: (ev) => { if (!ev.detail) this._tap(Z, s); } }, e && e[1] > 1 ? el('small', {}, String(e[1])) : null); })); }
+    for (const Z of [this.box, this.bag]) { const room = Math.max(Z.room, ...Z.l.map((e) => e[Z.k] + 1)), by = new Map(Z.l.map((e) => [e[Z.k], e])); this.count[Z.id].textContent = `${Z.l.length} of ${Z.room}`; this.side[Z.id].replaceChildren(...Array.from({ length: room }, (_, s) => { const e = by.get(s), I = e && ITEMS[e[0]], on = this.sel && this.sel.Z === Z && this.sel.e === e && e; return el('button', { class: `slot${e ? ' full' : ''}${on ? ' sel' : ''}`, 'data-zone': Z.id, 'data-slot': String(s), title: e ? I.n : '', 'aria-label': e ? `Slot ${s + 1}: ${I.n}, ${e[1]}` : `Slot ${s + 1}, empty`, 'aria-pressed': on ? 'true' : 'false', html: e ? glyph(e[0]) : '', onclick: (ev) => { if (!ev.detail) this._tap(Z, s); } }, e && e[1] > 1 ? el('small', {}, String(e[1])) : null); })); }
   }
   _n(e, half) { return half || this.many === 'half' ? Math.ceil(e[1] / 2) : this.many === 'one' ? 1 : e[1]; }
   _slot(x, y) { const n = document.elementFromPoint(x, y), b = n && n.closest && n.closest('[data-slot]'); return b && this.body.contains(b) ? { Z: b.dataset.zone === 'box' ? this.box : this.bag, s: +b.dataset.slot } : null; }

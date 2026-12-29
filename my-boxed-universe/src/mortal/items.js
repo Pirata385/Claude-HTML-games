@@ -1,5 +1,6 @@
 // Everything a mortal can carry, wear, eat or set down, and how it is made. Plain data.
 //   n: name, k: kind, v: worth in coins, wild: lies somewhere in the world, shop: sold by people, rare: only in chests
+import { CLOTHES } from '../craft/clothes.js';
 import { METALS } from './metals.js';
 import { regalia, patterns } from './regalia.js';
 import { machinesIn, plans } from './arsenal.js';
@@ -51,7 +52,7 @@ const engine = (id, n, v, era, model, craft, o = {}) => add(id, n, 'place', v, {
 engine('motor', 'Motor car', 420, 5, 'MOTOR', { top: 15, long: 1.7, wide: 0.75, arm: 3.4, seat: [0.3, 0.0, -0.6], open: 1 }); engine('car', 'Car', 760, 6, 'CAR', { top: 33, long: 2.15, wide: 0.88, arm: 3.8, seat: [0.3, -0.5, -0.1] }); engine('plane', 'Propeller plane', 1500, 5, 'PROP', { top: 52, long: 3.2, wide: 4.4, fly: 1, arm: 9, seat: [0, 0.08, -0.7], open: 1 }); engine('steamer', 'Steamship', 1250, 5, 'STEAMER', { arm: 13, seat: [0, 3.62, 3.4], open: 1, long: 9.5, deep: 1.6 }, { boat: 15, steam: 1 }); machinesIn(add);
 // ---- what people of a trade make for others (callings.js). kit: the piece of furniture it is, for a house of one's own
 const ware = (id, n, v, o = {}) => add(id, n, 'goods', v, o); ware('made_stool', 'Stool', 7, { kit: 'STOOL' }); ware('made_chair', 'Chair', 13, { kit: 'CHAIR' }); ware('made_table', 'Table', 24, { kit: 'TABLE' }); ware('made_bed', 'Bed', 46, { kit: 'BED' }); ware('made_wardrobe', 'Wardrobe', 42, { kit: 'WARDROBE' }); ware('made_cradle', 'Cradle', 34);
-ware('shirt', 'Linen shirt', 24); ware('dress', 'Festive dress', 58); ware('blanket', 'Woven blanket', 20); ware('hat', 'Felt hat', 15); add('cloak', 'Travelling cloak', 'body', 40, { guard: 0.05, warm: 0.75, look: 'cloak' });
+ware('blanket', 'Woven blanket', 20); for (const [id, { n, v, on, warm, shade, tread }] of Object.entries(CLOTHES)) add(id, n, 'wear', v, { on, ...(warm ? { warm } : {}), ...(shade ? { shade } : {}), ...(tread ? { tread, perk: { sprint: tread } } : {}) });
 ware('brooch', 'Silver brooch', 72); ware('earrings', 'Earrings', 128); ware('mirror', 'Hand mirror', 88); ware('soap', 'Herb soap', 14); add('salve', 'Burn salve', 'potion', 19, { hp: 25 }); add('potion_warm', 'Warming draught', 'potion', 18, { warm: 300 });
 eat('soup', 'Mushroom soup', 12, 40, { hp: 8, warm: 40 }); eat('broth', 'Bone broth', 11, 34, { hp: 10, warm: 80 }); ware('cup', 'Drinking horn', 19); ware('comb', 'Horn comb', 9); add('bugle', 'Hunting horn', 'misc', 34, { blow: 1, note: 'Blow it: your animals come from far, and small beasts run.' }); eat('pie', 'Berry pie', 18, 52, { hp: 10 }); eat('cake', 'Honey cake', 26, 46, { hp: 14 }); ware('paper', 'Bundle of paper', 10); ware('ledger', 'Ledger', 38); ware('almanac', 'Almanac', 52); ware('lantern', 'Storm lantern', 48, { era: 5 }); ware('watch', 'Pocket watch', 190, { era: 5 });
 // ---- jewels, and relics from old halls. charm: what it does while it is worn
@@ -87,7 +88,7 @@ late('motor', { iron: 8, wood: 10, hide: 6 }, 'bench', 18); late('plane', { wood
 late('round', { iron: 2, powder: 3 }, 'anvil', 12, 12); late('rocket', { iron: 1, powder: 4, cloth: 1 }, 'anvil', 13, 10); plans(mk);
 // For the shelves of a shop.
 mk('made_stool', { wood: 2 }, 'bench'); mk('made_chair', { wood: 3, stick: 1 }, 'bench', { lvl: 1 }); mk('made_table', { wood: 6 }, 'bench', { lvl: 2 }); mk('made_bed', { wood: 8, cloth: 2 }, 'bench', { lvl: 5 }); mk('made_wardrobe', { wood: 12 }, 'bench', { lvl: 7 }); mk('made_cradle', { wood: 6, cloth: 1 }, 'bench', { lvl: 6 });
-mk('hat', { hide: 1, feather: 1 }, 'bench'); mk('blanket', { cloth: 1, hide: 1 }, 'loom', { lvl: 1 }); mk('shirt', { cloth: 2 }, 'loom', { lvl: 3 }); mk('cloak', { cloth: 3, hide: 1 }, 'loom', { lvl: 5 }); mk('dress', { cloth: 4, feather: 3 }, 'loom', { lvl: 9 });
+mk('blanket', { cloth: 1, hide: 1 }, 'loom', { lvl: 1 }); for (const [id, { need, at, lvl }] of Object.entries(CLOTHES)) mk(id, need, at, { lvl });
 mk('brooch', { silver: 1 }, 'anvil', { lvl: 5 }); mk('earrings', { gold: 1, crystal: 1 }, 'anvil', { lvl: 10 }); mk('mirror', { silver: 1, crystal: 1 }, 'anvil', { lvl: 8 }); mk('soap', { herb: 2, hide: 1 }, 'bench', { n: 2 }); mk('salve', { herb: 2, honey: 1 }, 'bench', { lvl: 2 }); mk('potion_warm', { herb: 2, berries: 3 }, 'bench', { lvl: 4 });
 mk('soup', { mushroom: 2, herb: 1 }, 'fire'); mk('broth', { bone: 3, herb: 1 }, 'fire'); mk('cup', { horn: 1, hide: 1 }, 'bench', { lvl: 2 }); mk('comb', { horn: 1 }, 'bench', { lvl: 1, n: 2 }); mk('bugle', { horn: 2, hide: 1 }, 'bench', { lvl: 4 }); mk('pie', { wheat: 3, berries: 5 }, 'fire', { lvl: 3 }); mk('cake', { wheat: 3, honey: 1, berries: 2 }, 'fire', { lvl: 6 }); mk('paper', { cloth: 1 }, 'bench', { n: 2 }); mk('ledger', { hide: 1, paper: 2 }, 'bench', { lvl: 3 }); mk('almanac', { book_empty: 1, feather: 2 }, 'bench', { lvl: 8 }); late('lantern', { iron: 1, cloth: 1 }, 'anvil', 9); late('watch', { silver: 1, steel: 1 }, 'anvil', 16);
 patterns(mk);

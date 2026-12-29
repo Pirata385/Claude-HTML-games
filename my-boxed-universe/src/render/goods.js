@@ -17,6 +17,9 @@ import { K } from '../build/kinds.js';
 import { textOf } from '../books/own.js';
 import { TAKES, dyeOf, colourOf } from '../craft/dyes.js';
 import { garment } from './cloth.js';
+import { FINERY, cuff } from './finery.js';
+import { PATTERNS } from '../craft/patterns.js';
+import { A, buildAttire } from '../creatures/attire.js';
 const g = () => new Geo(), k = (c, f) => c.map((v) => Math.min(255, v * f)), T6 = 6.2832, GLOW = 1;
 const WOOD = [170, 122, 76], CUT = [216, 178, 122], BARK = [112, 80, 54], ROCK = [136, 128, 122], CLAY = [176, 112, 78], CREAM = [238, 226, 200], IRON = [104, 108, 120], GOLD = [240, 192, 84], TWINE = [206, 180, 128], RED = [186, 52, 46], LEAF = [92, 146, 70], HIDE = [182, 132, 88], GLASS = [196, 222, 226];
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), metal = (id) => (METALS[id] ? METALS[id].c : [184, 116, 66]), GEMS = ['corblue', 'corred', 'nephrite', 'vesperite', 'dawndosite'];
@@ -84,6 +87,7 @@ for (const t of ['bronze', 'iron', 'steel', 'silver', 'gold', 'titanium', 'lead'
 for (const t of ['titanium', 'lead', 'cobalt', 'chromium', 'platinum', 'tungsten', ...GEMS]) SHAPES[`${t}_ore`] = () => ore(metal(t), t.length);
 SHAPES.corblue = () => cutgem(metal('corblue'), 1.1); SHAPES.corred = () => cutgem(metal('corred'), 1.1); SHAPES.nephrite = () => lumps(g(), [[0, 0, 0.044], [0.034, 0.026, 0.022]], metal('nephrite'), 0.66, 0.05); SHAPES.vesperite = () => shards([104, 122, 244], 0.4); SHAPES.dawndosite = () => shards([250, 176, 84], 0.4);
 for (const [t, c] of Object.entries({ emberite: [244, 72, 44], incendite: [255, 152, 40], ignisite: [72, 160, 255], thermorite: [76, 236, 104], ardorite: [255, 108, 196], pyrodite: [255, 246, 226] })) SHAPES[t] = () => { const q = lumps(g(), [[-0.022, 0, 0.038], [0.03, 0.012, 0.028]], k(c, 0.42), 0.86, 0.2); for (let i = 0; i < 8; i++) { const a = i * 2.4, u = 0.3 + 0.6 * ((i * 7) % 5) / 5, y = Math.sqrt(1 - u * u); q.blob([-0.022 + Math.cos(a) * u * 0.038, 0.028 + y * 0.034, Math.sin(a) * u * 0.038], 0.0085, c, GLOW, 0, 0.8, 0.1, i); } return q; };
+Object.assign(SHAPES, FINERY); for (const t of Object.keys(METALS)) SHAPES[`band_${t}`] = () => cuff(metal(t), GEMS.includes(t) || !!METALS[t].hours || METALS[t].rank > 5 ? 1 : 0); SHAPES.robe_mage = () => garment('vestment', [92, 82, 128]);
 // ---- what people hold and wear, out of their own mesh
 const DYES = { 1: [214, 160, 124], 2: [148, 96, 58], 3: [186, 146, 96], 4: [92, 62, 44], 6: [96, 74, 60] }, DUSK = [[150, 246, 240], [92, 92, 255], [84, 176, 255]], DAWN = [[255, 158, 178], [255, 204, 62], [255, 150, 40]];
 let folk = null;
@@ -99,6 +103,15 @@ function held(I) {
   const M = I.of && METALS[I.of], of = M ? Object.assign(M.c.slice(), { wood: I.bow }) : null, cr = I.of === 'vesperite' ? DUSK : I.of === 'dawndosite' ? DAWN : null; if (I.piece) return cutOut(buildKit(`${I.piece}${I.fine}`, 1), () => true, of, false); folk = folk || buildHuman(1); const id = cr ? { SWORD: G.CSWORD, SPEAR: G.CSPEAR, BOW: G.CBOW }[I.hold] || G[I.hold] : G[I.hold]; if (id === undefined) return null; const q = cutOut(folk, (e) => e === id, of || (I.tier ? [172, 178, 190] : null), false, { ...DYES, 2: [150, 60, 48], 3: I.metal ? [150, 154, 166] : [156, 108, 66] }, cr); return q.count ? q : null;
 }
 function wornBy(I) { const s = buildKit(`${I.piece}${I.fine}`, 1); return s.count ? cutOut(s, () => true, null, true) : null; }
+// Armour lies on its back: the plates and the helm of the body itself, in their own metal.
+function suit(id, I) {
+  folk = folk || buildHuman(1); shoes || standing('boots'); const near = (q) => { for (let i = 0; i < q.p.length; i += 3) if (q.p[i + 2] < -1.6) q.p[i + 2] += 0.13; return q; }, cr = I.of === 'vesperite' ? DUSK : I.of === 'dawndosite' ? DAWN : null, c = I.of && METALS[I.of] ? METALS[I.of].c : null;
+  if (I.look === 'fur') { const q = cutOut(shoes, (e) => e === A.MANTLE || e === A.CLOAK, null, true, { ...DYES, 6: [150, 118, 84] }); for (let i = 0; i < 11; i++) { const a = i / 11 * T6; q.blob([Math.cos(a) * 0.13, 0.03 + Math.sin(a) * 0.05, -1.45 - Math.sin(a) * 0.02], 0.055, k([206, 180, 142], 0.9 + 0.06 * (i % 3)), 0, 0, 0.8, 0.2, i); } return q; }
+  if (I.look === 'leather') return cutOut(folk, (e) => e === G.ARMOUR, [134, 88, 54], true); if (I.look === 'legion') return cutOut(folk, (e) => e === G.ARMOUR || e === G.MAN || e === G.TUNIC, [214, 218, 230], true, { ...DYES, 2: [228, 230, 236] }); return c ? near(cutOut(folk, (e) => e === G.ARMOUR || e === G.HELM || (cr && e === G.CREST), c, true, DYES, cr)) : null;
+}
+// Hats and shoes stand as they are worn: a pair is a pair.
+const STANDS = { straw_hat: A.STRAW, beret: A.BERET, boots: A.BOOTS, sandals: A.SANDALS }; let shoes = null;
+function standing(id, c) { if (!shoes) { const s = buildAttire(1); shoes = { n: s.n, p: s.p, b: s.b, c: s.c, count: s.count }; for (let i = 0; i < s.count; i++) if (s.c[i * 4 + 3] === 1) s.n[i * 4 + 3] = 99; /* without the foot in it */ } const q = cutOut(shoes, (e) => e === STANDS[id], null, false, { ...DYES, 4: c || DYES[4] }), o = q.p; for (let i = 0; i < o.length; i += 3) [o[i], o[i + 1], o[i + 2]] = [o[i + 1], o[i], -o[i + 2]]; for (let i = 0; i < q.n.length; i += 4) [q.n[i], q.n[i + 1], q.n[i + 2]] = [q.n[i + 1], q.n[i], -q.n[i + 2]]; if (id === 'boots' || id === 'sandals') for (let i = 0; i < o.length; i += 3) o[i] *= 0.82; return q; }
 // ---- what is set down, and what drives: small enough for a table
 const MADE = { campfire: 'CAMPFIRE', tent: 'TENT', workbench: 'WORKBENCH', loom: 'LOOM', furnace: 'FURNACE', anvil: 'ANVIL', chest: 'CHEST', raft: 'RAFT', boat: 'BOAT', claim: 'CLAIM', shell: 'SHELL', rocket: 'ROCKET' }, DRIVEN = { motor: K.MOTOR, car: K.CAR, plane: K.PROP, steamer: K.STEAMER, scout1: K.SCOUT1, tank1: K.PANZER1, rocket1: K.LAUNCH1, scout2: K.SCOUT2, tank2: K.PANZER2, rocket2: K.LAUNCH2 }, PAINT = { claim: [186, 52, 44], motor: [150, 36, 34], car: [62, 112, 168], plane: [206, 74, 58], steamer: [60, 64, 76] };
 // Colours that say 'mine is given by whoever drew this' become plain ones.
@@ -114,7 +127,7 @@ export function cookie(P, s = 0.2 / 16, h = 0.016) {
 const bounds = (p) => { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 3) for (let j = 0; j < 3; j++) { a[j] = Math.min(a[j], p[i + j]); b[j] = Math.max(b[j], p[i + j]); } return [a, b]; };
 // How a thing is shaped: which of the ways above. For the tests, and to see at a glance what still is only its picture.
 export function shapeOf(id, dye = dyeOf(id)) {
-  const I = ITEMS[id]; let q = null, way = 'own'; if (TAKES[id]) q = garment(id, colourOf(id, dye)); else if (SHAPES[id]) q = SHAPES[id](); if (!q && I && I.k === 'book') { q = textOf(id) ? cookie(pixels(id)) : book([120, 60, 50]); way = 'picture'; } if (!q && I && (I.k === 'hand' || I.k === 'off') && (I.hold || I.piece)) { q = held(I); way = 'held'; } if ((!q || !q.count) && I && (I.k === 'aide' || I.k === 'body') && I.piece) { q = wornBy(I); way = 'worn'; } if ((!q || !q.count) && I) { q = small(id, I); way = 'small'; } if (!q || !q.count) { q = cookie(pixels(id)); way = 'picture'; }
+  const I = ITEMS[id]; let q = null, way = 'own'; if (PATTERNS[id] && TAKES[id]) q = garment(id, colourOf(id, dye)); else if (STANDS[id] && !SHAPES[id]) { q = standing(id, colourOf(id, dye)); way = 'worn'; } else if (SHAPES[id]) q = SHAPES[id](); if (!q && I && I.k === 'book') { q = textOf(id) ? cookie(pixels(id)) : book([120, 60, 50]); way = 'picture'; } if (!q && I && (I.k === 'hand' || I.k === 'off') && (I.hold || I.piece)) { q = held(I); way = 'held'; } if ((!q || !q.count) && I && (I.k === 'aide' || I.k === 'body') && I.piece) { q = wornBy(I); way = 'worn'; } if ((!q || !q.count) && I && I.k === 'body') { q = suit(id, I); way = 'worn'; } if ((!q || !q.count) && I) { q = small(id, I); way = 'small'; } if (!q || !q.count) { q = cookie(pixels(id)); way = 'picture'; }
   return { q, way };
 }
 const kept = new Map(), tones = new Map();

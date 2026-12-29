@@ -2,6 +2,7 @@
 // it: those belong to the dragon. It has twelve bones more than a human. The parts share one mesh and are picked by the mask,
 // in the places of hats and guns that this people never wears. A body made for one person (the player) has its own horns,
 // tail and wings built in and can wear everything else.
+import { styleOf, darkOf } from './styles.js';
 import { Skin } from './skin.js';
 import { LOC, shapes } from './pose.js';
 import { G, HB, humanRig, HUMAN_FLESH, buildHuman, bits, pack } from './human.js';
@@ -64,7 +65,8 @@ export function buildAzhuran(d = 1, blood = null) {
 }
 // ---- clothes: long, dark and split for the tail; what shows rank are the horns and the hem. No hat fits over horns.
 const DUSK = [[62, 58, 74], [88, 64, 62], [56, 74, 78], [96, 84, 66], [74, 66, 92], [108, 96, 88]], HEM = [[186, 150, 78], [150, 158, 170], [160, 84, 66], [92, 132, 128]];
-export function dressAzhuran({ roll, cul, era = 0, job, sex, old = 0, banner = [160, 60, 50], blood, own: mine = false /* a body made for one person has its horns built in */ }) {
+export function dressAzhuran(o) { const w = horned(o), r = (i) => { const v = Math.sin(o.roll * 127.1 + i * 311.7) * 43758.5453; return v - Math.floor(v); }; return { ...w, ...styleOf(w.mask, r, { era: o.era || 0, dark: darkOf(w.tints[0]), kid: o.job === 'child', old: o.old, horned: true }) }; }
+function horned({ roll, cul, era = 0, job, sex, old = 0, banner = [160, 60, 50], blood, own: mine = false /* a body made for one person has its horns built in */ }) {
   const c = CULTURES[cul], r = (i) => { const v = Math.sin(roll * 127.1 + i * 311.7) * 43758.5453; return v - Math.floor(v); }, skin = SKIN[clamp(Math.floor(r(1) * 7), 0, 6)], hair = old > 0.6 ? [206, 202, 196] : HAIR[clamp(Math.floor(r(2) * 7), 0, 6)], rank = rankOf(blood.horns), fight = job === 'soldier' || job === 'archer' || job === 'captain' || job === 'guard', high = rank === 'royal' || rank === 'noble' || rank === 'chosen', el = AFFINITY[blood.els[0]].c, own = c.cloth[Math.floor(r(3) * c.cloth.length)], A = job === 'ruler' || (fight && era > 0) ? banner : rank === 'chosen' ? el.map((v) => v * 0.45 + 50) : job === 'priest' ? [226, 220, 208] : high ? own : era === 0 ? [118, 94, 72] : DUSK[Math.floor(r(3) * DUSK.length)], Bc = high ? HEM[Math.floor(r(4) * HEM.length)] : era === 0 ? skin.map((v) => v * 0.9) : DUSK[Math.floor(r(4) * DUSK.length)].map((v) => v * 0.8);
   const g = [sex ? G.WOMAN : G.MAN, (high && !fight) || job === 'priest' || (sex && era > 0 && !fight && r(5) < 0.45) ? G.ROBE : G.TUNIC, sex ? (r(6) < 0.62 ? G.LONG : G.BUN) : r(6) < 0.55 ? G.SHORT : G.LONG]; if (!sex && job !== 'child' && r(7) < (old > 0.4 ? 0.7 : 0.28)) g.push(G.BEARD); if (!blood.wings && (job === 'ruler' || job === 'captain' || rank === 'chosen' || (high && r(8) < 0.6))) g.push(G.CAPE);
   if (fight) { if (era > 1) g.push(G.ARMOUR); g.push(job === 'archer' ? G.BOW : job === 'captain' || (era > 1 && r(8) < 0.5) ? G.SWORD : G.SPEAR); if (job !== 'archer' && r(9) < 0.45) g.push(G.SHIELD); } else if (job === 'ruler' || job === 'priest') g.push(G.STAFF); else if (job === 'farmer') g.push(G.HOE); else if (job === 'woodcutter') g.push(G.AXE); else if (job === 'builder' || job === 'smith') g.push(G.HAMMER); else if (job === 'fisher') g.push(G.ROD); else if (job === 'trader' || (job === 'gatherer' && r(8) < 0.5)) { if (!blood.wings) g.push(G.PACK); }

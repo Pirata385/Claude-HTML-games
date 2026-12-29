@@ -4,7 +4,7 @@ import { ICON } from './icons.js';
 import { el, icon } from './dom.js';
 import { glyph } from './glyphs.js';
 import { POWERS } from '../hero/powers.js';
-import { BODIES, HAIRS, HUES, OUTFITS, HEADS, CLOTHS, randomLook } from '../hero/look.js';
+import { dressHero } from '../hero/look.js';
 import { SKIN } from '../life/names.js';
 import { MACH } from '../hero/hero.js';
 const rgb = (c) => `rgb(${c.map(Math.round).join()})`;
@@ -39,8 +39,8 @@ export class HeroHud {
   }
   // ---- the mirror
   mirror() {
-    const r = this.r, ui = this.ui, a = this.app, l = { ...r.look }, body = el('div', { class: 'pages' }); if (r.pad.locked) document.exitPointerLock(); const put = (k, v) => { l[k] = v; if (k === 'body' && r.soul) r.soul.sex = v ? 1 : 0; r.dressUp(l); a.box.hero = { ...(a.box.hero || {}), look: { ...r.look } }; a.changed(); draw(); };
-    const colours = (label, k, list) => el('div', { class: 'field' }, el('span', { class: 'name' }, label), el('div', { class: 'dabs', role: 'radiogroup', 'aria-label': label }, ...list.map((c, i) => el('button', { role: 'radio', 'aria-checked': l[k] === i ? 'true' : 'false', 'aria-label': `${label} ${i + 1}`, style: `--a:${rgb(c)}`, onclick: () => put(k, i) })))), pick = (label, k, list) => ui.choice(label, list.map((n, i) => [i, n]), l[k], (v) => put(k, v), 'wrap');
-    const draw = () => { const y = body.scrollTop; body.replaceChildren(pick('Body', 'body', BODIES), colours('Skin', 'skin', SKIN), pick('Hair', 'hair', HAIRS), colours('Hair colour', 'hue', HUES), ui.toggle('Beard', l.beard, (v) => put('beard', v)), pick('Clothes', 'outfit', OUTFITS), colours('Main colour', 'main', CLOTHS), colours('Second colour', 'second', CLOTHS), ui.toggle('Cape', l.cape, (v) => put('cape', v)), pick('Head', 'head', HEADS), el('div', { class: 'end' }, el('button', { onclick: () => { Object.assign(l, randomLook()); put('body', l.body); } }, 'Surprise me'), el('button', { class: 'main', onclick: () => ui.closeModal() }, 'Done')), el('button', { class: 'give', onclick: () => ui.mortal.newLife({ title: 'Give up your powers?', text: 'No flight, no strength, no way back except through death or your own wish. The world will not be gentle.', look: { ...l }, name: null, button: 'Become mortal' }) }, 'Give up your powers and live as a mortal')); body.scrollTop = y; }; draw(); r.facing = true; ui.dialog('mirror', 'Your form', body); ui.modal.classList.add('clearshade'); ui.modal.gone = () => { r.facing = false; };
+    const r = this.r, ui = this.ui, a = this.app, l = JSON.parse(JSON.stringify(r.look)), S = ui.stylist; if (r.pad.locked) document.exitPointerLock();
+    const { stage, head, body } = S.build({ l, live: true, parts: ['hair', 'beard', 'body', 'clothes'], blood: null, dress: (q) => dressHero(q), change: (k) => { if (k === 'body' && r.soul) r.soul.sex = l.body ? 1 : 0; r.dressUp(l); a.box.hero = { ...(a.box.hero || {}), look: JSON.parse(JSON.stringify(r.look)) }; a.changed(); } }), end = el('div', { class: 'end' }, el('button', { onclick: () => S.surprise() }, 'Surprise me'), el('button', { class: 'main', onclick: () => ui.closeModal() }, 'Done'), el('button', { class: 'give', onclick: () => ui.mortal.newLife({ title: 'Give up your powers?', text: 'No flight, no strength, no way back except through death or your own wish. The world will not be gentle.', look: JSON.parse(JSON.stringify(l)), name: null, button: 'Become mortal' }) }, 'Give up your powers and live as a mortal'));
+    ui.dialog('wide tall self outfit salon', 'Your form', head, el('div', { class: 'pages' }, stage, el('div', { class: 'salonside' }, body, end))); ui.modal.gone = () => S.stop();
   }
 }

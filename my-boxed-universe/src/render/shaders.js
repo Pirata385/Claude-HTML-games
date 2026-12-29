@@ -24,10 +24,12 @@ export const U = {
   // uNoise: soft clouds. uBurn: what burns around the eye (hot, black), uBurnAt: its corner, 1 / its size, whether there is any.
   uNoise: { value: null }, uBurn: { value: blank() }, uBurnAt: v4(0, 0, 1, 0),
   uPane: v3(), uFlame: { value: new THREE.Vector4(...FLAME, 0) },
+  // uClear: where somebody has spread a cloth on the ground (x, z), and how far around it no grass stands.
+  uClear: { value: new THREE.Vector3(0, 0, 0) },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec2 uWake; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex,uFate,uRealm; uniform float uSide,uLamps,uBorders,uFlash,uCrisp,uUnder,uSense,uInner; uniform vec3 uSeason; uniform vec4 uFires[8]; uniform vec4 uBend,uSea; uniform float uCap; uniform vec3 uPane; uniform vec4 uFlame; uniform sampler2D uNoise,uBurn; uniform vec4 uBurnAt,uOre; uniform vec3 uOreC;
+uniform float uTime,uVex,uZoom,uFogMax,uDetail,uFocal,uWind,uGrass; uniform vec3 uCam,uBulb,uSun,uSky,uGnd,uGlow,uBrushCol; uniform vec2 uWake; uniform vec4 uFog,uShadowInfo,uBrush; uniform mat4 uShadowM; uniform sampler2D uShadow,uTex,uFate,uRealm; uniform float uSide,uLamps,uBorders,uFlash,uCrisp,uUnder,uSense,uInner; uniform vec3 uSeason; uniform vec4 uFires[8]; uniform vec4 uBend,uSea; uniform float uCap; uniform vec3 uPane; uniform vec4 uFlame; uniform sampler2D uNoise,uBurn; uniform vec4 uBurnAt,uOre; uniform vec3 uOreC,uClear;
 vec2 burnAt(vec2 p){ if(uBurnAt.w<.5) return vec2(0.); vec2 q=(p-uBurnAt.xy)*uBurnAt.z; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return vec2(0.); return textureLod(uBurn,q,0.).rg; }
 vec4 fateAt(vec2 p){ return textureLod(uFate,p/uSide+.5,0.); }
 float warmth(vec3 w){ float s=0.; for(int i=0;i<8;i++){ if(uFires[i].w<=1.) continue; vec3 d=uFires[i].xyz-w; float k=max(0.,1.-length(d)/uFires[i].w); s+=k*k; } return s; }
@@ -102,6 +104,7 @@ const PROP_V = (depth) => `in vec4 aN,aC,a0,a1; ${depth ? '' : 'out vec3 vW,vN,v
 #ifdef GRASS
   vis=1.-smoothstep(uGrass*.65,uGrass,dist+a1.w*uGrass*.2); vis*=step(uZoom,1.6);
 #endif
+  if(length(a0.xz-uClear.xy)<uClear.z) vis=0.;
   float s=a0.w*uZoom*vis; float c=cos(a1.x),k=sin(a1.x); vec3 p=position; float leaf=aC.a; float sw=uWind*sin(uTime*1.7+a1.w*20.+base.x*.05)*.035*p.y*step(.3,leaf); vec3 q=vec3(p.x*c-p.z*k+sw,p.y,p.x*k+p.z*c)*s;
   ${depth ? '' : `float C=a1.z; vec3 tint=vec3(floor(C/65536.),mod(floor(C/256.),256.),mod(C,256.))/255.; vC=mix(aC.rgb,tint*aC.rgb*1.25,step(.3,leaf)); vN=vec3(aN.x*c-aN.z*k,aN.y,aN.x*k+aN.z*c); vW=base+q; vL=p*a0.w; vLeaf=leaf; vNear=dist; vF=fateAt(base.xz); vH=warmth(vW); vB=burnAt(base.xz);`}
   gl_Position=vis<.02?vec4(2.,2.,2.,1.):roll(base,q); }`;
@@ -116,7 +119,7 @@ export const propMaterial = (grass) => { const m = mat({ name: 'prop', side: gra
 // Plants read their corners from the textures of plants.js. a2: first texel, number of corners, how much it sheds in autumn.
 // uSeason: how far the leaves have turned, how far they have fallen, how fresh the green is.
 const PLANT_V = (depth) => `in vec4 a0,a1,a2; uniform highp sampler2D uForm; uniform sampler2D uPaint; ${depth ? '' : 'out vec3 vW,vN,vC,vL; out float vLeaf,vNear,vH; out vec2 vB; out vec4 vF;'} void main(){
-  int n=int(a2.y); float need=log2(max(uZoom,1.))-1., vis=smoothstep(-.35,.35,a1.y+a1.w*.5-.25-need+(uZoom<1.02?9.:0.)); if(gl_VertexID>=n||vis<.02){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  int n=int(a2.y); float need=log2(max(uZoom,1.))-1., vis=smoothstep(-.35,.35,a1.y+a1.w*.5-.25-need+(uZoom<1.02?9.:0.)); if(gl_VertexID>=n||vis<.02||length(a0.xz-uClear.xy)<uClear.z){ gl_Position=vec4(2.,2.,2.,1.); return; }
   int i=int(a2.x)+gl_VertexID; ivec2 t=ivec2(i&2047,i>>11); vec4 A=texelFetch(uForm,t,0),C=texelFetch(uPaint,t,0); float leaf=C.a,own=fract(a1.w*37.7),late=own*.55; vec3 p=A.xyz;
   if(leaf>.8&&a2.z>0.){ float gone=smoothstep(late,late+.45,uSeason.y)*a2.z, h=fract(sin(float(gl_VertexID/3)*12.9898+a1.w*78.233)*43758.5453); if(h<gone){ gl_Position=vec4(2.,2.,2.,1.); return; } }
   vec3 base=vec3(a0.x,a0.y*uVex,a0.z); float s=a0.w*uZoom*vis,c=cos(a1.x),k=sin(a1.x),sw=uWind*sin(uTime*1.7+a1.w*20.+base.x*.05)*.035*p.y*step(.3,leaf); vec3 q=vec3(p.x*c-p.z*k+sw,p.y,p.x*k+p.z*c)*s;
@@ -194,6 +197,15 @@ void main(){ if(length(uCam-vW)<1.2+bayer()*1.8) discard; int K=vK; vec3 n=norma
   if(vOwn.y>.01) c*=1.-.3*vOwn.y; o_=done(haze(c,vW)); o_.a=1.-vOwn.x; }` });
 // One's own hands. Corners are in view space and squeezed into the very front of the depth, so no wall ever cuts them.
 export const handMaterial = (u) => mat({ name: 'hand', u, v: `in vec3 aN; in vec4 aC; uniform mat4 uLens; out vec3 vW,vN,vC,vL; out float vH,vHot; void main(){ mat3 E=transpose(mat3(viewMatrix)); vW=uCam+E*position; vN=E*aN; vC=aC.rgb/255.; vHot=aC.a/255.; vL=position*3.; vH=warmth(vW); gl_Position=uLens*vec4(position,1.); gl_Position.z=gl_Position.z*.02-gl_Position.w*.975; }`, f: `in vec3 vW,vN,vC,vL; in float vH,vHot; void main(){ vec3 n=normalize(vN); vec3 alb=vC*vC*(.93+.14*texture(uTex,vL.xy*.9+vL.z*.4).a*uDetail); vec3 c=lit(alb,n,vW,1.-.92*uUnder)+alb*(FIRELIGHT*vH+(uSun*.05+uSky*.14)*(1.-uUnder)); if(vHot>.9) c=vC*vC*vec3(2.4,2.,1.5); else if(vHot>.5) c=c*.45+vC*vC*(1.15+.2*sin(uTime*2.1+vL.y*3.)); o_=done(c); o_.a=0.; }` });
+// What lies on a table while somebody works there (table.js). uBase: the middle of the table; everything is measured from there.
+// uMood: only thought of, lit up, glowing with heat, indoors. uTone: colour of a thought.
+export const goodsMaterial = (u) => mat({ name: 'goods', u, v: `in vec4 aN,aC; uniform vec3 uBase; out vec3 vW,vN,vL; out vec4 vC; out float vNear; void main(){ vec3 q=(modelMatrix*vec4(position,1.)).xyz, B=vec3(uBase.x,uBase.y*uVex,uBase.z); vN=normalize(mat3(modelMatrix)*aN.xyz); vW=B+q; vL=position; vC=aC; vNear=length(vW-uCam); gl_Position=lift(roll(B,q),2.); }`, f: `in vec3 vW,vN,vL; in vec4 vC; in float vNear; uniform vec4 uMood; uniform vec3 uTone; uniform float uFade; void main(){ vec3 n=normalize(vN); float b=bayer(), e=1.-abs(dot(n,normalize(uCam-vW)));
+  if(uMood.x>.01){ vec2 g=floor(gl_FragCoord.xy); if(mod(g.x+g.y,2.)>.5||b>uMood.x*1.4) discard; o_=done(uTone*(.42+.9*e+.10*sin(uTime*3.)+.35*max(0.,n.y))); return; }
+  if((uFade>0.&&b<uFade)||(uFade<0.&&b>=-uFade)) discard; /* one thing becomes another, grain by grain */
+  vec4 t=texel(vL*3.,n,vNear,b); vec3 alb=vC.rgb*vC.rgb*(1.+(t.g-.5)*.42*uDetail), c; float h=warmth(vW+n*.03); if(uMood.w>.5){ h=1.05*h/(1.+.42*h); c=alb*mix(uGnd,uSky,n.y*.5+.5)*(.8+.2*dot(n,vec3(.42,.36,.83)))+alb*FIRELIGHT*h*(.72+.28*n.y)+alb*uSun*.35*max(0.,dot(n,normalize(vec3(-.4,.8,.45)))); } else c=lit(alb,n,vW,1.-.92*uUnder)+alb*FIRELIGHT*h*(.72+.28*n.y);
+  if(vC.a>.9) c=vC.rgb*vC.rgb*(1.6+.25*sin(uTime*7.+vW.x*9.)); else if(vC.a>.3) c=c*.6+vC.rgb*vC.rgb*(.7+.25*sin(uTime*2.+vL.y*40.)+e*.8); c+=(alb*.5+vec3(.10,.075,.03)*(.3+e*2.4))*uMood.y; c=mix(c,ember(uMood.z*(.62+.16*t.r))*(.55+.45*n.y),smoothstep(0.,.55,uMood.z)); o_=done(c); }` });
+// The soft dark under it. uMood.x: how dark.
+export const shadeMaterial = (u) => mat({ name: 'shade', u, blend: THREE.NormalBlending, depthWrite: false, v: `uniform vec3 uBase; out vec2 vP; void main(){ vP=position.xz; vec3 q=(modelMatrix*vec4(position,1.)).xyz; gl_Position=lift(roll(vec3(uBase.x,uBase.y*uVex,uBase.z),q),1.); }`, f: `in vec2 vP; uniform vec4 uMood; void main(){ float r=length(vP), a=(1.-smoothstep(.25,1.,r))*uMood.x; if(a<.02) discard; o_=vec4(.02,.012,.02,a); }` });
 // The living as super senses show them: through walls, warm, brighter at the rim.
 export const senseMaterial = (u) => mat({ name: 'sense', u, blend: THREE.AdditiveBlending, depthTest: false, depthWrite: false, v: ACTOR_V(false), f: `in vec3 vW,vN,vC,vL; in float vNear,vH,vE; in vec4 vF; void main(){ vec3 n=normalize(vN),v=normalize(uCam-vW); float d=length(uCam-vW), r=1.-abs(dot(n,v)); float a=(.3+.7*r*r+.4*smoothstep(20.,90.,d))*(1.-smoothstep(200.,320.,d)); a=floor(a*7.+bayer())/7.; o_=vec4(mix(vec3(1.,.56,.16),vec3(1.,.85,.5),r)*a*max(uSense,uInner*(1.-smoothstep(16.,32.,d))),1.); }` });
 export const actorDepth = (u) => mat({ name: 'actorDepth', u, v: ACTOR_V(true), f: 'void main(){ o_=vec4(1.); }', side: THREE.DoubleSide });

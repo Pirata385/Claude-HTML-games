@@ -994,9 +994,11 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 - As categorias são os valores de `kind` em `src/books/tales.js`: Fable, Ghost story, Legend, Love story, Voyage, Diary, Songs, Riddles, Omens, Sayings, Treatise, Cookery, Mystery e Teaching. Vale também para as vidas de moradores (`src/books/lives.js`).
 - Histórias novas entram **no fim** da lista, com o mês em que entraram. No meio, mudariam a conta das estantes. O `id` não pode repetir o de um livro de fatos (`facts.js`).
 - Textos em inglês, com variações entre colchetes. `tests/books.test.mjs` procura buracos, pontuação e nomes repetidos. Vale ler algumas em voz alta antes de entregar.
-- Antepenúltima rodada: dezembro de 2026 (`right`, `coat`, `shod`, `salt`, `milestones`, `straw`, `songs2`, `riddles2`, `dreams`, `uncle`, `whence`, `pie`, `turned`, `tail`).
-- Penúltima rodada: dezembro de 2026, com as classes (`counter`, `flag`, `ninthmaster`, `buckles`, `parcel`, `patience`, `songs3`, `riddles3`, `bench`, `mastersaid`, `bang`, `helmet`, `screw`, `rank`), e a vida do mecânico em `lives.js`.
-- Última rodada: dezembro de 2026, com a escolha do terreno, as brincadeiras e a viagem (`nest`, `hooves`, `breadway`, `window`, `fourdays`, `stableboy`, `songs4`, `riddles4`, `hoofsigns`, `cart`, `standpoint`, `provisions`, `crumbs`, `smallhorn`), e a vida do carreteiro em `lives.js`.
+- Dezembro de 2026 (`right`, `coat`, `shod`, `salt`, `milestones`, `straw`, `songs2`, `riddles2`, `dreams`, `uncle`, `whence`, `pie`, `turned`, `tail`).
+- Dezembro de 2026, com as classes (`counter`, `flag`, `ninthmaster`, `buckles`, `parcel`, `patience`, `songs3`, `riddles3`, `bench`, `mastersaid`, `bang`, `helmet`, `screw`, `rank`), e a vida do mecânico em `lives.js`.
+- Dezembro de 2026, com a escolha do terreno, as brincadeiras e a viagem (`nest`, `hooves`, `breadway`, `window`, `fourdays`, `stableboy`, `songs4`, `riddles4`, `hoofsigns`, `cart`, `standpoint`, `provisions`, `crumbs`, `smallhorn`), e a vida do carreteiro em `lives.js`.
+- **O 2.5 (lã, comércio e entregas) saiu sem a sua rodada.** Fica registrado, para não se repetir.
+- Última rodada: dezembro de 2026, no 2.6, com oficinas, roupas, cabelos e espelhos (`barber`, `nightloom`, `beard`, `button`, `chestward`, `nail`, `songs5`, `riddles5`, `mirrorsigns`, `chair`, `sock`, `ironhot`, `tidied`, `firstcoat`), e a vida do barbeiro em `lives.js`.
 
 # Planejado para outra sessão: update de navegações e comércio
 Pedido do dono do jogo em dezembro de 2026. Nada disto existe ainda.
@@ -1246,3 +1248,67 @@ Pedido: tecido só pelo tear; estabelecimentos com donos NPC, com a loja do caç
 - **Quem fala (`_word`, `speaks`, `leader`):** governante, senão nobre ou ancião, senão qualquer adulto; quem está escondido em casa não impede os outros. Vencida a luta (`beaten`), ninguém mais ataca, nem por causa do preço na cabeça; o líder sai de casa e vem até o jogador (`_yields`). Se não sobrou ninguém, a cidade é tomada depois de 15 segundos.
 - **Contador (`leftOf` em `foes.js`, `_count` em `ui/mortal.js`):** "Enemies left: N" sob a bússola, para a missão seguida ou para aquela em cujo lugar se está (até 130 m). Vale para subjugar, marchar, defender, guerra, caça, duelo, bando e masmorra. Com a luta vencida, a bússola aponta para o líder, pelo nome.
 - Testes: `foes` (11); no navegador `rebels` e `service`.
+
+# Trabalhar com as próprias mãos, roupas e aparência (2.6, dezembro de 2026), em oito etapas
+
+Pedido: cada bancada com uma tela própria, de arrastar, em tempo real; roupas de tecido só no tear; baús de organização livre; estantes em três dimensões; inventário com o personagem; mais cabelos, barbas e roupas. Decisões do dono do jogo:
+
+- a câmera desce até a bancada de verdade, e o mundo segue vivo atrás;
+- o atalho de fazer direto fica sempre disponível;
+- capricho só dá bônus, nunca falha nem perde material;
+- roupas vestem e aquecem um pouco, em lugares separados da armadura;
+- textos de explicação somem depois de 5 segundos;
+- **no inventário os itens são em pixel art.** As formas 3D são para mesas, baús e estantes;
+- **só modo paisagem.** Não há telas, ajustes nem testes para o celular em pé: nele o jogo para e pede para virar o aparelho.
+
+## Etapa 1: a mesa, a bancada e o feito à mão
+
+- **Regras (`src/craft/`, sem desenho):** `steps.js` diz que gestos uma receita pede (`stepsOf`), com que ferramenta e quantas vezes; `couldBe` diz o que as peças postas na tábua podem virar. `gestures.js` lê a mão (`Meter`: batidas, vai e vem, círculos, linha, segurar) e dá nota de 0 a 1. `layout.js` diz onde fica cada coisa.
+- **Capricho:** até 15% de chance de sobrar uma peça (`SPARE`) e até 25% a mais de Craft (`LEARN`). `canMake`, `make` e `craftFor` continuam decidindo o que pode ser feito. Nada sai da bolsa antes de a peça ficar pronta; fechar no meio ou ser atacado devolve tudo.
+- **Tela (`ui/worktop.js`):** uma classe para todas as estações, com um ajudante por ofício (`loomwork`, `firework`, `anvilwork`). `render/table.js` desenha a mesa, as mãos e as ferramentas por cima do mundo; `render/goods.js` dá forma a todos os itens.
+- **Sem bancada:** um pano no chão. Nadando, voando ou montado, abre só o caderno de receitas.
+
+## Etapa 2: tear
+
+- Fiar, tecer (o pano cresce a cada passada) e costurar pelo molde (`craft/patterns.js`). Oito cores de linha, guardadas por tipo de roupa (`Mortal.dyes`, `craft/dyes.js`).
+- Tudo que leva tecido e se veste saiu da bancada. Chapéu, couro, livros e móveis ficaram nela. Um teste vigia isso.
+
+## Etapa 3: fogo e fornalha
+
+- Fogueira, lareira, fogão e fogo da cidade: espeto, panela e pedra quente. Virar ou mexer na hora certa adianta o cozimento; nada queima.
+- Fornalha: fole, metal líquido, molde e tenaz. Tempo, consumo e risco de explosão são os de antes (`mortal/heat.js`).
+
+## Etapa 4: bigorna
+
+- Aquecer, bater onde brilha, dobrar no chifre, mergulhar e montar cabo, couro ou pedra. Cada família de peça tem a sua sequência. Tocar numa barra mostra o que ela faz.
+
+## Etapa 5: baús e estantes
+
+- **Baú (`ui/trunk.js`, regras em `craft/stow.js`):** as coisas ficam onde se quer, giradas e empilhadas. A pilha é `[id, n, x, z, giro, slot?]`. Baús antigos abrem arrumados.
+- **Estantes (`ui/shelves.js`):** estante, suporte de armas e prateleiras da loja, coisa por coisa, com etiqueta de preço na loja. O que está lá é desenhado no quarto (`render/showcase.js`).
+- **Lista de slots:** Settings, Chests, Slots (`ui/slotbox.js`, `craft/slots.js`). Cada pilha vai para o slot que se escolhe. Pedido depois da etapa.
+
+## Etapa 6: roupas e inventário
+
+- **Roupas (`craft/clothes.js`):** 15, em cinco lugares (`head`, `top`, `legs`, `feet`, `back`), com calor de 0,05 a 0,15 (chapéu de palha e sandálias não aquecem). A capa de viagem foi para as costas, pode ser usada com armadura e caiu de 0,75 para 0,45.
+- **No corpo (`creatures/attire.js`):** outra malha sobre os mesmos ossos, porque a máscara do corpo está cheia (48 de 48 partes). Só o que se veste é montado.
+- **O que se veste não fica na bolsa.** `Mortal.wear` move de um para o outro; `spare` conta só a bolsa, `count` conta tudo, `everything` e `allOf` juntam os dois (túmulos). Saves antigos guardavam a peça nos dois lugares: `cleanMortal` tira a da bolsa uma vez, e a marca `apart` diz que já foi feito.
+- **Tela (`ui/wardrobe.js`):** `hero/before.js` põe a câmera na frente do personagem, para o lado onde há espaço, desviando de paredes, móveis e fogo. Sem espaço, `Portraits.figure` desenha o corpo inteiro. `mortal/wearing.js` diz o que muda antes de vestir.
+
+## Etapa 7: cabelos, barbas e espelhos
+
+- **Nomes e sorteio (`creatures/styles.js`):** 16 cabelos e 8 opções de barba. Os números dos quatro cabelos antigos não mudaram; "Beard: yes" virou Full. O sorteio de cada morador também não: do cabelo simples que ele já tinha sai um do mesmo tipo.
+- **Formas (`creatures/hair.js`):** uma malha pequena por estilo, desenhada só de perto. `creatures/closeup.js` decide o que do corpo simples some e o que entra por cima, inclusive debaixo de chapéu e capuz.
+- **Custo medido** numa capital, na qualidade alta: 212 desenhos por quadro em média, contra 201 antes, com os mesmos triângulos.
+- **Onde escolher (`ui/stylist.js`):** ao nascer, em "Your form" e no espelho de casa. Na vida em curso a escolha fica em `Mortal.cut`. O avatar guarda peças e cores em `look.on` e `look.tone`.
+
+## Etapa 8: acabamento (versão 2.6.0)
+
+- Manual, `README.md`, este documento, 14 histórias e a vida do barbeiro.
+- Rodada completa: 1.400 testes de regras e as 128 cenas do navegador. As cenas de celular só usam medidas deitadas; `portrait` confere o aviso de virar o aparelho.
+- Corrigido na rodada: duas animações do CSS tinham o mesmo nome (`beckon`), e o botão apontado nos primeiros passos crescia e sumia em vez de ganhar contorno.
+- Testes novos do 2.6: `clothes`, `hair`, `slots`, `stow`, `heat`, `forge`, `loom`, `craft`; no navegador `handwork`, `loomwork`, `cookfire`, `smelt`, `smithy`, `tablesthumb`, `trunk`, `shelves`, `slots`, `outfit`, `outfittouch` e `looks`.
+
+## Fora deste update
+
+Barbeiro na vila, tingir armadura, suporte de armadura com peças reais e guarda-roupa como baú.

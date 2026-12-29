@@ -15,17 +15,17 @@ export class LoomWork {
   verb(q) { return q.out === 'cloth' ? 'Weave' : 'Sew'; }
   hello() { return 'Lay on the table what belongs together, or take a recipe from the book.'; }
   // The spools of thread, beside the tools.
-  arrange() { this.reset(); const W = this.W; this.T.lean = this.T.leanTo = this.near(null); this.spools = W.L.dyes.map(([x, z], i) => { const q = this.T.spool(i, [x, 0, z]), n = W._node('toolat spool', `${DYES[i].n} thread`, () => this.pick(i), () => this.pick(i)); n.append(el('span', {}, DYES[i].n)); return { q, n, x, z }; }); this._shown(); }
-  _shown() { this.spools.forEach((s, i) => { const on = i === this.dye; s.n.setAttribute('aria-pressed', on ? 'true' : 'false'); s.q.to[1] = on ? 0.022 : 0; s.q.lit = on ? 0.35 : 0; }); }
+  arrange() { this.reset(); const W = this.W; this.T.lean = this.T.leanTo = this.near(null); this.spools = W.L.dyes.map(([x, z], i) => { const q = this.T.spool(i, [x, 0, z], 1.4), n = W._node('toolat spool', `${DYES[i].n} thread`, () => this.pick(i), () => this.pick(i)); n.append(el('span', {}, DYES[i].n)); return { q, n, x, z }; }); this._shown(); }
+  _shown() { this.spools.forEach((s, i) => { const on = i === this.dye; s.n.setAttribute('aria-pressed', on ? 'true' : 'false'); s.q.to[1] = on ? 0.03 : 0; s.q.lit = on ? 0.35 : 0; }); }
   // A colour for the next garment, and for those of its kind that one already has.
-  pick(i) { const W = this.W, r = W.want, m = W.m; this.dye = this.dye === i ? -1 : i; this._shown(); W.snd('tap', 0.3); if (!r) { W.say(this.dye < 0 ? 'No colour chosen.' : `${DYES[i].n} thread. Now choose what to sew.`); return; } if (!TAKES[r.out]) { W.say(r.out === 'cloth' ? 'Cloth is dyed when it is sewn.' : 'This keeps the colours of its order.'); return; } if (m.has(r.out) || W.act) this._colour(r.out); if (W.act) this._tint(r); }
+  pick(i) { const W = this.W, r = W.want, m = W.m; this.dye = this.dye === i ? -1 : i; this._shown(); W.snd('tap', 0.3); const name = this.dye < 0 ? 'No colour chosen.' : `${DYES[i].n} thread.`; if (!r) { W.say(this.dye < 0 ? name : `${name} Now choose what to sew.`); return; } if (!TAKES[r.out]) { W.say(r.out === 'cloth' ? 'Cloth is dyed when it is sewn.' : 'This keeps the colours of its order.'); return; } W.say(name); if (m.has(r.out) || W.act) this._colour(r.out); if (W.act) this._tint(r); }
   _colour(id) { const W = this.W, m = W.m; if (!TAKES[id]) return; if (this.dye < 0) delete m.dyes[id]; else m.dyes[id] = this.dye; useDyes(m.dyes); W.r.redress(); W.M.fresh(); W.app.changed(); }
   chosen(r) { if (TAKES[r.out]) { const d = dyeOf(r.out); if (d >= 0) this.dye = d; this._shown(); } }
   // Whatever way it was made, it has the colour of the thread. before: the recipe is about to be done
   made(r) { if (TAKES[r.out] && this.dye !== dyeOf(r.out)) this._colour(r.out); }
   colour(r) { const I = ITEMS[r.out]; return TAKES[r.out] ? colourOf(r.out, this.dye) : I.piece && LOOKS[I.piece] ? lookOf(LOOKS[I.piece].cloth, I.fine) : LINEN; }
   // How near one looks: 0 all of the loom, 1 the table, 2 the board.
-  near(s) { const t = this.W.tall; return !s ? 0.45 : s.id === 'weave' ? 0 : s.id === 'spin' ? 1 : t ? 1.95 : 1.5; }
+  near(s) { return !s ? (window.innerHeight < 560 ? 0.85 : 0.45) : s.id === 'weave' ? 0 : s.id === 'spin' ? 1 : 1.5; }
   // ---- at work
   // How large a pattern is on this table: half its width and half its height for one.
   _size(r) { const b = this.W.L.board, P = PATTERNS[patternOf(r.out)], s = Math.min(b.d * 0.46, b.w * 0.42 / P.wide); return [P.wide * s, s]; }
@@ -60,5 +60,5 @@ export class LoomWork {
     if (s.id !== 'weave') return false; const F = T.warp, v = this.fell, lim = F.w * 0.5, x = Math.max(-lim, Math.min(lim, at ? at[0] : this.side * lim * 0.9)), beat = this.beat || 0; if (q) { q.to = onFace(F, x, v - 0.022, 0.034); q.rto = [F.a, 0, 0]; q.quick = 26; q.under = -9; const p = onFace(F, x + 0.02, v + 0.035, 0.06); T.right(p, 0.72, [-0.1, 0.35, 0]); } else T.right([0.32, 0.07, 0.36], 0.35);
     { const p = onFace(F, -F.w * 0.5, beat > 0 ? v : -F.l * 0.1, 0.05); T.left([p[0] + 0.03, p[1], p[2] + 0.05], 0.6, [-0.15, -0.3, 0]); } if (this.comb) this.comb.to = onFace(F, 0, beat > 0.35 ? v - 0.012 : Math.min(-F.l * 0.3, v - 0.2), 0.03); /* the comb comes down and drives the line home */ if (this.weft) { const from = this.side * lim, d = x - from; this.weft.at = this.weft.to = onFace(F, Math.min(from, x), v - 0.006, 0.03); this.weft.scale[0] = Math.max(0.001, Math.abs(d)); this.weft.show = on; } return true;
   }
-  dom(put) { for (const s of this.spools) put(s.n, s.x, 0.025, s.z, 0.09, 0.09, 36); }
+  dom(put) { for (const s of this.spools) put(s.n, s.x, 0.035, s.z, 0.15, 0.12); }
 }

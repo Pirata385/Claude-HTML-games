@@ -3,6 +3,7 @@
 // passed. Pure rules: no drawing, no input. The furnaces of a box lie in its book (works).
 import { ITEMS, RECIPES } from './items.js';
 import { clamp } from '../core/noise.js';
+import { LEARN } from '../craft/steps.js';
 import { HOURS_PER_YEAR } from '../life/eras.js';
 export const COAL = 80, LOAD = 5, SECS = HOURS_PER_YEAR * 60; // seconds one coal burns; bars in one load, which is one use of the stones; seconds in a year
 // need: how many of them melt what stands at this step (MELT), nothing where they never can. burst: about so many shatter.
@@ -40,7 +41,7 @@ export function run(W, secs, rnd = Math.random) {
     const J = W.jobs[0], strain = strainOf(W.hot), risky = strain >= 1 - 1e-9, how = J ? sourceOf(W, J.out) : null, works = !!(how && how.k); if (!works && !risky) { if (J && !W.cold) { W.cold = true; ev.push({ k: 'cold', out: J.out }); } break; } W.cold = false; let d = secs;
     if (works) { if (how.k === 'stones' && !(J.load > 0)) { J.load = LOAD; for (const id of Object.keys(W.hot)) W.worn[id] = (W.worn[id] || 0) + 1; } if (how.k === 'coal') { if (!(W.burn > 0)) { W.coal--; W.burn = COAL; } d = Math.min(d, W.burn); } d = Math.min(d, (1 - J.p) * how.secs); } if (risky) d = Math.min(d, W.beat); secs -= d;
     if (works) {
-      if (how.k === 'coal') W.burn = W.burn - d > 1e-6 ? W.burn - d : 0; J.p += d / how.secs; if (J.p >= 1 - 1e-6) { J.p = 0; J.n--; W.out[J.out] = (W.out[J.out] || 0) + 1; const R = recipeFor(J.out); W.xp += 3 + R.lvl * 0.8 + Object.keys(R.need).length; ev.push({ k: 'made', out: J.out }); if (J.load > 0) J.load--; if (J.n <= 0) { W.jobs.shift(); ev.push({ k: 'done', out: J.out, n: J.all }); } if (how.k === 'stones' && (J.n <= 0 || !J.load)) crumble(W, ev); }
+      if (how.k === 'coal') W.burn = W.burn - d > 1e-6 ? W.burn - d : 0; J.p += d / how.secs; if (J.p >= 1 - 1e-6) { J.p = 0; J.n--; W.out[J.out] = (W.out[J.out] || 0) + 1; const R = recipeFor(J.out); W.xp += (3 + R.lvl * 0.8 + Object.keys(R.need).length) * (1 + LEARN * (J.care || 0)); delete J.care; ev.push({ k: 'made', out: J.out }); if (J.load > 0) J.load--; if (J.n <= 0) { W.jobs.shift(); ev.push({ k: 'done', out: J.out, n: J.all }); } if (how.k === 'stones' && (J.n <= 0 || !J.load)) crumble(W, ev); }
     }
     if (risky && (W.beat -= d) <= 1e-6) { W.beat = 10; if (rnd() < riskOf(strainOf(W.hot))) { ev.push({ k: 'burst', hot: { ...W.hot } }); W.hot = {}; W.worn = {}; if (W.jobs[0]) { W.jobs[0].p = 0; W.jobs[0].load = 0; } } }
   } return ev;
@@ -49,6 +50,12 @@ export function run(W, secs, rnd = Math.random) {
 export const MANY = 6; // orders that wait in one furnace
 // m: who gives it. Takes what it needs out of the bag. Returns false when that cannot be.
 export function order(W, m, r, n) { if (!r || n < 1 || W.jobs.length >= MANY || (m.craftFor ? m.craftFor(r.out) : m.skill('craft')) < r.lvl || !Object.entries(r.need).every(([k, c]) => m.has(k, c * n))) return false; for (const [k, c] of Object.entries(r.need)) m.take(k, c * n); const last = W.jobs[W.jobs.length - 1]; if (last && last.out === r.out) { last.n += n; last.all += n; } else W.jobs.push({ out: r.out, n, all: n, p: 0, load: 0 }); W.cold = false; return true; }
+// Somebody turns the roast, stirs the pot or works the bellows for the piece that is at work. k: 0..1, how well. Only for the good.
+export function tend(W, k) { const J = W.jobs[0]; if (!J || !(k > 0)) return false; J.care = Math.max(J.care || 0, clamp(k, 0.01, 1)); return true; }
+// The best moment to turn or stir is a little after the middle. How well this one was met, or 0 when it is too early or too late.
+export const turnAt = (p) => { const d = Math.abs(p - 0.55); return d > 0.25 ? 0 : clamp(1.1 - d / 0.25, 0.1, 1); };
+// One kind of what is finished goes into the bag. Returns how many.
+export function fetch(W, m, id) { const n = W.out[id] || 0, c = n ? m.add(id, n) : 0; if (c >= n) delete W.out[id]; else W.out[id] = n - c; return c; }
 // Gives back what has not been melted. Returns false when the bag is too full for it.
 export function cancel(W, m, i) { const J = W.jobs[i], r = J && recipeFor(J.out); if (!r) return false; const l = Object.entries(r.need).map(([k, c]) => [k, c * J.n]); if (l.filter(([k]) => !m.has(k)).length > m.room - m.bag.length) return false; for (const [k, c] of l) m.add(k, c); W.jobs.splice(i, 1); return true; }
 // Everything that is finished goes into the bag, as far as there is room. Returns [[id, n]].
@@ -61,7 +68,7 @@ export function cleanWorn(w, hot) { const o = {}; for (const [k, v] of Object.en
 export function cleanWorks(w) {
   const o = {}; for (const [key, q] of Object.entries(obj(w)).slice(0, 80)) {
     if (!/^[pth][-\d.:]{1,40}(furnace|fire)$/.test(key) || !q || typeof q !== 'object' || (q.k !== 'furnace' && q.k !== 'fire') || !fin(q.t)) continue; const W = newWork(q.k, q.t, { x: fin(q.x) ? q.x : 0, y: fin(q.y) ? q.y : 0, z: fin(q.z) ? q.z : 0 }), whole = (v, m) => (fin(v) ? clamp(Math.floor(v), 0, m) : 0); W.coal = whole(q.coal, 999); W.burn = fin(q.burn) ? clamp(q.burn, 0, COAL) : 0; W.xp = fin(q.xp) ? clamp(q.xp, 0, 1e5) : 0; W.beat = fin(q.beat) ? clamp(q.beat, 0.1, 10) : 10; for (const [k, n] of Object.entries(obj(q.hot))) if (STONES[k] && whole(n, 99)) W.hot[k] = whole(n, 99); W.worn = cleanWorn(q.worn, W.hot); for (const [k, n] of Object.entries(obj(q.out))) if (ITEMS[k] && whole(n, 999)) W.out[k] = whole(n, 999);
-    for (const J of Array.isArray(q.jobs) ? q.jobs.slice(0, MANY) : []) if (J && (W.k === 'fire' ? COOK : MELT)[J.out] && whole(J.n, 999)) W.jobs.push({ out: J.out, n: whole(J.n, 999), all: Math.max(whole(J.n, 999), whole(J.all, 999)), p: fin(J.p) ? clamp(J.p, 0, 1) : 0, load: whole(J.load, LOAD) }); if (!idle(W)) o[key] = W;
+    for (const J of Array.isArray(q.jobs) ? q.jobs.slice(0, MANY) : []) if (J && (W.k === 'fire' ? COOK : MELT)[J.out] && whole(J.n, 999)) W.jobs.push({ out: J.out, n: whole(J.n, 999), all: Math.max(whole(J.n, 999), whole(J.all, 999)), p: fin(J.p) ? clamp(J.p, 0, 1) : 0, load: whole(J.load, LOAD), ...(J.care > 0 ? { care: clamp(J.care, 0, 1) } : {}) }); if (!idle(W)) o[key] = W;
   } return o;
 }
 export class Works {

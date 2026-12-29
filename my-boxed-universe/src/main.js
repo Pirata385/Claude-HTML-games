@@ -121,7 +121,7 @@ class App {
   goHome() { this.living.follow = null; if (this.planet) this.god.set({ D: this.god.home() * 0.9, pitch: 1.1 }); else this.god.set({ x: 0, z: 0, D: this.god.home() * 0.9, pitch: 0.7 }); }
 
   // ---- frame
-  loop(t) { requestAnimationFrame((q) => this.loop(q)); if (document.hidden) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const s = performance.now(); this.tick(Math.min(raw, 0.1)); this.cpu = (this.cpu || 0) * 0.93 + (performance.now() - s) * 0.07; this._pace(raw * 1000); }
+  loop(t) { requestAnimationFrame((q) => this.loop(q)); if (document.hidden || this.ui.upright) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const s = performance.now(); this.tick(Math.min(raw, 0.1)); this.cpu = (this.cpu || 0) * 0.93 + (performance.now() - s) * 0.07; this._pace(raw * 1000); }
   _pace(ms) {
     if (!(ms > 0 && ms < 500)) return; this.times.push(ms); if (this.times.length < 45) return; const avg = this.times.reduce((a, b) => a + b, 0) / this.times.length; this.fps = 1000 / avg; this.times.length = 0; if (this.settings.auto && (this.mode === 'play' || this.mode === 'bench' || this.mode === 'space')) { if (this.pace.feel(avg, performance.now() / 1000)) { this.gfx.scaleDown = this.pace.scale; this.gfx.resize(); if (this.thin !== this.pace.thin) { this.thin = this.pace.thin; Object.assign(this.q, thinner(PRESETS[this.settings.quality], this.thin)); U.uGrass.value = this.q.grassFar; this.terrain.sig = -1; } } } this.ui.stats();
   }

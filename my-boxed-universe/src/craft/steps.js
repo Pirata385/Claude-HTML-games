@@ -12,10 +12,15 @@ export const ACTS = {
   // at the loom. face: not on the table, but on the threads
   spin: { way: 'turn', tool: 'spindle', n: 3, snd: 'spin', t: 'Spin it into thread: round and round.' }, weave: { way: 'swing', tool: 'shuttle', n: 7, snd: 'shuttle', face: 'warp', t: 'Weave: lead the shuttle to and fro through the threads.' },
   clip: { way: 'trace', tool: 'shears', n: 6, snd: 'snip', t: 'The cloth is folded. Cut along the chalk, from the hem to the neck.' }, seam: { way: 'trace', tool: 'needle', n: 4, snd: 'thread', t: 'Sew one side together.' }, seam2: { way: 'trace', tool: 'needle', n: 4, snd: 'thread', t: 'And the other side.' },
+  // at a fire and before a furnace
+  spit: { way: 'trace', tool: 'skewer', n: 2, snd: 'thread', t: 'Push the skewer through.' }, knead: { way: 'swing', tool: '', n: 4, snd: 'knead', t: 'Knead the dough: to and fro.' }, ladle: { way: 'turn', tool: 'ladle', n: 3, snd: 'stir', face: 'pot', t: 'Everything is in the pot. Stir it round and round.' },
+  pump: { way: 'swing', tool: 'bellows', n: 4, snd: 'bellows', t: 'Work the bellows: to and fro, evenly.' },
 };
 // What lies ready where one works.
-export const TOOLS = { bench: ['saw', 'hammer', 'knife', 'needle', 'pestle', 'spoon'], hand: ['cobble', 'needle'], loom: ['spindle', 'shuttle', 'shears', 'needle'] };
-export const NAMES = { saw: 'Saw', hammer: 'Hammer', knife: 'Knife', needle: 'Needle and thread', pestle: 'Mortar', spoon: 'Bowl and spoon', cobble: 'Stone to strike with', spindle: 'Spindle', shuttle: 'Shuttle', shears: 'Shears' };
+export const TOOLS = { bench: ['saw', 'hammer', 'knife', 'needle', 'pestle', 'spoon'], hand: ['cobble', 'needle'], loom: ['spindle', 'shuttle', 'shears', 'needle'], fire: ['skewer', 'ladle'], furnace: ['bellows', 'tongs'] };
+// Where a dish is cooked: over the grill, in the pot, on the hot stone.
+export const PLACE = { meat_cooked: 'grill', fish_cooked: 'grill', stew: 'pot', soup: 'pot', broth: 'pot', bread: 'stone', pie: 'stone', cake: 'stone' };
+export const NAMES = { saw: 'Saw', hammer: 'Hammer', knife: 'Knife', needle: 'Needle and thread', pestle: 'Mortar', spoon: 'Bowl and spoon', cobble: 'Stone to strike with', skewer: 'Skewer', ladle: 'Ladle', bellows: 'Bellows', tongs: 'Tongs', spindle: 'Spindle', shuttle: 'Shuttle', shears: 'Shears' };
 // By hand everything has its own way; at the bench it follows from what a thing is made of.
 const HAND = { stick: ['chip'], club: ['chip'], torch: ['tie'], axe_stone: ['chip', 'tie'], pick_stone: ['chip', 'tie'], spear_stone: ['chip', 'tie'], knife_stone: ['chip', 'tie'], knife_bone: ['chip'], bow: ['tie'], rod: ['tie'], arrow: ['tie'], bonemeal: ['chip'], campfire: ['chip'], claim: ['sew', 'tie'], tent: ['sew', 'tie'], workbench: ['chip', 'tie'], rope: ['twist'], furnace: ['chip'], armour_fur: ['sew'] };
 const OWN = { soap: ['stir'], powder: ['grind'], paper: ['stir', 'cut'], book_empty: ['cut', 'sew'], ledger: ['cut', 'sew'], almanac: ['cut'], hat: ['cut', 'sew'], comb: ['saw'], cup: ['saw', 'sew'], bugle: ['saw', 'sew'], saddle: ['cut', 'sew'], raft: ['saw', 'nail'], anvil: ['saw', 'nail'] };
@@ -25,6 +30,7 @@ export const pieces = (r) => Object.values(r.need).reduce((a, b) => a + b, 0);
 export const linesOf = (id) => { const P = PATTERNS[patternOf(id)]; if (!P) return null; const s = finer(P.seam, 0.45); return { clip: P.half, seam: s, seam2: s.map(([x, z]) => [-x, z]) }; };
 // [{ id, n, ...ACTS[id] }]: two, or three at the loom, for nobody wants to stand there all day.
 export function stepsOf(r) {
+  if (r.at === 'fire') return [{ grill: 'spit', pot: 'ladle', stone: 'knead' }[PLACE[r.out]]].map((id) => ({ id, ...ACTS[id] })); if (r.at === 'furnace') return [{ id: 'pump', ...ACTS.pump }];
   if (r.at === 'loom') { if (r.out === 'cloth') return ['spin', 'weave'].map((id) => ({ id, ...ACTS[id] })); const L = linesOf(r.out); return Object.keys(L).map((id) => ({ id, ...ACTS[id], n: L[id].length - 1 })); }
   const N = r.need, I = ITEMS[r.out], more = pieces(r) > 30 ? 2 : pieces(r) > 11 ? 1 : 0; let l = r.at === 'hand' ? HAND[r.out] : OWN[r.out]; if (!l && I.k === 'potion') l = ['grind', 'stir'];
   if (!l) { l = []; if (N.wood || N.horn) l.push('saw'); if (N.hide || N.cloth) l.push(l.length ? 'sew' : 'cut'); if (l[0] === 'cut') l.push('sew'); if (l.length < 2 && (N.wood || Object.keys(N).some((k) => METAL.has(k)))) l.push('nail'); if (!l.length) l.push(r.at === 'hand' ? 'chip' : 'nail'); }

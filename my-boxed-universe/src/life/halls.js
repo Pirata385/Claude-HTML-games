@@ -11,7 +11,8 @@ import { onRail } from './rails.js';
 import { singe, cleanAsh } from '../books/fade.js';
 import { crumble, struckFirms } from './firms.js';
 export const HALLS = { library: { s: -70, r: 5.2, era: 1, say: ['builds a library. Everybody has to bring one book, and one chair.', 'opens the doors of a new library. The first visitor asks where the bread is.'] }, academy: { s: -71, r: 5.4, wide: 18, era: 1, who: isHuman, say: ['raises a tower with six lights around it: a school of magic. The neighbours ask for thicker walls.', 'has a school of magic now. On the first evening every candle in the street goes blue.'] },
-  townhall: { s: -72, r: 4.7, wide: 26, era: 1, every: true, say: ['builds a town hall. From now on there is a queue.', 'has a town hall now. Whoever wants to take up a trade asks there.'] } }; // every: not one to a realm but one to a town
+  townhall: { s: -72, r: 4.7, wide: 26, era: 1, every: true, say: ['builds a town hall. From now on there is a queue.', 'has a town hall now. Whoever wants to take up a trade asks there.'] },
+  depot: { s: -73, r: 5.6, wide: 34, era: 6, every: true, say: ['builds a delivery office. The couriers leave the town hall and take the good chair with them.', 'opens a delivery office. The first parcel is for the house next door.'] } }; // every: not one to a realm but one to a town
 export const hallOf = (t, what = 'library') => (t && t.halls ? t.halls.find((h) => h.t === what && h.p >= 1) || null : null);
 // The school of magic nearest to a place.
 export const schoolNear = (l, x, z) => l.towns.filter((t) => hallOf(t, 'academy')).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || null;
@@ -35,8 +36,11 @@ export function spot(l, t, r, wide = 0, n = 0, steep = 3.2) {
 export function learned(l, k, all = false) {
   const t = l.town(k.capital); if (!t || t.k !== k.id || !t.b || raceOf(k.cul).apart) return null; let last = null; for (const what of Object.keys(HALLS)) { if (HALLS[what].every) continue; const h = raise(l, t, k, what, all); if (h) { last = h; if (!all) break; } } return last;
 }
-// And what every town lacks. A town that has grown a great hall of its own meets there.
-export function civic(l, t, all = false) { const k = l.realm(t.k); if (!k || !t.b || raceOf(t.cul).apart || t.b.some((b) => b.t === 'hall' && b.p >= 0)) return null; return raise(l, t, k, 'townhall', all); }
+// And what every town lacks. A town that has grown a great hall of its own meets there, but in the Modern Age the couriers
+// have a house for themselves everywhere.
+export function civic(l, t, all = false) { const k = l.realm(t.k); if (!k || !t.b || raceOf(t.cul).apart) return null; const h = t.b.some((b) => b.t === 'hall' && b.p >= 0) ? null : raise(l, t, k, 'townhall', all); return h && !all ? h : raise(l, t, k, 'depot', all) || h; }
+// A world from before there were delivery offices: towns that are modern already have had theirs for some time.
+export function offices(l) { for (const t of l.towns) { const k = l.realm(t.k); if (k && t.b && !raceOf(t.cul).apart) raise(l, t, k, 'depot', true); } }
 function raise(l, t, k, what, all) {
   const H = HALLS[what], T = t.sought || {}; /* when they last looked for a place, so that a world that is loaded goes on as it would have */ if (k.era < H.era || (H.who && !H.who(t.cul)) || (t.halls || []).some((h) => h.t === what)) return null; if (!all && l.year - (T[what] === undefined ? -99 : T[what]) < 6) return null; (t.sought = T)[what] = l.year; const p = spot(l, t, H.r) || (H.wide && spot(l, t, H.r, H.wide)); if (!p) return null;
   const h = { t: what, s: H.s, x: t.x + p[0], z: t.z + p[1], r: p[2], p: all ? 1 : 0.02, l: k.era, y: Math.round((all ? Math.min(l.year, Math.max(t.born, l.year - 90 * hash2(t.seed, 5, 5))) : l.year) * 10) / 10, of: k.id }; (t.halls = t.halls || []).push(h); t.v++; if (!all) l.tell('town', `${t.name} ${H.say[Math.floor(hash2(t.seed, Math.floor(l.year), 9) * H.say.length)]}`, t.x, t.z); return h;

@@ -7,11 +7,12 @@ import { ITEMS } from '../mortal/items.js';
 import { textOf } from '../books/own.js';
 import { hours } from '../mortal/vans.js';
 import { LOAD } from '../mortal/parcels.js';
-import { couriersIn, freeOf, backIn, houseOf, mounted, riderOf } from '../life/couriers.js';
+import { couriersIn, freeOf, backIn, houseOf, mannerOf, riderOf } from '../life/couriers.js';
 import { couriersOf } from '../life/posting.js';
 const low = (id) => ITEMS[id].n.toLowerCase(), many = (id, n) => `${n > 1 ? `${n} × ` : ''}${low(id)}`, listed = (L) => (L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}` : L[0] || ''), cap = (s) => s.replace(/^./, (c) => c.toUpperCase()), coins = (n) => `${n} ${n === 1 ? 'coin' : 'coins'}`;
 export const goodsOf = (L) => listed(L.map(([id, n]) => many(id, n)));
 const NUMBER = ['nobody', 'one', 'two', 'three', 'four'];
+const FIT = { horse: ['horse', 'horse is fed', 'on one horse'], car: ['car', 'tank is full', 'into one car'], air: ['pair of wings', 'wind is right', 'under one pair of wings'], foot: ['pair of legs', 'shoes are laced', 'on one back'] };
 export class PostUi {
   constructor(M) { this.M = M; }
   get m() { return this.M.m; } get l() { return this.M.l; } get S() { return this.M.L.stead.shops; } get P() { return this.S.post; } get B() { return this.M.L.stead.parcels; } get app() { return this.M.app; }
@@ -22,18 +23,18 @@ export class PostUi {
   }
   // Somebody on the road says where they are going.
   tell(u) {
-    const l = this.l, r = u.r, t = l.town(r.to), f = l.town(r.t), home = f ? f.name : 'home', there = t ? t.name : 'a town that is no more'; if (u.halt) return `${r.mine ? 'I had something of yours for somebody here.' : 'I have a letter for somebody here.'} A drink for the horse, and then it is back to ${home}.`;
+    const l = this.l, r = u.r, t = l.town(r.to), f = l.town(r.t), home = f ? f.name : 'home', there = t ? t.name : 'a town that is no more'; if (u.halt) return `${r.mine ? 'I had something of yours for somebody here.' : 'I have a letter for somebody here.'} ${u.air ? 'A moment to fold my wings' : u.car ? 'I have left the engine running' : u.horse ? 'A drink for the horse' : 'A moment to catch my breath'}, and then it is back to ${home}.`;
     return u.back ? `Home to ${home}. I have been in ${there}, and they wrote back at once. People do, when somebody stands beside them and waits.` : `To ${there}${r.mine ? ', with something of yours' : ', with a letter'}. I am there in ${hours((r.y1 - l.year) * 96)}, if you let me go on.`;
   }
-  // ---- at the counter in the town hall. V: the visit
+  // ---- at the counter in the town hall, or in the delivery office. V: the visit
   counter(V) {
-    const t = V.t, b = houseOf(t); if (!V.post.length) { this.app.ui.toast(b && b !== V.b ? 'The couriers have moved to the town hall.' : 'Nobody here carries letters.'); return; } const h = V.r.hero, a = V.folk.filter((e) => e.job === 'courier' && !e.dead && !e.gone && !e.goes && !(e.hate > 0)).sort((p, q) => Math.hypot(p.x - h.x, p.z - h.z) - Math.hypot(q.x - h.x, q.z - h.z))[0];
+    const t = V.t, b = houseOf(t); if (!V.post.length) { this.app.ui.toast(b && b !== V.b ? `The couriers have ${b.t === 'depot' ? 'a house of their own now: the delivery office' : 'moved to the town hall'}.` : 'Nobody here carries letters.'); return; } const h = V.r.hero, a = V.folk.filter((e) => e.job === 'courier' && !e.dead && !e.gone && !e.goes && !(e.hate > 0)).sort((p, q) => Math.hypot(p.x - h.x, p.z - h.z) - Math.hypot(q.x - h.x, q.z - h.z))[0];
     if (!a && freeOf(this.l, t).length) { this.app.ui.toast('Nobody is at the counter just now. Somebody will be back in a moment.'); return; } if (a) a.heed = 3; this.open(t);
   }
   // How many of them are here.
   who(t) {
-    const l = this.l, n = couriersIn(l, t), f = freeOf(l, t).length, by = mounted(l, t) ? 'horse' : 'pair of legs'; if (!f) return `${n === 1 ? 'The courier is' : 'All of them are'} on the road. ${n === 1 ? 'They are' : 'The next one is'} back in ${hours(backIn(l, t) || 0)}.`;
-    return `${n === 1 ? `There is one courier, and the ${by === 'horse' ? 'horse is fed' : 'shoes are laced'}.` : f === n ? `All ${NUMBER[n]} of them are here.` : `${cap(NUMBER[f])} of ${NUMBER[n]} ${f === 1 ? 'is' : 'are'} here, the ${n - f === 1 ? 'other one is' : 'others are'} on the road.`} One ${by}, one parcel: whoever takes yours leaves at once and stops nowhere.`;
+    const l = this.l, n = couriersIn(l, t), F = freeOf(l, t), f = F.length, how = mannerOf(l, t, f ? F[0] : 0), [by, set] = FIT[how]; if (!f) return `${n === 1 ? 'The courier is' : 'All of them are'} on the road. ${n === 1 ? 'They are' : 'The next one is'} back in ${hours(backIn(l, t) || 0)}.`;
+    return `${n === 1 ? `There is one courier, and the ${set}.` : f === n ? `All ${NUMBER[n]} of them are here.` : `${cap(NUMBER[f])} of ${NUMBER[n]} ${f === 1 ? 'is' : 'are'} here, the ${n - f === 1 ? 'other one is' : 'others are'} on the road.`} One ${by}, one parcel: whoever takes yours leaves at once and stops nowhere.`;
   }
   // What stands in the way of a parcel for a town, or how long it takes. c: see quote in inside/post.js
   _say(c, t, name) { return c.no === 'here' ? 'That is here. Go and knock.' : c.no === 'war' ? `There is war with ${name}. Nobody gets through.` : c.no === 'gone' ? 'That town is no more.' : c.no === 'way' ? 'They know no way there.' : `${hours(c.h).replace(/^./, (s) => s.toUpperCase())} from here, ${coins(c.fee)}.${c.camp ? ` ${c.camp.name || 'Bandits'}: they sit by that road.` : ''}`; }
@@ -56,7 +57,7 @@ export class PostUi {
   // What goes into the parcel. a: one of the addresses (parcels.js)
   pack(t, a) {
     const m = this.m, M = this.M, l = this.l, T = l.town(a.to), gift = a.for === 'gift', put = new Map(), step = { v: 1 }, mine = (i) => m.count(i) - (Object.values(m.gear).includes(i) ? 1 : 0), body = el('div', { class: 'pages' }), say = el('p', { class: 'note', role: 'status' }), total = () => [...put.values()].reduce((s, n) => s + n, 0), draw = () => {
-      const y = body.scrollTop, c = this.P.quote(t, a.to), L = [...new Set(m.bag.map((e) => e[0]))].filter((i) => ITEMS[i] && ITEMS[i].k !== 'quest' && !ITEMS[i].issued && !textOf(i) && mine(i) > 0), G = [...put], n = total(); say.textContent = c.no ? (c.no === 'away' ? this.who(t) : this._say(c, t, T.name)) : `${this._say(c, t, T.name)} ${n ? (gift ? `A present for ${a.who.name}.` : n >= LOAD ? 'More does not fit on one horse.' : '') : gift ? 'One thing, chosen well.' : 'Tap what you want to send, and tap again for more; after the last one it starts over.'}`.trim();
+      const y = body.scrollTop, c = this.P.quote(t, a.to), L = [...new Set(m.bag.map((e) => e[0]))].filter((i) => ITEMS[i] && ITEMS[i].k !== 'quest' && !ITEMS[i].issued && !textOf(i) && mine(i) > 0), G = [...put], n = total(); say.textContent = c.no ? (c.no === 'away' ? this.who(t) : this._say(c, t, T.name)) : `${this._say(c, t, T.name)} ${n ? (gift ? `A present for ${a.who.name}.` : n >= LOAD ? `More does not fit ${FIT[c.how] ? FIT[c.how][2] : 'into one bag'}.` : '') : gift ? 'One thing, chosen well.' : 'Tap what you want to send, and tap again for more; after the last one it starts over.'}`.trim();
       body.replaceChildren(L.length ? el('div', { class: 'grid' }, ...L.map((i) => { const k = put.get(i) || 0, b = M.slot(i, mine(i), () => { if (gift) { put.clear(); if (!k) put.set(i, 1); } else { const top = Math.min(mine(i), LOAD - total() + k); if (k >= top) put.delete(i); else put.set(i, Math.min(top, k + step.v)); } this.app.sound.play('tap', 0.4); draw(); }, { sel: k > 0 }); if (k && !gift) b.append(el('strong', { class: 'took' }, String(k))); return b; })) : el('p', { class: 'none' }, 'There is nothing in your bag that one could send.'), el('div', { class: 'end' }, el('button', { class: 'main', disabled: !!c.no || !n || m.gold < c.fee, onclick: () => {
         const p = this.B.send(t, a, G, m.uid); if (!p) { M.ui.toast(this.B.list.length >= 24 ? 'You have enough on the road already.' : 'Nobody can go just now.'); draw(); return; } for (const [i, k] of G) m.take(i, k); m.gold -= p.sent.fee; this._off(t, p.sent.ride); M.say(`On its way to ${T.name}. ${cap(hours(c.h))}, and it is there.`); this.open(t); } }, n ? `Send ${G.length > 3 ? `${n} things` : goodsOf(G)}, ${coins(c.fee)}` : m.gold < c.fee ? `That costs ${coins(c.fee)}` : 'Send it'), el('button', { onclick: () => this.open(t) }, 'Back'))); body.scrollTop = y;
     }; draw(); M.sheet('post', 'wide tall trade post', `To ${a.name}`, el('div', { class: 'above' }, say, gift ? null : M.ui.choice('At a time', [[1, '1'], [5, '5'], [99, 'All']], 1, (v) => { step.v = v; }, 'tight')), body);

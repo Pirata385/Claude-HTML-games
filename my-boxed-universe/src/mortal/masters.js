@@ -12,13 +12,12 @@ import { dress } from '../creatures/human.js';
 import { dressAzhuran } from '../creatures/azhuran.js';
 import { dressMortal } from '../hero/look.js';
 import { mewsOf } from '../life/mews.js';
-import { BOX } from '../build/stables.js';
 import { Rng, hash2, hashInt } from '../core/rng.js';
 export const TITLE = { sword: 'Master of the sword', archer: 'Master of the bow', reaper: 'Hermit', mage: 'Master of battle magic', peace: 'Drillmaster', bestial: 'Elder of the claws', gunner: 'Range master', machine: 'Chief engineer' }, HOURS = [7, 20];
 const YARDS = new Set(['sword', 'archer']), SIZE = { fire: 3, well: 1.6, market: 4.4, keep: 8, hall: 6, factory: 9.5, station: 10.5, school: 7.8, office: 7.4, hospital: 8, power: 8.4, airport: 13, shrine: 6.4, dock: 4, work: 4.2 }, kept = new WeakMap(), TAU = 6.2832, ROOM = 4.4;
 const council = (t) => hallOf(t, 'townhall') || (t.b || []).find((b) => (b.t === 'hall' || b.t === 'keep') && b.p >= 1) || null;
 // What already stands in a town: houses, halls, the shops of its people and the boxes of its couriers. [[x, z, how far it reaches]]
-const stands = (l, t) => { const q = mewsOf(l, t); return [...(t.b || []).filter((b) => b.p > -1).map((b) => [b.x, b.z, SIZE[b.t] || 4]), ...(t.halls || []).map((h) => [h.x, h.z, 5.4]), ...(t.firms || []).filter((f) => f.p >= 0).map((f) => [f.x, f.z, 4.2]), ...(q && q.row ? Array.from({ length: q.n }, (_, i) => { const u = (i - (q.n - 1) / 2) * BOX; return [q.x + q.s[0] * u + q.f[0] * 0.8, q.z + q.s[1] * u + q.f[1] * 0.8, 2.8]; }) : [])]; };
+const stands = (l, t) => { const q = mewsOf(l, t); return [...(t.b || []).filter((b) => b.p > -1).map((b) => [b.x, b.z, SIZE[b.t] || 4]), ...(t.halls || []).map((h) => [h.x, h.z, h.t === 'depot' ? 6 : 5.4]), ...(t.firms || []).filter((f) => f.p >= 0).map((f) => [f.x, f.z, 4.2]), ...(q && q.row ? Array.from({ length: q.n }, (_, i) => { const u = (i - (q.n - 1) / 2) * q.w; return [q.x + q.s[0] * u + q.f[0] * 0.8, q.z + q.s[1] * u + q.f[1] * 0.8, q.car ? 4.2 : 2.8]; }) : [])]; };
 // Which classes a town teaches: both in a capital, one or both elsewhere, none where nobody meets to decide anything.
 export function taught(l, t) { const k = l.realm(t.k); if (!k || raceOf(t.cul).apart || k.era < 1 || t.pop < 22) return []; if (k.capital === t.id) return ['sword', 'archer']; const h = hash2(t.seed, 61, 7); return h < 0.4 ? ['sword'] : h < 0.8 ? ['archer'] : ['sword', 'archer']; }
 // The yard: level, dry and free ground, as near to the town hall as there is any. Returns { x, z, yaw } or null.

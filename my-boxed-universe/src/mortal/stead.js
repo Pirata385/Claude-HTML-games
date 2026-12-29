@@ -22,7 +22,7 @@ import { hasFleece, isShorn } from './fleece.js';
 import { Parcels } from './parcels.js';
 import { freeOf } from '../life/couriers.js';
 import { mewsOf, gateOf, lend } from '../life/mews.js';
-import { BOX, FRONT } from '../build/stables.js';
+import { BOX } from '../build/stables.js';
 import { behind, camps, gear } from '../life/camping.js';
 const SOLID = { tent: [1.05, 1.5], workbench: [0.8, 0.95], loom: [0.62, 1.6], furnace: [0.8, 1.6], anvil: [0.45, 0.85], chest: [0.45, 0.7] };
 // The place so many metres back along the way that a unit has come.
@@ -68,8 +68,8 @@ export class Stead {
   // Where the couriers have their horses: the sign, and the gates of the boxes. One stands open while its horse is away.
   _mews(near, l, dt) {
     const L = this.life, w = this.world; for (const t of L.towns) {
-      if (!t.b || !near(t, 330)) continue; if (lend(L, t)) this.v++; const q = mewsOf(L, t); if (!q || !near(q, 170)) continue; const k = L.realm(t.k), c = k ? BANNERS[k.color] : undefined, y = (x, z) => w.sample(x, z, 1).h, u = q.row ? q.n * BOX / 2 + 0.75 : 0, v = q.row ? FRONT : 0, X = q.x + q.s[0] * u + q.f[0] * v, Z = q.z + q.s[1] * u + q.f[1] * v; l.push({ k: 'POSTSIGN', x: X, y: y(X, Z), z: Z, yaw: -q.r, c, out: 1 });
-      if (!q.row || !t.mews || t.mews[0].p < 0 || !near(q, 90)) continue; const home = freeOf(L, t); for (let i = 0; i < q.n; i++) { const g = gateOf(q, i), id = `${t.id}.${i}`, to = home.includes(i) ? 0 : 1.85, was = this.gates.get(id), a = was === undefined ? to : was + Math.max(-1.6 * dt, Math.min(5 * dt, to - was)); this.gates.set(id, a); l.push({ k: 'STALLGATE', x: g[0], y: y(q.x + q.s[0] * (i - (q.n - 1) / 2) * BOX, q.z + q.s[1] * (i - (q.n - 1) / 2) * BOX), z: g[1], yaw: -g[2] - a, out: 1 }); }
+      if (!t.b || !near(t, 330)) continue; if (lend(L, t)) this.v++; const q = mewsOf(L, t); if (!q || !near(q, 170)) continue; const k = L.realm(t.k), c = k ? BANNERS[k.color] : undefined, y = (x, z) => w.sample(x, z, 1).h, u = q.row ? q.n * q.w / 2 + 0.75 : 0, v = q.row ? q.front : 0, X = q.x + q.s[0] * u + q.f[0] * v, Z = q.z + q.s[1] * u + q.f[1] * v; l.push({ k: 'POSTSIGN', x: X, y: y(X, Z), z: Z, yaw: -q.r, c, out: 1 });
+      if (!q.row || q.car || !t.mews || t.mews[0].p < 0 || !near(q, 90)) continue; const home = freeOf(L, t); for (let i = 0; i < q.n; i++) { const g = gateOf(q, i), id = `${t.id}.${i}`, to = q.who[i] === undefined || home.includes(q.who[i]) ? 0 : 1.85, was = this.gates.get(id), a = was === undefined ? to : was + Math.max(-1.6 * dt, Math.min(5 * dt, to - was)); this.gates.set(id, a); l.push({ k: 'STALLGATE', x: g[0], y: y(q.x + q.s[0] * (i - (q.n - 1) / 2) * BOX, q.z + q.s[1] * (i - (q.n - 1) / 2) * BOX), z: g[1], yaw: -g[2] - a, out: 1 }); }
     }
   }
   // A caravan that rests, or that sits beside a broken wheel. The cart is pushed to its place, the tent stands when it is there.

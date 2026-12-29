@@ -12,13 +12,13 @@ import { MISSIONS } from '../mortal/envoy.js';
 import { HOURS_PER_YEAR, ERAS } from '../life/eras.js';
 import { social, raceOf } from '../life/races.js';
 import { personName } from '../life/names.js';
-import { PACE, WINGS, quick, measured, priceOf, routeOf, hoursOf, couriersIn, freeOf, backIn, ride, riderOf, turnBack } from '../life/couriers.js';
+import { PACE, WINGS, quick, measured, priceOf, goesBy, hoursOf, couriersIn, freeOf, backIn, ride, riderOf, turnBack } from '../life/couriers.js';
 import { vans, hoursTo, entrust, find, forget, wayOf, bound, REST } from '../life/caravans.js';
 import { Rng, seedFrom } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 export const BOX = 7, REACH = [1.5, 2.4, 3.8, 6, 99]; // letters in one box; how far away one is heard of, by grade, in distances between towns
 export { PACE, WINGS };
-const LEAVE = 12, WARY = 72, NEAR = 45, r4 = (v) => Math.round(v * 1e4) / 1e4, fin = Number.isFinite, HOUR = 1 / HOURS_PER_YEAR;
+const WARY = 72, NEAR = 45, r4 = (v) => Math.round(v * 1e4) / 1e4, fin = Number.isFinite, HOUR = 1 / HOURS_PER_YEAR;
 const idOf = (s) => 1e7 + ((seedFrom(s) >>> 0) % 9e6);
 // Letters in a day, by renown. Nobody writes to somebody they have never heard of.
 export const lettersOf = (fame) => (fame < 8 ? 0 : 0.35 + fame / 24);
@@ -40,28 +40,27 @@ export class Post {
   offer(u, id) {
     const l = this.l, t = l.town(id), a = l.town(u.from), war = !!(t && l.realm(u.k) && l.atWar(u.k, t.k)), h = t && !war && u.state === 'rest' && a !== t ? hoursTo(l, u, id) : null; if (h === null) return { by: 'caravan', van: u.id, no: !t ? 'gone' : war ? 'war' : 'way' }; const p = wayOf(l, u, a, t), w = p && measured(p), d = w && this.danger(null, id, w), fee = priceOf(w ? w.len : 0, 'caravan'); return { by: 'caravan', van: u.id, fee: (u.route || []).includes(id) ? Math.max(1, Math.round(fee / 2)) : fee, h, no: '', camp: d ? d.camp : null, at: d ? d.at : 0 };
   }
-  // ---- couriers of a town. What they say about a parcel for another one: { by, fee, h, back: hours until one of them is here again, camp, at, no }
+  // ---- couriers of a town. What they say about a parcel for another one: { by, how: they get there, fee, h, back: hours until one of them is here again, camp, at, no }
   quote(t, id) {
-    const l = this.l, b = l.town(id), war = !!(b && l.atWar(b.k, t.k)), w = b && b !== t && !war ? routeOf(l, t, b) : null, n = couriersIn(l, t), F = n ? freeOf(l, t) : [], d = w && this.danger(null, id, w); return { by: 'courier', fee: w ? priceOf(w.len, 'courier') : 0, h: hoursOf(l, t, w), back: n && !F.length ? backIn(l, t) : 0, no: !b ? 'gone' : b === t ? 'here' : war ? 'war' : !w ? 'way' : !n ? 'nobody' : !F.length ? 'away' : '', camp: d ? d.camp : null, at: d ? d.at : 0 };
+    const l = this.l, b = l.town(id), war = !!(b && l.atWar(b.k, t.k)), n = couriersIn(l, t), F = n ? freeOf(l, t) : [], { w, how } = b && b !== t && !war ? goesBy(l, t, b, F.length ? F[0] : 0) : { w: null, how: '' }, d = w && this.danger(null, id, w); return { by: 'courier', how, fee: w ? priceOf(w.len, 'courier') : 0, h: hoursOf(l, t, w), back: n && !F.length ? backIn(l, t) : 0, no: !b ? 'gone' : b === t ? 'here' : war ? 'war' : !w ? 'way' : !n ? 'nobody' : !F.length ? 'away' : '', camp: d ? d.camp : null, at: d ? d.at : 0 };
   }
-  // One of them gets on the horse. Returns what is written on the parcel, or null.
+  // One of them goes. Returns what is written on the parcel, or null.
   ride(t, id) { const l = this.l, c = this.quote(t, id), r = c.no ? null : ride(l, t, l.town(id), { mine: true }); return r ? { by: 'courier', ride: r.id, from: t.id, y0: r.y0, y1: r.y1, y2: r.y2, fee: c.fee, ...(c.camp && this.S.rnd() < 0.3 ? { rob: r4(clamp(c.at, 0.05, 0.95)) } : {}) } : null; }
-  // What can be done with a parcel for a town: [{ by, fee, h: hours until it is there, no: why not }]. A village whose people
-  // fly has carriers of its own; everywhere else it takes a caravan that rests in the town of the workshop.
+  // What can be done with a parcel for a town: [{ by, fee, h: hours until it is there, no: why not }]. The couriers of the
+  // town of the workshop, and a caravan if one rests there.
   choices(q, id) {
-    const l = this.l, t = l.town(id), own = l.town(q.town), war = !!(t && own && l.atWar(t.k, own.k)), way = t && this.way(q, id), d = way && !war ? this.danger(q, id) : null, y = l.year; return ['courier', 'caravan'].map((by) => { if (by === 'courier' && own && !raceOf(own.cul).fly) return this.quote(own, id); if (by === 'caravan' && !(way && way.air)) return this.resting(q.town).map((u) => this.offer(u, id)).filter((c) => !c.no).sort((a, b) => a.h - b.h)[0] || { by, no: !t ? 'gone' : war ? 'war' : 'none' }; const wait = by === 'caravan' ? (this.next(y) - y) * HOURS_PER_YEAR : 0, mates = by === 'caravan' && q.orders.some((o) => o.far === id && o.sent && o.sent.by === 'caravan' && o.sent.y0 > y); return { by, fee: mates ? Math.max(1, Math.round(this.fee(q, id, by) / 2)) : this.fee(q, id, by), h: way ? wait + this.hours(q, id, by) : Infinity, no: !t ? 'gone' : war ? 'war' : !way ? 'way' : '', camp: d ? d.camp : null }; });
+    const l = this.l, t = l.town(id), own = l.town(q.town), war = !!(t && own && l.atWar(t.k, own.k)); return [own ? this.quote(own, id) : { by: 'courier', no: 'nobody' }, this.resting(q.town).map((u) => this.offer(u, id)).filter((c) => !c.no).sort((a, b) => a.h - b.h)[0] || { by: 'caravan', no: !t ? 'gone' : war ? 'war' : 'none' }];
   }
-  // The carriers of those who fly leave every eight hours, and take along whatever goes to the same town.
-  next(y) { const n = Math.ceil(y * LEAVE + 0.04) / LEAVE; return n; }
   // u: the caravan that is asked, or the town whose couriers are, when it is not the one of the workshop
   send(q, o, by, u = null) {
-    const own = by === 'courier' ? u || this.l.town(q.town) : null; if (own && !raceOf(own.cul).fly) { const s = o.sent ? null : this.ride(own, o.far); if (s) o.sent = s; return s; } const c = u ? this.offer(u, o.far) : this.choices(q, o.far).find((e) => e.by === by); if (!c || c.no || o.sent) return null; const y = this.l.year; if (c.van !== undefined) { const van = u || vans(this.l).find((e) => e.id === c.van), h = entrust(this.l, van, o.id, o.far); if (h === null) return null; const go = (REST - van.t) / h; o.sent = { by, van: van.id, y0: r4(y), y1: r4(y + h * HOUR), y2: r4(y + h * HOUR * 1.5), fee: c.fee, ...(c.camp && this.S.rnd() < 0.16 ? { rob: r4(clamp(go + (1 - go) * c.at, go + 0.02, 0.97)) } : {}) }; return o.sent; } const y0 = by === 'caravan' ? this.next(y) : y, y1 = y0 + this.hours(q, o.far, by) * HOUR, d = this.danger(q, o.far); o.sent = { by, y0: r4(y0), y1: r4(y1), y2: r4(y1 + (y1 - y0)), fee: c.fee, ...(d && this.S.rnd() < (by === 'courier' ? 0.3 : 0.16) ? { rob: r4(clamp(d.at, 0.05, 0.95)) } : {}) }; return o.sent;
+    if (o.sent) return null; if (by === 'courier') { const own = u || this.l.town(q.town), s = own && this.ride(own, o.far); if (s) o.sent = s; return s || null; } const c = u ? this.offer(u, o.far) : this.choices(q, o.far).find((e) => e.by === by); if (!c || c.no) return null;
+    const y = this.l.year, van = u || vans(this.l).find((e) => e.id === c.van), h = entrust(this.l, van, o.id, o.far); if (h === null) return null; const go = (REST - van.t) / h; o.sent = { by, van: van.id, y0: r4(y), y1: r4(y + h * HOUR), y2: r4(y + h * HOUR * 1.5), fee: c.fee, ...(c.camp && this.S.rnd() < 0.16 ? { rob: r4(clamp(go + (1 - go) * c.at, go + 0.02, 0.97)) } : {}) }; return o.sent;
   }
   // ---- letters
   // Who could write: towns within reach where nobody is an enemy, near ones more often.
   senders(q) { const l = this.l, own = l.town(q.town), far = l.minDist * REACH[this.S.grade(q)] * (own && raceOf(own.cul).fly ? 1.7 : 1); return own ? l.towns.filter((t) => t !== own && social(t.cul) && t.pop >= 8 && !l.atWar(t.k, own.k) && Math.hypot(t.x - own.x, t.z - own.z) < far) : []; }
   write(q, craft) {
-    const l = this.l, S = this.S, R = S.rnd, own = l.town(q.town), L = this.senders(q); if (!L.length || !S.who) return null; const w = L.map((t) => 1 / (0.4 + Math.hypot(t.x - own.x, t.z - own.z) / l.minDist)); let r = w.reduce((a, b) => a + b, 0) * R(), t = L[0]; for (let i = 0; i < L.length; i++) { r -= w[i]; if (r <= 0) { t = L[i]; break; } } const way = this.way(q, t.id); if (!way) return null; const post = (e) => { const r = way.air ? null : ride(l, t, own, { mine: true }); if (r) { e.ride = r.id; e.y = r.y1; } q.mail.push(e); return e; }; /* when all of them are on the road somebody else is found */
+    const l = this.l, S = this.S, R = S.rnd, own = l.town(q.town), L = this.senders(q); if (!L.length || !S.who) return null; const w = L.map((t) => 1 / (0.4 + Math.hypot(t.x - own.x, t.z - own.z) / l.minDist)); let r = w.reduce((a, b) => a + b, 0) * R(), t = L[0]; for (let i = 0; i < L.length; i++) { r -= w[i]; if (r <= 0) { t = L[i]; break; } } const way = this.way(q, t.id); if (!way) return null; const post = (e) => { const r = ride(l, t, own, { mine: true }); if (r) { e.ride = r.id; e.y = r.y1; } q.mail.push(e); return e; }; /* when all of them are on the road somebody else is found */
     const k = l.realm(t.k), crown = k && k.capital === t.id && q.fame >= 60 && R() < 0.3, p = crown ? { key: `t${t.id}.0`, name: k.rule.name } : S.who(t, 14); if (!p) return null; const hr = this.hours(q, t.id, 'courier'), date = { id: `m${Math.floor(l.year * 1000)}-${Math.floor(R() * 1e6)}`, k: 'order', from: t.id, who: { key: p.key, name: p.name }, s: r4(l.year), y: r4(l.year + hr * HOUR) };
     if (q.trade === 'builder' || q.trade === 'diplomat') { const J = q.trade === 'builder' ? S._special(q, p, t) : this._words(q, t); if (J) { const e = { ...date, item: J.item, n: 1, pay: Math.round(J.pay * (q.trade === 'builder' ? 1.25 : 1)), h: Math.ceil(J.h + hr * 2), job: J, ...(crown || J.k === 'mission' ? { ruler: 1 } : {}) }; if (J.k === 'mission') e.who = { key: `t${t.id}.0`, name: k.rule.name }; return post(e); } if (q.trade === 'builder') return null; }
     const o = this.S.wishOf(q, craft, crown ? 3 : 1.6, crown ? 1 : R()); if (!o) return null; const far = 1 + Math.min(0.7, way.len / 3600), v = S.worth(o.item) * o.n, e = { ...date, item: o.item, n: o.n, ...(o.big ? { big: 1 } : {}), pay: Math.max(6, Math.round(v * (1.55 + q.fame * 0.005) * far * (crown ? 1.35 : 1))), h: Math.ceil(this.hours(q, t.id, 'caravan') * 1.3 + (way.air ? 8 : 26) + [22, 36, 56][Math.floor(R() * 3)]), ...(crown ? { ruler: 1 } : {}) }; return post(e);

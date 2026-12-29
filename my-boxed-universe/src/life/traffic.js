@@ -5,12 +5,15 @@ import { clamp, lerp } from '../core/noise.js';
 import { K } from '../build/kinds.js';
 import { solidsOf, gapTo } from '../build/foot.js';
 import { standing } from './honour.js';
-import { CULTURES } from './names.js';
+import { BANNERS, CULTURES } from './names.js';
 import { STEAM, MODERN } from './eras.js';
 import { rails } from './races.js';
 import { STRIP, harbour } from './district.js';
 import { railLine, along, served } from './rails.js';
 import { findPath, pathLength } from './path.js';
+import { driven, freeOf } from './couriers.js';
+import { mewsOf, stallOf } from './mews.js';
+import { carOf } from './posting.js';
 const TAU = Math.PI * 2, face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const PAINTWORK = [[186, 52, 44], [46, 88, 140], [232, 228, 216], [58, 62, 70], [214, 166, 60], [84, 128, 92], [150, 160, 170], [120, 60, 96]];
 export const STOP = 16, EASE = 9, COUPLED = 9.1; // seconds at a station, seconds to get going, metres from car to car
@@ -20,7 +23,7 @@ export const eased = (u, T, e = EASE) => { e = Math.min(e, T / 2.2); const v = 1
 class Way { constructor(p) { this.p = p; this.s = [0]; const n = p[0].length; for (let i = 1; i < p.length; i++) { let d = 0; for (let k = 0; k < n; k++) d += (p[i][k] - p[i - 1][k]) ** 2; this.s.push(this.s[i - 1] + Math.sqrt(d)); } this.len = this.s[p.length - 1]; } at(d) { const s = this.s; let a = 0, b = s.length - 2; d = clamp(d, 0, this.len); while (a < b) { const m = (a + b + 1) >> 1; if (s[m] <= d) a = m; else b = m - 1; } const f = (d - s[a]) / (s[a + 1] - s[a] || 1), A = this.p[a], B = this.p[a + 1]; return [A.map((v, i) => v + (B[i] - v) * f), B.map((v, i) => v - A[i])]; } }
 export const building = (t, q) => (t.b ? t.b.find((b) => b.t === q && b.p >= 1) || null : null);
 export class Traffic {
-  constructor(life) { this.life = life; this.t = 0; this.ways = new Map(); this.list = []; this.asked = 0; this.gone = new Set(); this.cx = this.cz = 0; this.own = []; this.lanes = []; }
+  constructor(life) { this.life = life; this.t = 0; this.ways = new Map(); this.list = []; this.asked = 0; this.gone = new Set(); this.cx = this.cz = 0; this.own = []; this.lanes = []; this.mail = []; }
   // How far a point is from the viewer, over the seam of a round world if that is shorter.
   _d(x, z) { const w = this.life.w; return Math.hypot(w.way(this.cx, x), w.way(this.cz, z)); }
   tick(dt) { this.t += dt; }
@@ -37,10 +40,18 @@ export class Traffic {
   // One car of a train. The order stays: on the way back the engine pushes.
   car(q, i) { return along(q.L, q.s + q.len / 2 - (i + 0.5) * COUPLED); }
   _trains(o, cx, cz, R) { for (const r of this.life.rails) { const A = this.life.town(r.a), B = this.life.town(r.b); if (!A || !B || Math.min(this._d(A.x, A.z), this._d(B.x, B.z)) > R + 700) continue; const q = this.train(r); if (!q) continue; const h = this.car(q, 0); if (this._d(h[0], h[2]) > R) continue; const c = PAINTWORK[hashInt(r.a, r.b, 1) % 8], load = hash2(r.a, r.b, 3) > 0.6; for (let i = 0; i < q.cars; i++) { const p = i ? this.car(q, i) : h, last = q.fast && i === q.cars - 1; o.push({ k: q.fast ? (i && !last ? K.SALOON : K.RAILCAR) : i === 0 ? K.LOCO : load && i > 1 ? K.WAGON : K.COACH, x: p[0], y: p[1], z: p[2], yaw: p[3] + (last ? Math.PI : 0), pitch: last ? -p[4] : p[4], c, f: c, id: `rail${r.a}-${r.b}`, no: i, v: q.dir ? 1 : 0, long: 4.4, wide: 1.4, high: 3.4, steam: !q.fast && i === 0 }); } } }
+  // ---- the cars of the couriers: in their bays, or wherever the ride is (posting.js)
+  _vans(o, cx, cz, R) {
+    const l = this.life, c = (k) => { const r = l.realm(k); return BANNERS[r ? r.color : 0]; }, put = (id, k, x, y, z, yaw, pitch, v) => o.push({ k: K.VAN, x, y, z, yaw, pitch, c: c(k), f: [246, 240, 224], id, v, long: 2.5, wide: 1.05, high: 2.3, post: true }), n = o.length;
+    for (const u of l.post || []) { if (!u.car || u.sea || u.lost || !u.ways || this._d(u.x, u.z) > R + 50) continue; const V = carOf(l, u), s = -Math.sin(V.yaw), e = Math.cos(V.yaw), f = this._ground(V.x + s * 1.6, V.z + e * 1.6), b = this._ground(V.x - s * 1.6, V.z - e * 1.6); put(`van${u.id}`, u.k, V.x, Math.max(f, b) * 0.5 + (f + b) * 0.25 + 0.03, V.z, V.yaw, Math.atan2(f - b, 3.2), u.halt && V.v < 0.3 ? 0 : 6); } this.mail = o.slice(n);
+    for (const t of l.towns) { if (!t.b || !t.mews || this._d(t.x, t.z) > R + 60 || !driven(l, t)) continue; const q = mewsOf(l, t); if (!q || !q.row || this._d(q.x, q.z) > R) continue; for (const i of freeOf(l, t)) { const s = stallOf(l, t, i); if (!s) continue; const h = l.w.sample(s[0], s[1], 1).h, y = Math.min(h, (h + l.w.height(s[0] + 2, s[1], 1) + l.w.height(s[0], s[1] + 2, 1)) / 3) + 0.1; put(`van${t.id}.${i}`, t.k, s[0], y, s[1], face(...s[2]), 0, 0); } }
+  }
+  // A car that comes up behind one of them goes round it: how far to the left.
+  _pass(x, z, dx, dz) { let e = 0; for (const q of this.mail) { if (!q.v) continue; const X = x - q.x, Z = z - q.z, on = Math.abs(X * dx + Z * dz) / 14; if (on >= 1 || Math.abs(X * -dz + Z * dx) > 2.4 || -Math.sin(q.yaw) * dx + Math.cos(q.yaw) * dz < 0.3) continue; e = Math.max(e, (1 - on * on) ** 2 * 2.7); } return e; }
   // ---- roads
   _cars(o, cx, cz, R) {
     const l = this.life; let made = 0; for (const r of l.roads) { const A = l.town(r.a), B = l.town(r.b); if (!A || !B) continue; const e = Math.min(l.realm(A.k).era, l.realm(B.k).era); if (e < STEAM || !rails(A.cul) || !rails(B.cul) || l.atWar(A.k, B.k) || Math.min(this._d(A.x, A.z), this._d(B.x, B.z)) > R + 400) continue; let W = this.ways.get(r); const line = r.line; if (!W || W.of !== line) { if (made++ > 0) continue; W = new Way(l.lineOf(r)); W.of = r.line; this.ways.set(r, W); }
-      const now = e >= MODERN, v = now ? 13 : 7, n = now ? clamp(Math.round(W.len / 90), 2, 7) : clamp(Math.round(W.len / 260), 1, 2), loop = W.len * 2; for (let i = 0; i < n; i++) { const h = hash2(r.a * 31 + r.b, i, 2), s = (this.t * v * (0.9 + h * 0.2) + i / n * loop + h * 40) % loop, back = s > W.len, d = back ? loop - s : s, [p, g] = W.at(d), k = (back ? -1 : 1) / (Math.hypot(g[0], g[1]) || 1), dx = g[0] * k, dz = g[1] * k, x = p[0] - dz * 1.15, z = p[1] + dx * 1.15; if (this._d(x, z) > R) continue; const f = this._level(W, d + 1.6), b = this._level(W, d - 1.6), y = Math.max(f, b) * 0.5 + (f + b) * 0.25 + 0.03, up = Math.atan2(f - b, 3.2) * (back ? -1 : 1), truck = now && h > 0.72; o.push({ k: now ? (truck ? K.TRUCK : K.CAR) : K.MOTOR, x, y, z, yaw: face(dx, dz), pitch: up, c: PAINTWORK[Math.floor(h * 97) % 8], f: PAINTWORK[Math.floor(h * 41) % 8], id: `road${r.a}-${r.b}.${i}`, v, long: truck ? 3.2 : 2.1, wide: 0.95, high: truck ? 2.7 : 1.5 }); } }
+      const now = e >= MODERN, v = now ? 13 : 7, n = now ? clamp(Math.round(W.len / 90), 2, 7) : clamp(Math.round(W.len / 260), 1, 2), loop = W.len * 2; for (let i = 0; i < n; i++) { const h = hash2(r.a * 31 + r.b, i, 2), s = (this.t * v * (0.9 + h * 0.2) + i / n * loop + h * 40) % loop, back = s > W.len, d = back ? loop - s : s, [p, g] = W.at(d), k = (back ? -1 : 1) / (Math.hypot(g[0], g[1]) || 1), dx = g[0] * k, dz = g[1] * k, e = this.mail.length ? this._pass(p[0] - dz * 1.15, p[1] + dx * 1.15, dx, dz) : 0, x = p[0] - dz * (1.15 - e), z = p[1] + dx * (1.15 - e); if (this._d(x, z) > R) continue; const f = this._level(W, d + 1.6), b = this._level(W, d - 1.6), y = Math.max(f, b) * 0.5 + (f + b) * 0.25 + 0.03, up = Math.atan2(f - b, 3.2) * (back ? -1 : 1), truck = now && h > 0.72; o.push({ k: now ? (truck ? K.TRUCK : K.CAR) : K.MOTOR, x, y, z, yaw: face(dx, dz), pitch: up, c: PAINTWORK[Math.floor(h * 97) % 8], f: PAINTWORK[Math.floor(h * 41) % 8], id: `road${r.a}-${r.b}.${i}`, v, long: truck ? 3.2 : 2.1, wide: 0.95, high: truck ? 2.7 : 1.5 }); } }
   }
   // The height of a road d metres along, read once every two metres.
   _level(W, d) { const k = clamp(d / 2, 0, W.len / 2), i = Math.floor(k), h = W.h || (W.h = []), at = (j) => { if (h[j] === undefined) { const [q] = W.at(j * 2); h[j] = this._ground(q[0], q[1]); } return h[j]; }; return lerp(at(i), at(i + 1), k - i); }
@@ -71,7 +82,7 @@ export class Traffic {
   // [x, y, z, yaw, pitch, roll] of a plane that has come d metres.
   plane(W, d) { const [p, g] = W.at(d), [, n] = W.at(d + 14), a = face(g[0], g[2]), b = face(n[0], n[2]); return [p[0], p[1], p[2], a, Math.atan2(g[1], Math.hypot(g[0], g[2])), clamp(wrap(b - a) * 2.6, -0.7, 0.7)]; }
   // Everything within R metres of a place.
-  around(cx, cz, R) { const o = []; this.asked = 0; this.cx = cx; this.cz = cz; if (this.life.realms.some((k) => k.era >= STEAM)) { this._trains(o, cx, cz, R); this._cars(o, cx, cz, R); this._ships(o, cx, cz, R); this._planes(o, cx, cz, R); } const w = this.life.w, S = this.life.side; for (const v of o) { v.ox = w.wrap ? Math.round((cx + w.way(cx, v.x) - v.x) / S) * S : 0; v.oz = w.wrap ? Math.round((cz + w.way(cz, v.z) - v.z) / S) * S : 0; } return (this.list = o); }
+  around(cx, cz, R) { const o = []; this.asked = 0; this.cx = cx; this.cz = cz; if (this.life.realms.some((k) => k.era >= STEAM)) { this._trains(o, cx, cz, R); this._vans(o, cx, cz, R); this._cars(o, cx, cz, R); this._ships(o, cx, cz, R); this._planes(o, cx, cz, R); } const w = this.life.w, S = this.life.side; for (const v of o) { v.ox = w.wrap ? Math.round((cx + w.way(cx, v.x) - v.x) / S) * S : 0; v.oz = w.wrap ? Math.round((cz + w.way(cz, v.z) - v.z) / S) * S : 0; } return (this.list = o); }
   // The railways one can see from a place: [id, line].
   lines(cx, cz, R) { const o = []; this.cx = cx; this.cz = cz; for (const r of this.life.rails) { const A = this.life.town(r.a), B = this.life.town(r.b); if (!A || !B || Math.min(this._d(A.x, A.z), this._d(B.x, B.z)) > R + 200 || Math.min(this.life.realm(A.k).era, this.life.realm(B.k).era) < STEAM) continue; const L = this._line(r); if (L) o.push([`${r.a}-${r.b}`, L]); } return o; }
 }

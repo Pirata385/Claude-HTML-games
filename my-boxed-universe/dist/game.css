@@ -45,6 +45,11 @@ h1,h2{font-family:'Saira Stencil One','Barlow Semi Condensed',sans-serif;font-we
 .dot.on::before{background:var(--glow);border-color:var(--glow)}
 .busy p{position:absolute;inset:auto 0 max(40px,env(safe-area-inset-bottom));text-align:center;color:var(--glow);font:400 clamp(22px,3.4vw,32px)/1 'Saira Stencil One',sans-serif;text-shadow:0 0 12px #000}
 
+.intro{position:fixed;inset:0;z-index:20;transition:opacity .7s}.intro.away{opacity:0;pointer-events:none}.intro::after{content:'';position:absolute;inset:0;background:var(--night);opacity:0;transition:opacity .6s ease-in}.intro.dark::after{opacity:1}
+.intro h1{position:absolute;right:max(4vw,env(safe-area-inset-right));top:50%;transform:translateY(-50%);font-size:min(9.2vw,27vh);line-height:.98;color:#e3ab62;text-shadow:0 .045em 0 #3a2414,0 .12em .3em rgba(0,0,0,.55);visibility:hidden}.intro.on h1{visibility:visible}
+.intro span{display:block;white-space:nowrap}.intro i{display:inline-block;font-style:normal;opacity:0}.intro.on i{animation:drop .42s cubic-bezier(.2,1.5,.4,1) both}@keyframes drop{from{opacity:0;transform:translateY(-.55em) scale(1.25)}60%{opacity:1}to{opacity:1;transform:none}}
+@media(orientation:portrait){.intro h1{right:0;left:0;top:auto;bottom:9vh;transform:none;text-align:center;font-size:min(15vw,14vh)}}@media(prefers-reduced-motion:reduce){.intro.on i{animation:none;opacity:1}}
+
 /* sheets */
 .shade{position:absolute;inset:0;background:rgba(3,6,10,.62);display:grid;place-items:center;padding:14px}
 .sheet{position:relative;width:min(460px,100%);max-height:100%;overflow:auto;background:var(--card);padding:18px 22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6);scrollbar-color:var(--ink) transparent}

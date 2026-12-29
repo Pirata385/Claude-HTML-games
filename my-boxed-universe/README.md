@@ -304,7 +304,7 @@ It needs WebGL 2. Opening `index.html` straight from disk works. On phones it is
 
 ## Android app
 
-`android/` wraps the built game in a small app (Android 7 or newer) that plays offline, always fullscreen and in landscape, so the fullscreen buttons are hidden there and only there. Export and import use the phone's file picker, and the Back button works like Escape. How to build the APK is at the top of [`android/build.sh`](android/build.sh).
+`android/` wraps the built game in a small app (Android 7 or newer) that plays offline, always fullscreen and in landscape, so the fullscreen buttons are hidden there and only there. Export and import use the phone's file picker, and the Back button works like Escape. How to build the APK is at the top of [`android/build.sh`](android/build.sh). Its icon is `android/icon.svg`; `node tools/icon.mjs` draws it in every size. `desktop/` holds another icon, in the style of the game itself, for a desktop version.
 
 ## Code
 
@@ -331,7 +331,7 @@ src/books      which book stands where (library), what happened (facts, lives), 
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
 src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles, open books (tome, leaves), pictures on the wall (gallery), what lies in
                front of what (layers), the table one works at (table), things as they lie on it (goods, finery, cloth) and on a shelf (showcase)
-src/basement   room, boxes, the small worlds on the table
+src/basement   room, boxes, the small worlds on the table, and the opening, which is the loading screen as well: a box that opens beside the name of the game (intro, little)
 src/god        camera, tools and powers, disasters, the great wave (surge), input
 src/cosmos     the infinite: galaxies, stars and planets from an address (universe, planet), balls seen from space
                (globe), the four sizes on screen (space), flying between them (voyage), the sky over a planet

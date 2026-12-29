@@ -1312,3 +1312,14 @@ Pedido: cada bancada com uma tela própria, de arrastar, em tempo real; roupas d
 ## Fora deste update
 
 Barbeiro na vila, tingir armadura, suporte de armadura com peças reais e guarda-roupa como baú.
+
+# Ícone, carregamento e abertura (2.6.1, dezembro de 2026)
+
+Pedido: ícone do APK mais fiel ao jogo (caixa de papelão aberta com um mundo dentro e uma lâmpada pendurada), tela de carregamento e uma abertura simples com o nome do jogo. Depois ele pediu que as duas fossem uma só.
+
+- **Ícone do app (`android/icon.svg`):** formas planas e cores sólidas, por escolha do dono do jogo. `node tools/icon.mjs` desenha todos os tamanhos. O recorte redondo do Android mostra só os dois terços do meio.
+- **Ícone no estilo do jogo (`desktop/`):** guardado para uma versão de desktop, com cantos arredondados e quadrado.
+- **A abertura é a tela de carregamento, a pedido do dono do jogo.** O primeiro quadro dela, o porão escuro com a caixa fechada, fica no próprio `index.html` e aparece antes do jogo. Quando o jogo chega, a lâmpada acende na mesma cena. O enquadramento depende só da altura, então a imagem coincide em qualquer tela deitada. A fita de progresso só aparece se demorar mais de 0,8 s (`src/ui/loading.js`).
+- **Se o porão, a caixa ou o começo da abertura mudarem,** rodar `npm run build` e depois `node tools/opening.mjs`, que refaz essa imagem.
+- **Abertura (`src/basement/intro.js`):** cerca de seis segundos no porão de verdade: a lâmpada acende, a caixa abre, um mundo cresce (`little.js`), o nome aparece ao lado, e a tela escurece até o menu. Toque ou tecla pula, sem apertar nada do menu. Quem pede menos movimento vê a cena parada. No app já sai com som; no navegador, só depois do primeiro toque.
+- Testes: `little`; no navegador `intro`. As outras cenas pulam a abertura.

@@ -11,9 +11,10 @@ import { cleanHomes } from '../inside/homes.js';
 import { cleanShops } from '../inside/shops.js';
 import { cleanShorn } from './fleece.js';
 import { cleanParcels } from './parcels.js';
+import { cleanStack } from '../craft/stow.js';
 import { learnTexts, cleanGiven, booksIn, pack } from '../books/own.js';
 export const PLACED = { campfire: 'CAMPFIRE', tent: 'TENT', workbench: 'WORKBENCH', loom: 'LOOM', furnace: 'FURNACE', anvil: 'ANVIL', chest: 'CHEST', raft: 'RAFT', boat: 'BOAT', motor: 'CRAFT', car: 'CRAFT', plane: 'CRAFT', steamer: 'CRAFT', ...Object.fromEntries(Object.keys(MACHINES).map((k) => [k, 'CRAFT'])) };
-const fin = Number.isFinite, list = (v) => (Array.isArray(v) ? v : []), at = (q) => q && fin(q.x) && fin(q.y) && fin(q.z), bagOf = (b) => list(b).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 60).map(([k, n]) => [k, Math.min(99, Math.floor(n))]);
+const fin = Number.isFinite, list = (v) => (Array.isArray(v) ? v : []), at = (q) => q && fin(q.x) && fin(q.y) && fin(q.z), bagOf = (b) => list(b).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 60).map((e) => cleanStack(e, Math.min(99, Math.floor(e[1]))));
 const MINED = 6000; // boulders that somebody has worked at
 export function cleanBook(b) {
   const o = { v: 1, me: null, placed: [], torches: [], graves: [], empty: {}, opened: {}, mined: {}, works: {}, done: {}, past: [], shorn: {}, homes: [], drops: [], shops: [], parcels: [], kids: [], due: [], played: 0 /* seconds somebody has lived here as a mortal */ }; if (!b || typeof b !== 'object') return o; /* first the books, so that bags and shelves know them */ learnTexts(b.texts); if (fin(b.played) && b.played > 0) o.played = Math.min(b.played, 1e9); o.me = cleanMortal(b.me); if (o.me) { o.me.quests = o.me.quests.map(cleanQuest).filter(Boolean); if (!fin(o.me.left)) delete o.me.left; }

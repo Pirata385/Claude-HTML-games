@@ -1,0 +1,37 @@
+// Chests and shelves: things stay where they were laid, nothing is lost or doubled, and old saves open tidied up.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ITEMS } from '../src/mortal/items.js';
+import { Mortal } from '../src/mortal/self.js';
+import { TRUNK, SHELVES, STACK, countIn, takeOut, putIn, cleanStack, hasPlace, lies, freeSpot, settle, tidy, cleanShelf, hasBoard, settleShelf, freeBoard, fitsOn, leans, rackOf, cleanWare, give, fetch } from '../src/craft/stow.js';
+import { cleanBook } from '../src/mortal/book.js';
+import { cleanHomes } from '../src/inside/homes.js';
+import { cleanShops } from '../src/inside/shops.js';
+import { goodsOf } from '../src/render/goods.js';
+const size = (id) => { const e = goodsOf(id), s = TRUNK.big / Math.max(e.w, e.d, e.h * 0.75); return { w: e.w * s, d: e.d * s, h: e.h * s }; }, json = (v) => JSON.parse(JSON.stringify(v)), sum = (l) => { const m = {}; for (const e of l) m[e[0]] = (m[e[0]] || 0) + e[1]; return m; };
+const someone = (bag) => { const m = new Mortal({ name: 'A' }); m.bag = []; for (const [k, n] of Object.entries(bag)) m.add(k, n); return m; };
+test('the same kind may lie in several places, and is counted, taken and put away as one', () => {
+  const l = [['wood', 90], ['iron', 3], ['wood', 20]]; assert.equal(countIn(l, 'wood'), 110); assert.equal(takeOut(l, 'wood', 25), 25); assert.deepEqual(l, [['wood', 85], ['iron', 3]]); assert.equal(takeOut(l, 'wood', 200), 85); assert.deepEqual(l, [['iron', 3]]); assert.equal(putIn(l, 'iron', 200), 200); assert.deepEqual(l.map((e) => e[1]), [99, 99, 5]); assert.equal(putIn([['stone', 99]], 'wood', 300, 3), 198, 'no more than there is room for');
+  const at = putIn(l, 'iron', 4, 60, { x: 0.1, z: -0.05, r: 17 }); assert.equal(at, 4); assert.deepEqual(l[l.length - 1], ['iron', 4, 100, -50, 1], 'laid down apart, it stays apart');
+});
+test('an old chest opens tidied up: everything has a place inside of it, and little lies upon other things', () => {
+  const l = Object.keys(ITEMS).slice(0, 24).map((k, i) => [k, i + 1]), was = sum(l); assert.ok(settle(l, size)); assert.ok(l.every(hasPlace)); assert.deepEqual(sum(l), was); assert.equal(settle(l, size), false, 'only once'); const O = lies(l, size); for (const q of O) { assert.ok(Math.abs(q.x) <= TRUNK.w / 2 + 1e-9 && Math.abs(q.z) <= TRUNK.d / 2 + 1e-9); assert.ok(q.y < 0.3, `${q.e[0]} lies ${q.y} high`); } assert.ok(O.filter((q) => q.y < 0.001).length >= 14);
+});
+test('what is laid over something lies upon it, and falls to the ground when that is taken away', () => { const l = [['iron', 1, 0, 0, 0], ['bread', 1, 10, 0, 3], ['bone', 1, 300, 100, 0]], O = lies(l, size); assert.equal(O[0].y, 0); assert.ok(O[1].y > 0.02); assert.equal(O[2].y, 0); l.shift(); assert.equal(lies(l, size)[0].y, 0); });
+test('tidying up joins what belongs together and loses nothing', () => { const l = [['wood', 60, 1, 2, 3], ['iron', 5], ['wood', 60], ['sword_iron', 1], ['bread', 2], ['iron', 4]], was = sum(l); tidy(l, size); assert.deepEqual(sum(l), was); assert.equal(l.filter((e) => e[0] === 'iron').length, 1); assert.equal(l.filter((e) => e[0] === 'wood').length, 2); assert.equal(l[0][0], 'sword_iron', 'arms first'); assert.ok(l.every((e) => hasPlace(e) && e[4] === 0)); const p = freeSpot(l, 'gem', size); assert.ok(lies([...l, ['gem', 1, p.x * 1000, p.z * 1000, 0]], size).pop().y < 0.03); });
+test('places are saved, and nonsense in them is forgotten without losing the thing', () => {
+  assert.deepEqual(cleanStack(['wood', 5, 100, -40, 3], 5), ['wood', 5, 100, -40, 3]); assert.deepEqual(cleanStack(['wood', 5, 'x', null, 3], 5), ['wood', 5]); assert.deepEqual(cleanStack(['wood', 5, 9999, -9999, 33], 5), ['wood', 5, 440, -220, 1]);
+  const b = cleanBook(json({ placed: [{ k: 'chest', x: 1, y: 2, z: 3, bag: [['wood', 5, 100, -40, 3], ['iron', 2], ['wood', 7, -200, 10, 0], ['nothing', 3]] }] })); assert.deepEqual(b.placed[0].bag, [['wood', 5, 100, -40, 3], ['iron', 2], ['wood', 7, -200, 10, 0]]);
+  const h = cleanHomes(json([{ town: 1, s: 2, x: 0, z: 0, l: 1, props: [{ k: 'CHEST', x: 0, z: -3, room: 'a', turn: 0, bag: [['gem', 2, 10, 20, 5]] }, { k: 'SHELF', x: 1, z: -3, room: 'a', turn: 0, bag: [['bread', 4, 120, 2, 1, 0], ['iron', 1], ['nothing', 1]] }, { k: 'RACK', x: 2, z: -3, room: 'a', turn: 0, bag: [['sword_iron', 1, -100, 0, 0, 1], ['bread', 1]] }, { k: 'SHELF', x: -1, z: -3, room: 'a', turn: 0 }] }]))[0]; const of = (k) => h.props.filter((p) => p.k === k).map((p) => p.bag); if (h.props.length) { assert.deepEqual(of('CHEST'), [[['gem', 2, 10, 20, 5]]]); assert.deepEqual(of('SHELF'), [[['bread', 1, 120, 2, 1, 0], ['iron', 1]], []]); assert.deepEqual(of('RACK'), [[['sword_iron', 1, -100, 0, 0, 1]]]); } else assert.fail('no room for the furniture of this test');
+});
+test('shelves hold single things on their boards, a rack only what one holds in the hand', () => {
+  assert.ok(fitsOn('SHELF', 'bread') && fitsOn('SHELF', 'sword_iron') && !fitsOn('SHELF', 'letter')); assert.ok(fitsOn('RACK', 'sword_iron') && fitsOn('RACK', 'shield_iron') && !fitsOn('RACK', 'bread') && !fitsOn('RACK', 'arrow')); const l = Array.from({ length: 15 }, () => ['bread', 1]); assert.ok(settleShelf('SHELF', l, size)); assert.ok(l.every((e) => hasBoard('SHELF', e))); for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) assert.ok(l[i][3] !== l[j][3] || Math.abs(l[i][2] - l[j][2]) > 200, 'nothing stands in anything else'); assert.equal(cleanShelf('SHELF', Array.from({ length: 99 }, () => ['iron', 1])).length, SHELVES.SHELF.most); assert.equal(leans('SHELF', size('sword_iron')), 1); assert.equal(leans('SHELF', size('potion_heal')), 0); assert.ok(freeBoard('RACK', []).b === 0);
+});
+test('the racks of a shop keep their places and prices, and old ones stand as they always did', () => {
+  assert.deepEqual(rackOf(['bread', 5, 1], 10, 2), { rack: 1, x: 0, b: 3, r: 0, up: undefined }); assert.deepEqual(rackOf(['bread', 5, 1, 0, 200, 1, 4, 1], 10, 2), { rack: 0, x: 0.2, b: 1, r: 4, up: 1 }); assert.equal(rackOf(['bread', 5, 1, 7, 200, 1, 4, 1], 3, 2).rack, 0, 'a rack that is no more'); assert.deepEqual(cleanWare(['bread', 5, 1, 1, 200, 2, 4, 1]), [1, 200, 2, 4, 1]); assert.deepEqual(cleanWare(['bread', 5, 1]), []);
+  const q = cleanShops(json([{ town: 1, s: 3, x: 0, z: 0, l: 1, trade: 'cook', goods: [['bread', 5, 2, 0, 200, 1, 4, 1], ['stew', 3, 1]], box: { bag: [['wheat', 9, 50, 50, 2], ['wheat', 4]] } }]))[0]; assert.deepEqual(q.goods, [['bread', 5, 2, 0, 200, 1, 4, 1], ['stew', 3, 1]]); assert.deepEqual(q.box.bag, [['wheat', 9, 50, 50, 2], ['wheat', 4]]);
+});
+test('to and fro between bag and chest nothing is lost, and Calorisites keep how worn they are', () => {
+  const m = someone({ wood: 30, ignisite: 4 }), q = { bag: [], worn: {} }; m.worn.ignisite = 6; assert.equal(give(q, m, 'wood', 12, 60, { x: 0, z: 0, r: 0 }), 12); assert.equal(m.count('wood') + countIn(q.bag, 'wood'), 30); assert.equal(give(q, m, 'wood', 99, 60), 18); assert.equal(m.count('wood'), 0); assert.equal(give(q, m, 'ignisite', 4, 60), 4); assert.equal(q.worn.ignisite, 6); assert.equal(m.worn.ignisite, undefined);
+  const k = fetch(q, m, 'ignisite', 4); takeOut(q.bag, 'ignisite', k); assert.equal(m.count('ignisite'), 4); assert.equal(m.worn.ignisite, 6); m.bag = Array.from({ length: m.room }, () => ['stone', STACK]); assert.equal(fetch(q, m, 'wood', 30), 0, 'a full bag takes nothing'); assert.equal(countIn(q.bag, 'wood'), 30);
+});

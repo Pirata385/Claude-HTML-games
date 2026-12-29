@@ -4,6 +4,7 @@ import { Skin } from './skin.js';
 import { solve as solved, LOC, POS, clear, reach } from './pose.js';
 import { clamp, lerp, smooth } from '../core/noise.js';
 import { SKIN, HAIR, CULTURES } from '../life/names.js';
+import { styleOf, garbOf, darkOf } from './styles.js';
 export const HB = { HIPS: 0, CHEST: 1, HEAD: 2, UAL: 3, FAL: 4, UAR: 5, FAR: 6, THL: 7, SHL: 8, THR: 9, SHR: 10, FTL: 11, FTR: 12, TOOL: 13, OFF: 14, CAPE: 15 };
 const J = [[-1, 0, 0.95, 0], [0, 0, 1.1, 0], [1, 0, 1.5, 0], [1, 0.185, 1.42, 0], [3, 0.2, 1.14, 0], [1, -0.185, 1.42, 0], [5, -0.2, 1.14, 0], [0, 0.09, 0.92, 0], [7, 0.095, 0.5, 0.012], [0, -0.09, 0.92, 0], [9, -0.095, 0.5, 0.012], [8, 0.1, 0.08, -0.02], [10, -0.1, 0.08, -0.02], [6, -0.205, 0.86, 0.02], [4, 0.205, 0.86, 0.02], [1, 0, 1.44, -0.1]];
 const legOf = (u, l, f, side) => { const P = [[0, 0.92], [0.012, 0.5], [-0.02, 0.08], [0.09, 0]], d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); return { u, l, f, side, P, x: side * 0.1, L1: d(P[0], P[1]), L2: d(P[1], P[2]) }; };
@@ -123,7 +124,10 @@ export const JOBS = ['farmer', 'woodcutter', 'builder', 'fisher', 'trader', 'pri
 // Two masks of 24 bits: what is worn (1..15, 40..47) and what is held (16..39).
 export const bits = (...g) => { let a = 0, b = 0; for (const q of g) if (q >= 40) a |= 1 << (q - 24); else if (q >= 16) b |= 1 << (q - 16); else if (q > 0) a |= 1 << q; return [a, b]; };
 export const pack = (c, f = 1) => (clamp(Math.round(c[0] * f), 0, 255) << 16) + (clamp(Math.round(c[1] * f), 0, 255) << 8) + clamp(Math.round(c[2] * f), 0, 255);
-export function dress({ roll, cul, era, job, sex, old = 0, banner = [160, 60, 50] }) {
+// What somebody wears, and in what style they have their hair, their beard and now and then a garment more (styles.js).
+export function dress(o) { const w = plainly(o), c = CULTURES[o.cul], r = (i) => { const v = Math.sin(o.roll * 127.1 + i * 311.7) * 43758.5453; return v - Math.floor(v); }, garb = garbOf(w.mask, r, { era: o.era, job: o.job, cloth: o.era ? c.cloth : [], cold: c.warm < 0, plain: rgb(w.tints[1]) }); return { ...w, ...styleOf(w.mask, r, { era: o.era, dark: darkOf(w.tints[0]), kid: o.job === 'child', old: o.old }), ...(garb ? { garb } : {}) }; }
+const rgb = (c) => [c >> 16 & 255, c >> 8 & 255, c & 255];
+function plainly({ roll, cul, era, job, sex, old = 0, banner = [160, 60, 50] }) {
   const c = CULTURES[cul], r = (i) => { const v = Math.sin(roll * 127.1 + i * 311.7) * 43758.5453; return v - Math.floor(v); }, lean = clamp(0.5 + c.warm * 0.55, 0, 1), skin = SKIN[clamp(Math.round(lean * 6 + (r(1) - 0.5) * 3.4), 0, 6)], hair = old > 0.6 ? [206, 202, 196] : HAIR[clamp(Math.floor(r(2) * 7 * (lean > 0.6 ? 0.45 : 1)), 0, 6)], fight = job === 'soldier' || job === 'archer' || job === 'captain' || job === 'guard', cloth = era === 0 ? [[150, 112, 76], [124, 92, 64], [170, 136, 98]] : c.cloth, A = fight && era > 0 ? banner : job === 'priest' ? [236, 230, 214] : job === 'ruler' ? banner : cloth[Math.floor(r(3) * cloth.length)], Bc = era === 0 ? skin : fight ? [92, 80, 74] : cloth[Math.floor(r(4) * cloth.length)].map((v) => v * 0.72);
   if (job === 'mage' || job === 'student') { const M = job === 'mage', A0 = M ? [[94, 66, 148], [52, 74, 138], [128, 52, 74], [44, 104, 108]][Math.floor(r(3) * 4)] : [104, 92, 138], [a, b] = bits(sex ? G.WOMAN : G.MAN, G.ROBE, sex ? (r(6) < 0.5 ? G.LONG : G.BUN) : r(6) < 0.6 ? G.SHORT : G.LONG, !sex && r(7) < (M && old > 0.2 ? 0.8 : 0.15) ? G.BEARD : 0, M ? G.CAPE : r(8) < 0.4 ? G.HOOD : 0, M ? G.STAFF : 0); return { mask: a, hold: b, tints: [pack(skin), pack(A0, 0.92 + r(11) * 0.16), pack(M ? [222, 190, 104] : [70, 62, 96]), pack(hair)], scale: (sex ? 0.94 : 1) * (0.96 + r(12) * 0.08) }; }
   if (c.race === 'astran') return starlit({ c, r, skin, job, sex, old }); if (era > 4) return recent({ c, r, skin, hair, job, sex, old, banner, era, fight });

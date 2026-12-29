@@ -10,8 +10,8 @@ export const A = { SHIRT: 1, SHIRT_W: 2, TUNIC: 3, TUNIC_W: 4, WAIST: 5, WAIST_W
 const GROUPS = { shirt: ['SHIRT'], tunic: ['TUNIC'], waistcoat: ['WAIST'], coat: ['COAT'], dress: ['DRESS'], trousers: ['TROUSERS', 'CUFFS'], skirt: ['SKIRT'], scarf: ['SCARF'], hood: ['HOOD'], cloak: ['MANTLE', 'CLOAK'], hat: ['HAT'], straw_hat: ['STRAW'], beret: ['BERET'], boots: ['BOOTS'], sandals: ['SANDALS'] };
 export const LINEN = [236, 228, 208];
 // What to draw of these clothes. on: ids by place, sex: how the trunk is cut, wings: nothing long goes over them. Null when there is nothing.
-export function attireOf(on, sex, skin, wings = false) {
-  const g = [], c = (s) => (on[s] && colourOf(on[s])) || LINEN; for (const s in on) for (const q of GROUPS[on[s]] || []) { if ((q === 'CLOAK' && wings) || (q === 'CUFFS' && on.feet === 'boots')) continue; g.push(A[sex && A[`${q}_W`] ? `${q}_W` : q]); } if (!g.length) return null; const [mask, hold] = bits(...g); return { mask, hold, tints: [skin, pack(c('top')), pack(c('legs')), pack(c('head')), pack(c('back'))] };
+export function attireOf(on, sex, skin, wings = false, tone = {}) {
+  const g = [], c = (s) => tone[s] || (on[s] && colourOf(on[s])) || LINEN; for (const s in on) for (const q of GROUPS[on[s]] || []) { if ((q === 'CLOAK' && wings) || (q === 'CUFFS' && on.feet === 'boots')) continue; g.push(A[sex && A[`${q}_W`] ? `${q}_W` : q]); } if (!g.length) return null; const [mask, hold] = bits(...g); return { mask, hold, tints: [skin, pack(c('top')), pack(c('legs')), pack(c('head')), pack(c('back'))] };
 }
 // Between the rings of the trunk (human.js): [height, half width, half depth, how far in front].
 const TRUNK = [[[0.9, 0.142, 0.1, 0], [1.0, 0.142, 0.1, 0], [1.035, 0.138, 0.097, 0], [1.12, 0.143, 0.1, 0.004], [1.28, 0.176, 0.12, 0.006], [1.4, 0.176, 0.104, -0.002], [1.455, 0.11, 0.075, -0.006], [1.48, 0.06, 0.055, -0.004]], [[0.9, 0.156, 0.112, -0.004], [1.0, 0.146, 0.104, -0.002], [1.05, 0.118, 0.086, 0], [1.13, 0.116, 0.085, 0.002], [1.27, 0.146, 0.122, 0.018], [1.37, 0.156, 0.1, 0.004], [1.45, 0.095, 0.068, -0.006], [1.48, 0.052, 0.05, -0.004]]];

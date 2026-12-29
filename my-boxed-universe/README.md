@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, towns and children of one's own, dragons, the Azhurans who carry one inside, and the life of such a person with the arts of eight elements, up to the few whose dragon is the element itself. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, towns and children of one's own, dragons, the Azhurans who carry one inside, the life of such a person with the arts of eight elements, up to the few whose dragon is the element itself, and benches, looms, fires and anvils at which one works with one's own hands. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do
 
@@ -102,7 +102,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Wrath:** lightning, fire, meteor, earthquake, volcano, tornado, great wave, plague. The wave comes in from the sea as a wall of water, runs over the place you point at and leaves it flooded for a moment; without a sea the ground gives the water. Craters, cracks and mountains stay. Undo gives the land back, not the lives.
 
 **A body of your own**
-- Come down from the sky into a body anywhere in the world, in third or first person, and rise again when you like. Give it a face, hair, clothes, a cape and a crown; it stays with the box.
+- Come down from the sky into a body anywhere in the world, in third or first person, and rise again when you like. Give it a face, one of sixteen kinds of hair, a beard, a crown, and clothes piece by piece, each in a colour of its own; it stays with the box.
 - Walk, run, jump, swim and fly. The flight speeds up past the sound barrier and goes straight through mountains, leaving the tunnel behind. In first person you see your own hands: they swing, strike, clap, cast and hold what you carry.
 - **Strength** throws people, beasts, trees and houses. **Heat vision** has five levels, see below. **Super speed** runs faster than sound over water and through rock, and whoever is in the way bursts. **Breaking the sound barrier,** in the air or on foot, turns the air white, opens rings of pressed air and sends a crack over the land that takes people off their feet. **Mind** lifts a person, a mammoth, a tree, a lump of ground or a whole house, and throws it. A tap of strength only knocks people and trees over; bursting bodies and craters take a gathered blow. **Thunderclap** sends a ring over the land that takes everybody off their feet, even in the air, and has four strengths, see below. **Sky** and **Earth** bring weather and geology to where you look.
 - **Heat vision, five levels.** *Burn* sets grass, trees, roofs and clothes alight. *Cut* slices people, beasts, trees and houses along the line you draw and ploughs the ground. *Melt* turns rock into trenches and pools of lava, which runs downhill. *Vaporize* cuts 34 m deep and leaves nothing of the living. *Split worlds* cuts to the bottom of everything and runs on to the horizon.
@@ -118,7 +118,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - Nothing can hurt you in this form. The faithful kneel, the frightened run, and a realm you wronged sends its guards in vain. Whoever dies by your hand is gone from their town.
 
 **A mortal life**
-- Come down without powers, as a wanderer with a name and a face, or tap anybody of 18 or more and live their life: their trade, their tools, the people they know. The avatar can also give up its powers on the spot.
+- Come down without powers, as a wanderer with a name, a face and hair you see on yourself while you choose, or tap anybody of 18 or more and live their life: their trade, their tools, the people they know. The avatar can also give up its powers on the spot.
 - The body has health, breath and food. Falls, cold, fire and drowning hurt. Skills grow by use. **Breath** is one of them: running trains it, other hard work a little.
 - **Fight** with quick and heavy blows, a shield raised at the right moment, a step aside, a bow. Beasts and people have as much life as their bodies suggest; some run, some come back with the pack. At night predators grow bold, and a fire keeps them off.
 - **Work the land:** fell trees, gather, skin, fish, and dig real tunnels with a pick. Twenty-five kinds of ore, stone and crystal sit in boulders that jut out of the walls of caves, mines and every tunnel dug past one, each at its own depth and with a look of its own. A blow with the right pick brings some of it, the boulder shows less and less, and in the end it shatters and leaves a little more ore and stones. Crystals come in geodes: dull stones to be broken open. A glitter in the wall says that something lies behind it. A stone pick makes a hole a little smaller than a person, every better one a larger hole. The first eleven metres are brown soil with hardly a stone in it; below that the ground is grey and gives stone. Stones on the grass shatter too, and are gone for good. The best lies deepest: tungsten below thirty metres, corundum and nephrite a little further, Vesperite and Dawndosite below forty, and only a pick of tungsten gets the last of them out. More than a hundred things to make, each at its own station: a fire only cooks, a furnace melts, an anvil makes arms, armour and tools of metal, and a workbench does the rest, along with all that bare hands can do. Set up a camp: fire, tent, workbench, furnace, anvil, chest.
@@ -176,6 +176,11 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - The avatar has only its hands in there. A building that falls puts whoever is inside back into the street.
 - **Citizens.** A ruler, an elder, a priest or a guard takes you into their realm if you are liked, have done three tasks for it, or pay. Citizens may buy land, trade at better prices, pay a yearly tax and are called when war comes; nobody is forced to go. Grave crimes or three unpaid years end it.
 - **Wool, flax and cloth.** Shear a sheep, a town's or your own: it lives, walks about bare, and has its wool back in three days. Flax with its blue flowers grows wild on grassland and savanna, and as a crop beside wheat and cabbages. Two bundles make a rope; wood, sticks and rope make a loom; and only a loom makes cloth, from two bundles of wool or three of flax. All of it is traded in towns, and tailors buy what they weave.
+- **Work with your own hands.** At a workbench, a loom, a fire, a furnace or an anvil you bend over the real thing, while the world goes on behind it. Your things lie beside it: drag them onto the board, choose what they are to become, and saw, hammer, sew, stir, spin and weave, pump the bellows, pour the metal, beat it where it glows and quench it. Nothing can go wrong. Work done well leaves a part over now and then and teaches you more. The book of recipes beside it makes the same at once, for whoever is in a hurry, and shows how it is done. What bare hands can do is done on a cloth on the ground.
+- **Clothes** for head, body, legs, feet and shoulders, fifteen of them, are worn beside the armour, which covers what is under it unless you say otherwise. They warm a little, boots make running easier, a hat gives shade, and whoever is well dressed is listened to. The loom makes all that needs cloth, in eight colours of thread; hats, boots and sandals come from the bench.
+- **The bag** shows you as you stand there, and a line leads from every place to the body. Drag things onto yourself, back, to the hand or to the ground. What you wear takes no room in it. It can be searched and tidied up.
+- **Chests, shelves and racks.** You look into a chest and lay everything where you like; whoever prefers a list with numbered slots finds it in the settings. On your shelf, your weapon rack and the racks of your shop every thing stands where you put it, and is seen by whoever walks through the room.
+- **Hair, beards and mirrors.** Sixteen kinds of hair and seven beards. A mirror on the wall of your house changes them at any time. The people of the towns wear them too.
 - **Knives, bones and horns.** Five knives, from bone to steel. With one in the hand each thing a carcass gives has a chance of one more, 12 in 100 with bone and 30 in 100 with steel. Bones become knives, handles, arrows, broth and bone meal for the fields; horns become longbows, drinking horns, combs, and a hunting horn that calls your animals from far and makes small beasts run.
 - **Shops of the townspeople.** People of a town own shops as you do, one of each trade, up to eight as the town grows, with a sign over the street and their name on it. Walk in: the owner stands at the counter, neighbours look at the racks, and you buy what the trade makes and sell what it needs at a better price than anywhere else. Every village has a hunter from the Stone Age on, who sells game, bones, horns and knives and becomes a butcher in the Age of Sails. A healer looks after wounds. Among the Azhurans horns decide who may own what.
 - **A house of your own.** Buy a plot in a town and build with your own wood and stone, or pay for builders: hut, cottage, house, manor, and in the late ages a town house and a penthouse with electric light. The outside grows with it. Furnish it with 55 kinds of things from a list with pictures; the piece floats before you, green where it fits, and can be turned, coloured, moved and put away. Paint the walls and choose the floor. Beds, chests, benches and fires work, whoever you marry lives there, and animals can stay. If the house is lost, a chest in the ruins keeps what was in it. Houses stay with the box from one life to the next.
@@ -251,6 +256,8 @@ As a mortal:
 | Techniques, spells or arts at hand | 6 to 9 | The round signs above the belt |
 | Turn a page, close the book | Arrow keys or drag, Escape | Drag or tap the edge, the cross |
 | Bag, make, work | I, K, J | Bag button, menu with three lines |
+| In the bag: put on, take off, turn round | Drag, or click twice; drag beside the body | The same with a finger |
+| In a chest or at a shelf: take half of a pile, turn it | Hold still for a moment; wheel or R | Hold; a second finger |
 | Set a torch | X | Torch beside the belt |
 | Top speed, for an Astranthropus or a gifted child of the avatar | [ and ], or the dial in the corner | Dial in the corner |
 | Inherited power, and back to the hands | Z | Round button beside the belt |
@@ -293,7 +300,7 @@ The fullscreen button is in the main menu, in the menu with three lines of every
 
 Settings has three presets. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and about 220 thousand triangles in a frame, shadows included (up to 250 thousand in the streets of a large town; a canyon cut a moment ago can add a quarter), and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
 
-It needs WebGL 2. Opening `index.html` straight from disk works.
+It needs WebGL 2. Opening `index.html` straight from disk works. On phones it is played sideways; held upright it waits and says so.
 
 ## Android app
 
@@ -313,15 +320,17 @@ src/life       the simulation: towns, realms, wars, herds, history (life), weath
                on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
                breath (breath) and where a long body can be hit (beads), the ground as bodies feel it (relief), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the magic of the schools at work (sorcery, grand), what a realm remembers of its rulers (memory), their statues (honour), libraries and schools of magic (halls), shops that townspeople keep (firms) and who lives in a town (people), the Azhurans: who they are by birth (azhuran), their thrones
                and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
+src/craft      making things by hand, without a picture: which motions a recipe takes (steps), what a hand does (gestures), where everything lies (layout), how garments are cut (patterns)
+               and coloured (dyes), the clothes one wears (clothes), what lies in chests and stands on shelves (stow), and chests with numbered slots (slots)
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits (pose), the skeleton
                (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles (tack), legs and folded wings for whoever flies (shanks), and the
-               hand-made people
+               hand-made people, their clothes (attire), hair and beards (hair), who wears which (styles) and when all that is seen (closeup)
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
 src/books      which book stands where (library), what happened (facts, lives), studies (studies, arcana), what is made up (tales, lore), how a sentence is put together (words),
                how memory fails and books burn (fade), the player's own books (own) and how a text becomes pages (pages)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
 src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles, open books (tome, leaves), pictures on the wall (gallery), what lies in
-               front of what (layers)
+               front of what (layers), the table one works at (table), things as they lie on it (goods, finery, cloth) and on a shelf (showcase)
 src/basement   room, boxes, the small worlds on the table
 src/god        camera, tools and powers, disasters, the great wave (surge), input
 src/cosmos     the infinite: galaxies, stars and planets from an address (universe, planet), balls seen from space
@@ -329,12 +338,12 @@ src/cosmos     the infinite: galaxies, stars and planets from an address (univer
                (heavens), landing, leaving and what is remembered (cosmos, log), worlds that were
                sliced: the line and its sides (seam), who cuts (sunder), who crushes (clench), how the pieces look (pieces), the canyon (canyon)
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, heat vision
-               (heat), the closing hand of the mind (clutch, squeeze), thunderclap (clap), sonic boom (boom), who bursts (crush), cars and planes (wheels), where the hands are in first person (grasp),
+               (heat), the closing hand of the mind (clutch, squeeze), thunderclap (clap), sonic boom (boom), who bursts (crush), cars and planes (wheels), where the hands are in first person (grasp), the camera that steps before the player (before),
                things torn loose, looks
 src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), the hollow the body walks in (hall), ways (walk),
                who is at home (folk), going in and out (visit), houses of one's own (homes, furnish)
 src/mortal     the life without powers: things and recipes (items), the person (self), soil, rock and ore (ore), where its boulders come to light (lodes), work with a pick (miner),
-               what melts how, coal and Calorisites (heat) and what happens when there are too many (blast), what each metal does (metals), in a fight (edge), the powers of the two crystals (feats),
+               what melts how, coal and Calorisites (heat) and what happens when there are too many (blast), what each metal does (metals), in a fight (edge), what changes when something is put on (wearing), the powers of the two crystals (feats),
                what enemies carry (outfit), wells and those who should not drink from them (recoil), prices
                (trade), what people say (talk), tasks (quests) and those of a court (errands), wells and spells (magic), ranks, lessons and what they cost (academy), the player's use of magic (mage), the trials (trials), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
@@ -346,7 +355,7 @@ src/workshop   creatures of your own: the plan and how it becomes a body (plan),
 src/audio      finished sound: waves, filters and cries as numbers (dsp), which sound is made of what (recipes), what goes on
                all the time (loops), the composer (score) and the band (band), all baked by a worker of their own; the shelf
                they lie on (bank) and the player (sound, music). Nothing is synthesised while the game runs
-src/ui         interface, first steps (steps, guide), the handbook, bookcases and books (reader, stacks, quill), spells and schools (magic, school), the map (map), and buttons that answer a second finger (taps)
+src/ui         interface, first steps (steps, guide), the handbook, bookcases and books (reader, stacks, quill), spells and schools (magic, school), work at a table (worktop, loomwork, firework, anvilwork), chests and shelves (rummage, trunk, shelves, slotbox), the bag (wardrobe), mirrors (stylist), the map (map), and buttons that answer a second finger (taps)
 dist           the built game (committed: the menu opens it without a build step)
 ```
 

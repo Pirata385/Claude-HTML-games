@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS } from '../src/mortal/items.js';
-import { Mortal } from '../src/mortal/self.js';
-import { TRUNK, SHELVES, STACK, countIn, takeOut, putIn, cleanStack, hasPlace, lies, freeSpot, settle, tidy, cleanShelf, hasBoard, settleShelf, freeBoard, fitsOn, leans, rackOf, cleanWare, give, fetch } from '../src/craft/stow.js';
+import { Mortal, cleanMortal } from '../src/mortal/self.js';
+import { TRUNK, SHELVES, STACK, countIn, takeOut, putIn, cleanStack, hasPlace, lies, freeSpot, settle, tidy, cleanShelf, hasBoard, settleShelf, freeBoard, fitsOn, leans, rackOf, cleanWare, give, giveTo, fetch } from '../src/craft/stow.js';
 import { cleanBook } from '../src/mortal/book.js';
 import { cleanHomes } from '../src/inside/homes.js';
 import { cleanShops } from '../src/inside/shops.js';
@@ -34,4 +34,11 @@ test('the racks of a shop keep their places and prices, and old ones stand as th
 test('to and fro between bag and chest nothing is lost, and Calorisites keep how worn they are', () => {
   const m = someone({ wood: 30, ignisite: 4 }), q = { bag: [], worn: {} }; m.worn.ignisite = 6; assert.equal(give(q, m, 'wood', 12, 60, { x: 0, z: 0, r: 0 }), 12); assert.equal(m.count('wood') + countIn(q.bag, 'wood'), 30); assert.equal(give(q, m, 'wood', 99, 60), 18); assert.equal(m.count('wood'), 0); assert.equal(give(q, m, 'ignisite', 4, 60), 4); assert.equal(q.worn.ignisite, 6); assert.equal(m.worn.ignisite, undefined);
   const k = fetch(q, m, 'ignisite', 4); takeOut(q.bag, 'ignisite', k); assert.equal(m.count('ignisite'), 4); assert.equal(m.worn.ignisite, 6); m.bag = Array.from({ length: m.room }, () => ['stone', STACK]); assert.equal(fetch(q, m, 'wood', 30), 0, 'a full bag takes nothing'); assert.equal(countIn(q.bag, 'wood'), 30);
+});
+test('whatever is moved between the bag, the body and a chest: nothing is lost and nothing doubled', () => {
+  let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }, some = (l) => l[Math.floor(rnd() * l.length)], ids = ['shirt', 'coat', 'boots', 'hat', 'cloak', 'sword_iron', 'shield_iron', 'armour_steel', 'band_gold', 'charm_wind', 'ignisite', 'bread', 'arrow', 'k_duelcoat2', 'longbow'];
+  for (let run = 0; run < 40; run++) {
+    let m = new Mortal({ name: 'A' }); const box = { bag: [] }, sum = (id) => m.count(id) + countIn(box.bag, id), had = {}; for (const id of ids) { m.add(id, 1 + Math.floor(rnd() * 4)); had[id] = sum(id); }
+    for (let k = 0; k < 90; k++) { const id = some(ids), n = 1 + Math.floor(rnd() * 3), what = Math.floor(rnd() * 6), e = some(box.bag); if (what === 0) give(box, m, id, n, 60); else if (what === 1) takeOut(box.bag, id, fetch(box, m, id, n)); else if (what === 2) m.wear(id); else if (what === 3) tidy(box.bag, () => ({ w: 0.2, d: 0.2, h: 0.1 })); else if (what === 4) m = new Mortal(cleanMortal(JSON.parse(JSON.stringify(m.serialize())))); else if (e) giveTo(box, m, e, n); for (const q of ids) assert.equal(sum(q), had[q], `${q} after ${['putting in', 'taking out', 'putting on', 'tidying up', 'saving', 'adding to a stack'][what]} (${id})`); }
+  }
 });

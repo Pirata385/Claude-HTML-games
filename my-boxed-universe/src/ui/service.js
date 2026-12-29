@@ -15,8 +15,22 @@ export class ServiceUi {
   get m() { return this.M.m; } get l() { return this.M.l; } get H() { return this.M.H; } get S() { return this.H.service; } get c() { return this.m.career; } get app() { return this.M.app; }
   get era() { return this.S.era; }
   // ---- in a talk. T: see trades.js
+  // The order that is about this very town, and the one who speaks for it. Null for everybody else.
+  _about(T) { const c = this.c, o = c && c.order; return o && !o.done && T.town && o.to === T.town.id && ['subdue', 'tribute'].includes(o.k) && this.S.speaks(T.a) ? o : null; }
+  // It comes before everything else, whatever they think of the player: a price on one's head does not end a war.
+  demand(T) {
+    const o = this._about(T); if (!o) return []; if (o.k === 'tribute') return [T.btn('I have come for what you owe', () => this._bow(T), 'main')]; const left = o.n - o.got; if (left <= 0) return [T.btn('Surrender', () => this._yield(T), 'main')];
+    const b = T.btn(`Surrender (first defeat ${left === 1 ? 'the last one who fights' : `the ${left} who still fight`})`, () => {}); b.disabled = true; return [b];
+  }
+  // What they say when they are spoken to in the middle of it.
+  opening(T) {
+    const o = this._about(T); if (!o || o.k !== 'subdue') return ''; const r = T.p.roll; return o.got < o.n ? pickOf(['Go away. As long as one of us stands with a spear in the hand, I have nothing to say to you.', 'You want to talk? Talk to those with the spears first.', 'We are not beaten yet. Look behind you.'], r) : pickOf(['Stop. Please, stop. There is nobody left who could lift a spear. Say what you want, and say it quickly.', 'That was the last of them. I told them not to. What do you want from us?', 'You have won. Everybody can see it. Now talk, so that this has an end.'], r);
+  }
+  _yield(T) {
+    const t = T.town; T.say(pickOf(['And if I say it? What becomes of the people behind me?', `${t.name} has never belonged to anybody. How does one do that?`, 'You ask a great deal of somebody who still has to carry the wounded in. What are your terms?'], T.p.roll)); T.opts.replaceChildren(T.btn('You keep your houses and pay once a season. Nobody else gets hurt', () => this._bow(T, true), 'main'), T.btn('Look around you. It is over. Kneel', () => this._bow(T)), T.btn('Think about it. I will wait', T.back));
+  }
   asks(T) {
-    const O = [], c = this.c, t = T.town; if (!t || !T.k || T.wanted) return O; const o = c && c.order; if (o && !o.done && o.to === t.id && this.S.speaks(T.a)) { if (o.k === 'subdue' && o.got >= o.n) O.push(T.btn(`${t.name} belongs to the legion now`, () => this._bow(T), 'main')); if (o.k === 'tribute') O.push(T.btn('I have come for what you owe', () => this._bow(T), 'main')); }
+    const O = [], c = this.c, t = T.town; if (!t || !T.k || T.wanted) return O; const o = c && c.order;
     if (!OFFICERS.has(T.a.job)) return O; if (c && c.k === t.k) O.push(T.btn(o && !o.done ? 'About my order' : 'I report for duty', () => this.report(T), o && o.done ? 'main' : '')); else if (!c && T.a.job !== 'noble') O.push(T.btn(raceOf(t.cul).apart ? 'I want to serve in the legion' : 'I want to serve in the army', () => this._offer(T))); return O;
   }
   _offer(T) {
@@ -33,8 +47,8 @@ export class ServiceUi {
     T.say(lines.join(' ') || (legion ? 'You are here. Good. There is work.' : pickOf(['There you are. I have something for you.', 'Good that you come. Nobody else wants to do it.'], Math.random()))); T.opts.replaceChildren(T.btn('What is my order?', () => { const o = this.S.next(); if (!o) { T.say('Nothing just now. Clean something.'); T.back(); return; } T.say(`${o.text} You have ${inHours(hoursTo(o.due, this.l.year)).replace(/^in /, '').replace('within the hour', 'less than an hour').replace(/^an hour/, 'one hour')}.`); T.opts.replaceChildren(T.btn(legion ? 'It is done already' : 'At once', () => this.M.close(), 'main'), ...(this.S.most ? [T.btn(`Take ${this.S.most === 1 ? 'somebody' : `${this.S.most} of them`} along`, () => { this.M.close(); this._men(); })] : [])); this.app.sound.play('horn', 0.3); }, 'main'), ...(topOf(c) && legion ? [T.btn('I have chosen the next town', () => { this.M.close(); this.targets(); })] : []), T.btn('Not now', T.back));
   }
   _men() { const n = this.S.muster(); this.M.say(n ? `${n === 1 ? 'Somebody falls' : `${n} fall`} in behind you.` : 'They are with you already.', true); }
-  _bow(T) {
-    const o = this.c.order, k = o.k, t = T.town; if (!this.S.bow(t)) return; T.say(k === 'subdue' ? pickOf(['Enough. Enough! Tell them to stop. We will pay. What do you want? No. Do not say it aloud. Write it down.', 'I had always wondered what this day would look like. It looks like any other. That is the worst of it. We are yours.'], T.p.roll) : pickOf([`Here. ${o.gold} coins. Count them if you like. I have, four times, and wept at every one.`, 'You were here only last season. Take it. And please, not through the roof this time.'], T.p.roll)); this.app.sound.play(k === 'subdue' ? 'horn' : 'tap', 0.8); this.M.goalT = 0; T.back();
+  _bow(T, mild) {
+    const o = this.c.order, k = o.k, t = T.town; if (!this.S.bow(t)) return; T.say(k === 'subdue' ? mild ? pickOf([`Then hear it, all of you: ${t.name} surrenders. Put the spears down. We pay, and they leave us our roofs.`, `Once a season. That is less than the last winter took. ${t.name} surrenders.`], T.p.roll) : pickOf(['Enough. Enough! Tell them to stop. We will pay. What do you want? No. Do not say it aloud. Write it down.', 'I had always wondered what this day would look like. It looks like any other. That is the worst of it. We are yours.'], T.p.roll) : pickOf([`Here. ${o.gold} coins. Count them if you like. I have, four times, and wept at every one.`, 'You were here only last season. Take it. And please, not through the roof this time.'], T.p.roll)); this.app.sound.play(k === 'subdue' ? 'horn' : 'tap', 0.8); this.M.goalT = 0; T.back();
   }
   // ---- the highest rank: which town comes next
   targets() {

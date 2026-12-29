@@ -1238,3 +1238,11 @@ Pedido: tecido só pelo tear; estabelecimentos com donos NPC, com a loja do caç
 - No lugar da perda de voo, a classe tira 25% da velocidade de ataque com armas corpo a corpo leves (`light: 0.75` em `CLASSES`, aplicado em `handOf`). Leve (`isLight`) é a arma de mão, sem arco nem fogo, que golpeia em menos de 0,7 s: manoplas, garras, facas, espadas de uma mão, bastões, porretes, lanças e a chave do mecânico.
 - Não muda: marreta, espadão, foice, corrente, machado e picareta (então cortar árvore e minerar seguem iguais), nem as mãos nuas, que não são arma.
 - **Medido (dano por segundo):** no nível 20, manoplas Master 211 (eram 281) e marreta Master 195. Ainda o mais forte de perto; Swordfighter 175 a 186. Uma espada de aço nas mãos dele cai de 130 para 97.
+
+## Subjugar uma cidade: contador e rendição (versão 2.5.3)
+
+- **Causa:** a opção de rendição ficava entre as conversas que somem quando o jogador é procurado (`T.wanted`). Um golpe num morador que não luta já dá 30 pontos, e 25 bastam: a missão parava em "fale com o governante" sem ter o que dizer. O tributo tinha o mesmo defeito.
+- **`demand` (`ui/service.js`):** vem antes de tudo na conversa, com preço na cabeça ou cerco. Enquanto alguém luta, "Surrender" aparece travado e diz quantos faltam; depois abre a conversa: o que será deles, os termos (manter as casas ou ajoelhar, só palavras) e a rendição. `opening` dá a fala inicial de cada momento.
+- **Quem fala (`_word`, `speaks`, `leader`):** governante, senão nobre ou ancião, senão qualquer adulto; quem está escondido em casa não impede os outros. Vencida a luta (`beaten`), ninguém mais ataca, nem por causa do preço na cabeça; o líder sai de casa e vem até o jogador (`_yields`). Se não sobrou ninguém, a cidade é tomada depois de 15 segundos.
+- **Contador (`leftOf` em `foes.js`, `_count` em `ui/mortal.js`):** "Enemies left: N" sob a bússola, para a missão seguida ou para aquela em cujo lugar se está (até 130 m). Vale para subjugar, marchar, defender, guerra, caça, duelo, bando e masmorra. Com a luta vencida, a bússola aponta para o líder, pelo nome.
+- Testes: `foes` (11); no navegador `rebels` e `service`.

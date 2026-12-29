@@ -7,6 +7,7 @@ import { ringOf } from '../life/ring.js';
 import { raceOf } from '../life/races.js';
 import { personName } from '../life/names.js';
 import { leave } from './citizen.js';
+import { leftOf } from './foes.js';
 import { ITEMS } from './items.js';
 import { Rng } from '../core/rng.js';
 const ARMED = new Set(['guard', 'soldier', 'archer', 'captain']), R = Math.random;
@@ -16,7 +17,7 @@ export class Service {
   get town() { return this.c ? this.l.town(this.c.t) : null; }
   get era() { const k = this.c && this.l.realm(this.c.k); return k ? k.era : 0; }
   // The town knows whose name to put into the chronicle.
-  begin() { const l = this.l; if (!l) return; l.hero = this.m ? this.m.name : ''; l.onFree = (t, mine) => this._freed(t, mine); this.squad = []; this.bell = 0; }
+  begin() { const l = this.l; if (!l) return; l.hero = this.m ? this.m.name : ''; l.onFree = (t, mine) => this._freed(t, mine); this.squad = []; this.bell = 0; this.chief = null; this.mute = this.walk = 0; }
   end() { if (this.l) { this.l.hero = ''; this.l.onFree = null; } this.squad = []; }
   get uniformed() { return this.m.gear && this.m.gear.body === UNIFORM; }
   // The ring of stones of a village, or its fire.
@@ -28,13 +29,23 @@ export class Service {
   report() { const c = this.c, m = this.m; wages(c, this.l.year, this.era); const pay = c.owed; c.owed = 0; const whip = c.whip; if (whip) { c.whip = 0; m.hp = Math.max(1, Math.min(m.hp, m.maxHp * 0.3)); } const done = c.order && c.order.done ? finish(c, this.era) : null; m.gold += pay + (done ? done.coins : 0); if (done) { m.done++; m.deeds[c.k] = (m.deeds[c.k] || 0) + 2; } this.app.changed(); return { pay, done, whip }; }
   discharge(driven) { const m = this.m, c = this.c; if (!c) return; if (driven && c.a === 'legion') leave(m, this.l, c.k, true); m.career = null; this.dismiss(); /* what was handed out goes back, or is paid for */ for (const id of c.kit || []) if (m.has(id)) m.take(id, 1); else m.gold = Math.max(0, m.gold - ITEMS[id].v); this.H.r.redress(); this.H.hud.fresh(); this.H.hud.goalT = 0; this.app.changed(); }
   // ---- the order in the field
-  hear(e) { const c = this.c; if (!c || !c.order || !report(c.order, e)) return; const o = c.order; this.H.hud.goalT = 0; if (o.done) { this.H.say(`${o.title}: done. Report in ${(this.town || { name: 'the garrison' }).name}.`, true); this.app.sound.play('horn', 0.4); } else if (!['watch', 'patrol'].includes(o.k)) this.H.hud.work && this.H.hud.work(o.got / o.n); this.app.changed(); }
+  hear(e) { const c = this.c; if (!c || !c.order || !report(c.order, e)) return; const o = c.order; this.H.hud.goalT = 0; if (o.done) { this.H.say(`${o.title}: done. Report in ${(this.town || { name: 'the garrison' }).name}.`, true); this.app.sound.play('horn', 0.4); } else if (this.beaten) { const t = this.beaten, a = this.leader(t); this.walk = 0; this.H.hud.track = o.id; this.crowd.stir(t.x, t.z, 60, 'awe', 6); this.H.say(`Nobody in ${t.name} lifts a weapon any more. ${a ? `${a.who.name} speaks for them: make them surrender.` : 'Make them surrender.'}`, true); this.app.sound.play('horn', 0.6); } else if (!['watch', 'patrol'].includes(o.k)) this.H.hud.work && this.H.hud.work(o.got / o.n); this.app.changed(); }
   // Somebody has been struck down by the player or by those who follow them.
   slain(a) { if (a.type === 'b' && !a.az) { this.hear({ k: 'kill', s: a.spec }); return; } const o = a.town || a.unit, c = this.c, u = c && c.a === 'legion' && a.town && ARMED.has(a.job) && this.l.units.find((q) => q.kind === 'legion' && q.k === c.k && q.state === 'siege' && q.to === a.town.id); if (u) u.help = (u.help || 0) + 1; /* one less who stands against them */ if (o) this.hear({ k: 'slay', realm: o.k, town: a.town ? a.town.id : (a.unit || {}).to, armed: ARMED.has(a.job) || a.fought }); }
   // Is it part of the work to strike this one? Then nobody puts a price on it. Wardens and legions are nobody's neighbours.
   may(a) { const c = this.c, u = a.unit, o = c && c.order; if (u && (u.kind === 'wardens' || u.kind === 'legion')) return !(c && c.k === u.k); if (!o || o.done) return false; if (o.k === 'subdue' && a.town && a.town.id === o.to) return ARMED.has(a.job) || a.hate > 0; if ((o.k === 'defend' || o.k === 'march') && (u || a.town || {}).k === o.foe) return !!u || ARMED.has(a.job); return false; }
-  // Whoever carries the word for a town: its ruler, an elder where there is none, and in the smallest places anybody who is grown up.
-  speaks(a) { if (!a.town || a.role === 'foe') return false; if (a.job === 'ruler') return true; const has = (...J) => this.crowd.list.some((b) => b.town === a.town && J.includes(b.job) && !b.dead && !b.gone); if (has('ruler')) return false; return ['elder', 'noble'].includes(a.job) || (!a.kid && a.age >= 16 && !has('elder', 'noble')); }
+  // Whoever carries the word for a town: its ruler, an elder where none is about, and in the smallest places anybody who is grown up.
+  _word(a) { return a.role === 'foe' || a.kid || a.job === 'child' ? 0 : a.job === 'ruler' ? 3 : ['elder', 'noble'].includes(a.job) ? 2 : a.age >= 16 ? 1 : 0; }
+  speaks(a) { const v = a.town ? this._word(a) : 0; return v > 0 && (a === this.chief || !this.crowd.list.some((b) => b !== a && b.town === a.town && !b.dead && !b.gone && !b.hide && this._word(b) > v)); }
+  // The town of the order has nobody left who fights, and waits to be told what happens now.
+  get beaten() { const o = this.c && this.c.order; return o && !o.done && o.k === 'subdue' && o.got >= o.n ? this.l.town(o.to) || null : null; }
+  // The one to speak to in a town, the same one until something happens to them.
+  leader(t) { const ok = (a) => a.town === t && a.type === 'p' && !a.dead && !a.gone && !a.role && !a.held && this._word(a) > 0, L = this.crowd.list.filter(ok); if (this.chief && L.includes(this.chief)) return this.chief; return (this.chief = L.sort((a, b) => this._word(b) - this._word(a) || (a.hide ? 1 : 0) - (b.hide ? 1 : 0) || b.age - a.age)[0] || null); }
+  // They come out of the house and up to whoever has won. Nobody else lifts a hand, not even against somebody with a price on their head.
+  _yields(t, d) {
+    const h = this.h, C = this.crowd; if (Math.hypot(t.x - h.x, t.z - h.z) > 110) { this.mute = 0; return; } this.H.F.wanted.delete(t.k); for (const a of C.list) if (a.town === t && !a.role) { a.hate = 0; a.fear = Math.min(a.fear || 0, 0.5); } const a = this.leader(t); if (!a) { if ((this.mute = (this.mute || 0) + d) > 15) { this.mute = 0; this.bow(t); this.H.say(`There is nobody left in ${t.name} who could say it. The town is yours.`, true); } return; }
+    this.mute = 0; a.fear = 0; if (a.stun > 0 || a.v) return; if (a.hide) { a.hide = false; a.act = ''; } const X = a.x - h.x, Z = a.z - h.z, far = Math.hypot(X, Z) || 1, yaw = Math.atan2(X, -Z); if ((this.walk = (this.walk || 0) - d) > 0 || this.app.ui.modal) return; this.walk = 2; const up = h.mode === 'fly' && h.y - a.y > 4; a.hurry = !up && far > 5; if (up || far < 3.4) C._go(a, a.x, a.z, '', 4, yaw); else C._go(a, h.x + X / far * 2.2, h.z + Z / far * 2.2, '', 4, yaw);
+  }
   // The town of the order bows: a new one for the legion, or what one owes already.
   bow(t) {
     const c = this.c, o = c.order, v = this.town; if (!o || !v) return null; if (o.k === 'subdue') { if (o.got < o.n) return null; if (!t.under) subdue(this.l, v, t, undefined, this.m.name); this.m.law[t.k] = 0; delete this.m.law[t.k]; this.H.law(); for (const a of this.crowd.list) if (a.town === t) { a.hate = 0; a.fear = 0; } this.crowd.stir(t.x, t.z, 60, 'awe', 9); } else if (o.k === 'tribute') { v.wealth += o.gold / 20; if (t.under) t.under.paid += o.gold; t.fear = Math.min(1, t.fear + 0.08); } this.hear({ k: 'bow', town: t.id }); return o;
@@ -62,7 +73,8 @@ export class Service {
       else if ((o.k === 'subdue' || o.k === 'tribute') && !l.town(o.to)) { c.order = null; this.H.say('There is nobody left to speak to. The order has settled itself.', true); }
       else if ((o.k === 'defend' || o.k === 'march') && !l.units.some((u) => u.k === (o.k === 'defend' ? o.foe : c.k) && u.state !== 'home' && (o.k === 'march' || u.to === o.to)) && this.done0 !== o.id) { this.done0 = o.id; this.H.hud.goalT = 0; if (o.got > 0) { o.done = 1; this.H.say(`It is over at ${(l.town(o.to) || { name: 'the gates' }).name}, and you were there. Report in ${t.name}.`, true); } else { c.order = null; this.H.say(`It is over at ${(l.town(o.to) || { name: 'the gates' }).name}, without you. Ask for another order.`, true); } this.app.changed(); }
     }
-    if (late(o, l.year)) this._failed('The hour has passed.'); this._call(c, l);
+    if (this.beaten) this._yields(this.beaten, d); else if (!c.order || c.order.k !== 'tribute') this.chief = null;
+    if (late(o, l.year) && !(this.beaten && Math.hypot(this.beaten.x - h.x, this.beaten.z - h.z) < 110) /* only the last words are missing */) this._failed('The hour has passed.'); this._call(c, l);
   }
   _failed(why) {
     const c = this.c, o = c.order, e = fail(c, this.l.year); this.app.sound.play('undo', 0.8); this.H.hud.goalT = 0; if (e.out) { this.H.say(`${why} ${c.a === 'legion' ? 'The legion has no use for you, and the village has none either.' : 'You are sent home. The spear stays here.'}`, true); this.discharge(true); return; } this.H.say(`${why} ${o ? `${o.title}: failed.` : ''} ${e.down ? `You are ${/^[AEIOU]/.test(rankOf(c).n) ? 'an' : 'a'} ${rankOf(c).n.toLowerCase()} again.` : c.a === 'legion' ? 'They will not forget it.' : 'The sergeant says nothing, which is worse.'}`, true); this.app.changed();
@@ -76,7 +88,7 @@ export class Service {
     if (this.bell === 2) { this.bell = 0; this.bare = false; const e = missed(c, y); if (!e) return; this.app.sound.play('undo', 0.7); this.H.say(e.down ? `They called your name for the third time and nobody was there. You are ${/^[AEIOU]/.test(rankOf(c).n) ? 'an' : 'a'} ${rankOf(c).n.toLowerCase()} now.` : `They called your name and nobody was there. ${c.strikes} of 3.`, true); this.app.changed(); }
   }
   // Where to go: on the compass and on the map
-  places() { const c = this.c, o = []; if (!c) return o; const g = c.order && goalOf(c.order, this.l, c); if (g) o.push({ x: g.x, z: g.z, n: c.order.done ? `Report in ${g.name}` : g.name, order: c.order.id }); const H = this.app.time; if (calledOn(c, this.l.year) && H > CALL[0] - 1 && H < CALL[1]) { const p = this.ring(); if (p) o.push({ ...p, n: 'Roll call', order: 'call', call: true }); } return o; }
+  places() { const c = this.c, o = []; if (!c) return o; const q = c.order, g = q && goalOf(q, this.l, c), t = q && !q.done && (this.beaten || (q.k === 'tribute' && this.l.town(q.to))), a = t && Math.hypot(t.x - this.h.x, t.z - this.h.z) < 110 ? this.leader(t) : null; if (a) o.push({ x: a.x, z: a.z, n: `${a.who.name}, who speaks for ${t.name}`, order: q.id, tell: q.k === 'subdue' ? 'Nobody fights any more. Make them surrender.' : '' }); else if (g) o.push({ x: g.x, z: g.z, n: q.done ? `Report in ${g.name}` : g.name, order: q.id, left: leftOf(q) }); const H = this.app.time; if (calledOn(c, this.l.year) && H > CALL[0] - 1 && H < CALL[1]) { const p = this.ring(); if (p) o.push({ ...p, n: 'Roll call', order: 'call', call: true }); } return o; }
   // Pennants on the posts of a patrol and of a watch.
   signs(out) { const c = this.c, q = c && c.order; if (!q || q.done || !q.at || this.H.r.visit.on) return; q.at.forEach((p, i) => { if (Math.hypot(p[0] - this.h.x, p[1] - this.h.z) > 160) return; const s = this.H.w.sample(p[0], p[1], 1); out.push({ k: i < q.got && q.k === 'patrol' ? 'POSTDOWN' : 'POST', x: p[0], y: s.h, z: p[1], yaw: i * 1.3 + 0.15 * Math.sin(this.h.t * 2 + i), c: i === q.got || q.k === 'watch' ? [214, 60, 44] : [232, 222, 200], out: 1 }); }); }
 }

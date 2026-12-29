@@ -4,6 +4,7 @@ import { METALS } from '../mortal/metals.js';
 import { PIECES } from '../mortal/regalia.js';
 import { textOf } from '../books/own.js';
 import { hideOf } from '../render/leaves.js';
+import { DYES, dyeOf } from '../craft/dyes.js';
 const RIM = '#1a1214', INK = {
   k: RIM, 1: '#54331f', 2: '#8a5a30', 3: '#ba8449', x: '#3a2a26', X: '#6b4a36', u: '#453e3d', v: '#6d6462', w: '#968c87', r: '#86202c', R: '#cf3a3d', p: '#f58a78', g: '#2c6034', G: '#55a243', h: '#a3d95c', y: '#a96c1c', Y: '#eeb234', z: '#ffe88e', s: '#565b6e', S: '#8f96ab', t: '#cfd6e4',
   n: '#a98d62', N: '#e2cd9b', m: '#fff5d8', o: '#97391a', O: '#ea7624', q: '#ffbe52', e: '#1d4a80', E: '#3b8ccb', f: '#a2dcf4', i: '#47286f', I: '#8450c2', j: '#cfa2f3',
@@ -91,10 +92,12 @@ const paint = ([art, stuff, swap]) => {
   const rows = ART[art].split('|'), W = Math.max(...rows.map((r) => r.length)), H = rows.length, ox = Math.floor((16 - W) / 2), oy = Math.floor((16 - H) / 2), g = Array.from({ length: 16 }, () => new Array(16).fill(null)), ramp = stuff ? STUFF[stuff] : null; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const c = r[x]; if (c === '.') continue; const k = 'abcd'.indexOf(c); g[y + oy][x + ox] = (swap && swap[c]) || (k >= 0 && ramp ? ramp[k] : INK[c]) || null; } });
   const o = g.map((r) => r.slice()); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!g[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => g[y + b] && g[y + b][x + a])) o[y][x] = RIM; return o;
 };
-export const pixels = (id) => paint(recipeOf(id) || ['parcel']);
+// Clothes have the colour of their thread: which letters are its light, its middle and its dark.
+const CLOTH = { shirt: 'mNn', dress: 'jIi', blanket: 'fEe', cloak: 'hGg' }, dyed = (id) => { const d = dyeOf(id); if (d < 0) return null; const c = DYES[d].c, [a, b, e] = CLOTH[id]; return [id, null, id === 'shirt' ? { [a]: hex(c, 1.08), [b]: hex(c, 0.84), [e]: hex(c, 0.6) } : { [a]: hex(c, 1.35), [b]: hex(c, 1), [e]: hex(c, 0.66) }]; };
+export const pixels = (id) => paint(dyed(id) || recipeOf(id) || ['parcel']);
 // Pixels as one path per colour, a rectangle for every run.
 const draw = (g) => { const by = new Map(); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = g[y][x]; if (!c) continue; let n = 1; while (x + n < 16 && g[y][x + n] === c) n++; by.set(c, `${by.get(c) || ''}M${x} ${y}h${n}v1h-${n}z`); x += n - 1; } return `<svg viewBox="0 0 16 16" class="glyph" aria-hidden="true" shape-rendering="crispEdges">${[...by].map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join('')}</svg>`; };
 const cached = (k, r) => { let s = kept.get(k); if (!s) kept.set(k, (s = draw(paint(r)))); return s; };
-export const glyph = (id) => { const own = bound(id); return own ? cached(`tome:${own[2].b}`, own) : cached(id, recipeOf(id) || ['parcel']); };
+export const glyph = (id) => { const own = bound(id); return own ? cached(`tome:${own[2].b}`, own) : dyeOf(id) >= 0 ? cached(`${id}~${dyeOf(id)}`, dyed(id)) : cached(id, recipeOf(id) || ['parcel']); };
 const EL = { ember: ['charm_ember'], frost: ['frost'], root: ['herb'], storm: ['storm'], tide: ['tide'], star: ['charm_star'] };
 export const spellGlyph = (el) => cached(`el:${el}`, EL[el]);

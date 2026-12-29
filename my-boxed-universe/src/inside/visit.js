@@ -181,7 +181,7 @@ export class Visit {
   get warm() { const h = this.r.hero; return this.lights.some((q) => ['HEARTH', 'FIREPIT', 'FURNACE'].includes(q[4].k) && Math.hypot(q[0] - h.x, q[2] - h.z) < 5 && Math.abs(q[1] - h.y) < 3); }
   // ---- the hands
   // The top of a piece of furniture as a table to work at. out: so far before it instead.
-  table(p, out = 0) { const [x, y, z] = this.hall.world(p, 0, out, out ? 0.9 : KIT[p.k].h); return { x, y, z, a: (p.turn || 0) * Math.PI / 2 }; }
+  table(p, out = 0) { const [x, y, z] = this.hall.world(p, 0, out, out ? 0.9 : p.k === 'LOOM' ? 0 /* it has no top: the table brings its own */ : KIT[p.k].h); return { x, y, z, a: (p.turn || 0) * Math.PI / 2 }; }
   // What is in front inside a house.
   indoors(h, f) {
     if (this.next) return null; if (this.furnish.on) return this.furnish.offer(f); if (this.seat) return { t: 'Stand up', go: () => this.stand() }; const H = this.hall, X = H.x - h.x, Z = H.z + 0.15 - h.z, hands = this.H; if (Math.hypot(X, Z) < 1.55 && Math.abs(H.y - h.y) < 1 && (X * f[0] + Z * f[1]) / (Math.hypot(X, Z) || 1) > 0.2) return { t: 'Go out', go: () => this.leave() };

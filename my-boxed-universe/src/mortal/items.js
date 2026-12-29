@@ -67,7 +67,7 @@ export const SKILLS = { breath: 'Breath', blades: 'Fighting', archery: 'Bows and
 export const STATIONS = {
   hand: { n: 'By hand', verb: 'Make', say: 'Only your hands here. A workbench makes more, a campfire cooks, a furnace smelts ore and an anvil shapes metal.', snd: 'chop' },
   bench: { n: 'Workbench', verb: 'Make', say: 'Wood, leather, draughts, boats and machines, and all that hands can do.', snd: 'chop' },
-  loom: { n: 'Loom', verb: 'Weave', say: 'Two bundles of wool or three of flax become a length of cloth. Cloth is made here and nowhere else.', snd: 'tap' },
+  loom: { n: 'Loom', verb: 'Weave', say: 'Two bundles of wool or three of flax become a length of cloth, and cloth becomes clothes. Neither is made anywhere else.', snd: 'tap' },
   fire: { n: 'Fire', verb: 'Cook', say: 'A fire is for cooking. That takes a while, and goes on without you.', snd: 'fire' },
   furnace: { n: 'Furnace', verb: 'Smelt', say: 'Coal or Calorisites give the heat. It goes on without you.', snd: 'fire' },
   anvil: { n: 'Anvil', verb: 'Forge', say: 'Arms, armour, tools and jewels of metal.', snd: 'clang' },
@@ -87,7 +87,7 @@ late('motor', { iron: 8, wood: 10, hide: 6 }, 'bench', 18); late('plane', { wood
 late('round', { iron: 2, powder: 3 }, 'anvil', 12, 12); late('rocket', { iron: 1, powder: 4, cloth: 1 }, 'anvil', 13, 10); plans(mk);
 // For the shelves of a shop.
 mk('made_stool', { wood: 2 }, 'bench'); mk('made_chair', { wood: 3, stick: 1 }, 'bench', { lvl: 1 }); mk('made_table', { wood: 6 }, 'bench', { lvl: 2 }); mk('made_bed', { wood: 8, cloth: 2 }, 'bench', { lvl: 5 }); mk('made_wardrobe', { wood: 12 }, 'bench', { lvl: 7 }); mk('made_cradle', { wood: 6, cloth: 1 }, 'bench', { lvl: 6 });
-mk('hat', { hide: 1, feather: 1 }, 'bench'); mk('blanket', { cloth: 1, hide: 1 }, 'bench', { lvl: 1 }); mk('shirt', { cloth: 2 }, 'bench', { lvl: 3 }); mk('cloak', { cloth: 3, hide: 1 }, 'bench', { lvl: 5 }); mk('dress', { cloth: 4, feather: 3 }, 'bench', { lvl: 9 });
+mk('hat', { hide: 1, feather: 1 }, 'bench'); mk('blanket', { cloth: 1, hide: 1 }, 'loom', { lvl: 1 }); mk('shirt', { cloth: 2 }, 'loom', { lvl: 3 }); mk('cloak', { cloth: 3, hide: 1 }, 'loom', { lvl: 5 }); mk('dress', { cloth: 4, feather: 3 }, 'loom', { lvl: 9 });
 mk('brooch', { silver: 1 }, 'anvil', { lvl: 5 }); mk('earrings', { gold: 1, crystal: 1 }, 'anvil', { lvl: 10 }); mk('mirror', { silver: 1, crystal: 1 }, 'anvil', { lvl: 8 }); mk('soap', { herb: 2, hide: 1 }, 'bench', { n: 2 }); mk('salve', { herb: 2, honey: 1 }, 'bench', { lvl: 2 }); mk('potion_warm', { herb: 2, berries: 3 }, 'bench', { lvl: 4 });
 mk('soup', { mushroom: 2, herb: 1 }, 'fire'); mk('broth', { bone: 3, herb: 1 }, 'fire'); mk('cup', { horn: 1, hide: 1 }, 'bench', { lvl: 2 }); mk('comb', { horn: 1 }, 'bench', { lvl: 1, n: 2 }); mk('bugle', { horn: 2, hide: 1 }, 'bench', { lvl: 4 }); mk('pie', { wheat: 3, berries: 5 }, 'fire', { lvl: 3 }); mk('cake', { wheat: 3, honey: 1, berries: 2 }, 'fire', { lvl: 6 }); mk('paper', { cloth: 1 }, 'bench', { n: 2 }); mk('ledger', { hide: 1, paper: 2 }, 'bench', { lvl: 3 }); mk('almanac', { book_empty: 1, feather: 2 }, 'bench', { lvl: 8 }); late('lantern', { iron: 1, cloth: 1 }, 'anvil', 9); late('watch', { silver: 1, steel: 1 }, 'anvil', 16);
 patterns(mk);

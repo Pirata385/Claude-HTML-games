@@ -15,6 +15,8 @@ import { MODELS } from '../build/modern.js';
 import '../build/warfare.js';
 import { K } from '../build/kinds.js';
 import { textOf } from '../books/own.js';
+import { TAKES, dyeOf, colourOf } from '../craft/dyes.js';
+import { garment } from './cloth.js';
 const g = () => new Geo(), k = (c, f) => c.map((v) => Math.min(255, v * f)), T6 = 6.2832, GLOW = 1;
 const WOOD = [170, 122, 76], CUT = [216, 178, 122], BARK = [112, 80, 54], ROCK = [136, 128, 122], CLAY = [176, 112, 78], CREAM = [238, 226, 200], IRON = [104, 108, 120], GOLD = [240, 192, 84], TWINE = [206, 180, 128], RED = [186, 52, 46], LEAF = [92, 146, 70], HIDE = [182, 132, 88], GLASS = [196, 222, 226];
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), metal = (id) => (METALS[id] ? METALS[id].c : [184, 116, 66]), GEMS = ['corblue', 'corred', 'nephrite', 'vesperite', 'dawndosite'];
@@ -71,7 +73,6 @@ const SHAPES = {
   potion_heal: () => flask([214, 48, 62]), potion_vigor: () => flask([88, 186, 84]), antidote: () => flask([150, 84, 196]), potion_warm: () => flask([244, 156, 52]),
   arrow: () => { const q = g(); [[-0.014, 0.02, 1], [0, -0.02, 0.96], [0.016, 0.05, 1.04]].forEach(([z, a, c], i) => { const y = 0.012, v = Math.sin(a) * 0.13; q.tube([-0.12, y, z - v], [0.11, y, z + v], 0.0032, 0.0032, 5, k([198, 158, 104], c)).tube([0.11, y, z + v], [0.142, y, z + v * 1.25], 0.0085, 0.0004, 4, [150, 152, 162]); for (const e of [-1, 1]) q.both([-0.118, y, z - v], [-0.076, y, z - v * 0.64], [-0.11, y + (e > 0 ? 0.004 : 0), z - v + e * 0.013], i === 1 ? [204, 74, 60] : [236, 234, 226]); }); return q; },
   hat: () => { const q = g(), C = [150, 96, 58]; drum(q, 0, 0.008, 0.098, 0.1, 14, k(C, 0.8)); cap(q, 0.008, 0.1, 14, C); drum(q, 0.008, 0.066, 0.056, 0.046, 12, C); cap(q, 0.066, 0.046, 12, k(C, 0.92)); drum(q, 0.01, 0.022, 0.059, 0.057, 12, [96, 40, 36]); const from = q.p.length; feather(q, 0, 0, 0, [214, 78, 62]); /* it leans back along the crown */ return put(q, from, (x, y, z) => [0.058 + z * 0.5, 0.055 + x * 0.55, -x * 0.7 + y]); },
-  blanket: () => { const q = g(), C = [92, 122, 158]; for (let i = 0; i < 3; i++) q.box(-0.09, i * 0.018, -0.06, 0.09, i * 0.018 + 0.017, 0.06, k(C, 0.88 + 0.07 * i)); for (const x of [-0.06, -0.044, 0.044, 0.06]) q.box(x - 0.005, 0.0535, -0.06, x + 0.005, 0.0542, 0.0602, [232, 214, 170]); return q; },
   soap: () => { const q = g(); q.box(-0.05, 0, -0.03, 0.03, 0.026, 0.03, [226, 232, 206]).box(-0.048, 0.026, -0.028, 0.028, 0.029, 0.028, [240, 244, 224]); return q.blob([0.046, 0.013, 0.016], 0.015, [246, 250, 255], 0, 0, 1, 0, 1).blob([0.05, 0.01, -0.014], 0.011, [246, 250, 255], 0, 0, 1, 0, 2); },
   paper: () => { const q = g(); for (let i = 0; i < 5; i++) q.box(-0.05 + (i % 2) * 0.004, i * 0.0035, -0.068 + (i % 3) * 0.003, 0.05 + (i % 2) * 0.003, i * 0.0035 + 0.003, 0.068, k([244, 238, 220], 0.92 + 0.02 * i)); return q; },
   book_empty: () => book([150, 96, 58]), ledger: () => book([72, 104, 80]), almanac: () => book([62, 84, 142]),
@@ -112,15 +113,15 @@ export function cookie(P, s = 0.2 / 16, h = 0.016) {
 }
 const bounds = (p) => { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 3) for (let j = 0; j < 3; j++) { a[j] = Math.min(a[j], p[i + j]); b[j] = Math.max(b[j], p[i + j]); } return [a, b]; };
 // How a thing is shaped: which of the ways above. For the tests, and to see at a glance what still is only its picture.
-export function shapeOf(id) {
-  const I = ITEMS[id]; let q = null, way = 'own'; if (SHAPES[id]) q = SHAPES[id](); if (!q && I && I.k === 'book') { q = textOf(id) ? cookie(pixels(id)) : book([120, 60, 50]); way = 'picture'; } if (!q && I && (I.k === 'hand' || I.k === 'off') && (I.hold || I.piece)) { q = held(I); way = 'held'; } if ((!q || !q.count) && I && (I.k === 'aide' || I.k === 'body') && I.piece) { q = wornBy(I); way = 'worn'; } if ((!q || !q.count) && I) { q = small(id, I); way = 'small'; } if (!q || !q.count) { q = cookie(pixels(id)); way = 'picture'; }
+export function shapeOf(id, dye = dyeOf(id)) {
+  const I = ITEMS[id]; let q = null, way = 'own'; if (TAKES[id]) q = garment(id, colourOf(id, dye)); else if (SHAPES[id]) q = SHAPES[id](); if (!q && I && I.k === 'book') { q = textOf(id) ? cookie(pixels(id)) : book([120, 60, 50]); way = 'picture'; } if (!q && I && (I.k === 'hand' || I.k === 'off') && (I.hold || I.piece)) { q = held(I); way = 'held'; } if ((!q || !q.count) && I && (I.k === 'aide' || I.k === 'body') && I.piece) { q = wornBy(I); way = 'worn'; } if ((!q || !q.count) && I) { q = small(id, I); way = 'small'; } if (!q || !q.count) { q = cookie(pixels(id)); way = 'picture'; }
   return { q, way };
 }
 const kept = new Map(), tones = new Map();
 // The colour one remembers of a thing: what is strong and bright in it.
 export function toneOf(id) { let c = tones.get(id); if (c) return c; const e = goodsOf(id).geo.attributes.aC.array, sum = [0, 0, 0]; let w = 0; for (let i = 0; i < e.length; i += 12) { const a = Math.max(e[i], e[i + 1], e[i + 2]), b = Math.min(e[i], e[i + 1], e[i + 2]), k = ((a - b) / 255) ** 2 * a + 0.01; for (let j = 0; j < 3; j++) sum[j] += e[i + j] * k; w += k; } c = sum.map((v) => v / w); tones.set(id, c); return c; }
 // { geo, w, d, h, n: corners }: made once and kept. What is larger than a hand is made smaller: at most `most` metres long.
-export function goodsOf(id) {
-  let e = kept.get(id); if (e) return e; const { q, way } = shapeOf(id), [a, b] = bounds(q.p), L = Math.max(b[0] - a[0], b[2] - a[2], (b[1] - a[1]) * 0.8), s = way === 'own' || way === 'picture' ? 1 : 0.24 / L, fat = way === 'held' ? Math.min(2, Math.max(1, 0.2 * (b[0] - a[0]) / (b[2] - a[2]))) : 1 /* a blade as long as an arm would be a hair on the table */, x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2; for (let i = 0; i < q.p.length; i += 3) { q.p[i] = (q.p[i] - x) * s; q.p[i + 1] = (q.p[i + 1] - a[1]) * s * fat; q.p[i + 2] = (q.p[i + 2] - z) * s * fat; }
-  e = { geo: q.build(new THREE.BufferGeometry()), w: (b[0] - a[0]) * s, d: (b[2] - a[2]) * s * fat, h: (b[1] - a[1]) * s * fat, n: q.count, way }; if (kept.size > 160) { const [o, v] = kept.entries().next().value; v.geo.dispose(); kept.delete(o); } kept.set(id, e); return e;
+export function goodsOf(id, dye = dyeOf(id)) {
+  const key = dye < 0 ? id : `${id}~${dye}`; let e = kept.get(key); if (e) return e; const { q, way } = shapeOf(id, dye), [a, b] = bounds(q.p), L = Math.max(b[0] - a[0], b[2] - a[2], (b[1] - a[1]) * 0.8), s = way === 'own' || way === 'picture' ? 1 : 0.24 / L, fat = way === 'held' ? Math.min(2, Math.max(1, 0.2 * (b[0] - a[0]) / (b[2] - a[2]))) : 1 /* a blade as long as an arm would be a hair on the table */, x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2; for (let i = 0; i < q.p.length; i += 3) { q.p[i] = (q.p[i] - x) * s; q.p[i + 1] = (q.p[i + 1] - a[1]) * s * fat; q.p[i + 2] = (q.p[i + 2] - z) * s * fat; }
+  e = { geo: q.build(new THREE.BufferGeometry()), w: (b[0] - a[0]) * s, d: (b[2] - a[2]) * s * fat, h: (b[1] - a[1]) * s * fat, n: q.count, way }; if (kept.size > 160) { const [o, v] = kept.entries().next().value; v.geo.dispose(); kept.delete(o); } kept.set(key, e); return e;
 }

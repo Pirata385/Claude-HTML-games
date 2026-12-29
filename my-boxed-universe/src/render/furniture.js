@@ -5,6 +5,7 @@ import { KINDS as DEEP, drum, cap, flame } from './deeps.js';
 import { THINGS } from './things.js';
 import { turned } from '../inside/kit.js';
 import { pixels } from '../ui/glyphs.js';
+import { dyeOf } from '../craft/dyes.js';
 import { clamp } from '../core/noise.js';
 const g = () => new Geo(), k = (c, f) => c.map((v) => v * f), WOOD = [156, 110, 70], OAK = [122, 82, 54], DARK = [92, 62, 44], LINEN = [230, 222, 202], IRON = [96, 98, 108], STONE = [152, 146, 140], CLAY = [184, 118, 82], GOLD = [226, 184, 86], PAPER = [214, 200, 166], LEAF = [84, 136, 70], W = [255, 255, 255];
 export const TINT = 0.5, SHINE = 0.62, PANE = 0.8, GLOW = 1;
@@ -87,7 +88,7 @@ export function spines(cases) {
   const q = new Geo(); for (const p of cases) p.books.forEach((b, i) => { const row = i < 6 ? 0 : 1, t = 0.085 + (b.look % 4) * 0.012, h = 0.25 + (b.look >> 3) % 4 * 0.022, x = -0.5 + (i % 6) * 0.155 + (b.look >> 6) % 3 * 0.01, y = p.y + 0.08 + (3 - row) * 0.4, at = (u, v) => { const [X, Z] = turned(u, v, p.turn); return [p.x + X, p.z + Z]; }, box = (x0, x1, y0, y1, z1, c) => { const [a, e] = at(x0, -0.12), [d, f] = at(x1, z1); q.box(Math.min(a, d), y0, Math.min(e, f), Math.max(a, d), y1, Math.max(e, f), c); }; box(x, x + t, y, y + h, 0.11, b.c); for (const e of [0.03, h - 0.05]) box(x - 0.001, x + t + 0.001, y + e, y + e + 0.014, 0.114, GOLD); }); return q.count ? q : null;
 }
 // racks: the WARES of a room, goods: ids in the order in which they stand there. Small pictures, as in the bag. Or null.
-const seen = new Map(), runs = (id) => { let l = seen.get(id); if (!l) { l = []; const P = pixels(id); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = P[y][x]; if (!c) continue; let n = 1; while (x + n < 16 && P[y][x + n] === c) n++; l.push([x, y, n, [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))]); x += n - 1; } if (seen.size > 80) seen.clear(); seen.set(id, l); } return l; };
+const seen = new Map(), runs = (id) => { const key = `${id}~${dyeOf(id)}`; let l = seen.get(key); if (!l) { l = []; const P = pixels(id); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = P[y][x]; if (!c) continue; let n = 1; while (x + n < 16 && P[y][x + n] === c) n++; l.push([x, y, n, [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))]); x += n - 1; } if (seen.size > 80) seen.clear(); seen.set(key, l); } return l; };
 export function wares(racks, goods) {
   const q = new Geo(), s = 0.38 / 16; goods.slice(0, racks.length * 9).forEach((id, i) => { const p = racks[Math.floor(i / 9)], [bx, by, bz] = BOARDS[i % 9], l = runs(id), foot = Math.max(...l.map((r) => r[1])) + 1, at = (u, v, w) => { const [X, Z] = turned(u, w, p.turn); return [p.x + X, p.y + v, p.z + Z]; }; for (const [x, y, n, c] of l) { const a = bx - 0.19 + x * s, b = a + n * s, y0 = by + (foot - y - 1) * s, y1 = y0 + s; q.quad(at(a, y0, bz), at(b, y0, bz), at(b, y1, bz), at(a, y1, bz), c); } }); return q.count ? q : null;
 }

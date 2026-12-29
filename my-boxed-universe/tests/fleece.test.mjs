@@ -20,7 +20,7 @@ import { herdOf } from '../src/life/crowd.js';
 import { HOURS_PER_YEAR } from '../src/life/eras.js';
 const DAY = 24 / HOURS_PER_YEAR, sheep = (key = 'p4.1') => ({ type: 'b', spec: 'sheep', key });
 test('cloth comes from the loom and from nowhere else, and a loom is made without any', () => {
-  const L = RECIPES.filter((r) => r.out === 'cloth'); assert.deepEqual(L.map((r) => [r.at, r.need]), [['loom', { wool: 2 }], ['loom', { flax: 3 }]]); assert.ok(STATIONS.loom); assert.deepEqual(recipesAt('loom').map((r) => r.out), ['cloth', 'cloth']);
+  const L = RECIPES.filter((r) => r.out === 'cloth'); assert.deepEqual(L.map((r) => [r.at, r.need]), [['loom', { wool: 2 }], ['loom', { flax: 3 }]]); assert.ok(STATIONS.loom); assert.deepEqual(recipesAt('loom').filter((r) => r.out === 'cloth').length, 2);
   const own = RECIPES.filter((r) => r.out === 'loom'); assert.equal(own.length, 1); assert.deepEqual(Object.keys(own[0].need).sort(), ['rope', 'stick', 'wood']); assert.deepEqual(Object.keys(KIT.LOOM.need).sort(), ['rope', 'stick', 'wood'], 'the one for a house too'); assert.deepEqual(RECIPES.find((r) => r.out === 'rope').need, { flax: 2 });
   assert.equal(PLACED.loom, 'LOOM'); assert.ok(THINGS.LOOM().count > 0); assert.equal(ITEMS.loom.at, 'loom');
 });

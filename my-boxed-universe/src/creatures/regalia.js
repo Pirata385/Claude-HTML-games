@@ -28,6 +28,15 @@ const DRAW = {
     box(hx - 0.022, hy + 0.06, hz - 0.15, hx + 0.022, hy + 0.09, hz + 0.15, TRIM[i], B.TOOL); if (d) for (const e of [1, -1]) s.tube([[hx, hy + 0.075, hz + e * 0.14], [hx, hy + 0.11 + 0.02 * i, hz + e * 0.19]], [0.018, 0.006], 5, TRIM[i], T);
     steel(s, 0.09, 1.12, 0.043, 0.032, m, 0.009, 0.16); if (d) { for (const e of [1, -1]) { s.quad(V(e * 0.0098, 0.12, -e * 0.008), V(e * 0.0098, 0.12, e * 0.008), V(e * 0.0098, 0.8, e * 0.005), V(e * 0.0098, 0.8, -e * 0.005), dark(m, 0.62)); if (i) s.tri(V(0, 0.1, e * 0.04), V(0, 0.16, e * 0.085), V(0, 0.24, e * 0.04), m).tri(V(0, 0.16, e * 0.085), V(0, 0.1, e * 0.04), V(0, 0.24, e * 0.04), dark(m)); } if (i > 1) for (let k = 0; k < 4; k++) for (const e of [1, -1]) s.quad(V(e * 0.0105, 0.2 + k * 0.14, -e * 0.004), V(e * 0.0105, 0.22 + k * 0.14, e * 0.004), V(e * 0.0105, 0.27 + k * 0.14, e * 0.003), V(e * 0.0105, 0.25 + k * 0.14, -e * 0.005), [255, 120, 96], 5); }
   },
+  // A knife (mortal/carcass.js): bone, stone, bronze, iron, steel. One edge, and a handle of bone or of wood.
+  knife(s, i, d) {
+    const m = [[226, 218, 196], [140, 132, 126], [198, 134, 66], [150, 156, 168], [206, 216, 230]][i], g = i === 1 ? [112, 78, 50] : i ? [222, 212, 188] : [146, 96, 62], n = d ? 6 : 4, rough = i < 2; s.tube([[hx, hy - 0.085, hz - 0.004], [hx, hy - 0.02, hz + 0.002], [hx, hy + 0.05, hz]], [0.0165, 0.0145, 0.0155], n, g, T); s.blob([hx, hy - 0.09, hz - 0.004], [0.019, 0.013, 0.021], dark(g, 0.86), B.TOOL, 0);
+    if (i > 1) boxed(s)(hx - 0.013, hy + 0.045, hz - 0.024, hx + 0.013, hy + 0.057, hz + 0.034, dark(m, 0.8), B.TOOL); else if (d) for (const y of [0.03, 0.045]) s.tube([[hx, hy + y, hz], [hx, hy + y + 0.008, hz]], 0.0185, 5, [128, 92, 58], T);
+    // back and edge, from the handle to the point: the back is thick, the edge bends up to it
+    const L = [0.19, 0.17, 0.19, 0.215, 0.235][i], N = d ? 5 : 3, back = [], edge = []; for (let k = 0; k <= N; k++) { const u = k / N, w = rough && k > 0 && k < N ? (k & 1 ? 0.004 : -0.003) : 0; back.push([0.056 + L * u, -0.014 + 0.01 * u * u]); edge.push([0.056 + L * u * (1 - 0.0 * u), 0.026 + w - 0.03 * u ** 3]); } const t = rough ? 0.008 : 0.0055;
+    for (let k = 0; k < N; k++) for (const e of [1, -1]) { const end = k + 1 === N, q = (l, x) => V(e * x, l[0], l[1]), a = q(back[k], t * (1 - 0.5 * k / N)), b = q(back[k + 1], end ? 0 : t * (1 - 0.5 * (k + 1) / N)), c = q(edge[k + 1], 0), f = q(edge[k], 0), col = rough && k & 1 ? dark(m, 0.9) : m; if (e > 0) s.quad(a, b, c, f, col); else s.quad(f, c, b, a, dark(col, 0.92)); }
+    for (let k = 0; k < N; k++) { const x0 = t * (1 - 0.5 * k / N), x1 = k + 1 === N ? 0 : t * (1 - 0.5 * (k + 1) / N); s.quad(V(-x0, ...back[k]), V(-x1, ...back[k + 1]), V(x1, ...back[k + 1]), V(x0, ...back[k]), dark(m, 0.78)); }
+  },
   rapier(s, i, d) {
     const m = STEEL[i], n = d ? 8 : 5; s.tube([[hx, hy - 0.09, hz], [hx, hy + 0.05, hz]], 0.013, d ? 5 : 3, GRIP[i], T); s.blob([hx, hy - 0.11, hz], 0.021, i > 1 ? [220, 44, 60] : TRIM[i], B.TOOL, 0); s.loft([[0.035, 0.074], [0.06, 0.066], [0.082, 0.04], [0.09, 0.012]].map(([y, r]) => ({ o: [hx, hy + y, hz], u: [r, 0, 0], v: [0, 0, -r], b: T })), n, (a, j) => (j & 1 ? TRIM[i] : dark(TRIM[i], 0.86)), 0, 2);
     if (d) { s.tube([[hx, hy + 0.045, hz + 0.066], [hx, hy - 0.02, hz + 0.075], [hx, hy - 0.1, hz + 0.02]], [0.006, 0.007, 0.005], 4, TRIM[i], T); s.tube([[hx, hy + 0.085, hz - 0.11], [hx, hy + 0.085, hz + 0.11]], [0.006, 0.006], 4, TRIM[i], T); } steel(s, 0.09, 1.0, 0.0125, 0.007, m, 0.005, 0.1);
@@ -176,4 +185,4 @@ const DRAW = {
   },
 };
 export const DRAWN = Object.keys(DRAW), keyOf = (l) => l.filter(Boolean).join('|');
-export function buildKit(key, d = 1) { const s = new Skin(); for (const q of key.split('|')) { const [, p, i] = /^([a-z]+)([0-2])$/.exec(q) || []; if (DRAW[p]) DRAW[p](s, +i, d); } return s; }
+export function buildKit(key, d = 1) { const s = new Skin(); for (const q of key.split('|')) { const [, p, i] = /^([a-z]+)([0-4])$/.exec(q) || []; if (DRAW[p]) DRAW[p](s, +i, d); } return s; }

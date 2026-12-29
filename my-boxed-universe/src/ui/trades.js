@@ -17,15 +17,27 @@ import { isA } from '../mortal/jobs.js';
 import { talkOf } from '../inside/letters.js';
 import { WORK } from '../mortal/townwork.js';
 import { MISSIONS } from '../mortal/envoy.js';
+import { nounOf, shopOf, ageIn, titleOf as frontOf } from '../life/firms.js';
+import { goodsOf, boxOf, payFor, careFor, needs } from '../mortal/stalls.js';
 const pickOf = (l, r = Math.random()) => l[Math.min(l.length - 1, Math.floor(r * l.length))], cap = (t) => t[0].toUpperCase() + t.slice(1), low = (id) => ITEMS[id].n.toLowerCase(), many = (id, n) => `${n > 1 ? `${n} × ` : ''}${low(id)}`, inHours = (h) => (h < 1 ? 'within the hour' : h === 1 ? 'in an hour' : h < 36 ? `in ${h} hours` : `in ${Math.round(h / 24)} days`), an = (n) => `${/^[aeio]/i.test(n) ? 'an' : 'a'} ${n.toLowerCase()}`;
 // Where the trades of a town are written down: in the town hall, or by whoever is asked first where there is none.
 export const seated = (t) => !!(hallOf(t, 'townhall') || (t.b || []).some((b) => b.t === 'hall' && b.p >= 1));
 export class TradeUi {
   constructor(M) { this.M = M; this.tab = 'racks'; this.n = 1; this.post = new LetterUi(this); this.deals = new DealUi(this); }
   get app() { return this.M.app; } get m() { return this.M.m; } get l() { return this.M.l; } get H() { return this.M.H; } get S() { return this.app.living.stead.shops; } get V() { return this.app.rider.visit; }
+  // ---- the shops of the townspeople (life/firms.js). What is on the racks and in the box of one of them, until the season turns.
+  box(t, f) { const B = this.M.stalls, s = Math.floor(this.l.year * 4), e = ageIn(this.l, t), id = `f${t.id}.${f.s}.${shopOf(f.id, e)}|${s}`; let S = B.get(id); if (!S) { if (B.size > 60) B.clear(); B.set(id, (S = { list: goodsOf(t, f, e, this.l.year), purse: boxOf(t, f, e) })); } return S; }
+  // Is this the owner of the shop in which the player stands?
+  keeps(a) { return !!(this.V.on && this.V.firm && a.p && a.p.keeps); }
+  stall(a = this.V.keeper) {
+    const V = this.V, f = V.firm, t = V.t; if (!f) return; if (!a) { this.M.say('Nobody is here to serve you.'); return; } const k = this.l.realm(t.k), e = ageIn(this.l, t), id = shopOf(f.id, e), l = needs(f.id).filter((i) => ITEMS[i]).slice(0, 4).map(low); a.heed = 6; if (k && this.m.law[k.id] >= 25) { this.M.say(`${a.who.name} knows your face, and sells you nothing.`, true); return; }
+    this.M.trade(a, { key: this.H._key(a), name: a.who.name, job: id }, t, e, { S: this.box(t, f), title: frontOf(f, e), pay: (i, tie, sp) => payFor(f.id, i, tie, sp), done: () => V.wares(), note: f.id === 'trader' ? 'Tap a thing to buy or sell it. A trader takes everything.' : `Tap a thing to buy or sell it. A ${nounOf(f, e)} pays well for ${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}, and has no use for what belongs in other shops.` });
+  }
+  // A healer looks at what hurts.
+  care(T, cost) { const m = this.m; if (m.gold < cost) { T.say(`${cost} coins. I cannot live on thanks, though I have tried.`); return; } m.gold -= cost; m.hp = m.maxHp; m.ill = 0; m.bond(T.key, 2); this.app.sound.play('bless', 0.5); this.M.fresh(); this.app.changed(); T.say(pickOf(['Hold still. There. That was the worst of it.', 'This will burn. It has burned. You may breathe again.', 'Whoever stitched you last time was in a hurry. I am not.'])); T.back(); }
   // ---- in a talk. T: { a, key, p, town, k, tie, say, opts, btn, back, wanted }
   asks(T) {
-    const m = this.m, O = []; if (!T.town || !T.k) return O; const clerk = T.a.job === 'clerk' && this.V.on && ['townhall', 'hall'].includes(this.V.name); for (const q of this.S.list) for (const o of q.orders) { if (o.k || o.sent) continue; const left = o.n - (o.got || 0), n = o.big ? Math.min(left, m.count(o.item)) : left, me = o.who.key === T.key; if (n < 1 || !m.has(o.item, n) || (!me && !(clerk && o.far === T.town.id))) continue; O.push(T.btn(me ? `Here ${n > 1 ? 'are' : 'is'} the ${many(o.item, n)}` : `Leave the ${many(o.item, n)} for ${o.who.name}`, () => this.hand(T, q, o, me, n), 'main')); } O.push(...this.deals.audience(T));
+    const m = this.m, O = []; if (!T.town || !T.k) return O; if (this.keeps(T.a) && !T.wanted) { const c = this.V.firm.id === 'healer' ? careFor(m, T.k.era) : 0; O.push(T.btn('Show me your goods', () => this.stall(T.a), 'main')); if (c) O.push(T.btn(`Look after my wounds, ${c} coins`, () => this.care(T, c))); } const clerk = T.a.job === 'clerk' && this.V.on && ['townhall', 'hall'].includes(this.V.name); for (const q of this.S.list) for (const o of q.orders) { if (o.k || o.sent) continue; const left = o.n - (o.got || 0), n = o.big ? Math.min(left, m.count(o.item)) : left, me = o.who.key === T.key; if (n < 1 || !m.has(o.item, n) || (!me && !(clerk && o.far === T.town.id))) continue; O.push(T.btn(me ? `Here ${n > 1 ? 'are' : 'is'} the ${many(o.item, n)}` : `Leave the ${many(o.item, n)} for ${o.who.name}`, () => this.hand(T, q, o, me, n), 'main')); } O.push(...this.deals.audience(T));
     const old = !seated(T.town) && ['elder', 'ruler'].includes(T.a.job); if ((!clerk && !old) || T.wanted || (old && m.career)) return O; O.push(T.btn(m.calling ? 'About my trade' : 'I want to take up a trade', () => { this.M.close(); this.office(T.town); }, clerk && !m.calling ? 'main' : '')); if (isA(m, 'trader')) O.push(T.btn('What is cheap here, and what is short?', () => { this.M.close(); this.deals.deal(T.town); }, 'main')); return O;
   }
   // What somebody in the street has to say about the workshop, now and then. Returns '' or a line.
@@ -102,6 +114,8 @@ export class TradeUi {
   }
   _sell(q) { const m = this.m, full = q.goods.length || q.box.bag.length, v = this.S.value(q); this.M.sheet('shop', 'small', 'Give up this workshop?', el('p', {}, full ? 'There are still goods on the racks or in the store. Take them out first.' : `Somebody will take it for ${v} coins, tools and all.${q.orders.length ? ' Everybody who has ordered something will be angry.' : ''}`), el('div', { class: 'end' }, el('button', { onclick: () => this.M.close() }, 'Keep it'), full ? '' : el('button', { class: 'main bad', onclick: () => { this.M.close(); if (this.V.on) this.V.leave(true); for (const o of q.orders) m.bond(o.who.key, -8); this.S.close(q); m.gold += v; this.M.fresh(); this.M.say(`+${v} coins. The key is in other hands now.`, true); this.app.changed(); } }, 'Give it up'))); }
   _field(f) { const C = CROPS[f.k], y = this.l.year; return !C ? 'nothing is sown.' : ripeOf(f, y) >= 1 ? `the ${C.n} can be brought in.` : `${C.n}, ripe ${inHours(Math.max(1, Math.round(hoursLeft(f, y))))}${thirsty(f, y) ? ', and glad of a hoe' : ''}.`; }
+  // What to put into an empty field. go(kind) sows it.
+  sow(go) { const m = this.m; this.M.sheet('sow', 'small sow', 'What do you sow?', ...Object.entries(CROPS).map(([k, C]) => { const poor = !m.divine && m.gold < C.cost; return el('div', { class: `recipe${poor ? ' cannot' : ''}` }, el('div', { class: 'pic', html: glyph(k) }), el('div', { class: 'grow' }, el('b', {}, cap(C.n)), el('p', { class: 'step' }, `Ripe in about ${C.hours} hours, and gives ${C.gives[0]} to ${C.gives[1]}. Seed for ${C.cost} coins.`)), el('button', { disabled: poor, onclick: () => { this.M.close(); go(k); } }, 'Sow')); })); }
   // ---- on the page of one's work
   // busy: whoever serves under arms has no trade beside it
   page(busy) {

@@ -5,11 +5,11 @@ const def = (name, tones, side, tex, density, trees, small, grass, tuft, extra =
 export const BIOMES = [
   def('Ocean', ['#c9a86a', '#b89a62', '#8f9a78'], '#7f6a4c', [0, 0, 1], 0, [], [[P.ROCK, 1]], 0, '#4f8a5a'),
   def('Beach', ['#ecd08c', '#e3c27a', '#f3dca0'], '#b98f56', [0, 0, 1], 0.08, [[P.PALM, 1]], [[P.ROCK, 0.6], [P.BUSH, 0.4]], 0.03, '#a8b257'),
-  def('Grassland', ['#84a83f', '#719a3b', '#9ab84c'], '#8a6236', [1, 0, 0], 0.1, [[P.OAK, 0.6], [P.BIRCH, 0.4]], [[P.BUSH, 0.45], [P.ROCK, 0.2], [P.FLOWER, 0.35]], 0.75, '#8fb648'),
+  def('Grassland', ['#84a83f', '#719a3b', '#9ab84c'], '#8a6236', [1, 0, 0], 0.1, [[P.OAK, 0.6], [P.BIRCH, 0.4]], [[P.BUSH, 0.45], [P.ROCK, 0.2], [P.FLOWER, 0.24], [P.FLAX, 0.11]], 0.75, '#8fb648'),
   def('Forest', ['#5e9a3a', '#4d8a37', '#73ab41'], '#7a5634', [1, 0, 0], 0.72, [[P.OAK, 0.55], [P.PINE, 0.25], [P.BIRCH, 0.2]], [[P.BUSH, 0.36], [P.FERN, 0.3], [P.CREEPER, 0.16], [P.FLOWER, 0.06], [P.LOG, 0.05], [P.ROCK, 0.07]], 0.6, '#6fae40'),
   def('Autumn grove', ['#b08c36', '#9d7a30', '#c29a3e'], '#7a4f2c', [1, 0, 0], 0.66, [[P.MAPLE, 0.75], [P.BIRCH, 0.25]], [[P.BUSH, 0.5], [P.FERN, 0.28], [P.CREEPER, 0.08], [P.LOG, 0.05], [P.ROCK, 0.09]], 0.5, '#d0a040'),
   def('Jungle', ['#2f8a3f', '#25773a', '#46a046'], '#6a4a2c', [1, 0, 0], 0.92, [[P.KAPOK, 0.5], [P.PALM, 0.3], [P.OAK, 0.2]], [[P.FERN, 0.45], [P.BUSH, 0.22], [P.CREEPER, 0.28], [P.LOG, 0.05]], 0.85, '#3fae4c'),
-  def('Savanna', ['#c9ac4e', '#b99a43', '#d9bd5e'], '#9a6a3a', [0.8, 0, 0.2], 0.14, [[P.ACACIA, 0.92], [P.DEAD, 0.08]], [[P.BUSH, 0.56], [P.ROCK, 0.34], [P.FLOWER, 0.1]], 0.7, '#dcc062'),
+  def('Savanna', ['#c9ac4e', '#b99a43', '#d9bd5e'], '#9a6a3a', [0.8, 0, 0.2], 0.14, [[P.ACACIA, 0.92], [P.DEAD, 0.08]], [[P.BUSH, 0.56], [P.ROCK, 0.34], [P.FLOWER, 0.04], [P.FLAX, 0.06]], 0.7, '#dcc062'),
   def('Desert', ['#e6b765', '#dca957', '#efc87a'], '#c07c42', [0, 0, 1], 0.07, [[P.CACTUS, 0.85], [P.DEAD, 0.15]], [[P.ROCK, 0.8], [P.BUSH, 0.2]], 0.02, '#b9a452'),
   def('Badlands', ['#c96f3c', '#b75d33', '#dc8a4c'], '#a24a2c', [0, 0.5, 0.5], 0.05, [[P.DEAD, 0.6], [P.CACTUS, 0.4]], [[P.ROCK, 1]], 0.05, '#c2954a'),
   def('Swamp', ['#5a7038', '#4a6034', '#6d8240'], '#4c3c28', [1, 0, 0], 0.5, [[P.WILLOW, 0.8], [P.DEAD, 0.2]], [[P.REED, 0.58], [P.FERN, 0.22], [P.CREEPER, 0.12], [P.LOG, 0.08]], 0.8, '#7c9444'),

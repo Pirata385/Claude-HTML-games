@@ -15,7 +15,7 @@ import { tinter } from '../cosmos/tint.js';
 const id = (l, x, z) => `${l}/${x}/${z}`;
 const COARSE = (() => { const n = RES + 1, q = []; for (let j = 0; j < RES; j += 2) for (let i = 0; i < RES; i += 2) { const a = j * n + i, b = a + 2, c = a + 2 * n, d = c + 2; q.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(q), 1); })();
 const SHEET = (() => { const n = RES / 2 + 1, q = []; for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; q.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(q), 1); })();
-const LOW = new Set([P.REED, P.FERN, P.FLOWER, P.CREEPER, P.LOG]); // too small to throw a shadow worth drawing
+const LOW = new Set([P.REED, P.FERN, P.FLOWER, P.FLAX, P.CREEPER, P.LOG]); // too small to throw a shadow worth drawing
 export class Terrain {
   constructor(pool, q) {
     this.pool = pool; this.q = q; this.group = new THREE.Group(); this.waterGroup = new THREE.Group(); this.propGroup = new THREE.Group(); this.castGroup = new THREE.Group(); this.nodes = new Map(); this.epoch = 0; this.count = 0; this.asked = new Map(); this.marks = new Map(); this.frame = 0; this.stamp = 0; this.world = null; this.draw = []; this.prev = new Set(); this.sig = 0; this.frustum = new THREE.Frustum(); this.box = new THREE.Box3(); this.ball = new THREE.Sphere(); this.m4 = new THREE.Matrix4();

@@ -1,6 +1,6 @@
 // Town halls, where one asks for work, and the workshops that a mortal opens. Every people builds its own. The sign of a
 // workshop is a kind of its own that stands in front of it, so that one house serves every trade. Same rules as models.js.
-import { K } from './kinds.js';
+import { K, signKind } from './kinds.js';
 import { put } from './modern.js';
 import { ROOF, LIT, GEM, FLAG, W, PLANK, PLASTER, BEAM, STONE, DARK, BRICK, ADOBE, WHITE, REED, DOOR, IRON, k, g, wall, slab, roof, hip, pane, win, round, peak, post, beams, flag } from './parts.js';
 import { CALLINGS, ORDER } from '../mortal/callings.js';
@@ -71,6 +71,6 @@ put(K.ZWORK, () => {
 // ---- signs: a post by the street and a board with the picture of the trade on both sides
 export const POST = [-2.95, 3.15];
 const board = (q) => { const [x, z] = POST; post(q, x, z, -1.2, 2.75, 0.07, BEAM); q.box(x + 0.07, 2.58, z - 0.05, x + 1.25, 2.68, z + 0.05, BEAM); return q.box(x + 0.2, 1.42, z - 0.03, x + 1.2, 2.42, z + 0.03, k(PLANK, 1.1)); }, rgb = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-ORDER.forEach((id, i) => put(K.SIGN0 + i, () => {
-  const q = board(g()), P = pixels(CALLINGS[id].sign), [x, z] = POST, s = 0.94 / 16, X = x + 0.23, Y = 2.39; for (const e of [0.35, 1.05]) q.tube([x + e, 2.42, z], [x + e, 2.58, z], 0.015, 0.015, 3, IRON); for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) { const col = P[r][c]; if (!col) continue; let n = 1; while (c + n < 16 && P[r][c + n] === col) n++; const a = X + c * s, b = X + (c + n) * s, y0 = Y - (r + 1) * s, y1 = Y - r * s, C = rgb(col); q.quad([a, y0, z + 0.06], [b, y0, z + 0.06], [b, y1, z + 0.06], [a, y1, z + 0.06], C); const A = 2 * X + 0.94 - a, B = 2 * X + 0.94 - b; q.quad([A, y0, z - 0.06], [B, y0, z - 0.06], [B, y1, z - 0.06], [A, y1, z - 0.06], C); c += n - 1; } return q;
+[...ORDER.map((id) => CALLINGS[id].sign), 'meat'].forEach((pic, i) => put(signKind(i), () => {
+  const q = board(g()), P = pixels(pic), [x, z] = POST, s = 0.94 / 16, X = x + 0.23, Y = 2.39; for (const e of [0.35, 1.05]) q.tube([x + e, 2.42, z], [x + e, 2.58, z], 0.015, 0.015, 3, IRON); for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) { const col = P[r][c]; if (!col) continue; let n = 1; while (c + n < 16 && P[r][c + n] === col) n++; const a = X + c * s, b = X + (c + n) * s, y0 = Y - (r + 1) * s, y1 = Y - r * s, C = rgb(col); q.quad([a, y0, z + 0.06], [b, y0, z + 0.06], [b, y1, z + 0.06], [a, y1, z + 0.06], C); const A = 2 * X + 0.94 - a, B = 2 * X + 0.94 - b; q.quad([A, y0, z - 0.06], [B, y0, z - 0.06], [B, y1, z - 0.06], [A, y1, z - 0.06], C); c += n - 1; } return q;
 }, () => board(g())));

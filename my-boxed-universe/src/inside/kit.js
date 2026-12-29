@@ -24,7 +24,7 @@ add('BARREL', 0.72, 0.72, 0.95, { n: 'Barrel', cat: 'store', need: { wood: 3 } }
 add('HEARTH', 1.7, 0.75, 2.5, { wall: 1, use: 'cook', at: [0, 0, 1], light: [0, 0.75, 0.45, 11.5], n: 'Fireplace', cat: 'work', need: { stone: 14, wood: 2 } });
 add('FIREPIT', 1.2, 1.2, 0.3, { use: 'cook', at: [0, 0, 1.15], light: [0, 0.8, 0, 10.5], n: 'Fire pit', cat: 'work', need: { stone: 6, wood: 2 } });
 add('WORKBENCH', 1.9, 0.9, 0.9, { wall: 1, use: 'craft', at: [0, 0, 0.9], n: 'Workbench', cat: 'work', need: { wood: 8 } });
-add('LOOM', 1.3, 0.85, 1.6, { wall: 1, use: 'weave', at: [0, 0, 0.9], n: 'Loom', cat: 'work', need: { wood: 7, cloth: 1 } });
+add('LOOM', 1.3, 0.85, 1.6, { wall: 1, use: 'weave', at: [0, 0, 0.9], n: 'Loom', cat: 'work', need: { wood: 7, stick: 3, rope: 2 } });
 add('ANVIL', 0.95, 0.55, 0.85, { use: 'smith', at: [0, 0, 0.7], n: 'Anvil', cat: 'work', need: { iron: 3, wood: 2 } });
 add('FURNACE', 1.5, 1.45, 1.75, { wall: 1, use: 'smelt', at: [0, 0, 1.2], light: [0, 0.5, 0.85, 9], n: 'Furnace', cat: 'work', need: { stone: 14, wood: 2 } });
 add('COUNTER', 2.4, 0.7, 1, { use: 'sell', at: [0, 0, -0.75] }); add('MILLSTONE', 2, 2, 1, { use: 'grind', at: [0, 0, 1.4] });
@@ -55,6 +55,8 @@ add('WARDBED', 1, 2.05, 0.6, { wall: 1, use: 'sleep', at: [0, 0.6, 0] }); add('L
 add('DUMMY', 0.9, 0.6, 1.9, { use: 'drill', at: [0, 0, 4.2] });
 // ---- in a workshop and a town hall: three boards for what is for sale, and the board where everything is pinned up
 add('WARES', 1.7, 0.5, 1.8, { wall: 1, use: 'wares', at: [0, 0, 0.8] }); add('NOTICES', 2, 0.12, 1.3, { hang: 0.9, use: 'notice', at: [0, 0, 0.8] });
+// ---- in the room of the couriers: letters and parcels in their holes, a saddle on its stand, and the map of the roads
+add('PARCELS', 1.8, 0.46, 2.05, { wall: 1, use: 'sort', at: [0, 0, 0.8] }); add('SADDLE', 0.95, 0.65, 1.1, {}); add('ROUTES', 1.8, 0.1, 1.25, { hang: 1 });
 export const KIT = K, KIT_IDS = Object.keys(K);
 export const GROUPS = { rest: 'Rest', store: 'Tables and storage', work: 'Work', light: 'Light', decor: 'Decoration' };
 // Quarter turns only: how much of the floor a thing covers, in its place.

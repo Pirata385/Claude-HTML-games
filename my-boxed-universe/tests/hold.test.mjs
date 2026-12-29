@@ -7,7 +7,7 @@ import { Grip, toolGeometry, pieceGeometry } from '../src/render/grip.js';
 import { close, seat, FINGERS, KNUCKLE, THICK, HOLDS, PIECE_HOLDS } from '../src/hero/wrap.js';
 import { grasp } from '../src/hero/grasp.js';
 import { G } from '../src/creatures/human.js';
-const RIGHT = ['AXE', 'PICK', 'SWORD', 'CLUB', 'SPEAR', 'STAFF', 'HAMMER', 'ROD', 'TORCH'], LEFT = ['BOW', 'SHIELD', 'LIGHT'], GUNS = ['PISTOL', 'REVOLVER', 'RIFLE', 'SHOTGUN'], PIECES = ['greatsword', 'rapier', 'scythe', 'chain', 'greatbow', 'shortbow', 'warstaff', 'grimoire', 'maul'], LIKE = { greatsword: 'SWORD', rapier: 'SWORD', scythe: 'SPEAR', chain: 'AXE', greatbow: 'BOW', shortbow: 'BOW', warstaff: 'STAFF', grimoire: 'CLUB', maul: 'HAMMER' };
+const RIGHT = ['AXE', 'PICK', 'SWORD', 'CLUB', 'SPEAR', 'STAFF', 'HAMMER', 'ROD', 'TORCH'], LEFT = ['BOW', 'SHIELD', 'LIGHT'], GUNS = ['PISTOL', 'REVOLVER', 'RIFLE', 'SHOTGUN'], PIECES = ['knife', 'greatsword', 'rapier', 'scythe', 'chain', 'greatbow', 'shortbow', 'warstaff', 'grimoire', 'maul'], LIKE = { knife: 'SWORD', greatsword: 'SWORD', rapier: 'SWORD', scythe: 'SPEAR', chain: 'AXE', greatbow: 'BOW', shortbow: 'BOW', warstaff: 'STAFF', grimoire: 'CLUB', maul: 'HAMMER' };
 const bit = (...n) => n.reduce((s, k) => s | (1 << (G[k] - 16)), 0), base = { t: 1, sp: 0, ph: 0, run: 0, a: 0, k: 0.5, act: '', charge: 0 }, tints = [0xd0a080, 0x604030, 0x303030, 0x202020];
 // Draws one moment, long after it began, and keeps what was laid down: the two hands, the things, and where all of it was.
 function shot(names, st = {}, piece = null, metal = 0) {

@@ -2,6 +2,7 @@
 import { ITEMS, SKILLS, TRADES } from './items.js';
 import { clamp } from '../core/noise.js';
 import { cleanLook } from '../hero/look.js';
+import { LEARN } from '../craft/steps.js';
 import { cleanCitizen } from './citizen.js';
 import { bloodOf, cleanBlood } from '../life/azhuran.js';
 import { raceOf } from '../life/races.js';
@@ -56,7 +57,8 @@ export class Mortal {
   craftFor(id) { return this.skill('craft') + (this.bench && isWare(this.bench, id) ? KNACK : 0); }
   // known: the latest age any people of the box has reached.
   canMake(r, at, known = 9) { return !(r.era > known) && at.includes(r.at) && this.craftFor(r.out) >= r.lvl && Object.entries(r.need).every(([k, n]) => this.has(k, n)); }
-  make(r, at) { if (!this.canMake(r, at)) return false; for (const [k, n] of Object.entries(r.need)) this.take(k, n); if (this.add(r.out, r.n) < 1) { for (const [k, n] of Object.entries(r.need)) this.add(k, n); return false; } this.gain('craft', (3 + r.lvl * 0.8 + Object.keys(r.need).length) * (this.calling && isWare(this.calling.id, r.out) ? 1.3 : 1)); return true; }
+  // care: 0..1, how well it was done by hand, left: a part that was not needed after all (craft/steps.js)
+  make(r, at, care = 0, left = '') { if (!this.canMake(r, at)) return false; for (const [k, n] of Object.entries(r.need)) this.take(k, n); if (this.add(r.out, r.n) < 1) { for (const [k, n] of Object.entries(r.need)) this.add(k, n); return false; } if (left && r.need[left]) this.add(left, 1); this.gain('craft', (3 + r.lvl * 0.8 + Object.keys(r.need).length) * (1 + LEARN * care) * (this.calling && isWare(this.calling.id, r.out) ? 1.3 : 1)); return true; }
   skill(s) { return levelOf(this.xp[s] || 0); }
   // Returns the new level when one was reached.
   gain(s, n) { if (!SKILLS[s]) return 0; const a = this.skill(s); this.xp[s] = Math.round(((this.xp[s] || 0) + n) * 10) / 10; const b = this.skill(s); return b > a ? b : 0; }

@@ -7,10 +7,10 @@ import { cleanVoice } from '../workshop/voice.js';
 import { SR } from './dsp.js';
 import { Bank } from './bank.js';
 import { NAMES, levelOf } from './recipes.js';
+import { EVEN, MOST } from './loops.js';
 // Those whose colour changes with their strength; the others only get louder.
 const GRADED = new Set(['thunder', 'step', 'gust', 'thud', 'punch', 'thunderclap', 'bore', 'pop', 'splat', 'slice', 'shot', 'shotgun', 'swing', 'bow', 'earth']), TUNED = new Set(['bless', 'horn', 'whistle', 'ringing', 'heart', 'sense', 'halt', 'charge', 'lamp', 'undo', 'lift']), LONG = new Set(['wave', 'sunder', 'thunderclap', 'rumble', 'ringing', 'mach', 'thunder', 'fall', 'charge', 'horn', 'bless', 'whistle', 'boom', 'start']), ASIDE = new Set(['bird', 'cricket', 'drip', 'clang', 'cry', 'crackle']);
-// How loud the loops are played, so that they sound as they were meant.
-const EVEN = { wind: 1.5, sea: 1.95, room: 1, still: 1.2, rain: 1.4, fire: 1.8, crowd: 1.45, ray: 0.93, motor: 2.1, hum: 2.16 }, EARLY = ['click', 'flaps', 'lamp', 'tap', 'door', 'paint', 'earth', 'dig', 'water', 'leaf', 'bless', 'horn', 'gust', 'jump', 'punch', 'swing', 'thud', 'chop', 'crash', 'cry', 'bird', 'cricket', 'fire', 'splat', 'crack', 'boom', 'thunder', 'bow', 'lift', 'throw'], VOICES = 22;
+const EARLY = ['click', 'flaps', 'lamp', 'tap', 'door', 'paint', 'earth', 'dig', 'water', 'leaf', 'bless', 'horn', 'gust', 'jump', 'punch', 'swing', 'thud', 'chop', 'crash', 'cry', 'bird', 'cricket', 'fire', 'splat', 'crack', 'boom', 'thunder', 'bow', 'lift', 'throw'], VOICES = 22;
 const curve = () => { const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.85 ? a : 0.85 + 0.14 * Math.tanh((a - 0.85) / 0.14)); } return c; };
 export class Sound {
   // reserve: 'auto', or 'long' for devices that still crackle: more is worked out ahead, and everything is heard a little later.
@@ -39,11 +39,11 @@ export class Sound {
   }
   update(env) {
     this.env = env; if (!this.on) return; const t = this.ctx.currentTime; if (t - (this.heard || -1) < 0.09 && t >= (this.heard || 0)) return; this.heard = t; const gust = 0.75 + 0.25 * Math.sin(t * 0.37) * Math.sin(t * 0.23 + 1), nat = chorus(env), I = env.inside;
-    this._loop('wind', I * ((0.05 + 0.3 * env.high) * nat.air + 0.35 * (env.gale || 0)) * gust, clamp((320 + 420 * env.high * gust) / 420, 0.7, 1.9)); this._loop('sea', I * env.sea * nat.air * 0.34); this._loop('room', (1 - I) * 0.22); this._loop('hum', (1 - I) * env.day * 0.012); this._loop('still', (env.deep || 0) * 0.35); this._loop('rain', I * (env.rain || 0) * 0.42); this._loop('fire', I * (env.fire || 0) * 0.45); this._loop('crowd', I * (env.town || 0) * 0.15); this._loop('ray', Math.min(1.1, (env.beam || 0) * 0.5), clamp(1 / Math.max(0.6, env.beam || 1) ** 0.8, 0.4, 1.5), 0.04);
+    this._loop('wind', I * ((0.05 + 0.3 * env.high) * nat.air + 0.35 * (env.gale || 0)) * gust, clamp((320 + 420 * env.high * gust) / 420, 0.7, 1.9)); this._loop('sea', I * env.sea * nat.air * MOST.sea); this._loop('room', (1 - I) * MOST.room); this._loop('hum', (1 - I) * env.day * MOST.hum); this._loop('still', (env.deep || 0) * MOST.still); this._loop('rain', I * (env.rain || 0) * MOST.rain); this._loop('fire', I * (env.fire || 0) * MOST.fire); this._loop('crowd', I * (env.town || 0) * MOST.crowd); this._loop('ray', Math.min(1.1, (env.beam || 0) * 0.5), clamp(1 / Math.max(0.6, env.beam || 1) ** 0.8, 0.4, 1.5), 0.04);
     // engine: { k: car, plane, steam or rail, v: 0..1 how fast it runs, near: 0..1 }
     const E = env.engine, near = E ? E.near * I : 0, turn = E ? E.v : 0, steam = E && (E.k === 'steam' || E.k === 'rail'); this._loop('motor', E && !steam ? near * (0.05 + 0.05 * turn) : 0, E && !steam ? (E.k === 'plane' ? 62 * (1 + 0.7 * turn) : 38 * (1 + 2.1 * turn)) / 50 : this.loops.motor ? this.loops.motor.rate : 1, 0.12); if (steam && near > 0.05 && turn > 0.02 && t > this.nextPuff) { this.nextPuff = t + Math.max(0.09, 0.42 - 0.3 * turn) * (E.k === 'rail' ? 1.2 : 1); this.play(E.k === 'steam' ? 'puff' : 'clack', 0.5, 0.42 * near); }
-    if (I > 0.3 && env.calls && t > this.nextCall) { this.nextCall = t + 3 + Math.random() * 6; this._call(env.calls.voice, 0.13 * env.calls.near, env.calls.pan); }
-    if (t > this.next && I > 0.3) { this.next = t + 0.35 + Math.random() * (env.day > 0.4 ? 2.6 : 0.9); const q = Math.random(); if (q < nat.birds) this.play('bird', 0.5, 0.115 * I); else if (q < nat.crickets) this.play('cricket', 0.5, 0.05 * I); else if (Math.random() < nat.drips * 0.5) this.play('drip', 0.5, 0.11 * nat.drips); }
+    if (I > 0.3 && env.calls && t > this.nextCall) { this.nextCall = t + 3 + Math.random() * 6; this._call(env.calls.voice, 0.09 * env.calls.near, env.calls.pan); }
+    if (t > this.next && I > 0.3) { this.next = t + 0.35 + Math.random() * (env.day > 0.4 ? 2.6 : 0.9); const q = Math.random(); if (q < nat.birds) this.play('bird', 0.5, 0.075 * I); else if (q < nat.crickets) this.play('cricket', 0.5, 0.05 * I); else if (Math.random() < nat.drips * 0.5) this.play('drip', 0.5, 0.075 * nat.drips); }
   }
   // ---- what happens once
   _order(name, k) { const l = GRADED.has(name) ? levelOf(k) : 0.5; return [`${name}/${l}`, { t: 'sfx', name, k: l }]; }

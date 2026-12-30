@@ -1355,3 +1355,13 @@ Pedido: duas raças jogáveis com classe própria (Hyrans e Harpins), inventári
 - **Gemas e geodos (`ore.js`):** cada gema fica sozinha no seu veio e um quarto dos veios sumiu; um quinto dos veios de geodos também, com a mesma quantidade em cada um. Os outros minérios ficaram exatamente onde estavam, o que um teste confere.
 - **Cabelo afro:** ganhou um forro por dentro. Nos penteados com risca, as mechas flutuavam um pouco acima da cabeça e foram deitadas nela.
 - Testes: `ages`; novos casos em `ore`, `races` e `foes`.
+
+## Etapa 2: montarias
+
+- **Botão de montar:** `Riding.near` procura o animal do jogador mais próximo que carregue alguém (3 m, de qualquer lado; entre dois, o que está à vista). O botão redondo (`bRide`, tecla U) só existe enquanto há um, e montado serve para descer. O rótulo no meio da tela abre a sela e as bolsas. Cavalgando, nenhum rótulo fica na tela; parado, os dois voltam.
+- **Carga (`src/mortal/pack.js`, tela `src/ui/packs.js`):** guardada no próprio animal: `p.saddle`, `p.bags`, `p.load` (`[id, n, lugar]`, quatro lugares por bolsa) e `p.worn`. `bagsOf` dá de 2 a 6 bolsas pelo tamanho da espécie. A tela é a do baú em lugares (`SlotBox`), com mais uma zona para a sela e as bolsas em si. Tirar uma bolsa passa o conteúdo para as outras; sem espaço, ela fica.
+- **Nada se perde:** animal morto ou solto deixa um baú no chão seco mais próximo (`Hands._cargo`), e o túmulo do jogador recebe o que os animais dele levavam. Um livro escrito que esteja numa bolsa continua com o texto (`booksIn`). Com a bolsa do jogador cheia, a sela não sai do animal (antes sumia).
+- **No corpo (`buildSacks`, em `tack.js`):** pares pendurados atrás da sela e, se falta garupa, à frente dos joelhos; a bolsa ímpar é um rolo atravessado. `hooksFor` mede no relevo onde há tronco embaixo.
+- **Salto e golpe (`src/creatures/moves.js`):** dez golpes (empinar, chifrar, bote, patada, tromba, pescoço, cauda, mordida, bicada, investida) e quatro saltos (casco, pata, pesado, duas pernas). `wayOf` escolhe pela espécie ou, em criaturas de outros mundos, pelas partes do corpo. Os animais selvagens usam os mesmos golpes. A altura do salto depende do peso (`springOf`).
+- **Dano do animal (`Riding.strike`, `force`, `land`):** o maior entre a mordida da espécie e o peso dela, com até 50% a mais pela corrida, para onde o jogador olha. Amigos e outros animais do jogador são poupados. Sem sela, golpear custa equilíbrio. Arco e armas de fogo não fazem o animal golpear.
+- Testes: `pack`; cena: `mounts`.

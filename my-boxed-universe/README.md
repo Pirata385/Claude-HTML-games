@@ -149,6 +149,9 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Magic** belongs to the world. Wells of six elements (ember, frost, root, storm, tide, star) teach the first twelve spells to humans, which are cheaper on land of their own kind. The other thirty are taught in schools, see below. Azhurans and Archaen who drink learn nothing and have to bear it: lightning shows their bones, fire, frost and roots take hold of them, stars turn their heads. It costs a quarter of their health and never the last of it. The well of the tide is only water.
 - **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. A beast with spikes, plates, a sail or a shell carries nobody. Build or buy a raft or a sailing boat.
 - **Saddles** are made at a workbench or bought from farmers and traders, laid on once, and fit every back. Without one you can ride as well, only much worse: the beast is slower and strays, and whoever gallops, turns hard, jumps or is hit loses balance and falls off. High up it takes you down first. Practice helps.
+- **Up with one button.** Beside an animal that can carry you a round button with a horse appears (U on a keyboard); the same button brings you down again.
+- **Saddlebags.** Every mount has an inventory of its own: a place for the saddle, and two to six bags, by its size (a lion two, a horse three, an elephant six). Four different things go into each. Bags are made of leather and rope or bought, and hang on the animal for everybody to see. When it dies or is set free, all of it lies in a chest where it stood.
+- **They leap and fight, each kind in its own way.** Horses rear, lions spring, bears swing a paw, elephants their trunk, giraffes their neck, rhinoceroses charge, a tail sweeps all around. The blow is the animal's own, beside the one of your weapon, and a run gives it more force.
 - **Tell a tame animal to wait** (Y, or the second label) and it sits down, and later wanders about there, eats, looks around and sleeps, until you fetch it; the page People and the map show where. From the hut on a house may have a **stable**, built on the page where the house is improved: mounts and tame animals live in it while you are away.
 - Choose how rough the world is: Gentle, Fair or Harsh.
 - Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
@@ -250,6 +253,7 @@ As a mortal:
 | Drive or steam | W, S to brake, A and D, Shift for more | Stick, double arrow for more |
 | Fly a plane | W and S for speed, look where to go | Stick for speed, drag to look where to go |
 | Block, step aside | Right button (or Q), C | Shield, triple arrow |
+| Up on an animal, down again | U | Round button with a horse |
 | Do what the label says | E | Tap the label |
 | Things at hand | 1 to 5 | Tap them |
 | Cast, next spell | F, R | Round button, spell on the belt |
@@ -323,7 +327,7 @@ src/life       the simulation: towns, realms, wars, herds, history (life), weath
 src/craft      making things by hand, without a picture: which motions a recipe takes (steps), what a hand does (gestures), where everything lies (layout), how garments are cut (patterns)
                and coloured (dyes), the clothes one wears (clothes), what lies in chests and stands on shelves (stow), and chests with numbered slots (slots)
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits (pose), the skeleton
-               (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles (tack), legs and folded wings for whoever flies (shanks), and the
+               (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles and bags (tack), how mounts leap and strike (moves), legs and folded wings for whoever flies (shanks), and the
                hand-made people, their clothes (attire), hair and beards (hair), who wears which (styles) and when all that is seen (closeup)
 src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
 src/books      which book stands where (library), what happened (facts, lives), studies (studies, arcana), what is made up (tales, lore), how a sentence is put together (words),
@@ -347,7 +351,7 @@ src/mortal     the life without powers: things and recipes (items), the person (
                what enemies carry (outfit), wells and those who should not drink from them (recoil), prices
                (trade), what people say (talk), tasks (quests) and those of a court (errands), wells and spells (magic), ranks, lessons and what they cost (academy), the player's use of magic (mage), the trials (trials), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
-               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), riding with a saddle and without (saddle), animals that wait or live in a stable (keep), journeys and what the family says about them (absence), wool (fleece), what a carcass gives and what a knife adds (carcass), what the shops of the townspeople sell and pay (stalls), trades (callings, fields, jobs, market, healing, townwork, envoy, with inside/shops, inside/post, inside/letters and inside/customers for the workshops), children (kin), how they talk (small), the family that comes by (callers), what the map shows (atlas) and the marks on it (pins),
+               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), riding with a saddle and without (saddle), what a mount carries (pack), animals that wait or live in a stable (keep), journeys and what the family says about them (absence), wool (fleece), what a carcass gives and what a knife adds (carcass), what the shops of the townspeople sell and pay (stalls), trades (callings, fields, jobs, market, healing, townwork, envoy, with inside/shops, inside/post, inside/letters and inside/customers for the workshops), children (kin), how they talk (small), the family that comes by (callers), what the map shows (atlas) and the marks on it (pins),
                the dragon in an Azhuran (form, dragon) and the arts of its blood: the trees (elements) and the player's use of them (adept)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,

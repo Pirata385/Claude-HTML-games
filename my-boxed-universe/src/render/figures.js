@@ -14,7 +14,7 @@ import { SPECIES, skinOf, skinId } from '../creatures/species.js';
 import { GENOMES } from '../creatures/genomes.js';
 import { buildBody } from '../creatures/body.js';
 import { carry, mounted } from '../creatures/seat.js';
-import { seatFor, buildTack, PAD } from '../creatures/tack.js';
+import { seatFor, buildTack, buildSacks, PAD } from '../creatures/tack.js';
 import { poseBody, beatOf } from '../creatures/pose.js';
 import { buildHuman, ageOf, poseHuman, poseHero, dress, only, G, HB, humanRig } from '../creatures/human.js';
 import { buildAzhuran, dressAzhuran, azRig } from '../creatures/azhuran.js';
@@ -27,6 +27,7 @@ import { FIRST_CRYSTAL } from '../mortal/metals.js';
 import { clamp, lerp, smooth } from '../core/noise.js';
 import { plan as planShift, shift as shiftBones } from '../creatures/shift.js';
 import { looksAged } from '../life/ages.js';
+import { WAYS, wayOf, gaitOf } from '../creatures/moves.js';
 const IDLE_HANDS = new Set(['talk', 'sit', 'seat', 'pray', 'cheer', 'dance', 'panic', 'carry', 'gather', 'sleep', 'dead', 'fall', 'point']), KEEP = only(G.SPEAR, G.SHIELD, G.STAFF, G.SWORD, G.MUSKET, G.BOW, G.RIFLE, G.CASE), LOAD = only(G.BUNDLE), BARE = ~only(G.SPEAR, G.SHIELD, G.SWORD, G.MUSKET, G.BOW, G.RIFLE, G.PISTOL, G.REVOLVER, G.SHOTGUN, G.AXE, G.HAMMER), STONE = only(G.BOULDER), TRUNK = only(G.LOG), WHITE = [0xffffff, 0xffffff, 0xffffff, 0xffffff];
 const FAR_ACT = { graze: 1, eat: 1 }, NIGHT = [0x05060e, 0x05060e, 0x05060e, 0x05060e, 0x05060e];
 // What a falling body or one that is getting up does to the pose just worked out.
@@ -41,11 +42,12 @@ export class Figures {
   constructor() { this.actors = new Actors(16); this.rigs = new Map(); this.sphere = new THREE.Sphere(); this.v = new THREE.Vector3(); this.t = 0; this.drawn = 0; this.hero = null; this.clear = 0; }
   _body(id) { let r = this.rigs.get(id); if (r) return r; const b = [buildBody(GENOMES[id], 1), buildBody(GENOMES[id], 0)]; b.forEach((q) => { q.rig.flesh = girth(q.skin, q.rig); }); r = { skins: GENOMES[id].wyrm ? b.map((q) => q.skin) : null, rig: b.map((q) => q.rig), kind: this.actors.kind(id, () => b.map((q) => q.skin)), wave: GENOMES[id].wave }; this.rigs.set(id, r); return r; }
   // Bodies of natives go when their world closes.
-  forget() { for (const [id] of this.rigs) if (SPECIES[id] === undefined || SPECIES[id].era === 'Native' || SPECIES[id].era === 'Made') { this.rigs.delete(id); this.actors.drop(id); this.actors.drop(`tack~${id}`); } }
+  forget() { for (const [id] of this.rigs) if (SPECIES[id] === undefined || SPECIES[id].era === 'Native' || SPECIES[id].era === 'Made') { this.rigs.delete(id); this.actors.drop(id); this.actors.drop(`tack~${id}`); for (let n = 1; n <= 6; n++) this.actors.drop(`sacks~${id}~${n}`); } }
   // The same body as its element. Painted by another program, made the first time one is seen.
   _pure(id, b) { if (!b.skins) return b.kind; this.paint = this.paint || pureMaterial(this.actors.u); return this.actors.kind(`pure~${id}`, () => b.skins, this.paint); }
   // Its saddle hangs on the same bones.
   _tack(id) { return this.actors.kind(`tack~${id}`, () => [buildTack(id, 1), buildTack(id, 0)]); }
+  _sacks(id, n) { return this.actors.kind(`sacks~${id}~${n}`, () => [buildSacks(id, n, 1), buildSacks(id, n, 0)]); }
   // Bones are drawn as if they lay on the skin.
   _xray() { if (!this.xray) { this.xray = actorMaterial(this.actors.u); this.xray.polygonOffset = true; this.xray.polygonOffsetFactor = 0; this.xray.polygonOffsetUnits = -60000; } return this.xray; }
   // Five bodies: for the old ages, for the new ones, one that can wear anything, one with a band as well, and one with crystals.
@@ -66,7 +68,7 @@ export class Figures {
     if (this.remains) this.remains.draw(A); if (Z > 1.25) this._icons(life, crowd, see, Z, c, focal, q); A.end();
   }
   // k: how large it is drawn. How somebody lies on the land is remembered from picture to picture (a.lay), unless it was out of sight.
-  _beastPose(a, b, rig, out, at, k = a.size, fine = 1) { const land = a.land && !a.doll ? a.land.under(a, k) : null, lay = a.lay || (a.lay = {}), dt = this.t - lay.seen; lay.seen = this.t; if (rig.bird) a.beat = (a.beat === undefined ? a.seed : a.beat) + (dt > 0 && dt < 0.5 ? dt : 0) * beatOf(rig) * (1 + 0.55 * (a.effort || 0)); if (!(dt < 0.5)) lay.on = false; poseBody(rig, { land, lay, dt, fine, ph: a.ph, sp: a.sp, run: a.run, t: this.t, seed: a.seed, g: a.g, up: a.u, lie: a.l, sit: a.si, dead: a.dead ? Math.min(1, a.a * 2.2) : 0, maul: a.act === 'maul' ? Math.min(1, a.a / 0.5) * (a.side || 1) : 0, atk: a.act === 'attack' ? Math.min(1, a.a / (a.self ? 0.55 : 0.7)) : a.blow > 0 ? 0.3 : 0, jaw: a.act === 'roar' || a.act === 'yawn' ? Math.max(0, Math.sin(a.a * 2.2)) : a.blow > 0 ? 1 : a.gasp > 0 ? 0.35 : 0, air: rig.bird ? (a.air === undefined ? 1 : a.air) : a.air || 0, beat: rig.bird ? a.beat : undefined, feet: a.feet, effort: a.effort, tuck: a.tuck, spread: a.spread, swim: a.swim, look: a.watch ? a.gaze : a.sp < 0.1 && !FAR_ACT[a.act] && !a.do ? 0.5 * Math.sin(this.t * 0.4 + a.seed) : 0, turn: a.turn || 0, pitch: a.dead ? 0 : a.pi, roll: a.roll || 0, flap: a.fl, wave: b.wave }, out, at); const d = a.doll || a.rise; if (d && b.rig[d.far] === rig) limp(a, out, at, rig.bones.length); }
+  _beastPose(a, b, rig, out, at, k = a.size, fine = 1) { const land = a.land && !a.doll ? a.land.under(a, k) : null, lay = a.lay || (a.lay = {}), dt = this.t - lay.seen; lay.seen = this.t; if (rig.bird) a.beat = (a.beat === undefined ? a.seed : a.beat) + (dt > 0 && dt < 0.5 ? dt : 0) * beatOf(rig) * (1 + 0.55 * (a.effort || 0)); if (!(dt < 0.5)) lay.on = false; poseBody(rig, { land, lay, dt, fine, ph: a.ph, sp: a.sp, run: a.run, t: this.t, seed: a.seed, g: a.g, up: a.u, lie: a.l, sit: a.si, dead: a.dead ? Math.min(1, a.a * 2.2) : 0, maul: a.act === 'maul' ? Math.min(1, a.a / 0.5) * (a.side || 1) : 0, ...(a.act === 'attack' && !a.self ? { way: a.way || (a.way = wayOf(a.spec)), side: a.lead || 1 } : null), leap: a.leap || 0, arc: a.arc || 0, gait: a.leap ? gaitOf(a.spec) : '', atk: a.act === 'attack' ? Math.min(1, a.a / (a.self ? 0.55 : a.held ? WAYS[a.way || 'bite'].secs : 0.7)) : a.blow > 0 ? 0.3 : 0, jaw: a.act === 'roar' || a.act === 'yawn' ? Math.max(0, Math.sin(a.a * 2.2)) : a.blow > 0 ? 1 : a.gasp > 0 ? 0.35 : 0, air: rig.bird ? (a.air === undefined ? 1 : a.air) : a.air || 0, beat: rig.bird ? a.beat : undefined, feet: a.feet, effort: a.effort, tuck: a.tuck, spread: a.spread, swim: a.swim, look: a.watch ? a.gaze : a.sp < 0.1 && !FAR_ACT[a.act] && !a.do ? 0.5 * Math.sin(this.t * 0.4 + a.seed) : 0, turn: a.turn || 0, pitch: a.dead ? 0 : a.pi, roll: a.roll || 0, flap: a.fl, wave: b.wave }, out, at); const d = a.doll || a.rise; if (d && b.rig[d.far] === rig) limp(a, out, at, rig.bones.length); }
   _personPose(a, hold, out, at) { poseHuman({ ph: a.ph, sp: a.sp, run: a.run, t: this.t, a: a.a, act: a.act, seed: a.seed, kid: a.kid, high: a.aloft > 0.5, low: a.game ? a.low : 0, hold, look: a.sp < 0.1 ? 0.35 * Math.sin(this.t * 0.5 + a.seed * 3) : 0 }, out, at, a.az ? azRig : humanRig); if (a.doll || a.rise) limp(a, out, at, a.az ? azRig.bones.length : 16); }
   // Whoever lost the weapon to a magnet has empty hands.
   _dress(a, life) { const d = this._attire(a, life); return a.bare > 0 ? [d[0], d[1] & BARE] : d; }
@@ -77,7 +79,7 @@ export class Figures {
     const legend = SPECIES[a.spec].dragon, b = this._body(skinOf(a)), D = a.doll || a.rise, far = D ? D.far : a.held ? 0 : d > q.actNear * (0.7 + big * 0.55) || (legend && ++this.wyrms > 4 && !a.self) ? 1 : 0, rig = b.rig[far], at = this.actors.room(rig.bones.length); if (at < 0) return; const k = Math.min(1, 0.12), g = FAR_ACT[a.act] ? 1 : 0, l = a.act === 'lie' ? 1 : 0; a.g = (a.g || 0) + (g - (a.g || 0)) * k; a.l = (a.l || 0) + (l - (a.l || 0)) * k * 0.7; a.si = (a.si || 0) + ((a.act === 'sit' ? 1 : 0) - (a.si || 0)) * k * 0.7; if (a.si < 0.004) a.si = 0; a.u = (a.u || 0) + ((a.act === 'browse' ? 1 : 0) - (a.u || 0)) * k * 0.6; a.pi = (a.pi || 0) + ((a.pitch || 0) - (a.pi || 0)) * k * 1.6; a.fl = (a.fl === undefined ? 1 : a.fl) + ((a.flap === undefined ? 1 : a.flap) - (a.fl === undefined ? 1 : a.fl)) * k * 0.6;
     if (a.tint === undefined) this._shade(a); this._beastPose(a, b, rig, this.actors.bones, at * 4, a.size * s, far ? 0 : 1); if (a.held && a.pet) a.seat = carry(seatFor(a.spec), this.actors.bones, at * 4, a.size * s, a.pet.saddle ? PAD : 0, (this.hero && this.hero.dress && this.hero.dress.scale) || 1, a.seat || new Float32Array(12)); if (legend) mouths(a, rig, this.actors.bones, at * 4, s);
     const kind = a.pure ? this._pure(skinOf(a), b) : b.kind; if (a.self) this.actors.mine = kind; this.actors.put(kind, far, a.x, a.y, a.z, a.size * s * (a.pinch || 1), a.yaw + (a.spin || 0), at, a.pure ? 1 : 1.6 / Math.max(0.5, big), a.tint, 0, a.pure ? PURE_LOOK[a.el] || 0 : 0, a.held ? 1 : 0, a.sear || 0);
-    if (a.tack || (a.pet && a.pet.saddle)) this.actors.put(this._tack(a.spec), far, a.x, a.y, a.z, a.size * s, a.yaw, at, 1.5, WHITE, 0, 0, a.held ? 1 : 0, a.sear || 0); if (a.rider && life && a.rider.astride === a) this._drawRider(a.rider, a, at, d, s, q, life);
+    if (a.tack || (a.pet && a.pet.saddle)) this.actors.put(this._tack(a.spec), far, a.x, a.y, a.z, a.size * s, a.yaw, at, 1.5, WHITE, 0, 0, a.held ? 1 : 0, a.sear || 0); if (a.pet && a.pet.bags) this.actors.put(this._sacks(a.spec, a.pet.bags), far, a.x, a.y, a.z, a.size * s, a.yaw, at, 1.5, WHITE, 0, 0, a.held ? 1 : 0, a.sear || 0); if (a.rider && life && a.rider.astride === a) this._drawRider(a.rider, a, at, d, s, q, life);
   }
   // Somebody of the crowd in the saddle: moved by the back of the horse, whose bones begin at `from`.
   _drawRider(p, a, from, d, s, q, life) {

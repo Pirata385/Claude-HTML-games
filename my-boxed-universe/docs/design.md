@@ -1323,3 +1323,10 @@ Pedido: ícone do APK mais fiel ao jogo (caixa de papelão aberta com um mundo d
 - **Se o porão, a caixa ou o começo da abertura mudarem,** rodar `npm run build` e depois `node tools/opening.mjs`, que refaz essa imagem.
 - **Abertura (`src/basement/intro.js`):** cerca de seis segundos no porão de verdade: a lâmpada acende, a caixa abre, um mundo cresce (`little.js`), o nome aparece ao lado, e a tela escurece até o menu. Toque ou tecla pula, sem apertar nada do menu. Quem pede menos movimento vê a cena parada. No app já sai com som; no navegador, só depois do primeiro toque.
 - Testes: `little`; no navegador `intro`. As outras cenas pulam a abertura.
+
+# Fogos dentro de casa e som do ambiente (2.6.2, dezembro de 2026)
+
+- **O defeito:** fornalha, lareira e fogão paravam enquanto o jogador estava dentro do prédio e andavam de uma vez quando ele saía. O tempo dos fogos só avançava em `Stead.update`, que não roda atrás de portas: lá o quadro é `Living.within`. Existia desde que as fornalhas passaram a trabalhar sozinhas.
+- **A correção:** `Stead.burn` avança os fogos e as explosões de Calorisites, e os dois caminhos o chamam. Quem lotar uma fornalha dentro de casa agora vê (e sente) a explosão ali.
+- **Som:** o que nunca para (ondas, chuva, fogo, vento, vozes da vila, cômodos, cavernas) ficava acima da música e uns 18 dB acima dos passos. Agora fica abaixo da música, cerca de 10 dB a menos em ondas, chuva e fogo. Pássaros, gotas e bichos também baixaram. Os níveis estão em `EVEN` e `MOST` (`src/audio/loops.js`).
+- Testes: um em `audio` compara cada som contínuo com a música; no navegador, `hearth`.

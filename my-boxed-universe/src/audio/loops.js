@@ -10,6 +10,8 @@ const swell = (s, turns, low, ph = 0) => (t) => low + (1 - low) * (0.5 + 0.5 * M
 // Turns that fit exactly into the strip.
 const drone = (n, list) => { const d = new Float32Array(n); for (const [type, f, a] of list) { const T = tableOf(type, f), k = Math.round(f * n / SR) * 2048 / n; let ph = 0; for (let i = 0; i < n; i++) { const p = ph | 0; d[i] += (T[p] + (T[p + 1] - T[p]) * (ph - p)) * a; ph += k; if (ph >= 2048) ph -= 2048; } } return d; };
 const sprinkle = (d, n, seed, count, one) => { const r = new Rng(seed); for (let e = 0; e < count; e++) { const P = new Paint(seed * 31 + e), at = Math.floor(r.next() * n); one(P, r); const q = P.bake(); for (let i = 0; i < q.length; i++) d[(at + i) % n] += q[i]; } return d; };
+// How loud the loops are played. What is always there, waves, rain, a fire, stays behind the music, steps and voices.
+export const EVEN = { wind: 0.75, sea: 0.62, room: 0.6, still: 0.54, rain: 0.4, fire: 0.5, crowd: 0.9, ray: 0.93, motor: 2.1, hum: 1.3 }, MOST = { sea: 0.34, room: 0.22, still: 0.35, rain: 0.42, fire: 0.45, crowd: 0.15, hum: 0.012 }; // the most of each that a place can have
 export const LOOPS = {
   wind: { s: 9, seam: 1, make: (n) => add(hiss(n, 0, 'bandpass', 420, 0.7, 0.75, swell(9, 2, 0.6)), hiss(n, 50000, 'bandpass', 640, 1.6, 0.5, swell(9, 3, 0.1, 2))) },
   sea: { s: 11, seam: 1.2, make: (n) => add(hiss(n, 9000, 'lowpass', 420, 0.3, 0.7, swell(11, 2, 0.45)), hiss(n, 71000, 'bandpass', 1300, 0.6, 0.3, swell(11, 2, 0.05, 0.9))) },

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SR, Paint, tableOf } from '../src/audio/dsp.js';
 import { NAMES, bakeSfx, bakeCall, levelOf } from '../src/audio/recipes.js';
-import { LOOPS, bakeLoop } from '../src/audio/loops.js';
+import { LOOPS, bakeLoop, EVEN, MOST } from '../src/audio/loops.js';
 import { Band, CHUNK, SEAM } from '../src/audio/band.js';
 import { compose, MOODS } from '../src/audio/score.js';
 import { voiceOf } from '../src/workshop/voice.js';
@@ -20,3 +20,4 @@ test('loops go round without a seam', () => { assert.ok(['wind', 'sea', 'rain', 
 test('music comes in pieces that join without a trace', () => { for (const mood of ['basement', 'danger', 'space']) { const p = compose(mood, 'lamp', 0), one = new Band(p), all = new Band(p), whole = all.raw(CHUNK * 3 + SEAM), L = new Float32Array(CHUNK * 3 + SEAM); for (let k = 0; k < 3; k++) { const c = one.next(); assert.equal(c.L.length, CHUNK + SEAM); for (let i = 0; i < c.L.length; i++) L[k * CHUNK + i] += c.L[i]; } let off = 0; for (let i = 0; i < CHUNK * 3; i++) off = Math.max(off, Math.abs(L[i] - whole.L[i])); assert.ok(off < 1e-4, `${mood}: off by ${off}`); assert.ok(peak(whole.L) < 1 && rms(whole.L) > 0.004, `${mood} ${peak(whole.L)} ${rms(whole.L)}`); } });
 test('every mood is played to its end, quickly enough for a phone', () => { for (const m of Object.keys(MOODS)) { const p = compose(m, 'crate', 1), b = new Band(p); let n = 0, c; const t0 = performance.now(); do { c = b.next(); n++; assert.ok(c.L.every(Number.isFinite) && c.R.every(Number.isFinite), m); assert.ok(n < 60, m); } while (!c.last); const secs = n * CHUNK / SR, ms = performance.now() - t0; assert.ok(secs >= p.beats * 60 / p.bpm, `${m} ${secs}`); assert.ok(ms / secs < 60, `${m}: ${(ms / secs).toFixed(1)} ms for a second`); assert.ok(peak(c.L.slice(-200)) < 0.003, `${m} fades out`); } });
 test('a painter mixes what it is told, at the time it is told', () => { const P = new Paint(1); P._tone(0.5, 440, 440, 0.2, 0.5); const d = P.bake(); assert.ok(Math.abs(d.length / SR - 0.72) < 0.03); assert.ok(peak(d.slice(0, SR * 0.49)) === 0); assert.ok(peak(d) > 0.4 && peak(d) < 0.55); });
+test('waves, rain, fires and all else that never stops stay behind the music, even where there is most of it', () => { const b = new Band(compose('basement', 'lamp', 0)); b.next(); const music = rms(b.next().L) * 0.6 /* as it is set at first */; for (const [n, v] of Object.entries(MOST)) { const loud = rms(bakeLoop(n)) * EVEN[n] * v; assert.ok(loud < music * 0.85, `${n}: ${loud} beside ${music}`); assert.ok(loud > 0.002, `${n} can still be heard`); } });

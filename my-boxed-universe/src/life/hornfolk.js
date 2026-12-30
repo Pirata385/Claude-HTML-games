@@ -12,6 +12,7 @@ import { Rng, hashInt } from '../core/rng.js';
 import { rise, fly, perch } from './wyrm.js';
 import { K, look } from '../build/kinds.js';
 import { scaleOf } from '../build/foot.js';
+import { humanAge, looksAged, slotLife } from './ages.js';
 const TAU = Math.PI * 2, face = (dx, dz) => Math.atan2(-dx, dz), R = RACES.azhuran;
 export const PLAIN = { ...R, soar: 0 }, WINGED = { ...R, soar: R.wings * 0.75 }; // on foot, and over the roofs
 export const starOf = (blood) => (blood.wings ? WINGED : PLAIN);
@@ -20,7 +21,7 @@ const SPAN = 74, ADULT = 0.62, YOUNG = 0.26; // years a slot is held; how large 
 export function hornWho(c, t, i) {
   const l = c.life, k = l.realm(t.k), s = i < 18 ? seated(l, t).get(i) || null : null;
   if (s && s[0].b) { const p = s[0], age = Math.max(0, Math.floor(l.year - p.born)), job = s[1] === 'ruler' || s[1] === 'regent' ? 'ruler' : age < 14 ? 'child' : s[1] === 'chosen' ? 'chosen' : 'noble'; return { cul: t.cul, name: p.name, sex: p.sex, age: Math.max(1, age), job, roll: p.roll, blood: p.b, seat: s[1], ...(s[2] ? { house: s[2] } : {}), ...(p.el ? { el: p.el } : {}) }; }
-  const y = l.year + hash2(t.seed, i, 41) * SPAN, turnNo = Math.floor(y / SPAN), age = y - turnNo * SPAN, roll = hash2(t.seed, i, turnNo + 50), sex = hash2(t.seed + 1, i, turnNo) < 0.5 ? 0 : 1, blood = bloodOf(roll), job = age < 14 ? 'child' : age > 64 ? 'elder' : jobOf(blood, hash2(t.seed + 2, i, turnNo), k ? k.era : 0); return { cul: t.cul, name: personName(t.cul, new Rng((roll * 1e9) | 0)), sex, age: Math.max(1, Math.floor(age)), job: job === 'fisher' && !(t.plan && t.plan.dock) ? 'gatherer' : job === 'captain' ? 'guard' : job, roll, blood };
+  const { turn: turnNo, age } = slotLife(t, i, l.year, SPAN), roll = hash2(t.seed, i, turnNo + 50), sex = hash2(t.seed + 1, i, turnNo) < 0.5 ? 0 : 1, blood = bloodOf(roll), job = age < 14 ? 'child' : humanAge(age, t.cul) > 64 ? 'elder' : jobOf(blood, hash2(t.seed + 2, i, turnNo), k ? k.era : 0); return { cul: t.cul, name: personName(t.cul, new Rng((roll * 1e9) | 0)), sex, age: Math.max(1, Math.floor(age)), job: job === 'fisher' && !(t.plan && t.plan.dock) ? 'gatherer' : job === 'captain' ? 'guard' : job, roll, blood };
 }
 // Somebody of an army or on the way to a new home.
 export const marchBlood = (id, i, job) => { const r = new Rng(hashInt(id, i, 313)), h = job === 'captain' ? 8 + r.int(3) : job === 'soldier' || job === 'archer' ? 5 + r.int(3) : 0; if (!h) return bloodOf(r.next()); let b = bloodWith(h, r); if (i % 6 === 3) for (let n = 0; n < 40 && !(SPECIES[b.body].wings && b.body !== 'hydra'); n++) b = bloodWith(h, r); /* those who fly ahead */ return b; };
@@ -38,7 +39,7 @@ export function turn(c, a, on) {
 // Before anything else each frame: whoever is struck down in the other form is a person again.
 export function settle(c, a) { if (a.type === 'b' && (a.dead || a.v || a.held || a.stun > 0)) { const v = a.v, d = a.dead; turn(c, a, false); a.v = v; a.dead = d; if (d) a.act = 'dead'; else if (v || a.held) a.act = 'fall'; } }
 // Attacked: those who can fight do it with teeth.
-export function rouse(c, a) { if (a.type !== 'p' || a.kid || a.tried > c.t || a.age > 62) return; a.tried = c.t + 6; const b = a.who.blood, will = a.job === 'guard' || a.job === 'soldier' || a.job === 'captain' ? 0.85 : a.job === 'archer' ? 0.3 : b.horns >= 5 || b.horns === 1 ? 0.7 : 0.35; if (c.rnd() < will && mayTurn(c, a, true)) turn(c, a, true); }
+export function rouse(c, a) { if (a.type !== 'p' || a.kid || a.tried > c.t || looksAged(a) > 62) return; a.tried = c.t + 6; const b = a.who.blood, will = a.job === 'guard' || a.job === 'soldier' || a.job === 'captain' ? 0.85 : a.job === 'archer' ? 0.3 : b.horns >= 5 || b.horns === 1 ? 0.7 : 0.35; if (c.rnd() < will && mayTurn(c, a, true)) turn(c, a, true); }
 // ---- a plan for the next while. True when it was made; the rest of the day is that of any villager.
 const roofs = (t) => { const l = []; for (const b of t.b) { if (!(b.p >= 1)) continue; const [k] = look(b, 'azhur', 0.5), s = scaleOf(b, t.seed), at = { [K.ZHOLD]: [3.05, 3.0, 0], [K.ZMANOR]: [3.5, 3.2, -0.7], [K.ZPRISM]: [8.55, 2.3, 0], [K.ZROOST]: [5.2, 3.6, 0], [K.ZPALACE]: [4.75, 5.6, 0] }[k]; if (at) l.push([b, at[0] * s, at[1] * s, at[2] * s, k === K.ZPRISM || k === K.ZROOST]); } return l; };
 export function plan(c, a) {

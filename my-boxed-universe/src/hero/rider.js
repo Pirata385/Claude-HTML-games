@@ -26,6 +26,8 @@ import { reach } from './arm.js';
 import { Visit } from '../inside/visit.js';
 import { specOf } from '../mortal/star.js';
 import { GIFTS } from '../mortal/kin.js';
+import { humanAge } from '../life/ages.js';
+import { follow } from '../mortal/citizen.js';
 const NONE = [];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), face = (dx, dz) => Math.atan2(-dx, dz);
 // Below the ground only stands who has been there: a mortal who was left in a cave and is taken up again. Returns the height or null.
@@ -36,7 +38,7 @@ export class Rider {
   get bulk() { const H = this.hands; return H.mount || (H.dragon && H.dragon.q) || null; }
   // Whoever is inside this body: a mortal, or the person that the avatar is when it does not use its powers.
   get me() { return this.mortal || this.soul; }
-  _soul() { const a = this.app, s = soulOf(a.box.hero && a.box.hero.me, a.planet ? a.planet.id : null); s.sex = this.look.body ? 1 : 0; /* as the body is that it has chosen */ return s; }
+  _soul() { const a = this.app, s = soulOf(a.box.hero && a.box.hero.me, a.planet ? a.planet.id : null); s.sex = this.look.body ? 1 : 0; /* as the body is that it has chosen */ return a.living.life ? follow(s, a.living.life.moved) : s; }
   _keep() { const a = this.app; if (this.soul && a.box) a.box.hero = { look: { ...this.look }, ...(a.box.hero || {}), me: keepSoul(this.soul) }; }
   // The avatar uses its hands like a mortal, or its powers again.
   wield(on) { if (this.mortal || !this.soul || (!on && this.visit.on)) return; const p = on ? this.hands : this.gods; if (p === this.powers) return; this.powers.use(false); this.powers.alt(false); this.powers = p; this.hands.aimT = 0; this.redress(); }
@@ -51,7 +53,7 @@ export class Rider {
   quit() { if (this.mortal) { if (this.powers === this.gods) { this.gods.use(false); this.gods.stop(); this.powers = this.hands; } this.hands.stop(); return; } this.gods.stop(); if (this.soul) { this._keep(); this.hands.stop(); this.soul = null; } this.powers = this.gods; }
   dressUp(look) { this.look = cleanLook(look); this.redress(); }
   // A mortal as they were born or found, before any mirror and any wardrobe.
-  plain(m) { const l = this.app.living.life, t = l.town(m.town), k = t && l.realm(t.k); return m.look ? (m.blood ? dressSelf({ ...m.look, cape: false }, m.blood) : dressHero({ ...m.look, cape: false })) : (m.blood ? dressAzhuran : dress)({ blood: m.blood, own: true, roll: m.roll, cul: m.cul, era: k ? k.era : 1, job: m.job === 'stranger' ? 'gatherer' : m.job, sex: m.sex, old: clamp((m.age - 40) / 30, 0, 1), banner: k ? BANNERS[k.color] : undefined }); }
+  plain(m) { const l = this.app.living.life, t = l.town(m.town), k = t && l.realm(t.k); return m.look ? (m.blood ? dressSelf({ ...m.look, cape: false }, m.blood) : dressHero({ ...m.look, cape: false })) : (m.blood ? dressAzhuran : dress)({ blood: m.blood, own: true, roll: m.roll, cul: m.cul, era: k ? k.era : 1, job: m.job === 'stranger' ? 'gatherer' : m.job, sex: m.sex, old: clamp((humanAge(m.age, m.cul) - 40) / 30, 0, 1), banner: k ? BANNERS[k.color] : undefined }); }
   // Clothes and what the hands hold.
   redress() {
     const m = this.mortal, l = this.app.living.life; useDyes((m || this.soul || {}).dyes); if (!m || !l) { this.body.blood = null; this.body.dress = dressHero(this.look); this.body.st.hold = 0; if (this.soul && this.powers === this.hands) { const g = {}; for (const s in this.soul.gear) g[s] = this.soul.gear[s] ? ITEMS[this.soul.gear[s]] : null; if (g.body && g.body.look === 'robe') g.body = { ...g.body, ...robeOf(this.soul) }; this.body.dress = dressSoul(this.look, g); /* the cape and the crown stay, unless something else is worn there */ this.body.st.hold = this.body.dress.like || this.body.dress.hold; } return; } const own = this.plain(m), base = m.cut ? barbered(own, m.cut) : own, g = {}; for (const s in m.gear) g[s] = m.gear[s] && !(s === 'hand' && m.bare > 0) ? ITEMS[m.gear[s]] : null; if (g.body && g.body.look === 'robe') g.body = { ...g.body, ...robeOf(m) }; if (g.body && g.body.look === 'legion') g.body = { ...g.body, high: !!(m.career && m.career.r > 3) }; this.body.blood = m.blood || null; this.body.dress = dressMortal(base, g, { show: m.show, wings: !!(m.blood && m.blood.wings) }); this.body.dress = this.hands.recoil.paint(this.hands.skills.paint(this.hands.mage.paint(this.hands.adept.paint(this.body.dress)))); this.body.dress.claws = !!m.blood; this.body.st.hold = this.body.dress.like || this.body.dress.hold;
@@ -103,7 +105,7 @@ export class Rider {
   // The same for super speed.
   setPace(f, quiet) { const a = this.app, [lo, hi] = Hero.sprint; f = clamp(f, 0, 1); this.hero.pace = lo * Math.pow(hi / lo, f); if (quiet) return; a.settings.rush = f; saveSettings(a.settings); a.ui.hud.limited(true); }
   // The brackets and the wheel change whichever of the two is in use.
-  // The same for one of the Astranthropus: k is 'wings' or 'feet', f a share of what its breath allows.
+  // The same for one of the Archaen: k is 'wings' or 'feet', f a share of what its breath allows.
   setKin(k, f) { const a = this.app; a.settings[k] = clamp(f, 0, 1); saveSettings(a.settings); if (this.hero.star) this.hands.star.tops(); a.ui.hud.limited(k === 'feet'); }
   faster(d) { if (this.mortal) { if (this.hero.star) { const k = this.hero.mode === 'fly' ? 'wings' : 'feet'; this.setKin(k, this.app.settings[k] + d); } return; } if (this.powers.id === 'speed' && this.hero.mode !== 'fly') this.setPace(this.app.settings.rush + d); else this.setLimit(this.app.settings.flight + d); }
   setLimit(f, quiet) { const a = this.app, top = Hero.fastest(a.world.m.side); f = clamp(f, 0, 1); this.hero.limit = 6 * Math.pow(top / 6, f); if (quiet) return; a.settings.flight = f; saveSettings(a.settings); a.ui.hud.limited(); }

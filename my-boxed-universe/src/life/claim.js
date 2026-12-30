@@ -8,6 +8,7 @@ import { ERAS } from './eras.js';
 import { findPath } from './path.js';
 import { planWith } from './lots.js';
 import { hash2 } from '../core/rng.js';
+import { reunite } from './conquest.js';
 const ASIDE = [4.5, 3.5], STRONG = [0, 1, 2, 3, 4, 5, 6, 12, 13], far = (a, b, x, z) => Math.hypot(a - x, b - z), r8 = (v) => Math.round(v * 8) / 8;
 export const REACH = 126, NEAR = 26, APART = 112, FLAGS = 6; // how far a banner widens a town, how close two may stand, gap to other towns, banners of one town
 export const flagsOf = (t) => (Array.isArray(t.claims) && t.claims.length ? t.claims : []);
@@ -47,10 +48,10 @@ const grown = (l, w) => ({ name: w.name, sex: w.sex ? 1 : 0, born: Number.isFini
 // The player gives up a town. elder: who takes over. Returns 'elder' or 'ruin'.
 export function leaveTown(l, t, elder) {
   const k = l.realm(t.k), own = l.townsOf(k.id); t.claims = flagsOf(t); if (t.pop < 1 || !elder) { l._ruin(t, `Nobody stays in ${t.name}. Grass grows over the banner.`); return 'ruin'; } if (own.length > 1) { const f = l._birth(t.x, t.z, 0, t.cul); f.era = k.era; f.tech = k.tech; f.rule = grown(l, elder); f.capital = t.id; t.k = f.id; f.name = realmName(t.cul, t.name, f.era, 1, l.rng); l._tie(k.id, f.id).v = 45; l._crown(k); } else { delete k.led; k.rule = grown(l, elder); k.kings++; }
-  l.mapStale = true; l._borders(); l.tell('realm', `${elder.name}, the oldest in ${t.name}, takes the banner. The town goes its own way.`, t.x, t.z, true); return 'elder';
+  l.mapStale = true; l._borders(); l.tell('realm', `${elder.name}, the oldest in ${t.name}, takes the banner. The town goes its own way.`, t.x, t.z, true); reunite(l, t); return 'elder';
 }
 // Whoever led the realm is gone for good. pick(t): who takes over, asked for the seat; heir: is it their child?
 export function handOver(l, id, pick, heir = false) {
-  const k = l.realm(id); if (!k || !k.led) return; for (const t of l.townsOf(id)) if (t.pop < 1) l._ruin(t, `Nobody stays in ${t.name}.`); if (!l.realm(id)) return; const t = l.town(k.capital), who = t && pick(t), was = k.rule.name; delete k.led; if (who) k.rule = grown(l, who); else k.rule = l._ruler(k.cul, true); k.kings++; l.tell('ruler', `${was} is gone. ${k.rule.name}${heir && who ? `, ${k.rule.sex ? 'the daughter' : 'the son'} of the house,` : who ? ', the oldest,' : ''} leads the ${k.name} now.`, t.x, t.z, true);
+  const k = l.realm(id); if (!k || !k.led) return; for (const t of l.townsOf(id)) if (t.pop < 1) l._ruin(t, `Nobody stays in ${t.name}.`); if (!l.realm(id)) return; const t = l.town(k.capital), who = t && pick(t), was = k.rule.name; delete k.led; if (who) k.rule = grown(l, who); else k.rule = l._ruler(k.cul, true); k.kings++; l.tell('ruler', `${was} is gone. ${k.rule.name}${heir && who ? `, ${k.rule.sex ? 'the daughter' : 'the son'} of the house,` : who ? ', the oldest,' : ''} leads the ${k.name} now.`, t.x, t.z, true); reunite(l, t);
 }
 void CULTURES;

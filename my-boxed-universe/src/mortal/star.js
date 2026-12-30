@@ -1,4 +1,4 @@
-// A mortal of the Astranthropus: wings without feathers, arms that lift a trunk, and the lungs that pay for it. Works for the
+// A mortal of the Archaen: wings without feathers, arms that lift a trunk, and the lungs that pay for it. Works for the
 // hands (hands.js), which ask it what the body may do and what lies within its strength.
 import { raceOf } from '../life/races.js';
 import { airOf } from '../hero/air.js';

@@ -7,6 +7,7 @@ import { personName } from '../life/names.js';
 import { starOf } from '../life/hornfolk.js';
 import { dweller } from '../life/people.js';
 import { Rng, hashInt } from '../core/rng.js';
+import { humanAge } from '../life/ages.js';
 export const ARMED = new Set(['guard', 'soldier', 'archer', 'captain']);
 const SEEN = 95, OVER = 130, FAR = 1500, HIGH = 140; // how near one has to come, where they are counted, how far a herd may be, and too high to be there
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -48,7 +49,7 @@ export class Foes {
   }
   // One of them: a townsman who takes up a weapon, or somebody of the army that is coming.
   _one(q, w) {
-    const H = this.H, h = H.h, l = H.L.life, at = this._place(w); if (!at) return null; const no = ++this.no, t = w.town, k = l.realm(t ? t.k : w.unit.k), bow = no % 4 === 0; let who = null, i = 200 + no % 40; for (let e = 0; e < 60; e++) { const p = dweller(l, t || { seed: (k ? k.id : 1) * 97 + no, cul: w.unit.cul, k: w.unit.k, pop: 50, id: -1, plan: null }, 200 + (no * 7 + e) % 400); if (p.age >= 17 && p.age < 56) { who = p; i = 200 + (no * 7 + e) % 400; break; } } if (!who) return null;
+    const H = this.H, h = H.h, l = H.L.life, at = this._place(w); if (!at) return null; const no = ++this.no, t = w.town, k = l.realm(t ? t.k : w.unit.k), bow = no % 4 === 0; let who = null, i = 200 + no % 40; for (let e = 0; e < 60; e++) { const p = dweller(l, t || { seed: (k ? k.id : 1) * 97 + no, cul: w.unit.cul, k: w.unit.k, pop: 50, id: -1, plan: null }, 200 + (no * 7 + e) % 400); if (p.age >= 17 && humanAge(p.age, p.cul) < 56) { who = p; i = 200 + (no * 7 + e) % 400; break; } } if (!who) return null;
     const job = t ? (bow ? 'archer' : 'guard') : bow ? 'archer' : 'soldier', cul = who.cul === undefined ? (t || w.unit).cul : who.cul, a = H.host({ type: 'p', role: 'foe', job, i, task: q.id, ...(t ? { town: t } : { unit: w.unit }), who: { ...who, job, cul }, age: who.age, x: at[0], z: at[1], lair: at.slice(), roam: 7, sight: t ? 22 : 60 }), R = raceOf(cul);
     if (a.who.blood) { a.star = starOf(a.who.blood); a.aloft = 0; } else if (R.fly) { a.star = R; a.aloft = 0; } if (!t) a.hate = 60; this.sent.push(a); return a;
   }

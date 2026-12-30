@@ -1,4 +1,4 @@
-// The Astranthropus hold that whatever they can reach is theirs. A village that is strong enough sends a legion through the
+// The Archaen hold that whatever they can reach is theirs. A village that is strong enough sends a legion through the
 // air against the nearest town it can beat. A town that falls is not burnt: it is subjugated. It keeps its realm, its ruler
 // and its houses, pays every year, and some of them stay there and watch. It may rise, the realms around may drive them
 // out together, and whoever strikes the wardens down sets it free.
@@ -13,6 +13,14 @@ import { clamp } from '../core/noise.js';
 export const WORTH = 9, HOLDS = 3, SHARE = 0.4; // what one of them counts for among human soldiers of the bronze age; towns that one village can hold, and the part of all towns that they ever hold together
 const fin = Number.isFinite, num = (n) => (n === 1 ? 'one' : String(Math.round(n)));
 const dice = (l, a, b, c = 0) => hash2(hashInt(l.w.m.seed, 40961, a), b, c + Math.floor(l.year) * 13);
+// In older boxes every village was a realm of its own. Now they are one, under the eldest of the largest; only a village the
+// player leads stays what it is. Returns which realm became which, for all who remember one (citizen.js).
+export function unite(l) {
+  const K = l.realms.filter((k) => raceOf(k.cul).apart && !k.led && !k.extra).map((k) => [l.peopleOf(k.id), k]).sort((a, b) => b[0] - a[0] || a[1].id - b[1].id).map((q) => q[1]), one = K[0], to = {}; if (K.length < 2) return to;
+  for (const k of K.slice(1)) to[k.id] = one.id; for (const o of [...l.towns, ...l.units]) if (to[o.k]) o.k = to[o.k]; for (const q of Object.keys(l.rel)) if (q.split('|').some((id) => to[id])) delete l.rel[q]; l.realms = l.realms.filter((k) => !to[k.id]); l.mapStale = true; return to;
+}
+// The same later on, when a village has nobody of its own to lead it any more.
+export function reunite(l, t) { if (!raceOf(t.cul).apart) return false; const to = unite(l); if (!Object.keys(to).length) return false; for (const k in l.moved) if (to[l.moved[k]]) l.moved[k] = to[l.moved[k]]; Object.assign(l.moved, to); l.tell('realm', `The villages of the Archaen are one realm again: the ${(l.realm(t.k) || { name: 'realm' }).name}.`, t.x, t.z); return true; }
 export const heldBy = (l, v) => l.towns.filter((t) => t.under && t.under.by === v.id);
 export const masterOf = (l, t) => (t && t.under ? l.town(t.under.by) : null);
 // Soldiers that a town can put on its walls, counted like those of an army.
@@ -25,12 +33,12 @@ export function targets(l, v, n = crew(v)) { const A = legionOf(n, l.year); retu
 export const marching = (l, v) => l.units.find((u) => u.kind === 'legion' && u.from === v.id && u.state !== 'home') || null;
 // They set out. Returns the unit, or null when there are too few of them.
 export function send(l, v, t, n = crew(v)) {
-  if (!v || !t || n < 4 || marching(l, v)) return null; v.pop -= n; const id = l.id(), r = new Rng(hashInt(l.w.m.seed, id, 77)), u = { id, kind: 'legion', k: v.k, cul: v.cul, n, from: v.id, to: t.id, goal: null, x: v.x, z: v.z, path: [v.x, v.z, t.x, t.z], leg: 0, d: 0, state: 'march', t: 0, rt: 0, luck: r.range(0.8, 1.25), era: 2, name: personName(v.cul, r) }; l.units.push(u); l.tell('war', `${u.name} leads ${num(n)} Astranthropus from ${v.name} into the air. They fly towards ${t.name}.`, v.x, v.z, true); return u;
+  if (!v || !t || n < 4 || marching(l, v)) return null; v.pop -= n; const id = l.id(), r = new Rng(hashInt(l.w.m.seed, id, 77)), u = { id, kind: 'legion', k: v.k, cul: v.cul, n, from: v.id, to: t.id, goal: null, x: v.x, z: v.z, path: [v.x, v.z, t.x, t.z], leg: 0, d: 0, state: 'march', t: 0, rt: 0, luck: r.range(0.8, 1.25), era: 2, name: personName(v.cul, r) }; l.units.push(u); l.tell('war', `${u.name} leads ${num(n)} Archaen from ${v.name} into the air. They fly towards ${t.name}.`, v.x, v.z, true); return u;
 }
 const homeward = (l, u) => { if (u.n < 1) { l._drop(u); return; } l._home(u); };
 // At the gates, or rather over them. help: enemies that the player has struck down there for them
 export function storm(l, u) {
-  const t = l.town(u.to), v = l.town(u.from); if (!t || !v || t.under || !social(t.cul)) { homeward(l, u); return; } const A = legionOf(u.n, l.year) * (u.luck || 1) + (u.help || 0) * 12, D = guardOf(l, t); if (A <= D) { const lost = Math.min(u.n - 1, Math.max(1, Math.round(u.n * clamp(0.3 * D / A, 0.2, 0.6)))); u.n -= lost; t.pop *= 0.95; t.fear = Math.min(1, t.fear + 0.2); v.rest = l.year + 4; l.tell('war', `${t.name} holds. ${num(lost).replace(/^./, (c) => c.toUpperCase())} of the Astranthropus of ${v.name} ${lost === 1 ? 'does' : 'do'} not fly home, and nobody there had thought that possible.`, t.x, t.z, true); homeward(l, u); return; }
+  const t = l.town(u.to), v = l.town(u.from); if (!t || !v || t.under || !social(t.cul)) { homeward(l, u); return; } const A = legionOf(u.n, l.year) * (u.luck || 1) + (u.help || 0) * 12, D = guardOf(l, t); if (A <= D) { const lost = Math.min(u.n - 1, Math.max(1, Math.round(u.n * clamp(0.3 * D / A, 0.2, 0.6)))); u.n -= lost; t.pop *= 0.95; t.fear = Math.min(1, t.fear + 0.2); v.rest = l.year + 4; l.tell('war', `${t.name} holds. ${num(lost).replace(/^./, (c) => c.toUpperCase())} of the Archaen of ${v.name} ${lost === 1 ? 'does' : 'do'} not fly home, and nobody there had thought that possible.`, t.x, t.z, true); homeward(l, u); return; }
   t.pop *= 1 - clamp(0.09 * D / A, 0.02, 0.09); if (t.b) for (const b of t.b) if (b.t !== 'fire' && !b.own && !b.site && b.p >= 1 && dice(l, t.id, Math.round(b.x * 3 + b.z), 5) < 0.07) l._break(t, b); const n = Math.min(Math.max(1, u.n - 2), wardensFor(t)); subdue(l, v, t, n, u.name); u.n -= n; homeward(l, u);
 }
 // The town bows. name: who made it

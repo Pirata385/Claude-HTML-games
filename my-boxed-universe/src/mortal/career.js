@@ -1,5 +1,5 @@
 // A life under arms. Humans and Azhurans have an army with four ranks: one reports, gets an order, carries it out and is paid
-// by the day. The Astranthropus have a legion with seven, and nothing about it is easy: a roll call every morning, the
+// by the day. The Archaen have a legion with seven, and nothing about it is easy: a roll call every morning, the
 // uniform, orders that end at an hour, and a rank less for whoever fails. Rules and words only; what happens out there is
 // followed by service.js, what one reads is in ui/service.js.
 //   m.career: { a: 'army' | 'legion', k: realm, t: town one serves in, r: rank, pts, y: since, day: last day that was paid,

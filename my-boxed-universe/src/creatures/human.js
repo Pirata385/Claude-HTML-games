@@ -23,7 +23,7 @@ const FAR_PARTS = new Set([0, G.TUNIC, G.ROBE, G.HELM, G.SPEAR, G.SWORD, G.SHIEL
 // From afar the groups that nobody could make out are never built; hair and trunk are the same for all.
 // age: 0 only what the first five ages wear and hold, 1 only what is needed with something of the last two, 2 everything.
 const OLD_ONLY = new Set([G.HELM, G.CROWN, G.ARMOUR, G.TUNIC, G.SPEAR, G.SWORD, G.SHIELD, G.BOW, G.MUSKET, G.TORCH]), KEPT = [(g) => g < 32 || g === G.STARS, (g) => !OLD_ONLY.has(g), () => true, (g) => g <= G.BAND, () => true];
-// The marks of the Astranthropus. Laid on after the body was closed: they have no back.
+// The marks of the Archaen. Laid on after the body was closed: they have no back.
 function starry(s, d) {
   const B = HB, H = [B.HEAD, B.HEAD, 1], one = (b) => [b, b, 1];
   s.group = G.STARS; if (d) { const V = (x, y, z) => [x, y, z, ...H], dot = (x, y, r, up = 0.0045) => { const z = 0.012 + 0.0905 * Math.sqrt(Math.max(0, 1 - (x / 0.083) ** 2)) + up - Math.abs(y - 1.62) * 0.06, e = -x * 0.9; s.tri(V(x - r, y - r * 0.6, z - e * r), V(x + r, y - r * 0.6, z + e * r), V(x, y + r * 1.1, z), [186, 222, 255], 5); };

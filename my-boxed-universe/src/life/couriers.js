@@ -1,5 +1,5 @@
 // Couriers: people of a town who carry letters and parcels, one at a time and at once. Humans ride, and in the Modern Age they
-// drive; Azhurans fly, as the dragon that is in them; the Astranthropus fly as they are, or walk when it is not far. They have
+// drive; Azhurans fly, as the dragon that is in them; the Archaen fly as they are, or walk when it is not far. They have
 // a room in the town hall and beside it a box for every horse (life/mews.js), and later a house of their own with the cars at
 // the door (halls.js: depot); a town without a hall has one who waits near the middle. Whoever is on the road is not in the
 // room. Rules only: how they look on the way is in life/posting.js, the rooms in inside/plan.js, what the player sends with
@@ -15,8 +15,9 @@ import { firmBy } from './firms.js';
 import { dweller } from './people.js';
 import { hash2, seedFrom } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
+import { humanAge } from './ages.js';
 export const PACE = { courier: 150, caravan: 66 }, WINGS = { courier: 720, caravan: 400 }; // metres in an hour of the day: by road, and through the air, where a people can fly
-export const NEAR = 280; // the Astranthropus go on foot when it is not farther than this
+export const NEAR = 280; // the Archaen go on foot when it is not farther than this
 export const STOP = 0.4, MOST = 4; // hours at a door, couriers in one town
 const HOUR = 1 / HOURS_PER_YEAR, r5 = (v) => Math.round(v * 1e5) / 1e5, fin = Number.isFinite;
 export const quick = (era) => (era >= MODERN ? 2.6 : era >= STEAM ? 1.6 : 1);
@@ -41,7 +42,7 @@ const NOT = new Set(['child', 'elder', 'guard', 'priest', 'smith', 'clerk', 'tea
 export const soars = (b) => !!b && (b.wings || (SPECIES[b.body].wings > 0 && b.body !== 'hydra')); // in one form or the other
 function chosen(l, t) {
   const n = couriersIn(l, t), no = (i) => !!(l.absent && l.absent(`t${t.id}.${i}`)), key = `${Math.floor(l.year * 4)}|${Math.ceil(t.pop / 6)}|${n}|${(t.firms || []).map((f) => f.o).join()}`; let K = posts.get(t); if (K && K.key === key && !K.list.some(no)) return K; const list = [], air = [], horns = !!raceOf(t.cul).wings, few = !!raceOf(t.cul).fly /* in a village every hauler is needed, and foragers go far anyway */; if (n) {
-    const most = Math.min(MANY, Math.max(5, Math.ceil(t.pop * 0.5))), all = []; for (let i = 0; i < Math.min(most, Math.ceil(t.pop)); i++) { if (no(i)) continue; const w = dweller(l, t, i); if (w.age >= 14 && w.job !== 'ruler' && w.job !== 'child' && !w.seat) all.push([i, w.age < 53 && w.age > 15 && !NOT.has(w.job) && !firmBy(t, i), horns && soars(w.blood), few && w.job !== 'gatherer']); }
+    const most = Math.min(MANY, Math.max(5, Math.ceil(t.pop * 0.5))), all = []; for (let i = 0; i < Math.min(most, Math.ceil(t.pop)); i++) { if (no(i)) continue; const w = dweller(l, t, i); if (w.age >= 14 && w.job !== 'ruler' && w.job !== 'child' && !w.seat) all.push([i, humanAge(w.age, w.cul) < 53 && w.age > 15 && !NOT.has(w.job) && !firmBy(t, i), horns && soars(w.blood), few && w.job !== 'gatherer']); }
     for (let j = 0; j < n; j++) { let best = null, m = 1e9; for (const e of all) { const v = hash2(t.seed ^ 0x2c51, e[0] * 7 + j, 57) + (e[1] ? 0 : 2) + (horns && !e[2] ? 4 : 0) + (e[3] ? 1 : 0); if (v < m && !list.includes(e[0])) { m = v; best = e; } } if (best) { list.push(best[0]); air.push(!!best[2]); } } }
   K = { key, list, air }; posts.set(t, K); return K;
 }

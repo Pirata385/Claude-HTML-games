@@ -89,7 +89,7 @@ export class Cosmos {
   }
   // ---- the old gates. Where the one on this world leads, and a mortal going through it.
   ways() { return this.app.planet ? waysFrom(this.seed, this.app.planet.id, this.over, (b) => this.real(b)) : []; }
-  // sky: on its own wings (one of the Astranthropus), and down out of the air over there
+  // sky: on its own wings (one of the Archaen), and down out of the air over there
   async gateTo(id, sky = false) {
     const a = this.app, r = a.rider, m = r.mortal, b = this.body(id), from = a.planet; if (!m || m.dead || this.busy || !b || !from) return false; this.busy = true; a.dusk = 1; a.ui.busy(sky ? `Through the dark to ${b.name}` : `Through the gate to ${b.name}`); a.sound.play(sky ? 'gust' : 'bless', 1); const S = a.living.stead.book, me = r._leave(m); delete me.left; const next = enterWorld(leaveWorld(me, from.id), id);
     try { await Promise.all([this.macro(b), wait(300)]); r.rise(true); a.ui.busy(sky ? `Through the dark to ${b.name}` : `Through the gate to ${b.name}`); S.me = null; if (/^t\d+\./.test(m.key)) S.done[m.key] = a.living.life.year; await a.save(false); } catch (e) { console.error(e); S.me = { ...me, left: a.living.life.year }; a.dusk = 0; this.busy = false; a.ui.play(); a.ui.toast('The gate flickers and goes dark. Try again.', 5000); return false; }

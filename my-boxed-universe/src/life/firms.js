@@ -10,6 +10,7 @@ import { CALLINGS, ORDER, seatOf, signOf } from '../mortal/callings.js';
 import { raceOf } from './races.js';
 import { dweller } from './people.js';
 import { spot, beside } from './halls.js';
+import { humanAge } from './ages.js';
 export const FIRM = -100, SAILS = 4, MANY = 8, ROOM = 3.9; // the first of their numbers, the age of the butchers, how many beside the hunter, metres of ground
 // What the front says, and the picture of a trade that no player can take up.
 export const FRONTS = { smith: 'smithy', carpenter: 'joinery', tailor: 'sewing room', jeweller: 'jewellery', alchemist: 'apothecary', cook: 'cookshop', binder: 'bindery', mechanic: 'machine shop', farmer: 'farm shop', gatherer: 'wild pantry', woodcutter: 'timber yard', miner: 'ore shed', hunter: 'hunting lodge', butcher: 'butchery', fisher: 'fish stall', trader: 'trading house', healer: 'house of healing', builder: 'building yard', diplomat: 'chancery' };
@@ -32,8 +33,8 @@ export const mayOwn = (id, w) => !w.blood || w.blood.horns === 1 || w.blood.horn
 const gone = (l, t, i) => !!(l.absent && l.absent(`t${t.id}.${i}`));
 // Who keeps it: { i, key, who } or null. Whoever has died, grown old or gone away has somebody after them.
 export function ownerOf(l, t, f) {
-  const n = Math.min(Math.ceil(t.pop), 420), out = (i, who) => ({ i, key: `t${t.id}.${i}`, who }); if (f.o !== undefined && f.o < n && !gone(l, t, f.o)) { const w = dweller(l, t, f.o); if (w.name === f.n && w.age <= 70 && w.job !== 'ruler' && w.job !== 'child' && !w.seat && mayOwn(f.id, w)) return out(f.o, w); }
-  const busy = new Set((t.firms || []).filter((q) => q !== f && q.o !== undefined).map((q) => q.o)), like = LIKES[f.id] || [], salt = Math.floor(l.year / 9); let best = null; for (let j = 0; j < n * 2 && j < 160; j++) { const i = j < 80 ? Math.floor(hash2(t.seed ^ 0x0f1a, f.s * 31 + salt, j) * n) : j - 80; if (i >= n || busy.has(i) || gone(l, t, i)) continue; const w = dweller(l, t, i); if (w.age < 18 || w.age > 58 || NOT.has(w.job) || w.seat || !mayOwn(f.id, w)) continue; const v = like.includes(w.job) ? 2 : 1; if (!best || v > best.v) best = { v, i, w }; if (v > 1) break; }
+  const n = Math.min(Math.ceil(t.pop), 420), out = (i, who) => ({ i, key: `t${t.id}.${i}`, who }); if (f.o !== undefined && f.o < n && !gone(l, t, f.o)) { const w = dweller(l, t, f.o); if (w.name === f.n && humanAge(w.age, w.cul) <= 70 && w.job !== 'ruler' && w.job !== 'child' && !w.seat && mayOwn(f.id, w)) return out(f.o, w); }
+  const busy = new Set((t.firms || []).filter((q) => q !== f && q.o !== undefined).map((q) => q.o)), like = LIKES[f.id] || [], salt = Math.floor(l.year / 9); let best = null; for (let j = 0; j < n * 2 && j < 160; j++) { const i = j < 80 ? Math.floor(hash2(t.seed ^ 0x0f1a, f.s * 31 + salt, j) * n) : j - 80; if (i >= n || busy.has(i) || gone(l, t, i)) continue; const w = dweller(l, t, i); if (w.age < 18 || humanAge(w.age, w.cul) > 58 || NOT.has(w.job) || w.seat || !mayOwn(f.id, w)) continue; const v = like.includes(w.job) ? 2 : 1; if (!best || v > best.v) best = { v, i, w }; if (v > 1) break; }
   if (!best) { delete f.o; delete f.n; return null; } f.o = best.i; f.n = best.w.name; return out(best.i, best.w);
 }
 // Once a year the town asks itself who keeps what, so that no sign bears the name of the dead.

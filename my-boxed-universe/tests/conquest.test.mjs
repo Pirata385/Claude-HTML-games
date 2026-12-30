@@ -1,4 +1,4 @@
-// The Astranthropus as conquerors: legions, towns that pay, wardens, risings, leagues, and what the player has to do with it.
+// The Archaen as conquerors: legions, towns that pay, wardens, risings, leagues, and what the player has to do with it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld } from './_world.mjs';

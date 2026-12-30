@@ -1,4 +1,4 @@
-// How the Astranthropus move and spend their day. They walk like anybody for a few steps; whatever is further they fly to,
+// How the Archaen move and spend their day. They walk like anybody for a few steps; whatever is further they fly to,
 // low over the roofs. Haulers bring boulders and trunks no human could lift, foragers go far, wardens keep watch from the
 // air, and at night some hang over the ring of stones and look up.
 import { hash2 } from '../core/rng.js';

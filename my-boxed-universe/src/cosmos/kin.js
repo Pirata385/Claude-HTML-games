@@ -1,4 +1,4 @@
-// Families of the Astranthropus between the worlds of an infinite box. Who leaves one world waits, as a plain number, on the
+// Families of the Archaen between the worlds of an infinite box. Who leaves one world waits, as a plain number, on the
 // next one until somebody looks at it.
 import { Rng, seedFrom } from '../core/rng.js';
 const MOST = 48;

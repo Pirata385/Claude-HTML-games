@@ -9,12 +9,13 @@ import { duel, notice, escort } from './wyrm.js';
 import { rouse } from './hornfolk.js';
 import { linger } from './leisure.js';
 import { release, shove } from './hollow.js';
+import { looksAged } from './ages.js';
 const face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), ARMED = new Set(['guard', 'soldier', 'archer', 'captain']);
 export class Fight {
   // me: { x, y, z, loud (0 creeping, 1 walking, 1.6 running), hide (nobody sees it) } or null. wanted: realms whose guards attack
   // onBite(a, damage), onShoot(a), onFell(a, by, fall): what the outside does about it. fall: thrown by somebody, and the ground did the rest
   constructor(crowd) { this.c = crowd; this.me = null; this.wanted = new Set(); this.onBite = null; this.onShoot = null; this.onFell = null; this.clock = 0; }
-  health(a) { if (a.top) return a.top; if (a.type === 'p') return Math.round((a.kid ? 20 : a.job === 'captain' ? 110 : ARMED.has(a.job) ? 78 : a.age > 60 ? 30 : 46) * (a.star ? a.star.hp : 1)); const s = SPECIES[a.spec]; if (s.hp) return Math.round(s.hp * (a.size || 1)); return Math.max(3, Math.round(36 * Math.pow(s.big, 1.72) * (a.size || 1) + s.fang * 5)); }
+  health(a) { if (a.top) return a.top; if (a.type === 'p') return Math.round((a.kid ? 20 : a.job === 'captain' ? 110 : ARMED.has(a.job) ? 78 : looksAged(a) > 60 ? 30 : 46) * (a.star ? a.star.hp : 1)); const s = SPECIES[a.spec]; if (s.hp) return Math.round(s.hp * (a.size || 1)); return Math.max(3, Math.round(36 * Math.pow(s.big, 1.72) * (a.size || 1) + s.fang * 5)); }
   // What is left of a blow after horn, shell or iron.
   turned(a, d) { if (a.stone > 0) d *= 0.25; if (a.type === 'p') return d * (a.hard ? 1 - a.hard : a.job === 'captain' ? 0.6 : ARMED.has(a.job) ? 0.75 : 1); return d * (1 - 0.7 * (SPECIES[a.spec].shield || 0)); }
   // by: 'me' or another agent. o.stun: seconds on the ground, o.push: metres per second
@@ -26,7 +27,7 @@ export class Fight {
   anger(a) {
     const c = this.c, me = this.me; if (!me) return; const flee = (b, s) => { b.fear = Math.max(b.fear, s); b.fx = me.x; b.fz = me.z; b.act = ''; b.there = false; b.hate = 0; }, rage = (b, s) => { b.hate = Math.max(b.hate || 0, s); b.fear = 0; b.prey = null; };
     if (a.type === 'b' && !a.az) { const s = SPECIES[a.spec], brave = s.realm === 'land' && (s.fang >= 2 || (s.fang >= 1 && s.big > 1.2)); if (brave && !(a.hp < this.health(a) * 0.2 && s.fang < 5)) rage(a, 22); else flee(a, 9); if (a.herd) for (const b of c.list) { if (b === a || b.herd !== a.herd || b.dead) continue; const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < 26) { if (brave && s.fang >= 2 && d < 18) rage(b, 16); else if (!brave) flee(b, 7); } } return; }
-    if (a.role === 'foe') { rage(a, 40); return; } const fights = ARMED.has(a.job) || (!a.kid && a.age < 55 && a.who.roll > 0.72); if (fights && a.hp > this.health(a) * 0.25) rage(a, 25); else flee(a, 9); const k = (a.town || a.unit || {}).k; for (const b of c.list) if (b !== a && (b.type === 'p' || b.az) && !b.dead && !b.role && Math.hypot(b.x - a.x, b.z - a.z) < 24) { if (ARMED.has(b.job) && (b.town || b.unit || {}).k === k) rage(b, 30); else if (b.fear <= 0 && Math.hypot(b.x - a.x, b.z - a.z) < 13) flee(b, 5); }
+    if (a.role === 'foe') { rage(a, 40); return; } const fights = ARMED.has(a.job) || (!a.kid && looksAged(a) < 55 && a.who.roll > 0.72); if (fights && a.hp > this.health(a) * 0.25) rage(a, 25); else flee(a, 9); const k = (a.town || a.unit || {}).k; for (const b of c.list) if (b !== a && (b.type === 'p' || b.az) && !b.dead && !b.role && Math.hypot(b.x - a.x, b.z - a.z) < 24) { if (ARMED.has(b.job) && (b.town || b.unit || {}).k === k) rage(b, 30); else if (b.fear <= 0 && Math.hypot(b.x - a.x, b.z - a.z) < 13) flee(b, 5); }
   }
   // Twice a second: who has noticed the mortal.
   sense(hour) {

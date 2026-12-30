@@ -6,6 +6,7 @@ import { raceOf } from './races.js';
 import { personName, townName, TRAITS } from './names.js';
 import { bloodOf, bloodWith, heirBlood, chosenBlood, cleanBlood } from './azhuran.js';
 import { AFFINITY, ELS, RULING } from './elements.js';
+import { humanAge, slowness } from './ages.js';
 export const crowned = (cul) => raceOf(cul).id === 'azhuran';
 const GROWN = 15, WAIT = 5, BIRTHS = 0.04 * 0.001; // children per head and year, and how many of them have one horn
 const child = (s) => (s ? 'daughter' : 'son'), their = (s) => (s ? 'Her' : 'His'), whole = (v) => Math.floor(v);
@@ -18,14 +19,14 @@ const mortalAt = (a) => (a < 40 ? 0.004 : a < 60 ? 0.025 : 0.02 + (a - 58) * 0.0
 const take = (l, k, p, why, c) => { k.rule = { name: p.name, sex: p.sex, born: p.born, trait: l.rng.pick(Object.keys(TRAITS)), since: l.year, b: p.b, roll: p.roll }; k.court.kids = []; k.kings++; l.tell('ruler', why(k.rule), c.x, c.z, true); };
 // Once a year for each of their realms, in the place of a human succession.
 export function reign(l, k, cap) {
-  if (!k.court) found(l, k); const r = l.rng, R = k.rule, C = k.court; if (!R.b) { /* whoever took over from a founder without a crown */ R.b = bloodWith(8 + r.int(3), r); R.roll = r.next(); R.regent = true; } const age = (l.year - R.born) / raceOf(k.cul).age; for (const h of C.houses) if (!played(l, h.head) && r.next() < mortalAt((l.year - h.head.born) / raceOf(k.cul).age)) h.head = somebody(l, k.cul, 8 + r.int(3), r.range(18, 34), r);
+  if (!k.court) found(l, k); const r = l.rng, R = k.rule, C = k.court; if (!R.b) { /* whoever took over from a founder without a crown */ R.b = bloodWith(8 + r.int(3), r); R.roll = r.next(); R.regent = true; } const slow = slowness(k.cul), age = humanAge(l.year - R.born, k.cul); for (const h of C.houses) if (!played(l, h.head) && r.next() < mortalAt(humanAge(l.year - h.head.born, k.cul)) / slow) h.head = somebody(l, k.cul, 8 + r.int(3), r.range(18, 34), r);
   if (R.regent) {
     const w = C.heir; for (const t of l.townsOf(k.id)) if (t.id !== k.capital) t.loyal = Math.max(0.2, t.loyal - 0.015); if (w && l.year - w.born >= GROWN) { C.heir = null; take(l, k, w, (q) => `${q.name}, ${child(q.sex)} of the last monarch, is grown and takes the crown of the ${k.name} from ${R.name}.`, cap); return; }
     if (!w && r.next() < 0.2) { const h = r.pick(C.houses); take(l, k, somebody(l, k.cul, 11, r.range(15, 26), r), (q) => `${h.name} brings forward ${q.name}, who carries eleven horns. The quarrel ends, and the ${k.name} has a ${q.sex ? 'queen' : 'king'} again.`, cap); return; }
-    if (!played(l, R) && r.next() < mortalAt(age)) regency(l, k, cap, `${R.name} dies on a throne that was only lent.`); return;
+    if (!played(l, R) && r.next() < mortalAt(age) / slow) regency(l, k, cap, `${R.name} dies on a throne that was only lent.`); return;
   }
-  const a = l.year - R.born; if (a > 19 && a < 58 && C.kids.length < 5 && r.next() < 0.11) { const c = kid(l, k); if (c.b.horns === 11) l.tell('ruler', `A child with eleven horns is born to ${R.name} in ${cap.name}: ${c.name}, heir of the ${k.name}.`, cap.x, cap.z); }
-  if (!played(l, R) && r.next() < mortalAt(age)) passes(l, k, cap, `${R.name} ${TRAITS[R.trait].name} dies at ${whole(a)}.`);
+  const a = l.year - R.born; if (a > 19 && age < 52 && C.kids.length < 5 && r.next() < 0.11 / Math.sqrt(slow)) { const c = kid(l, k); if (c.b.horns === 11) l.tell('ruler', `A child with eleven horns is born to ${R.name} in ${cap.name}: ${c.name}, heir of the ${k.name}.`, cap.x, cap.z); }
+  if (!played(l, R) && r.next() < mortalAt(age) / slow) passes(l, k, cap, `${R.name} ${TRAITS[R.trait].name} dies at ${whole(a)}.`);
 }
 // The throne is empty. end: how that came about.
 function passes(l, k, cap, end) {
@@ -48,7 +49,7 @@ export function wanderer(l, r) { const roll = r.next(), F = r.next() < 0.001 ? f
 export function firstChosen(l) { l.chosen = l.chosen || []; const t = place(l), F = free(l); if (t && F.length && l.rng.next() < 0.7) bear(l, t, draw(l, F), l.rng.range(16, 50)); }
 export function chosenYear(l) {
   if (!l.towns.some((t) => crowned(t.cul)) && !(l.chosen && l.chosen.length)) return; l.chosen = l.chosen || []; const gone = (c, why) => { l.chosen.splice(l.chosen.indexOf(c), 1); (l.empty = l.empty || {})[c.el] = l.year; const t = l.town(c.t); if (why) l.tell('ruler', why, t ? t.x : 0, t ? t.z : 0, true); };
-  for (const c of l.chosen.slice()) { const t = l.town(c.t), a = l.year - c.born; if (!t || !crowned(t.cul)) { const o = place(l); if (!o) { gone(c, `${c.name}, chosen of ${elementOf(c)}, is never seen again.`); continue; } c.t = o.id; l.tell('ruler', `${c.name}, chosen of ${elementOf(c)}, comes to ${o.name} and stays.`, o.x, o.z); } if (!played(l, c) && l.rng.next() < mortalAt(a / 1.35)) gone(c, `${c.name}, chosen of ${elementOf(c)}, dies at ${whole(a)}. For years nobody will carry that horn.`); }
+  for (const c of l.chosen.slice()) { const t = l.town(c.t), a = l.year - c.born; if (!t || !crowned(t.cul)) { const o = place(l); if (!o) { gone(c, `${c.name}, chosen of ${elementOf(c)}, is never seen again.`); continue; } c.t = o.id; l.tell('ruler', `${c.name}, chosen of ${elementOf(c)}, comes to ${o.name} and stays.`, o.x, o.z); } if (!played(l, c) && l.rng.next() < mortalAt(humanAge(a, t.cul) / 1.12) / slowness(t.cul)) gone(c, `${c.name}, chosen of ${elementOf(c)}, dies at ${whole(a)}. For years nobody will carry that horn.`); }
   const F = free(l), n = l.towns.reduce((s, t) => s + (crowned(t.cul) ? t.pop : 0), 0); if (F.length && l.rng.next() < n * BIRTHS * 3) { const t = place(l), el = draw(l, F), c = bear(l, t, el, 0); l.tell('ruler', `In ${t.name} a child is born with a single horn: ${c.name}, chosen of ${elementOf(c)}.`, t.x, t.z, true); }
 }
 // Somebody the player met, was or killed: the place is free again.

@@ -13,6 +13,7 @@ import { dressAzhuran } from '../creatures/azhuran.js';
 import { dressMortal } from '../hero/look.js';
 import { mewsOf } from '../life/mews.js';
 import { Rng, hash2, hashInt } from '../core/rng.js';
+import { humanAge } from '../life/ages.js';
 export const TITLE = { sword: 'Master of the sword', archer: 'Master of the bow', reaper: 'Hermit', mage: 'Master of battle magic', peace: 'Drillmaster', bestial: 'Elder of the claws', gunner: 'Range master', machine: 'Chief engineer' }, HOURS = [7, 20];
 const YARDS = new Set(['sword', 'archer']), SIZE = { fire: 3, well: 1.6, market: 4.4, keep: 8, hall: 6, factory: 9.5, station: 10.5, school: 7.8, office: 7.4, hospital: 8, power: 8.4, airport: 13, shrine: 6.4, dock: 4, work: 4.2 }, kept = new WeakMap(), TAU = 6.2832, ROOM = 4.4;
 const council = (t) => hallOf(t, 'townhall') || (t.b || []).find((b) => (b.t === 'hall' || b.t === 'keep') && b.p >= 1) || null;
@@ -32,7 +33,7 @@ export function hermits(l) { const w = l.w, far = (d) => l.towns.reduce((m, t) =
 const built = (t, k) => (t.b || []).find((b) => b.t === k && b.p >= 1) || null, HOUSE = { human: (t) => !!hallOf(t, 'academy'), azhuran: (t) => !!built(t, 'shrine') || (!t.b && t.pop > 60) }, alone = (l, t, R) => { const f = HOUSE[R]; if (!f || f(t)) return false; const L = l.towns.filter((q) => raceOf(q.cul).id === R); return !L.some(f) && L.sort((a, b) => b.pop - a.pop || a.id - b.id)[0] === t; };
 // Where no realm has a capital, the largest town that knows steam has the barracks.
 const arsenal = (l) => l.towns.filter((t) => { const k = l.realm(t.k); return raceOf(t.cul).id === 'human' && k && k.era >= CLASSES.gunner.era; }).sort((a, b) => b.pop - a.pop || a.id - b.id)[0] || null;
-// Beside a school of magic, by the ring of stones of the Astranthropus, before a temple of the elements: one more master each.
+// Beside a school of magic, by the ring of stones of the Archaen, before a temple of the elements: one more master each.
 // Which of those a town has: [{ id, x, z, yaw }]
 const near = new WeakMap(), AROUND = Array.from({ length: 60 }, (_, i) => { const a = i * 2.4, r = 11 + i * 0.3; return [Math.cos(a) * r, Math.sin(a) * r]; }); /* where a town is full of houses */
 export function posts(l, t) {
@@ -53,7 +54,7 @@ export class Masters {
   // How one of them looks and is called. fine: the quality of what they wear
   _person(id, seed, cul, k, fine) {
     const salt = { gunner: 13, machine: 17 }[id] || id.length, r = (i) => hash2(seed, 77 + i, salt), sex = r(1) < 0.45 ? 1 : 0, az = raceOf(cul).id === 'azhuran' ? { ...bloodOf(r(2)), horns: 5 + Math.floor(r(3) * 3) } : null, age = 38 + Math.floor(r(4) * 24), roll = r(5), own = Object.keys(PIECES).filter((p) => PIECES[p].cls === id), gear = {}; for (const p of own) if (!gear[PIECES[p].k] || (PIECES[p].k === 'hand' && r(6) < 0.4)) gear[PIECES[p].k] = ITEMS[idOf(p, fine)];
-    const base = (az ? dressAzhuran : dress)({ blood: az, roll, cul, era: 2, job: 'gatherer', sex, old: Math.max(0, (age - 40) / 30), banner: k ? BANNERS[k.color] : undefined }); return { who: { name: personName(cul, new Rng(hashInt(seed, 41, salt))), sex, age, roll, job: 'captain', cul, ...(az ? { blood: az } : {}) }, wearing: dressMortal(base, gear), az, gear };
+    const base = (az ? dressAzhuran : dress)({ blood: az, roll, cul, era: 2, job: 'gatherer', sex, old: Math.max(0, (humanAge(age, cul) - 40) / 30), banner: k ? BANNERS[k.color] : undefined }); return { who: { name: personName(cul, new Rng(hashInt(seed, 41, salt))), sex, age, roll, job: 'captain', cul, ...(az ? { blood: az } : {}) }, wearing: dressMortal(base, gear), az, gear };
   }
   _spots() {
     const l = this.l, h = this.H.h, o = []; for (const t of l.towns) { if (!t.b || Math.hypot(t.x - h.x, t.z - h.z) > 190) continue; for (const q of posts(l, t)) { if (Math.hypot(q.x - h.x, q.z - h.z) > 90) continue; const K = l.realm(t.k); if (BESIDE[q.id]) this._lay(q, BESIDE[q.id], `p${t.id}${q.id}`); o.push({ key: `p${t.id}${q.id}`, id: q.id, x: q.x, z: q.z, yaw: q.yaw, seed: t.seed, cul: t.cul, k: K, t, fine: 2, day: true }); } const y = yardOf(l, t); if (!y || Math.hypot(y.x - h.x, y.z - h.z) > 90) continue; const k = l.realm(t.k), T = taught(l, t); this._lay(y, YARD.filter(([n]) => n !== 'BUTT' || T.includes('archer')).filter(([n], i) => n !== 'DUMMY' || i !== 1 || T.includes('sword')), `y${t.id}`); for (const id of T) { const [x, z] = turned(y, ...SPOT[id]); o.push({ key: `m${t.id}${id}`, id, x, z, yaw: y.yaw, seed: t.seed, cul: t.cul, k, t, fine: k && k.capital === t.id ? 2 : 1, day: true }); } }

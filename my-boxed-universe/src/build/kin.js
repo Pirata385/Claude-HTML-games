@@ -1,4 +1,4 @@
-// Houses of the Astranthropus: slim round towers of pale stone with a door for guests below and a round one above, where a
+// Houses of the Archaen: slim round towers of pale stone with a door for guests below and a round one above, where a
 // ledge runs around the wall for those who come through the air. Their gathering place is a ring of tall stones.
 import { K } from './kinds.js';
 import { put } from './modern.js';

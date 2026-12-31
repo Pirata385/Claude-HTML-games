@@ -17,6 +17,7 @@ export const CLOTHES = {
   hat: { n: 'Felt hat', v: 15, on: 'head', warm: 0.05, shade: 1, need: { hide: 1, feather: 1 }, at: 'bench', lvl: 0 },
   straw_hat: { n: 'Straw hat', v: 9, on: 'head', shade: 1, need: { wheat: 3 }, at: 'bench', lvl: 0 },
   beret: { n: 'Beret', v: 17, on: 'head', warm: 0.07, need: { wool: 2 }, at: 'bench', lvl: 2, c: [172, 52, 54] },
+  garland: { n: 'Flower garland', v: 12, on: 'head', need: { flax: 2, herb: 1 }, at: 'bench', lvl: 0 },
   boots: { n: 'Leather boots', v: 36, on: 'feet', warm: 0.1, tread: 0.12, need: { hide: 2, rope: 1 }, at: 'bench', lvl: 3 },
   sandals: { n: 'Sandals', v: 12, on: 'feet', tread: 0.06, need: { hide: 1 }, at: 'bench', lvl: 0 },
 };

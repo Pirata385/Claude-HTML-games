@@ -4,13 +4,13 @@ import { G, bits, pack } from './human.js';
 import { BARE, HATTED, buildHair, buildBeard } from './hair.js';
 import { A, attireOf, buildAttire, LINEN } from './attire.js';
 import { partsOf } from './folk.js';
-const S = 1 << G.SHORT, PLAIN = bits(G.SHORT, G.LONG, G.BUN)[0], HATS = bits(G.HELM, G.STRAW, G.TOPHAT, G.HARDHAT, G.PEAK, G.HELMET)[0], HOOD = 1 << G.HOOD, CAP = bits(G.CAP)[1], CROWN = 1 << G.CROWN, BALD = new Set([13, 14]), TALL = new Set([7, 8, 13]), HAT = bits(A.HAT, A.STRAW, A.BERET)[1], kept = new WeakMap();
+const S = 1 << G.SHORT, PLAIN = bits(G.SHORT, G.LONG, G.BUN)[0], HATS = bits(G.HELM, G.STRAW, G.TOPHAT, G.HARDHAT, G.PEAK, G.HELMET)[0], HOOD = 1 << G.HOOD, CAP = bits(G.CAP)[1], CROWN = 1 << G.CROWN, BALD = new Set([13, 14]), TALL = new Set([7, 8, 13]), HAT = bits(A.HAT, A.STRAW, A.BERET)[1], RING = bits(A.GARLAND)[1], kept = new WeakMap();
 // w: what dress() and its like return. locks, beard: numbers of the styles (styles.js); without them the short hair is the messy
 // one. garb: clothes of the crowd, wear: clothes of the player. hold: what the hands and the head carry just now.
 export function closeUp(w, hold = w.hold) {
   const cap = hold & CAP, c = kept.get(w); if (c && c.cap === cap && c.from === w.mask) return c; let mask = w.mask, tints = w.tints, hair = -1, top = BARE; const wear = []; if (w.wear) wear.push(w.wear);
   if (w.garb) { const { on, tone } = w.garb, sex = mask & 1 << G.WOMAN ? 1 : 0; for (const s in on) wear.push(attireOf({ [s]: on[s] }, sex, w.tints[0], false, tone)); if (on.top) mask &= ~bits(G.TUNIC, G.ROBE)[0]; if (on.top === 'waistcoat') { tints = tints.slice(); tints[1] = pack(LINEN); mask |= 0; } }
-  const head = wear.reduce((q, W) => (W.mask & 1 << A.HOOD ? 'hood' : W.hold & HAT ? 'hat' : q), ''), n = w.locks === undefined ? (mask & S ? 0 : -1) : w.locks, hood = head === 'hood' || mask & HOOD, on = hood || head || mask & HATS || cap || (mask & CROWN && TALL.has(n));
+  const head = wear.reduce((q, W) => (W.mask & 1 << A.HOOD ? 'hood' : W.hold & HAT ? 'hat' : q), ''), n = w.locks === undefined ? (mask & S ? 0 : -1) : w.locks, hood = head === 'hood' || mask & HOOD, on = hood || head || mask & HATS || cap || ((mask & CROWN || wear.some((W) => W.hold & RING)) && TALL.has(n));
   if (hood && n >= 0 && n !== 3) { if (n !== 1 && n !== 2) mask = (mask & ~PLAIN) | S; } else if (n === 0 || n > 3) { hair = n; top = on ? HATTED : BARE; mask &= ~PLAIN; if (on && !BALD.has(n)) mask |= S; }
   const b = w.beard || 0; if (b > 1) mask &= ~(1 << G.BEARD); const o = { cap, from: w.mask, mask, tints, hair, top, beard: b > 1 ? b : 0, wear }; kept.set(w, o); return o;
 }

@@ -20,6 +20,7 @@ import { garment } from './cloth.js';
 import { FINERY, cuff } from './finery.js';
 import { PATTERNS } from '../craft/patterns.js';
 import { A, buildAttire } from '../creatures/attire.js';
+import { Skin } from '../creatures/skin.js';
 const g = () => new Geo(), k = (c, f) => c.map((v) => Math.min(255, v * f)), T6 = 6.2832, GLOW = 1;
 const WOOD = [170, 122, 76], CUT = [216, 178, 122], BARK = [112, 80, 54], ROCK = [136, 128, 122], CLAY = [176, 112, 78], CREAM = [238, 226, 200], IRON = [104, 108, 120], GOLD = [240, 192, 84], TWINE = [206, 180, 128], RED = [186, 52, 46], LEAF = [92, 146, 70], HIDE = [182, 132, 88], GLASS = [196, 222, 226];
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), metal = (id) => (METALS[id] ? METALS[id].c : [184, 116, 66]), GEMS = ['corblue', 'corred', 'nephrite', 'vesperite', 'dawndosite'];
@@ -110,7 +111,11 @@ function cutOut(s, keep, of, flat, dye = DYES, crystal = null) {
 function held(I) {
   const M = I.of && METALS[I.of], of = M ? Object.assign(M.c.slice(), { wood: I.bow }) : null, cr = I.of === 'vesperite' ? DUSK : I.of === 'dawndosite' ? DAWN : null; if (I.piece) return cutOut(buildKit(`${I.piece}${I.fine}`, 1), () => true, of, false); folk = folk || buildHuman(1); const id = cr ? { SWORD: G.CSWORD, SPEAR: G.CSPEAR, BOW: G.CBOW }[I.hold] || G[I.hold] : G[I.hold]; if (id === undefined) return null; const q = cutOut(folk, (e) => e === id, of || (I.tier ? [172, 178, 190] : null), false, { ...DYES, 2: [150, 60, 48], 3: I.metal ? [150, 154, 166] : [156, 108, 66] }, cr); return q.count ? q : null;
 }
-function wornBy(I) { const s = buildKit(`${I.piece}${I.fine}`, 1); return s.count ? cutOut(s, () => true, null, true) : null; }
+// Shoes stand side by side, and a horseshoe that hangs from a belt lies on its side.
+function wornBy(I) {
+  let s = buildKit(`${I.piece}${I.fine}`, 1); const shoes = I.on === 'feet'; if (!s.count) return null; if (shoes) for (let i = 1; i < s.p.length; i += 3) { if (s.p[i] > 0.07) s.p[i] -= 0.08; /* there is no boot in it */ }
+  if (I.piece === 'racegarb') { /* without the bands for arms and knees */ const o = new Skin(); for (let i = 0; i < s.count; i += 3) { if (s.p[i * 3 + 1] < 0.66 || (Math.abs(s.p[i * 3]) > 0.14 && s.p[i * 3 + 1] > 1.2 && s.p[i * 3 + 1] < 1.3 && Math.abs(s.p[i * 3] + s.p[i * 3 + 3] + s.p[i * 3 + 6]) > 0.44 && Math.abs(s.p[i * 3 + 1] - s.p[i * 3 + 4]) < 0.05 && Math.abs(s.p[i * 3 + 1] - s.p[i * 3 + 7]) < 0.05)) continue; for (const [q, m] of [['p', 3], ['n', 4], ['c', 4], ['b', 4]]) for (let v = i * m; v < (i + 3) * m; v++) o[q].push(s[q][v]); } s = o; }
+  const q = cutOut(s, () => true, null, !shoes && I.piece !== 'luckshoe'); if (shoes) { const turn = (l, n) => { for (let i = 0; i < l.length; i += n) [l[i], l[i + 1], l[i + 2]] = [l[i + 1], l[i], -l[i + 2]]; }; turn(q.p, 3); turn(q.n, 4); for (let i = 0; i < q.p.length; i += 3) q.p[i] *= 0.85; } return q; }
 // Armour lies on its back: the plates and the helm of the body itself, in their own metal.
 function suit(id, I) {
   folk = folk || buildHuman(1); shoes || standing('boots'); const near = (q) => { for (let i = 0; i < q.p.length; i += 3) if (q.p[i + 2] < -1.6) q.p[i + 2] += 0.13; return q; }, cr = I.of === 'vesperite' ? DUSK : I.of === 'dawndosite' ? DAWN : null, c = I.of && METALS[I.of] ? METALS[I.of].c : null;
@@ -118,7 +123,7 @@ function suit(id, I) {
   if (I.look === 'leather') return cutOut(folk, (e) => e === G.ARMOUR, [134, 88, 54], true); if (I.look === 'legion') return cutOut(folk, (e) => e === G.ARMOUR || e === G.MAN || e === G.TUNIC, [214, 218, 230], true, { ...DYES, 2: [228, 230, 236] }); return c ? near(cutOut(folk, (e) => e === G.ARMOUR || e === G.HELM || (cr && e === G.CREST), c, true, DYES, cr)) : null;
 }
 // Hats and shoes stand as they are worn: a pair is a pair.
-const STANDS = { straw_hat: A.STRAW, beret: A.BERET, boots: A.BOOTS, sandals: A.SANDALS }; let shoes = null;
+const STANDS = { straw_hat: A.STRAW, beret: A.BERET, garland: A.GARLAND, boots: A.BOOTS, sandals: A.SANDALS }; let shoes = null;
 function standing(id, c) { if (!shoes) { const s = buildAttire(1); shoes = { n: s.n, p: s.p, b: s.b, c: s.c, count: s.count }; for (let i = 0; i < s.count; i++) if (s.c[i * 4 + 3] === 1) s.n[i * 4 + 3] = 99; /* without the foot in it */ } const q = cutOut(shoes, (e) => e === STANDS[id], null, false, { ...DYES, 4: c || DYES[4] }), o = q.p; for (let i = 0; i < o.length; i += 3) [o[i], o[i + 1], o[i + 2]] = [o[i + 1], o[i], -o[i + 2]]; for (let i = 0; i < q.n.length; i += 4) [q.n[i], q.n[i + 1], q.n[i + 2]] = [q.n[i + 1], q.n[i], -q.n[i + 2]]; if (id === 'boots' || id === 'sandals') for (let i = 0; i < o.length; i += 3) o[i] *= 0.82; return q; }
 // ---- what is set down, and what drives: small enough for a table
 const MADE = { campfire: 'CAMPFIRE', tent: 'TENT', workbench: 'WORKBENCH', loom: 'LOOM', furnace: 'FURNACE', anvil: 'ANVIL', chest: 'CHEST', raft: 'RAFT', boat: 'BOAT', claim: 'CLAIM', shell: 'SHELL', rocket: 'ROCKET' }, DRIVEN = { motor: K.MOTOR, car: K.CAR, plane: K.PROP, steamer: K.STEAMER, scout1: K.SCOUT1, tank1: K.PANZER1, rocket1: K.LAUNCH1, scout2: K.SCOUT2, tank2: K.PANZER2, rocket2: K.LAUNCH2 }, PAINT = { claim: [186, 52, 44], motor: [150, 36, 34], car: [62, 112, 168], plane: [206, 74, 58], steamer: [60, 64, 76] };
@@ -135,7 +140,7 @@ export function cookie(P, s = 0.2 / 16, h = 0.016) {
 const bounds = (p) => { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 3) for (let j = 0; j < 3; j++) { a[j] = Math.min(a[j], p[i + j]); b[j] = Math.max(b[j], p[i + j]); } return [a, b]; };
 // How a thing is shaped: which of the ways above. For the tests, and to see at a glance what still is only its picture.
 export function shapeOf(id, dye = dyeOf(id)) {
-  const I = ITEMS[id]; let q = null, way = 'own'; if (PATTERNS[id] && TAKES[id]) q = garment(id, colourOf(id, dye)); else if (STANDS[id] && !SHAPES[id]) { q = standing(id, colourOf(id, dye)); way = 'worn'; } else if (SHAPES[id]) q = SHAPES[id](); if (!q && I && I.k === 'book') { q = textOf(id) ? cookie(pixels(id)) : book([120, 60, 50]); way = 'picture'; } if (!q && I && (I.k === 'hand' || I.k === 'off') && (I.hold || I.piece)) { q = held(I); way = 'held'; } if ((!q || !q.count) && I && (I.k === 'aide' || I.k === 'body') && I.piece) { q = wornBy(I); way = 'worn'; } if ((!q || !q.count) && I && I.k === 'body') { q = suit(id, I); way = 'worn'; } if ((!q || !q.count) && I) { q = small(id, I); way = 'small'; } if (!q || !q.count) { q = cookie(pixels(id)); way = 'picture'; }
+  const I = ITEMS[id]; let q = null, way = 'own'; if (PATTERNS[id] && TAKES[id]) q = garment(id, colourOf(id, dye)); else if (STANDS[id] && !SHAPES[id]) { q = standing(id, colourOf(id, dye)); way = 'worn'; } else if (SHAPES[id]) q = SHAPES[id](); if (!q && I && I.k === 'book') { q = textOf(id) ? cookie(pixels(id)) : book([120, 60, 50]); way = 'picture'; } if (!q && I && (I.k === 'hand' || I.k === 'off') && (I.hold || I.piece)) { q = held(I); way = 'held'; } if ((!q || !q.count) && I && (I.k === 'aide' || I.k === 'body' || I.k === 'wear') && I.piece) { q = wornBy(I); way = 'worn'; } if ((!q || !q.count) && I && I.k === 'body') { q = suit(id, I); way = 'worn'; } if ((!q || !q.count) && I) { q = small(id, I); way = 'small'; } if (!q || !q.count) { q = cookie(pixels(id)); way = 'picture'; }
   return { q, way };
 }
 const kept = new Map(), tones = new Map();

@@ -306,7 +306,7 @@ export class Life {
   // From town to town: by road where one leads there without too long a detour, else across country.
   way(a, b, boats) { const p = findPath(this.land, a.x, a.z, b.x, b.z, boats), q = byRoad(this, a, b); return q && (!p || pathLength(q) < pathLength(p) * 1.8 + 120) ? q : p; }
   // The plan of a town, whether or not anybody has looked at it yet.
-  planOf(t) { if (t.plan || t._plan) return t.plan || t._plan; Object.defineProperty(t, '_plan', { value: planTown(this.w, t.x, t.z, t.seed), enumerable: false, configurable: true, writable: true }); for (const q of this.towns) if (q.far && Math.hypot(q.x - t.x, q.z - t.z) < 330) t._plan.plots = cleared(t._plan, q.far, q.x - t.x, q.z - t.z); return t._plan; }
+  planOf(t) { if (t.plan || t._plan) return t.plan || t._plan; Object.defineProperty(t, '_plan', { value: planTown(this.w, t.x, t.z, t.seed, !!raceOf(t.cul).woods), enumerable: false, configurable: true, writable: true }); for (const q of this.towns) if (q.far && Math.hypot(q.x - t.x, q.z - t.z) < 330) t._plan.plots = cleared(t._plan, q.far, q.x - t.x, q.z - t.z); return t._plan; }
   ensure(t) { if (t.b) return t; if (t.trek) { t.plan = NOWHERE(); t.b = []; return t; } t.plan = this.planOf(t); t.b = []; const e = this.realm(t.k).era; for (let i = 0; i < 190; i++) { const w = this._want(t); if (!w) break; t.b.push({ ...w, p: 1, l: e }); } this._ring(t); t.v++; const K = this.realm(t.k); if (K.capital === t.id && !t.camp) { honour(this, K, true); learned(this, K, true); } if (!t.camp) civic(this, t, true); settleIn(this, t, true); return t; }
   _want(t) { // the next thing to build, or null
     if (t.trek) return null;

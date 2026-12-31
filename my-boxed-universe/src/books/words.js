@@ -3,7 +3,7 @@
 const ONES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 export const number = (v) => { const n = Math.max(0, Math.round(v)); return n < 20 ? ONES[n] : n < 100 ? TENS[Math.floor(n / 10)] + (n % 10 ? `-${ONES[n % 10]}` : '') : n < 1000 && n % 100 === 0 ? `${ONES[n / 100]} hundred` : n.toLocaleString('en-US'); };
 const TH = { one: 'first', two: 'second', three: 'third', five: 'fifth', eight: 'eighth', nine: 'ninth', twelve: 'twelfth' };
-export const ordinal = (v) => { const w = number(v), m = /^(.*-)?(\w+)$/.exec(w); if (!m) return `${w}th`; const [, a = '', b] = m; return a + (TH[b] || (b.endsWith('y') ? `${b.slice(0, -1)}ieth` : `${b}th`)); };
+export const ordinal = (v) => { const w = number(v); if (/\d$/.test(w)) { const n = Math.round(v); return `${w}${(n % 100 > 10 && n % 100 < 14 ? '' : ['', 'st', 'nd', 'rd'][n % 10]) || 'th'}`; } const m = /^(.*-)?(\w+)$/.exec(w); if (!m) return `${w}th`; const [, a = '', b] = m; return a + (TH[b] || (b.endsWith('y') ? `${b.slice(0, -1)}ieth` : `${b}th`)); };
 export const Cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s), low = (s) => (s ? s[0].toLowerCase() + s.slice(1) : s);
 export const an = (s) => `${/^([aeio]|u(?!ni|se|r[aeiou]))/i.test(s) ? 'an' : 'a'} ${s}`;
 export const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);

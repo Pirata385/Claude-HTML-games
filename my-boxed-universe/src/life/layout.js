@@ -3,7 +3,8 @@
 import { Rng } from '../core/rng.js';
 export const face = (dx, dz) => Math.atan2(-dx, dz);
 const q = (v) => Math.round(v * 8) / 8, turn = (a) => Math.round(a * 100) / 100;
-export function planTown(world, cx, cz, seed) {
+// posts: they build on posts, which stand on uneven ground as well, so the search for places goes on for longer.
+export function planTown(world, cx, cz, seed, posts = false) {
   const r = new Rng(seed), lim = world.inner - 6, dry = (x, z) => { if (Math.abs(x) > lim || Math.abs(z) > lim) return null; const s = world.sample(x, z, 1), h = s.h; return h < s.water + 0.45 || world.open(x, z) || (world.deep && world.deep.gate(x, z, 16)) ? null : h; };
   // Height difference over a square footprint, or null when any of it is wet.
   const spread = (x, z, e) => { let lo = 1e9, hi = -1e9; for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0.6], [0.6, 0], [0, -0.6], [-0.6, 0]]) { const h = dry(cx + x + a * e, cz + z + b * e); if (h === null) return 99; if (h < lo) lo = h; if (h > hi) hi = h; } return hi - lo; };
@@ -17,7 +18,7 @@ export function planTown(world, cx, cz, seed) {
   for (let i = 0; i < 40 && big.length < 3; i++) { const a = base + 0.5 + i * 2.4, d = 17 + (i % 9) * 1.6, x = q(Math.cos(a) * d), z = q(Math.sin(a) * d); if (spread(x, z, 6.5) < 2.4 + i * 0.03 && far(big, x, z, 17) && !onStreet(x, z, 8.2)) big.push([x, z, turn(face(-x, -z))]); }
   const tryHouse = (x, z, a, slack) => { x = q(x); z = q(z); if (x * x + z * z < 81 || spread(x, z, 3.2) > slack || !far(slots, x, z, 7.7) || !far(big, x, z, 12) || onStreet(x, z, 5)) return false; slots.push([x, z, turn(a)]); return true; };
   for (const row of [7.3, 15.8]) for (const l of streets) for (let i = 2; i < l.length - 2; i += 2) for (const side of [1, -1]) { const tx = l[i + 2] - l[i - 2], tz = l[i + 3] - l[i - 1], k = 1 / (Math.hypot(tx, tz) || 1), nx = -tz * k * side, nz = tx * k * side, o = row + r.range(-0.5, 2.6); if (r.next() < (row > 8 ? 0.45 : 0.16)) continue; tryHouse(l[i] + nx * o, l[i + 1] + nz * o, face(-nx, -nz) + r.range(-0.26, 0.26), 1.9); }
-  for (let i = 0; i < 260 && slots.length < 10; i++) { const a = i * 2.39996, d = 10 + Math.sqrt(i) * 4.2, x = Math.cos(a) * d, z = Math.sin(a) * d; tryHouse(x, z, face(-x, -z) + r.range(-0.3, 0.3), 2.2 + i * 0.008); }
+  for (let i = 0; i < 260 && slots.length < (posts ? 30 : 10); i++) { const a = i * 2.39996, d = 10 + Math.sqrt(i) * 4.2, x = Math.cos(a) * d, z = Math.sin(a) * d; tryHouse(x, z, face(-x, -z) + r.range(-0.3, 0.3), posts && slots.length >= 10 ? 2.9 : 2.2 + i * 0.008); }
   slots.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]); if (slots.length > 56) slots.length = 56;
   for (let i = 0; i < 240 && plots.length < 10; i++) { const a = i * 2.39996 + base, d = 26 + Math.sqrt(i) * 4.6, x = q(Math.cos(a) * d), z = q(Math.sin(a) * d), t = turn(base + (r.next() < 0.5 ? 0 : 1.571) + r.range(-0.08, 0.08)); if (spread(x, z, 6) < 1.7 && far(plots, x, z, 17) && far(slots, x, z, 13) && far(big, x, z, 18) && !onStreet(x, z, 9)) plots.push([x, z, t]); }
   // Nearest shore with real water beyond it.

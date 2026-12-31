@@ -998,7 +998,8 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 - Dezembro de 2026, com as classes (`counter`, `flag`, `ninthmaster`, `buckles`, `parcel`, `patience`, `songs3`, `riddles3`, `bench`, `mastersaid`, `bang`, `helmet`, `screw`, `rank`), e a vida do mecânico em `lives.js`.
 - Dezembro de 2026, com a escolha do terreno, as brincadeiras e a viagem (`nest`, `hooves`, `breadway`, `window`, `fourdays`, `stableboy`, `songs4`, `riddles4`, `hoofsigns`, `cart`, `standpoint`, `provisions`, `crumbs`, `smallhorn`), e a vida do carreteiro em `lives.js`.
 - **O 2.5 (lã, comércio e entregas) saiu sem a sua rodada.** Fica registrado, para não se repetir.
-- Última rodada: dezembro de 2026, no 2.6, com oficinas, roupas, cabelos e espelhos (`barber`, `nightloom`, `beard`, `button`, `chestward`, `nail`, `songs5`, `riddles5`, `mirrorsigns`, `chair`, `sock`, `ironhot`, `tidied`, `firstcoat`), e a vida do barbeiro em `lives.js`.
+- Dezembro de 2026, no 2.6, com oficinas, roupas, cabelos e espelhos (`barber`, `nightloom`, `beard`, `button`, `chestward`, `nail`, `songs5`, `riddles5`, `mirrorsigns`, `chair`, `sock`, `ironhot`, `tidied`, `firstcoat`), e a vida do barbeiro em `lives.js`.
+- Dezembro de 2026, no 2.7, com Hyrans, Harpins, montarias e vidas longas (`stillrunning`, `ladder`, `folded`, `lastgarland`, `movedtown`, `guestbook`, `songs6`, `riddles6`, `featherfall`, `startline`, `loading`, `secondhelping`, `dropped`, `leaving`), e em `lives.js` duas vidas de Hyrans e duas de Harpins. `folded` só os Harpins contam, `leaving` só os Hyrans.
 
 # Planejado para outra sessão: update de navegações e comércio
 Pedido do dono do jogo em dezembro de 2026. Nada disto existe ainda.
@@ -1434,3 +1435,15 @@ Pedido: duas raças jogáveis com classe própria (Hyrans e Harpins), inventári
 - **Pose `lance` (`human.js`):** as duas mãos na haste e a ponta para onde se vai.
 - **Mestre:** *First of the spear wing*, em toda vila Harpin com 12 pessoas ou mais, no chão livre embaixo das casas, com um boneco de treino e um suporte de armas.
 - Testes: `reaver`; cena: `reaver`.
+
+## Etapa 7: acabamento (versão 2.7.0)
+
+- **14 histórias**, uma em cada categoria de livro, e quatro vidas em `lives.js`: *keeper of the track* e *fire-carrier* (Hyrans), *ladder-maker* e *wind-reader* (Harpins). Cada livro *Lives* de uma vila deles traz uma dessas entre cinco. Os dois povos ganharam também os próprios ditados (`SAYINGS`, em `lore.js`).
+- **Livros sobre os vizinhos (`studies.js`):** Hyrans e Harpins agora têm descrição de casas e costumes. Sem ela, a frase sobre as casas saía com "undefined". A dos Archaen conta com as várias vilas do reino.
+- **Corrigido:** anos escritos em algarismos saíam como "132th"; agora "132nd" (`ordinal`, em `words.js`).
+- Manual e `README.md` dizem quanto vivem Archaen e Azhurans e falam do reino único dos Archaen.
+- **Saves da 2.6.3:** três caixas feitas com o código antigo abriram com todas as vilas. Quatro reinos Archaen viraram um, nenhum povo novo apareceu, e classes, itens, sela e animais do jogador ficaram iguais.
+- **Vilas Harpins com poucas casas:** em terreno acidentado o plano da vila parava com 10 lugares, 7 deles guardados para prédios comuns, e sobravam 3 casas para 160 moradores. Como as casas ficam em postes, o plano deles agora procura até 30 lugares e aceita até 2,9 m de desnível (`planTown`, em `layout.js`). Os outros povos têm o mesmo limite em cerca de 4% das vilas desde antes do 2.7; ficou como está, para não mudar mundos salvos.
+- **Fogueira no celular:** com nove ingredientes ou mais, o botão *More from the bag* cobria um monte de itens. Agora fica no alto, à direita.
+- Rodada completa: 1.494 testes de regras e as 137 cenas do navegador.
+- Testes novos do 2.7: `ages`, `pack`, `hyrans`, `derby`, `calendar`, `harpins`, `reaver`; no navegador `hyrans`, `derby`, `bred`, `seasons`, `mounts`, `harpins`, `reaver`.

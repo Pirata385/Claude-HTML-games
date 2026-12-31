@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Archaen, towns and children of one's own, dragons, the Azhurans who carry one inside, the life of such a person with the arts of eight elements, up to the few whose dragon is the element itself, and benches, looms, fires and anvils at which one works with one's own hands. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Archaen, towns and children of one's own, dragons, the Azhurans who carry one inside, the life of such a person with the arts of eight elements, up to the few whose dragon is the element itself, benches, looms, fires and anvils at which one works with one's own hands, and two more peoples, the Hyrans who wander and the Harpins who fly, with mounts that carry a load of their own. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do
 
@@ -52,7 +52,8 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 
 **The Archaen**
 - Not everybody in a box is human. The Archaen look almost like it, but their eyes shine a little, their freckles are like stars, and their hair is white, blue, violet or teal.
-- They live in villages of three to six families in round towers on high and lonely places. They have no realm, no roads and no use for a new age. When a village grows too large, a family takes to the air and founds another one.
+- They live in villages of three to six families in round towers on high and lonely places. All villages of a box are one realm, which has no roads and no use for a new age. When a village grows too large, a family takes to the air and founds another one.
+- They grow up like humans and then age slowly: about three hundred years is a normal life for them. An Azhuran reaches about a hundred and fifty, everybody else what humans do.
 - **They conquer.** A village that is strong enough sends its legion through the air against the nearest town it can beat. A town that falls is not burnt: it keeps its realm and its ruler, flies the flag of the village, pays every year, and has wardens over its roofs. It may rise, neighbours may join hands and march up the mountain, and whoever strikes down the last warden sets it free. The chronicle, the map and the books of the town tell about it.
 - They fly, though never faster than sound, run like the wind, carry boulders and whole trunks overhead, and bear blows that would kill a human. They have none of the powers of the avatar. An army that climbs up to them comes back without its weapons.
 - At night some of them hang in the air above a ring of stones and look at the sky.
@@ -176,7 +177,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 
 **Books and memory**
 - The shelves hold real books: a cover, a spine, pages that bend when they are turned with the mouse, a finger or the arrow keys. The older the age and the book, the browner the paper.
-- Some tell what really happened in this world (chronicles of a town, wars, bad years, the lives of rulers), others are studies with figures and maps, and the rest is made up: fables, ghost stories, legends, love stories, diaries, songs, riddles. A realm that begins with the world has a past of its own invention, and all its books agree on it. In the Stone Age the old tell stories instead.
+- Some tell what really happened in this world (chronicles of a town, wars, bad years, the lives of rulers), others are studies with figures and maps, and the rest is made up: fables, ghost stories, legends, love stories, diaries, songs, riddles. Azhurans, Archaen, Hyrans and Harpins have some that only they tell. A realm that begins with the world has a past of its own invention, and all its books agree on it. In the Stone Age the old tell stories instead.
 - **None of it takes up memory.** Which book stands where, and every word in it, follows from the seed, the town, the shelf and the year.
 - **Memory fails.** Copies make mistakes: a letter in a name, twice as many dead, the wrong one to blame, and each town makes its own. Fire, war, flood and falling stars take books away, and some survive with burnt pages.
 - **Realms remember their rulers.** Good ones get a statue on the square of the capital and hang in halls, castles and libraries; the plinth says why. Of tyrants there is an empty frame at most. This goes for you as well.

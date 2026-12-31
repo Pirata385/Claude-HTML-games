@@ -12,6 +12,7 @@ import { needs } from './stalls.js';
 import { vans } from '../life/caravans.js';
 import { wayWords, hours } from './vans.js';
 import { placeOf as rideAt, driven } from '../life/couriers.js';
+import { onWing } from './birds.js';
 import { ELEMENTS } from './magic.js';
 import { DEEP_KINDS } from '../world/deep.js';
 import { INKS } from './pins.js';
@@ -38,6 +39,7 @@ export function gather(m, l, w, S) {
   if (S.shops && S.shops.post) { for (const q of S.shops.list) for (const e of q.orders) { if (e.sent) continue; if (e.k === 'site') { const b = siteOf(l, e); if (b) put('quest', 'work', b.x, b.z, `Build ${WORK[e.w].n}`, `For ${e.who.name}. ${e.pay} coins.`, { big: 4 }); } else if (e.far !== undefined && l.town(e.far)) { const t = l.town(e.far); put('quest', 'work', t.x, t.z, e.k === 'mission' ? `The ruler in ${t.name}` : `${ITEMS[e.item].n} for ${e.who.name}`, e.k === 'mission' ? 'You are expected.' : `Somebody in ${t.name} waits for it. ${e.pay} coins.`, { big: 4 }); } }
     for (const u of S.shops.post.out) put(u.kind === 'caravan' ? 'caravan' : 'rider', 'work', u.x, u.z, u.kind === 'caravan' ? 'A caravan with your goods' : u.name, u.kind === 'caravan' ? `${u.back ? 'On its way home from' : 'On its way to'} ${(l.town(u.to) || {}).name || 'nowhere'}.` : u.back ? `Brings you a letter from ${(l.town(u.to) || {}).name || 'far away'}.` : `Carries a parcel to ${(l.town(u.to) || {}).name || 'nowhere'}.`, { big: 2 }); }
   for (const q of S.shops ? S.shops.list : []) for (const f of q.fields || []) { const p = placeOf(l, q, f); if (p) put('land', 'home', p.x, p.z, 'Your field', !f.k ? 'Nothing is sown.' : ripeOf(f, l.year) >= 1 ? `The ${CROPS[f.k].n} can be brought in.` : `The ${CROPS[f.k].n} need${CROPS[f.k].n.endsWith('s') ? '' : 's'} another ${Math.max(1, Math.round(hoursLeft(f, l.year)))} hours.`, { big: 3 }); }
+  for (const p of m.pets || []) if (p.fly && fin(m.x)) { const f = p.fly, at = onWing(l, w, f, m), t = l.town(f.to), n = t ? t.name : 'nowhere'; put('wings', 'work', at.x, at.z, p.n, `${at.back ? `Home to you from ${n}, there in ${hours((f.y2 - l.year) * HOURS)}. ${f.got ? 'Brings an answer.' : `Brings the ${ITEMS[f.item].n.toLowerCase()} back.`}` : `To ${n}, there in ${hours((f.y1 - l.year) * HOURS)}. Carries a letter and ${f.n > 1 ? `${f.n} × ` : ''}${ITEMS[f.item].n.toLowerCase()}.`}`, { big: 4, bird: f.y0 }); }
   for (const p of m.pets || []) if (p.wait) put('pet', 'home', p.wait.x, p.wait.z, p.n, 'Waits for you here.', { big: 3 });
   for (const q of book.placed || []) if (q.k === 'tent') put('tent', 'home', q.x, q.z, 'Your tent', 'You can sleep in it.', { big: 2 }); for (const q of book.graves || []) put('grave', 'home', q.x, q.z, `Grave of ${q.name}`, q.bag && q.bag.length ? 'What they carried is still there.' : '', { big: 1 }); if (m.recall) put('recall', 'home', m.recall.x, m.recall.z, 'Where Recall leads', 'Your spell brings you back here.', { big: 2 });
   for (const q of S.wells || []) if (q.seen || m.wells[q.id]) put('well', 'places', q.x, q.z, q.name[0].toUpperCase() + q.name.slice(1), `${ELEMENTS[q.el] ? ELEMENTS[q.el].n : 'Old'} magic.${m.wells[q.id] ? ' You have drunk from it.' : ''}`, { c: ELEMENTS[q.el] && ELEMENTS[q.el].c }); if (S.gate) put('gate', 'places', S.gate.x, S.gate.z, 'The old gate', 'It leads to other worlds.', { big: 2 });
@@ -46,5 +48,7 @@ export function gather(m, l, w, S) {
 }
 // Where the name of a realm is written: among its towns, close to the largest.
 export function realmsOn(l) { return l.realms.map((k) => { const T = l.townsOf(k.id); if (!T.length) return null; let x = 0, z = 0, s = 0; for (const t of T) { const v = Math.sqrt(t.pop + 1); x += t.x * v; z += t.z * v; s += v; } return { k, n: k.name, x: x / s, z: z / s, towns: T.length }; }).filter(Boolean); }
+// The same thing a moment later: a sign that has moved on, but tells of the same cart, rider, bird, task or place.
+export const same = (a, b) => { for (const k of ['pin', 'told', 'van', 'ride', 'bird', 'quest']) if (a[k] !== undefined || b[k] !== undefined) return a[k] === b[k] && (k !== 'bird' || a.n === b.n); return a.k === b.k && a.n === b.n && (a.k === 'legion' || (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < 1); };
 // Where a compass should lead: [name, metres, reached]. course: { x, z, n }
 export const headed = (course, h, w) => { const d = Math.hypot(w.way ? w.way(h.x, course.x) : course.x - h.x, w.way ? w.way(h.z, course.z) : course.z - h.z); return { d, there: d < NEAR }; };

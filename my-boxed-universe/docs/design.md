@@ -1457,9 +1457,10 @@ Pedidos do dono do jogo depois de jogar a 2.7.0.
 - **Cartas:** *Send a letter*, na página People, ou direto no pedido da oficina. Uma coisa leve (até três iguais num pedido) para um amigo, um cliente de outra cidade ou um governante. 620 m por hora, sem taxa nem bandidos, e a ave volta para onde o jogador estiver. Presente de diplomata pode ir assim. Amizade, paz e tudo que um governante pediu (`inPerson`) exigem a presença.
 - **Corridas dos Hyrans:** só no primeiro dia do verão e no primeiro do outono, também com estações de 3 dias (`runDay`).
 - **Caravanas:** escolhiam um destino a até duas cidades de distância, e a estrada passava pelo meio da primeira. Agora param um dia em toda cidade do caminho (`through`, `leg`), e o prazo das encomendas conta essas paradas. Também descansam numa cidade que foi dominada durante a viagem. Com o tempo acelerado, ficam à vista por pelo menos 5 segundos.
+- **Mapa:** abrir o mapa não para o mundo (`modal.live`, `Ui.stopped`). As marcas de entregadores, caravanas, legiões e das aves com carta (`onWing`) andam enquanto se olha, e o cartão da marca escolhida se atualiza (`Atlas._pass`, `same`). O personagem fica parado. Um golpe fecha o mapa. Nas outras telas nada muda.
 - **Conversas e menus:** as pessoas já paravam, mas o relógio do mundo continuava, então a carroça ia embora. Agora o mundo inteiro espera (`Living.tick`). Nas bancadas o tempo segue, como antes.
 - **Gathering:** habilidade nova, para o que se colhe com as mãos. A chance de achar um a mais vai de 4% a 90%, e de achar dois cresce depois (`moreOf`).
 - **Troncos:** pontas fechadas nos troncos caídos, nas toras das fogueiras, nos bancos de tora em volta da fogueira da vila, na jangada, nos galhos e no pé das árvores derrubadas (`Geo.tube` com `cap` 2, `lidded`). O tronco morto se desfaz quando se pega a madeira (`Woods.crumble`).
 - **Tocha:** na terceira pessoa é a mão esquerda que a levanta, com a chama para cima.
 - **Lojas:** o jogador pode fechar a sua (`q.shut`): ninguém compra nem encomenda, mas o que está separado ainda é buscado. A do minerador perdeu a bigorna, e a do diplomata ganhou uma bancada de trabalho.
-- Testes: `tweaks`, e um novo em `caravans`; cena: `birds`.
+- Testes: `tweaks`, e um novo em `caravans`; cenas: `birds` e `follow`.

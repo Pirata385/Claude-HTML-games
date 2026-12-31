@@ -32,6 +32,6 @@ export class Trunk extends Rummage {
   }
   outof(e, n) { const q = this.q, k = fetch(q, this.m, e[0], Math.min(n, e[1])); e[1] -= k; if (!e[1]) q.bag.splice(q.bag.indexOf(e), 1); return k; }
   shift(e, n, to) {
-    const l = this.q.bag, o = this._like(e[0], to, e); if (o) { const k = Math.min(n, STACK - o[1]); o[1] += k; e[1] -= k; if (!e[1]) l.splice(l.indexOf(e), 1); return o; } if (n < e[1]) { if (l.length >= TRUNK.most) { this.say(this.full); return e; } e[1] -= n; putIn(l, e[0], n, TRUNK.most, { x: to.x, z: to.z, r: to.r }); return l[l.length - 1]; } const at = []; putIn(at, e[0], 1, 1, { x: to.x, z: to.z, r: to.r }); e.splice(2, 3, ...at[0].slice(2)); l.splice(l.indexOf(e), 1); l.push(e); return e;
+    const l = this.q.bag, o = this._like(e[0], to, e); if (o) { const k = Math.min(n, STACK - o[1]); o[1] += k; e[1] -= k; if (!e[1]) l.splice(l.indexOf(e), 1); return o; } if (n < e[1]) { if (l.length >= TRUNK.most) { this.say(this.full); return e; } e[1] -= putIn(l, e[0], n, l.length + 1 /* one stack */, { x: to.x, z: to.z, r: to.r }); return l[l.length - 1]; } const at = []; putIn(at, e[0], 1, 1, { x: to.x, z: to.z, r: to.r }); e.splice(2, 3, ...at[0].slice(2)); l.splice(l.indexOf(e), 1); l.push(e); return e;
   }
 }

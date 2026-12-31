@@ -3,7 +3,7 @@
 //   p.saddle: 1, p.bags: how many hang there, p.load: [[id, n, slot], ...], four slots to a bag, p.worn: how worn its stones are
 // Pure rules: no drawing. The page is ui/packs.js, the bags on the body are made in creatures/tack.js.
 import { SPECIES } from '../creatures/species.js';
-import { STACK } from '../craft/stow.js';
+import { OLD, divide } from '../craft/stow.js';
 import { BAG, inSlot, settleSlots } from '../craft/slots.js';
 import { ridable } from './saddle.js';
 import { ITEMS } from './items.js';
@@ -27,5 +27,5 @@ export const laden = (p) => !!(p.load && p.load.length);
 export const slotFree = (p) => { const n = roomOf(p); for (let s = 0; s < n; s++) if (!inSlot(p.load || [], s, BAG)) return s; return -1; };
 // ---- out of a save
 export function cleanPack(p) {
-  const n = Math.min(bagsOf(p.s), Math.max(0, Math.floor(Number.isFinite(p.bags) ? p.bags : 0))); if (!n) { delete p.bags; delete p.load; delete p.worn; return p; } p.bags = n; const l = []; for (const e of Array.isArray(p.load) ? p.load : []) if (Array.isArray(e) && ITEMS[e[0]] && ITEMS[e[0]].k !== 'quest' && Number.isFinite(e[1]) && e[1] >= 1 && l.length < n * KINDS) l.push([e[0], Math.min(STACK, Math.floor(e[1])), ...(Number.isInteger(e[2]) ? [e[2]] : [])]); for (const e of l) if (e.length < 3) e.push(-1); settleSlots(l, n * KINDS, BAG); p.load = l; p.worn = cleanWorn(p.worn); return p;
+  const n = Math.min(bagsOf(p.s), Math.max(0, Math.floor(Number.isFinite(p.bags) ? p.bags : 0))); if (!n) { delete p.bags; delete p.load; delete p.worn; return p; } p.bags = n; const l = []; for (const e of Array.isArray(p.load) ? p.load : []) if (Array.isArray(e) && ITEMS[e[0]] && ITEMS[e[0]].k !== 'quest' && Number.isFinite(e[1]) && e[1] >= 1 && l.length < n * KINDS) l.push([e[0], Math.min(OLD, Math.floor(e[1])), ...(Number.isInteger(e[2]) ? [e[2]] : [])]); divide(l, n * KINDS); for (const e of l) if (e.length < 3) e.push(-1); settleSlots(l, n * KINDS, BAG); p.load = l; p.worn = cleanWorn(p.worn); return p;
 }

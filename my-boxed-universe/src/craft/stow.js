@@ -3,7 +3,7 @@
 // The order of the list is the order in which things were laid down: what came later lies on top. Pure rules: no drawing.
 import { ITEMS } from '../mortal/items.js';
 import { STONES, blend } from '../mortal/heat.js';
-export const TURNS = 16, STACK = 99, TRUNK = { w: 0.88, d: 0.44, most: 60, big: 0.18 };
+export const TURNS = 16, STACK = 64, OLD = 99 /* as many as there were in one before 2.7.2 */, TRUNK = { w: 0.88, d: 0.44, most: 60, big: 0.18 };
 // w: half of the board, y: the boards from below, z: where things stand on them, front: the edge of the boards, h, d: of the piece of furniture
 export const SHELVES = {
   SHELF: { w: 0.56, y: [0.075, 0.525, 0.975, 1.425, 1.875], z: 0.02, front: 0.18, room: 0.4, big: 0.3, most: 40, h: 1.9, half: 0.65 },
@@ -15,6 +15,9 @@ const fin = Number.isFinite, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), t
 export const countIn = (l, id) => l.reduce((n, e) => n + (e[0] === id ? e[1] : 0), 0);
 // Takes n of a kind out, from where it was laid last. Returns how many there were.
 export function takeOut(l, id, n) { let left = n; for (let i = l.length - 1; i >= 0 && left > 0; i--) { const e = l[i]; if (e[0] !== id) continue; const k = Math.min(left, e[1]); e[1] -= k; left -= k; if (!e[1]) l.splice(i, 1); } return n - left; }
+// Out of an old save: what is more than a stack goes beside it as long as there is room. What finds none stays, so that nothing is
+// lost, and takes no more. rest: what a new stack has after its number
+export function divide(l, room, rest = () => []) { for (let i = 0; i < l.length; i++) for (const e = l[i]; e[1] > STACK && l.length < room;) { const k = Math.min(STACK, e[1] - STACK); e[1] -= k; l.push([e[0], k, ...rest(e)]); } return l; }
 // Puts n of a kind in: to its like where there is room, the rest beside it. at: { x, z, r } for a new stack. Returns how many found room.
 export function putIn(l, id, n, most = TRUNK.most, at = null) { let left = Math.floor(n); if (!at) for (const e of l) if (e[0] === id && e[1] < STACK && left > 0) { const k = Math.min(left, STACK - e[1]); e[1] += k; left -= k; } while (left > 0 && l.length < most) { const k = Math.min(left, STACK); l.push(at ? [id, k, ...placed(at.x, at.z, at.r)] : [id, k]); left -= k; } return Math.floor(n) - left; }
 const placed = (x, z, r) => [clamp(mm(x), -mm(TRUNK.w / 2), mm(TRUNK.w / 2)), clamp(mm(z), -mm(TRUNK.d / 2), mm(TRUNK.d / 2)), turn(r || 0)];

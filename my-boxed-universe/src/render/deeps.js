@@ -34,10 +34,11 @@ export const KINDS = {
 };
 function drumLie(q) { q.quad([-0.3, 1.02, 0.95], [0.3, 1.02, 0.95], [0.32, 1.16, -0.55], [-0.32, 1.16, -0.55], PALE).tri([0.3, 1.02, 0.95], [0.36, 1.02, -0.6], [0.32, 1.16, -0.55], STONE).tri([-0.36, 1.02, -0.6], [-0.3, 1.02, 0.95], [-0.32, 1.16, -0.55], STONE); }
 const HUES = [[110, 224, 236], [206, 140, 246], [140, 240, 164]], N = 8;
+const FLAGS = [];
 export class Deeps {
   constructor(table = KINDS) { this.table = table; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.mat = deepMaterial(); this.depth = deepDepth(); this.kinds = new Map(); this.deep = null; this.lights = []; this.age = 9; this.sig = ''; }
   set(deep) { this.deep = deep; this.sig = ''; this.lights = []; for (const e of this.kinds.values()) e.mesh.visible = false; }
-  _kind(id) { let e = this.kinds.get(id); if (e) return e; const geo = raised(layered(this.table[id](), 0.03)).build(new THREE.InstancedBufferGeometry()); e = { geo, n: 0, cap: 0 }; e.mesh = new THREE.Mesh(geo, this.mat); e.mesh.frustumCulled = false; e.mesh.visible = false; this.group.add(e.mesh); this.kinds.set(id, e); return e; }
+  _kind(id) { let e = this.kinds.get(id); if (e) return e; const geo = raised(layered(this.table[id](), 0.03)).build(new THREE.InstancedBufferGeometry()), P = geo.getAttribute('position').array; let r = 0; for (let i = 0; i < P.length; i += 3) r = Math.max(r, P[i] ** 2 + P[i + 1] ** 2 + P[i + 2] ** 2); e = { geo, n: 0, cap: 0, r: Math.sqrt(r) + 0.2, all: null, flags: 0 }; e.mesh = new THREE.Mesh(geo, this.mat); e.mesh.frustumCulled = false; e.mesh.visible = false; this.group.add(e.mesh); this.kinds.set(id, e); return e; }
   // Everything of the complexes nearby when somebody is down there, otherwise only the gates.
   update(cam, inside, Z) {
     if (!this.deep) return; const c = cam.position, near = [], gates = []; for (const b of this.deep.all) { const d = Math.hypot(b.d.x - c.x, b.d.z - c.z); if (d < 900 * Z && (Z < 30 || this.deep.all.length < 40)) gates.push(b); if (c.x > b.x0 - 34 && c.x < b.x1 + 34 && c.z > b.z0 - 34 && c.z < b.z1 + 34 && Z < 1.3) near.push(b); } this.lights = near.flatMap((b) => b.lights); const cell = inside ? `${Math.round(c.x / 10)},${Math.round(c.z / 10)}` : '', sig = `${gates.map((b) => b.d.seed).join()}|${near.map((b) => b.d.seed).join()}|${cell}|${inside}`; if (sig === this.sig) return; this.sig = sig; const by = new Map(), put = (p) => { if (p.k === 'ORE') return; /* see render/lodes.js */ let l = by.get(p.k); if (!l) by.set(p.k, (l = [])); l.push(p); };
@@ -46,9 +47,13 @@ export class Deeps {
   }
   // by: kind -> [{ x, y, z, yaw, s, hue, out, tilt }]
   _fill(by) {
-    this.items = []; for (const [id, l] of by) if (FIRES[id]) for (const p of l) this.items.push({ ...p, k: id });
-    for (const [id, l] of by) { const e = this._kind(id); if (l.length > e.cap) { e.cap = Math.ceil(l.length * 1.5); if (e.buf) e.geo.dispose(); e.buf = new THREE.InstancedInterleavedBuffer(new Float32Array(e.cap * N), N, 1); e.buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 2; i++) e.geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(e.buf, 4, i * 4)); } const a = e.buf.array; l.forEach((p, i) => { const h = p.c || HUES[p.hue || 0]; a.set([p.x, p.y, p.z, p.s, -p.yaw, h[0] * 65536 + h[1] * 256 + h[2], p.ghost || (p.out ? 1 : p.sky || 0), p.tilt || 0], i * N); }); e.buf.needsUpdate = true; e.geo.instanceCount = l.length; e.mesh.visible = true; }
+    for (const e of this.kinds.values()) e.n = 0; this.items = []; for (const [id, l] of by) if (FIRES[id]) for (const p of l) this.items.push({ ...p, k: id });
+    for (const [id, l] of by) { const e = this._kind(id); if (l.length > e.cap) { e.cap = Math.ceil(l.length * 1.5); if (e.buf) e.geo.dispose(); e.buf = new THREE.InstancedInterleavedBuffer(new Float32Array(e.cap * N), N, 1); e.buf.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 2; i++) e.geo.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(e.buf, 4, i * 4)); } const a = e.buf.array; l.forEach((p, i) => { const h = p.c || HUES[p.hue || 0]; a.set([p.x, p.y, p.z, p.s, -p.yaw, h[0] * 65536 + h[1] * 256 + h[2], p.ghost || (p.out ? 1 : p.sky || 0), p.tilt || 0], i * N); }); e.buf.needsUpdate = true; e.geo.instanceCount = e.n = l.length; e.mesh.visible = true; e.all = a.slice(0, l.length * N); e.flags = 0; }
   }
-  shadow(r, cam) { if (!this.deep) return; for (const e of this.kinds.values()) e.mesh.material = this.depth; r.render(this.group, cam); for (const e of this.kinds.values()) e.mesh.material = this.mat; }
+  // Of all this only what the eye can see is drawn; the rest goes to the end of the list, for the shadows. see(x, y, z, r); null: all
+  cull(see) {
+    for (const e of this.kinds.values()) { if (!e.n) continue; const A = e.all, B = e.buf.array; let h = 0, m = 0; FLAGS.length = e.n; for (let i = 0; i < e.n; i++) { const o = i * N, on = !see || see(A[o], A[o + 1], A[o + 2], e.r * A[o + 3]); FLAGS[i] = on; if (on) m++; h = (Math.imul(h, 31) + (on ? 0 : i + 1)) | 0; } if (h === e.flags) continue; e.flags = h; let a = 0, b = m; for (let i = 0; i < e.n; i++) B.set(A.subarray(i * N, i * N + N), (FLAGS[i] ? a++ : b++) * N); e.buf.needsUpdate = true; e.geo.instanceCount = m; e.mesh.visible = m > 0; }
+  }
+  shadow(r, cam) { if (!this.deep) return; for (const e of this.kinds.values()) { e.some = e.geo.instanceCount; if (e.n) { e.geo.instanceCount = e.n; e.mesh.visible = true; } e.mesh.material = this.depth; } r.render(this.group, cam); for (const e of this.kinds.values()) { if (e.n) { e.geo.instanceCount = e.some; e.mesh.visible = e.some > 0; } e.mesh.material = this.mat; } }
   render(r, cam) { if (this.deep) r.render(this.group, cam); }
 }

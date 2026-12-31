@@ -103,7 +103,8 @@ function heights(world, x0, z0, step) {
   let v = n * n; const drop = step * 1.6 + 0.4; const skirt = (at, flip) => { const s = v; for (let i = 0; i < n; i++) { const k = at(i); o.pos[v * 3] = o.pos[k * 3]; o.pos[v * 3 + 1] = o.pos[k * 3 + 1] - drop; o.pos[v * 3 + 2] = o.pos[k * 3 + 2]; for (let e = 0; e < 4; e++) { o.nrm[v * 4 + e] = o.nrm[k * 4 + e]; o.col[v * 4 + e] = o.col[k * 4 + e]; o.mat[v * 4 + e] = o.mat[k * 4 + e]; } v++; } for (let i = 0; i < RES; i++) { const a = at(i), b = at(i + 1), c = s + i, d = c + 1; if (flip) { idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = d; idx[q++] = c; } else { idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; } } };
   skirt((i) => i, true); skirt((i) => RES * n + i, false); skirt((i) => i * n, false); skirt((i) => i * n + RES, true);
   let F = null; for (let k = 0; k < n * n; k++) if (!(W[k] > H[k])) { if (SS[k].lost) { F = F || new Float32Array(n * n).fill(NOWATER); F[k] = H[k]; } H[k] = SS[k].h0; if (SS[k].lost) W[k] = NOWATER; } // depth for the water: a dry hole counts as its old ground
-  return { plain: true, pos: o.pos, nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: idx.length, H, W, F, bottom: 0 };
+  const low = new Float32Array(64).fill(1e9), b4 = RES / 8; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const y = o.pos[(j * n + i) * 3 + 1] - 0.05; for (let b = Math.max(0, Math.ceil(j / b4) - 1); b <= Math.min(7, Math.floor(j / b4)); b++) for (let a = Math.max(0, Math.ceil(i / b4) - 1); a <= Math.min(7, Math.floor(i / b4)); a++) if (y < low[b * 8 + a]) low[b * 8 + a] = y; }
+  return { low, plain: true, pos: o.pos, nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: idx.length, H, W, F, bottom: 0 };
 }
 
 // Surface nets over a 34 x 34 column of 1 m samples. Enclosed caves go to the end of the index list (from `hidden`).
@@ -188,7 +189,9 @@ function volume(world, x0, z0, depth, enclosed, span) {
   const Big = vn > 65535 ? Uint32Array : Uint16Array, idx = new Big(shown.length + hid.length); idx.set(shown); idx.set(hid, shown.length);
   // From afar its shadow is cast by a coarse sheet over the ground.
   let cast = null; if (!enclosed) { const g = RES / 2 + 1; cast = new Float32Array(g * g * 3); for (let k = 0; k < g; k++) for (let i = 0; i < g; i++) { const e = (k * g + i) * 3; cast[e] = i * 2; cast[e + 1] = cols[(k * 2 + 1) * N + i * 2 + 1].h - 0.35; cast[e + 2] = k * 2; } }
-  return { lit, pos: Float32Array.from(pos), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, F, bottom: y0, cast };
+  // How high it is solid without a gap (render/sight.js): not at all where daylight goes down into it, or where somebody dug.
+  const low = new Float32Array(64).fill(1e9), b4 = RES / 8; for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const h = Math.min(cols[k * N + i].h, cols[k * N + i].h0), q = at(i, 0, k); let y = h - 0.7; for (let j = Math.min(ny - 1, Math.floor(h - 0.75 - y0)); j > 1; j--) if (seen[q + j] || (ops.length && D[q + j] < 0)) { y = -1e9; break; } for (let b = Math.max(0, Math.ceil((k - 2) / b4) - 1); b <= Math.min(7, Math.floor(k / b4)); b++) for (let a = Math.max(0, Math.ceil((i - 2) / b4) - 1); a <= Math.min(7, Math.floor(i / b4)); a++) if (y < low[b * 8 + a]) low[b * 8 + a] = y; }
+  return { low, lit, pos: Float32Array.from(pos), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, F, bottom: y0, cast };
 }
 // cube edges: corner a, corner b, start xyz, direction xyz. Corner bits: 1 = x, 2 = y, 4 = z
 const EDGES = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) EDGES.push([a, a | b, a & 1, (a >> 1) & 1, (a >> 2) & 1, b === 1 ? 1 : 0, b === 2 ? 1 : 0, b === 4 ? 1 : 0]);

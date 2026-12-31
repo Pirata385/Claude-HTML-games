@@ -323,7 +323,7 @@ The fullscreen button is in the main menu, in the menu with three lines of every
 
 ## Running on weak devices
 
-Settings has three presets, and beside them a **render distance** in five steps from Shortest to Farthest; Normal is what a preset has by itself. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and about 220 thousand triangles in a frame, shadows included (up to 250 thousand in the streets of a large town; a canyon cut a moment ago can add a quarter), and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
+Settings has three presets, and beside them a **render distance** in five steps from Shortest to Farthest; Normal is what a preset has by itself. Only what is on the screen gets drawn, and near the ground nothing that stands behind a hill or a house: `src/render/sight.js` works out how high one has to look in every direction, always on the safe side. It stays in memory, casts its shadow and goes on living. The pixels go from Chunky to Ultra; Ultra draws every point of the screen with smoothed edges and needs a stronger device. **Low** aims at phones with 3 to 4 GB of memory: at most 200 draw calls and about 220 thousand triangles in a frame, shadows included (up to 250 thousand in the streets of a large town; a canyon cut a moment ago can add a quarter), and 50 people and beasts near the camera. The picture is drawn small and enlarged with hard pixels, and the resolution drops by itself when the game slows down. "Show performance numbers" opens a panel with frames per second, script time and memory.
 
 It needs WebGL 2. Opening `index.html` straight from disk works. On phones it is played sideways; held upright it waits and says so.
 
@@ -354,7 +354,7 @@ src/build      models of houses and everything else people build (models, modern
 src/books      which book stands where (library), what happened (facts, lives), studies (studies, arcana), what is made up (tales, lore), how a sentence is put together (words),
                how memory fails and books burn (fade), the player's own books (own) and how a text becomes pages (pages)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
-src/render     low-resolution target, dithered light, shadows, sky, clouds, buildings, bodies, particles, open books (tome, leaves), pictures on the wall (gallery), what lies in
+src/render     low-resolution target, dithered light, shadows, sky, clouds, what hills and houses hide (sight), buildings, bodies, particles, open books (tome, leaves), pictures on the wall (gallery), what lies in
                front of what (layers), the table one works at (table), things as they lie on it (goods, finery, cloth) and on a shelf (showcase)
 src/basement   room, boxes, the small worlds on the table, and the opening, which is the loading screen as well: a box that opens beside the name of the game (intro, little)
 src/god        camera, tools and powers, disasters, the great wave (surge), input

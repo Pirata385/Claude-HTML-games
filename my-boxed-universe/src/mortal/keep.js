@@ -7,6 +7,7 @@ import { stalls } from '../inside/barn.js';
 import { yardOf, around } from '../life/leisure.js';
 import { cleanGroom, groomed } from './games.js';
 import { cleanPack } from './pack.js';
+import { cleanFly } from './birds.js';
 const NEAR = 105, FAR = 150, CALL = 60; // metres: from where on it is played, from where on no more, how far a call carries
 // Beasts with paws sit down on their haunches, those with hoofs and heavy feet lie down.
 export const sits = (id) => { const L = GENOMES[id] && GENOMES[id].legs; return !!L && L.length > 1 && L.every((q) => q.foot === 'paw') && !SPECIES[id].dragon; };
@@ -21,7 +22,7 @@ export class Keep {
     const w = this.w, h = this.H.h, near = (x, z) => [h.x + w.way(h.x, x), h.z + w.way(h.z, z)]; if (p.wait) { const [x, z] = near(p.wait.x, p.wait.z); return { x, z, y: p.wait.y, yaw: p.wait.yaw || 0, cave: !!p.wait.c, kind: 'wait' }; }
     const B = this.barn(p); if (!B) return null; const q = stalls(B.o, this.H.m.pets.filter((e) => e.barn === p.barn)).get(p), [x, z] = near(q[0], q[1]); return { x, z, y: w.sample(q[0], q[1], 1).h, yaw: q[2], cave: false, kind: 'barn' };
   }
-  staying(p) { return !!p.wait || p.barn !== undefined || p.home !== undefined; }
+  staying(p) { return !!p.fly /* on the wing with a letter */ || !!p.wait || p.barn !== undefined || p.home !== undefined; }
   // ---- orders
   post(p, a, s) { if (!a) return; if (a.game) this.H.games.stop(a.game); if (s && !a.post) a.since = this.H.L.crowd.t; a.post = s; a.stay = !!s; a.sits = sits(p.s); a.foe = null; a.hate = 0; a.lost = 0; a.enters = false; a.route = null; a.spree = null; if (!s && !a.wing) { a.act = ''; a.turnTo = null; } }
   // Sit down here, or there.
@@ -38,7 +39,7 @@ export class Keep {
   lost(town) { const H = this.H; for (const p of H.m.pets) if (p.barn === town) { const a = this.body(p), h = H.S.homes.list.find((q) => q.town === town), o = a || (h ? { x: h.x + 5, z: h.z + 4 } : H.h); delete p.barn; this.wait(p, { x: o.x, z: o.z, y: this.w.sample(o.x, o.z, 1).h }); } }
   // ---- once a second: who has to be here
   second() {
-    const H = this.H, h = H.h, V = H.r.visit; if (!H.m || !h) return; for (const p of H.m.pets) {
+    const H = this.H, h = H.h, V = H.r.visit; if (!H.m || !h) return; for (const p of H.m.pets) { if (p.fly) continue;
       if (p.barn !== undefined && !this.barn(p)) { const q = H.S.homes.list.find((e) => e.town === p.barn); if (!q || !q.barn) { this.lost(p.barn); continue; } } if (H.mount && H.mount.p === p) continue; const s = this.spot(p); let a = this.body(p); if (!s) { if (!a && !V.on && !this.staying(p)) H._bring(p); continue; } const d = Math.hypot(s.x - h.x, s.z - h.z);
       if (a) { if (!a.post || a.post.kind !== s.kind || Math.hypot(a.post.x - s.x, a.post.z - s.z) > 0.3) this.post(p, a, s); if (d > FAR && !V.on) { H.L.crowd.dismiss(a); H.hosts = H.hosts.filter((q) => q !== a); } } else if (d < NEAR && !V.on && !(H.r.depth > 3 && !s.cave)) { a = H._bring(p); if (!a) continue; const at = s.kind === 'wait' && !s.cave && around(s, yardOf(SPECIES[p.s]) * 0.7, (x, z) => this.w.sample(x, z, 1), null, Math.random, this.w.sample(s.x, s.z, 1).h); /* somewhere about its place */ Object.assign(a, { x: at ? at[0] : s.x, z: at ? at[1] : s.z, yaw: at ? Math.random() * 6.28 : s.yaw, cave: s.cave, hx: 1e9 }); a.y = s.cave ? s.y : this.w.sample(a.x, a.z, 1).h; if (SPECIES[p.s].realm === 'air') Object.assign(a, { wing: 'sit', air: 0, alt: 0, wait: 1 }); this.post(p, a, s); if (at) a.spree = { do: 'stand', t: Math.random() * 4 }; }
     }
@@ -46,13 +47,13 @@ export class Keep {
   // ---- what the second button does: { t, go } or null
   offer(f) {
     const H = this.H, h = H.h, m = H.m, V = H.r.visit; if (!m || !m.pets.length || h.boat || H.dragon.on || H.asleep || V.on) return null; const B = H.S.homes.stable(h.x, h.z, 7.5), q = H.mount; if (q && !q.self) { if (h.mode === 'fly' || h.mode === 'swim' || (!B && h.speed > 0.7)) return null; return B ? { t: `Leave ${q.p.n} in the stable`, go: () => { this.stable(q.p, B); H.say(`${q.p.n} walks to the hay.`); } } : { t: `${q.p.n}, wait here`, go: () => this.told(q.p) }; }
-    let b = null, best = 3.4; for (const p of m.pets) { const a = this.body(p); if (!a || a.dead || a.lies) continue; const X = a.x - h.x, Z = a.z - h.z, l = Math.hypot(X, Z) || 1, d = Math.max(0, l - SPECIES[p.s].big * 0.5); if (Math.abs(a.y - h.y) > 3 || (l > 1.6 && (X * f[0] + Z * f[1]) / l < 0.35) || d >= best) continue; best = d; b = p; } if (!b) return null; if (this.staying(b)) return { t: `Come along, ${b.n}`, go: () => { this.come(b); H.say(`${b.n} gets up.`); this._sound(b); } }; return B ? { t: `Leave ${b.n} in the stable`, go: () => { this.stable(b, B); H.say(`${b.n} walks to the hay.`); } } : { t: `${b.n}, wait here`, go: () => this.told(b) };
+    let b = null, best = 3.4; for (const p of m.pets) { const a = this.body(p); if (!a || a.dead || a.lies || a.onto) continue; const X = a.x - h.x, Z = a.z - h.z, l = Math.hypot(X, Z) || 1, d = Math.max(0, l - SPECIES[p.s].big * 0.5); if (Math.abs(a.y - h.y) > 3 || (l > 1.6 && (X * f[0] + Z * f[1]) / l < 0.35) || d >= best) continue; best = d; b = p; } if (!b) return null; if (this.staying(b)) return { t: `Come along, ${b.n}`, go: () => { this.come(b); H.say(`${b.n} gets up.`); this._sound(b); } }; return B ? { t: `Leave ${b.n} in the stable`, go: () => { this.stable(b, B); H.say(`${b.n} walks to the hay.`); } } : { t: `${b.n}, wait here`, go: () => this.told(b) };
   }
   told(p) { const H = this.H; this.wait(p); H.say(`${p.n} ${sits(p.s) ? 'sits down' : 'lies down'} and waits.`); this._sound(p); if (!H.told2.wait) { H.told2.wait = 1; H.say('It stays about here until you fetch it. The page People shows the way.'); } }
   _sound(p) { this.H.app.sound.call(this.H.L._voice(SPECIES[p.s]), 0.1); }
   // In words, for the list of animals.
   words(p) { const w = groomed(p, this.H.L.life.year), s = this._where(p); return s && w ? `${s}. ${w}` : s || w; }
-  _where(p) { const H = this.H, t = H.L.life.town(p.barn !== undefined ? p.barn : p.home); if (p.wait) return 'Waits for you'; if (p.barn !== undefined) return `In your stable${t ? ` in ${t.name}` : ''}`; if (p.home !== undefined) return `Lives in your house${t ? ` in ${t.name}` : ''}`; return ''; }
+  _where(p) { if (p.fly) return this.H.birds.words(p); const H = this.H, t = H.L.life.town(p.barn !== undefined ? p.barn : p.home); if (p.wait) return 'Waits for you'; if (p.barn !== undefined) return `In your stable${t ? ` in ${t.name}` : ''}`; if (p.home !== undefined) return `Lives in your house${t ? ` in ${t.name}` : ''}`; return ''; }
 }
 // What a saved page may hold.
-export function cleanPet(p) { cleanPack(p); const f = Number.isFinite, q = p.wait; if (q !== undefined && !(q && [q.x, q.y, q.z].every(f))) delete p.wait; else if (q) p.wait = { x: q.x, y: q.y, z: q.z, yaw: f(q.yaw) ? q.yaw : 0, ...(q.c ? { c: 1 } : {}) }; if (p.barn !== undefined && !f(p.barn)) delete p.barn; if (p.home !== undefined && !f(p.home)) delete p.home; if (p.groom !== undefined) { p.groom = cleanGroom(p.groom); if (!p.groom) delete p.groom; } return p; }
+export function cleanPet(p) { cleanPack(p); const f = Number.isFinite, q = p.wait; if (q !== undefined && !(q && [q.x, q.y, q.z].every(f))) delete p.wait; else if (q) p.wait = { x: q.x, y: q.y, z: q.z, yaw: f(q.yaw) ? q.yaw : 0, ...(q.c ? { c: 1 } : {}) }; if (p.barn !== undefined && !f(p.barn)) delete p.barn; if (p.home !== undefined && !f(p.home)) delete p.home; if (p.groom !== undefined) { p.groom = cleanGroom(p.groom); if (!p.groom) delete p.groom; } if (p.fly !== undefined) { p.fly = cleanFly(p.fly); if (!p.fly) delete p.fly; } return p; }

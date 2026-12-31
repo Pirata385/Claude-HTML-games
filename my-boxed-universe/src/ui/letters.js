@@ -9,6 +9,7 @@ import { hoursTo } from '../inside/customers.js';
 import { WORK, lacks, siteOf } from '../mortal/townwork.js';
 import { MISSIONS } from '../mortal/envoy.js';
 import { REST, find } from '../life/caravans.js';
+import { inPerson, light, MOST as FEW } from '../mortal/birds.js';
 import { hours, wayWords } from '../mortal/vans.js';
 import { roomOf, riderOf } from '../life/couriers.js';
 import { social } from '../life/races.js';
@@ -37,18 +38,21 @@ export class LetterUi {
   row(q, o, draw, mine) {
     const m = this.m, S = this.S, T = this.T, y = this.l.year, note = [], acts = [], due = o.due === undefined ? '' : `due ${inHours(hoursTo(o.due, y))}`, btn = (t, fn, o2 = {}) => { acts.push(el('button', { ...o2, disabled: !mine || o2.disabled, onclick: fn }, t)); }, show = () => btn(this.M.track === o.id ? 'On the compass' : 'Lead me there', () => { this.M.track = o.id; this.M.goalT = 0; draw(); }, { 'aria-pressed': this.M.track === o.id ? 'true' : 'false' }), word = () => btn('Take back your word', () => { S.fail(q, o); m.bond(o.who.key, -6); this.app.changed(); draw(); });
     let title = titleOf(o); if (o.k === 'site') { const b = siteOf(this.l, o), L = lacks(o); note.push(`For ${o.who.name}${o.far !== undefined ? ` in ${this.town(o.far)}` : ''}, ${due}. ${o.pay} coins when it stands.`, L.length ? `Still needed there: ${L.map(([id, n]) => `${n} ${low(id)}`).join(', ')}.` : 'All the material is there. Bring your hands.', `${b ? Math.round(b.p * 100) : 0}% done.`); show(); word(); }
-    else if (o.k === 'mission') { title = `${MISSIONS[o.m].n} ${this.realm(o.b)}`; note.push(`Speak to the ruler in ${this.town(o.far)}, ${due}. ${o.pay} coins.`, o.m === 'gift' ? `Bring a gift that is worth ${o.worth} coins or more.` : 'Three arguments, not one more.'); show(); word(); }
+    else if (o.sent && o.sent.by === 'bird') { if (o.k === 'mission') title = `${MISSIONS[o.m].n} ${this.realm(o.b)}`; note.push(`On the wing to ${this.town(o.far)}, there ${inHours(hoursTo(o.sent.y1, y))}.`, `${o.pay} coins, which it brings back.`); }
+    else if (o.k === 'mission') { title = `${MISSIONS[o.m].n} ${this.realm(o.b)}`; note.push(`Speak to the ruler in ${this.town(o.far)}, ${due}. ${o.pay} coins.`, o.m === 'gift' ? `Bring a gift that is worth ${o.worth} coins or more.` : 'Three arguments, not one more.'); show(); this._bird(o, btn, inPerson(o)); word(); }
     else if (o.sent && o.sent.van !== undefined) { const f = find(this.l, o.id), u = f && f.u; note.push(`For ${o.who.name} in ${this.town(o.far)}, on the cart of a caravan.`, u ? wayWords(this.l, u) : 'It has been handed over.', `${o.pay} coins.`); if (u) this._van(u, btn, draw); }
     else if (o.sent) { const s = o.sent, off = y < s.y0, r = riderOf(this.l, s.ride); note.push(`For ${o.who.name} in ${this.town(o.far)}.`, off ? `The caravan leaves ${inHours(hoursTo(s.y0, y))} and is there ${inHours(hoursTo(s.y1, y))}.` : `${r && r.air ? 'In the air' : 'On the road'} with ${s.by === 'caravan' ? 'a caravan' : 'a courier'}, there ${inHours(hoursTo(s.y1, y))}.`, `${o.pay} coins.`); }
     else if (o.ready) note.push(`Laid aside. ${o.who.name} comes for it ${inHours(hoursTo(o.at, y))}. ${o.pay} coins.`);
     else {
       const left = o.n - (o.got || 0), have = Math.min(left, m.count(o.item) + T._stored(q, o.item)), far = o.far !== undefined; note.push(`For ${o.who.name}${far ? ` in ${this.town(o.far)}` : ''}, ${due}.`, o.big ? `${o.got || 0} of ${o.n} delivered, ${have} here.` : `${have} of ${o.n} here.`, `${o.pay} coins.`); const fine = S.fineOf(q, o.item, m.craftFor ? m.craftFor(o.item) : 0); if (fine && have >= left) note.push(`${FINE[fine]}, by your hands.`);
-      if (far) { for (const c of this.P.choices(q, o.far)) { if (c.by === 'caravan') this._cart(q, o, c, note, btn, draw); else this._room(q, o, c, note, btn, draw); } show(); }
+      if (far) { for (const c of this.P.choices(q, o.far)) { if (c.by === 'caravan') this._cart(q, o, c, note, btn, draw); else this._room(q, o, c, note, btn, draw); } show(); if (o.n <= FEW && light(o.item) && !o.big) this._bird(o, btn); }
       else if (o.big) btn(have >= left ? 'Hand it all over' : `Hand over ${have}`, () => { const n = have; T._out(q, o.item, n); this.app.sound.play('lift', 0.5); if (S.give(q, o, n)) { m.gold += o.pay; S.done(q, o, true); m.bond(o.who.key, 6); this.M.say(`+${o.pay} coins`); } this.T.V.wares(); this.M.fresh(); this.app.changed(); draw(); }, { class: 'main', disabled: !have });
       else btn('Lay it aside', () => { T._out(q, o.item, o.n); o.fine = fine; S.pack(q, o); this.T.V.wares(); this.app.sound.play('lift', 0.5); this.M.fresh(); this.app.changed(); draw(); }, { class: have >= left ? 'main' : '', disabled: have < left }); word();
     }
     return el('div', { class: `quest${o.ready || o.sent ? ' done' : ''}`, 'data-order': o.id }, el('div', { class: 'pic big', html: glyph(o.item) }), el('div', { class: 'grow' }, el('b', {}, title), el('p', { class: 'step' }, note.join(' '))), el('div', { class: 'acts' }, ...acts));
   }
+  // A small tame bird that sits close by can take it.
+  _bird(o, btn, no) { const B = this.M.H.birds, p = B && !no && B.ready()[0]; if (p) btn(`Send ${p.n}`, () => { const e = B.errands().find((r) => r.o === o); if (!e) return; if (e.k === 'mission') this.M.birds.pack(p, e); else this.M.birds._go(p, e, o.item); }); }
   // Where the couriers are: they want to have it put into their hands as well.
   _room(q, o, c, note, btn, draw) {
     const t = this.l.town(q.town); if (c.no && c.no !== 'away') { note.push({ war: 'There is war between you: only you yourself can get through.', way: 'No courier knows a way there.', gone: 'That town is no more.' }[c.no] || 'Nobody here carries letters.'); return; }

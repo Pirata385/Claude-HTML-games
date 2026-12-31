@@ -13,9 +13,9 @@ import { CULTURES } from './names.js';
 import { DAYS, LONG } from './calendar.js';
 export const SEASONS = [1, 2], OPEN = 13.5, START = 15, DONE = 17.5, LEN = 90, FIELD = 6, COUPLES = 3, GIFTS = ['garland', 'garland', 'biscuits', 'cake', 'scarf', 'comb', 'rolls', 'honey', 'cup'];
 const key = (t, i) => `t${t.id}.${i}`, face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-// ---- the rules. One run in each of these seasons: where a season is a day long, on that day, else on the one in its middle.
+// ---- the rules. One run in each of these seasons, always on its first day.
 // The hour of three in the afternoon says which season a day belongs to.
-export const dayOf = (l) => Math.floor(l.year * DAYS + (START - (l.clock ? l.clock() : START)) / 24 + 1e-6), runDay = (d) => { const q = ((d % DAYS) + DAYS) % DAYS; return SEASONS.includes(Math.floor(q / LONG)) && q % LONG === LONG >> 1; };
+export const dayOf = (l) => Math.floor(l.year * DAYS + (START - (l.clock ? l.clock() : START)) / 24 + 1e-6), runDay = (d) => { const q = ((d % DAYS) + DAYS) % DAYS; return SEASONS.includes(Math.floor(q / LONG)) && q % LONG === 0; };
 export const holds = (t) => !!raceOf(t.cul).derby && t.pop >= 12 && !t.trek && !(t.camp && t.camp.down) && !t.sick;
 // What goes on at the track at this hour: '', 'gather', 'run' or 'after'
 export function phaseOf(l, t, hour) { const d = dayOf(l); if (!holds(t) || !runDay(d) || hour < OPEN || hour >= DONE || l.units.some((u) => u.state === 'siege' && u.to === t.id)) return ''; return t.run && t.run.d === d ? 'after' : hour < START ? 'gather' : 'run'; }

@@ -214,6 +214,7 @@ function heroArms(st, tilt) {
   if (st.act === 'heat') { LOC[B.HEAD * 3] = -clamp(aim, -0.9, 0.7) - tilt * 0.8; LOC[B.HEAD * 3 + 1] = 0; R(B.UAL, 0.35, 0, 0.42); R(B.UAR, 0.35, 0, -0.42); R(B.FAL, -0.7); R(B.FAR, -0.7); return [0.12, 0]; }
   if (st.act === 'bear') { const q = Math.sin(st.t * 2.2) * 0.02; R(B.UAL, -2.95 - tilt + q, 0, 0.16); R(B.UAR, -2.95 - tilt - q, 0, -0.16); R(B.FAL, -0.22); R(B.FAR, -0.22); return [0, -0.03]; }
   if (st.act === 'mind') { const q = Math.sin(st.t * 3) * 0.05; R(B.UAR, fwd + q, 0, -0.08); R(B.FAR, -0.12); R(B.UAL, -0.3, 0, 0.35); R(B.FAL, -0.8); return [0, 0]; }
+  if (st.act === 'lance') { /* both hands on the shaft, and the point where one is going */ const w = clamp(fwd, -3.35, -1.1), q = Math.sin(st.t * 31) * 0.012; R(B.CHEST, 0, -0.22); R(B.UAR, w + 0.12 + q, 0, 0.02); R(B.FAR, -0.12); R(B.TOOL, 3.14, 0.06, 0); R(B.UAL, w + 0.5, 0, -0.42); R(B.FAL, -0.62); return [0.05, 0]; }
   if (st.act === 'throw') { const p = a < 0.1 ? a / 0.1 : 1 - smooth(0.18, 0.5, a); R(B.CHEST, 0, 0.6 * p); R(B.UAR, fwd * (0.6 + 0.4 * p), 0, 0.1); R(B.FAR, -0.1); return [0.3 * p * (tilt ? 0 : 1), 0]; }
   // Thunderclap: the arms go wide and back while force gathers, then the palms meet and stay there while the air rings.
   if (st.act === 'spread') { const c = 0.35 + 0.65 * (st.charge || 0), q = Math.sin(st.t * 41) * 0.035 * c; R(B.CHEST, -0.2 * c); R(B.UAL, -1.5 - tilt + q, 0, 1.55 * c); R(B.UAR, -1.5 - tilt - q, 0, -1.55 * c); R(B.FAL, -0.3 * (1 - c)); R(B.FAR, -0.3 * (1 - c)); return [-0.12 * c * (tilt ? 0 : 1), -0.05 * c]; }

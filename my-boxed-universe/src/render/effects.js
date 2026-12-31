@@ -24,8 +24,8 @@ export class Effects {
     this.surge = new Surge(); this.group.add(this.surge.mesh);
     this.boltU = { uPow: { value: 0 } }; this.bolt = mesh(new THREE.BufferGeometry(), boltMaterial(this.boltU)); this.boltT = 0; this.lines = []; const L = new THREE.BufferGeometry(); this.lineP = new THREE.BufferAttribute(new Float32Array(LINES * 18), 3); this.lineC = new THREE.BufferAttribute(new Float32Array(LINES * 24), 4); this.lineP.setUsage(THREE.DynamicDrawUsage); this.lineC.setUsage(THREE.DynamicDrawUsage); L.setAttribute('position', this.lineP); L.setAttribute('aCol', this.lineC); this.rays = mesh(L, rayMaterial());
   }
-  // A line of light through some points for a moment. w: half its width, col: 0..255
-  ray(points, w, col, life = 0.05) { if (this.lines.length < 24) this.lines.push({ points, w, col, t: life, seen: false }); }
+  // A line of light through some points for a moment. w: half its width, col: 0..255, over: it is a mark, and nothing hides it
+  ray(points, w, col, life = 0.05, over = 0) { if (this.lines.length < 24) this.lines.push({ points, w, col, t: life, seen: false, over }); }
   // A column of light, for this picture. y: its foot, r: radius, h: height, pow: 0..1, col: 0..255
   pillar(x, y, z, r, h, pow, col) {
     if (!this.columns) this.columns = [0, 1].map((k) => { const v = [], n = 20; for (let i = 0; i < n; i++) for (const [a, t] of [[i, 0], [i + 1, 0], [i + 1, 1], [i, 0], [i + 1, 1], [i, 1]]) v.push(Math.cos(a / n * 6.2832), t, Math.sin(a / n * 6.2832)); const g = new THREE.BufferGeometry(), u = { uAt: { value: new THREE.Vector4() }, uTop: { value: new THREE.Vector2(1, 0) }, uHue: { value: new THREE.Vector3() } }; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(v), 3)); const m = new THREE.Mesh(g, pillarMaterial(u)); m.u = u; m.frustumCulled = false; m.visible = false; m.renderOrder = 2 + k; this.group.add(m); return m; });
@@ -33,7 +33,7 @@ export class Effects {
   }
   _rays(cam) {
     const P = this.lineP.array, C = this.lineC.array; let n = 0; const put = (a, b, w, c, al) => { if (n >= LINES) return; const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], ex = cam.x - a[0], ey = cam.y - a[1], ez = cam.z - a[2]; let sx = dy * ez - dz * ey, sy = dz * ex - dx * ez, sz = dx * ey - dy * ex; const l = w / (Math.hypot(sx, sy, sz) || 1); sx *= l; sy *= l; sz *= l; let o = n * 18; for (const [q, s] of [[a, 1], [a, -1], [b, -1], [a, 1], [b, -1], [b, 1]]) { P[o++] = q[0] + sx * s; P[o++] = q[1] + sy * s; P[o++] = q[2] + sz * s; } o = n * 24; for (let i = 0; i < 6; i++) { C[o++] = c[0]; C[o++] = c[1]; C[o++] = c[2]; C[o++] = al; } n++; };
-    for (const L of this.lines) { const c = L.col.map((v) => (v / 255) ** 2), glow = c.map((v) => v * 0.55), core = c.map((v) => 0.55 + v * 0.75); for (const [w, k, al] of [[2.6, glow, 0], [1.6, glow, 0], [0.75, core, 1]]) for (let i = 0; i < L.points.length - 1; i++) put(L.points[i], L.points[i + 1], L.w * w, k, al); L.seen = true; }
+    for (const L of this.lines) { const c = L.col.map((v) => (v / 255) ** 2), glow = c.map((v) => v * 0.55), core = c.map((v) => 0.55 + v * 0.75); for (const [w, k, al] of [[2.6, glow, 0], [1.6, glow, 0], [0.75, core, 1]]) for (let i = 0; i < L.points.length - 1; i++) { let a = L.points[i], b = L.points[i + 1], s = 1; if (L.over) { /* the same picture, close to the eye */ s = Math.min(1, 1.1 / (Math.hypot(a[0] - cam.x, a[1] - cam.y, a[2] - cam.z) || 1)); [a, b] = [a, b].map((q) => [cam.x + (q[0] - cam.x) * s, cam.y + (q[1] - cam.y) * s, cam.z + (q[2] - cam.z) * s]); } put(a, b, L.w * w * s, k, al); } L.seen = true; }
     this.rays.geometry.setDrawRange(0, n * 6); this.rays.visible = n > 0; if (n) for (const [q, k] of [[this.lineP, 18], [this.lineC, 24]]) { q.clearUpdateRanges(); q.addUpdateRange(0, n * k); q.needsUpdate = true; }
   }
   clear() { this.lines.length = 0; this.p.length = 0; for (const m of this.group.children) m.visible = false; this.boltT = 0; U.uFlash.value = 0; }

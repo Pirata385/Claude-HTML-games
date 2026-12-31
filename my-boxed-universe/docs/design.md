@@ -1422,3 +1422,15 @@ Pedido: duas raças jogáveis com classe própria (Hyrans e Harpins), inventári
 - **Reino normal:** estradas, tratados, comércio e guerra como os outros. Entregadores vão pelo ar; exércitos e colonos também (`u.air`, em linha reta, 1,7 vez mais rápidos e sem barco). `raceOf(c).fly` deixou de querer dizer Archaen; quem se isola agora é `apart`.
 - **Onde aparecem:** opção *Harpins* ao criar a caixa, ferramenta de povos e, em caixas infinitas novas, o primeiro mundo e um em cada três habitados. Uma caixa sem Harpins é byte a byte a mesma de antes.
 - Testes: `harpins`; cena: `harpins`.
+
+## Etapa 6: Skyreaver
+
+- **Classe `reaver` (`src/mortal/classes.js`):** só Harpins (e deuses). Novo tipo de arma `spear` (`kindOf`); para as outras classes a lança continua como era. Lanças 12% a 40% mais fortes e um pouco mais rápidas, rasantes 10% a 40% mais fortes, asas que gastam de 10% a 30% menos fôlego.
+- **Dano pela velocidade (`windOf`):** no chão todo golpe vale 0,75, com qualquer arma. No ar vale 1 parado e cresce em linha reta com a velocidade: a 170 km/h, 1,5 vez no nível 1 e 2,1 vezes no nível 20. Arcos e armas de fogo não ganham nada no ar. As técnicas já contam a velocidade por conta própria (`sky`), para não valer duas vezes.
+- **Trava de mira (`Skills._prey`, `_ring`):** voando com uma lança e com o *Stoop* pronto, três arcos azuis giram em volta de quem o rasante acharia, até 120 m e perto de onde se olha. Inimigos vêm antes; gente em paz só conta se a mira estiver nela, e crianças, amigos e companheiros nunca.
+- **Um corpo guiado (`Hero.led`):** enquanto uma técnica voa, ela dá a velocidade do corpo e o voo comum espera. Bater no chão ou numa parede no caminho não machuca; preso por um quarto de segundo, ou depois de 6 s, a técnica desiste.
+- **Técnicas (`skills.js`):** *Stoop* (cai no alvo até 380 km/h, seguindo-o; do chão, sobe primeiro uns 13 m), *Impale* (até 17 m; quem tem até 2,3 m fica preso na lança por 5 s, ou mais com o arpão, perde sangue e vai junto; o botão de ataque solta, e a queda decide o resto; os maiores só sangram), *Updraft* (25 m para cima em menos de um segundo, e quem está embaixo é jogado para longe) e *Chain stoop* (até 6 rasantes, cada um num inimigo diferente; até o último, os golpes machucam metade).
+- **Itens:** lança longa (muito dano, 3,7 m de alcance, lenta), arpão leve (rápido, puxa o alvo, segura por mais tempo), arreio de penas (no lugar da armadura, deixa as asas livres, voo mais rápido e mais barato) e anéis de garra (acessório; rasante mais forte e golpes críticos). Só aparecem em lojas Harpins. Na mesa, o arreio e os anéis têm modelo próprio (`strapsOf`, `ringsOf`), porque sem corpo eles não param em pé.
+- **Pose `lance` (`human.js`):** as duas mãos na haste e a ponta para onde se vai.
+- **Mestre:** *First of the spear wing*, em toda vila Harpin com 12 pessoas ou mais, no chão livre embaixo das casas, com um boneco de treino e um suporte de armas.
+- Testes: `reaver`; cena: `reaver`.

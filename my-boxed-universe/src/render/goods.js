@@ -10,7 +10,7 @@ import { pixels } from '../ui/glyphs.js';
 import { ITEMS } from '../mortal/items.js';
 import { METALS } from '../mortal/metals.js';
 import { G, buildHuman } from '../creatures/human.js';
-import { buildKit } from '../creatures/regalia.js';
+import { buildKit, LOOKS, lookOf } from '../creatures/regalia.js';
 import { MODELS } from '../build/modern.js';
 import '../build/warfare.js';
 import { K } from '../build/kinds.js';
@@ -111,8 +111,18 @@ function cutOut(s, keep, of, flat, dye = DYES, crystal = null) {
 function held(I) {
   const M = I.of && METALS[I.of], of = M ? Object.assign(M.c.slice(), { wood: I.bow }) : null, cr = I.of === 'vesperite' ? DUSK : I.of === 'dawndosite' ? DAWN : null; if (I.piece) return cutOut(buildKit(`${I.piece}${I.fine}`, 1), () => true, of, false); folk = folk || buildHuman(1); const id = cr ? { SWORD: G.CSWORD, SPEAR: G.CSPEAR, BOW: G.CBOW }[I.hold] || G[I.hold] : G[I.hold]; if (id === undefined) return null; const q = cutOut(folk, (e) => e === id, of || (I.tier ? [172, 178, 190] : null), false, { ...DYES, 2: [150, 60, 48], 3: I.metal ? [150, 154, 166] : [156, 108, 66] }, cr); return q.count ? q : null;
 }
+// Straps without anybody in them, spread out flat: a belt, two that cross, and the feathers of both shoulders.
+function strapsOf(i) {
+  const q = g(), c = lookOf(LOOKS.harness.cloth, i), t = lookOf(LOOKS.harness.trim, i), f = [[206, 190, 160], [214, 222, 234], [236, 246, 252]][i], strap = (pts, w, y, col) => { for (let e = 0; e < pts.length - 1; e++) { const [ax, az] = pts[e], [bx, bz] = pts[e + 1], l = Math.hypot(bx - ax, bz - az), u = -(bz - az) / l * w, v = (bx - ax) / l * w, h = y + 0.005, C = k(col, e & 1 ? 0.95 : 1.05), A = (y0) => [ax + u, y0, az + v], B2 = (y0) => [bx + u, y0, bz + v], D = (y0) => [bx - u, y0, bz - v], E = (y0) => [ax - u, y0, az - v]; q.quad(A(h), B2(h), D(h), E(h), C).quad(A(0), B2(0), B2(h), A(h), k(col, 0.7)).quad(D(0), E(0), E(h), D(h), k(col, 0.7)); } };
+  const oval = Array.from({ length: 15 }, (_, e) => [Math.cos(e / 14 * T6) * 0.078, 0.088 + Math.sin(e / 14 * T6) * 0.03]); strap(oval, 0.008, 0, c); for (const e of [1, -1]) strap([[e * 0.062, 0.07], [e * 0.03, 0.02], [e * -0.03, -0.045], [e * -0.066, -0.09]], 0.0095, e > 0 ? 0.0035 : 0, c); strap([[-0.056, -0.032], [0, -0.027], [0.056, -0.032]], 0.007, 0, k(c, 0.86));
+  for (const e of [1, -1]) { const from = q.p.length; for (let j = 0; j < 3 + i; j++) feather(q, 0.055, 0, (j - (2 + i) / 2) * 0.42, k(f, j & 1 ? 0.92 : 1)); put(q, from, (x, y, z) => [e * (0.07 + x * 0.62), 0.008 + y * 1.4 + 0.012 * (1 - Math.min(1, Math.abs(x) * 9)), -0.095 + z * 0.62]); if (e < 0) for (let v = from; v < q.p.length; v += 9) for (let j = 0; j < 3; j++) { const o = q.p[v + 3 + j]; q.p[v + 3 + j] = q.p[v + 6 + j]; q.p[v + 6 + j] = o; } q.blob([e * 0.072, 0.012, -0.095], 0.023, k(c, 0.85), 0, 1, 0.62, 0.06, 4); }
+  drum(q, 0.004, 0.0135, 0.021, 0.018, 10, t); cap(q, 0.0135, 0.018, 10, k(t, 1.1)); q.blob([0, 0.0145, 0], 0.009, i > 1 ? [96, 220, 240] : f, i > 1 ? GLOW : 0, 0, 0.6, 0, 2); return q.box(-0.013, 0, 0.108, 0.013, 0.011, 0.127, t);
+}
+// Two rings with the claws that hang from them.
+function ringsOf(i) { const q = g(), m = [[176, 180, 192], [222, 226, 236], [250, 210, 104]][i], s = i > 1 ? [96, 220, 240] : [[150, 118, 72], [204, 208, 220]][i]; for (const e of [1, -1]) { const from = q.p.length; ring(q, 0.0075, 0.034, 0.0072, 14, m, 6); if (i) ring(q, 0.0185, 0.0335, 0.005, 14, k(m, 0.86), 5); for (let j = 0; j < 3; j++) { const a = 1.57 + (j - 1) * 0.62, c = Math.cos(a), n = Math.sin(a); q.tube([c * 0.036, 0.008, n * 0.036], [c * 0.058, 0.014, n * 0.058], 0.0085, 0.0088, 6, m).tube([c * 0.058, 0.014, n * 0.058], [c * (0.092 + 0.006 * i), 0.002, n * (0.092 + 0.006 * i)], 0.0088, 0.0008, 6, k(m, 1.06)); } q.blob([0, 0.012, -0.037], 0.0095, s, i > 1 ? GLOW : 0, 0, 0.8, 0, 3); put(q, from, (x, y, z) => [x * Math.cos(e * 0.35) - z * Math.sin(e * 0.35) + e * 0.05, y, x * Math.sin(e * 0.35) + z * Math.cos(e * 0.35) + e * 0.012 - 0.02]); } return q; }
 // Shoes stand side by side, and a horseshoe that hangs from a belt lies on its side.
 function wornBy(I) {
+  if (I.piece === 'harness') return strapsOf(I.fine); if (I.piece === 'talonring') return ringsOf(I.fine);
   let s = buildKit(`${I.piece}${I.fine}`, 1); const shoes = I.on === 'feet'; if (!s.count) return null; if (shoes) for (let i = 1; i < s.p.length; i += 3) { if (s.p[i] > 0.07) s.p[i] -= 0.08; /* there is no boot in it */ }
   if (I.piece === 'racegarb') { /* without the bands for arms and knees */ const o = new Skin(); for (let i = 0; i < s.count; i += 3) { if (s.p[i * 3 + 1] < 0.66 || (Math.abs(s.p[i * 3]) > 0.14 && s.p[i * 3 + 1] > 1.2 && s.p[i * 3 + 1] < 1.3 && Math.abs(s.p[i * 3] + s.p[i * 3 + 3] + s.p[i * 3 + 6]) > 0.44 && Math.abs(s.p[i * 3 + 1] - s.p[i * 3 + 4]) < 0.05 && Math.abs(s.p[i * 3 + 1] - s.p[i * 3 + 7]) < 0.05)) continue; for (const [q, m] of [['p', 3], ['n', 4], ['c', 4], ['b', 4]]) for (let v = i * m; v < (i + 3) * m; v++) o[q].push(s[q][v]); } s = o; }
   const q = cutOut(s, () => true, null, !shoes && I.piece !== 'luckshoe'); if (shoes) { const turn = (l, n) => { for (let i = 0; i < l.length; i += n) [l[i], l[i + 1], l[i + 2]] = [l[i + 1], l[i], -l[i + 2]]; }; turn(q.p, 3); turn(q.n, 4); for (let i = 0; i < q.p.length; i += 3) q.p[i] *= 0.85; } return q; }

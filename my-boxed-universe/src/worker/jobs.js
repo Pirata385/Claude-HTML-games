@@ -4,7 +4,7 @@ import { World } from '../world/world.js';
 import { Edits } from '../world/edits.js';
 import { Deep } from '../world/deep.js';
 import { Marks } from '../life/marks.js';
-import { buildTile } from '../terrain/tile.js';
+import { buildTile, forget } from '../terrain/tile.js';
 import { previewFrom, previewOf } from '../terrain/preview.js';
 const buffers = (o) => { const l = []; for (const v of Object.values(o)) if (v && v.buffer instanceof ArrayBuffer) l.push(v.buffer); return l; };
 export function makeHandler(post) {
@@ -21,6 +21,7 @@ export function makeHandler(post) {
     } else if (m.t === 'tile') {
       if (!world || m.epoch !== epoch) { post({ t: 'tile', key: m.key, tile: null, epoch: m.epoch }, []); return; }
       const t = buildTile(world, m.lvl, m.ix, m.iz, m.opt), l = buffers(t); if (t.water) l.push(t.water.pos.buffer, t.water.idx.buffer); t.stamp = m.stamp; t.opt = m.opt; post({ t: 'tile', key: m.key, tile: t, epoch }, l);
-    } else if (m.t === 'drop') world = null;
+    } else if (m.t === 'rest') forget();
+    else if (m.t === 'drop') world = null;
   };
 }

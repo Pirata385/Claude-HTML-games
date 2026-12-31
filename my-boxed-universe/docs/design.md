@@ -1479,6 +1479,7 @@ Pedidos do dono do jogo depois de jogar a 2.7.0.
 - **Bigorna:** o livro mostra os tipos ao lado (`src/craft/wares.js`), tudo em figuras pequenas e, embaixo, o que a escolhida pede. No celular cabem 16 onde cabia uma.
 - **Primeira pessoa:** o aviso de ação só aparece quando o olhar passa pela coisa (`src/mortal/gaze.js`).
 - **Render distance:** cinco passos (`REACH`, `stretch`); Normal é igual ao que era. A pista dos Hyrans não depende mais dela (`FAR` em `src/life/derby.js`): sumia para quem estava no sino num aparelho que mostra pouca gente.
+- **Portais:** quem atravessava com um bicho na mira levava a mira junto, e o nome dele não existe no outro mundo (erro raro na tela). Uma vida que começa num mundo esquece quem estava à vista (`Hands.begin`).
 - **Casas de dois andares:** o andar de cima avança sobre a rua e não tinha a face de baixo, então se via o céu pela borda. `ledge` em `src/build/parts.js` fecha a casa medieval (embaixo do segundo andar e no topo da base de pedra) e a vila; na casa-loja a parede de baixo agora encosta na de cima.
 - Testes: `stacks`, `wares`, `gaze`, novos em `ore`, `tile`, `plants` e `settings`; cenas: `gaze` e `mouths`.
 - **Só o que está à vista (`src/render/sight.js`, commit separado):** já ficava de fora o que estava atrás da câmera. Agora também o que morros e casas escondem, sem neblina.

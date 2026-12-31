@@ -83,7 +83,7 @@ export class Star {
   _stoop(was) {
     const h = this.h, a = this.quarry; if (!a || a.dead || a.gone || a.hide) return; const big = a.type === 'b' ? SPECIES[a.spec].big : 1.75, p = nearestOn(was, [h.x, h.y, h.z], [a.x, a.y + heartOf(a), a.z]); if (p > 1.1 + big * 0.42) return; const H = this.H, v = Math.max(h.speed, this.fell || 0), w = H.m.weapon(), l = Math.hypot(h.vx, h.vz) || 1, heavy = big > 3.2; this.quarry = null; H._hit(a, (stoopOf(v) + (w.dmg || 0) * (H.m.cls && H.m.cls.id === 'reaver' && w.hold === 'SPEAR' ? 1 : 0.5)) * (1 + (H.m.perks.dive || 0)), { push: 3, stun: 1.6, w: null, dive: 1 });
     if (!a.dead && !heavy && !a.kid) this.L.crowd.toss(a, [h.vx / l * Math.min(v, 60) * 0.3, 3 + Math.min(v, 60) * 0.05, h.vz / l * Math.min(v, 60) * 0.3]); H.fx.emit('leaf', h.x, h.y + 0.8, h.z, 8, { spread: 0.7, speed: 3, up: 2, col: [226, 218, 202] }); H.fx.emit('dust', a.x, a.y + 0.4, a.z, 10, { spread: 0.6, speed: 5 }); this.H.app.sound.play('thud', clamp(v / 60, 0.4, 1)); this.H.app.god.shake = Math.max(this.H.app.god.shake || 0, clamp(v / 200, 0.1, 0.45)); H.m.breath = Math.max(0, H.m.breath - 5); H.m.rest = 0; H.learn('breath', 1);
-    const on = Math.min(v * (heavy ? 0.2 : 0.45), 34); h.vx = h.vx / l * on; h.vz = h.vz / l * on; h.vy = Math.min(14, 5 + v * 0.1); h.opened = h.t;
+    const on = Math.min(v * (heavy ? 0.2 : 0.45), 34); h.vx = h.vx / l * on; h.vz = h.vz / l * on; h.vy = Math.min(14, 5 + v * 0.1); h.opened = h.t; this.H.r.pad.calm(); /* it has hit: from here on one glides */
   }
   update(dt) {
     if (this.on) this._sweep();

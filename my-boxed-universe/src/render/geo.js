@@ -10,11 +10,11 @@ export class Geo {
   // A leaf with two sides.
   both(a, b, c, col, leaf = 0) { this.tri(a, b, c, col, leaf); return this.tri(a, c, b, col.map((v) => v * 0.86), leaf); }
   quad(a, b, c, d, col, leaf) { this.tri(a, b, c, col, leaf); return this.tri(a, c, d, col, leaf); }
-  // Tapered tube between two points
-  tube(a, b, ra, rb, sides, col, leaf = 0, cap = false) {
+  // Tapered tube between two points. cap: closed at b; 2: at both ends, in the colour of cut wood when it is given
+  tube(a, b, ra, rb, sides, col, leaf = 0, cap = false, cut = null) {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, w = d.map((v) => v / l), up = Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let u = [up[1] * w[2] - up[2] * w[1], up[2] * w[0] - up[0] * w[2], up[0] * w[1] - up[1] * w[0]]; const ul = Math.hypot(...u); u = u.map((v) => v / ul); const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];
     const ring = (o, r, i) => { const t = i / sides * Math.PI * 2, c = Math.cos(t) * r, s = Math.sin(t) * r; return [o[0] + u[0] * c + v[0] * s, o[1] + u[1] * c + v[1] * s, o[2] + u[2] * c + v[2] * s]; };
-    for (let i = 0; i < sides; i++) { const p = ring(a, ra, i), q = ring(a, ra, i + 1), r = ring(b, rb, i + 1), s = ring(b, rb, i); if (rb < 1e-3) this.tri(p, q, b, col, leaf); else this.quad(p, q, r, s, col, leaf); if (cap) this.tri(s, r, b, col, leaf); } return this;
+    for (let i = 0; i < sides; i++) { const p = ring(a, ra, i), q = ring(a, ra, i + 1), r = ring(b, rb, i + 1), s = ring(b, rb, i); if (rb < 1e-3) this.tri(p, q, b, col, leaf); else this.quad(p, q, r, s, col, leaf); if (cap) this.tri(s, r, b, cut || col, leaf); if (cap === 2) this.tri(q, p, a, cut || col, leaf); } return this;
   }
   // Rough ball; detail 0 = 20 faces, 1 = 80. squash flattens it, bump roughens it.
   blob(o, r, col, leaf = 1, detail = 0, squash = 0.85, bump = 0.12, seed = 1) {

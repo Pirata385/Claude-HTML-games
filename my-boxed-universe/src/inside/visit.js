@@ -37,6 +37,7 @@ import { SPECIES } from '../creatures/species.js';
 import { clamp, lerp } from '../core/noise.js';
 import { looksAged } from '../life/ages.js';
 import { DAY, HOURS, dayIn } from '../life/calendar.js';
+import { loftBy, ladderBy } from '../life/lofts.js';
 const BUSY = { smelt: 'gather', smith: 'hammer', craft: 'hammer', weave: 'gather', cook: 'gather', write: '', read: '' }; // what a shopkeeper does at the tools of the trade
 const R = Math.random, face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), DEEP = 90, LIE = ['BED', 'BED2', 'BEDROLL'];
 export const nameOf = (t, b) => { const style = CULTURES[t.cul].style; return b.p >= 1 ? layoutOf(look(b, style, 0.5)[0], b.l) : null; };
@@ -58,7 +59,9 @@ export class Visit {
   }
   // The family of a house, looked up again every hour or when the town has changed.
   _kin(t, b) { const k = `${t.id}|${b.s}|${t.v}|${Math.floor(this.life.year * HOURS)}`; if (!this.kin || this.kin.k !== k) this.kin = { k, l: family(t, b, census(this.L.crowd, t)) }; return this.kin.l; }
-  offer(h, f) { if (this.next || h.mount || h.boat || h.mode === 'fly') return null; const site = this.site(h.x, h.z); if (site) return site; const d = this.door(h.x, h.z, f); if (!d || Math.abs(this.app.world.sample(d.at[0], d.at[1], 1).h - h.y) > 2.5) return null; const q = this.look(d); return q.shut ? { t: 'Force the door', go: () => this.force(q) } : { t: q.kin && !q.own && !q.shop ? 'Go home' : `Enter ${q.title}`, go: () => this.enter(q) }; }
+  offer(h, f) { if (this.next || this.r.rung || h.mount || h.boat || h.mode === 'fly') return null; const site = this.site(h.x, h.z); if (site) return site; const d = this.door(h.x, h.z, f), up = d && loftBy(this.life, d.t, ...d.at); if (!d || Math.abs((up ? up.y : this.app.world.sample(d.at[0], d.at[1], 1).h) - h.y) > 2.5) return this.rope(h); const q = this.look(d); return q.shut ? { t: 'Force the door', go: () => this.force(q) } : { t: q.kin && !q.own && !q.shop ? 'Go home' : `Enter ${q.title}`, go: () => this.enter(q) }; }
+  // Whoever has no wings needs the ladder that hangs beside a house on posts.
+  rope(h) { if (h.wings || this.r.rung) return null; const L = ladderBy(this.life, h.x, h.y, h.z); return L ? { t: L.up ? 'Climb the rope ladder' : 'Climb down the rope ladder', go: () => { if (!this.r.rung) this.r.rung = { ...L, d: 0, s: 0 }; } } : null; }
   // Three good pushes. Who hears it, remembers.
   force(q) {
     const H = this.H, k = `${q.b.x}|${q.b.z}`; this.pushes = this.pushes && this.pushes.k === k ? this.pushes : { k, n: 0 }; if (!this.pushes.n) H.say(`${q.title[0].toUpperCase()}${q.title.slice(1)} is locked.`); if (!H.m.tired(12)) { H.hud.puff(); return; } this.pushes.n += H.divine ? 3 : 1; H.act = { id: 'fist', a: 0, k: 0.45 }; this.app.sound.play('thud', 0.8); this.L.fx.emit('chip', q.at[0], this.r.hero.y + 1, q.at[1], 5, { speed: 2, up: 1 }); H.hud.work(Math.min(1, this.pushes.n / 3)); if (this.pushes.n < 3) return; this.pushes = null; const seen = this.L.crowd.list.some((a) => a.type === 'p' && a.town === q.t && !a.dead && !a.hide && !a.kid && Math.hypot(a.x - q.at[0], a.z - q.at[1]) < 26); this.enter(q, true, seen);

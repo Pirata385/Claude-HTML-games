@@ -5,7 +5,7 @@ import { SPECIES, skinId, skinOf } from '../creatures/species.js';
 import { GENOMES } from '../creatures/genomes.js';
 import { buildBody } from '../creatures/body.js';
 import { humanRig, HB } from '../creatures/human.js';
-import { idOf, wholeOf } from '../creatures/folk.js';
+import { idOf, wholeOf, isWhole } from '../creatures/folk.js';
 import { tear, bake, cutSoup, measure } from '../creatures/tear.js';
 import { Chunk } from './chunk.js';
 import { mass } from './web.js';
@@ -25,7 +25,7 @@ export class Remains {
   clear() { this.next = []; this.bodies = []; for (const s of this.slabs.slice()) this._drop(s); this.spots = []; this.fresh = true; for (const id of this.torn.keys()) this.L.figures.actors.drop(id); this.torn.clear(); this.skins.clear(); }
   // The floor under a point, also below the ground.
   _floor(x, y, z) { const w = this.L.world, H = w.edge - 0.3; if (Math.abs(x) > H || Math.abs(z) > H) return y - 9; const h = w.sample(x, z, 1).h; if (y > h - 0.8) return h; let a = y + 0.6; if (w.density(x, a, z) > 0) return a; for (let i = 0; i < 14; i++) { const b = a - 0.45; if (w.density(x, b, z) > 0) { let hi = a, lo = b; for (let k = 0; k < 5; k++) { const m = (hi + lo) / 2; if (w.density(x, m, z) > 0) lo = m; else hi = m; } return hi; } a = b; } return a; }
-  _skin(id, far) { if (id.includes('~') && !GENOMES[id]) { const [spec, coat] = id.split('~'); skinId({ spec, coat }); } const k = `${id}/${far}`; let s = this.skins.get(k); if (!s) { s = id === 'human' || id === 'azhuran' || id === 'hyran' ? wholeOf(id, far ? 0 : 1) : buildBody(GENOMES[id], far ? 0 : 1).skin; if (this.skins.size > 9) this.skins.delete(this.skins.keys().next().value); this.skins.set(k, s); } return s; }
+  _skin(id, far) { if (id.includes('~') && !GENOMES[id]) { const [spec, coat] = id.split('~'); skinId({ spec, coat }); } const k = `${id}/${far}`; let s = this.skins.get(k); if (!s) { s = isWhole(id) ? wholeOf(id, far ? 0 : 1) : buildBody(GENOMES[id], far ? 0 : 1).skin; if (this.skins.size > 9) this.skins.delete(this.skins.keys().next().value); this.skins.set(k, s); } return s; }
   // Somebody leaves the living at once, without a body on the ground.
   _take(a) { const c = this.L.crowd, s = a.type === 'b' ? SPECIES[a.spec] : null; a.mine = true; c._die(a); a.hide = true; a.gone = 0.99; if (s && s.realm === 'land') this.L.life.web.fall(a.x, a.z, mass(s) * 0.6); return s; }
   _torn(key, id, far, rig, blood, human) { let t = this.torn.get(key); if (!t) { t = tear(this._skin(id, far), rig, { blood, human }); this.torn.set(key, t); } return t; }
@@ -34,7 +34,7 @@ export class Remains {
   // The same for many at once: the first few burst in this very picture, the rest in the next ones, so that nothing halts.
   // part: 'all', or how much of the body goes: 'head', 'top'.
   // The Archaen take what would tear a human apart, once or twice. Returns true when somebody bore a blow like that.
-  _bears(a, push, power, part) { if (!a.star || a.kid) return false; const F = this.L.crowd.fight; if (a.hp === undefined) a.hp = F.health(a); a.hp -= 95 * power * (part === 'all' ? 2.1 : 1); if (a.hp <= 0) return false; const l = Math.hypot(...push) || 1, v = Math.min(l, 26) / l; this.L.crowd.toss(a, [push[0] * v, Math.max(4, push[1] * v), push[2] * v]); a.stun = 1.6; a.mine = true; a.soft = true; return true; }
+  _bears(a, push, power, part) { if (!a.star || a.star.glides || a.kid) return false; const F = this.L.crowd.fight; if (a.hp === undefined) a.hp = F.health(a); a.hp -= 95 * power * (part === 'all' ? 2.1 : 1); if (a.hp <= 0) return false; const l = Math.hypot(...push) || 1, v = Math.min(l, 26) / l; this.L.crowd.toss(a, [push[0] * v, Math.max(4, push[1] * v), push[2] * v]); a.stun = 1.6; a.mine = true; a.soft = true; return true; }
   pop(a, push, power, part = 'all') { if (a.kid || a.dead || a.gone) return false; if (this._bears(a, push, power, part)) return true; if (this.now === undefined) this.now = 0; if (this.now < 5) { this.now += part === 'all' ? 1 : 2; const ok = part === 'all' ? this.burst(a, push, power) : this.rend(a, push, power, part); if (ok) this._say('pop', a, part === 'head' ? 0.55 : 0.8); return ok; } a.held = true; this.next.push([a, push, power, part]); return true; }
   _pops() { this.now = 0; for (const [a, push, power, part] of this.next.splice(0, 4)) { a.held = false; if (a.dead || a.gone) continue; this.now++; if (part === 'all') this.burst(a, push, power); else this.rend(a, push, power, part); } }
   // Bursts a living body. push: velocity of what struck it. Returns false for those who are spared.

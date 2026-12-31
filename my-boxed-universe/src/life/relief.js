@@ -4,6 +4,7 @@
 import { SPECIES } from '../creatures/species.js';
 import { leafLevel, RES } from '../terrain/tile.js';
 import { clamp, smooth } from '../core/noise.js';
+import { boardsAt } from './lofts.js';
 const SIZE = 1 << 15, FREE = -1e18, DRY = -1e9, DIVE = 0.32, DIG = 14; // DIVE: share of its height that lies in the water when a beast swims. DIG: how many places in the rock are looked at for one picture
 export class Relief {
   // env: ground(x, z) -> { h, water } and density(x, y, z), as for the crowd. decks(): the bridges, or null
@@ -29,7 +30,7 @@ export class Relief {
   }
   _cell(x, z, at) { const u = (x - this.from) / this.step, v = (z - this.from) / this.step, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, b = at(i + 1, j), c = at(i, j + 1); if (f + g <= 1) { const a = at(i, j); return a + (b - a) * f + (c - a) * g; } const d = at(i + 1, j + 1); return d + (c - d) * (1 - f) + (b - d) * (1 - g); }
   // The same with the boards of a bridge or pier, for whoever does not walk below them. y: about where the feet are.
-  floor(x, z, y, dive) { const h = this.height(x, z, dive), D = this.decks(), d = D ? D.at(x, z) : null; return d !== null && d > h - 0.3 && !(y < d - 1.3) ? d : h; }
+  floor(x, z, y, dive) { const h = this.height(x, z, dive), D = this.decks(), d = D ? D.at(x, z) : null, up = D && D.life && y > h + 2 ? boardsAt(D.life, x, z, y + 1.3) : null; return up !== null && up > h ? up : d !== null && d > h - 0.3 && !(y < d - 1.3) ? d : h; }
   // The floor of a cave near height y. Where there is rock instead of air, or nobody has had time to look yet, it goes on level.
   cellar(x, y, z) {
     const D = this.env.density, S = 1.1, band = Math.round(y / 2); return this._cell(x, z, (i, j) => { const n = this._name(i, j) * 1024 + band; let h = this.caves.get(n); if (h === undefined) { if (this.spare <= 0) return y; this.spare--; const X = this.from + i * this.step, Z = this.from + j * this.step; h = null; if (this.caves.size > 6000) this.caves.clear(); let a = y + S; if (D(X, a, Z) <= 0) for (let b = a - 0.4; b > y - 2.6; a = b, b -= 0.4) if (D(X, b, Z) > 0) { let lo = b, hi = a; for (let q = 0; q < 4; q++) { const m = (lo + hi) / 2; if (D(X, m, Z) > 0) lo = m; else hi = m; } h = hi; break; } this.caves.set(n, h); } return h === null ? y : h; });

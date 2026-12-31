@@ -105,6 +105,15 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Be born as one**, or take over somebody's life: 40 km/h from the start, up to 70 with a trained breath, and kicks instead of fists.
 - New boxes have them unless you say no. In a box from before, the tool **People** calls them.
 
+**The Harpins**
+- A people of the woods, a little smaller than humans, with feathered wings, ears under tufts of feathers, a long tail and the feet of a bird. No shoe fits them, and no cloak goes over their wings.
+- **They live above the ground.** Houses stand on posts or round the trunk of a tree, four to six metres up, each on a platform of boards, with bridges of rope to the neighbours. A nest of wicker in the first ages, a house of boards with a balcony from iron on, two floors and a round lookout later. Beside each hangs a rope ladder for whoever has no wings.
+- **Nobody does anything alone.** They go for food, for wood, to hunt and to build in bands of five, fly over the roofs, come home through the air and sit on the edge of their boards in the evening. Whoever strikes one of them has the whole flock to deal with.
+- They are a realm like others: they trade, sign treaties, fight and may be ruled. Their couriers and armies fly.
+- **Be born as one**, or take over somebody's life. Less health, weaker blows and slower legs than a human, but eyes that read names and find towns from much further, and hardly a fall that hurts.
+- **Gliding** costs next to no breath: go ahead without hurrying and the wings are only held out, one metre down for every nine ahead. Beating them takes you to 90 km/h, with a trained breath to 170. Look down and go, and it becomes a **dive**, up to 380 km/h. What you dive at is hit the harder the faster you are. Before the ground the wings open by themselves, and you skim over the grass.
+- New boxes have them unless you say no. In a box from before, the tool **People** calls them.
+
 **Powers**
 - **Life:** call a people of any race, set down herds, bless, inspire a realm into its next era, start and end wars.
 - **Sky:** rain, snow, storm, fog, heat, clear weather. Seasons come by themselves, and seven ages of the world change the climate.
@@ -330,15 +339,15 @@ src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), how long a year is (calendar), weather and fire (sky), people and beasts
                near the camera (crowd), flocks that land and leave (alight), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
-               on the ground, towns of the player's own (claim), clans that wander from place to place (nomads), the runs of the Hyrans (derby), dragons: in the world (brood), near the camera (wyrm), their
+               on the ground, towns of the player's own (claim), clans that wander from place to place (nomads), the runs of the Hyrans (derby), the platforms and rope bridges of the Harpins (lofts) and their bands (flock), dragons: in the world (brood), near the camera (wyrm), their
                breath (breath) and where a long body can be hit (beads), the ground as bodies feel it (relief), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the magic of the schools at work (sorcery, grand), what a realm remembers of its rulers (memory), their statues (honour), libraries and schools of magic (halls), shops that townspeople keep (firms) and who lives in a town (people), the Azhurans: who they are by birth (azhuran), their thrones
                and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
 src/craft      making things by hand, without a picture: which motions a recipe takes (steps), what a hand does (gestures), where everything lies (layout), how garments are cut (patterns)
                and coloured (dyes), the clothes one wears (clothes), what lies in chests and stands on shelves (stow), and chests with numbered slots (slots)
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits (pose), the skeleton
                (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles and bags (tack), how mounts leap and strike (moves), legs and folded wings for whoever flies (shanks), and the
-               hand-made people, their clothes (attire), hair and beards (hair), who wears which (styles) and when all that is seen (closeup), the body of the Hyrans (hyran) and whose body is whose (folk)
-src/build      models of houses and everything else people build (models, modern), the tents and houses of the plains (plains), and the parts they are put together from (parts)
+               hand-made people, their clothes (attire), hair and beards (hair), who wears which (styles) and when all that is seen (closeup), the bodies of the Hyrans (hyran) and the Harpins (harpin) and whose body is whose (folk)
+src/build      models of houses and everything else people build (models, modern), the tents and houses of the plains (plains), the houses on posts and trunks (aerie), and the parts they are put together from (parts)
 src/books      which book stands where (library), what happened (facts, lives), studies (studies, arcana), what is made up (tales, lore), how a sentence is put together (words),
                how memory fails and books burn (fade), the player's own books (own) and how a text becomes pages (pages)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
@@ -351,7 +360,7 @@ src/cosmos     the infinite: galaxies, stars and planets from an address (univer
                (heavens), landing, leaving and what is remembered (cosmos, log), worlds that were
                sliced: the line and its sides (seam), who cuts (sunder), who crushes (clench), how the pieces look (pieces), the canyon (canyon)
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, heat vision
-               (heat), the closing hand of the mind (clutch, squeeze), thunderclap (clap), sonic boom (boom), who bursts (crush), cars and planes (wheels), where the hands are in first person (grasp), the camera that steps before the player (before),
+               (heat), the closing hand of the mind (clutch, squeeze), thunderclap (clap), sonic boom (boom), who bursts (crush), flight on feathers (wings), cars and planes (wheels), where the hands are in first person (grasp), the camera that steps before the player (before),
                things torn loose, looks
 src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), the hollow the body walks in (hall), ways (walk),
                who is at home (folk), going in and out (visit), houses of one's own (homes, furnish)

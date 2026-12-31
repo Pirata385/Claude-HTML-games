@@ -1,7 +1,7 @@
 // Boulders with ore in them, where they come to light: on the walls of caves and mines, and in every tunnel that is dug past
 // one. Each lies in a fixed place that follows from the seed, and digging does not take it away, so what is left in it can
 // be remembered (book.mined). Knows nothing about drawing; render/lodes.js shows the list.
-import { CELL, ORES, veinOf, kindOf, bouldersOf } from './ore.js';
+import { CELL, ORES, veinOf, kindOf, bouldersOf, crowded } from './ore.js';
 import { partDist } from '../world/deep.js';
 import { clamp } from '../core/noise.js';
 const LEAST = 1.2, REACH = 1.3, BLAST = 1.6, MOST = 2600, IN_MINES = ['iron_ore', 'silver_ore', 'gold_ore']; // metres below the grass, how far from its place a wall may be, holes larger than any pick's destroy it
@@ -27,7 +27,7 @@ export class Lodes {
   }
   _cell(i, j, k) {
     const key = (i + 32768) * 4294967296 + (k + 32768) * 65536 + j + 32768; let c = this.cells.get(key); if (c) return c; const w = this.w, v = veinOf(w.m.seed, i, j, k); if (!v) return []; if (this.work <= 0) { this.todo = true; return []; }
-    c = []; c.i = i; c.k = k; this.work--; const h0 = w.sample(v.x, v.z, 1).h0, kind = kindOf(v, h0 - v.y); if (kind && h0 - v.y > 0) for (const q of bouldersOf(v, kind)) if (this._place(q, kind)) { q.k = kind; c.push(q); } this.cells.set(key, c); return c;
+    c = []; c.i = i; c.k = k; this.work--; const h0 = w.sample(v.x, v.z, 1).h0, holds = (q) => { const h = q === v ? h0 : w.sample(w.at(q.x), w.at(q.z), 1).h0; return h - q.y > 0 ? kindOf(q, h - q.y, h - w.floor) : null; }, kind = holds(v); if (kind && !crowded(w.m.seed, v, kind, holds)) for (const q of bouldersOf(v, kind)) if (this._place(q, kind)) { q.k = kind; c.push(q); } this.cells.set(key, c); return c;
   }
   // Where it belongs in the ground as it grew. Near a cave it sits on the wall and juts out; otherwise it lies buried.
   _place(q, k) {

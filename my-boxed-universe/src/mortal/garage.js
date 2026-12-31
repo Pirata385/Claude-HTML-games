@@ -8,6 +8,7 @@ import { parked, PAINTWORK } from '../life/traffic.js';
 import { onRoad } from '../life/marks.js';
 import { Journey, gateAt, destinations } from './journey.js';
 import { HOURS } from '../life/calendar.js';
+import { eyes } from './gaze.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), EYE = { car: 1.22, motor: 1.95, plane: 1.75, steamer: 5.3 }, GO = { car: 'Drive the car', motor: 'Drive the motor car', plane: 'Fly the plane', steamer: 'Board the steamship' };
 // Is a point within e metres of something of this length and width that looks towards (sin yaw, cos yaw)?
 const beside = (q, C, x, z, e) => { const X = x - q.x, Z = z - q.z, s = Math.sin(q.yaw), c = Math.cos(q.yaw); return Math.abs(X * s + Z * c) < (C.long || 2) + e && Math.abs(X * c - Z * s) < (C.fly ? 1 : C.wide || 2.3) + e; };
@@ -17,8 +18,8 @@ export class Garage {
   // ---- what the act button offers
   offer(f) {
     const h = this.h, H = this.H, b = h.boat; if (this.trip) return this.trip.last && this.trip.last.stands ? { t: 'Get off', go: () => this.leave() } : { t: 'Skip the rest of the way', go: () => this.skip() }; if (b) return { ...(H.arms.on ? { other: H.arms.offer(b.item).other } : {}), t: b.fly && b.air ? 'Jump out' : b.item && ITEMS[b.item.k].boat ? 'Leave the ship' : 'Get out', go: () => this.leave() };
-    for (const q of H.S.book.placed) { const C = ITEMS[q.k].craft; if (C && beside(q, C, h.x, h.z, 1.5) && Math.abs(q.y - h.y) < 4) return MACHINES[q.k] ? H.arms.offer(q) : { t: GO[q.k], go: () => this.board(q) }; }
-    const c = this._street(h.x, h.z, 1.4); if (c) return { t: 'Take the car', go: () => this.take(c) }; const g = gateAt(H.L.life, h.x, h.z, h.y); if (g && H.L.life.realm(g.t.k).era > 4) { void f; return { t: { rail: 'Take a train', sea: 'Take a ship', air: 'Take a flight' }[g.kind], go: () => H.app.ui.mortal.tickets(g, this.places(g)) }; } return null;
+    for (const q of H.S.book.placed) { const C = ITEMS[q.k].craft; if (C && beside(q, C, h.x, h.z, 1.5) && Math.abs(q.y - h.y) < 4 && eyes(H, q.x, q.y - 0.5, q.z, Math.max(1, (C.long || 2) * 0.9), 3.5)) return MACHINES[q.k] ? H.arms.offer(q) : { t: GO[q.k], go: () => this.board(q) }; }
+    const c = this._street(h.x, h.z, 1.4); if (c && eyes(H, c.v.x, h.y - 0.5, c.v.z, 1.9, 2.2)) return { t: 'Take the car', go: () => this.take(c) }; const g = gateAt(H.L.life, h.x, h.z, h.y); if (g && H.L.life.realm(g.t.k).era > 4) { void f; return { t: { rail: 'Take a train', sea: 'Take a ship', air: 'Take a flight' }[g.kind], go: () => H.app.ui.mortal.tickets(g, this.places(g)) }; } return null;
   }
   places(g) { const T = this.T; T.cx = this.h.x; T.cz = this.h.z; if (g.kind === 'sea') for (let i = 0; i < 24 && (T.halfway || !i); i++) { T.laneT = 0; T._lanes(); } for (const r of this.H.L.life.rails) { T.asked = 0; if (g.kind === 'rail') T._line(r); } T.asked = 0; return destinations(this.H.L.life, T, g.kind, g.t); }
   // At the counter inside a station or an airport.

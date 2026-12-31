@@ -8,6 +8,7 @@ import { THINGS } from '../render/things.js';
 import { goodsOf } from '../render/goods.js';
 import { glyph } from './glyphs.js';
 import { el } from './dom.js';
+import { SORTS, sortOf } from '../craft/wares.js';
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (u) => u * u * (3 - 2 * u), RAW = [168, 164, 160];
 // Where it glows most and wants the next blow: along the piece, from its middle.
 const SPOTS = [[0.02, 0], [-0.085, 0.012], [0.095, -0.01], [-0.03, -0.014], [0.055, 0.014], [-0.1, -0.006], [0.01, 0.01]];
@@ -21,7 +22,15 @@ export class AnvilWork {
   // ---- the book: all of it, or only what is made of one metal
   get metal() { const M = this.W.M; return METALS[M.stuff] ? M.stuff : ''; }
   sift(q) { return !this.metal || !!q.need[this.metal]; }
-  tags() { const M = this.W.M, m = M.m, of = this.metal, set = (k) => { M.stuff = k; this.W.draw(); }; return [el('div', { class: 'metals', role: 'radiogroup', 'aria-label': 'Metal' }, el('button', { role: 'radio', 'aria-checked': of ? 'false' : 'true', onclick: () => set('') }, 'All'), ...Object.entries(METALS).map(([k, q]) => el('button', { role: 'radio', 'aria-checked': of === k ? 'true' : 'false', 'aria-label': q.n, title: q.n, class: m.has(k) ? '' : 'none', html: glyph(k), onclick: () => set(of === k ? '' : k) }))), of ? el('p', { class: 'sum' }, `${METALS[of].n}, ${m.count(of)} in the bag.`) : null].filter(Boolean); }
+  tags() { const M = this.W.M, m = M.m, of = this.metal, set = (k) => { M.stuff = k; this.W.draw(); }, old = this.row0, row = this.row0 = el('div', { class: 'metals', role: 'radiogroup', 'aria-label': 'Metal' }, el('button', { role: 'radio', 'aria-checked': of ? 'false' : 'true', onclick: () => set('') }, 'All'), ...Object.entries(METALS).map(([k, q]) => el('button', { role: 'radio', 'aria-checked': of === k ? 'true' : 'false', 'aria-label': q.n, title: q.n, class: m.has(k) ? '' : 'none', html: glyph(k), onclick: () => set(of === k ? '' : k) }))); /* the row stays where it was moved to, but what is chosen is seen */ const x = old ? old.scrollLeft : 0; setTimeout(() => { row.scrollLeft = x; const b = row.querySelector('[aria-checked=true]'); if (b && (b.offsetLeft < row.scrollLeft || b.offsetLeft + b.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = b.offsetLeft - row.clientWidth / 2; }, 0); return [row]; }
+  // The page of the book: at the side what kind of thing it shall be, all of them as small pictures, and below the one that was
+  // chosen, with everything it takes. all: what can be shown, best first, acts(q): the buttons for one of them
+  shelf(all, can, acts) {
+    const W = this.W, M = W.M, sorts = SORTS.filter(([k]) => all.some((q) => sortOf(q.out) === k)); if (!sorts.some(([k]) => k === M.sort)) M.sort = ''; const list = all.filter((q) => !M.sort || sortOf(q.out) === M.sort), y = this.grid ? this.grid.scrollTop : 0, pick = W.want && list.includes(W.want) ? W.want : list.find((q) => q === this.look) || list[0] || null; this.look = pick;
+    const side = el('div', { class: 'sorts', role: 'radiogroup', 'aria-label': 'Kind of thing' }, ...[['', 'All'], ...sorts].map(([k, n, id]) => el('button', { role: 'radio', 'aria-checked': k === (M.sort || '') ? 'true' : 'false', onclick: () => { M.sort = k; this.grid = null; W.draw(); }, html: `${id ? glyph(id) : ''}<span>${n}</span>` })));
+    const grid = el('div', { class: 'wrights' }, ...list.map((q) => el('button', { class: `wrought${can(q) ? '' : ' cannot'}`, 'aria-pressed': q === pick ? 'true' : 'false', 'data-out': q.out, onclick: () => { this.look = q; if (W.want && W.want !== q) W.want = null; W.draw(); }, html: `${glyph(q.out)}<b>${ITEMS[q.out].n}</b>` }))); if (!list.length) grid.append(el('p', { class: 'none' }, 'Nothing can be made here with what you carry.'));
+    this.grid = grid; setTimeout(() => { if (this.grid === grid) grid.scrollTop = y; }, 0); return [el('div', { class: 'smithy' }, side, grid), pick ? el('div', { class: 'pickup' }, M.recipe(pick, can(pick), acts(pick))) : ''];
+  }
   // Whoever lays a bar on the anvil wants to know what comes of it: the book opens there.
   thinks() { const W = this.W, k = [...W.laid.keys()].find((id) => METALS[id]) || ''; if (k === this.was || W.want) return; const now = k || (W.M.stuff === this.was ? '' : W.M.stuff); this.was = k; if (W.M.stuff !== now) { W.M.stuff = now; W.draw(); } }
   // ---- what stands there

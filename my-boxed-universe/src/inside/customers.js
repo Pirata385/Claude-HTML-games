@@ -31,7 +31,7 @@ export class Customers {
     if (b.step === 2) { const d = b.deal; if (this.S.sell(q, d)) { this.H.say(`${a.who.name} buys ${low(d.id, d.n)}.`); this.H.learn('speech', 0.6 + d.cost * 0.01); V.wares(); this.pay(); } this.leave(a); return; }
     if (b.step === 3) { if (b.fetch) { const o = b.fetch; if (q.orders.includes(o)) { this.S.done(q, o); this.H.m.bond(o.who.key, 5, { who: this.H.known(a) }); this.H.say(`${a.who.name} fetches the ${low(o.item, o.n)}.`); this.pay(); } this.leave(a); return; } /* somebody with a wish does not go away at once */ if (b.ill || (b.ask && q.asks.includes(b.ask))) { a.act = 'talk'; a.wait = 2; return; } this.leave(a); return; } this.leave(a);
   }
-  // What is in the till goes into the purse of whoever stands beside it.
-  pay() { const q = this.q, m = this.H.m, n = q && m ? Math.floor(q.till) : 0; if (n < 1) return 0; q.till -= n; m.gold += n; this.H.say(`+${n} coins`); this.V.app.sound.play('tap', 0.7); this.H.hud.fresh(); this.V.app.changed(); return n; }
+  // What is in the till goes into the purse of whoever stands beside it, but not the wage of whoever helps here.
+  pay() { const q = this.q, m = this.H.m, n = q && m ? this.S.mine(q) : 0; if (n < 1) return 0; q.till -= n; m.gold += n; this.H.say(`+${n} coins`); this.V.app.sound.play('tap', 0.7); this.H.hud.fresh(); this.V.app.changed(); return n; }
 }
 export const hoursTo = (y, now) => Math.max(0, Math.round((y - now) * HOURS_PER_YEAR));

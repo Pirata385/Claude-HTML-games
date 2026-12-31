@@ -87,7 +87,7 @@ export function buildTile(world, lvl, ix, iz, opt = {}) {
   const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep)) || heights(world, x0, z0, step);
   t.water = waterMesh(x0, step, t.H, t.W, n, t.F); delete t.H; delete t.W; delete t.F;
   // quick: only the ground itself, for a hole somebody is waiting to see. Trees and grass follow in a moment.
-  if (opt.quick) { t.quick = true; t.props = t.start = null; } else { const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; } t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE);
+  if (opt.quick) { t.quick = true; t.props = t.start = null; } else { const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; } t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE); t.mouth = T > LEAF_SIZE && T <= 512 && !opt.quick && gapes(world, x0, z0, T);
   let min = 1e9, max = -1e9; for (let i = 1; i < t.pos.length; i += 3) { const v = t.pos[i]; if (v < min) min = v; if (v > max) max = v; } t.min = min; t.max = Math.max(max, t.water ? 0 : max); return t;
 }
 
@@ -103,20 +103,26 @@ function heights(world, x0, z0, step) {
   let v = n * n; const drop = step * 1.6 + 0.4; const skirt = (at, flip) => { const s = v; for (let i = 0; i < n; i++) { const k = at(i); o.pos[v * 3] = o.pos[k * 3]; o.pos[v * 3 + 1] = o.pos[k * 3 + 1] - drop; o.pos[v * 3 + 2] = o.pos[k * 3 + 2]; for (let e = 0; e < 4; e++) { o.nrm[v * 4 + e] = o.nrm[k * 4 + e]; o.col[v * 4 + e] = o.col[k * 4 + e]; o.mat[v * 4 + e] = o.mat[k * 4 + e]; } v++; } for (let i = 0; i < RES; i++) { const a = at(i), b = at(i + 1), c = s + i, d = c + 1; if (flip) { idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = d; idx[q++] = c; } else { idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; } } };
   skirt((i) => i, true); skirt((i) => RES * n + i, false); skirt((i) => i * n, false); skirt((i) => i * n + RES, true);
   let F = null; for (let k = 0; k < n * n; k++) if (!(W[k] > H[k])) { if (SS[k].lost) { F = F || new Float32Array(n * n).fill(NOWATER); F[k] = H[k]; } H[k] = SS[k].h0; if (SS[k].lost) W[k] = NOWATER; } // depth for the water: a dry hole counts as its old ground
-  return { plain: true, pos: o.pos, nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: idx.length, H, W, F, bottom: 0 };
+  const low = new Float32Array(64).fill(1e9), b4 = RES / 8; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const y = o.pos[(j * n + i) * 3 + 1] - 0.05; for (let b = Math.max(0, Math.ceil(j / b4) - 1); b <= Math.min(7, Math.floor(j / b4)); b++) for (let a = Math.max(0, Math.ceil(i / b4) - 1); a <= Math.min(7, Math.floor(i / b4)); a++) if (y < low[b * 8 + a]) low[b * 8 + a] = y; }
+  return { low, plain: true, pos: o.pos, nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: idx.length, H, W, F, bottom: 0 };
 }
 
 // Surface nets over a 34 x 34 column of 1 m samples. Enclosed caves go to the end of the index list (from `hidden`).
 // span: [low, high] when the camera is under the ground: the rock is needed between these heights, wherever the surface is.
 const MEMO = new Map();
 export const forget = () => MEMO.clear();
+// Can there be a way into the rock on this square at all? Caves keep a roof over themselves nearly everywhere, but not under all hills,
+// and never on a cliff. It takes a hundredth of the time of finding out for certain, and it never says no where there is one.
+export function mayOpen(world, x0, z0) { const N = 18, H = new Float32Array(N * N); for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) { const x = x0 - 1 + a * 2, z = z0 - 1 + b * 2, S = world.sample(x, z, 1), h = H[b * N + a] = S.h0; if (world.roof(x, z, S) < 1.5 || (a && Math.abs(h - H[b * N + a - 1]) > 4) || (b && Math.abs(h - H[(b - 1) * N + a]) > 4)) return true; } return false; }
+// Is there one that can be seen from far away? For squares that are too coarse to show it, so that they are drawn finer.
+export function gapes(world, x0, z0, T) { const st = T > 256 ? 8 : 4; let need = T > 256 ? 2 : 3; /* not for every crack */ const S = world.wrap ? 0 : world.half - 1; for (let z = z0 + st / 2; z < z0 + T; z += st) for (let x = x0 + st / 2; x < x0 + T; x += st) if (!(S && (Math.abs(x) > S || Math.abs(z) > S)) && world.open(x, z) && !--need) return true; return false; }
 // Takes away what stood in the ground that holes have removed. props: eight numbers each, the fourth is the size.
 export function unroot(props, ops) { for (let i = 0; i < props.length; i += 8) for (const o of ops) { const x = props[i] - o[0], y = props[i + 1] - o[1], z = props[i + 2] - o[2], r = o[3] + 0.35; if (x * x + y * y + z * z < r * r) { props[i + 3] = 0; break; } } }
 function volume(world, x0, z0, depth, enclosed, span) {
   const N = 34, n = RES + 1, ed = world.edits, ny0 = (lo) => Math.floor((Math.max(Math.floor(world.floor) - 2, Math.floor(span ? Math.min(lo - 8, span[0]) : lo - depth))) / 8) * 8, top = (lo, hi) => (span && lo - 8 > span[1] ? Math.ceil(span[1]) : Math.ceil(hi) + 2), at = (i, j, k) => (k * N + i) * ny + j;
   // What was worked out before is kept: a hole that is dug changes a few cells of it, and nothing has to be asked anew.
   const key = `${x0}|${z0}|${depth}|${span ? span.join() : ''}`, reaches = (o) => o[0] + o[3] + 2 > x0 - 2 && o[0] - o[3] - 2 < x0 + 34 && o[2] + o[3] + 2 > z0 - 2 && o[2] - o[3] - 2 < z0 + 34; let memo = MEMO.get(key); if (memo && (memo.world !== world || memo.turn !== ed.turn || memo.count > ed.ops.length)) memo = null; let news = null; if (memo) { news = ed.ops.slice(memo.count).filter(reaches); let lo = memo.lo; for (const o of news) lo = Math.min(lo, o[1] - o[3]); if (ny0(lo) !== memo.y0 || top(lo, memo.hi) !== memo.y1) memo = null; else memo.lo = lo; }
-  const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : [], col = (i, k) => { const S = world.sample(x0 + i - 1, z0 + k - 1, 1); return { h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: 0, lost: S.lost }; }; let cols, y0, y1, ny, D, ops;
+  const deep = world.deep ? world.deep.partsIn(x0 - 4, z0 - 4, x0 + 36, z0 + 36) : []; if (!enclosed && !deep.length && !(ed.any && ed.opsIn(x0 - 2, z0 - 2, x0 + 34, z0 + 34).length) && !mayOpen(world, x0, z0)) return null; const col = (i, k) => { const S = world.sample(x0 + i - 1, z0 + k - 1, 1); return { h0: S.h0, h: S.h, water: S.water, bank: S.bank, mi: S.mi, rug: S.rug, roof: 0, lost: S.lost }; }; let cols, y0, y1, ny, D, ops;
   if (memo) {
     ({ cols, y0, y1, D } = memo); ny = y1 - y0 + 1; for (const o of news) { const [ox, oy, oz, r] = o, i0 = Math.max(0, Math.floor(ox - x0 + 1 - r - 2)), i1 = Math.min(N - 1, Math.ceil(ox - x0 + 1 + r + 2)), k0 = Math.max(0, Math.floor(oz - z0 + 1 - r - 2)), k1 = Math.min(N - 1, Math.ceil(oz - z0 + 1 + r + 2)); for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
       const q = k * N + i, was = cols[q], c = col(i, k); c.roof = was.roof; cols[q] = c; const x = x0 + i - 1, z = z0 + k - 1, dx = x - ox, dz = z - oz; for (let j = Math.max(0, Math.floor(oy - r - 2 - y0)), e = Math.min(ny - 1, Math.ceil(oy + r + 2 - y0)); j <= e; j++) { const y = y0 + j, p = at(i, j, k); if (c.h0 - y <= -40) continue; const dy = y - oy, s = Math.sqrt(dx * dx + dy * dy + dz * dz) - r; let d = D[p]; if (!(s < d && s < 2)) continue; d = s; const bed = world.floor - y; if (bed > d) d = bed; if (j < 2) d = Math.max(d, 1); if (d === 0) d = 1e-4; D[p] = d; } } }
@@ -183,7 +189,9 @@ function volume(world, x0, z0, depth, enclosed, span) {
   const Big = vn > 65535 ? Uint32Array : Uint16Array, idx = new Big(shown.length + hid.length); idx.set(shown); idx.set(hid, shown.length);
   // From afar its shadow is cast by a coarse sheet over the ground.
   let cast = null; if (!enclosed) { const g = RES / 2 + 1; cast = new Float32Array(g * g * 3); for (let k = 0; k < g; k++) for (let i = 0; i < g; i++) { const e = (k * g + i) * 3; cast[e] = i * 2; cast[e + 1] = cols[(k * 2 + 1) * N + i * 2 + 1].h - 0.35; cast[e + 2] = k * 2; } }
-  return { lit, pos: Float32Array.from(pos), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, F, bottom: y0, cast };
+  // How high it is solid without a gap (render/sight.js): not at all where daylight goes down into it, or where somebody dug.
+  const low = new Float32Array(64).fill(1e9), b4 = RES / 8; for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const h = Math.min(cols[k * N + i].h, cols[k * N + i].h0), q = at(i, 0, k); let y = h - 0.7; for (let j = Math.min(ny - 1, Math.floor(h - 0.75 - y0)); j > 1; j--) if (seen[q + j] || (ops.length && D[q + j] < 0)) { y = -1e9; break; } for (let b = Math.max(0, Math.ceil((k - 2) / b4) - 1); b <= Math.min(7, Math.floor(k / b4)); b++) for (let a = Math.max(0, Math.ceil((i - 2) / b4) - 1); a <= Math.min(7, Math.floor(i / b4)); a++) if (y < low[b * 8 + a]) low[b * 8 + a] = y; }
+  return { low, lit, pos: Float32Array.from(pos), nrm: o.nrm, col: o.col, mat: o.mat, idx, hidden: shown.length, H, W, F, bottom: y0, cast };
 }
 // cube edges: corner a, corner b, start xyz, direction xyz. Corner bits: 1 = x, 2 = y, 4 = z
 const EDGES = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) EDGES.push([a, a | b, a & 1, (a >> 1) & 1, (a >> 2) & 1, b === 1 ? 1 : 0, b === 2 ? 1 : 0, b === 4 ? 1 : 0]);

@@ -2,6 +2,7 @@
 import { KIT, spread } from './kit.js';
 import { priceOf } from './homes.js';
 import { ITEMS } from '../mortal/items.js';
+import { eyes } from '../mortal/gaze.js';
 export class Furnish {
   constructor(visit) { this.V = visit; this.on = false; this.id = null; this.p = null; this.turn = 0; this.c = 0; this.at = null; this.ok = false; this.t = 0; this.was = null; }
   get homes() { return this.V.L.stead.homes; } get h() { return this.V.own; } get m() { return this.V.r.me; }
@@ -25,7 +26,7 @@ export class Furnish {
     V.app.sound.play('thud', 0.6); V.refit(); this.t = 0; V.app.changed();
   }
   // The piece in front that could be moved.
-  aimed(f) { const V = this.V, H = V.hall, h = V.r.hero; let best = null, m = 1e9; for (const p of this.h.props) { const K = KIT[p.k], [x, y, z] = H.world(p), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), on = (dx * f[0] + dz * f[1]) / (d || 1); if (Math.abs(y - (K.hang || 0) - (K.ceil ? 3 : 0) - h.y) > 1.8 || d > Math.max(K.w, K.d) / 2 + 1.6 || on < (d < 0.8 ? -0.2 : 0.45)) continue; const s = d - on * 1.2 + (K.flat ? 0.8 : 0); if (s < m) { m = s; best = p; } } return best; }
+  aimed(f) { const V = this.V, H = V.hall, h = V.r.hero; let best = null, m = 1e9; for (const p of this.h.props) { const K = KIT[p.k], [x, y, z] = H.world(p), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), on = (dx * f[0] + dz * f[1]) / (d || 1); if (Math.abs(y - (K.hang || 0) - (K.ceil ? 3 : 0) - h.y) > 1.8 || d > Math.max(K.w, K.d) / 2 + 1.6 || on < (d < 0.8 ? -0.2 : 0.45)) continue; const s = d - on * 1.2 + (K.flat ? 0.8 : 0); if (s < m && eyes(V.H, x, y, z, Math.max(K.w, K.d) / 2, Math.max(0.2, K.h))) { m = s; best = p; } } return best; }
   offer(f) { if (this.id) return { t: this.ok ? `Set down the ${KIT[this.id].n.toLowerCase()}` : 'No room for it here', go: () => this.put() }; const p = this.aimed(f); return p ? { t: `Move the ${KIT[p.k].n.toLowerCase()}`, go: () => this.lift(p) } : null; }
   tick(dt) {
     if (!this.on || (this.t -= dt) > 0) return; this.t = 0.07; const V = this.V, h = V.r.hero, H = V.hall; if (!this.id) { V.view.refresh(); return; } const f = [-Math.sin(V.r.yaw), -Math.cos(V.r.yaw)], x = h.x - H.x, y = h.y - H.y, z = h.z - H.z, a = this.at = this.homes.aim(H.plan, this.id, x, y, z, f, this.turn); if (!a) { this.ok = false; V.view.refresh(); return; }

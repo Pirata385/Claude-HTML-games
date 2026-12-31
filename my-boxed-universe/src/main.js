@@ -24,7 +24,7 @@ import { Tools } from './god/tools.js';
 import { Input } from './god/input.js';
 import { Store } from './save/store.js';
 import { packBox, unpackBox, cleanBox } from './save/file.js';
-import { loadSettings, saveSettings, PRESETS, Pace, thinner } from './save/settings.js';
+import { loadSettings, saveSettings, PRESETS, Pace, thinner, stretch } from './save/settings.js';
 import { Living } from './life/living.js';
 import { Sound } from './audio/sound.js';
 import { Keys } from './save/lock.js';
@@ -44,7 +44,7 @@ const TURN = Math.PI / 4, wait = (ms) => new Promise((r) => setTimeout(r, ms)), 
 
 class App {
   constructor() {
-    this.settings = loadSettings(); this.pace = new Pace(); this.gfx = new Gfx(document.getElementById('view')); this.q = { ...PRESETS[this.settings.quality] };
+    this.settings = loadSettings(); this.pace = new Pace(); this.gfx = new Gfx(document.getElementById('view')); this.q = stretch(PRESETS[this.settings.quality], this.settings.reach);
     this.pool = new Pool(clamp((navigator.hardwareConcurrency || 4) - 1, 1, this.q.workers), (m) => this.message(m)); this.terrain = new Terrain(this.pool, this.q); this.orders = new Orders((m) => this.pool.units[0].send(m)); this.pool.onRestart = () => { if (!this.orders.again()) this.terrain.resend(); };
     this.roomU = roomUniforms(); this.root = new THREE.Group(); this.root.matrixAutoUpdate = false; this.shellGroup = new THREE.Group(); this.root.add(this.shellGroup); this.room = buildRoom(this.roomU); this.root.add(this.room); this.slots = [];
     for (let i = 0; i < 3; i++) { const g = new THREE.Group(); g.position.x = slotX(i); g.rotation.y = -TURN; const box = new Box(this.roomU), mark = buildSlot(this.roomU), prev = new PreviewMesh(this.roomU), dark = new Void(); g.add(box.group, mark, prev.group, dark.group); this.shellGroup.add(g); this.slots.push({ g, box, mark, prev, void: dark, open: 0, want: 0, data: null }); }
@@ -58,7 +58,7 @@ class App {
   // The band looks up five times a second. While a world is being made it goes on with what it plays.
   _band(dt) { if ((this.musicT -= dt) > 0) return; this.musicT = 0.2; const s = scene(this); if (s) this.tone = [moodOf(s), s.mode === 'menu' || s.mode === 'bench' ? 'basement' : this.planet ? this.world.m.params.seed : this.cosmos.on ? this.cosmos.seed : this.world.m.params.seed, this.planet ? this.world.m.params.planet.kind : '']; if (this.tone) this.music.update(...this.tone); }
   applySettings() {
-    const s = this.settings; if (!s.auto || this.gfx.pixels !== s.pixels || this.level !== s.quality) { this.pace.reset(); this.gfx.scaleDown = 1; } this.level = s.quality; this.thin = this.pace.thin; Object.assign(this.q, thinner(PRESETS[s.quality], this.thin)); this.gfx.lines = this.q.lines; this.gfx.pixels = s.pixels; this.gfx.resize(); const sh = s.shadows ? Math.max(this.q.shadow, s.pixels === 'ultra' ? 1536 : 0) : 0; if (this.gfx.shadowSize !== sh) this.gfx.setShadow(sh); U.uGrass.value = this.q.grassFar; this.sound.setReserve(this.settings.reserve); this.sound.setVolume(s.volume); this.music.setVolume(s.music); this.terrain.sig = -1; saveSettings(s);
+    const s = this.settings; if (!s.auto || this.gfx.pixels !== s.pixels || this.level !== s.quality) { this.pace.reset(); this.gfx.scaleDown = 1; } this.level = s.quality; this.thin = this.pace.thin; Object.assign(this.q, thinner(stretch(PRESETS[s.quality], s.reach), this.thin)); this.gfx.lines = this.q.lines; this.gfx.pixels = s.pixels; this.gfx.resize(); const sh = s.shadows ? Math.max(this.q.shadow, s.pixels === 'ultra' ? 1536 : 0) : 0; if (this.gfx.shadowSize !== sh) this.gfx.setShadow(sh); U.uGrass.value = this.q.grassFar; this.sound.setReserve(this.settings.reserve); this.sound.setVolume(s.volume); this.music.setVolume(s.music); this.terrain.sig = -1; saveSettings(s);
   }
 
   // Phones take the graphics chip away when memory runs short. Everything is written down, and the page starts again.
@@ -126,7 +126,7 @@ class App {
   // ---- frame
   loop(t) { requestAnimationFrame((q) => this.loop(q)); if (document.hidden || this.ui.upright) return; const raw = this.last ? (t - this.last) / 1000 : 0.016; this.last = t; const s = performance.now(); this.tick(Math.min(raw, 0.1)); this.cpu = (this.cpu || 0) * 0.93 + (performance.now() - s) * 0.07; this._pace(raw * 1000); }
   _pace(ms) {
-    if (!(ms > 0 && ms < 500)) return; this.times.push(ms); if (this.times.length < 45) return; const avg = this.times.reduce((a, b) => a + b, 0) / this.times.length; this.fps = 1000 / avg; this.times.length = 0; if (this.settings.auto && (this.mode === 'play' || this.mode === 'bench' || this.mode === 'space')) { if (this.pace.feel(avg, performance.now() / 1000)) { this.gfx.scaleDown = this.pace.scale; this.gfx.resize(); if (this.thin !== this.pace.thin) { this.thin = this.pace.thin; Object.assign(this.q, thinner(PRESETS[this.settings.quality], this.thin)); U.uGrass.value = this.q.grassFar; this.terrain.sig = -1; } } } this.ui.stats();
+    if (!(ms > 0 && ms < 500)) return; this.times.push(ms); if (this.times.length < 45) return; const avg = this.times.reduce((a, b) => a + b, 0) / this.times.length; this.fps = 1000 / avg; this.times.length = 0; if (this.settings.auto && (this.mode === 'play' || this.mode === 'bench' || this.mode === 'space')) { if (this.pace.feel(avg, performance.now() / 1000)) { this.gfx.scaleDown = this.pace.scale; this.gfx.resize(); if (this.thin !== this.pace.thin) { this.thin = this.pace.thin; Object.assign(this.q, thinner(stretch(PRESETS[this.settings.quality], this.settings.reach), this.thin)); U.uGrass.value = this.q.grassFar; this.terrain.sig = -1; } } } this.ui.stats();
   }
   tick(dt) {
     this.gfx.wells.tick(dt);

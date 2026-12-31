@@ -1464,3 +1464,18 @@ Pedidos do dono do jogo depois de jogar a 2.7.0.
 - **Tocha:** na terceira pessoa é a mão esquerda que a levanta, com a chama para cima.
 - **Lojas:** o jogador pode fechar a sua (`q.shut`): ninguém compra nem encomenda, mas o que está separado ainda é buscado. A do minerador perdeu a bigorna, e a do diplomata ganhou uma bancada de trabalho.
 - Testes: `tweaks`, e um novo em `caravans`; cenas: `birds` e `follow`.
+
+# Correções, minérios e distância (2.7.2, dezembro de 2026)
+
+- **Árvores que sumiam depois de uma caverna:** as formas das plantas ficam em duas texturas (`src/render/plants.js`). Embaixo da terra nada é desenhado, então o que era guardado várias vezes seguidas perdia as linhas anteriores, e uma textura que crescia chegava quase vazia à placa de vídeo. Agora o que não foi enviado espera, e uma textura nova vai inteira.
+- **Memória:** oito segundos depois de sair de uma caverna, os pedaços de rocha que ninguém vê são soltos e os workers esquecem o que calcularam (`Terrain._air`, mensagem `rest`). Em dez cavernas a memória do jogo vai de 68 para 73 MB e para aí.
+- **Entradas de cavernas e buracos:** `mayOpen` pergunta em 0,08 ms se um pedaço pode ter abertura (nunca diz não por engano), e só então a rocha é calculada. Pedaços grossos sabem que há uma caverna neles (`gapes`, `tile.mouth`). O alcance (`q.mouth`) cresce com a altura e a velocidade (`terrain.high`), e o que está à frente do voo é pedido antes (`terrain.lead`). Acima de uns 130 m as cavernas eram desligadas; não são mais. Medido: a 170 km/h a entrada aparece a 303 m (antes 106), a 380 km/h a 248 m (antes 51).
+- **Minérios (`src/mortal/ore.js`):** 1 a 5 rochas por veio, 2 ou 3 em 68% deles (`heap`). As pedras com `few` mantêm o número antigo. Do ferro para cima há `core`: a profundidade a partir da qual o minério é tão comum quanto antes; no começo da faixa são 30% (`wealth`). Dois veios do mesmo minério não ficam colados (`crowded`). Em mundos salvos só somem rochas, nenhuma muda. Há cerca de 45% do minério comum de antes e 90% das pedras raras.
+- **64 por espaço (`STACK`):** bolsa, bolsas da montaria, baús e estantes da loja. Pilhas antigas de até 99 são divididas enquanto há lugar (`divide`); o que não acha lugar fica como está.
+- **Estantes da loja:** quando a pilha enche, começa outra do mesmo item, com o mesmo preço (`Shops.price`). O freguês escolhe por tipo, não por pilha.
+- **Contratado:** entrar na loja esvaziava o caixa, e no segundo dia sem salário ele ia embora. Agora o salário fica no caixa (`Shops.mine`), o que falta sai da bolsa do dono (`purse`), e quem está na rua é chamado para dentro (`Visit._helper`).
+- **Fechar a loja:** botão na aba Business.
+- **Bigorna:** o livro mostra os tipos ao lado (`src/craft/wares.js`), tudo em figuras pequenas e, embaixo, o que a escolhida pede. No celular cabem 16 onde cabia uma.
+- **Primeira pessoa:** o aviso de ação só aparece quando o olhar passa pela coisa (`src/mortal/gaze.js`).
+- **Render distance:** cinco passos (`REACH`, `stretch`); Normal é igual ao que era.
+- Testes: `stacks`, `wares`, `gaze`, novos em `ore`, `tile`, `plants` e `settings`; cenas: `gaze` e `mouths`.

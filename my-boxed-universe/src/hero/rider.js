@@ -28,6 +28,7 @@ import { specOf } from '../mortal/star.js';
 import { GIFTS } from '../mortal/kin.js';
 import { humanAge } from '../life/ages.js';
 import { follow } from '../mortal/citizen.js';
+import { bodied } from '../creatures/folk.js';
 const NONE = [];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), face = (dx, dz) => Math.atan2(-dx, dz);
 // Below the ground only stands who has been there: a mortal who was left in a cave and is taken up again. Returns the height or null.
@@ -53,7 +54,7 @@ export class Rider {
   quit() { if (this.mortal) { if (this.powers === this.gods) { this.gods.use(false); this.gods.stop(); this.powers = this.hands; } this.hands.stop(); return; } this.gods.stop(); if (this.soul) { this._keep(); this.hands.stop(); this.soul = null; } this.powers = this.gods; }
   dressUp(look) { this.look = cleanLook(look); this.redress(); }
   // A mortal as they were born or found, before any mirror and any wardrobe.
-  plain(m) { const l = this.app.living.life, t = l.town(m.town), k = t && l.realm(t.k); return m.look ? (m.blood ? dressSelf({ ...m.look, cape: false }, m.blood) : dressHero({ ...m.look, cape: false })) : (m.blood ? dressAzhuran : dress)({ blood: m.blood, own: true, roll: m.roll, cul: m.cul, era: k ? k.era : 1, job: m.job === 'stranger' ? 'gatherer' : m.job, sex: m.sex, old: clamp((humanAge(m.age, m.cul) - 40) / 30, 0, 1), banner: k ? BANNERS[k.color] : undefined }); }
+  plain(m) { const l = this.app.living.life, t = l.town(m.town), k = t && l.realm(t.k); return m.look ? (m.blood ? dressSelf({ ...m.look, cape: false }, m.blood) : bodied(dressHero({ ...m.look, cape: false }), m.cul)) : (m.blood ? dressAzhuran : dress)({ blood: m.blood, own: true, roll: m.roll, cul: m.cul, era: k ? k.era : 1, job: m.job === 'stranger' ? 'gatherer' : m.job, sex: m.sex, old: clamp((humanAge(m.age, m.cul) - 40) / 30, 0, 1), banner: k ? BANNERS[k.color] : undefined }); }
   // Clothes and what the hands hold.
   redress() {
     const m = this.mortal, l = this.app.living.life; useDyes((m || this.soul || {}).dyes); if (!m || !l) { this.body.blood = null; this.body.dress = dressHero(this.look); this.body.st.hold = 0; if (this.soul && this.powers === this.hands) { const g = {}; for (const s in this.soul.gear) g[s] = this.soul.gear[s] ? ITEMS[this.soul.gear[s]] : null; if (g.body && g.body.look === 'robe') g.body = { ...g.body, ...robeOf(this.soul) }; this.body.dress = dressSoul(this.look, g); /* the cape and the crown stay, unless something else is worn there */ this.body.st.hold = this.body.dress.like || this.body.dress.hold; } return; } const own = this.plain(m), base = m.cut ? barbered(own, m.cut) : own, g = {}; for (const s in m.gear) g[s] = m.gear[s] && !(s === 'hand' && m.bare > 0) ? ITEMS[m.gear[s]] : null; if (g.body && g.body.look === 'robe') g.body = { ...g.body, ...robeOf(m) }; if (g.body && g.body.look === 'legion') g.body = { ...g.body, high: !!(m.career && m.career.r > 3) }; this.body.blood = m.blood || null; this.body.dress = dressMortal(base, g, { show: m.show, wings: !!(m.blood && m.blood.wings) }); this.body.dress = this.hands.recoil.paint(this.hands.skills.paint(this.hands.mage.paint(this.hands.adept.paint(this.body.dress)))); this.body.dress.claws = !!m.blood; this.body.st.hold = this.body.dress.like || this.body.dress.hold;

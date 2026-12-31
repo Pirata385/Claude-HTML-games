@@ -10,7 +10,7 @@ import { hoursTo } from '../inside/customers.js';
 import { hallOf } from '../life/halls.js';
 import { countIn, takeOut, putIn } from '../craft/stow.js';
 import { CROPS, ripeOf, hoursLeft, thirsty } from '../mortal/fields.js';
-import { eraName, raceOf } from '../life/races.js';
+import { eraName, raceOf, refuses } from '../life/races.js';
 import { ERAS } from '../life/eras.js';
 import { LetterUi, titleOf } from './letters.js';
 import { DealUi } from './deals.js';
@@ -28,12 +28,12 @@ export class TradeUi {
   constructor(M) { this.M = M; this.tab = 'racks'; this.n = 1; this.post = new LetterUi(this); this.deals = new DealUi(this); }
   get app() { return this.M.app; } get m() { return this.M.m; } get l() { return this.M.l; } get H() { return this.M.H; } get S() { return this.app.living.stead.shops; } get V() { return this.app.rider.visit; }
   // ---- the shops of the townspeople (life/firms.js). What is on the racks and in the box of one of them, until the season turns.
-  box(t, f) { const B = this.M.stalls, s = Math.floor(this.l.year * 4), e = ageIn(this.l, t), id = `f${t.id}.${f.s}.${shopOf(f.id, e)}|${s}`; let S = B.get(id); if (!S) { if (B.size > 60) B.clear(); B.set(id, (S = { list: goodsOf(t, f, e, this.l.year), purse: boxOf(t, f, e) })); } return S; }
+  box(t, f) { const B = this.M.stalls, s = Math.floor(this.l.year * 4), e = ageIn(this.l, t), id = `f${t.id}.${f.s}.${shopOf(f.id, e, f.h)}|${s}`; let S = B.get(id); if (!S) { if (B.size > 60) B.clear(); B.set(id, (S = { list: goodsOf(t, f, e, this.l.year), purse: boxOf(t, f, e) })); } return S; }
   // Is this the owner of the shop in which the player stands?
   keeps(a) { return !!(this.V.on && this.V.firm && a.p && a.p.keeps); }
   stall(a = this.V.keeper) {
-    const V = this.V, f = V.firm, t = V.t; if (!f) return; if (!a) { this.M.say('Nobody is here to serve you.'); return; } const k = this.l.realm(t.k), e = ageIn(this.l, t), id = shopOf(f.id, e), l = needs(f.id).filter((i) => ITEMS[i]).slice(0, 4).map(low); a.heed = 6; if (k && this.m.law[k.id] >= 25) { this.M.say(`${a.who.name} knows your face, and sells you nothing.`, true); return; }
-    this.M.trade(a, { key: this.H._key(a), name: a.who.name, job: id }, t, e, { S: this.box(t, f), title: frontOf(f, e), pay: (i, tie, sp) => payFor(f.id, i, tie, sp), done: () => V.wares(), note: f.id === 'trader' ? 'Tap a thing to buy or sell it. A trader takes everything.' : `Tap a thing to buy or sell it. A ${nounOf(f, e)} pays well for ${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}, and has no use for what belongs in other shops.` });
+    const V = this.V, f = V.firm, t = V.t; if (!f) return; if (!a) { this.M.say('Nobody is here to serve you.'); return; } const k = this.l.realm(t.k), e = ageIn(this.l, t), id = shopOf(f.id, e, f.h), of = id === 'forager' ? id : f.id, l = needs(of).filter((i) => !refuses(t.cul, ITEMS[i])).filter((i) => ITEMS[i]).slice(0, 4).map(low); a.heed = 6; if (k && this.m.law[k.id] >= 25) { this.M.say(`${a.who.name} knows your face, and sells you nothing.`, true); return; }
+    this.M.trade(a, { key: this.H._key(a), name: a.who.name, job: id }, t, e, { S: this.box(t, f), title: frontOf(f, e), pay: (i, tie, sp) => (refuses(t.cul, ITEMS[i]) ? 0 : payFor(of, i, tie, sp)), done: () => V.wares(), note: f.id === 'trader' ? 'Tap a thing to buy or sell it. A trader takes everything.' : `Tap a thing to buy or sell it. A ${nounOf(f, e)} pays well for ${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}, and has no use for what belongs in other shops.` });
   }
   // A healer looks at what hurts.
   care(T, cost) { const m = this.m; if (m.gold < cost) { T.say(`${cost} coins. I cannot live on thanks, though I have tried.`); return; } m.gold -= cost; m.hp = m.maxHp; m.ill = 0; m.bond(T.key, 2); this.app.sound.play('bless', 0.5); this.M.fresh(); this.app.changed(); T.say(pickOf(['Hold still. There. That was the worst of it.', 'This will burn. It has burned. You may breathe again.', 'Whoever stitched you last time was in a hurry. I am not.'])); T.back(); }
@@ -72,7 +72,7 @@ export class TradeUi {
     }; draw(); this.M.sheet('office', 'tall office', seated(t) ? `Town hall of ${t.name}` : `The trades of ${t.name}`, body);
   }
   _land(t, draw) {
-    const m = this.m, S = this.S; if (S.list.length >= MOST) return [el('p', { class: 'note' }, `You keep ${MOST} workshops already. That is as many as one can look after.`)]; const P = S.plots(t);
+    if (t.camp) return [el('p', { class: 'note' }, 'A clan that wanders sells no land. The trade is yours all the same: take it to a town that stays where it is, and open your workshop there.')]; const m = this.m, S = this.S; if (S.list.length >= MOST) return [el('p', { class: 'note' }, `You keep ${MOST} workshops already. That is as many as one can look after.`)]; const P = S.plots(t);
     return [el('p', { class: 'note' }, `You buy the land and put up the workshop yourself, or pay for builders. The first one takes ${LEVELS[1].need.wood} wood and ${LEVELS[1].need.stone} stone, or ${LEVELS[1].coins} coins.`), el('div', { class: 'acts' }, el('button', { class: 'main', onclick: () => { const k = this.l.realm(t.k), id = m.calling.id; void draw; if (!this.M.survey.open({ t, what: 'work', title: 'A place for your workshop', b: { t: 'work', l: 1, s: FREE, e: k ? k.era : 0 }, start: P, stake: (x, z, r) => S.stake(t, x, z, r), buy: (p) => { if (m.gold < p.price || !S.claim(t, p, id, m)) return false; m.gold -= p.price; this.app.sound.play('lift', 0.6); this.M.fresh(); this.M.goalT = 0; this.app.changed(); this.M.say('It is yours. The corners are staked out, and it is on your compass.', true); return true; } })) this.M.say('There is not a patch left inside this town.', true); } }, P.length ? `Choose a place, from ${Math.min(...P.map((p) => p.price))} coins` : 'Choose a place'))];
   }
   // ---- the board where everything is pinned up

@@ -14,7 +14,7 @@ export const STONES = {
 };
 // What a furnace makes: [step: 0 copper and its like, 1 iron, 2 titanium ... 10 Vesperite and Dawndosite, seconds a bar takes on coal]
 export const MELT = { bronze: [0, 20], silver: [0, 25], gold: [0, 25], iron: [1, 40], steel: [1, 80], titanium: [2, 120], lead: [3, 160], platinum: [4, 220], chromium: [5, 300], cobalt: [6, 380], tungsten: [7, 480], corblue: [8, 600], corred: [8, 600], nephrite: [9, 760], vesperite: [10, 960], dawndosite: [10, 960] };
-export const COOK = { fish_cooked: 12, meat_cooked: 15, bread: 25, stew: 40, soup: 24, broth: 26, pie: 32, cake: 36 };
+export const COOK = { fish_cooked: 12, meat_cooked: 15, bread: 25, stew: 40, soup: 24, broth: 26, pie: 32, cake: 36, porridge: 22, rolls: 30, biscuits: 20, wanderpot: 38, flowertea: 14 };
 export const recipeFor = (out) => RECIPES.find((r) => r.out === out && (r.at === 'furnace' || r.at === 'fire'));
 // 1: just enough heat for this step. Colours add up, each by its own share.
 export const heatOf = (hot, step) => Object.entries(hot).reduce((s, [k, n]) => s + (STONES[k].need[step] ? n / STONES[k].need[step] : 0), 0);

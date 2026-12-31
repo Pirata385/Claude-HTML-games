@@ -3,6 +3,8 @@
 // the crowd (crowd.js), cart and tent are set down by mortal/stead.js.
 import { face } from './layout.js';
 import { clamp } from '../core/noise.js';
+import { hash2 } from '../core/rng.js';
+import { trekOf } from './nomads.js';
 export const MULE = 40, DRAUGHT = 'horse'; // its number among those who walk with a caravan
 export const camps = (u) => !!u && u.kind === 'caravan' && !u.post && u.state !== 'march';
 // The place that lies so far behind the first of a column, along the way it came.
@@ -28,8 +30,21 @@ export function curious(c, a) {
   const t = a.town, h = c.hour; if (h < 7 || h > 19) return false; const u = c.life.units.find((v) => v.kind === 'caravan' && v.state === 'rest' && v.from === t.id && v.camp); if (!u || c.rnd() > 0.13 || c.life.units.some((v) => v.state === 'siege' && v.to === t.id)) return false;
   const F = frame(u), r = c.rnd(), [x, z] = put(F, -2.2 + r * 3, 2 + c.rnd() * 1.3), [lx, lz] = put(F, -0.6, -0.8); a.carry = a.fighting = false; a.perch = 0; a.form = null; c._go(a, x, z, a.kid ? (r < 0.5 ? 'cheer' : '') : r < 0.55 ? 'talk' : 'gather', 7 + c.rnd() * 9, face(lx - x, lz - z)); return true;
 }
+// ---- a clan on the road (nomads.js): one ahead, the carts in the middle, everybody else on both sides of them.
+export const WAINS = [6.5, 15.5, 24.5]; // metres from the first of them to its carts
+const LANES = [-2.5, 2.5, -3.9, 3.9, -5.2, 5.2];
+// Where number i of the clan walks: [x, z, the way ahead]
+export function file(c, u, i) {
+  const n = i > 0 ? i - 1 : 0, back = i === 0 ? -1.4 : 0.8 + Math.floor(n / 6) * 2.6 + hash2(u.id, i, 5) * 1.9, [x, z] = behind(u, Math.max(0, back)), [X, Z] = behind(u, Math.max(0, back) + 1.2), l = Math.hypot(x - X, z - Z) || 1, f = [(x - X) / l, (z - Z) / l]; if (i === 0) return [x + f[0] * 1.4, z + f[1] * 1.4, f];
+  const D = c.life.decks, tight = D.at(x, z) !== null || D.at(x + f[0] * 3, z + f[1] * 3) !== null, s = tight ? Math.sign(LANES[n % 6]) * (1.05 + (n % 3) * 0.12) : LANES[n % 6] + (hash2(u.id, i, 6) - 0.5) * 0.8; return [x - f[1] * s, z + f[0] * s, f];
+}
+// Somebody of a town that walks. Returns true while it does.
+export function walkOn(c, a, dt) {
+  const t = a.town, u = t.trek ? trekOf(c.life, t) : null; if (!u) { if (a.trek) { a.trek = 0; a.carry = a.hurry = false; a.route = null; a.there = false; c.renest(a); c._plan(a); } return false; }
+  if (!a.trek) { a.trek = u.id; a.pal = null; a.perch = 0; a.form = null; a.carry = !a.kid && a.i % 5 === 2; } if (u.sea) { a.hide = true; a.x = u.x; a.z = u.z; return true; } a.hide = false; a.fighting = false; const [x, z, f] = file(c, u, a.i % 60), d = Math.hypot(x - a.x, z - a.z); if (d > 60) { a.x = x; a.z = z; a.hx = 1e9; } a.act = a.carry ? 'carry' : ''; a.want = d > 0.4 ? clamp(d * 1.5, 0.9, 5) : 0; if (a.want) c._walk(a, x, z, a.want, dt); else { c._stand(a, dt); a.turnTo = face(...f); } return true;
+}
 // The mule: before the cart on the road, beside it in the camp.
 export function mule(c, a, dt) {
-  const u = a.unit; if ((!c.life.units.includes(u) && !(u.post && !u.lost && (c.life.post || []).includes(u))) || u.lame) { if (!a.gone) a.gone = 0.001; return; } a.a += dt; if (u.sea) { a.hide = true; a.x = u.x; a.z = u.z; return; } a.hide = false; let x, z, yaw, act = ''; if (u.state === 'march') { [x, z] = behind(u, 0.75); const [X, Z] = behind(u, 1.6); yaw = face(x - X, z - Z); } else { const F = frame(u), g = u.state === 'rest' ? [-3.1, -1.9] : [-2.4, 2.4]; [x, z] = put(F, ...g); yaw = face(...F.f) + 0.7; act = (c.t * 0.03 + a.seed) % 1 < 0.7 ? 'graze' : ''; }
+  const u = a.unit; if ((!c.life.units.includes(u) && !(u.post && !u.lost && (c.life.post || []).includes(u))) || u.lame) { if (!a.gone) a.gone = 0.001; return; } a.a += dt; if (u.sea) { a.hide = true; a.x = u.x; a.z = u.z; return; } a.hide = false; let x, z, yaw, act = ''; if (u.state === 'march') { const k = u.kind === 'clan' ? WAINS[a.i - MULE] - 2.35 : 0.75; [x, z] = behind(u, k); const [X, Z] = behind(u, k + 0.85); yaw = face(x - X, z - Z); } else { const F = frame(u), g = u.state === 'rest' ? [-3.1, -1.9] : [-2.4, 2.4]; [x, z] = put(F, ...g); yaw = face(...F.f) + 0.7; act = (c.t * 0.03 + a.seed) % 1 < 0.7 ? 'graze' : ''; }
   const dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz); if (d > 25) { a.x = x; a.z = z; a.yaw = yaw; a.hx = 1e9; a.sp = 0; } else if (d > 0.05) { const v = clamp(d * 1.8, 0, 5), m = Math.min(d, v * dt); a.x += dx / d * m; a.z += dz / d * m; a.sp = v; if (d > 0.6) yaw = face(dx / d, dz / d); } else a.sp = 0; if (u.state === 'march' && d < 3) a.sp = Math.max(a.sp, 1.1); a.run = 0; let q = (yaw - a.yaw) % 6.28319; if (q > Math.PI) q -= 6.28319; if (q < -Math.PI) q += 6.28319; a.yaw += q * Math.min(1, dt * 3); const was = a.act; a.act = d > 0.4 ? '' : act; if (was !== a.act) a.a = 0; c._floor(a, dt);
 }

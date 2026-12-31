@@ -23,7 +23,9 @@ const EASY = 16, STROLL = 6; // the least the regulator lets through, in the air
 // What a mortal's body can do beyond a human's: that of its race, or what an heir of the avatar has. Null for the rest.
 // An Azhuran in the human form: strong and quick, and in the air only with wings of its own.
 const HORNED = { heir: true, soar: 0, hp: 2.2, dmg: 1.8, fly: 0, flyMost: 0, run: 8, runMost: 15, fall: 17, lift: false }, WINGS = { ...HORNED, fly: 26, flyMost: 96, fall: 30 };
-export const specOf = (m) => (!m || m.divine ? null : m.formed ? formOf(m.blood) : m.blood ? (m.blood.wings ? WINGS : HORNED) : raceOf(m.cul).fly ? raceOf(m.cul) : bodyOf(m.gifts));
+// Quick legs, and what a child of the avatar has besides.
+const legs = (R, G) => (G ? { ...G, run: Math.max(G.run, R.run), runMost: Math.max(G.runMost, R.runMost), fall: Math.max(G.fall, R.fall) } : R);
+export const specOf = (m) => (!m || m.divine ? null : m.formed ? formOf(m.blood) : m.blood ? (m.blood.wings ? WINGS : HORNED) : raceOf(m.cul).fly ? raceOf(m.cul) : raceOf(m.cul).runMost ? legs(raceOf(m.cul), bodyOf(m.gifts)) : bodyOf(m.gifts));
 // Has it speeds that need a regulator?
 export const swiftOf = (m) => { const R = specOf(m); return !!R && (R.fly > 0 || R.runMost > 20 || !!m.blood /* the dragon in them */); };
 export class Star {
@@ -38,7 +40,7 @@ export class Star {
   }
   // What the training allows and the regulator lets through. most: what the training alone allows. Nothing one wears or learns takes any of it away.
   get most() { return topsOf(this.H.m.skill('breath'), this.spec); }
-  tops() { const S = this.H.app.settings, T = this.most; this.h.tops = { fly: T.fly ? EASY * Math.pow(T.fly / EASY, S.wings) : 0, run: STROLL * Math.pow(T.run / STROLL, S.feet) }; return this.h.tops; }
+  tops() { const S = this.H.app.settings, T = this.most; this.h.tops = { fly: T.fly ? EASY * Math.pow(T.fly / EASY, S.wings) : 0, run: swiftOf(this.H.m) ? STROLL * Math.pow(T.run / STROLL, S.feet) : T.run }; return this.h.tops; }
   feel() { return this.on ? { v: this.h.speed, fly: this.h.mode === 'fly' ? this.up || 1 : 0, load: !!this.load } : null; }
   // Into a wall, or out of the sky.
   felt(e) { if (e.k !== 'bump' && e.k !== 'wall') return; const v = e.v - 22; this.H.app.sound.play('thud', clamp(e.v / 40, 0.2, 1)); this.H.app.god.shake = Math.max(this.H.app.god.shake || 0, clamp(e.v / 90, 0.05, 0.6)); this.H.fx.emit('dust', this.h.x, this.h.y + 1, this.h.z, 8, { spread: 0.5, speed: 3 }); if (v > 0 && !(this.sore > this.h.t)) { this.sore = this.h.t + 1.5; /* one blow, not one for every frame */ const d = Math.min(e.k === 'wall' ? 80 : 210 /* cardboard gives way a little, rock does not */, Math.pow(v, 1.1) * 4); this.H._pain(this.H.m.hurt(d, 'a fall', { raw: true }), d); } }

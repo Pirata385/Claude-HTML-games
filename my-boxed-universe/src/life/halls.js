@@ -40,7 +40,7 @@ export function learned(l, k, all = false) {
 // have a house for themselves everywhere.
 export function civic(l, t, all = false) { const k = l.realm(t.k); if (!k || !t.b || raceOf(t.cul).apart) return null; const h = t.b.some((b) => b.t === 'hall' && b.p >= 0) ? null : raise(l, t, k, 'townhall', all); return h && !all ? h : raise(l, t, k, 'depot', all) || h; }
 // A world from before there were delivery offices: towns that are modern already have had theirs for some time.
-export function offices(l) { for (const t of l.towns) { const k = l.realm(t.k); if (k && t.b && !raceOf(t.cul).apart) raise(l, t, k, 'depot', true); } }
+export function offices(l) { for (const t of l.towns) { const k = l.realm(t.k); if (k && t.b && !t.camp && !raceOf(t.cul).apart) raise(l, t, k, 'depot', true); } }
 function raise(l, t, k, what, all) {
   const H = HALLS[what], T = t.sought || {}; /* when they last looked for a place, so that a world that is loaded goes on as it would have */ if (k.era < H.era || (H.who && !H.who(t.cul)) || (t.halls || []).some((h) => h.t === what)) return null; if (!all && l.year - (T[what] === undefined ? -99 : T[what]) < 6) return null; (t.sought = T)[what] = l.year; const p = spot(l, t, H.r) || (H.wide && spot(l, t, H.r, H.wide)); if (!p) return null;
   const h = { t: what, s: H.s, x: t.x + p[0], z: t.z + p[1], r: p[2], p: all ? 1 : 0.02, l: k.era, y: Math.round((all ? Math.min(l.year, Math.max(t.born, l.year - 90 * hash2(t.seed, 5, 5))) : l.year) * 10) / 10, of: k.id }; (t.halls = t.halls || []).push(h); t.v++; if (!all) l.tell('town', `${t.name} ${H.say[Math.floor(hash2(t.seed, Math.floor(l.year), 9) * H.say.length)]}`, t.x, t.z); return h;

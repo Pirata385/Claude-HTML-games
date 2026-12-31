@@ -10,6 +10,7 @@ export const ACTS = {
   cut: { way: 'trace', tool: 'knife', n: 5, snd: 'snip', t: 'Cut along the line.' }, sew: { way: 'trace', tool: 'needle', n: 6, snd: 'thread', t: 'Sew along the line.' },
   grind: { way: 'turn', tool: 'pestle', n: 4, snd: 'grind', t: 'Grind it: round and round.' }, stir: { way: 'turn', tool: 'spoon', n: 3, snd: 'stir', t: 'Stir: round and round.' },
   chip: { way: 'strike', tool: 'cobble', n: 3, snd: 'knap', t: 'Strike with the stone when the ring closes.' }, twist: { way: 'turn', tool: '', n: 4, snd: 'thread', t: 'Twist it: round and round.' }, tie: { way: 'turn', tool: '', n: 3, snd: 'thread', t: 'Wind it round and pull it tight: round and round.' },
+  toss: { way: 'turn', tool: '', n: 3, snd: 'leaf', t: 'Toss the leaves with both hands: round and round.' },
   // at the loom. face: not on the table, but on the threads
   spin: { way: 'turn', tool: 'spindle', n: 3, snd: 'spin', t: 'Spin it into thread: round and round.' }, weave: { way: 'swing', tool: 'shuttle', n: 7, snd: 'shuttle', face: 'warp', t: 'Weave: lead the shuttle to and fro through the threads.' },
   clip: { way: 'trace', tool: 'shears', n: 6, snd: 'snip', t: 'The cloth is folded. Cut along the chalk, from the hem to the neck.' }, seam: { way: 'trace', tool: 'needle', n: 4, snd: 'thread', t: 'Sew one side together.' }, seam2: { way: 'trace', tool: 'needle', n: 4, snd: 'thread', t: 'And the other side.' },
@@ -24,10 +25,10 @@ export const ACTS = {
 // What lies ready where one works.
 export const TOOLS = { bench: ['saw', 'hammer', 'knife', 'needle', 'pestle', 'spoon'], hand: ['cobble', 'needle'], loom: ['spindle', 'shuttle', 'shears', 'needle'], fire: ['skewer', 'ladle'], furnace: ['bellows', 'tongs'], anvil: ['tongs', 'sledge', 'needle'] };
 // Where a dish is cooked: over the grill, in the pot, on the hot stone.
-export const PLACE = { meat_cooked: 'grill', fish_cooked: 'grill', stew: 'pot', soup: 'pot', broth: 'pot', bread: 'stone', pie: 'stone', cake: 'stone' };
+export const PLACE = { meat_cooked: 'grill', fish_cooked: 'grill', stew: 'pot', soup: 'pot', broth: 'pot', bread: 'stone', pie: 'stone', cake: 'stone', porridge: 'pot', rolls: 'pot', biscuits: 'stone', wanderpot: 'pot', flowertea: 'pot' };
 export const NAMES = { saw: 'Saw', hammer: 'Hammer', knife: 'Knife', needle: 'Needle and thread', pestle: 'Mortar', spoon: 'Bowl and spoon', cobble: 'Stone to strike with', skewer: 'Skewer', ladle: 'Ladle', bellows: 'Bellows', tongs: 'Tongs', sledge: 'Hammer', spindle: 'Spindle', shuttle: 'Shuttle', shears: 'Shears' };
 // By hand everything has its own way; at the bench it follows from what a thing is made of.
-const HAND = { stick: ['chip'], club: ['chip'], torch: ['tie'], axe_stone: ['chip', 'tie'], pick_stone: ['chip', 'tie'], spear_stone: ['chip', 'tie'], knife_stone: ['chip', 'tie'], knife_bone: ['chip'], bow: ['tie'], rod: ['tie'], arrow: ['tie'], bonemeal: ['chip'], campfire: ['chip'], claim: ['sew', 'tie'], tent: ['sew', 'tie'], workbench: ['chip', 'tie'], rope: ['twist'], furnace: ['chip'], armour_fur: ['sew'] };
+const HAND = { stick: ['chip'], club: ['chip'], torch: ['tie'], axe_stone: ['chip', 'tie'], pick_stone: ['chip', 'tie'], spear_stone: ['chip', 'tie'], knife_stone: ['chip', 'tie'], knife_bone: ['chip'], bow: ['tie'], rod: ['tie'], arrow: ['tie'], bonemeal: ['chip'], campfire: ['chip'], salad: ['toss'], claim: ['sew', 'tie'], tent: ['sew', 'tie'], workbench: ['chip', 'tie'], rope: ['twist'], furnace: ['chip'], armour_fur: ['sew'] };
 const OWN = { soap: ['stir'], powder: ['grind'], paper: ['stir', 'cut'], book_empty: ['cut', 'sew'], ledger: ['cut', 'sew'], almanac: ['cut'], hat: ['cut', 'sew'], straw_hat: ['tie'], beret: ['cut', 'sew'], boots: ['cut', 'sew'], sandals: ['cut', 'tie'], comb: ['saw'], cup: ['saw', 'sew'], bugle: ['saw', 'sew'], saddle: ['cut', 'sew'], saddlebag: ['cut', 'sew'], raft: ['saw', 'nail'], anvil: ['saw', 'nail'] };
 const METAL = new Set(['bronze', 'iron', 'steel', 'silver', 'gold', 'titanium', 'platinum', 'cobalt', 'chromium', 'tungsten', 'lead', 'crystal', 'gem']);
 // What is forged is mostly of one metal: that which it takes most of. '' for what has none.

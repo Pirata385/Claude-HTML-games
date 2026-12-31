@@ -96,8 +96,16 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 **Beasts**
 - Besides the natives, 47 wild kinds from Earth's past, from trilobites and Dunkleosteus to dinosaurs, mammoths and today's animals, each with a body, a gait and habits. Herds graze, flee, hunt and can die out.
 
+**The Hyrans**
+- A people of the plains, taller than humans, with the ears and the tail of a horse and long straight hair. Ears turn towards what they hear and lie flat in anger; the tail swings with every step.
+- **Clans that wander.** Each has three to seven places on open grassland and goes from one to the next, seven years in each, so that it is back after 21 to 49. The tents come down one by one, and the whole village walks across the map, on foot and with three horse-drawn carts, with the same people, shops and friendships as before. An army that comes for them often finds cold ashes.
+- While they wander they live in round tents of felt, trade and defend themselves, and may be ruled by others. They sell no land, build no hall, no wall and no road. In the Age of Castles they stay for good and build long houses with horses' heads over the gable and a round room at one end.
+- **They eat nothing that had eyes.** Where others have a hunter, they have a forager's stall. Their kitchen is for everybody: berry porridge, cabbage rolls, flax biscuits, meadow salad, the wanderer's pot and flower tea.
+- **Be born as one**, or take over somebody's life: 40 km/h from the start, up to 70 with a trained breath, and kicks instead of fists.
+- New boxes have them unless you say no. In a box from before, the tool **People** calls them.
+
 **Powers**
-- **Life:** call a people, human or Archaen, set down herds, bless, inspire a realm into its next era, start and end wars.
+- **Life:** call a people of any race, set down herds, bless, inspire a realm into its next era, start and end wars.
 - **Sky:** rain, snow, storm, fog, heat, clear weather. Seasons come by themselves, and seven ages of the world change the climate.
 - **Wrath:** lightning, fire, meteor, earthquake, volcano, tornado, great wave, plague. The wave comes in from the sea as a wall of water, runs over the place you point at and leaves it flooded for a moment; without a sea the ground gives the water. Craters, cracks and mountains stay. Undo gives the land back, not the lives.
 
@@ -321,15 +329,15 @@ src/worker     generation and meshing off the main thread
 src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
                near the camera (crowd), flocks that land and leave (alight), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
-               on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
+               on the ground, towns of the player's own (claim), clans that wander from place to place (nomads), dragons: in the world (brood), near the camera (wyrm), their
                breath (breath) and where a long body can be hit (beads), the ground as bodies feel it (relief), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the magic of the schools at work (sorcery, grand), what a realm remembers of its rulers (memory), their statues (honour), libraries and schools of magic (halls), shops that townspeople keep (firms) and who lives in a town (people), the Azhurans: who they are by birth (azhuran), their thrones
                and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
 src/craft      making things by hand, without a picture: which motions a recipe takes (steps), what a hand does (gestures), where everything lies (layout), how garments are cut (patterns)
                and coloured (dyes), the clothes one wears (clothes), what lies in chests and stands on shelves (stow), and chests with numbered slots (slots)
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits (pose), the skeleton
                (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles and bags (tack), how mounts leap and strike (moves), legs and folded wings for whoever flies (shanks), and the
-               hand-made people, their clothes (attire), hair and beards (hair), who wears which (styles) and when all that is seen (closeup)
-src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
+               hand-made people, their clothes (attire), hair and beards (hair), who wears which (styles) and when all that is seen (closeup), the body of the Hyrans (hyran) and whose body is whose (folk)
+src/build      models of houses and everything else people build (models, modern), the tents and houses of the plains (plains), and the parts they are put together from (parts)
 src/books      which book stands where (library), what happened (facts, lives), studies (studies, arcana), what is made up (tales, lore), how a sentence is put together (words),
                how memory fails and books burn (fade), the player's own books (own) and how a text becomes pages (pages)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)

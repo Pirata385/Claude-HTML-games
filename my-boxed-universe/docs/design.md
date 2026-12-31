@@ -1365,3 +1365,20 @@ Pedido: duas raças jogáveis com classe própria (Hyrans e Harpins), inventári
 - **Salto e golpe (`src/creatures/moves.js`):** dez golpes (empinar, chifrar, bote, patada, tromba, pescoço, cauda, mordida, bicada, investida) e quatro saltos (casco, pata, pesado, duas pernas). `wayOf` escolhe pela espécie ou, em criaturas de outros mundos, pelas partes do corpo. Os animais selvagens usam os mesmos golpes. A altura do salto depende do peso (`springOf`).
 - **Dano do animal (`Riding.strike`, `force`, `land`):** o maior entre a mordida da espécie e o peso dela, com até 50% a mais pela corrida, para onde o jogador olha. Amigos e outros animais do jogador são poupados. Sem sela, golpear custa equilíbrio. Arco e armas de fogo não fazem o animal golpear.
 - Testes: `pack`; cena: `mounts`.
+
+## Etapa 3: Hyrans
+
+- **Corpo (`src/creatures/hyran.js`):** os ossos do corpo humano mais quatro de cauda e dois de orelha. A roupa, o cabelo e as poses são os de sempre; por cima vai uma malha pequena com orelhas e cauda (`buildParts`). `folk.js` é o único lugar que sabe de quem é o corpo (`folkOf`, `rigOf`, `partsOf`, `bodied`), e tudo que desenha gente pergunta a ele: figuras, avatar, retratos, bonecos caídos, restos e espaço. Penteado novo 16, *Straight*.
+- **Raça (`races.js`):** `roams` (até que era vagam), `herb` (não comem carne), `kicks`, `tall`, `swift` (velocidade dos que aparecem na vila), `run` 40 km/h e `runMost` 70 km/h. Não usam o regulador de velocidade. O treino é o de Breath.
+- **Chute:** `weapon()` devolve *Kick* com as mãos vazias; os outros Hyrans também chutam até a era do vapor. Vale como punho para as classes.
+- **Comida:** `flesh` marca carne, peixe, ensopado do caçador e caldo de osso; `refuses(cul, item)` é a única regra e vale para o jogador, presentes, lojas, encomendas e tarefas. Seis pratos novos (`porridge`, `rolls`, `biscuits`, `salad`, `wanderpot`, `flowertea`). A salada é feita à mão. A loja do caçador guarda `h: 1` e vira a do coletor (`shopOf`), sem mudar de lugar nem de dono.
+- **Vida nômade (`src/life/nomads.js`):** `t.camp = { s, i, y, down }` guarda os lugares, qual é o atual, desde quando e se as tendas estão descendo. Uma vez por mês `wander` vê quem já ficou sete anos: ninguém parte com hóspedes a caminho (espera no máximo meio ano), com o jogador dentro de uma tenda, sitiado ou dominado. As tendas somem uma a uma (`strike`), a vila vira uma unidade `clan` (`t.trek`) e anda a 110 m por hora do jogo; `t.x, t.z` seguem a unidade, então tarefas, bússola e mapa apontam para onde o clã está. Na chegada, as lojas são armadas de novo com os mesmos donos (`replant`).
+- **Quem está à vista (`camping.js`, `crowd.js`):** as mesmas pessoas da vila marcham em coluna dos dois lados de três carroças puxadas por cavalos (`file`, `walkOn`), e cada uma ganha outra porta no acampamento novo (`renest`).
+- **Limites:** um clã tem no máximo 66 pessoas, não tem campos, salões, muros, estradas, entregadores nem mestres, e não vende terreno. Caravanas só vão até ele se ele ainda estiver lá quando chegarem. Os lugares do ciclo ficam reservados (`kept`).
+- **Guerra:** quatro em cinco cercos encontram cinzas frias (`flee`). Um clã conquistado paga ao novo reino e continua andando.
+- **Fim da vida nômade:** quando o reino chega à Age of Castles, ou quando alguém que não vaga passa a liderar a vila (`settle`).
+- **Construções (`src/build/plains.js`):** `YURT`, `YURT2`, `WORKYURT` (loja), `RIDGE` (casa comprida da Age of Castles) e `MANE` (sobrado com torre). O estilo chama-se `plains`; o resto da vila usa as formas de madeira. Tendas crescem e encolhem sem andaime.
+- **Onde aparecem:** opção *Hyrans* ao criar a caixa, ferramenta de povos e, em caixas infinitas novas, o primeiro mundo e um em cada três habitados. O sorteio das caixas antigas não muda.
+- Magia de poços e escolas continua só para humanos, como já era.
+- Testes: `hyrans`; cena: `hyrans`.
+

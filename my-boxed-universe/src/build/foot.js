@@ -33,6 +33,9 @@ const SIGNPOST = [-2.95, 3.15, 0.12, 2.7], BOXPOST = [0.12, 3.2, 0.2, 1.3]; F[K.
 for (const [id, d] of [[K.STABLE, 0.12], [K.STABLEMUD, 0.3], [K.STABLEREED, 0.1], [K.ZSTABLE, 0.26]]) F[id] = { b: [[-2.75, -1.6, 2.75, -1.45, 2.7], ...two((s) => [s < 0 ? -2.75 : 2.75 - d, -1.45, s < 0 ? -2.75 + d : 2.75, 0.75, 2.4]), [-2.77, 1.68, -1.35, 2.14, 0.46], [-2.95, -1.6, 2.95, 2, 3, 2.05]] };
 // So is a box of the mews, but for its gate, which nobody pays for in bruises.
 for (const [id, d] of [[K.BOXTIMBER, 0.12], [K.BOXADOBE, 0.24], [K.BOXREED, 0.1], [K.BOXNEW, 0.2], [K.ZBOX, 0.24]]) F[id] = { b: [[-0.92, -1.6, 0.92, -1.6 + d, 2.7], ...two((s) => [s < 0 ? -0.92 : 0.92 - d / 2, -1.6 + d, s < 0 ? -0.92 + d / 2 : 0.92, 1.6, 1.42]), [-1.08, -1.7, 1.08, 2, 3, 2.2]] };
+// The people of the plains: round tents, a stall under an awning, and houses with a round room.
+F[K.YURT] = { r: [[0, 0, 2.5, 2.6]], door: [0, 3.5] }; F[K.YURT2] = { r: [[0, 0, 2.9, 3], [-1.28, 4.46, 0.1, 1.8], [1.28, 4.46, 0.1, 1.8]], door: [0, 3.9] }; F[K.WORKYURT] = { b: [[-2.95, -2.45, 2.95, 1.25, 2.6], [-2.55, 1.7, 0, 2.4, 0.74]], r: [SIGNPOST, BOXPOST, [2.62, 2.68, 0.1, 1.7]], door: [1.6, 2.2] };
+F[K.RIDGE] = { b: [[-2, -2.35, 3.75, 2.35, 3.6]], r: [[-2.3, 0, 2.15, 4], [0, 3.2, 0.12, 2.1], [1.8, 3.2, 0.12, 2.1]], door: [0.9, 3.9] }; F[K.MANE] = { b: [[-1.75, -2.75, 3.75, 2.75, 6.4]], r: [[-2.1, 0.7, 1.78, 7]], door: [1, 3.9] };
 export const PALE = { [K.PALISADE]: [1.53, 0.35, 2.3], [K.RAMPART]: [1.55, 0.8, 4.2] }, ROUND = { [K.TOWER]: [1.95, 7.2] };
 export const FOOT = F;
 // The same house keeps its number, size and colour for as long as it stands, whatever happens to its neighbours.

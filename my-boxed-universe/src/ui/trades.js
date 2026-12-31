@@ -21,6 +21,7 @@ import { MISSIONS } from '../mortal/envoy.js';
 import { nounOf, shopOf, ageIn, titleOf as frontOf } from '../life/firms.js';
 import { goodsOf, boxOf, payFor, careFor, needs } from '../mortal/stalls.js';
 import { humanAge } from '../life/ages.js';
+import { dayIn } from '../life/calendar.js';
 const pickOf = (l, r = Math.random()) => l[Math.min(l.length - 1, Math.floor(r * l.length))], cap = (t) => t[0].toUpperCase() + t.slice(1), low = (id) => ITEMS[id].n.toLowerCase(), many = (id, n) => `${n > 1 ? `${n} × ` : ''}${low(id)}`, inHours = (h) => (h < 1 ? 'within the hour' : h === 1 ? 'in an hour' : h < 36 ? `in ${h} hours` : `in ${Math.round(h / 24)} days`), an = (n) => `${/^[aeio]/i.test(n) ? 'an' : 'a'} ${n.toLowerCase()}`;
 // Where the trades of a town are written down: in the town hall, or by whoever is asked first where there is none.
 export const seated = (t) => !!(hallOf(t, 'townhall') || (t.b || []).some((b) => b.t === 'hall' && b.p >= 1));
@@ -28,7 +29,7 @@ export class TradeUi {
   constructor(M) { this.M = M; this.tab = 'racks'; this.n = 1; this.post = new LetterUi(this); this.deals = new DealUi(this); }
   get app() { return this.M.app; } get m() { return this.M.m; } get l() { return this.M.l; } get H() { return this.M.H; } get S() { return this.app.living.stead.shops; } get V() { return this.app.rider.visit; }
   // ---- the shops of the townspeople (life/firms.js). What is on the racks and in the box of one of them, until the season turns.
-  box(t, f) { const B = this.M.stalls, s = Math.floor(this.l.year * 4), e = ageIn(this.l, t), id = `f${t.id}.${f.s}.${shopOf(f.id, e, f.h)}|${s}`; let S = B.get(id); if (!S) { if (B.size > 60) B.clear(); B.set(id, (S = { list: goodsOf(t, f, e, this.l.year), purse: boxOf(t, f, e) })); } return S; }
+  box(t, f) { const B = this.M.stalls, s = dayIn(this.l.year), e = ageIn(this.l, t), id = `f${t.id}.${f.s}.${shopOf(f.id, e, f.h)}|${s}`; let S = B.get(id); if (!S) { if (B.size > 60) B.clear(); B.set(id, (S = { list: goodsOf(t, f, e, this.l.year), purse: boxOf(t, f, e) })); } return S; }
   // Is this the owner of the shop in which the player stands?
   keeps(a) { return !!(this.V.on && this.V.firm && a.p && a.p.keeps); }
   stall(a = this.V.keeper) {

@@ -4,8 +4,9 @@
 import { ITEMS, RECIPES } from './items.js';
 import { clamp } from '../core/noise.js';
 import { LEARN } from '../craft/steps.js';
-import { HOURS_PER_YEAR } from '../life/eras.js';
-export const COAL = 80, LOAD = 5, SECS = HOURS_PER_YEAR * 60; // seconds one coal burns; bars in one load, which is one use of the stones; seconds in a year
+import { SECS } from '../life/calendar.js';
+export const COAL = 80, LOAD = 5; // seconds one coal burns; bars in one load, which is one use of the stones
+export { SECS };
 // need: how many of them melt what stands at this step (MELT), nothing where they never can. burst: about so many shatter.
 // uses: loads before they fall to dust. From the weakest to the strongest.
 export const STONES = {

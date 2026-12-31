@@ -202,7 +202,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 **Under the ground**
 - Every box hides mines, crypts and lost halls, with a gate on the surface, corridors, rooms, torches and crystals. The Chronicle lists them under **Depths**.
 
-**Time** runs at five speeds, from standing still to a year every 2.5 seconds. At Live, one hour lasts one real minute, so a day is 24 minutes. A day is a season and four days are a year. A closed box stands still.
+**Time** runs at five speeds, from standing still to a year every 2.5 seconds. At Live, one hour lasts one real minute, so a day is 24 minutes. A day is a season and four days are a year. A new box may also have **seasons of three days** and years of twelve: everybody there grows as old as anywhere in years, and sees three times as many days, while harvests, wool, letters and furnaces take the same number of days as ever. A closed box stands still.
 
 The game saves by itself every minute, when you leave the tab and when you close the box. A box can be open in one tab at a time. Saves live in the browser (IndexedDB): export a box before clearing browser data. Boxes from earlier stages come to life, and get their natives, when you open them.
 
@@ -327,7 +327,7 @@ src/world      generation (plates, erosion, rivers, climate, biomes), sampling a
                mines, crypts and halls (deep)
 src/terrain    squares of land: a height mesh far away, a volume with caves near the camera
 src/worker     generation and meshing off the main thread
-src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
+src/life       the simulation: towns, realms, wars, herds, history (life), how long a year is (calendar), weather and fire (sky), people and beasts
                near the camera (crowd), flocks that land and leave (alight), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
                on the ground, towns of the player's own (claim), clans that wander from place to place (nomads), the runs of the Hyrans (derby), dragons: in the world (brood), near the camera (wyrm), their

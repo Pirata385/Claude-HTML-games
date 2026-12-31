@@ -25,4 +25,4 @@ export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 export const seasonOf = (year) => Math.floor((year % 1) * 4) & 3;
 // Warmth of the season on the same scale as the climate map.
 export const seasonHeat = (year) => 0.13 * Math.sin(((year % 1) - 0.125) * Math.PI * 2);
-export const HOURS_PER_YEAR = 96;
+export { HOURS as HOURS_PER_YEAR } from './calendar.js';

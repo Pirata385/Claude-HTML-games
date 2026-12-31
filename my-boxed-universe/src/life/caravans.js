@@ -8,7 +8,7 @@
 //     snag: [metres, hours] where a wheel breaks and for how long, route: [town] that somebody waits in, load: [{ id, to }] }
 //   life.brought: [[id of a parcel, year]] what has been handed over, until its workshop hears of it (inside/post.js)
 // They have dice of their own, so that the rest of the world does not notice how often they are thrown.
-import { ERAS, STEAM, MODERN, HOURS_PER_YEAR } from './eras.js';
+import { ERAS, STEAM, MODERN } from './eras.js';
 import { social } from './races.js';
 import { pathLength } from './path.js';
 import { byRoad } from './decks.js';
@@ -16,8 +16,9 @@ import { spot } from './halls.js';
 import { hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 import { stays } from './nomads.js';
+import { HOUR } from './calendar.js';
 export const REST = 24, SPEED = 68, SNAG = 1 / 8, HANDS = 4, WAIT = 40, CAMP = 3.7; // hours in a town, metres in an hour, how often a wheel breaks, people, hours after which a town with a workshop sees to it that one comes, room for the camp
-const HOUR = 1 / HOURS_PER_YEAR, fin = Number.isFinite, sorted = (t) => t && social(t.cul) && t.pop >= 5 && !t.under;
+const fin = Number.isFinite, sorted = (t) => t && social(t.cul) && t.pop >= 5 && !t.under;
 export const speedOf = (l, u) => { const k = l.realm(u.k); return SPEED * (k && k.era >= MODERN ? 2.6 : k && k.era >= STEAM ? 1.6 : 1); };
 export const vans = (l) => l.units.filter((u) => u.kind === 'caravan');
 // How many a world has: one for every two towns, six at the most.

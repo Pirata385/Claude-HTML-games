@@ -9,6 +9,7 @@ import { shopOf } from '../life/firms.js';
 import { hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 import { refuses } from '../life/races.js';
+import { dayIn } from '../life/calendar.js';
 const TIER = ['stone', 'bronze', 'iron', 'steel'], best = (e) => TIER[Math.min(3, Math.max(1, e))];
 // Knives of the age and of the one before it.
 const KNIVES = (e) => (e < 1 ? ['bone', 'stone'] : e < 2 ? ['bone', 'bronze'] : e < 3 ? ['bronze', 'iron'] : ['iron', 'steel']).map((k, i) => [`knife_${k}`, 2 - i]);
@@ -25,7 +26,7 @@ const COMMON = new Set(['stone', 'bronze', 'iron', 'steel', 'silver', 'gold', 'c
 const many = (v) => (v < 5 ? 14 : v < 12 ? 8 : v < 30 ? 4 : v < 90 ? 2 : 1);
 // What is on the racks this season: [[id, how many]]
 export function goodsOf(t, f, era, year) {
-  const shop = shopOf(f.id, era, f.h), q = Math.floor(year * 4), salt = t.seed ^ (f.s * 7919), some = (n, i) => Math.max(1, Math.round(n * (0.55 + 0.8 * hash2(salt, i, q)))); if (f.id === 'hunter') return ({ butcher: BLOCK, forager: FORAGE }[shop] || HUNT)(era).map(([id, n], i) => [id, some(n, i)]);
+  const shop = shopOf(f.id, era, f.h), q = dayIn(year), salt = t.seed ^ (f.s * 7919), some = (n, i) => Math.max(1, Math.round(n * (0.55 + 0.8 * hash2(salt, i, q)))); if (f.id === 'hunter') return ({ butcher: BLOCK, forager: FORAGE }[shop] || HUNT)(era).map(([id, n], i) => [id, some(n, i)]);
   const first = ALWAYS[f.id](era).filter((id) => ITEMS[id] && isWare(f.id, id) && !refuses(t.cul, ITEMS[id])), rest = [...new Set(asked(f.id, era, HANDS + era, t.cul).map((r) => r.out))].filter((id) => !first.includes(id) && ITEMS[id].v > 0 && plain(id)).map((id, i) => [hash2(salt, i, q + 40) * (ITEMS[id].v > 60 ? 1.5 : 1), id]).sort((a, b) => a[0] - b[0]).slice(0, 3 + f.l * 3).map((e) => e[1]); return [...first, ...rest].map((id, i) => [id, some(many(ITEMS[id].v), i)]);
 }
 // How many coins there are in the box.

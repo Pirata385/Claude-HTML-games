@@ -9,16 +9,17 @@
 //     ride: the courier who has it, from: the town where it was given to them } }
 import { ITEMS } from '../mortal/items.js';
 import { MISSIONS } from '../mortal/envoy.js';
-import { HOURS_PER_YEAR, ERAS } from '../life/eras.js';
+import { ERAS } from '../life/eras.js';
 import { social, raceOf } from '../life/races.js';
 import { personName } from '../life/names.js';
 import { PACE, WINGS, quick, measured, priceOf, goesBy, hoursOf, couriersIn, freeOf, backIn, ride, riderOf, turnBack } from '../life/couriers.js';
 import { vans, hoursTo, entrust, find, forget, wayOf, bound, REST } from '../life/caravans.js';
 import { Rng, seedFrom } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
+import { HOUR } from '../life/calendar.js';
 export const BOX = 7, REACH = [1.5, 2.4, 3.8, 6, 99]; // letters in one box; how far away one is heard of, by grade, in distances between towns
 export { PACE, WINGS };
-const WARY = 72, NEAR = 45, r4 = (v) => Math.round(v * 1e4) / 1e4, fin = Number.isFinite, HOUR = 1 / HOURS_PER_YEAR;
+const WARY = 72, NEAR = 45, r4 = (v) => Math.round(v * 1e4) / 1e4, fin = Number.isFinite;
 const idOf = (s) => 1e7 + ((seedFrom(s) >>> 0) % 9e6);
 // Letters in a day, by renown. Nobody writes to somebody they have never heard of.
 export const lettersOf = (fame) => (fame < 8 ? 0 : 0.35 + fame / 24);

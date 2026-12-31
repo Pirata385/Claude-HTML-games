@@ -2,19 +2,20 @@
 // the audiences of a diplomat. The rules are in mortal/market.js, healing.js and envoy.js.
 import { el } from './dom.js';
 import { ITEMS } from '../mortal/items.js';
-import { marketOf, buyAt, sellAt, amountOf, seasonOf } from '../mortal/market.js';
+import { marketOf, buyAt, sellAt, amountOf } from '../mortal/market.js';
 import { illOf, helps, feeOf, REMEDIES } from '../mortal/healing.js';
 import { ARGUMENTS, argue, agree, present, refused, relations, feelOf, traitOf, alive } from '../mortal/envoy.js';
 import { hoursTo } from '../inside/customers.js';
 import { social } from '../life/races.js';
+import { dayIn } from '../life/calendar.js';
 const low = (id) => ITEMS[id].n.toLowerCase(), inHours = (h) => (h < 1 ? 'within the hour' : h === 1 ? 'in an hour' : h < 36 ? `in ${h} hours` : `in ${Math.round(h / 24)} days`), pickOf = (l, r = Math.random()) => l[Math.min(l.length - 1, Math.floor(r * l.length))];
 export const LOAD = (l) => 40 + 30 * l; // things on the carts of one caravan
 export class DealUi {
   constructor(T) { this.T = T; this.load = null; this.n = 5; }
   get M() { return this.T.M; } get m() { return this.M.m; } get l() { return this.M.l; } get S() { return this.T.S; } get app() { return this.M.app; }
   market(t) { const l = this.l, k = l.realm(t.k); return marketOf(t, l.land.bio[l.land.cellOf(t.x, t.z)], k ? k.era : 0, l.year); }
-  // What has already changed hands this season is written down with the shop of the trader.
-  _book() { const q = this.S.list.find((e) => e.trade === 'trader' && e.l); if (!q) return null; const d = seasonOf(this.l.year); if (!q.dealt || q.dealt.d !== d) q.dealt = { d, n: {} }; return q; }
+  // What has already changed hands today is written down with the shop of the trader.
+  _book() { const q = this.S.list.find((e) => e.trade === 'trader' && e.l); if (!q) return null; const d = dayIn(this.l.year); if (!q.dealt || q.dealt.d !== d) q.dealt = { d, n: {} }; return q; }
   left(q, t, id) { return amountOf(t, id, (q.dealt && q.dealt.n[`${t.id}|${id}`]) || 0); }
   // ---- buying where it is cheap, selling where it is dear
   deal(t) {

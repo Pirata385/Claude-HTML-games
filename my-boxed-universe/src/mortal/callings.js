@@ -8,6 +8,7 @@ import { raceOf, refuses } from '../life/races.js';
 import { isBook } from '../books/own.js';
 import { hash2 } from '../core/rng.js';
 import { isOne } from './citizen.js';
+import { dayIn } from '../life/calendar.js';
 // n: name, shop: what the sign says, t: what one does all day, era: the age it takes, sign: the picture over the door (glyphs.js),
 // at: what stands in the workshop, raw: what it lives on, makes: which things are its own
 const arms = /^(sword|spear|axe|pick|armour|bow|knife)_(?!stone|fur|leather|bone)/, set = (...l) => { const S = new Set(l); return (id) => S.has(id); }, also = (trade, ...l) => { const S = new Set(l); return (id) => S.has(id) || madeBy(id, trade); }, inBar = new Set(RECIPES.filter((r) => r.at === 'furnace').map((r) => r.out));
@@ -56,6 +57,6 @@ const DEEP = { silver_ore: 1, gold_ore: 1, lead_ore: 1, crystal: 1, gem: 1, tita
 const suits = (id, cul) => { const P = pieceOf(id), who = P && PEOPLE[P.cls]; return !who || cul === undefined || raceOf(cul).id === who; };
 export function asked(id, era, craft, cul) { const known = era; return recipesOf(id, known).filter((r) => !(CALLINGS[id].goods && DEEP[r.out] > era) && !ITEMS[r.out].war /* nobody orders those by letter */).filter((r) => r.lvl <= craft + 3 && !(inBar.has(r.out) && r.out === 'bronze' && era > 2) && !(ITEMS[r.out].of && METALS[ITEMS[r.out].of] && METALS[ITEMS[r.out].of].rank > HEARD[era]) && !(pieceOf(r.out) && FINE[pieceOf(r.out).i] > era) && suits(r.out, cul) && !refuses(cul, ITEMS[r.out])); }
 // Three things that a town is short of this season, and pays more for: [id]
-export function wanted(t, id, era, year) { const l = [...new Set(recipesOf(id, era).filter((r) => !(CALLINGS[id].goods && DEEP[r.out] > era) && !ITEMS[r.out].war && r.lvl <= 20 && !(ITEMS[r.out].of && METALS[ITEMS[r.out].of].rank > HEARD[era]) && !(pieceOf(r.out) && FINE[pieceOf(r.out).i] > era) && suits(r.out, t.cul) && !refuses(t.cul, ITEMS[r.out])).map((r) => r.out))], s = Math.floor(year * 4), o = []; for (let i = 0; i < 9 && o.length < Math.min(3, l.length); i++) { const q = l[Math.floor(hash2(t.seed ^ (signOf(id) * 977), s, i) * l.length)]; if (!o.includes(q)) o.push(q); } return o; }
+export function wanted(t, id, era, year) { const l = [...new Set(recipesOf(id, era).filter((r) => !(CALLINGS[id].goods && DEEP[r.out] > era) && !ITEMS[r.out].war && r.lvl <= 20 && !(ITEMS[r.out].of && METALS[ITEMS[r.out].of].rank > HEARD[era]) && !(pieceOf(r.out) && FINE[pieceOf(r.out).i] > era) && suits(r.out, t.cul) && !refuses(t.cul, ITEMS[r.out])).map((r) => r.out))], s = dayIn(year), o = []; for (let i = 0; i < 9 && o.length < Math.min(3, l.length); i++) { const q = l[Math.floor(hash2(t.seed ^ (signOf(id) * 977), s, i) * l.length)]; if (!o.includes(q)) o.push(q); } return o; }
 // Hands that do nothing else all day are better at it, at their own bench: levels of craft on top.
 export const KNACK = 2;

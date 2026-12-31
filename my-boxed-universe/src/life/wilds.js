@@ -7,6 +7,7 @@ import { SPECIES } from '../creatures/species.js';
 import { hash2, hashInt, seedFrom } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 import { gapOf, roomOf, crowded } from './range.js';
+import { dayIn } from './calendar.js';
 // Those on the ground, in the water and in the air do not get in one another's way: each has patches of its own.
 const LAYERS = [{ P: 74, realm: 'land' }, { P: 62, realm: 'sea' }, { P: 130, realm: 'air' }], TOWN = 62, FEAR = 125; // how far from a town they stay, and how far those that hunt people do
 const apart = (s) => (s.realm === 'air' ? 0 : s.fang >= 3 && s.diet !== 'plant' ? FEAR : TOWN);
@@ -27,7 +28,7 @@ export class Wilds {
     } this.maybe.set(key, c); return c;
   }
   _fill(y, i, j) {
-    const l = this.l, w = l.w, { P } = LAYERS[y], t = Math.floor(l.year * 4), c = this._would(y, i, j, t); if (!c) return null; const s = c.e.s, H = w.half - (w.wrap ? 0 : 8); if (Math.abs(c.x) > H || Math.abs(c.z) > H) return null; const far = Math.ceil((roomOf(s) + 135) * 1.2 / P);
+    const l = this.l, w = l.w, { P } = LAYERS[y], t = dayIn(l.year), c = this._would(y, i, j, t); if (!c) return null; const s = c.e.s, H = w.half - (w.wrap ? 0 : 8); if (Math.abs(c.x) > H || Math.abs(c.z) > H) return null; const far = Math.ceil((roomOf(s) + 135) * 1.2 / P);
     for (let b = -far; b <= far; b++) for (let a = -far; a <= far; a++) { if (!a && !b) continue; const [I, J] = this._home(P, i + a, j + b), o = this._would(y, I, J, t); if (o && o.pr > c.pr && Math.hypot(w.way(o.x, c.x), w.way(o.z, c.z)) < gapOf(s, o.e.s)) return null; }
     /* the herds of the simulation were here first, and so were those from the last season */ if (crowded(w, s, c.x, c.z, l.herds) > 0 || crowded(w, s, c.x, c.z, this.kept.values()) > 0.08) return null;
     const n = clamp(Math.round(s.group * (0.55 + 0.6 * c.u)), 1, s.big > 3 ? 4 : s.big > 1.5 ? 8 : 9); return { wild: true, P, id: `${y}_${i}_${j}_${t}`, s: c.e.id, x: c.x, z: c.z, n, tx: c.x, tz: c.z, f: 0.5 + 0.4 * c.u, cx: (i + 0.5) * P, cz: (j + 0.5) * P, ox: c.x, oz: c.z };

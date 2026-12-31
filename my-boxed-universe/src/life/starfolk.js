@@ -2,6 +2,7 @@
 // low over the roofs. Haulers bring boulders and trunks no human could lift, foragers go far, wardens keep watch from the
 // air, and at night some hang over the ring of stones and look up.
 import { hash2 } from '../core/rng.js';
+import { dayIn } from './calendar.js';
 const TAU = Math.PI * 2, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), face = (dx, dz) => Math.atan2(-dx, dz);
 export const STARWORK = { gatherer: 2, woodcutter: 2, builder: 1.6, priest: 1.6, guard: 1.2 };
 // Moves somebody through the air towards (x, z). Returns false when the way is short enough to walk.
@@ -28,7 +29,7 @@ export function watch(c, a, u, dt) {
 // What next? Returns true when a plan was made; the rest of the day is that of any villager.
 export function plan(c, a) {
   const t = a.town, r = c.rnd, h = c.hour, late = (hash2(t.seed, a.i, 7) - 0.5) * 1.4, night = h + late > 20.6 || h + late < 5, ring = c._near(t, 'shrine') || { x: t.x, z: t.z }, had = a.load; a.load = false; a.perch = 0; a.hurry = false; a.carry = false; a.fighting = false;
-  if (night) { if (a.kid || !(a.job === 'priest' || a.job === 'guard' || hash2(t.seed, a.i, 11 + Math.floor(c.life.year * 4)) < 0.22)) return false; const q = r() * TAU, d = 1.5 + r() * 6; a.perch = 2.4 + r() * 4; c._go(a, ring.x + Math.cos(q) * d, ring.z + Math.sin(q) * d, 'hover', 18 + r() * 26, r() * TAU); return true; }
+  if (night) { if (a.kid || !(a.job === 'priest' || a.job === 'guard' || hash2(t.seed, a.i, 11 + dayIn(c.life.year)) < 0.22)) return false; const q = r() * TAU, d = 1.5 + r() * 6; a.perch = 2.4 + r() * 4; c._go(a, ring.x + Math.cos(q) * d, ring.z + Math.sin(q) * d, 'hover', 18 + r() * 26, r() * TAU); return true; }
   if (a.job === 'guard') { const q = r() * TAU, d = 24 + r() * 26; a.perch = 7 + r() * 9; c._go(a, t.x + Math.cos(q) * d, t.z + Math.sin(q) * d, 'hover', 8 + r() * 12, face(Math.cos(q), Math.sin(q))); return true; }
   if (a.job === 'woodcutter') { if (!had && r() < 0.75) { const p = c._drySpot(t, 30, 75); if (p) { c._go(a, p[0], p[1], 'gather', 2.4); a.load2 = true; return true; } } if (a.load2) { a.load2 = false; a.load = true; const b = t.b[Math.floor(r() * t.b.length)] || ring, q = r() * TAU; c._go(a, b.x + Math.cos(q) * 4.6, b.z + Math.sin(q) * 4.6, 'gather', 2); return true; } return false; }
   if (a.job === 'gatherer' && r() < 0.7) { const p = c._drySpot(t, 28, 95); if (p) { c._go(a, p[0], p[1], 'gather', 5 + r() * 7); return true; } } if (a.job === 'priest' && r() < 0.5) { const q = r() * TAU; c._go(a, ring.x + Math.cos(q) * 2.4, ring.z + Math.sin(q) * 2.4, r() < 0.5 ? 'pray' : 'point', 8 + r() * 12, face(-Math.cos(q), -Math.sin(q))); return true; } return false;

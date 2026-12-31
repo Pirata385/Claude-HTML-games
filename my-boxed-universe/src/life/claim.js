@@ -9,6 +9,7 @@ import { findPath } from './path.js';
 import { planWith } from './lots.js';
 import { hash2 } from '../core/rng.js';
 import { reunite } from './conquest.js';
+import { HOURS } from './calendar.js';
 const ASIDE = [4.5, 3.5], STRONG = [0, 1, 2, 3, 4, 5, 6, 12, 13], far = (a, b, x, z) => Math.hypot(a - x, b - z), r8 = (v) => Math.round(v * 8) / 8;
 export const REACH = 126, NEAR = 26, APART = 112, FLAGS = 6; // how far a banner widens a town, how close two may stand, gap to other towns, banners of one town
 export const flagsOf = (t) => (Array.isArray(t.claims) && t.claims.length ? t.claims : []);
@@ -42,7 +43,7 @@ export function invite(l, t) {
 // The last stretch of a way: they set out long ago.
 function lastOf(p, d) { let left = d, i = p.length - 2; while (i > 0) { const s = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); if (s >= left) { const k = left / s; return [p[i] + (p[i - 2] - p[i]) * k, p[i + 1] + (p[i - 1] - p[i + 1]) * k, ...p.slice(i)]; } left -= s; i -= 2; } return p; }
 // Called with every step of time.
-export function comers(l, dh) { for (const t of l.towns) { if (!flagsOf(t).length || !ledBy(l, t.k)) continue; t.wait = (t.wait === undefined ? 4 : t.wait) - dh; if (t.wait > 0) continue; const room = roomIn(l, t); if (t.pop >= room || l.units.some((u) => u.join === t.id) || l.units.some((u) => u.state === 'siege' && u.to === t.id)) { t.wait = 3; continue; } t.wait = (t.pop < 8 ? 3 : 9) * (0.7 + 0.8 * hash2(t.seed, Math.floor(l.year * 96), 5)); invite(l, t); } }
+export function comers(l, dh) { for (const t of l.towns) { if (!flagsOf(t).length || !ledBy(l, t.k)) continue; t.wait = (t.wait === undefined ? 4 : t.wait) - dh; if (t.wait > 0) continue; const room = roomIn(l, t); if (t.pop >= room || l.units.some((u) => u.join === t.id) || l.units.some((u) => u.state === 'siege' && u.to === t.id)) { t.wait = 3; continue; } t.wait = (t.pop < 8 ? 3 : 9) * (0.7 + 0.8 * hash2(t.seed, Math.floor(l.year * HOURS), 5)); invite(l, t); } }
 export function joins(l, u) { const t = l.town(u.join), o = l.town(u.from); if (!t || t.k !== u.k) { if (o) o.pop += u.n; return; } t.pop += u.n; t.v++; l.tell('town', `${u.n} people${o ? ` from ${o.name}` : ''} arrive in ${t.name} and ask to stay.`, t.x, t.z); }
 const grown = (l, w) => ({ name: w.name, sex: w.sex ? 1 : 0, born: Number.isFinite(w.born) ? w.born : l.year - (w.age || 40), trait: w.trait && TRAITS[w.trait] ? w.trait : Object.keys(TRAITS)[Math.floor(hash2(Math.floor(l.year), (w.name || '').length, 7) * Object.keys(TRAITS).length)], since: l.year });
 // The player gives up a town. elder: who takes over. Returns 'elder' or 'ruin'.

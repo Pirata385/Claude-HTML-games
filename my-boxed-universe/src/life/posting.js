@@ -11,6 +11,7 @@ import { couriersIn, couriersOf, houseOf, freeOf, awayOf, mounted, driven, route
 import { mewsOf, stallOf, waitOf, stopOf } from './mews.js';
 import { turn, mayTurn } from './hornfolk.js';
 import { rise } from './wyrm.js';
+import { DAY } from './calendar.js';
 const NONE = new Set(), face = (dx, dz) => Math.atan2(-dx, dz), wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v));
 export { couriersOf };
 export const isCourier = (l, t, i) => couriersIn(l, t) > 0 && couriersOf(l, t).includes(i);
@@ -76,7 +77,7 @@ function drive(c, a, dt) {
 }
 // ---- at home. The horses of those who are there stand in their boxes.
 export function stable(c, src, want) {
-  const l = c.life; for (const [d, k, t] of src) { if (k !== 't' || d > c.near * 0.8 || !mounted(l, t) || driven(l, t) || !couriersIn(l, t)) continue; for (const i of freeOf(l, t)) { const s = stallOf(l, t, i), key = `t${t.id}.h${i}`; if (!s || l.year - c.missed.get(key) < 0.25) continue; want.set(key, 1); const was = c.byKey.get(key); if (was) { was.gone = 0; was.stall = s; continue; } c._add(key, { type: 'b', spec: DRAUGHT, tack: true, stall: s, home: { x: s[0], z: s[1], n: 1, s: DRAUGHT }, pen: 0.4, x: s[0], z: s[1], yaw: face(...s[2]), size: 1 }); } }
+  const l = c.life; for (const [d, k, t] of src) { if (k !== 't' || d > c.near * 0.8 || !mounted(l, t) || driven(l, t) || !couriersIn(l, t)) continue; for (const i of freeOf(l, t)) { const s = stallOf(l, t, i), key = `t${t.id}.h${i}`; if (!s || l.year - c.missed.get(key) < DAY) continue; want.set(key, 1); const was = c.byKey.get(key); if (was) { was.gone = 0; was.stall = s; continue; } c._add(key, { type: 'b', spec: DRAUGHT, tack: true, stall: s, home: { x: s[0], z: s[1], n: 1, s: DRAUGHT }, pen: 0.4, x: s[0], z: s[1], yaw: face(...s[2]), size: 1 }); } }
 }
 // A horse in its box: it looks out over the gate, and goes back when something has chased it away.
 export function tied(c, a, dt) { const [x, z, f] = a.stall, d = Math.hypot(x - a.x, z - a.z); a.a += dt; if (a.act) { a.act = ''; a.a = 0; } pace(c, a, x, z, d < 0.15 ? 0 : clamp(d, 0.5, 1.6), dt); if (d < 0.5) a.yaw += wrap(face(...f) - a.yaw) * Math.min(1, dt * 3); }

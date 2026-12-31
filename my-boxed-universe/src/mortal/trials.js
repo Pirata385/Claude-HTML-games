@@ -7,6 +7,7 @@ import { step, elOf, colourOf, answers, HP } from './temple.js';
 import { bits, pack, G } from '../creatures/human.js';
 import { wearsBlood } from '../creatures/azhuran.js';
 import { clamp } from '../core/noise.js';
+import { dayIn } from '../life/calendar.js';
 const PALE = [206, 230, 255], R = Math.random, AT_ONCE = 3, FORMS = 3, STONE_HP = 620, GREY = [150, 150, 154];
 const pale = (c = [148, 204, 255], k) => c.map((v) => Math.round(v + (255 - v) * k)); // k: how far towards white
 const LOOK_STONE = () => { const [mask, hold] = bits(G.MAN, G.ROBE, G.HELM, G.ARMOUR, G.STAFF); return { mask, hold, tints: [pack(GREY), pack([98, 100, 118]), pack([186, 150, 70]), pack(GREY)], scale: 2.1 }; };
@@ -31,7 +32,7 @@ export class Trials {
     this.lights.push(q); this.arts.marks.push(q); this._place(q, 0);
   }
   // Practice teaches, a little less with each round of the same day.
-  _learn() { const H = this.H, d = Math.floor(H.L.life.year * 4); if (this.day !== d) { this.day = d; this.drilled = 0; } this.drilled++; H.learn('magic', 3 / (1 + this.drilled / 14)); }
+  _learn() { const H = this.H, d = dayIn(H.L.life.year); if (this.day !== d) { this.day = d; this.drilled = 0; } this.drilled++; H.learn('magic', 3 / (1 + this.drilled / 14)); }
   _place(q, dt) { const A = this.arena, H = this.V.hall; q.t += dt * ((this.on && this.on.step && this.on.step.quick) || 1) * (1 + 0.05 * Math.min(8, this.on ? this.on.done : 0)); const [x, y, z] = drift(q.s, q.t, A.x1 - 2.2, (A.z1 - A.z0) * 0.2); q.x = H.x + x; q.y = H.y + y; q.z = H.z + A.z0 + (A.z1 - A.z0) * 0.36 + z; }
   // How they are drawn: life/living.js asks for it together with what the arts have made.
   items() { const t = this.H.h ? this.H.h.t : 0; return this.lights.map((q) => ({ k: 'MARK', x: q.x, y: q.y + 0.45, z: q.z, yaw: t * 1.1 + q.s, s: 1, c: q.c, out: 1 })); }

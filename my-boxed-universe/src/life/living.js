@@ -10,7 +10,7 @@ import { Posting } from './posting.js';
 import { Crowd } from './crowd.js';
 import { Sky, FN } from './sky.js';
 import { townMarks, roadMarks, railMarks } from './marks.js';
-import { HOURS_PER_YEAR, AGES } from './eras.js';
+import { AGES } from './eras.js';
 import { BANNERS, CULTURES } from './names.js';
 import { look } from '../build/kinds.js';
 import { P } from '../plants/types.js';
@@ -46,8 +46,11 @@ import { Dolls } from './dolls.js';
 import { bent } from '../render/bend.js';
 import { clamp, lerp } from '../core/noise.js';
 import { LEN } from './derby.js';
+import { HOURS, LONG } from './calendar.js';
 // Speeds of history: how many game hours pass in one real minute. Live is the 24-minute day.
 export const FLOWS = [{ id: 'stop', name: 'Stop', rate: 0, note: 'Everything stands still.' }, { id: 'live', name: 'Live', rate: 1, note: 'A day lasts 24 minutes.' }, { id: 'hours', name: 'Hours', rate: 12, note: 'A day lasts 2 minutes.' }, { id: 'seasons', name: 'Seasons', rate: 120, note: 'A season passes in 12 seconds.' }, { id: 'years', name: 'Years', rate: 2304, note: 'A year passes in 2.5 seconds. The bulb holds still.' }];
+// Where a season has three days, the two fast speeds are three times as fast: a season and a year take no longer to look at.
+export const rateOf = (i) => FLOWS[i].rate * (i > 2 ? LONG : 1);
 const NOWIND = [0, 0], pace = (l) => l.pace || 0, mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), AGE_LIGHT = { ash: [0.72, 0.62, 0.55], ice: [0.88, 0.97, 1.1], sun: [1.12, 1.02, 0.86], wonder: [0.95, 0.96, 1.12], rain: [0.92, 0.96, 1], beasts: [1, 1, 0.94], calm: [1, 1, 1] };
 export class Living {
   constructor(app) {
@@ -56,7 +59,7 @@ export class Living {
   }
   // data: a saved life. Without one the box is seeded and its past is lived through; that part is handed out in slices.
   begin(world, data) { this.life = data ? Life.parse(world, data) : null; this.world = world; this.flow = 1; this.sent.clear(); return !!this.life; }
-  async found(opt, onYear) { const l = this.life = new Life(this.world); l.seed(opt); const n = Math.round((opt.past || 0) * 12); let t = performance.now(); for (let i = 0; i < n; i++) { l.advance(1 / 12); if (performance.now() - t > 24) { if (onYear) onYear(l.year); await new Promise((r) => setTimeout(r, 0)); t = performance.now(); } } }
+  async found(opt, onYear) { const l = this.life = new Life(this.world); l.seed(opt); const n = Math.round((opt.past || 0) * 12); let t = performance.now(); for (let i = 0; i < n; i++) { for (let j = 0; j < LONG; j++) l.advance(1 / 12 / LONG); if (performance.now() - t > 24) { if (onYear) onYear(l.year); await new Promise((r) => setTimeout(r, 0)); t = performance.now(); } } }
   // Somebody with wings comes down or goes up: a little dust or spray, and the sound of the wings.
   _wings(a, wet, up) { if (a.unseen) return; const s = SPECIES[a.spec], c = this.app.gfx.cam.position, d = Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z), n = Math.round(clamp(s.big * 2.4, 1, 9)); if (d > 90 || s.low) return; if (wet) this.fx.emit('splash', a.x, a.y + 0.1, a.z, n + 2, { spread: s.big * 0.2, speed: 1.2 + s.big * 0.4, up: 1.2 + s.big * 0.4 }); else this.fx.emit('dust', a.x, a.y + 0.05, a.z, n, { ring: s.big * 0.25, speed: 0.8 + s.big * 0.5, flat: true, scale: 0.25 + s.big * 0.22 }); const k = (0.1 + 0.16 * Math.min(3, s.big)) * clamp(1 - d / 45, 0, 1) * (up ? 1 : 0.6); if (k > 0.02) this.app.sound.play('flaps', k); }
   _ground(x, z) { const w = this.world, h = w.footing(x, z), s = w.sample(x, z, 1); return { h, water: s.water }; }
@@ -97,7 +100,7 @@ export class Living {
   _voice(s) { this.voices = this.voices || new Map(); let v = this.voices.get(s.id); if (!v) this.voices.set(s.id, v = voiceOf(s)); return v; }
   // ---- frame. Returns how many hours the light should move.
   tick(dt) {
-    this.pools.tick(dt);    const l = this.life, rate = FLOWS[this.flow].rate, dh = dt / 60 * rate; if (dh > 0) { l.advance(dh / HOURS_PER_YEAR, dt); this.sky.update(dh, dt, this.flow > 2); this._chance(dh); } const slow = dt * this.slow; this.pace = slow * [0, 1, 2.2, 3, 3][this.flow]; this.wrath.update(this.flow ? slow : 0); this.woods.tick(slow, this.flow, this.here); this.arts.update(this.flow ? slow : 0); if (slow > 0 && this.flow && this.flow < 3) for (const a of this.crowd.list) if (a.pure && !a.gone && Math.hypot(a.x - this.app.gfx.cam.position.x, a.z - this.app.gfx.cam.position.z) < 90) aura(this.halo, a, slow); this.remains.update(this.flow ? slow : 0); this.loose.update(this.flow ? slow : 0, (b, v, wet) => this._landed(b, v, wet)); this._landWork(dt); this._sync(dt); const f = this.follow; this.app.god.lift = f && f.up ? Math.max(0, f.y - this.world.sample(this._in(f.x), this._in(f.z), 1).h) : 0; if (f) { if (f.gone || (f.dead && f.dead > 4) || !this.crowd.list.includes(f)) this.follow = null; else { this.app.god.goal.x = f.x; this.app.god.goal.z = f.z; } } return dh;
+    this.pools.tick(dt);    const l = this.life, rate = rateOf(this.flow), dh = dt / 60 * rate; if (dh > 0) { l.advance(dh / HOURS, dt); this.sky.update(dh, dt, this.flow > 2); this._chance(dh / LONG /* as much wrath in a year as anywhere */); } const slow = dt * this.slow; this.pace = slow * [0, 1, 2.2, 3, 3][this.flow]; this.wrath.update(this.flow ? slow : 0); this.woods.tick(slow, this.flow, this.here); this.arts.update(this.flow ? slow : 0); if (slow > 0 && this.flow && this.flow < 3) for (const a of this.crowd.list) if (a.pure && !a.gone && Math.hypot(a.x - this.app.gfx.cam.position.x, a.z - this.app.gfx.cam.position.z) < 90) aura(this.halo, a, slow); this.remains.update(this.flow ? slow : 0); this.loose.update(this.flow ? slow : 0, (b, v, wet) => this._landed(b, v, wet)); this._landWork(dt); this._sync(dt); const f = this.follow; this.app.god.lift = f && f.up ? Math.max(0, f.y - this.world.sample(this._in(f.x), this._in(f.z), 1).h) : 0; if (f) { if (f.gone || (f.dead && f.dead > 4) || !this.crowd.list.includes(f)) this.follow = null; else { this.app.god.goal.x = f.x; this.app.god.goal.z = f.z; } } return dh;
   }
   // Disasters nobody asked for. They can be switched off in the world panel.
   _chance(dh) { if (this.life.opt.calm || this.flow > 3) return; const w = AGES[this.life.age.id].wrath; if (Math.random() > Math.min(dh, 1) * 0.0045 * w) return; const h = this.world.half * 0.9, x = (Math.random() * 2 - 1) * h, z = (Math.random() * 2 - 1) * h, q = Math.random(), s = this.world.sample(x, z, 1), dry = s.h > s.water, r = clamp(this.app.god.S * 0.03, 14, 60) * (0.6 + Math.random() * 0.7); const kind = q < 0.3 ? 'fire' : q < 0.55 ? 'quake' : q < 0.75 ? 'tornado' : q < 0.88 ? 'meteor' : this.life.age.id === 'ash' ? 'volcano' : 'lightning'; if (!dry && kind !== 'tornado') return; this.wrath.cast(kind, { x, y: s.h, z }, r, 0.35); const t = this.life.near(x, z, 1e9)[0]; this.life.tell('wrath', { fire: 'Smoke rises', quake: 'The ground trembles', tornado: 'A whirlwind is seen', meteor: 'A star falls', volcano: 'A mountain bursts open', lightning: 'Lightning splits a tree' }[kind] + (t ? ` near ${t.name}.` : ' where nobody lives.'), x, z, true); }

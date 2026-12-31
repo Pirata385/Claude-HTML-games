@@ -1397,3 +1397,10 @@ Pedido: duas raças jogáveis com classe própria (Hyrans e Harpins), inventári
 - **Item novo para todos:** *Flower garland*, de linho e ervas, feita na bancada.
 - Testes: `derby`; cenas: `derby` e `bred`.
 
+### Estações de 3 dias (pedido depois da etapa 4)
+
+- **Opção da caixa (`season`, 1 ou 3):** escolhida ao criar, vale para a caixa inteira (num universo infinito, para todos os mundos). Caixas antigas têm estações de 1 dia.
+- **`src/life/calendar.js`:** `LONG`, `DAYS`, `HOURS`, `SECS`, `DAY` e `HOUR` são exportações vivas, trocadas por `keepTime` quando a caixa abre. Só há uma caixa aberta por vez. Ninguém mais deve escrever 4 ou 96: `dayIn(ano)` dá o número do dia, e uma duração em dias é `n * DAY`.
+- **O que é em anos** (idade, gravidez, reinos, os sete anos dos clãs, árvores, impostos) dura três vezes mais dias. **O que é em dias** (colheita, lã, cartas, fornalha, estoque das lojas, chamada da legião, o medo dos animais, arbustos colhidos) dura os mesmos dias.
+- As velocidades *Seasons* e *Years* ficam três vezes mais rápidas nessas caixas, e as catástrofes por ano continuam as mesmas. As corridas dos Hyrans caem no dia do meio do verão e do outono. A data mostra o dia da estação.
+- Testes: `calendar`; cena: `seasons`.

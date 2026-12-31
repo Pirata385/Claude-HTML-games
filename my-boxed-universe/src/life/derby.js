@@ -10,10 +10,12 @@ import { dweller } from './people.js';
 import { standing } from './honour.js';
 import { solidsOf } from '../build/foot.js';
 import { CULTURES } from './names.js';
+import { DAYS, LONG } from './calendar.js';
 export const SEASONS = [1, 2], OPEN = 13.5, START = 15, DONE = 17.5, LEN = 90, FIELD = 6, COUPLES = 3, GIFTS = ['garland', 'garland', 'biscuits', 'cake', 'scarf', 'comb', 'rolls', 'honey', 'cup'];
 const key = (t, i) => `t${t.id}.${i}`, face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-// ---- the rules. A season is a day long; the one at three in the afternoon counts for the whole of it.
-export const dayOf = (l) => Math.floor(l.year * 4 + (START - (l.clock ? l.clock() : START)) / 24 + 1e-6), runDay = (d) => SEASONS.includes(((d % 4) + 4) % 4);
+// ---- the rules. One run in each of these seasons: where a season is a day long, on that day, else on the one in its middle.
+// The hour of three in the afternoon says which season a day belongs to.
+export const dayOf = (l) => Math.floor(l.year * DAYS + (START - (l.clock ? l.clock() : START)) / 24 + 1e-6), runDay = (d) => { const q = ((d % DAYS) + DAYS) % DAYS; return SEASONS.includes(Math.floor(q / LONG)) && q % LONG === LONG >> 1; };
 export const holds = (t) => !!raceOf(t.cul).derby && t.pop >= 12 && !t.trek && !(t.camp && t.camp.down) && !t.sick;
 // What goes on at the track at this hour: '', 'gather', 'run' or 'after'
 export function phaseOf(l, t, hour) { const d = dayOf(l); if (!holds(t) || !runDay(d) || hour < OPEN || hour >= DONE || l.units.some((u) => u.state === 'siege' && u.to === t.id)) return ''; return t.run && t.run.d === d ? 'after' : hour < START ? 'gather' : 'run'; }
@@ -38,7 +40,7 @@ export function hold(l, t, d = dayOf(l), me = null) {
 // Whom somebody has been seen with since a run: a name, or ''
 export function partnerOf(t, i, name) { const p = (t.pairs || []).find((q) => (q[0] === i && q[2] === name) || (q[1] === i && q[3] === name)); return p ? (p[0] === i ? p[3] : p[2]) : ''; }
 // What nobody saw has happened all the same. Once a month.
-export function unseen(l) { const now = dayOf(l); let d = now - 1; while (!runDay(d)) d--; for (const t of l.towns) if (holds(t) && (t.run ? t.run.d < d : (t.born || 0) * 4 < d - 1)) hold(l, t, d); }
+export function unseen(l) { const now = dayOf(l); let d = now - 1; while (!runDay(d)) d--; for (const t of l.towns) if (holds(t) && (t.run ? t.run.d < d : (t.born || 0) * DAYS < d - 1)) hold(l, t, d); }
 const whole = Number.isInteger, cleanPairs = (P) => (Array.isArray(P) ? P : []).filter((p) => Array.isArray(p) && whole(p[0]) && whole(p[1]) && typeof p[2] === 'string' && typeof p[3] === 'string').slice(0, COUPLES);
 export function mendRuns(l) { for (const t of l.towns) { if (t.pairs !== undefined) t.pairs = cleanPairs(t.pairs); const r = t.run; if (r === undefined) continue; if (!r || typeof r !== 'object' || !whole(r.d)) { delete t.run; continue; } t.run = { d: r.d, w: Array.isArray(r.w) && whole(r.w[0]) && typeof r.w[1] === 'string' ? [r.w[0], r.w[1].slice(0, 40)] : null, g: (Array.isArray(r.g) ? r.g : []).filter((g) => Array.isArray(g) && whole(g[0]) && whole(g[1]) && GIFTS.includes(g[2])).slice(0, 8).map((g) => g.slice(0, 3)) }; } }
 // ---- the track: ninety metres of even, dry, open ground beside the village. trees(x, z, r) -> [[x, z]]

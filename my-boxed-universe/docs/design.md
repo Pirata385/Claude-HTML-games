@@ -1489,3 +1489,25 @@ Pedidos do dono do jogo depois de jogar a 2.7.0.
   - Virar a câmera refazia a lista de plantas 13 vezes em 40 quadros; agora são 3, porque a lista já inclui o lado para onde se vira.
   - Medido: 12% a 14% menos triângulos numa vila, 20% num vale, 1% a 4% em campo aberto e na mata, até 17% menos chamadas. As imagens com e sem são iguais (cena `sight`, teste `hidden` com raios contra o relevo e contra cada casa), menos na fresta de um pixel que já havia entre os andares de algumas casas.
   - `app.terrain.spare = false` desliga tudo.
+
+# Animais, distância e dragões (2.7.3, dezembro de 2026)
+
+Pedidos do dono do jogo depois da 2.7.2.
+
+- **O defeito dos animais:** desde "cada bando no seu território", dois bandos ficavam a uns 100 m um do outro, e um aparelho que mostra pouca gente só procurava animais a 72 m. Medido num celular no Low: 2 a 4 animais num raio de 150 m, nenhum em metade dos lugares, e quase toda espécie com um bando só no mundo.
+- **Agora:** 13 a 17 animais em 2 ou 3 bandos no mesmo teste, e nenhum em 0 a 4 de 60 lugares. Não voltou a confusão de antes: há 2 a 5 bandos em 120 m, e o caçador continua longe da presa.
+  - `gapOf` (`src/life/range.js`): quem pasta junto exige só metade do espaço; caçadores exigem tudo.
+  - `Wilds`: cada região pertence a poucas espécies (`_native`), a terra boa é quase toda ocupada e há vazios entre os lugares (`_taken`). Um pedaço guarda o mesmo bando por um ano, não por um dia.
+  - Mais bandos na caixa inteira (`LIMITS`), com um segundo e um terceiro perto do primeiro. Custa 9 ms por ano simulado num mundo médio (antes 6). Caixas salvas enchem aos poucos, conforme os bandos se dividem.
+  - `beastFar`: animais têm distância própria, que um aparelho lento quase não reduz.
+- **Ciclo de vida (`src/life/litter.js`):** cada animal tem ano de nascimento, sexo e um fim (`a.life`). Vive de 3 anos (coelho) a 60. Um ano são 4 dias.
+  - **Filhotes:** nascem na primavera ao lado de uma fêmea adulta, com 36% do tamanho, e crescem até um décimo da vida. Seguem a mãe, mamam, brincam.
+  - **Outono:** machos se medem, sem ferir, e cortejam.
+  - **Velhice:** deita e morre. O corpo alimenta os outros, e o bando ganha um filhote na primavera (`h.due`). Ninguém morre só porque o jogador voltou depois de muito tempo.
+  - **Caça:** o bando escolhe a mesma presa, de preferência filhote, velha ou ferida, chega perto sem ser visto e corre (`a.hush`, `a.dash`). Perto de um em cada cinco ataques dá certo, e todos comem. O medo passa de um para outro (`rouse`).
+  - Um bando se recupera na primavera de um ano ruim (`Wilds._spring`), e terra livre recebe outro bando no ano seguinte.
+  - Um filhote domado cresce com o jogador (`raise`) e só carrega alguém com 75% do tamanho.
+  - Animais fora da vista param a 85 m, não a 45, então a vida segue em volta do jogador.
+- **Árvores e casas longe:** eram desenhadas até o fim do mundo. Agora quem está num corpo vê árvores até 190, 320 ou 520 m (Low, Medium, High) e casas até 270, 430 ou 700, vezes a opção Render distance. Perto do limite elas somem no chão aos poucos (`uWood`, `Builds._there`). A altura conta pela metade, então a vila embaixo de quem voa continua lá. Torres são vistas de mais longe. O deus que olha de cima vê tudo. Num vale e numa costa são 18% e 28% menos triângulos.
+- **Dragões no mapa:** todos os selvagens, na cor do elemento, onde estão naquele momento, com o que fazem (na toca, voando, a caminho de uma cidade). Botão próprio na linha de filtros.
+- Testes: `litter`, `farther`, novos em `wilds`, `atlas` e `settings`; cena: `meadow`.

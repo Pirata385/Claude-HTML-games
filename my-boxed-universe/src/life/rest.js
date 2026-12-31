@@ -2,9 +2,9 @@
 // for them: nobody moves or draws them, and they are found where they were left, however much later. Their herd waits too.
 import { SPECIES } from '../creatures/species.js';
 import { clamp } from '../core/noise.js';
-export const NEAR = 45, MOST = 400; // metres within which life goes on behind one's back, how many are kept waiting
+export const NEAR = 85, MOST = 400; // metres within which life goes on behind one's back, how many are kept waiting
 // How far off beasts are looked for. R: how far the crowd reaches.
-export const reachOf = (s, R, wild) => (wild ? clamp(52 + s.big * 42, 60, R * 1.15) : R * (0.75 + Math.min(1.6, s.big * 0.16)));
+export const reachOf = (s, R, wild) => (wild ? clamp(66 + s.big * 50, 74, R * 1.15) : R * (0.75 + Math.min(1.6, s.big * 0.16)));
 // How far off those are still shown whom one has met.
 export const sightOf = (a, R) => reachOf(SPECIES[a.spec], R, a.herd && a.herd.wild) * 1.6;
 export class Rest {

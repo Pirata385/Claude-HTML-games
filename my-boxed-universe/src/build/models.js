@@ -6,6 +6,8 @@ import { ROOF, FLAG, SPIN, LIT, CROP, W, PLANK, PLASTER, BEAM, STONE, DARK, BRIC
 import { MODELS } from './modern.js';
 import './kin.js';
 import './azhuran.js';
+import './plains.js';
+import './aerie.js';
 import { statue } from './statue.js';
 import './learned.js';
 import './academy.js';

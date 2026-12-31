@@ -446,7 +446,7 @@ Correções pedidas depois da 1.1:
 - **Ragdoll** (`src/life/doll.js`): o esqueleto vira pontos e hastes, com peso, chão e um resto de tônus. Vale para pessoas e bichos. `dolls.js` escolhe quem é simulado: 12 corpos ao mesmo tempo no Low, 26 no Medium, 44 no High. Quem parou não custa nada.
 - **Mira por cima do ombro** (`src/hero/sight.js`): se a linha da câmera acaba ao lado ou atrás da cabeça, os próprios olhos miram. Casas contam pelas paredes reais, não por um círculo.
 
-# Etapa 12 — Astranthropus (1.4)
+# Etapa 12 — Archaen (1.4)
 
 ## Raças
 - `src/life/races.js` descreve cada raça em dados: tamanho das vilas, força, voo, modo de vida. Uma cultura pode ter uma raça; as seis culturas humanas não mudam. O próximo povo é uma linha em `races.js` e uma cultura em `names.js`.
@@ -473,7 +473,7 @@ Correções pedidas depois da 1.1:
 - **Força:** de mãos vazias, arranca árvores e levanta pedras, anda mais devagar com elas e as arremessa. Quem destrói casas assim responde pelo crime.
 - **Casas:** torres redondas com uma beirada e porta no alto, um andar de quartos e uma sala com telescópio. No centro, uma fogueira; perto, um círculo de pedras onde alguns flutuam à noite.
 - **Convivência:** humanos não podem morar na vila. Quem é da raça entra sem pagar, e lá não há imposto.
-- **Caixa nova:** a opção *Astranthropus* vem ligada. Na infinita, o primeiro mundo sempre os tem e cerca de 30% dos outros com vida também.
+- **Caixa nova:** a opção *Archaen* vem ligada. Na infinita, o primeiro mundo sempre os tem e cerca de 30% dos outros com vida também.
 
 # Etapa 13 — Fôlego, cidade própria e filhos (1.5)
 
@@ -482,7 +482,7 @@ Correções pedidas depois da 1.1:
 
 ## Fôlego
 - Perícia nova em `items.js`. Correr dá a maior parte da experiência; nadar, lutar, cortar e cavar dão um pouco. Cada nível aumenta a reserva em 1,5%.
-- Astranthropus têm 60% a mais de fôlego e se recuperam mais depressa. No nível 0 chegam a 58 m/s no ar; no 50, a 343 m/s (Mach 1) no ar e 456 km/h no chão.
+- Archaen têm 60% a mais de fôlego e se recuperam mais depressa. No nível 0 chegam a 58 m/s no ar; no 50, a 343 m/s (Mach 1) no ar e 456 km/h no chão.
 - O regulador é o mesmo do semideus, num botão no canto superior esquerdo. Só aparece para quem tem velocidade para regular.
 - A essa velocidade, quem estiver no caminho é arremessado. Crianças só são empurradas.
 
@@ -580,7 +580,7 @@ Correções pedidas depois da 1.1:
 - A pele da asa já tem a cor do dragão (quinta cor por instância, em `a1.w`).
 
 ## Reinos (`src/life/court.js`, `life.js`, `races.js`)
-- `apart` continua sendo só dos Astranthropus. `social()` diz quem participa de estradas, comércio e guerra; `rails()`, quem recebe trem, fábrica, carro e poste.
+- `apart` continua sendo só dos Archaen. `social()` diz quem participa de estradas, comércio e guerra; `rails()`, quem recebe trem, fábrica, carro e poste.
 - `crag()` procura alturas e mede ali mesmo se cabe uma cidade com palácio.
 - Só 11 chifres reinam. Sem herdeiro, regência de uma casa nobre até achar um. Cada pessoa da corte tem uma porta fixa na capital (0 a 17), para ser reencontrada.
 - Força na guerra: 1,35 por soldado e mais 35% por escolhido adulto. Em dez mundos de 300 anos ficam com 14% a 40% do povo.
@@ -998,7 +998,8 @@ Os reinos passam a ter memória, e ela fica em lugares que se podem visitar: est
 - Dezembro de 2026, com as classes (`counter`, `flag`, `ninthmaster`, `buckles`, `parcel`, `patience`, `songs3`, `riddles3`, `bench`, `mastersaid`, `bang`, `helmet`, `screw`, `rank`), e a vida do mecânico em `lives.js`.
 - Dezembro de 2026, com a escolha do terreno, as brincadeiras e a viagem (`nest`, `hooves`, `breadway`, `window`, `fourdays`, `stableboy`, `songs4`, `riddles4`, `hoofsigns`, `cart`, `standpoint`, `provisions`, `crumbs`, `smallhorn`), e a vida do carreteiro em `lives.js`.
 - **O 2.5 (lã, comércio e entregas) saiu sem a sua rodada.** Fica registrado, para não se repetir.
-- Última rodada: dezembro de 2026, no 2.6, com oficinas, roupas, cabelos e espelhos (`barber`, `nightloom`, `beard`, `button`, `chestward`, `nail`, `songs5`, `riddles5`, `mirrorsigns`, `chair`, `sock`, `ironhot`, `tidied`, `firstcoat`), e a vida do barbeiro em `lives.js`.
+- Dezembro de 2026, no 2.6, com oficinas, roupas, cabelos e espelhos (`barber`, `nightloom`, `beard`, `button`, `chestward`, `nail`, `songs5`, `riddles5`, `mirrorsigns`, `chair`, `sock`, `ironhot`, `tidied`, `firstcoat`), e a vida do barbeiro em `lives.js`.
+- Dezembro de 2026, no 2.7, com Hyrans, Harpins, montarias e vidas longas (`stillrunning`, `ladder`, `folded`, `lastgarland`, `movedtown`, `guestbook`, `songs6`, `riddles6`, `featherfall`, `startline`, `loading`, `secondhelping`, `dropped`, `leaving`), e em `lives.js` duas vidas de Hyrans e duas de Harpins. `folded` só os Harpins contam, `leaving` só os Hyrans.
 
 # Planejado para outra sessão: update de navegações e comércio
 Pedido do dono do jogo em dezembro de 2026. Nada disto existe ainda.
@@ -1042,7 +1043,7 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 
 ## Etapa 1: prefeitura e oficina
 - **Prefeitura (`townhall` em `src/life/halls.js`, função `civic`):** toda cidade social da Idade do Bronze em diante tem uma, na lista própria `t.halls`. Não joga os dados do mundo. Se a cidade constrói o seu salão grande (`hall`, acima de 120 habitantes), a prefeitura dá lugar a ele, e o atendente trabalha lá.
-- **Onde não há prefeitura** (Idade da Pedra, aldeias Astranthropus), o ancião ou o governante anota o ofício.
+- **Onde não há prefeitura** (Idade da Pedra, aldeias Archaen), o ancião ou o governante anota o ofício.
 - **Ofícios (`src/mortal/callings.js`):** tabela única com o que cada um faz, as ferramentas e a matéria-prima. Um por vez, guardado em `m.calling`. A ordem da tabela é a ordem das placas (`SIGN0`...), então ofício novo entra no fim.
 - **Chifres:** abaixo de 5, só cozinheiro, fazendeiro e coletor (`LOW`, pedido do dono do jogo). Um chifre só abre tudo.
 - **Fazendeiro (`src/mortal/fields.js`):** cada nível da loja dá um campo da própria cidade, o mais perto dela. Semear trigo (9 h) ou repolho (13 h), capinar para adiantar e colher. O campo do jogador tem relógio próprio; os da cidade seguem a estação.
@@ -1069,17 +1070,17 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 - **Chifres:** cada ofício tem o seu mínimo (`horns`): 2 para a terra, madeira, pedra e cozinha, 5 para os outros, 8 para diplomata. Um chifre só abre tudo.
 
 ## Etapa 3: povos e carreira militar
-- **Conquista (`src/life/conquest.js`):** aldeia Astranthropus com gente bastante manda uma legião pelo ar contra a cidade mais próxima que ela consegue vencer. A cidade que perde não é destruída: `t.under = { by, since, n, dead, paid }`. Continua no seu reino, com o seu governante, mas usa a bandeira da aldeia, paga tributo e tem de 2 a 5 vigias.
+- **Conquista (`src/life/conquest.js`):** aldeia Archaen com gente bastante manda uma legião pelo ar contra a cidade mais próxima que ela consegue vencer. A cidade que perde não é destruída: `t.under = { by, since, n, dead, paid }`. Continua no seu reino, com o seu governante, mas usa a bandeira da aldeia, paga tributo e tem de 2 a 5 vigias.
 - **Como acaba:** revolta (a chance cresce com os anos), liga dos vizinhos (`league`: esquecem as guerras entre si e marcham juntos), aldeia que some, ou alguém derruba o último vigia. O jogador que faz isso ganha moedas, amizade da cidade e boas ações.
 - **Limites:** cada aldeia segura no máximo 3 cidades (`HOLDS`), e nenhuma legião sai quando 40% das cidades já pagam (`SHARE`). Reino guiado pelo jogador não é alvo. Medido em cinco mundos por séculos: em média um quarto a um terço das cidades sob domínio, sempre em disputa; eras no mesmo ritmo e população 20 a 25% menor onde há muitas aldeias.
-- **Dados próprios:** tudo usa `hash2`, então um mundo sem Astranthropus segue exatamente igual (há teste). Caixas existentes com o povo passam a ter conquistas.
+- **Dados próprios:** tudo usa `hash2`, então um mundo sem Archaen segue exatamente igual (há teste). Caixas existentes com o povo passam a ter conquistas.
 - **Na tela:** a legião voa como uma família em viagem; os vigias (`life.watch`, fora da simulação e do arquivo) pairam sobre os telhados e descem à praça. Uniforme branco com armadura, capa escura, vermelha para quem lidera. A ferramenta War do deus numa aldeia manda a legião.
 - **Carreira (`src/mortal/career.js`, no mundo `service.js`, telas `src/ui/service.js`):** quem serve não tem outro ofício. `m.career` fica na caixa, como o ofício.
   - **Exército (humanos e Azhurans):** Recruit, Soldier, Sergeant, Captain. Ordens: ronda, vigília, caça, acampamento, covil, defesa da cidade, marcha. Soldo por dia. Sargento leva 2 soldados, capitão 4. Três ordens perdidas custam uma patente.
-  - **Legião (Astranthropus):** Fledgling, Warden, Enforcer, Subduer, Tribune, Legate, Conqueror. Chamada às sete no anel de pedras, de uniforme, até as nove (dia sim, dia não a partir da quarta patente; nenhuma no topo). Três faltas custam uma patente. Só conta a manhã que o jogador viveu. Ordem perdida: uma patente a menos e castigo. Ordens próprias: voo rápido, tributo, subjugar uma cidade (derrubar quem pega em armas e falar com o governante). No topo escolhe-se o próximo alvo.
+  - **Legião (Archaen):** Fledgling, Warden, Enforcer, Subduer, Tribune, Legate, Conqueror. Chamada às sete no anel de pedras, de uniforme, até as nove (dia sim, dia não a partir da quarta patente; nenhuma no topo). Três faltas custam uma patente. Só conta a manhã que o jogador viveu. Ordem perdida: uma patente a menos e castigo. Ordens próprias: voo rápido, tributo, subjugar uma cidade (derrubar quem pega em armas e falar com o governante). No topo escolhe-se o próximo alvo.
   - Ferir quem a ordem manda ferir não é crime. Libertar uma cidade sendo da legião é expulsão.
 - **Azhurans:** soldado pede 5 chifres, ou um só. **Treino do templo (`temple.js`, provas em `trials.js`):** cinco passos diante do altar, um por dia, só para quem tem um chifre: luzes, sombras, mais luzes, mais sombras e o primeiro guardião, que só o próprio elemento fere. Cada passo dá 7% de força às artes e tira 5% do custo. Vai com a pessoa para outros mundos.
-- **Aldeias Astranthropus:** ofício com o mais velho, oficina, moedas e imposto como em qualquer cidade. As cartas vão pelo ar, em linha reta: 720 m por hora o voador, 400 m por hora os carregadores, e nenhum bandido no caminho.
+- **Aldeias Archaen:** ofício com o mais velho, oficina, moedas e imposto como em qualquer cidade. As cartas vão pelo ar, em linha reta: 720 m por hora o voador, 400 m por hora os carregadores, e nenhum bandido no caminho.
 - **Consertado no caminho:** o mapa dava erro com uma encomenda de longe aceita ou com um entregador na estrada (etapa 2), e o jato de fogo dentro de um prédio queimava a cidade por cima.
 
 ## Etapa 4: classes, parte 1
@@ -1093,11 +1094,11 @@ Pedido do dono do jogo. Ordem: 1. prefeitura e oficina; 2. renome, cartas e os o
 - **Quatro espaços acima do cinto:** técnicas, artes e magias dividem os mesmos quatro (`four`, `yieldTo`). Teclas 6 a 9 ou os botões redondos. Uma a mais empurra a última.
 - **Equipamento (`src/mortal/regalia.js`, desenho em `src/creatures/regalia.js`):** 12 peças em três qualidades, 36 itens, 36 receitas nos ofícios de ferreiro, carpinteiro, alfaiate e joalheiro. Campo `piece` no item (o campo `kit` é dos móveis). O acessório usa o lugar novo `aide` e não disputa com as relíquias. Os bônus ficam em `own` e só valem para a classe; para os outros é equipamento comum.
 - **Medido:** a primeira qualidade não passa do aço para quem não tem classe. Para a classe, cerca de 20% a mais de dano por segundo no nível 1 e 55 a 65% no nível 20.
-- **Mestres (`src/mortal/masters.js`):** campo de treino perto da prefeitura (bonecos, alvo, armeiro), lugar calculado, nada salvo. Capitais ensinam espada e arco; as outras cidades, um ou os dois; aldeias Astranthropus, nenhum. Presentes das 7 às 20 horas. O eremita do Ceifeiro mora junto de uma cripta, de preferência longe das cidades, e há pelo menos um por mundo com cripta. A prefeitura diz onde está o mais próximo.
+- **Mestres (`src/mortal/masters.js`):** campo de treino perto da prefeitura (bonecos, alvo, armeiro), lugar calculado, nada salvo. Capitais ensinam espada e arco; as outras cidades, um ou os dois; aldeias Archaen, nenhum. Presentes das 7 às 20 horas. O eremita do Ceifeiro mora junto de uma cripta, de preferência longe das cidades, e há pelo menos um por mundo com cripta. A prefeitura diz onde está o mais próximo.
 - **Trocar:** 400 moedas e um duelo. Os dois começam inteiros, e perde quem chegar primeiro a um terço; ninguém morre (`a.floor`). Perder não custa nada. O nível antigo fica guardado.
 
 ## Etapa 5: classes, parte 2
-- **Quem pode (`who`, `rank` em `classes.js`):** Battlemage só humanos, Peacekeeper só Astranthropus a partir de Enforcer (terceira patente), Bestial só Azhurans. Um deus em corpo pode tudo. O nome é Battlemage porque "Mage" já é um grau da escola.
+- **Quem pode (`who`, `rank` em `classes.js`):** Battlemage só humanos, Peacekeeper só Archaen a partir de Enforcer (terceira patente), Bestial só Azhurans. Um deus em corpo pode tudo. O nome é Battlemage porque "Mage" já é um grau da escola.
 - **Battlemage:** mais mana, magias mais baratas e fortes; armas um terço mais fracas, armadura de metal atrapalha as magias. Cajado e grimório soltam uma luz (`GLINT`) a cada golpe. Técnicas: Channel (parado, puxa mana), Twin spell (a próxima magia acontece duas vezes), Barrier (cúpula de 3,4 m por 8 s: ninguém entra, nem flecha), Overload (10 s de magia livre e mais forte, depois mana a zero).
 - **Peacekeeper:** punhos e marreta; nada o segura nem derruba (`poise`); arcos e armas de fogo não servem; armas leves golpeiam um quarto mais devagar (2.5.2; antes era o voo). Técnicas: Ground blow, Seize and throw (quem está no caminho também cai), Kneel, Fall from the sky. Com manoplas (`glove`) ainda se levantam árvores e rochas.
 - **Bestial:** garras, artes do sangue e forma de dragão (`wyrm`); tudo que tem cabo quase não machuca. Só uma arma, as garras de osso. Técnicas: Rend (feridas que sangram), Roar (`a.awe`: foge por alguns segundos), Half a dragon (15 s), Heart of the dragon. Rend, Roar e Heart também valem na forma dragão.
@@ -1177,9 +1178,9 @@ Pedido: tecido só pelo tear; estabelecimentos com donos NPC, com a loja do caç
 ## Etapa 3: estabelecimentos dos moradores e loja do caçador
 
 - **Regras (`src/life/firms.js`):** lista própria `t.firms`, ao lado de `t.b`, como as casas de saber (`halls.js`), e dentro de `standing(t)`. Assim porta, parede, desenho, incêndio e golpe já valem para elas, e nem os construtores nem os dados do mundo mudam. O teste "a world goes the very same way with shops as without" garante isso. Cada loja: `{ t: 'work', id, tr, s, x, z, r, p, l, e, y, o, n }`; `s` começa em -100 e desce, `o` é a vaga do dono na cidade e `n` o nome dele.
-- **Quantas:** o caçador em toda vila, de qualquer povo e desde a Pedra. As outras só fora dos Astranthropus: `min(8, 1 + (pop - 14) / 26)`, uma de cada ofício, na ordem que o acaso da cidade dá (`ranked`), conforme a era. Diplomata, joalheiro, encadernador e mecânico pedem cidade maior; pescador pede cais. A cidade não abre concorrente do jogador (`life.trades`, posto por `stead.js`). Abre uma por ano, e às vezes uma loja muda de ofício (`renew`). Cidade de save antigo recebe todas prontas, uma cidade por passo.
+- **Quantas:** o caçador em toda vila, de qualquer povo e desde a Pedra. As outras só fora dos Archaen: `min(8, 1 + (pop - 14) / 26)`, uma de cada ofício, na ordem que o acaso da cidade dá (`ranked`), conforme a era. Diplomata, joalheiro, encadernador e mecânico pedem cidade maior; pescador pede cais. A cidade não abre concorrente do jogador (`life.trades`, posto por `stead.js`). Abre uma por ano, e às vezes uma loja muda de ofício (`renew`). Cidade de save antigo recebe todas prontas, uma cidade por passo.
 - **Dono (`ownerOf`):** morador adulto de 18 a 58 anos ao abrir, de preferência com ocupação parecida; fica até os 70. Uma vez por ano `keepers` confere quem morreu. Entre os Azhurans vale `mayOwn`: `seatOf` do ofício (2, 5 ou 8 chifres) ou 1 chifre. Sem ninguém que sirva, a loja não abre. `src/life/people.js` (`dweller`) diz quem mora em cada vaga; saiu de dentro do `Crowd`.
-- **Caçador e açougue:** a idade de uma loja é `ageIn` (a do reino; nas aldeias dos Astranthropus, que não têm eras, a do povo mais adiantado do mundo). `shopOf('hunter', era)` vira `butcher` da Era das Navegações (4) em diante, com nome, placa (`K.SIGNMEAT`, `signKind`) e estoque próprios.
+- **Caçador e açougue:** a idade de uma loja é `ageIn` (a do reino; nas aldeias dos Archaen, que não têm eras, a do povo mais adiantado do mundo). `shopOf('hunter', era)` vira `butcher` da Era das Navegações (4) em diante, com nome, placa (`K.SIGNMEAT`, `signKind`) e estoque próprios.
 - **Preços e estoque (`src/mortal/stalls.js`):** `goodsOf` muda com a estação; metais raros e classes acima da primeira ficam de fora. `payFor` paga 0,74 do valor (até 0,92 com amizade e lábia) pela matéria-prima, o preço comum pelo que a loja faz, e nada pelo resto; o comerciante compra tudo. `careFor` é o preço do curandeiro.
 - **Por dentro (`inside/visit.js`):** `this.firm` é a loja em que se está; os cômodos são os das oficinas do jogador. O dono fica no balcão ou na bancada do ofício, 2 a 5 vizinhos entram durante o dia, olham as prateleiras e pagam (`_browse`). Fecha de noite, em guerra, para procurados e sem dono. A compra usa a folha de comércio de sempre (`ui/trades.js`, `stall`).
 - **Na rua (`Crowd._shops`):** o dono passa o dia na loja e às vezes fica à porta; os outros entram de vez em quando em qualquer loja, a do jogador também.
@@ -1194,7 +1195,7 @@ Pedido: tecido só pelo tear; estabelecimentos com donos NPC, com a loja do caç
 - **Roda quebrada:** 1 viagem em 8 (`SNAG`), de 3 a 8 horas, com lugar e duração sorteados na saída (`u.snag`). Matar a mula também para a caravana por 5 horas.
 - **Efeito no mundo:** riqueza, ciência, relações e doença por visita foram divididos para o total por ano ficar igual ao das caravanas raras. Comparado em 8 mundos por 90 anos: população 711 e 756, riqueza 80,8 e 81,6, guerras sem aumento.
 - **Mercadoria (`src/mortal/vans.js`):** a carga é o que sobra na cidade de onde vêm (24% mais barato) e um pouco de tudo; pagam acima do valor pelo que falta aonde vão. Na troca (`fair`), uma coisa conta mais do que renderia em moedas. O teste garante que ninguém enriquece comprando e vendendo à mesma caravana.
-- **Entregas (`inside/post.js`):** o pacote vai com a caravana que descansa na cidade da oficina (`offer`, `send`, `entrust`), e o destino entra na rota dela. Chegou, `life.brought` guarda até a oficina saber. Aviso na tela quando a roda quebra. Caravana destruída perde o pacote; guerra devolve; bandidos a menos de 45 m do caminho ainda roubam. Pacotes de saves antigos terminam pelas regras antigas, e as aldeias dos Astranthropus continuam com seus carregadores até a etapa 6.
+- **Entregas (`inside/post.js`):** o pacote vai com a caravana que descansa na cidade da oficina (`offer`, `send`, `entrust`), e o destino entra na rota dela. Chegou, `life.brought` guarda até a oficina saber. Aviso na tela quando a roda quebra. Caravana destruída perde o pacote; guerra devolve; bandidos a menos de 45 m do caminho ainda roubam. Pacotes de saves antigos terminam pelas regras antigas, e as aldeias dos Archaen continuam com seus carregadores até a etapa 6.
 - **À vista (`src/life/camping.js`, `Crowd`, `stead._post`):** na estrada, a mula puxa a carroça e quatro pessoas andam ao lado. Na cidade, carroça, tenda e fogueira num lugar livre (`spot`), alguém atendendo, outros sentados ou carregando; de noite dormem e um vigia. Moradores vêm olhar de dia. Com a roda quebrada, a carroça tomba (`CARTDOWN`) e dois consertam. No mar, um barco.
 - **Conversa (`src/ui/vans.js`):** comprar e vender, trocar, perguntar o caminho e mandar pacotes. A tela de pedidos diz onde a caravana está, quando vem a próxima, e aponta a bússola.
 - **Mapa:** camada "On the road" com todas as caravanas, de onde vêm, para onde vão e quando chegam; a que leva algo seu aparece em destaque na camada de trabalho.
@@ -1209,7 +1210,7 @@ Pedido: tecido só pelo tear; estabelecimentos com donos NPC, com a loja do caç
 - **Baias (`src/life/mews.js`, `src/build/stables.js`):** uma fileira de baias coberta ao lado da prefeitura, uma por cavalo, no estilo do povo e da era, com placa de carta. O portão fica aberto enquanto o cavalo está fora. Não é salva e os construtores não a enxergam: `ground` procura um lugar livre de casas, portas, ruas, campos e muros, e a fileira sai do caminho quando a cidade precisa do chão. Um golpe a derruba por um quarto de ano. Cidade sem prefeitura tem uma baia só, perto do centro.
 - **Sala (`inside/plan.js`, `couriers`):** último cômodo de `townhall` e `hall`, para os outros não mudarem. Balcão de frente para a porta, prateleiras de pacotes, sela no cavalete e mapa das estradas na parede (`PARCELS`, `SADDLE`, `ROUTES` em `kit.js`). Os entregadores atendem, arrumam os pacotes, sentam; quem recebe um pacote sai andando na hora (`Visit.dispatch`). Se a cidade tem prefeitura e salão, a sala que vale é a da prefeitura.
 - **O que se manda (`src/ui/post.js`, `src/mortal/parcels.js`):** pedido da oficina (`post.send`), presente para um conhecido de outra cidade (uma coisa; a amizade sobe como num presente em mãos) ou coisas para casa ou oficina própria (até 60 por cavalo). Ninguém sabe como foi antes de o entregador voltar, a não ser quem está lá. Sem ninguém para receber, o pacote volta e espera no balcão. `book.parcels` passa por `cleanParcels`.
-- **Tela de pedidos:** os botões de envio saíram. Ela diz onde ficam os entregadores, quanto custa e demora, e aponta a bússola (`M.track = 'post<cidade>'`). As aldeias dos Astranthropus continuam com os botões até a etapa 6.
+- **Tela de pedidos:** os botões de envio saíram. Ela diz onde ficam os entregadores, quanto custa e demora, e aponta a bússola (`M.track = 'post<cidade>'`). As aldeias dos Archaen continuam com os botões até a etapa 6.
 - **Mapa:** todo entregador aparece na camada "On the road" com um sinal próprio (cabeça de cavalo), origem, destino e chegada; os que levam algo seu ficam na camada de trabalho, maiores.
 - **Acertos no caminho:** o pátio dos mestres de armas (`masters.js`) agora desvia das lojas dos moradores e das baias, e os mestres da Era do Vapor procuram lugar mais longe quando a cidade está cheia. No celular deitado, os botões do mapa não encostam mais no de fechar.
 - Testes: `couriers` (12), `post`; no navegador `couriers`.
@@ -1221,7 +1222,7 @@ Pedido: tecido só pelo tear; estabelecimentos com donos NPC, com a loja do caç
 - **Vagas e carros:** as baias viram vagas (`BAY` em `mews.js`: mais largas, chão mais plano, sem portão, nada que caia). `VAN` é um furgão na cor do reino. `Traffic._vans` põe os parados e os que andam na mesma lista dos outros carros, então batida, desvio e som já valem para eles. Quem está ao volante fica escondido no carro (`drive` em `posting.js`): sai da vaga de frente, anda na pista da direita, dá a volta no que estiver no caminho, para ao lado da porta do destino, onde o entregador desce, e entra de ré na vaga. Outros carros ultrapassam (`_pass`).
 - **Como cada um viaja (`mannerOf`, `wayOf`, `goesBy`):** `air`, `car`, `horse` ou `foot`. O voo é em linha reta, a 720 m por hora, e bandido de estrada não alcança. Guardado como `r.air` na viagem; viagem antiga sem isso termina por terra.
 - **Azhurans:** os entregadores são escolhidos entre os que têm asas numa das formas (`soars`); medido, todos os das cidades testadas voam. Em cena viram dragão junto à placa (`beside` procura lugar para um dragão), sobem, cruzam o céu e pousam antes de falar (`bring` em `hornfolk.js`). Sem espaço para virar, correm alguns passos antes. Quem não tem asas usa cavalo; nunca carro.
-- **Astranthropus:** 1 ou 2 por aldeia (`couriersIn`), junto à placa no centro. São escolhidos antes de tudo entre os coletores: quem carrega lenha faz falta numa aldeia pequena. Voam, ou andam quando é a menos de 280 m por terra seca. Os moradores escrevem só para os seus; o jogador manda para qualquer lugar. Os antigos carregadores e os botões da tela de pedidos saíram; o que já estava com eles chega pelas regras de antes.
+- **Archaen:** 1 ou 2 por aldeia (`couriersIn`), junto à placa no centro. São escolhidos antes de tudo entre os coletores: quem carrega lenha faz falta numa aldeia pequena. Voam, ou andam quando é a menos de 280 m por terra seca. Os moradores escrevem só para os seus; o jogador manda para qualquer lugar. Os antigos carregadores e os botões da tela de pedidos saíram; o que já estava com eles chega pelas regras de antes.
 - **Desenho:** com as lojas de tantos ofícios, só as placas somavam 36 desenhos por quadro. De longe todas são a mesma tábua e contam como uma (`BOARDS` em `render/builds.js`). O que está atrás da câmera já não é desenhado, só faz sombra (`k.back`): as últimas de cada tipo na lista. O corte fica 43° além da borda da tela, olha o pé e o topo, e quem se vira depressa recebe lista nova no mesmo quadro. Conferido ponto a ponto em 36 poses: a imagem é a mesma. A paliçada de longe ganhou pontas e entra mais cedo. Medido no Low de celular, em 21 cidades: em média menos triângulos que antes das lojas.
 - **Mapa e conversa:** três sinais, cabeça de cavalo, furgão e asas. No balcão e na estrada cada um fala do seu jeito de viajar.
 - Testes: `couriers` (17), `inside`, `build`; no navegador `office`.
@@ -1336,3 +1337,113 @@ Pedido: ícone do APK mais fiel ao jogo (caixa de papelão aberta com um mundo d
 - Pedido do dono do jogo: **cristais só com picareta de ferro ou melhor, Gemstones só com aço ou melhor.** Antes eram pedra e ferro. O nível de cada minério é o `tier` em `ORES` (`src/mortal/ore.js`).
 - Vale também para os cristais que crescem na superfície dos biomas estranhos (`Miner.chip`). Eles quebravam até com as mãos vazias. A recusa é a mesma dos minérios (`Miner._hard`).
 - O semideus continua quebrando tudo com as mãos. Cristais e joias de baús, comércio e criaturas não mudaram.
+
+# Novas raças, montarias e tempo de vida (2.7), em sete etapas
+
+Pedido: duas raças jogáveis com classe própria (Hyrans e Harpins), inventário e movimentos para as montarias, tempo de vida por raça e ajustes nas vilas. Decisões do dono do jogo:
+
+- Hyrans e Harpins só aparecem em caixas novas ou pelo modo divino; mundos salvos ficam como estão;
+- um reino Archaen por mundo, com várias vilas;
+- Archaen e Azhurans crescem como humanos e só depois envelhecem devagar;
+- as duas raças novas são reinos normais, com estradas, comércio, tratados e guerras.
+
+## Etapa 1: Archaen, tempo de vida e ajustes
+
+- **O nome:** a raça que se chamava Astranthropus agora é **Archaen**. No código ela continua sendo `astran`, para os saves abrirem. A crônica de mundos salvos troca o nome ao abrir.
+- **Um reino só:** famílias e visitantes fundam vilas do reino que já existe (`Life.kinRealm`). Só a ferramenta de povos cria outro (`k.extra`), e a vila que o jogador lidera continua sendo dele. Em mundos salvos, `unite` (`conquest.js`) junta os reinos no maior, e `follow` (`citizen.js`) leva junto carreira, dívidas, feitos e tarefas do jogador.
+- **Tempo de vida (`src/life/ages.js`):** `slow` em `races.js` diz quantos anos cada raça leva para um ano humano depois dos 20: 4,6 para os Archaen (cerca de 300 anos) e 2,13 para os Azhurans (cerca de 150). `humanAge` é a única conta, e tudo que pergunta se alguém é velho passa por ela. Quem mora num mundo salvo continua a mesma pessoa, com a mesma aparência e mais anos (`slotLife`, `older`).
+- **Vilas com pouca gente:** quem é mandado a uma vila da legião sempre encontra com quem falar. Se há menos de dois adultos à vista, chegam dois (`peopled`, em `people.js`). Uma vila só de crianças, que não esteja dominada nem seja do jogador, se desfaz.
+- **Gemas e geodos (`ore.js`):** cada gema fica sozinha no seu veio e um quarto dos veios sumiu; um quinto dos veios de geodos também, com a mesma quantidade em cada um. Os outros minérios ficaram exatamente onde estavam, o que um teste confere.
+- **Cabelo afro:** ganhou um forro por dentro. Nos penteados com risca, as mechas flutuavam um pouco acima da cabeça e foram deitadas nela.
+- Testes: `ages`; novos casos em `ore`, `races` e `foes`.
+
+## Etapa 2: montarias
+
+- **Botão de montar:** `Riding.near` procura o animal do jogador mais próximo que carregue alguém (3 m, de qualquer lado; entre dois, o que está à vista). O botão redondo (`bRide`, tecla U) só existe enquanto há um, e montado serve para descer. O rótulo no meio da tela abre a sela e as bolsas. Cavalgando, nenhum rótulo fica na tela; parado, os dois voltam.
+- **Carga (`src/mortal/pack.js`, tela `src/ui/packs.js`):** guardada no próprio animal: `p.saddle`, `p.bags`, `p.load` (`[id, n, lugar]`, quatro lugares por bolsa) e `p.worn`. `bagsOf` dá de 2 a 6 bolsas pelo tamanho da espécie. A tela é a do baú em lugares (`SlotBox`), com mais uma zona para a sela e as bolsas em si. Tirar uma bolsa passa o conteúdo para as outras; sem espaço, ela fica.
+- **Nada se perde:** animal morto ou solto deixa um baú no chão seco mais próximo (`Hands._cargo`), e o túmulo do jogador recebe o que os animais dele levavam. Um livro escrito que esteja numa bolsa continua com o texto (`booksIn`). Com a bolsa do jogador cheia, a sela não sai do animal (antes sumia).
+- **No corpo (`buildSacks`, em `tack.js`):** pares pendurados atrás da sela e, se falta garupa, à frente dos joelhos; a bolsa ímpar é um rolo atravessado. `hooksFor` mede no relevo onde há tronco embaixo.
+- **Salto e golpe (`src/creatures/moves.js`):** dez golpes (empinar, chifrar, bote, patada, tromba, pescoço, cauda, mordida, bicada, investida) e quatro saltos (casco, pata, pesado, duas pernas). `wayOf` escolhe pela espécie ou, em criaturas de outros mundos, pelas partes do corpo. Os animais selvagens usam os mesmos golpes. A altura do salto depende do peso (`springOf`).
+- **Dano do animal (`Riding.strike`, `force`, `land`):** o maior entre a mordida da espécie e o peso dela, com até 50% a mais pela corrida, para onde o jogador olha. Amigos e outros animais do jogador são poupados. Sem sela, golpear custa equilíbrio. Arco e armas de fogo não fazem o animal golpear.
+- Testes: `pack`; cena: `mounts`.
+
+## Etapa 3: Hyrans
+
+- **Corpo (`src/creatures/hyran.js`):** os ossos do corpo humano mais quatro de cauda e dois de orelha. A roupa, o cabelo e as poses são os de sempre; por cima vai uma malha pequena com orelhas e cauda (`buildParts`). `folk.js` é o único lugar que sabe de quem é o corpo (`folkOf`, `rigOf`, `partsOf`, `bodied`), e tudo que desenha gente pergunta a ele: figuras, avatar, retratos, bonecos caídos, restos e espaço. Penteado novo 16, *Straight*.
+- **Raça (`races.js`):** `roams` (até que era vagam), `herb` (não comem carne), `kicks`, `tall`, `swift` (velocidade dos que aparecem na vila), `run` 40 km/h e `runMost` 70 km/h. Não usam o regulador de velocidade. O treino é o de Breath.
+- **Chute:** `weapon()` devolve *Kick* com as mãos vazias; os outros Hyrans também chutam até a era do vapor. Desde a etapa 4 é um tipo de golpe próprio, `kick`.
+- **Comida:** `flesh` marca carne, peixe, ensopado do caçador e caldo de osso; `refuses(cul, item)` é a única regra e vale para o jogador, presentes, lojas, encomendas e tarefas. Seis pratos novos (`porridge`, `rolls`, `biscuits`, `salad`, `wanderpot`, `flowertea`). A salada é feita à mão. A loja do caçador guarda `h: 1` e vira a do coletor (`shopOf`), sem mudar de lugar nem de dono.
+- **Vida nômade (`src/life/nomads.js`):** `t.camp = { s, i, y, down }` guarda os lugares, qual é o atual, desde quando e se as tendas estão descendo. Uma vez por mês `wander` vê quem já ficou sete anos: ninguém parte com hóspedes a caminho (espera no máximo meio ano), com o jogador dentro de uma tenda, sitiado ou dominado. As tendas somem uma a uma (`strike`), a vila vira uma unidade `clan` (`t.trek`) e anda a 110 m por hora do jogo; `t.x, t.z` seguem a unidade, então tarefas, bússola e mapa apontam para onde o clã está. Na chegada, as lojas são armadas de novo com os mesmos donos (`replant`).
+- **Quem está à vista (`camping.js`, `crowd.js`):** as mesmas pessoas da vila marcham em coluna dos dois lados de três carroças puxadas por cavalos (`file`, `walkOn`), e cada uma ganha outra porta no acampamento novo (`renest`).
+- **Limites:** um clã tem no máximo 66 pessoas, não tem campos, salões, muros, estradas nem entregadores, e não vende terreno (desde a etapa 4 tem uma mestra: a da pista). Caravanas só vão até ele se ele ainda estiver lá quando chegarem. Os lugares do ciclo ficam reservados (`kept`).
+- **Guerra:** quatro em cinco cercos encontram cinzas frias (`flee`). Um clã conquistado paga ao novo reino e continua andando.
+- **Fim da vida nômade:** quando o reino chega à Age of Castles, ou quando alguém que não vaga passa a liderar a vila (`settle`).
+- **Construções (`src/build/plains.js`):** `YURT`, `YURT2`, `WORKYURT` (loja), `RIDGE` (casa comprida da Age of Castles) e `MANE` (sobrado com torre). O estilo chama-se `plains`; o resto da vila usa as formas de madeira. Tendas crescem e encolhem sem andaime.
+- **Onde aparecem:** opção *Hyrans* ao criar a caixa, ferramenta de povos e, em caixas infinitas novas, o primeiro mundo e um em cada três habitados. O sorteio das caixas antigas não muda.
+- Magia de poços e escolas continua só para humanos, como já era.
+- Testes: `hyrans`; cena: `hyrans`.
+
+## Etapa 4: competições e Thoroughbred
+
+- **Quando (`src/life/derby.js`):** uma estação é um dia de jogo, e a que vale às 15 h conta para o dia todo (`dayOf`). Há corrida no verão e no outono: das 13h30 às 15 h a vila se junta na pista, às 15 h eles correm, até 17h30 vêm os presentes. Vale para toda vila Hyran de pé, com 12 pessoas ou mais, acampada ou já de casas, e sem cerco.
+- **Regras antes da imagem:** `hold` decide tudo com `hash2`, sem tocar no sorteio do mundo: quem corre (`fieldOf`, até 6 homens, 38 a 48 km/h), a ordem, quem ganha o quê e que casais se formam. Uma mulher escolhe por gosto próprio, pelo dia e só um pouco pela colocação; o vencedor ganha algo em pouco mais da metade das corridas. Até 3 casais por vila (`t.pairs`), que à noite se sentam juntos perto do fogo. A última corrida fica em `t.run`. O que ninguém viu acontece do mesmo jeito (`unseen`, uma vez por mês).
+- **Pista (`trackOf`):** 90 m de chão seco, plano e aberto ao lado da vila, longe de casas, campos, buracos e entradas de cavernas, e com o menor número de árvores. Onde as árvores estão só se sabe perto da câmera, então a pista é escolhida quando alguém chega, e fica onde está enquanto o chão continuar livre. Numa vila de morro as exigências são menores. Portão com corda de bandeirolas, estacas dos dois lados e o sino na outra ponta (`things`).
+- **O que se vê (`Derby`):** entra na multidão em dois pontos, `plan` (para onde vão) e `act` (como se movem durante a corrida). Os corredores seguem a regra ao metro. Quem assiste comemora. As mulheres andam até o escolhido e estendem o presente (pose `offer`); quem ganha uma guirlanda passa a usá-la.
+- **O jogador (`src/mortal/runner.js`):** homem Hyran, no portão, pelo rótulo; os outros o esperam. Largada queimada manda de volta ao portão; montaria, voo ou galope não valem. A amizade com cada mulher pesa na escolha dela, e aceitar um presente vale 12 de amizade. Mulher Hyran dá um presente a um corredor na conversa, uma vez por corrida, valendo uma vez e meia. Qualquer morador diz quando é a próxima e marca o portão na bússola.
+- **Classe `bred`:** só Hyrans. Novo tipo de golpe `kick` (`kindOf`, `kicks`): vale para as mãos vazias de quem chuta, e as outras classes o tratam como tratavam o punho. Um deus com a classe também chuta. A corrida da classe entra em `Star.legs`, porque a velocidade dos Hyrans não passa pelo mesmo lugar que a dos humanos.
+- **Armadura (`laden`):** qualquer peça no lugar da armadura que não seja o traje da classe apaga vantagens, golpes melhores e técnicas. Roupas, amuletos, faixas e acessórios não contam.
+- **Itens:** as ferraduras ficam nos **pés** e mudam o próprio chute (`hoof`), as pesadas com mais dano e empurrão, as leves com mais ritmo e corrida. Traje de corrida no lugar da armadura, ferradura da sorte ao lado. Uma peça de classe agora pode estar em qualquer lugar do corpo (`on`).
+- **Técnicas (`skills.js`):** *Double kick* (coice em volta), *Vault* (8 m, um pé à frente), *Stampede* (cerca de 30 m em linha, com a câmera como leme) e *Full gallop* (8 s, `GALLOP` 140 km/h, metade do tempo entre golpes). No galope os chutes saem sozinhos em quem é hostil, quem fica na frente é atropelado, e quem está em paz só é empurrado para o lado.
+- **Mestre:** a pessoa que cuida da pista (*Keeper of the track*) fica ao lado do portão, mesmo num acampamento, e viaja com o clã.
+- **Item novo para todos:** *Flower garland*, de linho e ervas, feita na bancada.
+- Testes: `derby`; cenas: `derby` e `bred`.
+
+### Estações de 3 dias (pedido depois da etapa 4)
+
+- **Opção da caixa (`season`, 1 ou 3):** escolhida ao criar, vale para a caixa inteira (num universo infinito, para todos os mundos). Caixas antigas têm estações de 1 dia.
+- **`src/life/calendar.js`:** `LONG`, `DAYS`, `HOURS`, `SECS`, `DAY` e `HOUR` são exportações vivas, trocadas por `keepTime` quando a caixa abre. Só há uma caixa aberta por vez. Ninguém mais deve escrever 4 ou 96: `dayIn(ano)` dá o número do dia, e uma duração em dias é `n * DAY`.
+- **O que é em anos** (idade, gravidez, reinos, os sete anos dos clãs, árvores, impostos) dura três vezes mais dias. **O que é em dias** (colheita, lã, cartas, fornalha, estoque das lojas, chamada da legião, o medo dos animais, arbustos colhidos) dura os mesmos dias.
+- As velocidades *Seasons* e *Years* ficam três vezes mais rápidas nessas caixas, e as catástrofes por ano continuam as mesmas. As corridas dos Hyrans caem no dia do meio do verão e do outono. A data mostra o dia da estação.
+- Testes: `calendar`; cena: `seasons`.
+
+## Etapa 5: Harpins
+
+- **Corpo (`src/creatures/harpin.js`):** os ossos do corpo humano mais quatro de cauda, quatro de cada asa e um de cada orelha. O corpo comum perde as panturrilhas, as botas e os pés (`unshod`) e ganha pernas de ave, asas, gola, cauda e tufos. `folk.js` diz quem tem um corpo próprio por baixo (`baseOf`, `baseName`). As penas têm uma quinta cor, tirada da cor do cabelo (`plumeOf`). As asas dobram de dois jeitos: altas, ao lado da cabeça, e baixas (`snug`) dentro de casa e na escada, para não tapar a câmera.
+- **Roupa:** nada vai nas costas nem nos pés. O desenho tira capa, manto, botas, sandálias e barra da calça (`attireOf` com `wings` 2), e o jogador ouve um não ao tentar vestir (`refusal`).
+- **Raça (`races.js`):** `woods` (moram na mata), `glides`, `band`, `eyes` 3, vida e golpes a 85%, corrida de 19 a 22 km/h (um humano corre a 23), voo de 90 a 170 km/h, `dives` 380 km/h, queda só machuca acima de 62 m/s e nunca mais de 9 pontos.
+- **Voo (`src/hero/wings.js`):** quatro estados em `h.how`. Sem correr, para a frente: `glide`, desce 1 m a cada 9 e tende a 64 km/h. Correndo: `flap`, até o que o treino permite. Olhando para baixo: `dive`, com as asas mais recolhidas quanto mais íngreme o olhar. Parado: bate as asas no lugar. A velocidade é guardada à parte da direção, então o mergulho vira altura de novo ao puxar para cima. Fôlego por segundo: 3 batendo, 1,05 em cruzeiro, 0,45 parado e 0,1 planando ou mergulhando. Sem fôlego as asas não batem, mas ainda seguram.
+- **Perto do chão (`sinks`, `open`):** a descida permitida é a de uma curva de 105 m/s² até 1,5 m do chão; o que passa disso vira velocidade para a frente, e o Harpin sai rasante sobre a grama.
+- **Rasante (`Star._stoop`, `preyOf`, `stoopOf`):** a presa é quem está no caminho da descida, até 160 m. Gente em paz só conta se a mira estiver nela, crianças e amigos nunca. Nos últimos 45 m o corpo se ajeita sozinho até o alvo. Dano `0,0165 × v²` (v em m/s) mais metade do dano da arma: 60 a 220 km/h, 184 a 380 km/h. Depois do golpe ele sobe de novo. Um voo comum não derruba ninguém. A trava de mira de verdade fica para a classe, na etapa 6.
+- **Visão:** o nome de quem está na mira aparece a 78 m em vez de 26, a mira alcança 120 m, e a bússola mostra as quatro vilas mais próximas em vez de uma.
+- **Casas (`src/build/aerie.js`, `LIFT` em `foot.js`):** `NEST` (vime), `PERCH` (tábuas, da idade do ferro em diante) e `AERIE` (dois andares e mirante, da Age of Powder em diante), a 4,3, 5 e 5,6 m; as duas primeiras também em volta de um tronco (`NESTREE`, `PERCHTREE`), quatro em cada dez. O que é de todos (fogueira, mercado, forja, templo) fica no chão, no estilo de madeira. A casa do jogador nunca nasce num tronco.
+- **Plataformas e pontes (`src/life/lofts.js`):** tudo é calculado de onde as casas estão, nada é salvo. Cada plataforma tem três pontos de ponte (esquerda, direita, frente). As pontes têm até 13 m, inclinação de até um terço, não cruzam outras, não passam por casas e deixam 2,4 m livres embaixo. `boardsAt(l, x, z, under)` devolve a tábua mais alta que não esteja acima de `under`; por isso quem anda embaixo continua embaixo. As pontes ficam fora de `Decks` de propósito: caravanas e trânsito não podem subir nelas.
+- **Escada de corda:** pendurada na frente. Rótulo *Climb the rope ladder* / *Climb down…* para quem não tem asas (`Visit.rope`, `Rider._climb`, pose `climb`). Quem leva um golpe solta. Moradores sem asas também sobem por ela (`rungs`).
+- **Vida em bando (`src/life/flock.js`):** grupos de cinco (`bandOf`) dividem o mesmo recado por meio minuto: catar, caçar um animal, ajudar numa obra, voltar ao armazém. Voam com `soar` (`starfolk.js`), que agora sabe chegar a uma altura (`a.lift`). À noite entram pela porta no alto; no fim da tarde sentam na beira da plataforma. Golpear um deles enfurece todos os adultos a até 60 m, e eles sobem atrás de quem voa.
+- **Companheiros:** um amigo Harpin voa ao lado do jogador e desce com ele (`wingman`); os outros aparecem na plataforma quando o jogador sobe. A casa própria numa vila Harpin também fica em postes, em todos os níveis, com o estábulo no chão.
+- **Reino normal:** estradas, tratados, comércio e guerra como os outros. Entregadores vão pelo ar; exércitos e colonos também (`u.air`, em linha reta, 1,7 vez mais rápidos e sem barco). `raceOf(c).fly` deixou de querer dizer Archaen; quem se isola agora é `apart`.
+- **Onde aparecem:** opção *Harpins* ao criar a caixa, ferramenta de povos e, em caixas infinitas novas, o primeiro mundo e um em cada três habitados. Uma caixa sem Harpins é byte a byte a mesma de antes.
+- Testes: `harpins`; cena: `harpins`.
+
+## Etapa 6: Skyreaver
+
+- **Classe `reaver` (`src/mortal/classes.js`):** só Harpins (e deuses). Novo tipo de arma `spear` (`kindOf`); para as outras classes a lança continua como era. Lanças 12% a 40% mais fortes e um pouco mais rápidas, rasantes 10% a 40% mais fortes, asas que gastam de 10% a 30% menos fôlego.
+- **Dano pela velocidade (`windOf`):** no chão todo golpe vale 0,75, com qualquer arma. No ar vale 1 parado e cresce em linha reta com a velocidade: a 170 km/h, 1,5 vez no nível 1 e 2,1 vezes no nível 20. Arcos e armas de fogo não ganham nada no ar. As técnicas já contam a velocidade por conta própria (`sky`), para não valer duas vezes.
+- **Trava de mira (`Skills._prey`, `_ring`):** voando com uma lança e com o *Stoop* pronto, três arcos azuis giram em volta de quem o rasante acharia, até 120 m e perto de onde se olha. Inimigos vêm antes; gente em paz só conta se a mira estiver nela, e crianças, amigos e companheiros nunca.
+- **Um corpo guiado (`Hero.led`):** enquanto uma técnica voa, ela dá a velocidade do corpo e o voo comum espera. Bater no chão ou numa parede no caminho não machuca; preso por um quarto de segundo, ou depois de 6 s, a técnica desiste.
+- **Técnicas (`skills.js`):** *Stoop* (cai no alvo até 380 km/h, seguindo-o; do chão, sobe primeiro uns 13 m), *Impale* (até 17 m; quem tem até 2,3 m fica preso na lança por 5 s, ou mais com o arpão, perde sangue e vai junto; o botão de ataque solta, e a queda decide o resto; os maiores só sangram), *Updraft* (25 m para cima em menos de um segundo, e quem está embaixo é jogado para longe) e *Chain stoop* (até 6 rasantes, cada um num inimigo diferente; até o último, os golpes machucam metade).
+- **Itens:** lança longa (muito dano, 3,7 m de alcance, lenta), arpão leve (rápido, puxa o alvo, segura por mais tempo), arreio de penas (no lugar da armadura, deixa as asas livres, voo mais rápido e mais barato) e anéis de garra (acessório; rasante mais forte e golpes críticos). Só aparecem em lojas Harpins. Na mesa, o arreio e os anéis têm modelo próprio (`strapsOf`, `ringsOf`), porque sem corpo eles não param em pé.
+- **Pose `lance` (`human.js`):** as duas mãos na haste e a ponta para onde se vai.
+- **Mestre:** *First of the spear wing*, em toda vila Harpin com 12 pessoas ou mais, no chão livre embaixo das casas, com um boneco de treino e um suporte de armas.
+- Testes: `reaver`; cena: `reaver`.
+
+## Etapa 7: acabamento (versão 2.7.0)
+
+- **14 histórias**, uma em cada categoria de livro, e quatro vidas em `lives.js`: *keeper of the track* e *fire-carrier* (Hyrans), *ladder-maker* e *wind-reader* (Harpins). Cada livro *Lives* de uma vila deles traz uma dessas entre cinco. Os dois povos ganharam também os próprios ditados (`SAYINGS`, em `lore.js`).
+- **Livros sobre os vizinhos (`studies.js`):** Hyrans e Harpins agora têm descrição de casas e costumes. Sem ela, a frase sobre as casas saía com "undefined". A dos Archaen conta com as várias vilas do reino.
+- **Corrigido:** anos escritos em algarismos saíam como "132th"; agora "132nd" (`ordinal`, em `words.js`).
+- Manual e `README.md` dizem quanto vivem Archaen e Azhurans e falam do reino único dos Archaen.
+- **Saves da 2.6.3:** três caixas feitas com o código antigo abriram com todas as vilas. Quatro reinos Archaen viraram um, nenhum povo novo apareceu, e classes, itens, sela e animais do jogador ficaram iguais.
+- **Vilas Harpins com poucas casas:** em terreno acidentado o plano da vila parava com 10 lugares, 7 deles guardados para prédios comuns, e sobravam 3 casas para 160 moradores. Como as casas ficam em postes, o plano deles agora procura até 30 lugares e aceita até 2,9 m de desnível (`planTown`, em `layout.js`). Os outros povos têm o mesmo limite em cerca de 4% das vilas desde antes do 2.7; ficou como está, para não mudar mundos salvos.
+- **Fogueira no celular:** com nove ingredientes ou mais, o botão *More from the bag* cobria um monte de itens. Agora fica no alto, à direita.
+- Rodada completa: 1.494 testes de regras e as 137 cenas do navegador.
+- Testes novos do 2.7: `ages`, `pack`, `hyrans`, `derby`, `calendar`, `harpins`, `reaver`; no navegador `hyrans`, `derby`, `bred`, `seasons`, `mounts`, `harpins`, `reaver`.

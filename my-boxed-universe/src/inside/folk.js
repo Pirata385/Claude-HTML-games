@@ -1,6 +1,7 @@
 // Who is behind a door, and when. Works on the numbers of a town, so that the same people are met in the street and at home.
 import { hash2 } from '../core/rng.js';
 import { WED } from '../mortal/kin.js';
+import { humanAge } from '../life/ages.js';
 export const NIGHT = (h) => h > 21.2 || h < 5.3;
 const HOLY = new Set(['temple', 'church', 'sanctum']), PUBLIC = new Set(['hall', 'townhall', 'depot', 'temple', 'sanctum', 'church', 'fort', 'castle', 'station', 'airport', 'hospital']), SHOP = new Set(['store', 'forge', 'mill', 'garage']), WORK = new Set(['factory', 'office', 'school', 'power', 'library', 'academy']);
 export const isHome = (name) => name.startsWith('home');
@@ -23,7 +24,7 @@ export function staff(t, name, all, seed, post = []) {
   const crew = (j, n) => { const l = by(j); return as(l.length ? some(n, l, 7) : some(Math.min(2, n), grown, 7), j); }, guests = (n, l, k) => some(n, l, k).map((q) => ({ ...q, job: q.who.job, guest: true })), rest = (o) => { const have = new Set(o.map((p) => p.key)); return grown.filter((q) => !have.has(q.key)); };
   if (name === 'library') { const l = [...by('elder'), ...by('teacher'), ...by('clerk'), ...by('priest')], head = l.length ? [l[Math.floor(hash2(seed, 2, 9) * l.length)]] : some(1), o = as(head, 'librarian'); return [...o, ...guests(6, rest(o), 11)]; }
   // Three who teach magic, the first of them the head of the house, and those who learn it.
-  if (name === 'academy') { const l = [...by('elder'), ...by('teacher'), ...by('priest'), ...by('clerk')], first = l.length ? some(2, l, 14) : [], o = as([...first, ...some(3 - first.length, grown.filter((q) => !first.includes(q)), 15)], 'mage'), young = rest(o).filter((q) => q.who.age < 34); return [...o, ...some(7, young.length > 3 ? young : rest(o), 16).map((q) => ({ ...q, job: 'student', guest: true }))]; }
+  if (name === 'academy') { const l = [...by('elder'), ...by('teacher'), ...by('priest'), ...by('clerk')], first = l.length ? some(2, l, 14) : [], o = as([...first, ...some(3 - first.length, grown.filter((q) => !first.includes(q)), 15)], 'mage'), young = rest(o).filter((q) => humanAge(q.who.age, q.who.cul) < 34); return [...o, ...some(7, young.length > 3 ? young : rest(o), 16).map((q) => ({ ...q, job: 'student', guest: true }))]; }
   // Whoever writes with a clean hand sits at the counters of the town hall, and there is always somebody waiting.
   const pens = (n, but = []) => { const l = [...by('clerk'), ...by('elder'), ...by('teacher'), ...by('trader')].filter((p) => !but.some((q) => q.key === p.key)); return as(l.length ? some(n, l, 21) : some(n, grown, 21), 'clerk'); }; if (name === 'townhall') { const o = pens(2); return [...o, ...guests(4, rest(o), 22)]; }
   /* the player's own shop is looked after by whoever was hired, any other by its owner (life/firms.js), and neighbours look in */

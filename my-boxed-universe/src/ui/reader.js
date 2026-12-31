@@ -14,6 +14,7 @@ import { loreOf, groundOf } from '../books/lore.js';
 import { paint } from '../render/gallery.js';
 import { hashInt, hash2, seedFrom, Rng } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
+import { dayIn } from '../life/calendar.js';
 const css = (c, f = 1) => `rgb(${c.map((v) => Math.round(clamp(v * f, 0, 255))).join()})`, READ = 160;
 export class Reader {
   constructor(ui) { this.ui = ui; this.app = ui.app; this.tome = null; this.pics = new Map(); this.places = new Map(); this.quill = new Quill(this); this.stacks = new Stacks(this); }
@@ -76,7 +77,7 @@ export class Reader {
   }
   _stone(c) { const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = (d[i] * 0.35 + d[i + 1] * 0.5 + d[i + 2] * 0.15) * 0.72 + 52; d[i] = v; d[i + 1] = v * 0.98; d[i + 2] = v * 0.95; } g.putImageData(im, 0, 0); }
   // ---- what is told where nobody writes: the old know these by heart
-  told(who, t) { const env = this.env, day = Math.floor(env.l.year * 4), s = hashInt(seedFrom(who.key || who.name), day), K = ['shadow', 'council', 'bulb', 'grain', 'mirror', 'ninth', 'knocking', 'monster', 'wager', 'dug', 'treasure', 'treasure', 'monster'], w = K[Math.floor(hash2(s, 1, 2) * K.length)]; return this.write({ id: `told.${s}`, k: 'tale', w, s, t: t.id, y: env.l.year }); }
+  told(who, t) { const env = this.env, day = dayIn(env.l.year), s = hashInt(seedFrom(who.key || who.name), day), K = ['shadow', 'council', 'bulb', 'grain', 'mirror', 'ninth', 'knocking', 'monster', 'wager', 'dug', 'treasure', 'treasure', 'monster'], w = K[Math.floor(hash2(s, 1, 2) * K.length)]; return this.write({ id: `told.${s}`, k: 'tale', w, s, t: t.id, y: env.l.year }); }
   // Any book at all, from its few numbers (see compose).
   write(spec) { return compose(this.env, spec); }
 }

@@ -6,7 +6,9 @@
 import { HOURS_PER_YEAR } from '../life/eras.js';
 import { inTown } from '../life/district.js';
 import { keyOf, ageOf } from './kin.js';
-export const DAY = 24 / HOURS_PER_YEAR, SHORT = 0.25, PATIENCE = 8, AFAR = 1000; // years in a day; days that are no journey yet; days until even those who know begin to wonder; metres from home from where on somebody is missed
+import { DAY } from '../life/calendar.js';
+export { DAY };
+export const SHORT = 0.25, PATIENCE = 8, AFAR = 1000; // days that are no journey yet; days until even those who know begin to wonder; metres from home from where on somebody is missed
 const pick = (l, r) => l[Math.min(l.length - 1, Math.floor(r * l.length))], fin = Number.isFinite;
 // How worried they are after d days: 0 not at all, 1 they wonder, 2 they worry, 3 they fear the worst.
 export const worry = (d, told) => (told ? (d > PATIENCE ? 1 : 0) : d < 1 ? 0 : d < 2.5 ? 1 : d < 5 ? 2 : 3);

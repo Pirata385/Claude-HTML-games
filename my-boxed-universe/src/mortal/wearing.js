@@ -1,10 +1,11 @@
 // What somebody wears, as a list of places on the body: what fits where, and what would change. Pure rules; the screen is
 // ui/wardrobe.js, the clothes themselves are in craft/clothes.js.
+import { raceOf } from '../life/races.js';
 import { ITEMS } from './items.js';
 import { GEAR, placeOf } from './self.js';
 import { neat } from '../craft/clothes.js';
 // Why a thing cannot be worn, or ''. Horns leave no room for a hat.
-export const refusal = (m, id) => (placeOf(ITEMS[id]) === 'head' && m.blood ? 'No hat goes over horns.' : '');
+export const refusal = (m, id) => (placeOf(ITEMS[id]) === 'head' && m.blood ? 'No hat goes over horns.' : !raceOf(m.cul).glides ? '' : placeOf(ITEMS[id]) === 'feet' ? 'No shoe goes over talons.' : placeOf(ITEMS[id]) === 'back' ? 'There are wings on that back already.' : '');
 export const fits = (m, id, place) => placeOf(ITEMS[id]) === place && !refusal(m, id);
 export const wornAt = (m, id) => GEAR.find((s) => m.gear[s] === id) || '';
 // Everything one can say about somebody in numbers that clothes and arms change.

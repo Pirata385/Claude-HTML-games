@@ -7,6 +7,7 @@ import { SPECIES } from '../creatures/species.js';
 import { parked, PAINTWORK } from '../life/traffic.js';
 import { onRoad } from '../life/marks.js';
 import { Journey, gateAt, destinations } from './journey.js';
+import { HOURS } from '../life/calendar.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), EYE = { car: 1.22, motor: 1.95, plane: 1.75, steamer: 5.3 }, GO = { car: 'Drive the car', motor: 'Drive the motor car', plane: 'Fly the plane', steamer: 'Board the steamship' };
 // Is a point within e metres of something of this length and width that looks towards (sin yaw, cos yaw)?
 const beside = (q, C, x, z, e) => { const X = x - q.x, Z = z - q.z, s = Math.sin(q.yaw), c = Math.cos(q.yaw); return Math.abs(X * s + Z * c) < (C.long || 2) + e && Math.abs(X * c - Z * s) < (C.fly ? 1 : C.wide || 2.3) + e; };
@@ -42,7 +43,7 @@ export class Garage {
     if (q.done && !this.busy) { const more = J.i + 1 < J.legs.length; if (more) { this._change(); } else { this.H.say(`${J.to.name}.`); this.stop(); } }
   }
   async _change() { const H = this.H, J = this.trip; this.busy = true; H.hud.dark(true); await new Promise((r) => setTimeout(r, 650)); this.busy = false; if (this.trip !== J) return; J.next(); this.yawWas = undefined; this._go(0); H.hud.dark(false); H.say('You change trains.'); }
-  async skip() { const H = this.H, J = this.trip; if (this.busy || !J) return; this.busy = true; H.asleep = true; H.hud.dark(true); await new Promise((r) => setTimeout(r, 750)); this.busy = false; H.asleep = false; if (this.trip !== J) return; const left = Math.max(0, J.secs - J.t), name = J.to.name; H.app.time = (H.app.time + left / 60) % 24; H.L.life.advance(left / 60 / 96, 0); this.stop(); H.L.crowd.jump = true; H.hud.dark(false); H.say(`${name}.`); }
+  async skip() { const H = this.H, J = this.trip; if (this.busy || !J) return; this.busy = true; H.asleep = true; H.hud.dark(true); await new Promise((r) => setTimeout(r, 750)); this.busy = false; H.asleep = false; if (this.trip !== J) return; const left = Math.max(0, J.secs - J.t), name = J.to.name; H.app.time = (H.app.time + left / 60) % 24; H.L.life.advance(left / 60 / HOURS, 0); this.stop(); H.L.crowd.jump = true; H.hud.dark(false); H.say(`${name}.`); }
   // Out of the train, at the end of the trip or wherever it stands. lost: right here.
   stop(lost) {
     const J = this.trip, h = this.h; if (!J) return; const q = J.last; let at = null; if (!lost) { let t = J.to; if (q && q.stands && !q.done && J.kind === 'rail') { const L = J.L; t = this.H.L.life.town(J.left ? (L.fwd ? L.r.b : L.r.a) : L.fwd ? L.r.a : L.r.b) || t; } else if (q && q.stands && !q.done) t = J.from; at = J.exit(t); } J.stop(); this.trip = null; this.T.own = []; h.boat = null; if (at) { h.place(at[0], at[1]); this.H.r.yaw = at[2]; } else { h.place(h.x, h.z); } if (this.H.divine) h.human = false; this.H.r.eye = h.y; this.H.r.pitch = -0.08; this.H.L.crowd.jump = true; this.H.r.redress(); this.H.app.changed();

@@ -1,5 +1,5 @@
 // A life under arms. Humans and Azhurans have an army with four ranks: one reports, gets an order, carries it out and is paid
-// by the day. The Astranthropus have a legion with seven, and nothing about it is easy: a roll call every morning, the
+// by the day. The Archaen have a legion with seven, and nothing about it is easy: a roll call every morning, the
 // uniform, orders that end at an hour, and a rank less for whoever fails. Rules and words only; what happens out there is
 // followed by service.js, what one reads is in ui/service.js.
 //   m.career: { a: 'army' | 'legion', k: realm, t: town one serves in, r: rank, pts, y: since, day: last day that was paid,
@@ -11,6 +11,7 @@ import { guardOf, heldBy } from '../life/conquest.js';
 import { wayTo } from './talk.js';
 import { ITEMS } from './items.js';
 import { clamp } from '../core/noise.js';
+import { DAYS, HOUR } from '../life/calendar.js';
 // at: points it takes, pay: coins a day, men: how many walk with one on an order, t: what it means
 export const ARMIES = {
   army: { n: 'The army', ranks: [
@@ -20,12 +21,12 @@ export const ARMIES = {
     { n: 'Fledgling', at: 0, pay: 16, men: 0, t: 'May fly behind the others and be silent.' }, { n: 'Warden', at: 30, pay: 24, men: 0, t: 'Watches over what already belongs to the legion.' }, { n: 'Enforcer', at: 80, pay: 36, men: 0, t: 'Collects what is owed, and goes where somebody forgot to be afraid.' },
     { n: 'Subduer', at: 150, pay: 52, men: 1, t: 'Is sent alone to a town, and comes back with a town. Roll call every other morning.' }, { n: 'Tribune', at: 240, pay: 74, men: 2, t: 'Two wardens fly with you.' }, { n: 'Legate', at: 350, pay: 100, men: 3, t: 'Leads others down out of the sky. Three wardens fly with you.' }, { n: 'Conqueror', at: 480, pay: 140, men: 4, t: 'Answers to nobody but the eldest. Names the town that the legion takes next.' }] },
 };
-export const UNIFORM = 'uniform_legion', DAY = 4; // days in a year
+export const UNIFORM = 'uniform_legion', CALLED = [0.5, 1.5]; // days until somebody is called again
 // What is handed out on the first day: [thing, how many, does it go back]
 export const kitOf = (a, era) => (a === 'legion' ? [[UNIFORM, 1, true]] : era > 4 ? [[era > 5 ? 'pistol' : 'revolver', 1, true], ['bullet', 24]] : [[['spear_stone', 'spear_bronze', 'spear_iron', 'spear_iron', 'spear_steel'][era] || 'spear_iron', 1, true], ['shield_wood', 1, true]]);
-const HOUR = 1 / HOURS_PER_YEAR, r3 = (v) => Math.round(v * 1000) / 1000, fin = Number.isFinite, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const r3 = (v) => Math.round(v * 1000) / 1000, fin = Number.isFinite, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const ranksOf = (c) => ARMIES[c.a].ranks, rankOf = (c) => ranksOf(c)[c.r], topOf = (c) => c.r >= ranksOf(c).length - 1, nextOf = (c) => ranksOf(c)[c.r + 1] || null;
-export const dayOf = (year) => Math.floor(year * DAY + 1e-9), hourOf = (year) => ((year * HOURS_PER_YEAR) % 24 + 24) % 24;
+export const dayOf = (year) => Math.floor(year * DAYS + 1e-9), hourOf = (year) => ((year * HOURS_PER_YEAR) % 24 + 24) % 24;
 export const payOf = (c, era) => Math.round(rankOf(c).pay * (1 + era * 0.22));
 // ---- to join and to leave. Returns '' or why not: 'young', 'horns', 'race', 'wanted', 'out'
 export function mayServe(m, l, t) { const k = l.realm(t.k), R = raceOf(t.cul); if (!k) return 'none'; if (m.age < 16 && !m.divine) return 'young'; if (R.apart && raceOf(m.cul) !== R) return 'race'; if (raceOf(m.cul).id === 'azhuran' && m.blood && m.blood.horns !== 1 && m.blood.horns < 5) return 'horns'; if ((m.law[k.id] || 0) >= 25) return 'wanted'; if (((m.out || {})[k.id] || -99) > l.year - 3) return 'out'; return ''; }
@@ -74,7 +75,7 @@ export function fail(c, year) {
 // ---- the roll call: from seven to nine at the ring of stones, in the uniform. The higher ranks are asked less often.
 export const CALL = [7, 9];
 // c.call: when the last one was, answered or not. Half a day later the next morning counts, or the one after it.
-export const calledOn = (c, year) => c.a === 'legion' && c.r < 6 && year - c.call > (c.r < 3 ? 0.5 : 1.5) / DAY;
+export const calledOn = (c, year) => c.a === 'legion' && c.r < 6 && year - c.call > CALLED[c.r < 3 ? 0 : 1] / DAYS;
 export function answer(c, year) { if (!calledOn(c, year)) return false; c.call = r3(year); c.pts += 2; return true; }
 // Nobody was there. Returns { down } when that was once too often
 export function missed(c, year) { if (!calledOn(c, year)) return null; c.call = r3(year); c.strikes++; if (c.strikes < 3) return { down: false }; c.strikes = 0; c.whip = 1; if (c.r > 0) { c.r--; c.pts = rankOf(c).at; } return { down: true }; }

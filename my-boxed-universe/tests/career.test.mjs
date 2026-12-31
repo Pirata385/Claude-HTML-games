@@ -5,7 +5,7 @@ import { makeWorld } from './_world.mjs';
 import { Life } from '../src/life/life.js';
 import { raceOf, social } from '../src/life/races.js';
 import { Mortal, cleanMortal } from '../src/mortal/self.js';
-import { ARMIES, UNIFORM, DAY, CALL, kitOf, mayServe, enlist, rankOf, ranksOf, nextOf, topOf, payOf, orderFor, give, subdual, report, late, goalOf, wordsOf, finish, fail, calledOn, answer, missed, wages, dayOf, cleanCareer } from '../src/mortal/career.js';
+import { ARMIES, UNIFORM, CALL, kitOf, mayServe, enlist, rankOf, ranksOf, nextOf, topOf, payOf, orderFor, give, subdual, report, late, goalOf, wordsOf, finish, fail, calledOn, answer, missed, wages, dayOf, cleanCareer } from '../src/mortal/career.js';
 import { Service } from '../src/mortal/service.js';
 import { subdue } from '../src/life/conquest.js';
 import { planCamps } from '../src/mortal/lairs.js';
@@ -14,6 +14,7 @@ import { ITEMS } from '../src/mortal/items.js';
 import { sellPrice } from '../src/mortal/trade.js';
 import { bloodOf } from '../src/life/azhuran.js';
 import { hasGlyph } from '../src/ui/glyphs.js';
+import { DAYS as DAY } from '../src/life/calendar.js';
 const HOUR = 1 / HOURS_PER_YEAR, dice = (s = 7) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646, w = makeWorld('q2', 'medium'), L = new Life(w); L.seed({ peoples: 'many', beasts: 'all', past: 80, epoch: 2, kin: true, azhurans: true }); for (const t of L.towns) { L.ensure(t); delete t.under; }
 const of = (race) => L.towns.filter((t) => raceOf(t.cul).id === race).sort((a, b) => b.pop - a.pop)[0], man = (o = {}) => new Mortal({ name: 'Tam', age: 24, cul: 0, ...o }), ctx = (o = {}) => ({ camps: planCamps(L, w), deep: w.deep ? w.deep.list : [], ring: () => 40, dry: (x, z) => { const s = w.sample(x, z, 1); return s.h > s.water; }, ...o });
 test('who may serve: old enough, horns enough, and only their own in the legion', () => { const t = of('human'), v = of('astran'), z = of('azhuran'); assert.equal(mayServe(man(), L, t), ''); assert.equal(mayServe(man({ age: 12 }), L, t), 'young'); const az = (h) => man({ cul: 7, blood: { ...bloodOf(0.4), horns: h } }); assert.equal(mayServe(az(4), L, z), 'horns'); assert.equal(mayServe(az(5), L, z), ''); assert.equal(mayServe(az(1), L, z), ''); assert.equal(mayServe(man(), L, v), 'race'); assert.equal(mayServe(man({ cul: 6 }), L, v), ''); const bad = man(); bad.law[t.k] = 40; assert.equal(mayServe(bad, L, t), 'wanted'); bad.law = {}; bad.out = { [t.k]: L.year - 1 }; assert.equal(mayServe(bad, L, t), 'out'); assert.ok(ITEMS[UNIFORM] && hasGlyph(UNIFORM)); });

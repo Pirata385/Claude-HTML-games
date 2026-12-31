@@ -4,10 +4,10 @@
 import { Rng, hashInt, hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 import { TRAITS, CULTURES, personName } from './names.js';
-import { raceOf } from './races.js';
+import { slotLife, slowness } from './ages.js';
 export const KEPT = 24; // reigns a realm keeps
 // The same face for a lifetime: whoever lives behind door i of a town (crowd.js) is drawn from this.
-export const LIFE = 66, faceAt = (t, i, year) => hash2(t.seed, i, Math.floor((year + hash2(t.seed, i, 41) * LIFE) / LIFE) + 50);
+export const LIFE = 66, faceAt = (t, i, year) => hash2(t.seed, i, slotLife(t, i, year, LIFE).turn + 50);
 const KEYS = Object.keys(TRAITS), fin = Number.isFinite, r2 = (v) => Math.round(v * 100) / 100;
 // How much good a way of ruling is remembered for.
 const LOVED = { bold: 4, wise: 15, kind: 18, cruel: -30, pious: 8, builder: 16, idle: -14, restless: 0 };
@@ -45,7 +45,7 @@ export function recovered(l, k) {
 // ---- before the count of years: made up from the seed
 const ENDS = ['age', 'age', 'age', 'battle', 'sea', 'fever', 'hunt', 'fall', 'poison', 'gone', 'gave'];
 export function ancestors(l, k) {
-  const r = new Rng(hashInt(l.w.m.seed, k.id, 881)), n = 5 + r.int(4), o = []; let z = Math.floor(Math.min(k.born, 0) || k.born) - 1; const slow = raceOf(k.cul).age || 1; for (let i = 0; i < n; i++) { const years = Math.round(r.range(6, 38) * slow), t = r.pick(KEYS), h = r.pick(ENDS), a = z - years; o.unshift({ n: personName(k.cul, r), s: r.int(2), t, b: a - Math.round(r.range(17, 34) * slow), a, z, h, r: Math.round(clamp((LOVED[t] || 0) * 1.5 + r.range(-18, 42), -100, 100)), x: 1 }); z = a; } o[0].r = Math.max(o[0].r, 62); if (o[0].t === 'cruel' || o[0].t === 'idle') o[0].t = 'bold'; return o;
+  const r = new Rng(hashInt(l.w.m.seed, k.id, 881)), n = 5 + r.int(4), o = []; let z = Math.floor(Math.min(k.born, 0) || k.born) - 1; const slow = slowness(k.cul); for (let i = 0; i < n; i++) { const years = Math.round(r.range(6, 38) * slow), t = r.pick(KEYS), h = r.pick(ENDS), a = z - years; o.unshift({ n: personName(k.cul, r), s: r.int(2), t, b: a - Math.round(r.range(17, 34) * slow), a, z, h, r: Math.round(clamp((LOVED[t] || 0) * 1.5 + r.range(-18, 42), -100, 100)), x: 1 }); z = a; } o[0].r = Math.max(o[0].r, 62); if (o[0].t === 'cruel' || o[0].t === 'idle') o[0].t = 'bold'; return o;
 }
 // All who ever led it, from the first to the one of today.
 export function lineage(l, k) { const S = k.seen && k.seen.id === idOf(k.rule) ? k.seen : { n: k.rule.name, s: k.rule.sex ? 1 : 0, t: k.rule.trait, b: k.rule.born, a: k.rule.since, p: [40, 40], c: [1, 1], e: [k.era, k.era], w: 0 }, now = { ...S, z: l.year, now: 1 }; now.r = renown(now); return [...ancestors(l, k), ...(Array.isArray(k.past) ? k.past : recovered(l, k)), now]; }

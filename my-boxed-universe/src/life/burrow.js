@@ -2,6 +2,7 @@
 // while the player is below. They go along the net of the city, from node to node in the middle of the tunnels, so no way
 // has to be searched and nobody gets stuck; those with wings take a short cut through the air of the great cavern.
 import { hash2 } from '../core/rng.js';
+import { looksAged } from './ages.js';
 const face = (dx, dz) => Math.atan2(-dx, dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // Ways between any two nodes, worked out once.
@@ -31,7 +32,7 @@ export function halt(a, act, stay, yaw) { a.paused = { act, t: stay, yaw }; a.ac
 export function live(c, a, dt) {
   a.a += dt; a.cave = true; a.hide = false; const p = a.paused; if (a.fear > 0) { a.fear -= dt; if (!a.fled) { a.fled = true; a.paused = null; const h = houseOf(a, a.city)[0]; if (h) set(c, a, h); } if (a.fear <= 0) a.fled = false; } else if (p) { p.t -= dt; a.turnTo = p.yaw; stand(a, dt); if (p.t <= 0) { a.paused = null; if (a.there) a.act = a.spot ? a.spot.act : ''; else a.act = ''; } return; }
   if (a.there) { a.wait -= dt; stand(a, dt); if (a.wait <= 0) plan(c, a); return; } if (!a.pathTo) { plan(c, a); return; }
-  const P = a.pathTo, t = P[a.leg], last = a.leg === P.length - 1, was = a.leg ? P[a.leg - 1] : null; let x = t.x, z = t.z, y = t.y; if (!last && was) { const l = far(was, t) || 1; x += (t.z - was.z) / l * a.side * 0.6; z -= (t.x - was.x) / l * a.side * 0.6; } const dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz), v = a.fear > 0 ? 4.4 : a.wings && a.lift > 0.8 ? 6.5 : a.kid ? 2.1 : a.age > 60 ? 1 : 1.45;
+  const P = a.pathTo, t = P[a.leg], last = a.leg === P.length - 1, was = a.leg ? P[a.leg - 1] : null; let x = t.x, z = t.z, y = t.y; if (!last && was) { const l = far(was, t) || 1; x += (t.z - was.z) / l * a.side * 0.6; z -= (t.x - was.x) / l * a.side * 0.6; } const dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz), v = a.fear > 0 ? 4.4 : a.wings && a.lift > 0.8 ? 6.5 : a.kid ? 2.1 : looksAged(a) > 60 ? 1 : 1.45;
   if (d < (last ? 0.08 : 0.4)) { a.at = last ? a.at : P[a.leg] && a.city.net.nodes.indexOf(P[a.leg]); if (last) { a.at = a.spot.n; a.there = true; a.act = a.spot.act; a.a = 0; a.wait = (a.spot.act === 'sleep' ? 40 : a.spot.rule ? 50 : 6) + c.rnd() * (a.kid ? 8 : 16); a.turnTo = a.spot.yaw; a.pathTo = null; c.trips.come++; return; } a.leg++; return; }
   a.sp += (Math.min(v, last ? d * 3 + 0.35 : 9) - a.sp) * Math.min(1, dt * 5); a.run += ((a.sp > 2.4 && !(a.lift > 0.3) ? 1 : 0) - a.run) * Math.min(1, dt * 4); const s = Math.min(a.sp * dt, d); a.x += dx / d * s; a.z += dz / d * s; const h = Math.hypot(x - a.x, z - a.z); a.y0 = a.y0 === undefined ? a.y - (a.lift || 0) : a.y0; a.y0 += (y - a.y0) * Math.min(1, s / Math.max(0.05, h + s)); a.yaw += wrap(face(dx, dz) - a.yaw) * Math.min(1, dt * 7);
   const inRing = a.wings && t.k === 'ring' && P.slice(a.leg).filter((n) => n.k === 'ring').length > 1, want = inRing ? 3.2 + 1.2 * Math.sin(a.seed) : 0; a.lift = (a.lift || 0) + Math.max(-3.5 * dt, Math.min(3 * dt, want - (a.lift || 0))); if (a.lift < 0.03) a.lift = 0; a.aloft2 = a.lift; a.act = a.lift > 0.6 ? (a.sp > 3 ? 'soar' : 'hover') : a.act === 'soar' || a.act === 'hover' ? '' : a.act; a.y = a.y0 + a.lift; a.ph = (a.ph + s / ((a.kid ? 0.62 : 1) * (1.35 + 1.15 * a.run))) % 1; a.hx = 1e9;

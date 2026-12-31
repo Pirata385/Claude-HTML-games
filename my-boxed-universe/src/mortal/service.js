@@ -5,6 +5,7 @@ import { report, late, fail, wages, missed, answer, calledOn, dayOf, rankOf, goa
 import { subdue, send, targets } from '../life/conquest.js';
 import { ringOf } from '../life/ring.js';
 import { raceOf } from '../life/races.js';
+import { peopled } from '../life/people.js';
 import { personName } from '../life/names.js';
 import { leave } from './citizen.js';
 import { leftOf } from './foes.js';
@@ -24,7 +25,9 @@ export class Service {
   ring() { const t = this.town; if (!t) return null; const b = (t.b || []).find((q) => q.t === 'shrine' && q.p >= 1); return b ? { x: b.x, z: b.z } : { x: t.x, z: t.z }; }
   _ctx() { const l = this.l, w = l.w; return { camps: this.H.S.camps, deep: w.deep ? w.deep.list : [], ring: (t) => { const q = ringOf(l, t); let far = 30; if (q) for (let i = 0; i < 8; i++) far = Math.max(far, q.radius(i * 0.785)); else for (const b of t.b || []) far = Math.max(far, Math.hypot(b.x - t.x, b.z - t.z) + 5); return Math.min(far, 120); }, dry: (x, z) => { const s = w.sample(x, z, 1), H = w.inner - 6; return s.h > s.water + 0.2 && Math.abs(x) < H && Math.abs(z) < H && !(w.open && w.open(x, z)); } }; }
   // ---- what the talk and the pages do
-  next() { const o = orderFor(this.l, this.c, this._ctx(), R); if (o) { this.H.hud.track = o.id; this.H.hud.goalT = 0; this.app.changed(); } return o; }
+  next() { const o = orderFor(this.l, this.c, this._ctx(), R); if (o) { this._spoken(o); this.H.hud.track = o.id; this.H.hud.goalT = 0; this.app.changed(); } return o; }
+  // Somebody has to be left who can speak for a town, or fight for it: two grown people at least. If they are not, two come.
+  _spoken(o) { const t = o && (o.k === 'tribute' || o.k === 'subdue') && this.l.town(o.to); if (!t) return 0; const lost = new Set(); for (const a of this.crowd.list) if (a.town === t && (a.dead || a.gone)) lost.add(a.i); const n = peopled(this.l, t, 2, (i) => !lost.has(i)); if (n) this.app.changed(); return n; }
   // Back in the garrison. Returns { pay, done, whip }
   report() { const c = this.c, m = this.m; wages(c, this.l.year, this.era); const pay = c.owed; c.owed = 0; const whip = c.whip; if (whip) { c.whip = 0; m.hp = Math.max(1, Math.min(m.hp, m.maxHp * 0.3)); } const done = c.order && c.order.done ? finish(c, this.era) : null; m.gold += pay + (done ? done.coins : 0); if (done) { m.done++; m.deeds[c.k] = (m.deeds[c.k] || 0) + 2; } this.app.changed(); return { pay, done, whip }; }
   discharge(driven) { const m = this.m, c = this.c; if (!c) return; if (driven && c.a === 'legion') leave(m, this.l, c.k, true); m.career = null; this.dismiss(); /* what was handed out goes back, or is paid for */ for (const id of c.kit || []) if (m.has(id)) m.take(id, 1); else m.gold = Math.max(0, m.gold - ITEMS[id].v); this.H.r.redress(); this.H.hud.fresh(); this.H.hud.goalT = 0; this.app.changed(); }
@@ -71,6 +74,7 @@ export class Service {
       else if (o.k === 'watch') { const p = o.at[0]; if (Math.hypot(p[0] - h.x, p[1] - h.z) < 6 && h.mode !== 'fly') { this.hear({ k: 'stand', s: d }); this.H.hud.work(o.got / o.n); } }
       else if (o.k === 'swift') { const q = l.town(o.to); if (q && Math.hypot(q.x - h.x, q.z - h.z) < 60) this.hear({ k: 'over', town: q.id }); }
       else if ((o.k === 'subdue' || o.k === 'tribute') && !l.town(o.to)) { c.order = null; this.H.say('There is nobody left to speak to. The order has settled itself.', true); }
+      else if ((o.k === 'subdue' || o.k === 'tribute') && !(this.sawT > h.t) && Math.hypot(l.town(o.to).x - h.x, l.town(o.to).z - h.z) < 170) { this.sawT = h.t + 3; if (this._spoken(o)) this.H.say(`Some who had fled come back to ${l.town(o.to).name}.`); }
       else if ((o.k === 'defend' || o.k === 'march') && !l.units.some((u) => u.k === (o.k === 'defend' ? o.foe : c.k) && u.state !== 'home' && (o.k === 'march' || u.to === o.to)) && this.done0 !== o.id) { this.done0 = o.id; this.H.hud.goalT = 0; if (o.got > 0) { o.done = 1; this.H.say(`It is over at ${(l.town(o.to) || { name: 'the gates' }).name}, and you were there. Report in ${t.name}.`, true); } else { c.order = null; this.H.say(`It is over at ${(l.town(o.to) || { name: 'the gates' }).name}, without you. Ask for another order.`, true); } this.app.changed(); }
     }
     if (this.beaten) this._yields(this.beaten, d); else if (!c.order || c.order.k !== 'tribute') this.chief = null;

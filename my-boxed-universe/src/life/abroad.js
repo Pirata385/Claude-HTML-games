@@ -2,9 +2,9 @@
 // house it is noted where everybody was and what they were about. Whoever stands outside stays outside and may come home
 // later, through the door; whoever is in the house when the player leaves is still in it, and comes out when they please.
 //   { x, z, tx, tz, next, act, wait, there, hide, yaw, left: metres still to go }, { in: true } or { out: when they left }
-import { HOURS_PER_YEAR } from './eras.js';
 import { lerp } from '../core/noise.js';
-const SECS = HOURS_PER_YEAR * 60, PACE = 1.25, OLD = 75; // seconds in a year, metres a second, seconds after which nobody expects them to be where they were
+import { SECS } from './calendar.js';
+const PACE = 1.25, OLD = 75; // metres a second, seconds after which nobody expects them to be where they were
 export class Abroad {
   constructor(crowd) { this.c = crowd; this.clear(); }
   clear() { this.all = new Map(); this.t = null; this.at = null; this.ready = false; }

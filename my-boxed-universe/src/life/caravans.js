@@ -8,21 +8,23 @@
 //     snag: [metres, hours] where a wheel breaks and for how long, route: [town] that somebody waits in, load: [{ id, to }] }
 //   life.brought: [[id of a parcel, year]] what has been handed over, until its workshop hears of it (inside/post.js)
 // They have dice of their own, so that the rest of the world does not notice how often they are thrown.
-import { ERAS, STEAM, MODERN, HOURS_PER_YEAR } from './eras.js';
+import { ERAS, STEAM, MODERN } from './eras.js';
 import { social } from './races.js';
 import { pathLength } from './path.js';
 import { byRoad } from './decks.js';
 import { spot } from './halls.js';
 import { hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
+import { stays } from './nomads.js';
+import { HOUR } from './calendar.js';
 export const REST = 24, SPEED = 68, SNAG = 1 / 8, HANDS = 4, WAIT = 40, CAMP = 3.7; // hours in a town, metres in an hour, how often a wheel breaks, people, hours after which a town with a workshop sees to it that one comes, room for the camp
-const HOUR = 1 / HOURS_PER_YEAR, fin = Number.isFinite, sorted = (t) => t && social(t.cul) && t.pop >= 5 && !t.under;
+const fin = Number.isFinite, sorted = (t) => t && social(t.cul) && t.pop >= 5 && !t.under;
 export const speedOf = (l, u) => { const k = l.realm(u.k); return SPEED * (k && k.era >= MODERN ? 2.6 : k && k.era >= STEAM ? 1.6 : 1); };
 export const vans = (l) => l.units.filter((u) => u.kind === 'caravan');
 // How many a world has: one for every two towns, six at the most.
 export const wantOf = (l) => { const n = l.towns.filter(sorted).length; return n < 2 ? 0 : clamp(Math.round(n / 2), 1, 6); };
 const lenOf = (u) => u.len || (u.len = pathLength(u.path) || 1), age = (u) => 10 + hash2(u.id, 3, 19) * 12;
-const may = (l, u, t) => sorted(t) && !(l.realm(u.k) && l.atWar(u.k, t.k));
+const may = (l, u, t) => sorted(t) && stays(l, t) && !(l.realm(u.k) && l.atWar(u.k, t.k));
 // The way from one town to another: by road where there is one.
 export const wayOf = (l, u, a, b) => byRoad(l, a, b) || l.way(a, b, ERAS[(l.realm(u.k) || { era: 0 }).era].boats);
 // ---- where to go next: one or two towns down the road, sooner to those that have not seen traders for long, not straight
@@ -71,7 +73,7 @@ export function rove(l, u, dh, real = 0) {
 }
 // Once a month: a new one sets out where one is missing.
 export function outfit(l) {
-  const V = vans(l); if (V.length >= wantOf(l)) return null; const T = l.towns.filter((t) => sorted(t) && !V.some((v) => v.from === t.id && v.state === 'rest')), t = T.sort((a, b) => hash2(l.months, a.id, 61) - hash2(l.months, b.id, 61))[0]; if (!t) return null;
+  const V = vans(l); if (V.length >= wantOf(l)) return null; const T = l.towns.filter((t) => sorted(t) && !t.camp && !V.some((v) => v.from === t.id && v.state === 'rest')), t = T.sort((a, b) => hash2(l.months, a.id, 61) - hash2(l.months, b.id, 61))[0]; if (!t) return null;
   const u = { id: l.id(), kind: 'caravan', k: t.k, cul: t.cul, n: HANDS, from: t.id, to: t.id, goal: null, x: t.x, z: t.z, path: [t.x, t.z, t.x, t.z], leg: 0, d: 0, state: 'rest', t: 0, rt: 0, gone: 0, y0: l.year, nth: 0, prev: 0, camp: null, snag: null, route: [], load: [] }; u.next = pick(l, u, t); if (!u.next) return null; if (!V.length) u.t = 16; l.units.push(u); pitch(l, u); return u;
 }
 // Without its mule a cart does not go anywhere until somebody has found another one.

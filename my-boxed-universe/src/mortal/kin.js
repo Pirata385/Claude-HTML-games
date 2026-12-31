@@ -6,6 +6,7 @@ import { bloodOf, childBlood, cleanBlood, jobOf as rankWork } from '../life/azhu
 import { nameOf, BODIES } from '../creatures/dragons.js';
 import { raceOf } from '../life/races.js';
 import { Rng } from '../core/rng.js';
+import { humanAge } from '../life/ages.js';
 const fin = Number.isFinite, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const WED = 8999; // the number of whoever the player has married, in the town of the player's house
 export const KIN = 9000, MOST = 6, WAIT = 0.2, FAST = 6, GROWN = 18; // first number, children of one parent, years until one comes, how fast they grow, when they stand on their own feet
@@ -31,7 +32,7 @@ export const ageOf = (k, year) => { const d = Math.max(0, year - k.born); return
 export const numberOf = (key) => { const q = /^t(\d+)\.(\d+)$/.exec(key || ''); return q ? { town: +q[1], i: +q[2] } : null; };
 export const keyOf = (k) => `t${k.town}.${KIN + k.no}`;
 // What a grown child does all day. Those with a gift find work for it.
-const jobOf = (k, age) => (age < 14 ? 'child' : age > 58 ? 'elder' : k.gifts.includes('flight') || k.gifts.includes('heat') ? 'guard' : k.gifts.includes('strength') ? 'builder' : k.gifts.includes('earth') ? 'farmer' : ['gatherer', 'farmer', 'woodcutter', 'builder'][Math.floor(k.roll * 3.99)]);
+const jobOf = (k, age) => (age < 14 ? 'child' : humanAge(age, k.cul) > 58 ? 'elder' : k.gifts.includes('flight') || k.gifts.includes('heat') ? 'guard' : k.gifts.includes('strength') ? 'builder' : k.gifts.includes('earth') ? 'farmer' : ['gatherer', 'farmer', 'woodcutter', 'builder'][Math.floor(k.roll * 3.99)]);
 const plain = (j) => (j === 'captain' ? 'guard' : j);
 // Who carries the child: the player, if she is a woman and is not married to one, else the other.
 export const bears = (m, w) => !!m.sex && !(w && w.sex);
@@ -42,9 +43,9 @@ export class Kin {
   at(i) { return this.list.find((k) => k.no === i - KIN) || null; }
   // Everybody of the family in a town, as the crowd wants to see them.
   in(town) { return this.list.filter((k) => k.town === town && !k.dead).map((k) => KIN + k.no); }
-  who(i) { const k = this.at(i); if (!k) return null; const age = ageOf(k, this.life.year), az = raceOf(k.cul).id === 'azhuran', blood = az ? k.blood || bloodOf(k.roll) : null; return { cul: k.cul, name: k.name, sex: k.sex, age, job: blood && age >= 14 && age <= 58 && !k.gifts.length ? plain(rankWork(blood, k.roll, 3)) : jobOf(k, age), roll: k.roll, hearth: k.hearth, house: k.house, gifts: age >= 10 ? k.gifts : age >= 6 ? k.gifts.slice(0, 1) : [], kin: k.of, ...(blood ? { blood } : {}) }; }
+  who(i) { const k = this.at(i); if (!k) return null; const age = ageOf(k, this.life.year), az = raceOf(k.cul).id === 'azhuran', blood = az ? k.blood || bloodOf(k.roll) : null; return { cul: k.cul, name: k.name, sex: k.sex, age, job: blood && age >= 14 && humanAge(age, k.cul) <= 58 && !k.gifts.length ? plain(rankWork(blood, k.roll, 3)) : jobOf(k, age), roll: k.roll, hearth: k.hearth, house: k.house, gifts: age >= 10 ? k.gifts : age >= 6 ? k.gifts.slice(0, 1) : [], kin: k.of, ...(blood ? { blood } : {}) }; }
   // May these two raise a child? Returns 'yes', 'soon' or why not.
-  may(m, w, tie) { const y = this.life.year; if (this.book.due.some((d) => d.of === m.uid)) return 'soon'; if (!w || w.age < 18 || (!m.divine && m.age < 18)) return 'young'; { const own = bears(m, w), top = (hers) => (hers ? 55 : 65); if (w.age > top(!own) || (!m.divine && m.age > top(own))) return 'old'; } const l = this.of(m.uid); if (l.length >= MOST) return 'many'; if (l.some((k) => y - k.born < 0.5)) return 'little'; return tie < 60 ? 'tie' : 'yes'; }
+  may(m, w, tie) { const y = this.life.year; if (this.book.due.some((d) => d.of === m.uid)) return 'soon'; if (!w || w.age < 18 || (!m.divine && m.age < 18)) return 'young'; { const own = bears(m, w), top = (hers) => (hers ? 55 : 65); if (humanAge(w.age, w.cul) > top(!own) || (!m.divine && humanAge(m.age, m.cul) > top(own))) return 'old'; } const l = this.of(m.uid); if (l.length >= MOST) return 'many'; if (l.some((k) => y - k.born < 0.5)) return 'little'; return tie < 60 ? 'tie' : 'yes'; }
   expect(m, key, w) { const at = numberOf(key); this.book.due.push({ of: m.uid, a: m.name, b: w.name, with: key, at: Math.round((this.life.year + WAIT) * 1000) / 1000, town: at ? at.town : w.town || 0, hearth: at ? at.i : 0, cul: w.cul === undefined ? null : w.cul, mine: m.divine ? null : m.cul, gifts: m.divine ? 'all' : (m.gifts || []).slice(), god: m.divine ? 1 : 0, ...(bears(m, w) ? { her: 1 } : {}), ...(m.blood || w.blood ? { blood: [m.blood || null, w.blood || null] } : {}) }); }
   // What the player carries under her heart: the record, or null. { at: the year in which it comes }
   carried(uid) { return this.book.due.find((d) => d.of === uid && d.her) || null; }

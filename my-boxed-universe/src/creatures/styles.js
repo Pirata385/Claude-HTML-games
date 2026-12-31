@@ -1,6 +1,6 @@
 // Which hair, which beard and which clothes somebody of the crowd has: names and lots, no shapes (hair.js, attire.js). The numbers
 // of a person stay what they were: from the plain hair they had all along follows one of its kind.
-export const HAIRS = ['Messy', 'Long', 'Bun', 'Shaved', 'Cropped', 'Side part', 'Slicked back', 'Curly', 'Afro', 'Bob', 'Ponytail', 'Braid', 'Twin braids', 'Mohawk', 'Undercut', 'Dreadlocks'];
+export const HAIRS = ['Messy', 'Long', 'Bun', 'Shaved', 'Cropped', 'Side part', 'Slicked back', 'Curly', 'Afro', 'Bob', 'Ponytail', 'Braid', 'Twin braids', 'Mohawk', 'Undercut', 'Dreadlocks', 'Straight'];
 export const BEARDS = ['None', 'Full', 'Stubble', 'Moustache', 'Goatee', 'Sideburns', 'Long', 'Braided'];
 // Groups of the body (human.js, which needs this file first).
 const SHORT = 1, LONG = 2, BUN = 3, BEARD = 4, HOOD = 5, STRAW = 7, CROWN = 8, MAN = 9, WOMAN = 10, TUNIC = 11, ROBE = 12, ARMOUR = 13, CAPE = 14, STARS = 1 << 23, LATER = ~0xffff & ~STARS, HATS = [HOOD, 6, STRAW, CROWN].reduce((a, g) => a | 1 << g, 0);

@@ -2,7 +2,7 @@
 
 A 3D god simulator that runs in the browser. Your basement has a workbench with room for three cardboard boxes. Open one and a whole world forms inside it, lit by a bulb that hangs from the ceiling and works as its sun.
 
-The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Astranthropus, towns and children of one's own, dragons, the Azhurans who carry one inside, the life of such a person with the arts of eight elements, up to the few whose dragon is the element itself, and benches, looms, fires and anvils at which one works with one's own hands. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
+The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living Nature, Workshop, Mortal, Infinite and Finish. **All eight are done,** and updates have added the insides of houses, citizens and homes, the ages of steam and electricity, a second people, the Archaen, towns and children of one's own, dragons, the Azhurans who carry one inside, the life of such a person with the arts of eight elements, up to the few whose dragon is the element itself, benches, looms, fires and anvils at which one works with one's own hands, and two more peoples, the Hyrans who wander and the Harpins who fly, with mounts that carry a load of their own. The design and the decisions behind it are in [`docs/design.md`](docs/design.md), in Portuguese.
 
 ## What you can do
 
@@ -50,9 +50,10 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Drive and fly:** buy or build a motor car, a car, a steamship or a propeller plane, or take a car from the street and hope that nobody sees it. A plane needs a run-up, goes where you look and lands on flat ground or water.
 - **Firearms:** revolver, pistol, shotgun and rifle, bought or made, with ammunition. Guards and soldiers of these ages shoot too. Shots never hurt children, and the setting for blood counts here as everywhere.
 
-**The Astranthropus**
-- Not everybody in a box is human. The Astranthropus look almost like it, but their eyes shine a little, their freckles are like stars, and their hair is white, blue, violet or teal.
-- They live in villages of three to six families in round towers on high and lonely places. They have no realm, no roads and no use for a new age. When a village grows too large, a family takes to the air and founds another one.
+**The Archaen**
+- Not everybody in a box is human. The Archaen look almost like it, but their eyes shine a little, their freckles are like stars, and their hair is white, blue, violet or teal.
+- They live in villages of three to six families in round towers on high and lonely places. All villages of a box are one realm, which has no roads and no use for a new age. When a village grows too large, a family takes to the air and founds another one.
+- They grow up like humans and then age slowly: about three hundred years is a normal life for them. An Azhuran reaches about a hundred and fifty, everybody else what humans do.
 - **They conquer.** A village that is strong enough sends its legion through the air against the nearest town it can beat. A town that falls is not burnt: it keeps its realm and its ruler, flies the flag of the village, pays every year, and has wardens over its roofs. It may rise, neighbours may join hands and march up the mountain, and whoever strikes down the last warden sets it free. The chronicle, the map and the books of the town tell about it.
 - They fly, though never faster than sound, run like the wind, carry boulders and whole trunks overhead, and bear blows that would kill a human. They have none of the powers of the avatar. An army that climbs up to them comes back without its weapons.
 - At night some of them hang in the air above a ring of stones and look at the sky.
@@ -96,8 +97,26 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 **Beasts**
 - Besides the natives, 47 wild kinds from Earth's past, from trilobites and Dunkleosteus to dinosaurs, mammoths and today's animals, each with a body, a gait and habits. Herds graze, flee, hunt and can die out.
 
+**The Hyrans**
+- A people of the plains, taller than humans, with the ears and the tail of a horse and long straight hair. Ears turn towards what they hear and lie flat in anger; the tail swings with every step.
+- **Clans that wander.** Each has three to seven places on open grassland and goes from one to the next, seven years in each, so that it is back after 21 to 49. The tents come down one by one, and the whole village walks across the map, on foot and with three horse-drawn carts, with the same people, shops and friendships as before. An army that comes for them often finds cold ashes.
+- While they wander they live in round tents of felt, trade and defend themselves, and may be ruled by others. They sell no land, build no hall, no wall and no road. In the Age of Castles they stay for good and build long houses with horses' heads over the gable and a round room at one end.
+- **They eat nothing that had eyes.** Where others have a hunter, they have a forager's stall. Their kitchen is for everybody: berry porridge, cabbage rolls, flax biscuits, meadow salad, the wanderer's pot and flower tea.
+- **They run.** In summer and in autumn, at three in the afternoon, the men of a village run to a bell and back, ninety metres each way, between stakes with pennants. Afterwards the women bring a present to whoever caught their eye, which is not always the fastest, and now and then a couple comes of it. A Hyran man may line up with them, a Hyran woman may bring something to one of them, and everybody else looks on.
+- **Be born as one**, or take over somebody's life: 40 km/h from the start, up to 70 with a trained breath, and kicks instead of fists.
+- New boxes have them unless you say no. In a box from before, the tool **People** calls them.
+
+**The Harpins**
+- A people of the woods, a little smaller than humans, with feathered wings, ears under tufts of feathers, a long tail and the feet of a bird. No shoe fits them, and no cloak goes over their wings.
+- **They live above the ground.** Houses stand on posts or round the trunk of a tree, four to six metres up, each on a platform of boards, with bridges of rope to the neighbours. A nest of wicker in the first ages, a house of boards with a balcony from iron on, two floors and a round lookout later. Beside each hangs a rope ladder for whoever has no wings.
+- **Nobody does anything alone.** They go for food, for wood, to hunt and to build in bands of five, fly over the roofs, come home through the air and sit on the edge of their boards in the evening. Whoever strikes one of them has the whole flock to deal with.
+- They are a realm like others: they trade, sign treaties, fight and may be ruled. Their couriers and armies fly.
+- **Be born as one**, or take over somebody's life. Less health, weaker blows and slower legs than a human, but eyes that read names and find towns from much further, and hardly a fall that hurts.
+- **Gliding** costs next to no breath: go ahead without hurrying and the wings are only held out, one metre down for every nine ahead. Beating them takes you to 90 km/h, with a trained breath to 170. Look down and go, and it becomes a **dive**, up to 380 km/h. What you dive at is hit the harder the faster you are. Before the ground the wings open by themselves, and you skim over the grass.
+- New boxes have them unless you say no. In a box from before, the tool **People** calls them.
+
 **Powers**
-- **Life:** call a people, human or Astranthropus, set down herds, bless, inspire a realm into its next era, start and end wars.
+- **Life:** call a people of any race, set down herds, bless, inspire a realm into its next era, start and end wars.
 - **Sky:** rain, snow, storm, fog, heat, clear weather. Seasons come by themselves, and seven ages of the world change the climate.
 - **Wrath:** lightning, fire, meteor, earthquake, volcano, tornado, great wave, plague. The wave comes in from the sea as a wall of water, runs over the place you point at and leaves it flooded for a moment; without a sea the ground gives the water. Craters, cracks and mountains stay. Undo gives the land back, not the lives.
 
@@ -129,13 +148,13 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **People** remember you. Talk, trade, bring gifts, court, marry, ask somebody along. They tell you of places, and the compass keeps them. Whoever you marry moves in with you and goes to work by day. Husband, wife and children live a day of their own: they go out and come home when they like, whether you are in the house or not. In the same town one of them comes to you now and then, waits beside you for half a minute with a sign overhead, and goes again. Children talk like children. Tell your husband or wife when you go on a journey, and there is hunter’s stew and a present from one of the children when you come back. Go further than a kilometre from home without a word, and they worry, more with every day.
 - **Trades and workshops:** take up a trade at the counter of a town hall, buy land and open a workshop with a sign over the street. Seven crafts from smith to bookbinder, and mechanic from the Industrial Age on; farmers with fields of their own; gatherers, woodcutters, miners, hunters and fishers, who bring home more than others do. Set your prices, sell to people who walk in, take orders, hire a helper, and enlarge it twice.
 - **A name for yourself:** good work makes a workshop known, a broken word unmakes it, and the street talks about both. The better the name, the further away people write to you. Their letters lie in the box at your door, and what they order you take there yourself, hand to a courier in the town hall or the delivery office, or give to a caravan that rests in your town. All of them are people on the road, and so are the bandits beside it.
-- **Couriers:** one to four in every town, with a room in the town hall and a box for each horse in the mews beside it. Bring them an order from another town, a present for somebody you know there, or things for a house of your own. Whoever takes it gets into the saddle at once, and the gate stays open until the horse is back. In the Modern Age they move into a delivery office of their own and drive; Azhurans with wings fly as dragons in every age, and the Astranthropus fly, or walk when it is near. The townspeople send letters with them as well; the map shows every courier and caravan, where they come from, where they go and when they are there.
+- **Couriers:** one to four in every town, with a room in the town hall and a box for each horse in the mews beside it. Bring them an order from another town, a present for somebody you know there, or things for a house of your own. Whoever takes it gets into the saddle at once, and the gate stays open until the horse is back. In the Modern Age they move into a delivery office of their own and drive; Azhurans with wings fly as dragons in every age, and the Archaen fly, or walk when it is near. The townspeople send letters with them as well; the map shows every courier and caravan, where they come from, where they go and when they are there.
 - **Caravans:** a few of them go round every world, on the roads or across the hills. They stay in a town for exactly one day, with cart, mule, tent and fire, and then move on. They sell what is cheap where they come from, pay well for what is short where they are going, swap goods for goods, and take parcels along for little money. One trip in eight a wheel breaks, and one can meet them sitting beside the road. The map shows all of them.
 - **Traders** buy where a thing is cheap, sell where it is dear, and send caravans of their own. **Healers** listen to what hurts and find the remedy. **Builders** raise the next house of a town with their own hands. **Diplomats** bring gifts, pacts and peace to other realms, and have to know what each ruler likes to hear.
-- **Under arms:** enlist in the army of a human or Azhuran town, walk the rounds, keep watch, hunt what comes too close, break up camps, defend the gates and march, from recruit to captain, with a wage by the day and soldiers behind you. Among the Astranthropus it is the **legion**: seven ranks, a roll call every morning, a uniform, orders that end at an hour, and punishment. It collects, it subdues towns, and whoever gets to the top names the next one.
-- **Villages of the Astranthropus** have trades and workshops like any town, for their own kind and for guests, and their couriers fly.
+- **Under arms:** enlist in the army of a human or Azhuran town, walk the rounds, keep watch, hunt what comes too close, break up camps, defend the gates and march, from recruit to captain, with a wage by the day and soldiers behind you. Among the Archaen it is the **legion**: seven ranks, a roll call every morning, a uniform, orders that end at an hour, and punishment. It collects, it subdues towns, and whoever gets to the top names the next one.
+- **Villages of the Archaen** have trades and workshops like any town, for their own kind and for guests, and their couriers fly.
 - **The steps of the temple:** an Azhuran with a single horn may take five trials before the altar of a temple of the elements, one a day, up to the first keeper of the element. Each makes the arts stronger and cheaper.
-- **Classes**, for whoever wants one: swordfighter, archer and reaper for everybody, battlemage for humans, peacekeeper for the Astranthropus, bestial for the Azhurans, and gunner and machinist for everybody from the age of steam on. Masters teach them on the training yards of the towns, beside the crypts, before schools and temples, by the ring of stones, and near the town hall where there are engines. Twenty levels, earned by fighting that way, four techniques each, and four places above the belt that techniques, arts and spells share. Each class is better at one thing and worse at another, has two weapons, a dress and a piece at the side in three qualities, and can be changed after a duel with another master. Nothing that was learnt is lost.
+- **Classes**, for whoever wants one: swordfighter, archer and reaper for everybody, battlemage for humans, peacekeeper for the Archaen, bestial for the Azhurans, thoroughbred for the Hyrans, skyreaver for the Harpins, and gunner and machinist for everybody from the age of steam on. Masters teach them on the training yards of the towns, beside the crypts, before schools and temples, by the ring of stones, beside the track of the Hyrans, below the houses of the Harpins, and near the town hall where there are engines. Twenty levels, earned by fighting that way, four techniques each, and four places above the belt that techniques, arts and spells share. Each class is better at one thing and worse at another, has two weapons, a dress and a piece at the side in three qualities, and can be changed after a duel with another master. Nothing that was learnt is lost.
 - **Machines of war**, one of each for the age of steam and for the modern one: armoured car, tank and rocket launcher, with a turret that follows the eye, shells and rockets that really fly, and hulls that take the blows, burn out and can be raised again. Bought at a garage, or built in a machine shop.
 - **Travel** to any town, or to the capital of any realm, in one go. The game works out the days from how fast you run or the mount you sit on, and the food you need to carry. With too little to eat nobody sets out. A line grows over the map while the world goes on.
 - **Land where you want it:** whoever buys land for a house or a workshop sees the town from straight above, puts the building where it fits and turns it. The town grows round it.
@@ -146,16 +165,19 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Tasks** come from what is going on in the world: a pack too near the houses, a missing load of iron, a letter to the next town, a relic in a crypt, bandits by the road, a treaty between two realms at war.
 - **The law:** hurt somebody and their realm puts a price on your head. Guards ask you to pay, go to jail, talk or fight. Bounty hunters find those who stay away.
 - **Below the ground** crypts have their dead, mines their nests, halls their stone guardians, each with a master and a chest.
-- **Magic** belongs to the world. Wells of six elements (ember, frost, root, storm, tide, star) teach the first twelve spells to humans, which are cheaper on land of their own kind. The other thirty are taught in schools, see below. Azhurans and Astranthropus who drink learn nothing and have to bear it: lightning shows their bones, fire, frost and roots take hold of them, stars turn their heads. It costs a quarter of their health and never the last of it. The well of the tide is only water.
+- **Magic** belongs to the world. Wells of six elements (ember, frost, root, storm, tide, star) teach the first twelve spells to humans, which are cheaper on land of their own kind. The other thirty are taught in schools, see below. Azhurans and Archaen who drink learn nothing and have to bear it: lightning shows their bones, fire, frost and roots take hold of them, stars turn their heads. It costs a quarter of their health and never the last of it. The well of the tide is only water.
 - **Ride and sail:** win a beast over with food and ride it, natives and your own creatures too; those with wings carry you through the air. A beast with spikes, plates, a sail or a shell carries nobody. Build or buy a raft or a sailing boat.
 - **Saddles** are made at a workbench or bought from farmers and traders, laid on once, and fit every back. Without one you can ride as well, only much worse: the beast is slower and strays, and whoever gallops, turns hard, jumps or is hit loses balance and falls off. High up it takes you down first. Practice helps.
+- **Up with one button.** Beside an animal that can carry you a round button with a horse appears (U on a keyboard); the same button brings you down again.
+- **Saddlebags.** Every mount has an inventory of its own: a place for the saddle, and two to six bags, by its size (a lion two, a horse three, an elephant six). Four different things go into each. Bags are made of leather and rope or bought, and hang on the animal for everybody to see. When it dies or is set free, all of it lies in a chest where it stood.
+- **They leap and fight, each kind in its own way.** Horses rear, lions spring, bears swing a paw, elephants their trunk, giraffes their neck, rhinoceroses charge, a tail sweeps all around. The blow is the animal's own, beside the one of your weapon, and a run gives it more force.
 - **Tell a tame animal to wait** (Y, or the second label) and it sits down, and later wanders about there, eats, looks around and sleeps, until you fetch it; the page People and the map show where. From the hut on a house may have a **stable**, built on the page where the house is improved: mounts and tame animals live in it while you are away.
 - Choose how rough the world is: Gentle, Fair or Harsh.
 - Death makes you the god again. The body stays where it fell with everything it carried, and another life can go and get it. You can also leave a life waiting and return to it.
 
 **Books and memory**
 - The shelves hold real books: a cover, a spine, pages that bend when they are turned with the mouse, a finger or the arrow keys. The older the age and the book, the browner the paper.
-- Some tell what really happened in this world (chronicles of a town, wars, bad years, the lives of rulers), others are studies with figures and maps, and the rest is made up: fables, ghost stories, legends, love stories, diaries, songs, riddles. A realm that begins with the world has a past of its own invention, and all its books agree on it. In the Stone Age the old tell stories instead.
+- Some tell what really happened in this world (chronicles of a town, wars, bad years, the lives of rulers), others are studies with figures and maps, and the rest is made up: fables, ghost stories, legends, love stories, diaries, songs, riddles. Azhurans, Archaen, Hyrans and Harpins have some that only they tell. A realm that begins with the world has a past of its own invention, and all its books agree on it. In the Stone Age the old tell stories instead.
 - **None of it takes up memory.** Which book stands where, and every word in it, follows from the seed, the town, the shelf and the year.
 - **Memory fails.** Copies make mistakes: a letter in a name, twice as many dead, the wrong one to blame, and each town makes its own. Fire, war, flood and falling stars take books away, and some survive with burnt pages.
 - **Realms remember their rulers.** Good ones get a statue on the square of the capital and hang in halls, castles and libraries; the plinth says why. Of tyrants there is an empty frame at most. This goes for you as well.
@@ -163,7 +185,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Write your own.** Make or buy an empty book, choose title, colour and sign, and write up to 32 pages. Books go into the bag, chests and your own bookcase. Given to a library, a book is read and copied by others, outlives you, and in time collects mistakes like all the rest.
 
 **Schools of magic**
-- One in the capital of every human realm: a tower with six crystals that glow at night, a classroom, a library of magic, an observatory and a training hall. Only humans can learn there, and the avatar. Azhurans and Astranthropus may come in and read.
+- One in the capital of every human realm: a tower with six crystals that glow at night, a classroom, a library of magic, an observatory and a training hall. Only humans can learn there, and the avatar. Azhurans and Archaen may come in and read.
 - **Forty-two spells,** seven for each element: two of the wells, an attack, a defence, something useful, a lasting gift and a great spell. Fire lash, ice wall, wind shield, living grove, a bubble that swallows blows, a likeness that fights in your place, the way back to a marked place, sight through rock, a meteor.
 - **Three degrees.** The second makes a spell stronger and cheaper, the third adds an effect of its own. Lessons cost coins, crystals and half a day.
 - **Five ranks:** novice, apprentice, adept, mage, archmage. Between them lie practice and a trial: ten moving lights, a minute among conjured forms, a guardian of stone that only magic can harm, and at last a treatise you write yourself and leave to the school. Nobody dies in a trial.
@@ -190,7 +212,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 **Under the ground**
 - Every box hides mines, crypts and lost halls, with a gate on the surface, corridors, rooms, torches and crystals. The Chronicle lists them under **Depths**.
 
-**Time** runs at five speeds, from standing still to a year every 2.5 seconds. At Live, one hour lasts one real minute, so a day is 24 minutes. A day is a season and four days are a year. A closed box stands still.
+**Time** runs at five speeds, from standing still to a year every 2.5 seconds. At Live, one hour lasts one real minute, so a day is 24 minutes. A day is a season and four days are a year. A new box may also have **seasons of three days** and years of twelve: everybody there grows as old as anywhere in years, and sees three times as many days, while harvests, wool, letters and furnaces take the same number of days as ever. A closed box stands still.
 
 The game saves by itself every minute, when you leave the tab and when you close the box. A box can be open in one tab at a time. Saves live in the browser (IndexedDB): export a box before clearing browser data. Boxes from earlier stages come to life, and get their natives, when you open them.
 
@@ -250,6 +272,7 @@ As a mortal:
 | Drive or steam | W, S to brake, A and D, Shift for more | Stick, double arrow for more |
 | Fly a plane | W and S for speed, look where to go | Stick for speed, drag to look where to go |
 | Block, step aside | Right button (or Q), C | Shield, triple arrow |
+| Up on an animal, down again | U | Round button with a horse |
 | Do what the label says | E | Tap the label |
 | Things at hand | 1 to 5 | Tap them |
 | Cast, next spell | F, R | Round button, spell on the belt |
@@ -259,7 +282,7 @@ As a mortal:
 | In the bag: put on, take off, turn round | Drag, or click twice; drag beside the body | The same with a finger |
 | In a chest or at a shelf: take half of a pile, turn it | Hold still for a moment; wheel or R | Hold; a second finger |
 | Set a torch | X | Torch beside the belt |
-| Top speed, for an Astranthropus or a gifted child of the avatar | [ and ], or the dial in the corner | Dial in the corner |
+| Top speed, for an Archaen or a gifted child of the avatar | [ and ], or the dial in the corner | Dial in the corner |
 | Inherited power, and back to the hands | Z | Round button beside the belt |
 | Skills, people, magic | L, P, M | Pages of the bag |
 | Choose an answer in a talk | 1 to 9 | Tap it |
@@ -314,18 +337,18 @@ src/world      generation (plates, erosion, rivers, climate, biomes), sampling a
                mines, crypts and halls (deep)
 src/terrain    squares of land: a height mesh far away, a volume with caves near the camera
 src/worker     generation and meshing off the main thread
-src/life       the simulation: towns, realms, wars, herds, history (life), weather and fire (sky), people and beasts
+src/life       the simulation: towns, realms, wars, herds, history (life), how long a year is (calendar), weather and fire (sky), people and beasts
                near the camera (crowd), flocks that land and leave (alight), the quarters of the late ages (district), railways (rails), everything that drives, sails and
                flies by the clock (traffic), street lamps (lamps), who strikes back (fight), who eats whom and what grows back (web), what happens to trees (woods), marks
-               on the ground, towns of the player's own (claim), dragons: in the world (brood), near the camera (wyrm), their
+               on the ground, towns of the player's own (claim), clans that wander from place to place (nomads), the runs of the Hyrans (derby), the platforms and rope bridges of the Harpins (lofts) and their bands (flock), dragons: in the world (brood), near the camera (wyrm), their
                breath (breath) and where a long body can be hit (beads), the ground as bodies feel it (relief), the arts of the elements at work (arts, mastery), what they may touch (means), in the hands of others (adept), and what surrounds a dragon that is its element (aura), the magic of the schools at work (sorcery, grand), what a realm remembers of its rulers (memory), their statues (honour), libraries and schools of magic (halls), shops that townspeople keep (firms) and who lives in a town (people), the Azhurans: who they are by birth (azhuran), their thrones
                and the chosen (court), near the camera (hornfolk) and below the ground (burrow), and living.js, which ties it to the picture
 src/craft      making things by hand, without a picture: which motions a recipe takes (steps), what a hand does (gestures), where everything lies (layout), how garments are cut (patterns)
                and coloured (dyes), the clothes one wears (clothes), what lies in chests and stands on shelves (stow), and chests with numbered slots (slots)
 src/creatures  species facts, genomes, the orders that breed natives, the genome-to-body builder, gaits (pose), the skeleton
-               (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles (tack), legs and folded wings for whoever flies (shanks), and the
-               hand-made people, their clothes (attire), hair and beards (hair), who wears which (styles) and when all that is seen (closeup)
-src/build      models of houses and everything else people build (models, modern), and the parts they are put together from (parts)
+               (bones), how a body lies on uneven ground (lay), where somebody sits on it (seat), saddles and bags (tack), how mounts leap and strike (moves), legs and folded wings for whoever flies (shanks), and the
+               hand-made people, their clothes (attire), hair and beards (hair), who wears which (styles) and when all that is seen (closeup), the bodies of the Hyrans (hyran) and the Harpins (harpin) and whose body is whose (folk)
+src/build      models of houses and everything else people build (models, modern), the tents and houses of the plains (plains), the houses on posts and trunks (aerie), and the parts they are put together from (parts)
 src/books      which book stands where (library), what happened (facts, lives), studies (studies, arcana), what is made up (tales, lore), how a sentence is put together (words),
                how memory fails and books burn (fade), the player's own books (own) and how a text becomes pages (pages)
 src/plants     growth (grow), the species of each world (flora), their meshes, ages, and the trees with a story (grove)
@@ -338,7 +361,7 @@ src/cosmos     the infinite: galaxies, stars and planets from an address (univer
                (heavens), landing, leaving and what is remembered (cosmos, log), worlds that were
                sliced: the line and its sides (seam), who cuts (sunder), who crushes (clench), how the pieces look (pieces), the canyon (canyon)
 src/hero       the avatar: its body in the world (hero), camera and state (rider), controls (pad), powers, heat vision
-               (heat), the closing hand of the mind (clutch, squeeze), thunderclap (clap), sonic boom (boom), who bursts (crush), cars and planes (wheels), where the hands are in first person (grasp), the camera that steps before the player (before),
+               (heat), the closing hand of the mind (clutch, squeeze), thunderclap (clap), sonic boom (boom), who bursts (crush), flight on feathers (wings), cars and planes (wheels), where the hands are in first person (grasp), the camera that steps before the player (before),
                things torn loose, looks
 src/inside     behind doors: rooms and furniture as plain numbers (plan, kit), the hollow the body walks in (hall), ways (walk),
                who is at home (folk), going in and out (visit), houses of one's own (homes, furnish)
@@ -347,7 +370,7 @@ src/mortal     the life without powers: things and recipes (items), the person (
                what enemies carry (outfit), wells and those who should not drink from them (recoil), prices
                (trade), what people say (talk), tasks (quests) and those of a court (errands), wells and spells (magic), ranks, lessons and what they cost (academy), the player's use of magic (mage), the trials (trials), who waits below and by the
                road (lairs), gates between worlds (gate), what a box remembers of its mortals (book), what they do (hands) and built (stead), guns (guns), what they drive (garage), journeys by train, ship and plane (journey),
-               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), riding with a saddle and without (saddle), animals that wait or live in a stable (keep), journeys and what the family says about them (absence), wool (fleece), what a carcass gives and what a knife adds (carcass), what the shops of the townspeople sell and pay (stalls), trades (callings, fields, jobs, market, healing, townwork, envoy, with inside/shops, inside/post, inside/letters and inside/customers for the workshops), children (kin), how they talk (small), the family that comes by (callers), what the map shows (atlas) and the marks on it (pins),
+               where torches go (torch), the person inside the avatar (soul), broken trunks (drops), bodies that fly (star), dragons won over (tamer), riding with a saddle and without (saddle), what a mount carries (pack), animals that wait or live in a stable (keep), journeys and what the family says about them (absence), wool (fleece), what a carcass gives and what a knife adds (carcass), what the shops of the townspeople sell and pay (stalls), trades (callings, fields, jobs, market, healing, townwork, envoy, with inside/shops, inside/post, inside/letters and inside/customers for the workshops), children (kin), how they talk (small), the family that comes by (callers), what the map shows (atlas) and the marks on it (pins),
                the dragon in an Azhuran (form, dragon) and the arts of its blood: the trees (elements) and the player's use of them (adept)
 src/save       IndexedDB, the .mbu file, settings, one key for each box (lock)
 src/workshop   creatures of your own: the plan and how it becomes a body (plan), what can be attached (extras), voices,

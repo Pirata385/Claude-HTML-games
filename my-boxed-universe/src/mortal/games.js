@@ -9,7 +9,9 @@ import { sits } from './keep.js';
 import { around, yardOf } from '../life/leisure.js';
 import { inTown } from '../life/district.js';
 import { clamp } from '../core/noise.js';
-export const BRUSH = 34, MOST = 3, FAR = 46, DAY = 1 / 4; // seconds of brushing, games at a time, metres, a day in years
+import { DAY } from '../life/calendar.js';
+export const BRUSH = 34, MOST = 3, FAR = 46; // seconds of brushing, games at a time, metres
+export { DAY };
 const face = (dx, dz) => Math.atan2(-dx, dz), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), pick = (l, r) => l[Math.min(l.length - 1, Math.floor(r * l.length))];
 // Does a child dare to go near? own: a child of whoever tamed it knows no fear, up to a certain size.
 export const dares = (s, own) => (own ? s.big <= 4.7 : s.big <= 2.5 && s.fang <= 2);

@@ -7,7 +7,9 @@ import { Life } from '../src/life/life.js';
 import { Crowd } from '../src/life/crowd.js';
 import { SPECIES } from '../src/creatures/species.js';
 import { Rng } from '../src/core/rng.js';
-import { Wary, cleanWary, LASTS, REGION } from '../src/life/wary.js';
+import { Wary, cleanWary, LASTS as FADES, REGION } from '../src/life/wary.js';
+import { DAY } from '../src/life/calendar.js';
+const LASTS = FADES * DAY; // in years
 const w = new World(generateMacro({ ...defaultParams(), seed: 'x3', size: 'medium' }), new Edits());
 const flat = (() => { for (let i = 0; i < 9000; i++) { const x = Math.sin(i * 1.7) * w.half * 0.7, z = Math.cos(i * 2.9) * w.half * 0.7; let ok = true; for (const [a, b] of [[0, 0], [22, 0], [-22, 0], [0, 22], [0, -22], [12, 12], [-12, -12]]) { const s = w.sample(x + a, z + b, 1); if (s.water > s.h - 1 || Math.abs(s.h - w.height(x, z)) > 5) ok = false; } if (ok) return [x, z]; } throw new Error('no flat ground'); })();
 const setup = (seed = 4, o = {}) => { const l = new Life(w); l.opt.beasts = 'none'; if (o.people) { l.seed({ peoples: 'many', beasts: 'none' }); for (let i = 0; i < 1200; i++) l.advance(1 / 12); } const r = new Rng(seed), c = new Crowd({ ground: (x, z) => { const s = w.sample(x, z, 1); return { h: s.h, water: s.water }; }, trees: () => [], random: () => r.next() }); c.setLife(l); c.limit = 60; const F = c.fight, bites = [], shots = []; F.me = { x: flat[0], y: w.height(...flat), z: flat[1], loud: 1 }; F.onBite = (a, d) => bites.push([a, d]); F.onShoot = (a) => shots.push(a); return { l, c, F, bites, shots, me: F.me }; };

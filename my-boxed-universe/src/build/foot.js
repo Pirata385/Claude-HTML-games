@@ -33,6 +33,15 @@ const SIGNPOST = [-2.95, 3.15, 0.12, 2.7], BOXPOST = [0.12, 3.2, 0.2, 1.3]; F[K.
 for (const [id, d] of [[K.STABLE, 0.12], [K.STABLEMUD, 0.3], [K.STABLEREED, 0.1], [K.ZSTABLE, 0.26]]) F[id] = { b: [[-2.75, -1.6, 2.75, -1.45, 2.7], ...two((s) => [s < 0 ? -2.75 : 2.75 - d, -1.45, s < 0 ? -2.75 + d : 2.75, 0.75, 2.4]), [-2.77, 1.68, -1.35, 2.14, 0.46], [-2.95, -1.6, 2.95, 2, 3, 2.05]] };
 // So is a box of the mews, but for its gate, which nobody pays for in bruises.
 for (const [id, d] of [[K.BOXTIMBER, 0.12], [K.BOXADOBE, 0.24], [K.BOXREED, 0.1], [K.BOXNEW, 0.2], [K.ZBOX, 0.24]]) F[id] = { b: [[-0.92, -1.6, 0.92, -1.6 + d, 2.7], ...two((s) => [s < 0 ? -0.92 : 0.92 - d / 2, -1.6 + d, s < 0 ? -0.92 + d / 2 : 0.92, 1.6, 1.42]), [-1.08, -1.7, 1.08, 2, 3, 2.2]] };
+// The people of the plains: round tents, a stall under an awning, and houses with a round room.
+F[K.YURT] = { r: [[0, 0, 2.5, 2.6]], door: [0, 3.5] }; F[K.YURT2] = { r: [[0, 0, 2.9, 3], [-1.28, 4.46, 0.1, 1.8], [1.28, 4.46, 0.1, 1.8]], door: [0, 3.9] }; F[K.WORKYURT] = { b: [[-2.95, -2.45, 2.95, 1.25, 2.6], [-2.55, 1.7, 0, 2.4, 0.74]], r: [SIGNPOST, BOXPOST, [2.62, 2.68, 0.1, 1.7]], door: [1.6, 2.2] };
+F[K.RIDGE] = { b: [[-2, -2.35, 3.75, 2.35, 3.6]], r: [[-2.3, 0, 2.15, 4], [0, 3.2, 0.12, 2.1], [1.8, 3.2, 0.12, 2.1]], door: [0.9, 3.9] }; F[K.MANE] = { b: [[-1.75, -2.75, 3.75, 2.75, 6.4]], r: [[-2.1, 0.7, 1.78, 7]], door: [1, 3.9] };
+// The people of the woods: posts below, boards at the height of LIFT, and the house on them. r and b with a fifth or sixth number begin
+// up there. up: how high the floor lies, deck: the boards [x0, z0, x1, z1], side: how far to the front bridges reach them left and right,
+// ladder: where it hangs from the front edge.
+export const LIFT = { NEST: 4.3, PERCH: 5, AERIE: 5.6 }; { const P = (X, Z, h) => X.flatMap((x) => Z.map((z) => [x, z, 0.2, h])), n = LIFT.NEST, p = LIFT.PERCH, a = LIFT.AERIE, N = { deck: [-2.4, -2.3, 2.4, 3.3], side: 2.5, ladder: 1.75, door: [0, 2.35], up: n }, Q = { deck: [-3.2, -2.7, 3.2, 3.6], side: 2.7, ladder: 2.4, door: [-0.6, 2.35], up: p };
+  F[K.NEST] = { r: [...P([-1.8, 1.8], [-1.7, 1.7], n - 0.2), [0, 0, 1.75, n + 2.6, n - 0.1]], ...N }; F[K.NESTREE] = { r: [[0, -1.75, 0.6, n + 6], [0, 0, 1.75, n + 2.6, n - 0.1]], ...N }; F[K.PERCH] = { r: P([-2.7, 0, 2.7], [-2.1, 2.2], p - 0.2), b: [[-2.2, -1.75, 2.2, 1.75, p + 3.2, p - 0.1]], ...Q }; F[K.PERCHTREE] = { r: [[1.35, -1.9, 0.7, p + 7]], b: [[-2.2, -1.75, 2.2, 1.75, p + 3.2, p - 0.1]], ...Q };
+  F[K.AERIE] = { r: [...P([-2.9, 2.9], [-2.4, 2.3], a - 0.2), [0, 0, 0.4, a - 0.2], [2.1, -0.6, 1.42, a + 5.6, a - 0.1]], b: [[-2.55, -2.05, 2.15, 1.95, a + 5, a - 0.1]], deck: [-3.4, -2.9, 3.4, 3.9], side: 3, ladder: 2.55, door: [-0.7, 2.5], up: a }; }
 export const PALE = { [K.PALISADE]: [1.53, 0.35, 2.3], [K.RAMPART]: [1.55, 0.8, 4.2] }, ROUND = { [K.TOWER]: [1.95, 7.2] };
 export const FOOT = F;
 // The same house keeps its number, size and colour for as long as it stands, whatever happens to its neighbours.
@@ -42,10 +51,19 @@ const kept = new WeakMap();
 // The solid parts of a building in the world: { x, z, top, low } with r, or with hx, hz, c, s. Heights count from its floor.
 export function solidsOf(b, seed, style) {
   const key = `${b.x}|${b.z}|${b.l}`; let o = kept.get(b); if (o && o.key === key) return o.l; const kind = look(b, style, 0.5)[0], f = F[kind], l = []; if (f) { const k = scaleOf(b, seed), c = Math.cos(b.r || 0), s = Math.sin(b.r || 0), at = (x, z) => ({ x: b.x + (x * c - z * s) * k, z: b.z + (x * s + z * c) * k });
-    for (const [x0, z0, x1, z1, top, low = -9] of f.b || []) l.push({ ...at((x0 + x1) / 2, (z0 + z1) / 2), hx: (x1 - x0) / 2 * k, hz: (z1 - z0) / 2 * k, c, s, top: top * k, low: low * k }); for (const [x, z, r, top] of f.r || []) l.push({ ...at(x, z), r: r * k, top: top * k, low: -9 }); } kept.set(b, { key, l }); return l;
+    for (const [x0, z0, x1, z1, top, low = -9] of f.b || []) l.push({ ...at((x0 + x1) / 2, (z0 + z1) / 2), hx: (x1 - x0) / 2 * k, hz: (z1 - z0) / 2 * k, c, s, top: top * k, low: low * k }); for (const [x, z, r, top, low = -9] of f.r || []) l.push({ ...at(x, z), r: r * k, top: top * k, low: low * k }); } kept.set(b, { key, l }); return l;
 }
 // Where one stands before the door, or null when a place has none.
 export function doorOf(b, seed, style) { const f = F[look(b, style, 0.5)[0]]; if (!f || !f.door) return null; const k = scaleOf(b, seed), c = Math.cos(b.r || 0), s = Math.sin(b.r || 0), [x, z] = f.door; return [b.x + (x * c - z * s) * k, b.z + (x * s + z * c) * k]; }
+// The height a building is drawn at: that of the ground, a little lower on a slope.
+export const groundOf = (w, x, z) => { const c = w.sample(x, z, 1).h, a = w.height(x + 2, z, 1), b = w.height(x, z + 2, 1); return Math.min(c, (c + a + b) / 3); };
+// A house that does not stand on the ground: { y: how high its floor lies, x, z, c, s, u: half as wide as its boards, v0, v1: from back to front,
+// door, foot: [x, z] below the ladder, head: at the top of it, yaw: for somebody who looks at it from below, gates: [{ p, n }] where bridges
+// begin, and which way } or null.
+export function loftOf(b, seed, style) {
+  if (style !== 'aerie' || b.t !== 'home') return null; const f = F[look(b, style, 0.5)[0]]; if (!f || !f.up) return null; const k = scaleOf(b, seed), c = Math.cos(b.r || 0), s = Math.sin(b.r || 0), at = (x, z) => [b.x + (x * c - z * s) * k, b.z + (x * s + z * c) * k], [x0, z0, x1, z1] = f.deck, m = at((x0 + x1) / 2, 0);
+  return { y: f.up * k, x: m[0], z: m[1], c, s, u: (x1 - x0) / 2 * k, v0: z0 * k, v1: z1 * k, door: at(...f.door), foot: at(f.ladder, z1 + 0.62 / k), head: at(f.ladder, z1 - 0.5 / k), yaw: -(b.r || 0), gates: [{ p: at(x0, f.side), n: [-c, -s] }, { p: at(x1, f.side), n: [c, s] }, { p: at(0, z1), n: [-s, c] }] };
+}
 // Where the letterbox of a workshop stands, and which way its door looks: [x, z, yaw]
 export function mailOf(b, seed) { const k = scaleOf(b, seed), c = Math.cos(b.r || 0), s = Math.sin(b.r || 0), [x, z] = BOXPOST; return [b.x + (x * c - z * s) * k, b.z + (x * s + z * c) * k, -(b.r || 0)]; }
 // How far a point is from a solid part (negative inside), and which way is out.

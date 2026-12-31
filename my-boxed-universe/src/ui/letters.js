@@ -12,6 +12,7 @@ import { REST, find } from '../life/caravans.js';
 import { hours, wayWords } from '../mortal/vans.js';
 import { roomOf, riderOf } from '../life/couriers.js';
 import { social } from '../life/races.js';
+import { HOURS } from '../life/calendar.js';
 const low = (id) => ITEMS[id].n.toLowerCase(), many = (id, n) => `${n > 1 ? `${n} × ` : ''}${low(id)}`, inHours = (h) => (h < 1 ? 'within the hour' : h === 1 ? 'in an hour' : h < 36 ? `in ${h} hours` : `in ${Math.round(h / 24)} days`);
 const SEAL = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c4 0 5 3 9 4s7 1 9 5-1 6 0 10 4 5 2 9-5 3-8 6-3 7-7 8-6-2-10-2-7 2-10-1-2-6-4-10-5-5-4-9 4-4 6-8 1-7 5-9 8-3 12-3z"/><circle cx="24" cy="24" r="13.5"/><g>MARK</g></svg>', CROWN = '<path d="M15 30l-2-12 6 5 5-8 5 8 6-5-2 12z"/>', KNOT = '<path d="M17 17l14 14M31 17L17 31"/>';
 export const seal = (crown) => el('span', { class: `seal${crown ? ' crown' : ''}`, html: SEAL.replace('MARK', crown ? CROWN : KNOT) });
@@ -51,12 +52,12 @@ export class LetterUi {
   // Where the couriers are: they want to have it put into their hands as well.
   _room(q, o, c, note, btn, draw) {
     const t = this.l.town(q.town); if (c.no && c.no !== 'away') { note.push({ war: 'There is war between you: only you yourself can get through.', way: 'No courier knows a way there.', gone: 'That town is no more.' }[c.no] || 'Nobody here carries letters.'); return; }
-    note.push(`The couriers are ${roomOf(t)}. They ${{ air: 'fly', car: 'drive', horse: 'ride' }[c.how] || 'run'} there in ${hours(c.h)}, for ${c.fee} ${c.fee === 1 ? 'coin' : 'coins'}.`); if (c.no) note.push(`All of them are on the road; the next one is back in ${hours(c.back)}.`); if (c.camp) note.push(`${c.camp.name || 'Bandits'}: they sit by that road. Drive them out, or take your chances.`); if (this.l.year + c.h / 96 > o.due) note.push('Even a courier would be late.');
+    note.push(`The couriers are ${roomOf(t)}. They ${{ air: 'fly', car: 'drive', horse: 'ride' }[c.how] || 'run'} there in ${hours(c.h)}, for ${c.fee} ${c.fee === 1 ? 'coin' : 'coins'}.`); if (c.no) note.push(`All of them are on the road; the next one is back in ${hours(c.back)}.`); if (c.camp) note.push(`${c.camp.name || 'Bandits'}: they sit by that road. Drive them out, or take your chances.`); if (this.l.year + c.h / HOURS > o.due) note.push('Even a courier would be late.');
     const id = `post${q.town}`, on = this.M.track === id; btn(on ? 'On the compass' : 'To the couriers', () => { this.M.track = on ? null : id; this.M.goalT = 0; draw(); }, { 'aria-pressed': on ? 'true' : 'false' });
   }
   // Where a caravan takes parcels: it wants to have them put into its hands.
   _cart(q, o, c, note, btn, draw) {
-    if (!c.no) { const u = this.l.units.find((e) => e.id === c.van); note.push(`A caravan rests in ${this.town(u.from)} for another ${hours(REST - u.t)}. Take it there and talk to them: ${c.fee} ${c.fee === 1 ? 'coin' : 'coins'}, and it can be in ${this.town(o.far)} in ${hours(c.h)}.${this.l.year + c.h / 96 > o.due ? ' That is too late for the day that was agreed.' : ''}`); this._van(u, btn, draw); return; }
+    if (!c.no) { const u = this.l.units.find((e) => e.id === c.van); note.push(`A caravan rests in ${this.town(u.from)} for another ${hours(REST - u.t)}. Take it there and talk to them: ${c.fee} ${c.fee === 1 ? 'coin' : 'coins'}, and it can be in ${this.town(o.far)} in ${hours(c.h)}.${this.l.year + c.h / HOURS > o.due ? ' That is too late for the day that was agreed.' : ''}`); this._van(u, btn, draw); return; }
     const t = this.l.town(q.town); if (c.no !== 'none' || !t || !social(t.cul)) return; const n = this.P.coming(q.town); note.push(n ? `The next caravan should be here in ${hours(n.h)}.` : 'No caravan is on its way here just now. The map shows where they are.');
   }
   _van(u, btn, draw) { const id = `van${u.id}`, on = this.M.track === id; btn(on ? 'On the compass' : 'To the caravan', () => { this.M.track = on ? null : id; this.M.goalT = 0; draw(); }, { 'aria-pressed': on ? 'true' : 'false' }); }

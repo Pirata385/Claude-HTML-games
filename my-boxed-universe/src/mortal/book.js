@@ -13,6 +13,7 @@ import { cleanShorn } from './fleece.js';
 import { cleanParcels } from './parcels.js';
 import { cleanStack } from '../craft/stow.js';
 import { learnTexts, cleanGiven, booksIn, pack } from '../books/own.js';
+import { trueAge } from '../life/ages.js';
 export const PLACED = { campfire: 'CAMPFIRE', tent: 'TENT', workbench: 'WORKBENCH', loom: 'LOOM', furnace: 'FURNACE', anvil: 'ANVIL', chest: 'CHEST', raft: 'RAFT', boat: 'BOAT', motor: 'CRAFT', car: 'CRAFT', plane: 'CRAFT', steamer: 'CRAFT', ...Object.fromEntries(Object.keys(MACHINES).map((k) => [k, 'CRAFT'])) };
 const fin = Number.isFinite, list = (v) => (Array.isArray(v) ? v : []), at = (q) => q && fin(q.x) && fin(q.y) && fin(q.z), bagOf = (b) => list(b).filter((e) => Array.isArray(e) && ITEMS[e[0]] && e[1] >= 1).slice(0, 60).map((e) => cleanStack(e, Math.min(99, Math.floor(e[1]))));
 const MINED = 6000; // boulders that somebody has worked at
@@ -24,7 +25,7 @@ export function cleanBook(b) {
 }
 // Years somebody may reach.
 // Whoever takes over the life of somebody old is granted a few (upto, set in Mortal.born).
-export const lifespan = (m) => Math.max(68 + m.roll * 26, m.upto || 0);
+export const lifespan = (m) => Math.max(trueAge(68 + m.roll * 26, m.cul), m.upto || 0);
 // Somebody comes back to a life that was left waiting.
 export function lived(me, year) { const d = fin(me.left) ? Math.max(0, year - me.left) : 0, o = { ...me, age: me.age + d }; if (d > 0.02) { o.hp = Math.max(o.hp, 70); o.food = Math.max(o.food, 50); o.breath = 400; o.ill = 0; } delete o.left; return { me: o, dead: o.age > lifespan(o) }; }
 // How somebody's end is told.

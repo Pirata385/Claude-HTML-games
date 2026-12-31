@@ -15,7 +15,7 @@ export class TownUi {
   get realm() { const k = this.m && this.m.realm ? this.l.realm(this.m.realm) : null; return k && k.led ? k : null; }
   get towns() { const k = this.realm; return k ? this.l.townsOf(k.id) : []; }
   // The banner within reach.
-  near(x, z, y, w) { for (const t of this.towns) for (const [X, Z] of flagsOf(t)) if (Math.hypot(X - x, Z - z) < 3 && Math.abs(w.sample(X, Z, 1).h - y) < 3) return t; return null; }
+  near(x, z, y, w, seen) { for (const t of this.towns) for (const [X, Z] of flagsOf(t)) { if (Math.hypot(X - x, Z - z) >= 3) continue; const g = w.sample(X, Z, 1).h; if (Math.abs(g - y) < 3 && (!seen || seen(X, g, Z))) return t; } return null; }
   plant() {
     const { M, m, l } = this, r = this.app.rider, h = r.hero; if (r.visit.on || r.depth > 1.5 || h.boat || h.mount || h.mode !== 'walk') { M.say('A banner needs firm ground under it and the sky above it.', true); return false; } const k = this.realm, x = h.x - Math.sin(r.yaw) * 1.8, z = h.z - Math.cos(r.yaw) * 1.8, v = claimAt(l, x, z, k ? k.id : null); if (!v.ok) { M.say(WHY[v.why](v), true); this.app.sound.play('undo', 0.4); return false; }
     const done = () => { m.take('claim', 1); this.app.sound.play('horn', 0.7); this.app.living.fx.emit('light', x, h.y + 2, z, 40, { spread: 1.2, up: 2.5, scale: 1.2 }); this.app.living.builds.force = true; this.app.living.crowd.jump = true; M.close(); M.fresh(); M.goalT = 0; this.app.changed(); };

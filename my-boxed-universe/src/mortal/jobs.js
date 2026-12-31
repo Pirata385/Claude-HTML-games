@@ -4,6 +4,7 @@ import { mailOf, solidsOf, gapTo } from '../build/foot.js';
 import { CULTURES } from '../life/names.js';
 import { WORK, siteOf, bring, strike, lacks, stocked } from './townwork.js';
 import { ITEMS } from './items.js';
+import { eyes } from './gaze.js';
 const R = Math.random, low = (id) => ITEMS[id].n.toLowerCase();
 export const isA = (m, id) => !!(m && m.calling && m.calling.id === id);
 // What a day's work gives on top, for whoever does it for a living. r: 0..1
@@ -16,11 +17,11 @@ export class Jobs {
   // What the hands could do here.
   offer(h, f) { if (h.mount || h.boat || h.mode === 'fly' || this.H.r.depth > 1.5) return null; return this._box(h, f) || this._site(h, f); }
   _box(h, f) {
-    for (const q of this.S.list) { if (!q.l || Math.abs(q.x - h.x) > 9 || Math.abs(q.z - h.z) > 9) continue; const b = this.S.building(q), t = this.l.town(q.town); if (!b || b.p < 1 || !t) continue; const [x, z] = mailOf(b, t.seed), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz); if (d > 1.7 || (d > 0.7 && (dx * f[0] + dz * f[1]) / d < 0.45)) continue; const n = this.S.post.box(q).filter((e) => !e.read).length; return { t: n ? `Open the letterbox, ${n} new` : 'Open the letterbox', hot: n > 0, go: () => { this.H.act = { id: 'bend', a: 0 }; this.app.ui.mortal.trades.post.open(q); } }; } return null;
+    for (const q of this.S.list) { if (!q.l || Math.abs(q.x - h.x) > 9 || Math.abs(q.z - h.z) > 9) continue; const b = this.S.building(q), t = this.l.town(q.town); if (!b || b.p < 1 || !t) continue; const [x, z] = mailOf(b, t.seed), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz); if (d > 1.7 || (d > 0.7 && (dx * f[0] + dz * f[1]) / d < 0.45) || !eyes(this.H, x, h.y - 0.3, z, 0.35, 1.8)) continue; const n = this.S.post.box(q).filter((e) => !e.read).length; return { t: n ? `Open the letterbox, ${n} new` : 'Open the letterbox', hot: n > 0, go: () => { this.H.act = { id: 'bend', a: 0 }; this.app.ui.mortal.trades.post.open(q); } }; } return null;
   }
   _site(h, f) {
     for (const q of this.S.list) for (const o of q.orders) {
-      if (o.k !== 'site') continue; const b = siteOf(this.l, o), t = b && this.l.town(o.far === undefined ? o.at0 : o.far); if (!b || Math.abs(b.x - h.x) > 14 || Math.abs(b.z - h.z) > 14) continue; let d = 1e9; for (const s of solidsOf(b, t.seed, CULTURES[t.cul].style)) d = Math.min(d, gapTo(s, h.x, h.z).d); if (d > 3.4) continue; const dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1; if (l > 2 && (dx * f[0] + dz * f[1]) / l < 0.2) continue;
+      if (o.k !== 'site') continue; const b = siteOf(this.l, o), t = b && this.l.town(o.far === undefined ? o.at0 : o.far); if (!b || Math.abs(b.x - h.x) > 14 || Math.abs(b.z - h.z) > 14) continue; let d = 1e9; for (const s of solidsOf(b, t.seed, CULTURES[t.cul].style)) d = Math.min(d, gapTo(s, h.x, h.z).d); if (d > 3.4) continue; const dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1; if ((l > 2 && (dx * f[0] + dz * f[1]) / l < 0.2) || !eyes(this.H, b.x, h.y - 0.6, b.z, 4, 5)) continue;
       const m = this.m, L = lacks(o), mine = L.filter(([id]) => m.has(id)); if (mine.length) return { t: `Bring ${mine.map(([id, n]) => `${Math.min(n, m.count(id))} ${low(id)}`).join(', ')}`, hot: true, go: () => { const got = bring(o, m); if (!got.length) return; this.H.act = { id: 'bend', a: 0 }; this.app.sound.play('chop', 0.8); this.H.fx.emit('dust', h.x + dx / l * 1.4, h.y + 0.2, h.z + dz / l * 1.4, 10, { spread: 0.8, speed: 1, up: 0.5 }); for (const [id, n] of got) this.H.say(`-${n} ${ITEMS[id].n}`); this.H.hud.fresh(); this.app.changed(); } };
       const W = WORK[o.w], top = Math.floor(W.blows * stocked(o) + 1e-9); if ((o.blows || 0) < top) return { t: `Build ${W.n}, ${Math.round(b.p * 100)}%`, hot: true, go: () => this._strike(q, o, b, t, h, [dx / l, dz / l]) }; return { t: `Still needed: ${L.map(([id, n]) => `${n} ${low(id)}`).join(', ')}`, go: () => this.H.say('Without that it goes no higher.') };
     } return null;

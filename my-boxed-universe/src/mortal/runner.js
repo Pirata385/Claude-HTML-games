@@ -9,6 +9,7 @@ import { giftOf, wayTo } from './talk.js';
 import { textOf } from '../books/own.js';
 import { el } from '../ui/dom.js';
 import { DAYS } from '../life/calendar.js';
+import { eyes } from './gaze.js';
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'], pick = (l, r = Math.random()) => l[Math.min(l.length - 1, Math.floor(r * l.length))], GRACE = 5.2;
 export const nth = (n) => NTH[n - 1] || `${n}th`;
 // How far somebody at (x, z) is along a track, and how far beside it.
@@ -27,7 +28,7 @@ export class Runner {
   // ---- the button
   offer() {
     const H = this.H, h = H.h; if (this.on || !this.D || H.mount || h.boat || h.mode !== 'walk' || H.divine) return null;
-    { const c = H.L.crowd; for (const a of c.list) { const g = a.gift; if (!g || g.m !== -1 || !g.near || g.taken || Math.hypot(a.x - h.x, a.z - h.z) > 3) continue; return { t: `Take what ${a.who.name} brings`, go: () => this._take(a, g), hot: true }; } }
+    { const c = H.L.crowd; for (const a of c.list) { const g = a.gift; if (!g || g.m !== -1 || !g.near || g.taken || Math.hypot(a.x - h.x, a.z - h.z) > 3 || !eyes(H, a.x, a.y, a.z, 0.45, 1.9)) continue; return { t: `Take what ${a.who.name} brings`, go: () => this._take(a, g), hot: true }; } }
     const S = this.near(GRACE); if (!S || !(S.state === 'gather' || (S.state === 'set' && S.T < -1.2))) return null; if (!this.runs) { if (!this.told.has(S.d)) { this.told.add(S.d); H.say(this.picks ? 'The men run. Afterwards everybody brings something to the one she liked, and that is not always the fastest.' : 'Only the men of the clan run here. Looking on costs nothing.'); } return null; } if (this.foul()) return null; return { t: 'Run with them', go: () => this.join(S) };
   }
   join(S) { const H = this.H, m = H.m; this.on = { S, at: 'line', warn: 0 }; if (S.state === 'gather') this.D.call(S, 8); this.D.mine = { t: S.t, T: 0, name: m.name, like: (key) => m.tie(key) }; H.say('To the bell and back. Wait behind the gate for the horn.', true); H.app.sound.play('tap', 0.6); }

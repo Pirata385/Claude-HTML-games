@@ -103,6 +103,6 @@ export class Stead {
   // People who died with the player inside them are not seen in their town again.
   get lost() { const o = [], y = this.life ? this.life.year : 0; for (const [k, v] of Object.entries(this.book.done)) if (/^t\d+\.\d+$/.test(k) && y - v < 60) o.push(k); return o; }
   // f: what lies this way counts as nearer
-  near(x, z, r, kinds, f, y) { let best = null, m = 1e9; for (const q of this.book.placed) { if ((kinds ? !kinds.includes(q.k) : PLACED[q.k] === 'CRAFT') || (y !== undefined && Math.abs(q.y - y) > 3)) continue; const l = Math.hypot(q.x - x, q.z - z), d = f ? l - 1.6 * ((q.x - x) * f[0] + (q.z - z) * f[1]) / (l || 1) : l; if (l < r && d < m) { m = d; best = q; } } return best; }
+  near(x, z, r, kinds, f, y, seen) { let best = null, m = 1e9; for (const q of this.book.placed) { if ((kinds ? !kinds.includes(q.k) : PLACED[q.k] === 'CRAFT') || (y !== undefined && Math.abs(q.y - y) > 3)) continue; const l = Math.hypot(q.x - x, q.z - z), d = f ? l - 1.6 * ((q.x - x) * f[0] + (q.z - z) * f[1]) / (l || 1) : l; if (l < r && d < m && (!seen || seen(q))) { m = d; best = q; } } return best; }
   shadow(r, cam) { this.things.shadow(r, cam); } render(r, cam) { this.things.render(r, cam); }
 }

@@ -10,6 +10,7 @@ import { ITEMS } from './items.js';
 import { formOf } from './form.js';
 import { P } from '../plants/types.js';
 import { SPECIES } from '../creatures/species.js';
+import { eyes } from './gaze.js';
 const R = Math.random;
 export const WAKE = 14, GALLOP = 140 / 3.6; // breath it takes to rise again, and how fast a thoroughbred is for a few seconds
 // How fast somebody of race R with this much training gets, metres a second: every level is worth the same step.
@@ -59,7 +60,7 @@ export class Star {
   // What the act button would do for the strong. t: what is in front
   offer(t) {
     if (!this.on || this.h.boat || this.h.mount || this.H.r.visit.on) return null; const h = this.h, w = this.H.w; if (this.load) return { t: 'Put it down', go: () => this.put([0, 0, 0]) }; if (h.mode === 'fly' && this.spec.fly && w.wrap && h.y > airOf(w.m.side) * 0.5) return { t: 'Leave this world', go: () => this.H.app.ui.mortal.ways(null) };
-    if (!this.lifts) return null; const own = this.L.loose.list.find((b) => !b.gone && !b.held && b.rest > 0 && b.kind !== 'house' && b.topple === undefined && Math.hypot(b.x - h.x, b.y + b.low * b.scale - h.y, b.z - h.z) < 3 + b.r * 0.5); if (own) return { t: own.kind === 'tree' ? 'Lift the trunk' : 'Lift the rock', go: () => this.lift(own) }; if (!t || !t.near || t.body || !this.empty) return null; if (t.tree) return { t: 'Pull out the tree', go: () => this.pull(t.tree) }; if (t.rock && t.rock.type === P.ROCK) return { t: 'Lift the rock', go: () => this.dig(t.rock) }; return null;
+    if (!this.lifts) return null; const own = this.L.loose.list.find((b) => !b.gone && !b.held && b.rest > 0 && b.kind !== 'house' && b.topple === undefined && Math.hypot(b.x - h.x, b.y + b.low * b.scale - h.y, b.z - h.z) < 3 + b.r * 0.5 && eyes(this.H, b.x, b.y - b.r, b.z, Math.max(0.5, b.r), b.r * 2 + 0.6)); if (own) return { t: own.kind === 'tree' ? 'Lift the trunk' : 'Lift the rock', go: () => this.lift(own) }; if (!t || !t.near || t.body || !this.empty) return null; if (t.tree) return { t: 'Pull out the tree', go: () => this.pull(t.tree) }; if (t.rock && t.rock.type === P.ROCK) return { t: 'Lift the rock', go: () => this.dig(t.rock) }; return null;
   }
   get empty() { const g = this.H.m.gear.hand; return !g || !!ITEMS[g].glove; } // tools are for those who work; empty hands lift, gloved or not
   _pay(n) { if (this.H.m.tired(n)) return true; this.H.hud.puff(); return false; }

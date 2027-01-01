@@ -1,0 +1,44 @@
+{
+  "name": "my-boxed-universe-desktop",
+  "productName": "My Boxed Universe",
+  "description": "My Boxed Universe for Windows",
+  "author": "Pirata385",
+  "private": true,
+  "version": "2.8.0",
+  "main": "main.cjs",
+  "scripts": {
+    "prepare-app": "node prepare.mjs",
+    "start": "npm run prepare-app && electron .",
+    "dist": "npm run prepare-app && electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.pirata385.myboxeduniverse",
+    "productName": "My Boxed Universe",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "icon.png",
+      "app/**"
+    ],
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        "portable"
+      ]
+    },
+    "portable": {
+      "artifactName": "My-Boxed-Universe-${version}.exe"
+    },
+    "electronLanguages": [
+      "en-US",
+      "pt-BR"
+    ],
+    "compression": "maximum"
+  }
+}

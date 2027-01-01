@@ -22,7 +22,7 @@ export const PATTERNS = {
   overalls: { wide: 0.72, half: [[0.12, 0.98], [0.68, 1], [0.74, 0], [0.5, -0.36], [0.46, -0.92], [0.24, -0.92], [0, -0.44]], seam: [[0.68, 1], [0.74, 0], [0.5, -0.36]] },
 };
 // Cut like something else: breeches and leggings like trousers, hoods like a hood.
-for (const [k, as] of [['duelhose', 'trousers'], ['wardhose', 'trousers'], ['gravewraps', 'trousers'], ['hunthood', 'hood'], ['cowl', 'hood']]) PATTERNS[k] = PATTERNS[as];
+for (const [k, as] of [['duelhose', 'trousers'], ['wardhose', 'trousers'], ['gravewraps', 'trousers'], ['racehose', 'trousers'], ['fieldhose', 'trousers'], ['headband', 'scarf'], ['hunthood', 'hood'], ['cowl', 'hood']]) PATTERNS[k] = PATTERNS[as];
 // Which of them a thing is cut by, or ''. k_duelcoat2 is a duelcoat.
 export const patternOf = (id) => { const k = id.replace(/^k_/, '').replace(/[1-3]$/, ''); return PATTERNS[k] ? k : ''; };
 // More points along a line, none farther apart than `most`.

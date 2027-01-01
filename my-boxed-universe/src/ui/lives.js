@@ -4,6 +4,7 @@ import { Mortal } from '../mortal/self.js';
 import { lived, endOf } from '../mortal/book.js';
 import { MOST, others, full } from '../mortal/lives.js';
 import { classOf } from '../mortal/classes.js';
+import { ITEMS } from '../mortal/items.js';
 import { titleOf } from '../life/races.js';
 import { ICON } from './icons.js';
 import { el } from './dom.js';
@@ -36,11 +37,30 @@ export class LivesUi {
     this.M.sheet('lives', 'wide', 'Change life', el('div', { class: 'lives' }, ...this.list(), this._plain('body', 'The god', r.mortal ? 'Up again, above the world.' : 'Out of this body, above the world.', () => { this._shut(); r.rise(); }), this._new())); this._faces();
   }
   // One of them was chosen. What danger there was when the page was opened may have come since.
-  pick(q) {
-    const r = this.r, old = this.S.lives.find((e) => e.uid === q.uid); if (!old) return; const d = lived(old, this.M.l.year); if (r.on && r.mortal) { const no = this.M.H.bound(); if (no) { this._shut(); this.M.say(no, true); return; } } this._shut(); if (d.dead) { this.M.L.stead.lay(d.me, 'old age'); this.over(d.me, 'old age'); if (!r.on) this.app.god.set({ x: q.x, z: q.z, D: 40 }); return; } this.into(new Mortal(d.me), d.me.x, d.me.z);
+  // at: where that body is at this moment, if it was the body that was chosen. From the list one comes back to where one left.
+  pick(q, at = null) {
+    const r = this.r, old = this.S.lives.find((e) => e.uid === q.uid); if (!old) return; const d = lived(old, this.M.l.year); if (r.on && r.mortal) { const no = this.M.H.bound(); if (no) { this._shut(); this.M.say(no, true); return; } } this._shut(); if (d.dead) { const B = this.M.L.stead; B.lay(d.me, 'old age'); this.over(d.me, 'old age', B.book.graves[B.book.graves.length - 1]); if (!r.on) this.app.god.set({ x: q.x, z: q.z, D: 40 }); return; } const p = at || d.me; this.into(new Mortal(d.me), p.x, p.z);
   }
   // m: who, x, z: where. From above one comes down, from a body one goes over.
   into(m, x, z) { if (this.r.on) this.r.change(x, z, m); else this.r.descend(x, z, m); }
-  // One of them has died while nobody was in that body.
-  over(q, by) { this.ui.toast(`${q.name} died ${endOf(by)} ${this.M._where(q)}. There is a grave now.`, 7000); }
+  // ---- one life meets another
+  // a: the body out there. What is given goes into that bag, and waits there for whoever comes back to it.
+  talk(a) {
+    const M = this.M, m = this.r.mortal, q = this.S.lives.find((e) => e.uid === a.soul); if (!q || !m) return; if (a.daze > 0) { M.say(`${q.name} points at both ears. Not a word gets through.`, true); return; } const C = M.L.crowd, h = this.r.hero; if (a.role === 'home') { a.heed = 9; a.wake = true; } else if (a.camp) a.heed = 9; else C._go(a, a.x, a.z, 'talk', 9, Math.atan2(-(h.x - a.x), h.z - a.z));
+    const line = el('p', { class: 'speech', role: 'status' }), opts = el('div', { class: 'opts' }), say = (t) => { line.textContent = t; }, btn = (t, fn, cls = '') => el('button', { class: cls, onclick: fn }, t), one = (l) => l[Math.floor(Math.random() * l.length)], night = this.app.time > 21 || this.app.time < 5.5;
+    const give = () => {
+      const L = [...new Set(m.bag.map((e) => e[0]))].filter((i) => ITEMS[i].k !== 'quest'); if (!L.length && !m.gold) { say('You have nothing either? Then we share that.'); return; } say('Put it in my bag. I will keep it for you. For us.');
+      const hand = (i) => { const you = new Mortal(q), n = Math.min(64, m.spare(i)), w = m.worn[i] || 0, k = you.add(i, n, w); if (!k) { say('My bag is full.'); return; } m.take(i, k); q.bag = you.bag; q.worn = you.worn; this.r.redress(); M.fresh(); this.app.changed(); this.app.sound.play('tap', 0.5); give(); say(`${ITEMS[i].n}${k > 1 ? ` × ${k}` : ''}. I have it.`); }, coins = (n) => { m.gold -= n; q.gold = (q.gold || 0) + n; M.fresh(); this.app.changed(); this.app.sound.play('tap', 0.5); give(); say(`${n} coins. I have them.`); };
+      opts.replaceChildren(el('div', { class: 'grid' }, ...L.map((i) => M.slot(i, m.spare(i), () => hand(i)))), ...[10, 100, 1000].filter((n) => m.gold >= n).map((n) => btn(`Give ${n.toLocaleString('en')} coins`, () => coins(n))), btn('That is all', back));
+    };
+    const back = () => { opts.replaceChildren(btn('I have something for you', give), btn('Live this life', () => { const at = a.role === 'home' ? null : a; M.close(); this.pick(q, at); }, 'main'), btn('Goodbye', () => M.close())); };
+    M.sheet('talk', 'talk', q.name, el('div', { class: 'whohead' }, el('span', {}, this.what(this.aged(q)))), line, opts); say(one([`${m.name}. I know how you stand when you want something. I stand the same way.`, 'It is strange to look at you. Like a mirror that has had a different week.', `You have been away for a while. I have been ${a.camp ? 'keeping the fire going' : night ? 'sleeping, mostly' : 'living, mostly'}.`, 'Everything is where you left it. I have touched nothing but the bread, and then I put it back.'])); back(); this.app.sound.play('step', 0.3);
+  }
+  // ---- one of them has died while nobody was in that body
+  // q: who, by: of what, g: the grave. A tap leads there: on the map, or with the eye of the god.
+  over(q, by, g = null) { this.news = this.news || []; this.news.push([q, by, g]); if (this.news.length === 1) this._tell(); }
+  _tell() {
+    const n = this.news[0]; if (!n) return; const [q, by, g] = n, where = this.M._where(q); this.app.sound.play('bell', 0.5); this.ui.toast(`${q.name} died ${where}, ${endOf(by)}. Tap to see the grave.`, 9000, () => this.grave(g || q)); clearTimeout(this.tellT); this.tellT = setTimeout(() => { this.news.shift(); this._tell(); }, 7000);
+  }
+  grave(g) { this.ui.note.classList.remove('on'); if (this.r.on && this.M.m) { if (this.ui.modal) this.M.close(); this.M.map.open({ to: g, k: 'grave' }); } else if (!this.r.on && !this.r.coming) { this.app.living.follow = null; this.app.god.set({ x: g.x, z: g.z, D: 26, pitch: 0.6 }); } }
 }

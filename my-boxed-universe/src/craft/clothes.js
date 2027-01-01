@@ -22,6 +22,6 @@ export const CLOTHES = {
   sandals: { n: 'Sandals', v: 12, on: 'feet', tread: 0.06, need: { hide: 1 }, at: 'bench', lvl: 0 },
 };
 // How well dressed somebody is, 0..2: people notice, and listen a little better. gear: ids by place
-export const neat = (gear) => Math.floor(WEAR.filter((s) => gear[s]).length / 2);
+export const neat = (gear) => Math.floor(WEAR.filter((s) => gear[s] && (CLOTHES[gear[s]] || /^k_/.test(gear[s]))).length / 2); // armour is nothing to be neat in
 // What clothes do, in words.
 export const saysOf = (C) => [`Worn ${{ head: 'on the head', top: 'on the body, under the armour', legs: 'on the legs', feet: 'on the feet', back: 'over the shoulders' }[C.on]}.`, C.warm ? `${C.warm >= 0.4 ? 'Keeps you warm' : 'Warms a little'}: ${Math.round(C.warm * 100)} of 100.` : '', C.shade ? 'In great heat, breath comes back faster in its shade.' : ''].filter(Boolean);

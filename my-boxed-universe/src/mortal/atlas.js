@@ -21,6 +21,8 @@ import { SPECIES } from '../creatures/species.js';
 import { nameOf } from '../creatures/dragons.js';
 import { lairOf } from '../life/brood.js';
 import { AFFINITY } from '../life/elements.js';
+import { holds } from './lives.js';
+import { endOf } from './book.js';
 export const NEAR = 14; // metres at which one has arrived
 // What can be switched off on the map.
 export const LAYERS = [['work', 'Work'], ['told', 'Told of'], ['home', 'Home'], ['realms', 'Realms'], ['shops', 'Shops'], ['road', 'On the road'], ['dragons', 'Dragons'], ['pins', 'Waypoints'], ['places', 'Places']];
@@ -47,7 +49,7 @@ export function gather(m, l, w, S) {
   for (const q of S.shops ? S.shops.list : []) for (const f of q.fields || []) { const p = placeOf(l, q, f); if (p) put('land', 'home', p.x, p.z, 'Your field', !f.k ? 'Nothing is sown.' : ripeOf(f, l.year) >= 1 ? `The ${CROPS[f.k].n} can be brought in.` : `The ${CROPS[f.k].n} need${CROPS[f.k].n.endsWith('s') ? '' : 's'} another ${Math.max(1, Math.round(hoursLeft(f, l.year)))} hours.`, { big: 3 }); }
   for (const p of m.pets || []) if (p.fly && fin(m.x)) { const f = p.fly, at = onWing(l, w, f, m), t = l.town(f.to), n = t ? t.name : 'nowhere'; put('wings', 'work', at.x, at.z, p.n, `${at.back ? `Home to you from ${n}, there in ${hours((f.y2 - l.year) * HOURS)}. ${f.got ? 'Brings an answer.' : `Brings the ${ITEMS[f.item].n.toLowerCase()} back.`}` : `To ${n}, there in ${hours((f.y1 - l.year) * HOURS)}. Carries a letter and ${f.n > 1 ? `${f.n} × ` : ''}${ITEMS[f.item].n.toLowerCase()}.`}`, { big: 4, bird: f.y0 }); }
   for (const p of m.pets || []) if (p.wait) put('pet', 'home', p.wait.x, p.wait.z, p.n, 'Waits for you here.', { big: 3 });
-  for (const q of book.placed || []) if (q.k === 'tent') put('tent', 'home', q.x, q.z, 'Your tent', 'You can sleep in it.', { big: 2 }); for (const q of book.graves || []) put('grave', 'home', q.x, q.z, `Grave of ${q.name}`, q.bag && q.bag.length ? 'What they carried is still there.' : '', { big: 1 }); if (m.recall) put('recall', 'home', m.recall.x, m.recall.z, 'Where Recall leads', 'Your spell brings you back here.', { big: 2 });
+  for (const q of book.placed || []) if (q.k === 'tent') put('tent', 'home', q.x, q.z, 'Your tent', 'You can sleep in it.', { big: 2 }); for (const q of book.graves || []) put('grave', 'home', q.x, q.z, `Grave of ${q.name}`, `${q.by ? `Died at ${Math.floor(q.age)}, ${endOf(q.by)}. ` : ''}${holds(q) ? 'What they carried is still there.' : ''}`.trim(), { big: holds(q) ? 4 : 1 }); if (m.recall) put('recall', 'home', m.recall.x, m.recall.z, 'Where Recall leads', 'Your spell brings you back here.', { big: 2 });
   for (const q of S.wells || []) if (q.seen || m.wells[q.id]) put('well', 'places', q.x, q.z, q.name[0].toUpperCase() + q.name.slice(1), `${ELEMENTS[q.el] ? ELEMENTS[q.el].n : 'Old'} magic.${m.wells[q.id] ? ' You have drunk from it.' : ''}`, { c: ELEMENTS[q.el] && ELEMENTS[q.el].c }); if (S.gate) put('gate', 'places', S.gate.x, S.gate.z, 'The old gate', 'It leads to other worlds.', { big: 2 });
   for (const d of w.deep ? w.deep.list : []) if (d.found && d.k !== 'city') put('deep', 'places', d.x, d.z, d.name || (DEEP_KINDS[d.k] || {}).name || 'A way down', d.empty ? 'Nobody is left down there.' : 'Somebody or something lives down there.');
   for (const q of m.pins) put('pin', 'pins', q.x, q.z, q.n || 'Waypoint', '', { pin: q, c: INKS[q.c], big: 5 }); return o;

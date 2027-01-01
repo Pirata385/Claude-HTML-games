@@ -10,6 +10,7 @@ import { flatness } from './layout.js';
 import { hash2, hashInt, Rng } from '../core/rng.js';
 import { replant } from './firms.js';
 import { B } from '../world/biomes.js';
+import { trail } from './trail.js';
 export const STAY = 7, PLACES = [3, 7], PACE = 110, LATE = 0.5; // years in one place, how many places, metres in an hour, years they wait for guests at most
 const fin = Number.isFinite, PLAIN = { [B.GRASS]: 1, [B.SAVANNA]: 0.9, [B.TUNDRA]: 0.3, [B.AUTUMN]: 0.25, [B.GLASS]: 0.3, [B.DESERT]: 0.1 };
 // A plan with nothing in it, for a town that is on the road.
@@ -42,10 +43,12 @@ export function wander(l) {
 export function strike(l, t, dh) { if (l.guest && l.guest() === t.id) return; /* not over somebody's head */ let up = 0; for (const b of [...t.b, ...(t.firms || [])]) if (b.p > 0) { if (b.p >= 1) t.v++; b.p = Math.max(0, b.p - dh / (0.3 + 0.12 * (Math.abs(b.s || 0) % 5))); if (b.p > 0) up++; } if (!up) setOff(l, t); }
 // Everybody goes.
 export function setOff(l, t, text = '') {
-  const C = t.camp, n = C.s.length; let j = -1, goal = null; for (let k = 1; k < n && !goal; k++) { j = (C.i + k) % n; const q = C.s[j], busy = l.towns.some((o) => o !== t && Math.hypot(o.x - q[0], o.z - q[1]) < 105) || flatness(l.w, q[0], q[1]) < 0.3; if (!busy) { goal = q; break; } /* somebody lives there now, or the land has changed: another place takes its place */ const other = prairie(l, q[0], q[1], l.minDist * 2, 112, C.s); if (other) { C.s[j] = other; goal = other; } } delete C.down; if (!goal) { C.y = r3(l.year - STAY + 2); return null; }
-  const p = findPath(l.land, t.x, t.z, goal[0], goal[1], false) || findPath(l.land, t.x, t.z, goal[0], goal[1], true) || [t.x, t.z, goal[0], goal[1]], u = { id: l.id(), kind: 'clan', k: t.k, cul: t.cul, n: 0 /* they are counted in the town */, town: t.id, from: t.id, to: 0, goal: goal.slice(), x: t.x, z: t.z, path: p, leg: 0, d: 0, state: 'march', t: 0, rt: 0, next: j }; l.units.push(u); t.trek = u.id; t.wall = null; if (t.b) t.b = []; t.plan = t.b ? NOWHERE() : null; t._plan = null; t.v++; l.mapStale = true; l.tell('town', text || `The clan of ${t.name} walks on, as it does every seven years.`, t.x, t.z); return u;
+  const C = t.camp, n = C.s.length, dry = (q) => findPath(l.land, t.x, t.z, q[0], q[1], false); let j = -1, goal = null; /* first those places that one can walk to, then those that need a boat */ for (let k = 1; k < n * 2 - 1 && !goal; k++) { j = (C.i + 1 + (k - 1) % (n - 1)) % n; if (k < n && !dry(C.s[j])) continue; const q = C.s[j], busy = l.towns.some((o) => o !== t && Math.hypot(o.x - q[0], o.z - q[1]) < 105) || flatness(l.w, q[0], q[1]) < 0.3; if (!busy) { goal = q; break; } /* somebody lives there now, or the land has changed: another place takes its place */ const other = prairie(l, q[0], q[1], l.minDist * 2, 112, C.s); if (other) { C.s[j] = other; goal = other; } } delete C.down; if (!goal) { C.y = r3(l.year - STAY + 2); return null; }
+  const p = dry(goal) || findPath(l.land, t.x, t.z, goal[0], goal[1], true) || [t.x, t.z, goal[0], goal[1]], u = { id: l.id(), kind: 'clan', k: t.k, cul: t.cul, n: 0 /* they are counted in the town */, town: t.id, from: t.id, to: 0, goal: goal.slice(), x: t.x, z: t.z, path: p, leg: 0, d: 0, state: 'march', t: 0, rt: 0, next: j }; l.units.push(u); t.trek = u.id; t.wall = null; if (t.b) t.b = []; t.plan = t.b ? NOWHERE() : null; t._plan = null; t.v++; l.mapStale = true; l.tell('town', text || `The clan of ${t.name} walks on, as it does every seven years.`, t.x, t.z); return u;
 }
 export const trekOf = (l, t) => (t.trek ? l.units.find((u) => u.id === t.trek) || null : null);
+// Somebody may be watching: the rough way becomes one that goes round water and holes (trail.js), from where they are just now.
+export function smooth(l, u) { u.fine = 1; if (!u.goal) return; const rest = [u.x, u.z, ...u.path.slice((u.leg + 1) * 2)], p = trail(l, u.x, u.z, u.goal[0], u.goal[1], rest); if (!p) return; u.path = p; u.leg = 0; u.d = 0; u.len = 0; }
 // Every step of the way the town is where its people are.
 export function carry(l, u) { const t = l.town(u.town); if (!t || t.trek !== u.id) { l._drop(u); return; } t.x = Math.round(u.x * 10) / 10; t.z = Math.round(u.z * 10) / 10; }
 export function pitch(l, u) {
@@ -54,7 +57,7 @@ export function pitch(l, u) {
 // It has come to an age of houses, or somebody leads it who does not wander: here they stay.
 export function settle(l, t, quiet = false) { delete t.camp; if (t.b) for (const b of t.b) b.p = Math.max(b.p, b.p < 0 ? b.p : 0.01); t.v++; t.road = 0; if (!quiet) l.tell('town', raceOf(t.cul).roams && l.realm(t.k) && l.realm(t.k).era >= raceOf(t.cul).roams ? `The clan of ${t.name} does not walk on this time. It cuts beams and builds houses of its own.` : `The clan of ${t.name} is told to stay where it is, and stays.`, t.x, t.z, true); }
 // Soldiers at the tents. A clan that sees the dust in time is not there when they come. Returns whether it got away.
-export function flee(l, t, name) { if (!t.camp || t.trek || hash2(t.id, Math.floor(l.year * 12), 87) > 0.8) return false; t.pop *= 0.94; return !!setOff(l, t, `${name} finds cold ashes at ${t.name}. The clan has seen the dust and is far over the plain.`); }
+export function flee(l, t, name) { if (!t.camp || t.trek || hash2(t.id, Math.floor(l.year * 12), 87) > 0.8) return false; t.pop *= 0.94; l.toll(t, 0.06, `the army of ${name}`, true); return !!setOff(l, t, `${name} finds cold ashes at ${t.name}. The clan has seen the dust and is far over the plain.`); }
 // ---- out of a save
 export function mendCamps(l) {
   for (const t of l.towns) { const u = t.trek && l.units.find((q) => q.id === t.trek && q.kind === 'clan' && q.town === t.id && Array.isArray(q.goal) && q.goal.every(fin)); if (t.trek && !u) delete t.trek; const C = t.camp; if (C !== undefined) { const s = (C && Array.isArray(C.s) ? C.s : []).filter((q) => Array.isArray(q) && q.length === 2 && q.every(fin)).slice(0, PLACES[1]); if (!s.length || !raceOf(t.cul).roams) { delete t.camp; delete t.trek; } else t.camp = { s, i: Number.isInteger(C.i) && C.i >= 0 && C.i < s.length ? C.i : 0, y: fin(C.y) ? C.y : l.year, ...(C.down && !u ? { down: 1 } : {}) }; } if (u && t.b) t.plan = NOWHERE(); }

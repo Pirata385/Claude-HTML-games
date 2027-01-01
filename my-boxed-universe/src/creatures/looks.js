@@ -1,0 +1,13 @@
+// The colours of the dresses of the classes, and what goes on under them. Shapes: regalia.js, garb.js.
+import { G } from './human.js';
+const RED = [[142, 52, 44], [128, 30, 40], [98, 20, 48]], GREEN = [[84, 104, 58], [58, 92, 62], [40, 78, 74]], NIGHT = [[66, 60, 78], [50, 44, 70], [36, 28, 58]];
+const BLUE = [[66, 82, 128], [48, 70, 148], [34, 44, 112]], WHITE = [[196, 194, 190], [222, 224, 230], [240, 238, 236]], HIDE = [[118, 74, 48], [128, 58, 40], [86, 34, 36]];
+// cloth, trim: by quality. wear: what goes on under it, hood: hair is put away, main, second: colours of trousers and cloth, if not trim and cloth
+export const LOOKS = {
+  duelcoat: { cloth: RED, trim: [[196, 178, 140], [214, 216, 226], [246, 206, 104]], wear: [G.TUNIC], main: [58, 52, 60], second: [226, 218, 204] }, huntcape: { cloth: GREEN, trim: [[132, 98, 62], [150, 122, 78], [196, 170, 96]], wear: [G.TUNIC, G.CAPE] }, mantle: { cloth: NIGHT, trim: [[96, 88, 104], [84, 76, 116], [92, 70, 150]], wear: [G.ROBE, G.CAPE] },
+  vestment: { cloth: BLUE, trim: [[178, 164, 130], [208, 214, 230], [244, 206, 112]], wear: [G.ROBE], main: BLUE, second: [[178, 164, 130], [208, 214, 230], [244, 206, 112]] }, plates: { cloth: WHITE, trim: [[120, 92, 62], [150, 60, 52], [236, 192, 92]], wear: [G.TUNIC, G.CAPE], main: [[86, 82, 88], [70, 66, 80], [54, 48, 66]], second: [[104, 48, 44], [124, 36, 40], [150, 34, 42]] }, scales: { cloth: HIDE, trim: [[168, 132, 92], [214, 160, 88], [250, 190, 84]], wear: [G.TUNIC], main: [[70, 50, 42], [58, 40, 40], [44, 30, 36]], second: [[96, 66, 50], [90, 48, 40], [66, 30, 34]] },
+  racegarb: { cloth: [[226, 214, 186], [236, 230, 216], [250, 244, 232]], trim: [[150, 104, 66], [206, 212, 226], [246, 206, 104]], wear: [G.TUNIC], main: [[120, 92, 64], [84, 66, 58], [66, 48, 62]], second: [[226, 214, 186], [236, 230, 216], [250, 244, 232]] },
+  harness: { cloth: [[126, 86, 56], [98, 62, 70], [62, 58, 96]], trim: [[158, 124, 76], [206, 212, 226], [246, 206, 104]], wear: [G.TUNIC], main: [[96, 118, 100], [70, 112, 140], [56, 96, 152]], second: [[146, 126, 96], [100, 92, 108], [70, 66, 98]] },
+  vest: { cloth: [[112, 106, 78], [92, 104, 72], [62, 66, 72]], trim: [[150, 138, 104], [168, 160, 120], [214, 176, 96]], wear: [G.TUNIC], main: [[104, 98, 76], [84, 92, 68], [50, 54, 62]], second: [[138, 130, 100], [116, 122, 88], [78, 82, 92]] }, overalls: { cloth: [[74, 92, 122], [58, 82, 126], [52, 62, 84]], trim: [[176, 140, 84], [206, 208, 214], [240, 178, 70]], wear: [G.TUNIC], main: [[74, 92, 122], [58, 82, 126], [52, 62, 84]], second: [[196, 184, 160], [186, 120, 72], [214, 122, 50]] },
+};
+export const lookOf = (v, i) => (Array.isArray(v[0]) ? v[i] : v);

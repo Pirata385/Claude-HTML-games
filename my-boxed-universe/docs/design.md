@@ -1511,3 +1511,65 @@ Pedidos do dono do jogo depois da 2.7.2.
 - **Árvores e casas longe:** eram desenhadas até o fim do mundo. Agora quem está num corpo vê árvores até 190, 320 ou 520 m (Low, Medium, High) e casas até 270, 430 ou 700, vezes a opção Render distance. Perto do limite elas somem no chão aos poucos (`uWood`, `Builds._there`). A altura conta pela metade, então a vila embaixo de quem voa continua lá. Torres são vistas de mais longe. O deus que olha de cima vê tudo. Num vale e numa costa são 18% e 28% menos triângulos.
 - **Dragões no mapa:** todos os selvagens, na cor do elemento, onde estão naquele momento, com o que fazem (na toca, voando, a caminho de uma cidade). Botão próprio na linha de filtros.
 - Testes: `litter`, `farther`, novos em `wilds`, `atlas` e `settings`; cena: `meadow`.
+
+# Armaduras completas e várias vidas (2.8.0, janeiro de 2027)
+
+Pedido do dono do jogo: mais peças de armadura para todos e para cada classe, com a defesa do peitoral dividida entre elas e um bônus para o set completo; NPCs possuídos que não somem e guardam o que o jogador deixou; várias vidas ao mesmo tempo, com troca direta como no GTA V. Feito em sete etapas, com teste dele entre uma e outra.
+
+**Decisões dele**
+
+- Capacete, calças e botas usam o lugar das roupas; o armário muda só a aparência.
+- O efeito especial é dividido entre as peças, e as quatro juntas dão um bônus.
+- Quem espera como NPC morre de tudo que mata um NPC. O jogador é avisado, e o túmulo aparece no mapa com itens e dinheiro.
+- Enquanto é NPC, vive perto de onde ficou.
+
+## Etapa 1: peças para todos
+
+- **54 peças:** capacete, calças e botas dos 16 materiais, de pele e de couro. A defesa de antes vira 40% no peitoral, 25% nas calças, 20% no capacete e 15% nas botas; o efeito do material, 40%, 20%, 20% e 20%. O set inteiro para o mesmo que o peitoral parava.
+- **Set completo (`src/mortal/suits.js`):** metade a mais do efeito do material. O que já está no máximo vira 5 pontos de defesa. Efeitos de sim ou não (`YES`) ficam no peitoral, e pontos fracos não são multiplicados.
+- **Corpos:** com chifres o capacete é aberto em cima, e sobre garras a bota é uma proteção da canela (`HORNED`, `CLAWED` em `src/creatures/plate.js`). Toda raça completa um set.
+- **Inimigos** contam como vestidos por inteiro, com a força de antes, e deixam uma ou duas peças.
+- **Saves:** quem vestia uma armadura recebe as três peças que faltam, uma vez só (`parted`).
+- **Hyrans:** baús e estantes deles não têm mais carne nem peixe.
+
+## Etapas 2 e 3: peças das classes
+
+- **87 peças** em três qualidades, com desenho próprio (`src/creatures/garb.js`); as ferraduras são as botas do Thoroughbred. Com as quatro, de qualquer qualidade, tudo da classe rende 25% a mais, arma e acessório incluídos. Mestres vendem e vestem o set.
+- **Dragões:** sumiam por ficarem fora da contagem de gente por perto, por saírem da vista voando e por desastres. Agora cada um guarda o corpo até ninguém poder distingui-lo, e `scars` lembra os ferimentos. Quando um morre, nasce outro da mesma espécie em algum lugar do mundo (`heir`, em `brood.js`).
+- **Montaria:** os botões de esperar e das bolsas só aparecem para quem está ao lado dela, não em cima.
+- **Clãs dos Hyrans:** contornam água e buracos no caminho e entram na água até o peito, em vez de andar por cima (`src/life/trail.js`).
+
+## Etapa 4: armário
+
+- `src/mortal/guise.js` e `src/ui/guise.js`. A aparência fica guardada por lugar do corpo, e por isso continua quando a peça de baixo muda. Nada além do desenho depende dela. Um sinal no canto do lugar, na bolsa, mostra o que se vê ali e deixa desfazer.
+
+## Etapa 5: várias vidas
+
+- **Até oito (`MOST`, em `src/mortal/lives.js`).** No save, `me` virou `lives`, e a vida que esperava entra como a primeira. `uid` diz quem é quem.
+- **Troca (`Rider.change`):** a câmera sobe, cruza e desce, em cerca de 3 segundos. `Hands.bound` diz por que não se pode sair de um corpo: luta a menos de 30 m, queda, prova, viagem.
+- Casas, oficinas e o que foi montado são de todas as vidas; bolsa, moedas, habilidades, amigos e família são de uma.
+- Um portal leva só quem atravessa.
+
+## Etapa 6: as vidas como NPCs (`src/mortal/selves.js`, `src/life/camper.js`)
+
+- **Na cidade,** quem espera ocupa um número entre os moradores. Se era morador dali, é o número dele, então o trabalho, a loja e o trono continuam. Se está em outro lugar, o número dele na cidade fica vazio. Os outros usam números a partir de 8900 (`SELF`).
+- **Longe de cidades,** um acampamento seco e plano perto de onde ficou (`campAt`), com barraca e fogueira. De dia senta, anda a até 15 m, junta lenha; à noite dorme. Embaixo da terra só fica sentado.
+- **Aparência:** a mesma conta que desenha o jogador (`Rider.likeness`). Os animais ficam por perto, ou onde foram deixados.
+- **Briga (`bout`):** contra um bicho ou um exército, com a arma e a defesa que tem. É separada do ódio (`hate`), para que os animais do jogador e a câmera não a tomem por inimiga. Quem bate numa vida sua com outra vida vira alvo dela, como de qualquer pessoa.
+- **Morte longe da vista:** cada perda de gente numa cidade passa por `Life.toll`, com a causa, e cada desastre por `onBlow`. A chance de alguém estar entre os mortos é a parte da cidade que morreu. Contra guerra e feras a defesa e a arma a diminuem (`spared`); contra febre e desastre, não. Num acampamento contam os predadores a menos de 240 m (`prowled`), uma vez por mês. Enquanto há um corpo à vista, só vale o que acontece com ele.
+- **Aviso e túmulo:** um de cada vez. Tocar leva ao mapa ou, no plano divino, à câmera. São 24 túmulos em vez de 12, e um que ainda guarda algo nunca é apagado (`bury`).
+- **Conversa:** itens e moedas vão para a bolsa dela. *Live this life* começa onde a pessoa está; pela lista, onde foi deixada.
+
+## Livro de receitas para todas as bancadas (pedido depois da etapa 5)
+
+- O livro da bigorna virou uma peça só, `src/ui/shelf.js`, para mãos, bancada, tear, fogo, fornalha e bigorna. `src/craft/wares.js` diz os tipos de cada estação e a ordem: o que é, e depois de que é feito, na mesma ordem dos materiais no alto. Nas coisas de classe, por classe e da cabeça aos pés.
+- Duas receitas do mesmo item mostram no canto o material que as distingue.
+- No fogo e na fornalha, uma linha mostra o que está no fogo e *Take all*; *At work* e *Heat* são páginas do livro.
+- Antes, o que dava para fazer vinha primeiro. Agora é a opção *Only what I can make now*.
+
+## Etapa 7: acabamento (versão 2.8.0)
+
+- **Nove histórias:** *The Days I Was Somebody Else* (o diário de alguém que foi possuído), *Somebody by the Fire*, *The Case of the Four Strangers* (só entre humanos), *The Straw Hat*, *The … and the Four Bites* (o bicho muda de mundo para mundo), *Why They Are Never Fewer* (só entre Azhurans), *Songs from the Campfire*, *Riddles from the Armoury* e *On Putting Things Where They Can Be Found*. Em *Lives*, mais dois ofícios: *armourer* e *stand-in*.
+- Manual e `README.md` falam das peças, do armário, das vidas e do livro novo.
+- Testes novos do 2.8: `suits`, `trail`, `guise`, `lives`, `selves`; no navegador `suits`, `dresses`, `closet`, `lives` e `waiting`.
+- Rodada completa: 1.590 testes de regras e as 148 cenas do navegador. Quatro cenas falharam na rodada e passaram repetidas: `indoors` ainda lia a vida no formato antigo do save e foi corrigida; `bred`, `hands` e `powers` dependem da velocidade da máquina.

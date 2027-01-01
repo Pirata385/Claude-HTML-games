@@ -6,7 +6,7 @@ export const NIGHT = (h) => h > 21.2 || h < 5.3;
 const HOLY = new Set(['temple', 'church', 'sanctum']), PUBLIC = new Set(['hall', 'townhall', 'depot', 'temple', 'sanctum', 'church', 'fort', 'castle', 'station', 'airport', 'hospital']), SHOP = new Set(['store', 'forge', 'mill', 'garage']), WORK = new Set(['factory', 'office', 'school', 'power', 'library', 'academy']);
 export const isHome = (name) => name.startsWith('home');
 // Everybody of a town who counts, by slot.
-export function census(crowd, t) { const o = [], n = Math.min(Math.ceil(t.pop), 420); for (let i = 0; i < n; i++) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); if (crowd.kin) for (const i of crowd.kin.in(t.id)) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); if (crowd.wed && crowd.wed.town === t.id) o.push({ i: WED, key: crowd.wed.key, who: crowd.wed.who }); return o; }
+export function census(crowd, t) { const o = [], n = Math.min(Math.ceil(t.pop), 420); for (let i = 0; i < n; i++) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); if (crowd.kin) for (const i of crowd.kin.in(t.id)) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); if (crowd.selves) { /* those of the player in whom nobody is just now */ for (const key of crowd.selves.out(t.id)) { const j = o.findIndex((p) => p.key === key); if (j >= 0) o.splice(j, 1); } for (const i of crowd.selves.in(t.id)) if (!o.some((p) => p.i === i)) o.push({ i, key: `t${t.id}.${i}`, who: crowd.who(t, i) }); } if (crowd.wed && crowd.wed.town === t.id) o.push({ i: WED, key: crowd.wed.key, who: crowd.wed.who }); return o; }
 // Those who have no work to go to.
 const AT_HOME = new Set(['elder', 'noble', 'ruler', 'chosen', 'child', 'stranger', undefined]);
 export const works = (job) => !AT_HOME.has(job);

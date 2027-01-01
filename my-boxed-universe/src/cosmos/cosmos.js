@@ -18,6 +18,7 @@ import { Sunder } from './sunder.js';
 import { Clenches } from './clench.js';
 import { unpack } from './seam.js';
 import { dig, WIDE } from './canyon.js';
+import { keep, drop } from '../mortal/lives.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), up3 = (id) => id.split('.').slice(0, 3).join('.'), up2 = (id) => id.split('.').slice(0, 2).join('.');
 export class Cosmos {
   constructor(app) { this.app = app; this.on = false; this.space = new Space(app); this.voyage = new Voyage(this); this.sunder = new Sunder(this); this.clench = new Clenches(this); this.quake = 0; this.hero = false; this.cam = { yaw: 0.6, pitch: 0.35, D: 1000 }; this.goal = { ...this.cam }; this.at = new THREE.Vector3(); this.aim = new THREE.Vector3(); this.fade = 0; this.dark = 0; this.away = false; this.sel = null; this.macros = new Map(); this.want = new Set(); this.v = new THREE.Vector3(); }
@@ -92,9 +93,9 @@ export class Cosmos {
   // sky: on its own wings (one of the Archaen), and down out of the air over there
   async gateTo(id, sky = false) {
     const a = this.app, r = a.rider, m = r.mortal, b = this.body(id), from = a.planet; if (!m || m.dead || this.busy || !b || !from) return false; this.busy = true; a.dusk = 1; a.ui.busy(sky ? `Through the dark to ${b.name}` : `Through the gate to ${b.name}`); a.sound.play(sky ? 'gust' : 'bless', 1); const S = a.living.stead.book, me = r._leave(m); delete me.left; const next = enterWorld(leaveWorld(me, from.id), id);
-    try { await Promise.all([this.macro(b), wait(300)]); r.rise(true); a.ui.busy(sky ? `Through the dark to ${b.name}` : `Through the gate to ${b.name}`); S.me = null; if (/^t\d+\./.test(m.key)) S.done[m.key] = a.living.life.year; await a.save(false); } catch (e) { console.error(e); S.me = { ...me, left: a.living.life.year }; a.dusk = 0; this.busy = false; a.ui.play(); a.ui.toast('The gate flickers and goes dark. Try again.', 5000); return false; }
+    try { await Promise.all([this.macro(b), wait(300)]); r.rise(true); a.ui.busy(sky ? `Through the dark to ${b.name}` : `Through the gate to ${b.name}`); drop(S, m.uid); if (/^t\d+\./.test(m.key)) S.done[m.key] = a.living.life.year; await a.save(false); } catch (e) { console.error(e); keep(S, { ...me, left: a.living.life.year }); a.dusk = 0; this.busy = false; a.ui.play(); a.ui.toast('The gate flickers and goes dark. Try again.', 5000); return false; }
     a.terrain.clear(); a.living.clear(); a.world = null; a.planet = null; a.dusk = 0; this.S.level = 'system'; this.S.star = up3(id); this.S.gal = up2(id); this.S.at = id; this.falling = null; this.dark = 1; this.show(); this.busy = false; const M = new Mortal(next); M.fromSky = sky; if (sky) M.breath = M.maxBreath * 0.75; if (await this.land(id, null, 'mortal', M)) return true;
-    const k = this.key(from.id), was = await a.store.get(k).catch(() => null); if (was) { was.mortal = { ...(was.mortal || {}), me }; await a.store.put(k, was).catch(() => {}); } return false;
+    const k = this.key(from.id), was = await a.store.get(k).catch(() => null); if (was) { const B = was.mortal || {}; was.mortal = { ...B, lives: [...(B.lives || []), me] }; await a.store.put(k, was).catch(() => {}); } return false;
   }
   // The god takes a body here in space, or lets it go.
   embody() { if (this.hero || this.away || this.busy) return; const S = this.S, r = this.app.rider, c = this.app.gfx.cam, f = this.v.copy(this.aim).sub(c.position).normalize().clone(), p = c.position.clone().addScaledVector(f, 40); this.hero = true; r.yaw = Math.atan2(-f.x, -f.z); r.pitch = Math.asin(clamp(f.y, -1, 1)); this.voyage.begin([p.x, p.y, p.z], [f.x * 60, f.y * 60, f.z * 60]); void S; this.app.sound.play('bless', 0.6); this.app.ui.space(); }

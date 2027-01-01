@@ -13,6 +13,7 @@ import { rigOf } from '../creatures/folk.js';
 import { buildKit } from '../creatures/regalia.js';
 import { heroBody } from './heroes.js';
 import { closeUp, trim } from '../creatures/closeup.js';
+import { platesOf } from './figures.js';
 const CLEAR = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); CLEAR.needsUpdate = true;
 const FAR_UP = 9000, KEEP = ['uSun', 'uSky', 'uGnd', 'uGlow', 'uCam', 'uBulb', 'uFog', 'uShadowInfo', 'uSense', 'uZoom', 'uVex', 'uFocal', 'uFogMax'], WHITE = [0xffffff, 0xffffff, 0xffffff, 0xffffff], PAPER = [244, 234, 211];
 export class Portraits {
@@ -36,7 +37,7 @@ export class Portraits {
   }
   // Somebody from head to foot with everything they wear, for when there is no room to step before them. b: the player's body (hero/rider.js)
   figure(canvas, b, turn = 0) {
-    this.actors = this.actors || new Actors(1); const w = canvas.width, h = canvas.height, A = this.actors, B = heroBody(A, b.blood, b.dress.folk), D = b.dress, s = D.scale || 1, y = FAR_UP + 0.99 * s, d = 2.3 * s / (2 * Math.tan(Math.PI / 18)); this._shoot(w, h, (c) => { c.aspect = w / h; c.near = 0.5; c.far = 40; c.updateProjectionMatrix(); c.position.set(0, y + 0.35, d); c.lookAt(0, y, 0); c.updateMatrixWorld(); U.uBulb.value.set(-2.5, y + 3.2, 4); }, () => { const at = A.room(B.rig.bones.length), P = [0, 0, FAR_UP, 0, s, turn, at]; poseHuman({ ph: 0, sp: 0, run: 0, t: 1.4, seed: 1, look: 0, hold: D.like || D.hold, a: 0, act: '' }, A.bones, at * 4, B.rig); A.put(B.kind, ...P, 1.5 + 8 * (D.metal || 0), D.tints, closeUp(D).mask, D.hold); if (D.kit) A.put(A.kind(`kit~${D.kit}`, () => [buildKit(D.kit, 1), null]), ...P, 1.5, D.tints, 0, 0); trim(A, D, (kind, tints, mask, hold) => A.put(kind, ...P, 1.5, tints, mask, hold), 'hero~'); });
+    this.actors = this.actors || new Actors(1); const w = canvas.width, h = canvas.height, A = this.actors, B = heroBody(A, b.blood, b.dress.folk), D = b.dress, s = D.scale || 1, y = FAR_UP + 0.99 * s, d = 2.3 * s / (2 * Math.tan(Math.PI / 18)); this._shoot(w, h, (c) => { c.aspect = w / h; c.near = 0.5; c.far = 40; c.updateProjectionMatrix(); c.position.set(0, y + 0.35, d); c.lookAt(0, y, 0); c.updateMatrixWorld(); U.uBulb.value.set(-2.5, y + 3.2, 4); }, () => { const at = A.room(B.rig.bones.length), P = [0, 0, FAR_UP, 0, s, turn, at]; poseHuman({ ph: 0, sp: 0, run: 0, t: 1.4, seed: 1, look: 0, hold: D.like || D.hold, a: 0, act: '' }, A.bones, at * 4, B.rig); A.put(B.kind, ...P, 1.5 + 8 * (D.metal || 0), D.tints, closeUp(D).mask, D.hold); if (D.kit) A.put(A.kind(`kit~${D.kit}`, () => [buildKit(D.kit, 1), null]), ...P, ...platesOf(D)); trim(A, D, (kind, tints, mask, hold) => A.put(kind, ...P, 1.5, tints, mask, hold), 'hero~'); });
     const px = this.px, g = canvas.getContext('2d'), im = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = ((h - 1 - y) * w + x) * 4, o = (y * w + x) * 4; if (px[a + 3] < 128) continue; for (let e = 0; e < 3; e++) im.data[o + e] = Math.min(255, px[a + e] * 0.96 + 8); im.data[o + 3] = 255; } g.putImageData(im, 0, 0); return true;
   }
   // Draws into a canvas. st: what it is doing (see poseBody), t: seconds, turn: where we look from, close: less than 1 for a nearer look.

@@ -17,9 +17,13 @@ import { ELEMENTS } from './magic.js';
 import { DEEP_KINDS } from '../world/deep.js';
 import { INKS } from './pins.js';
 import { HOURS } from '../life/calendar.js';
+import { SPECIES } from '../creatures/species.js';
+import { nameOf } from '../creatures/dragons.js';
+import { lairOf } from '../life/brood.js';
+import { AFFINITY } from '../life/elements.js';
 export const NEAR = 14; // metres at which one has arrived
 // What can be switched off on the map.
-export const LAYERS = [['work', 'Work'], ['told', 'Told of'], ['home', 'Home'], ['realms', 'Realms'], ['shops', 'Shops'], ['road', 'On the road'], ['pins', 'Waypoints'], ['places', 'Places']];
+export const LAYERS = [['work', 'Work'], ['told', 'Told of'], ['home', 'Home'], ['realms', 'Realms'], ['shops', 'Shops'], ['road', 'On the road'], ['dragons', 'Dragons'], ['pins', 'Waypoints'], ['places', 'Places']];
 const fin = Number.isFinite;
 // m: the person, l: life, w: the world, S: what stands about (stead.js).
 // Returns [{ k: kind, layer, x, z, n: name, s: a line about it, c: colour, big: how important, pin: the mark itself, quest }]
@@ -31,6 +35,8 @@ export function gather(m, l, w, S) {
   // Those who ride with letters. What they carry of the player's: goods of a workshop, a parcel, or an answer for the letterbox.
   const Q = S.shops ? S.shops.list : [], loads = l.riders && l.riders.length ? [...Q.flatMap((q) => [...q.orders.filter((e) => e.sent && e.sent.ride !== undefined).map((e) => [e.sent.ride, `${e.n > 1 ? `${e.n} × ` : ''}${ITEMS[e.item].n.toLowerCase()} for ${e.who.name}`]), ...(q.mail || []).filter((e) => !e.in && e.ride !== undefined).map((e) => [e.ride, `a letter for ${q.name}`])]), ...(S.parcels ? S.parcels.list : []).filter((p) => !p.here).map((p) => [p.sent.ride, `${p.goods.length > 1 ? 'a parcel' : ITEMS[p.goods[0][0]].n.toLowerCase()} for ${p.for === 'gift' ? p.who.name : p.for === 'home' ? 'your house' : 'your workshop'}`])] : [];
   for (const r of l.riders || []) { if (r.lost || l.year < r.y0 || l.year >= r.y2) continue; const at = rideAt(l, r); if (!at) continue; const a = l.town(r.t), b = l.town(r.to), L = loads.filter((e) => e[0] === r.id).map((e) => e[1]), paper = L.length && L.every((e) => e.startsWith('a letter')); put(r.air ? 'wings' : driven(l, a) ? 'car' : 'rider', L.length ? 'work' : 'road', at.x, at.z, !L.length ? 'Courier' : paper ? 'A courier with a letter for you' : 'A courier with your goods', `${at.halt ? `At a door in ${b.name}, and then home to ${a.name}` : at.back ? `Home to ${a.name} from ${b.name}, there in ${hours((r.y2 - l.year) * HOURS)}` : `From ${a.name} to ${b.name}, there in ${hours((r.y1 - l.year) * HOURS)}`}.${L.length ? ` ${at.back && !paper ? 'Has carried' : 'Carries'} ${L.join(' and ')}.` : ''}`, { big: L.length ? 4 : 1, ride: r.id }); }
+  // The wild dragons, where they are at this moment: one that is near has a body (life/wyrm.js), the others are where the world has them.
+  for (const h of l.herds) { const s = SPECIES[h.s]; if (!s || !s.dragon) continue; const a = l.bodies && l.bodies.get(h), at = a && !a.dead ? a : h, L = lairOf(l, h), t = h.raid ? l.town(h.raid) : null, home = Math.hypot(w.way(at.x, L[0]), w.way(at.z, L[1])), n = nameOf(h.s, h.coat, s.name); put('dragon', 'dragons', at.x, at.z, n[0].toUpperCase() + n.slice(1), `${t ? `On its way to ${t.name}` : (!a && Math.hypot(h.tx - h.x, h.tz - h.z) > 25) || (a && a.up) ? (s.wings ? 'On the wing' : 'On the move') : home < 45 ? 'At its lair' : 'Away from its lair'}. ${AFFINITY[h.el] ? `Its breath is ${AFFINITY[h.el].n.toLowerCase()}.` : ''}`.trim(), { big: 3, wyrm: h.id, war: !!t, c: AFFINITY[h.el] ? AFFINITY[h.el].c : undefined }); }
   for (const u of l.units) if (u.kind === 'legion' && u.state !== 'home' && l.town(u.to)) put('legion', 'realms', u.x, u.z, `Legion of ${u.name}`, `${Math.round(u.n)} of the Archaen, ${u.state === 'siege' ? 'over' : 'on their way to'} ${l.town(u.to).name}.`, { big: 3 });
   for (const q of m.quests) { const g = goalOf(q, l, w); if (g) put('quest', 'work', g.x, g.z, q.title, ready(q, m) || q.done ? `Done. Go back to ${q.who} in ${q.tname}.` : q.text, { big: 4, quest: q.id }); }
   for (const q of m.marks) put('told', 'told', q.x, q.z, q.n, 'Somebody told you about it.', { big: 3, told: q });
@@ -49,6 +55,6 @@ export function gather(m, l, w, S) {
 // Where the name of a realm is written: among its towns, close to the largest.
 export function realmsOn(l) { return l.realms.map((k) => { const T = l.townsOf(k.id); if (!T.length) return null; let x = 0, z = 0, s = 0; for (const t of T) { const v = Math.sqrt(t.pop + 1); x += t.x * v; z += t.z * v; s += v; } return { k, n: k.name, x: x / s, z: z / s, towns: T.length }; }).filter(Boolean); }
 // The same thing a moment later: a sign that has moved on, but tells of the same cart, rider, bird, task or place.
-export const same = (a, b) => { for (const k of ['pin', 'told', 'van', 'ride', 'bird', 'quest']) if (a[k] !== undefined || b[k] !== undefined) return a[k] === b[k] && (k !== 'bird' || a.n === b.n); return a.k === b.k && a.n === b.n && (a.k === 'legion' || (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < 1); };
+export const same = (a, b) => { for (const k of ['pin', 'told', 'van', 'ride', 'bird', 'wyrm', 'quest']) if (a[k] !== undefined || b[k] !== undefined) return a[k] === b[k] && (k !== 'bird' || a.n === b.n); return a.k === b.k && a.n === b.n && (a.k === 'legion' || (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < 1); };
 // Where a compass should lead: [name, metres, reached]. course: { x, z, n }
 export const headed = (course, h, w) => { const d = Math.hypot(w.way ? w.way(h.x, course.x) : course.x - h.x, w.way ? w.way(h.z, course.z) : course.z - h.z); return { d, there: d < NEAR }; };

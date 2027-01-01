@@ -10,6 +10,7 @@ import { WAYS, wayOf, springOf } from '../creatures/moves.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // ---- who carries somebody
 const strong = (s) => s.big >= (s.realm === 'air' ? 1.6 : 1.15) && !s.low;
+export const small = (p) => !!p && p.born !== undefined && (p.size || 1) < 0.75; // a calf that has yet to grow
 export const ridable = (id) => !!SPECIES[id] && strong(SPECIES[id]) && !armed(GENOMES[id]);
 // Why a beast that is large enough cannot be ridden all the same, in words, or ''.
 export const barred = (id) => (SPECIES[id] && strong(SPECIES[id]) && armed(GENOMES[id])) || '';
@@ -38,7 +39,7 @@ export class Riding {
   // The nearest animal one could get up on, from any side, or null.
   near() {
     const H = this.H, h = H.h, m = H.m; if (!m || H.mount || !h || h.boat || h.mode === 'fly' || this.down > 0 || H.dying || H.asleep || H.dragon.on || H.r.visit.on || H.line3 || (H.star && H.star.load)) return null; let b = null, best = 9;
-    for (const p of m.pets) { if (!ridable(p.s)) continue; const a = H.keep.body(p); if (!a || a.dead || a.gone || a.game || Math.abs(a.y - h.y) > 3.2) continue; const s = SPECIES[a.spec], X = a.x - h.x, Z = a.z - h.z, l = Math.hypot(X, Z) || 1, d = l - Math.max(s.big, (s.long || 0) * 0.6) * 0.5 * (a.size || 1); if (d > 3) continue; /* of two, the one that is looked at */ const v = Math.max(0, d) + 1.6 * (1 + (X * Math.sin(H.r.yaw) + Z * Math.cos(H.r.yaw)) / l); if (v < best) { best = v; b = a; } } return b;
+    for (const p of m.pets) { if (!ridable(p.s) || small(p)) continue; const a = H.keep.body(p); if (!a || a.dead || a.gone || a.game || Math.abs(a.y - h.y) > 3.2) continue; const s = SPECIES[a.spec], X = a.x - h.x, Z = a.z - h.z, l = Math.hypot(X, Z) || 1, d = l - Math.max(s.big, (s.long || 0) * 0.6) * 0.5 * (a.size || 1); if (d > 3) continue; /* of two, the one that is looked at */ const v = Math.max(0, d) + 1.6 * (1 + (X * Math.sin(H.r.yaw) + Z * Math.cos(H.r.yaw)) / l); if (v < best) { best = v; b = a; } } return b;
   }
   // The round button and its key: up, and down again.
   toggle() { const H = this.H; if (!H.m || H.dying || H.app.ui.modal) return false; if (H.mount) { H.dismount(); return true; } const a = this.near(); if (!a) return false; H.ride(a); return true; }

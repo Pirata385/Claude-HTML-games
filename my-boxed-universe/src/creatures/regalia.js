@@ -2,6 +2,7 @@
 // who wear it. A set is a key such as 'greatsword1|duelcoat2': pieces with their quality, 0 to 2.
 import { Skin } from './skin.js';
 import { HB, humanRig, G } from './human.js';
+import { PLATE } from './plate.js';
 const B = HB, one = (b) => [b, b, 1], T = one(B.TOOL), O = one(B.OFF), C = one(B.CHEST), P = one(B.HIPS), M = [B.CHEST, B.HIPS, 0.5], at = (b) => humanRig.bones[b], [hx, hy, hz] = [at(B.TOOL).x, at(B.TOOL).y, at(B.TOOL).z + 0.03], [ox, oy, oz] = [at(B.OFF).x, at(B.OFF).y, at(B.OFF).z];
 const dark = (c, f = 0.8) => c.map((v) => v * f), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 // What the three qualities are made of: metal, grip, trim, stone.
@@ -238,4 +239,4 @@ const DRAW = {
   },
 };
 export const DRAWN = Object.keys(DRAW), keyOf = (l) => l.filter(Boolean).join('|');
-export function buildKit(key, d = 1) { const s = new Skin(); for (const q of key.split('|')) { const [, p, i] = /^([a-z]+)([0-4])$/.exec(q) || []; if (DRAW[p]) DRAW[p](s, +i, d); } return s; }
+export function buildKit(key, d = 1) { const s = new Skin(); for (const q of key.split('|')) { const [, p, i] = /^([a-z]+)([0-4])$/.exec(q) || []; if (DRAW[p] || PLATE[p]) (DRAW[p] || PLATE[p])(s, +i, d); } return s; }

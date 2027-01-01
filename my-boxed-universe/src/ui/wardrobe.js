@@ -6,7 +6,7 @@ import { placeOf } from '../mortal/self.js';
 import { textOf } from '../books/own.js';
 import { fits, refusal, wornAt, numbersOf, changes, atHand, goesAtHand } from '../mortal/wearing.js';
 import { BAG, inSlot, settleSlots, moveSlot, sortSlots } from '../craft/slots.js';
-import { PLACES, WEAR } from '../craft/clothes.js';
+import { PLACES } from '../craft/clothes.js';
 import { DYES, TAKES, dyeOf, useDyes } from '../craft/dyes.js';
 import { Before } from '../hero/before.js';
 import { bookOf } from '../books/library.js';
@@ -40,7 +40,7 @@ export class Wardrobe {
     const by = new Map(m.bag.map((e) => [e[BAG], e])); this.pockets.forEach((b, s) => { const e = by.get(s), I = e && ITEMS[e[0]], on = !!(e && this.sel && this.sel.e === e); this._put(b, e && e[0], e ? e[1] : 0); b.className = `item pocket${e ? ' full' : ''}${on ? ' sel' : ''}${e && !this._fits(e[0]) ? ' dim' : ''}`; b.title = I ? I.n : ''; b.setAttribute('aria-label', e ? `${I.n}${e[1] > 1 ? `, ${e[1]}` : ''}` : `Empty place ${s + 1}`); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     for (const s in this.places) { const b = this.places[s], id = m.gear[s], on = this.want === s || (this.sel && !this.sel.e && this.sel.place === s), hint = this._hint() === s; this._put(b, id || SIGN[s], 1); b.className = `place${id ? ' full' : ''}${on ? ' sel' : ''}${hint ? ' fit' : ''}`; b.setAttribute('aria-label', `${PLACES[s]}: ${id ? ITEMS[id].n : 'nothing'}`); b.title = id ? ITEMS[id].n : PLACES[s]; if (!b.dataset.name) b.dataset.name = PLACES[s]; this.lead[s].setAttribute('class', `${id ? 'full' : ''}${on || hint ? ' lit' : ''}`); }
     this.belt.forEach((b, i) => { const id = m.quick[i]; this._put(b, id, id ? m.count(id) : 0); b.className = `pocket${id ? ' full' : ''}${id && !m.has(id) ? ' none' : ''}`; b.setAttribute('aria-label', `At hand ${i + 1}: ${id ? ITEMS[id].n : 'nothing'}`); b.title = id ? ITEMS[id].n : ''; });
-    this.cash.textContent = `${m.gold.toLocaleString('en-US')} coins, ${m.bag.length} of ${m.room}`; const armed = m.gear.body && WEAR.some((s) => m.gear[s]); this.over.hidden = !armed; this.over.setAttribute('aria-pressed', m.show ? 'true' : 'false'); if (this.twin) this.twin.old = ''; this._about();
+    this.cash.textContent = `${m.gold.toLocaleString('en-US')} coins, ${m.bag.length} of ${m.room}`; const armed = m.gear.body && (m.gear.top || m.gear.back); /* hat and helmet share a place, and so do trousers and greaves */ this.over.hidden = !armed; this.over.setAttribute('aria-pressed', m.show ? 'true' : 'false'); if (this.twin) this.twin.old = ''; this._about();
   }
   // The place of what is chosen, or of what the mouse is on.
   _hint() { const id = this.hold && this.hold.moved ? this.hold.id : this.hover || (this.sel && this.sel.id) || ''; return id && ITEMS[id] && !refusal(this.m, id) ? placeOf(ITEMS[id]) : ''; }

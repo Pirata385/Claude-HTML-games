@@ -55,9 +55,11 @@ export const PIECES = {
   overalls: { cls: 'machine', era: 5, n: 'overalls', k: 'body', v: q3(110, 330, 780), by: 'tailor', at: 'loom', o: (i) => ({ guard: [0.18, 0.3, 0.42][i], warm: 0.5, look: 'kit' }), own: (i) => ({ plate: [0.05, 0.08, 0.12][i], fire: [0.3, 0.5, 0.8][i] }), make: [[{ cloth: 6, hide: 2 }, 7], [{ cloth: 8, hide: 3, steel: 1 }, 15], [{ cloth: 9, titanium: 2, gem: 1 }, 21]], t: 'They were blue once. Ask any mechanic, and then sit down, because it is a long story.' },
   goggles: { cls: 'machine', era: 5, n: 'driving goggles', k: 'aide', v: q3(70, 210, 540), by: 'jeweller', at: 'anvil', o: () => ({}), own: (i) => ({ drive: [0.05, 0.08, 0.12][i], cannon: [0.05, 0.08, 0.13][i], guns: [4, 7, 12][i] }), make: [[{ iron: 1, crystal: 1, hide: 1 }, 8], [{ silver: 2, crystal: 2 }, 15], [{ gold: 2, crystal: 4, gem: 1 }, 21]], t: 'Two round windows. Behind them the world is dusty, and it is somebody else’s dust.' },
 };
+// The classes whose dress is in four pieces. That of the others still covers everything by itself.
+export const PARTED = new Set([]);
 export const pieceOf = (id) => { const [, p, n] = /^k_([a-z]+)([1-3])$/.exec(id || '') || []; return p && PIECES[p] ? { p, i: +n - 1, ...PIECES[p] } : null; }, idOf = (p, i) => `k_${p}${i + 1}`;
 export const setOf = (cls, i) => Object.keys(PIECES).filter((p) => PIECES[p].cls === cls).map((p) => idOf(p, i));
-export function regalia(add) { for (const [p, P] of Object.entries(PIECES)) QUALITY.forEach((q, i) => add(idOf(p, i), `${q} ${P.n}`, P.k, P.v[i], { ...P.o(i), ...(P.k === 'hand' ? { tier: i ? 3 : 2 } : {}), cls: P.cls, ...(P.era ? { era: P.era } : {}), own: P.own(i), piece: p, fine: i, note: P.t })); }
+export function regalia(add) { for (const [p, P] of Object.entries(PIECES)) QUALITY.forEach((q, i) => add(idOf(p, i), `${q} ${P.n}`, P.k, P.v[i], { ...P.o(i), ...(P.k === 'hand' ? { tier: i ? 3 : 2 } : {}), ...(P.k === 'body' && !PARTED.has(P.cls) ? { whole: 1 } : {}), cls: P.cls, ...(P.era ? { era: P.era } : {}), own: P.own(i), piece: p, fine: i, note: P.t })); }
 export function patterns(mk) { for (const [p, P] of Object.entries(PIECES)) P.make.forEach(([need, lvl], i) => mk(idOf(p, i), need, P.at, { lvl, ...(P.era ? { era: P.era } : {}) })); }
 // The classes that only one people has: nobody else asks for their gear.
 export const PEOPLE = { mage: 'human', peace: 'astran', bestial: 'azhuran', bred: 'hyran', reaver: 'harpin' };

@@ -5,6 +5,7 @@
 import { ITEMS } from './items.js';
 import { raceOf } from '../life/races.js';
 import { clamp } from '../core/noise.js';
+import { armourIn, metalOn } from './suits.js';
 export const TOP = 20;
 const at = (a, b) => (l) => a + (b - a) * (l - 1) / (TOP - 1); // from level 1 to level 20
 const every = (dmg, rate) => Object.fromEntries(['blade', 'bow', 'gun', 'scythe', 'maul', 'fist', 'kick', 'staff', 'wrench', 'other'].map((k) => [k, rate ? { dmg, rate } : { dmg }]));
@@ -92,7 +93,7 @@ export const isLight = (I) => !!(I && I.id) && !I.bow && !I.gun && !I.wyrm && I.
 // Whose empty hands are left alone, because the feet do it.
 export const kicks = (m) => (!m.divine && !!raceOf(m.cul).kicks) || !!(m.cls && m.cls.id === 'bred');
 // Armour over somebody who has to be free for what they do. The garb of the class is no armour, and neither is anything else one wears.
-export const laden = (m) => { const C = classOf(m), I = C && C.free && m.gear.body ? ITEMS[m.gear.body] : null; return !!I && I.cls !== m.cls.id; };
+export const laden = (m) => { const C = classOf(m), I = C && C.free ? armourIn(m.gear).find((q) => q.cls !== m.cls.id) : null; return !!I; };
 export function handOf(m, I) { const C = laden(m) ? null : classOf(m), K = kindOf(I), slow = C && C.light && isLight(I) ? C.light : 1, h = C && C.hand && (C.hand[K] || (['fist', 'kick', 'claw', 'maul', 'staff', 'wrench', 'spear'].includes(K) && C.hand.other)), l = C ? levelIn(m) : 0; return h ? { dmg: h.dmg ? h.dmg(l) : 1, rate: (h.rate ? h.rate(l) : 1) / slow } : { dmg: 1, rate: 1 / slow }; }
 // What the air does to a blow of somebody who fights with wings: nothing for anybody else. v: metres a second. A shot stays a shot.
 export const windOf = (m, air, v, I) => { if (!m.cls || m.cls.id !== 'reaver') return 1; if (!air) return 0.75; return I && (I.bow || I.gun) ? 1 : 1 + at(0.5, 1.1)(levelIn(m)) * Math.min(v || 0, 106) / 47; };
@@ -100,7 +101,7 @@ export const windOf = (m, air, v, I) => { if (!m.cls || m.cls.id !== 'reaver') r
 export function traits(m) {
   const C = classOf(m); if (!C) return null; if (laden(m)) return {}; const o = {}, l = levelIn(m), add = (k, v) => { o[k] = (o[k] || 0) + v; }; for (const [k, f] of Object.entries(C.perks)) add(k, f(l)); for (const id of new Set([m.held, m.gear.body, m.gear.aide, m.gear.feet])) { const I = ITEMS[id]; if (I && I.cls === m.cls.id && I.own) for (const [k, v] of Object.entries(I.own)) add(k, v); }
   if (m.wild > 0) add('fast', 0.25);
-  if (m.cls.id === 'mage' && ITEMS[m.gear.body] && ITEMS[m.gear.body].metal) { add('thrift', -0.3); add('art', -0.25); } /* iron does not like it */ return o;
+  if (m.cls.id === 'mage') { const iron = metalOn(m.gear); if (iron) { add('thrift', -0.3 * iron); add('art', -0.25 * iron); } } /* iron does not like it */ return o;
 }
 export const healthOf = (m) => { const C = classOf(m); return (C && C.hp) || 1; }, mendOf = (m) => { const C = classOf(m); return C && C.mend !== undefined ? C.mend : 1; };
 export const soulsMost = (m) => (m.cls && m.cls.id === 'reaper' ? 4 + Math.floor(levelIn(m) / 4) + ((m.perks && m.perks.souls) || 0) : 0);

@@ -3,4 +3,4 @@ import { ITEMS } from '../mortal/items.js';
 // [id, its name, a thing that stands for it]
 export const SORTS = [['tools', 'Tools', 'pick_iron'], ['swords', 'Swords', 'sword_iron'], ['spears', 'Spears', 'spear_iron'], ['bows', 'Bows', 'bow_iron'], ['guns', 'Guns', 'rifle'], ['armour', 'Armour', 'armour_iron'], ['bands', 'Bands', 'band_iron'], ['class', 'Class', 'k_rapier1'], ['other', 'Other', 'ring']];
 const HELD = { SPEAR: 'spears', BOW: 'bows', PISTOL: 'guns', REVOLVER: 'guns', SHOTGUN: 'guns', RIFLE: 'guns' };
-export function sortOf(id) { const I = ITEMS[id]; if (I.cls) return 'class'; if (I.chop || I.mine || I.knife) return 'tools'; if (I.k === 'hand') return HELD[I.hold] || 'swords'; if (I.k === 'ammo') return 'guns'; if (I.k === 'body' || I.k === 'off') return 'armour'; return I.k === 'band' ? 'bands' : 'other'; }
+export function sortOf(id) { const I = ITEMS[id]; if (I.cls) return 'class'; if (I.chop || I.mine || I.knife) return 'tools'; if (I.k === 'hand') return HELD[I.hold] || 'swords'; if (I.k === 'ammo') return 'guns'; if (I.k === 'body' || I.k === 'off' || I.suit) return 'armour'; return I.k === 'band' ? 'bands' : 'other'; }

@@ -32,7 +32,7 @@ export function feed(web, h, s, M) { const got = Math.max(web._hunt(h, s, M), s.
 // Once a month: young ones, and hunger for more than deer.
 export function brood(l, m) {
   const all = wyrms(l); if (!all.length) return; const r = l.rng; if (m % 12 === 7 && l.opt.dragons && all.length < l.opt.dragons && r.next() < 0.045) { const one = all.filter((h) => all.filter((q) => q.s === h.s).length < 2); if (one.length) { const p = one[r.int(one.length)], s = SPECIES[p.s], at = den(l, s, r, p.lair); if (at) { settle(l, p.s, at, r, l.year + r.range(...GAP)); l.tell('beast', `A young ${s.name.toLowerCase()} makes its lair in the wild.`, at[0], at[1], true); } } }
-  if (l.towns.length && !all.some((h) => h.raid)) for (const h of all) { const s = SPECIES[h.s]; if (!s.wings || l.year < h.calm || r.next() > 0.02 + 0.1 * (1 - h.f)) continue; const t = prize(l, h); if (!t) continue; strike(l, h, t); break; }
+  if (l.towns.length && !all.some((h) => h.raid)) for (const h of all) { const s = SPECIES[h.s]; const b = l.bodies.get(h); if (b && (b.trust > 0 || b.hate > 0)) continue; /* it has other things on its mind */ if (!s.wings || l.year < h.calm || r.next() > 0.02 + 0.1 * (1 - h.f)) continue; const t = prize(l, h); if (!t) continue; strike(l, h, t); break; }
 }
 // The town that draws one: near and rich in people.
 export function prize(l, h) { let best = null, m = 0; for (const t of l.towns) { if (t.pop < 24) continue; const d = Math.hypot(l.w.way(h.lair[0], t.x), l.w.way(h.lair[1], t.z)); if (d > REACH) continue; const v = Math.sqrt(t.pop) / (120 + d) * (0.45 + 0.55 * l.rng.next()); if (v > m) { m = v; best = t; } } return best; }

@@ -40,7 +40,7 @@ import { Decks, byRoad } from './decks.js';
 import { ringOf } from './ring.js';
 import { humanAge, trueAge, slowness, cleanCame, older } from './ages.js';
 import { grownIn } from './people.js';
-import { NOWHERE, PACE, carry, flee, gather, kept, mendCamps, pitch, prairie, roams, strike, wander } from './nomads.js';
+import { NOWHERE, PACE, carry, flee, gather, kept, mendCamps, pitch, prairie, roams, strike, wander, smooth as round } from './nomads.js';
 import { mendRuns, unseen } from './derby.js';
 import { glade } from './lofts.js';
 
@@ -266,7 +266,7 @@ export class Life {
   _units(dh, real) {
     for (const u of this.units.slice()) {
       if (u.kind === 'caravan') { rove(this, u, dh, real); continue; } if (u.state === 'siege') { u.t += dh; u.rt += real; if (u.t >= 3 && (!real || u.rt >= 2.5)) { if (u.kind === 'legion') storm(this, u); else this._battle(u); } continue; }
-      const p = u.path; if (!u.len) u.len = pathLength(p) || 1; const E = this.realm(u.k), fast = E && E.era >= MODERN ? 2.6 : E && E.era >= STEAM ? 1.6 : 1; let go = u.kind === 'flock' || u.kind === 'legion' ? Math.min(900 * dh, real ? Math.max(u.len / 9, 6) * real : 1e9) : Math.min((u.kind === 'army' ? 74 : u.kind === 'clan' ? PACE : 68) * (u.air ? Math.max(1.7, fast) : fast) * dh, real ? Math.max(u.len / 5, 1.6) * real : 1e9);
+      if (u.kind === 'clan' && real && !u.fine) round(this, u); const p = u.path; if (!u.len) u.len = pathLength(p) || 1; const E = this.realm(u.k), fast = E && E.era >= MODERN ? 2.6 : E && E.era >= STEAM ? 1.6 : 1; let go = u.kind === 'flock' || u.kind === 'legion' ? Math.min(900 * dh, real ? Math.max(u.len / 9, 6) * real : 1e9) : Math.min((u.kind === 'army' ? 74 : u.kind === 'clan' ? PACE : 68) * (u.air ? Math.max(1.7, fast) : fast) * dh, real ? Math.max(u.len / 5, 1.6) * real : 1e9);
       while (go > 0 && u.leg < p.length / 2 - 1) { const i = u.leg * 2, l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) || 1e-6; if (u.d + go < l) { u.d += go; go = 0; } else { go -= l - u.d; u.d = 0; u.leg++; } } const i = u.leg * 2; if (u.leg >= p.length / 2 - 1) { u.x = p[p.length - 2]; u.z = p[p.length - 1]; this._arrive(u); } else { const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) || 1, f = u.d / l; u.x = p[i] + (p[i + 2] - p[i]) * f; u.z = p[i + 1] + (p[i + 3] - p[i + 1]) * f; if (u.kind === 'clan') carry(this, u); }
     }
     // Armies of enemies that meet on the way fight it out.

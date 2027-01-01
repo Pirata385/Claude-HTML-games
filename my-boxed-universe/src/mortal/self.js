@@ -113,7 +113,7 @@ export class Mortal {
 }
 const num = (v, a, b, d) => (Number.isFinite(v) ? clamp(v, a, b) : d), str = (v, n = 60) => (typeof v === 'string' ? v.slice(0, n) : ''), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // Before 2.8 an armour was one piece. Whoever wore one then is given what is missing, once: on the body where nothing else is worn, else into the bag.
-const PARTED = 1; // how far that has got: 1 metals, leather and fur
+const PARTED = 2; // how far that has got: 1 metals, leather and fur, 2 the first five classes
 function whole(o, had) { const I = ITEMS[o.gear.body]; if (had >= PARTED || !I || !I.suit || had >= (I.since || 1)) return; o.anew = 1; for (const [p, id] of Object.entries(piecesOf(I))) { if (p === 'body') continue; if (!o.gear[p]) o.gear[p] = id; else { const e = o.bag.find((b) => b[0] === id && b[1] < MOST); if (e) e[1]++; else o.bag.push([id, 1]); } } }
 // What comes out of a save or a file. Returns null when there is no person in it.
 const LOCAL = ['recall', 'citizen', 'deeds', 'out', 'ties', 'law', 'quests', 'wells', 'marks', 'pins', 'course', 'wary', 'pets', 'spouse', 'friend', 'trip', 'calling', 'career', 'town', 'key', 'realm'];

@@ -83,6 +83,7 @@ import { bagsOf } from '../mortal/pack.js';
 import { bodied } from '../creatures/folk.js';
 import { DAYS, dayIn } from '../life/calendar.js';
 import { bonusOf, piecesOf, wornOf } from '../mortal/suits.js';
+import { CLASSES } from '../mortal/classes.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), far = (d) => (d < 950 ? `${Math.max(1, Math.round(d / 10) * 10)} m` : `${(d / 1000).toFixed(1)} km`), JOB = { ruler: 'ruler', elder: 'elder', child: 'child', stranger: 'wanderer' }, job = (j) => JOB[j] || j, cap = (t) => t[0].toUpperCase() + t.slice(1);
 const HUE = { hp: '#e2483a', breath: '#7fc35a', food: '#e0a040', mana: '#8fb4ff', seat: '#d79a5b' }, HEARTS = ['hates you', 'dislikes you', 'does not know you well', 'likes you', 'is a friend', 'is close to you'], feel = (v) => HEARTS[v < -45 ? 0 : v < -10 ? 1 : v < 20 ? 2 : v < 45 ? 3 : v < 75 ? 4 : 5];
 export class MortalUi {
@@ -164,7 +165,7 @@ export class MortalUi {
   trial(q) { const b = this.trialBar; if (!b) return; b.hidden = !q; if (!q) return; const [n, s, w] = b.children, left = q.secs ? Math.max(0, Math.ceil(q.secs - q.t)) : 0, t = `${q.most ? `${q.done} of ${q.most}` : ''}${q.most && left ? ', ' : ''}${left ? `${left} seconds` : ''}`; if (n.textContent !== q.n) n.textContent = q.n; if (s.textContent !== t) s.textContent = t; w.firstChild.style.width = `${Math.round((q.part !== undefined ? q.part : q.secs ? Math.max(0, 1 - q.t / q.secs) : q.done / q.most) * 100)}%`; }
   slot(id, n, on, o = {}) { const I = ITEMS[id]; return el('button', { class: `item${o.sel ? ' sel' : ''}${o.worn ? ' worn' : ''}`, onclick: on, title: I.n, 'aria-label': `${I.n}${n > 1 ? `, ${n}` : ''}${o.price !== undefined ? `, ${o.price} coins` : ''}`, html: glyph(id) }, n > 1 ? el('small', {}, String(n)) : null, o.price !== undefined ? el('em', {}, String(o.price)) : null); }
   // The suit a piece belongs to: how much of it is worn, and what all of it does beyond its pieces.
-  _suit(I) { const g = piecesOf(I), light = I.hours || this.m.light, sum = sumOf(Object.values(g).map((id) => ITEMS[id]), light), more = perksIn(bonusOf(g, light, sum)); return [`One of four pieces, ${wornOf(this.m.gear, I.suit)} of 4 worn.`, more.length ? `With all four${I.hours ? (I.hours === 'night' ? ', at night' : ', by day') : ''}, also: ${more.map((s) => s[0].toLowerCase() + s.slice(1)).join(' ')}` : ''].filter(Boolean); }
+  _suit(I) { if (I.cls) return [`One of four pieces, ${wornOf(this.m.gear, I.suit)} of 4 worn.`, `With all four, everything of ${/^[AEIOU]/.test(CLASSES[I.cls].n) ? 'an' : 'a'} ${CLASSES[I.cls].n} that you wear does a quarter more.`]; const g = piecesOf(I), light = I.hours || this.m.light, sum = sumOf(Object.values(g).map((id) => ITEMS[id]), light), more = perksIn(bonusOf(g, light, sum)); return [`One of four pieces, ${wornOf(this.m.gear, I.suit)} of 4 worn.`, more.length ? `With all four${I.hours ? (I.hours === 'night' ? ', at night' : ', by day') : ''}, also: ${more.map((s) => s[0].toLowerCase() + s.slice(1)).join(' ')}` : ''].filter(Boolean); }
   // What a crystal does in its hours.
   _hours(I) { return perksIn(I.wake).map((s) => `${I.hours === 'night' ? 'At night' : 'By day'}: ${s[0].toLowerCase()}${s.slice(1)}`); }
   about(id) {

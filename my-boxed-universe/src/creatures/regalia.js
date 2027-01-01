@@ -3,21 +3,14 @@
 import { Skin } from './skin.js';
 import { HB, humanRig, G } from './human.js';
 import { PLATE } from './plate.js';
+import { GARB } from './garb.js';
+import { LOOKS, lookOf } from './looks.js';
 const B = HB, one = (b) => [b, b, 1], T = one(B.TOOL), O = one(B.OFF), C = one(B.CHEST), P = one(B.HIPS), M = [B.CHEST, B.HIPS, 0.5], at = (b) => humanRig.bones[b], [hx, hy, hz] = [at(B.TOOL).x, at(B.TOOL).y, at(B.TOOL).z + 0.03], [ox, oy, oz] = [at(B.OFF).x, at(B.OFF).y, at(B.OFF).z];
 const dark = (c, f = 0.8) => c.map((v) => v * f), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 // What the three qualities are made of: metal, grip, trim, stone.
 const STEEL = [[148, 154, 166], [196, 206, 222], [226, 222, 236]], GRIP = [[92, 60, 40], [70, 44, 52], [44, 34, 54]], TRIM = [[150, 118, 72], [204, 208, 220], [246, 200, 88]], WOOD = [[126, 88, 56], [104, 66, 44], [66, 44, 58]], BONE = [[206, 196, 170], [222, 216, 200], [236, 234, 228]];
-const RED = [[142, 52, 44], [128, 30, 40], [98, 20, 48]], GREEN = [[84, 104, 58], [58, 92, 62], [40, 78, 74]], NIGHT = [[66, 60, 78], [50, 44, 70], [36, 28, 58]], SOUL = [170, 236, 255];
-const BLUE = [[66, 82, 128], [48, 70, 148], [34, 44, 112]], WHITE = [[196, 194, 190], [222, 224, 230], [240, 238, 236]], HIDE = [[118, 74, 48], [128, 58, 40], [86, 34, 36]], LIT = [150, 200, 255];
-// cloth, trim: by quality. wear: what goes on under it, hood: hair is put away, main, second: colours of trousers and cloth, if not trim and cloth
-export const LOOKS = {
-  duelcoat: { cloth: RED, trim: [[196, 178, 140], [214, 216, 226], [246, 206, 104]], wear: [G.TUNIC], main: [58, 52, 60], second: [226, 218, 204] }, huntcape: { cloth: GREEN, trim: [[132, 98, 62], [150, 122, 78], [196, 170, 96]], wear: [G.TUNIC, G.CAPE, G.HOOD], hood: 1 }, mantle: { cloth: NIGHT, trim: [[96, 88, 104], [84, 76, 116], [92, 70, 150]], wear: [G.ROBE, G.CAPE, G.HOOD], hood: 1 },
-  vestment: { cloth: BLUE, trim: [[178, 164, 130], [208, 214, 230], [244, 206, 112]], wear: [G.ROBE], main: BLUE, second: [[178, 164, 130], [208, 214, 230], [244, 206, 112]] }, plates: { cloth: WHITE, trim: [[120, 92, 62], [150, 60, 52], [236, 192, 92]], wear: [G.TUNIC, G.CAPE], main: [[86, 82, 88], [70, 66, 80], [54, 48, 66]], second: [[104, 48, 44], [124, 36, 40], [150, 34, 42]] }, scales: { cloth: HIDE, trim: [[168, 132, 92], [214, 160, 88], [250, 190, 84]], wear: [G.TUNIC], main: [[70, 50, 42], [58, 40, 40], [44, 30, 36]], second: [[96, 66, 50], [90, 48, 40], [66, 30, 34]] },
-  racegarb: { cloth: [[226, 214, 186], [236, 230, 216], [250, 244, 232]], trim: [[150, 104, 66], [206, 212, 226], [246, 206, 104]], wear: [G.TUNIC], main: [[120, 92, 64], [84, 66, 58], [66, 48, 62]], second: [[226, 214, 186], [236, 230, 216], [250, 244, 232]] },
-  harness: { cloth: [[126, 86, 56], [98, 62, 70], [62, 58, 96]], trim: [[158, 124, 76], [206, 212, 226], [246, 206, 104]], wear: [G.TUNIC], main: [[96, 118, 100], [70, 112, 140], [56, 96, 152]], second: [[146, 126, 96], [100, 92, 108], [70, 66, 98]] },
-  vest: { cloth: [[112, 106, 78], [92, 104, 72], [62, 66, 72]], trim: [[150, 138, 104], [168, 160, 120], [214, 176, 96]], wear: [G.TUNIC], main: [[104, 98, 76], [84, 92, 68], [50, 54, 62]], second: [[138, 130, 100], [116, 122, 88], [78, 82, 92]] }, overalls: { cloth: [[74, 92, 122], [58, 82, 126], [52, 62, 84]], trim: [[176, 140, 84], [206, 208, 214], [240, 178, 70]], wear: [G.TUNIC], main: [[74, 92, 122], [58, 82, 126], [52, 62, 84]], second: [[196, 184, 160], [186, 120, 72], [214, 122, 50]] },
-};
-export const lookOf = (v, i) => (Array.isArray(v[0]) ? v[i] : v);
+const SOUL = [170, 236, 255], LIT = [150, 200, 255];
+export { LOOKS, lookOf };
 export const boxed = (s) => (x0, y0, z0, x1, y1, z1, c, b, slot = 0) => { const V = (x, y, z) => [x, y, z, ...(Array.isArray(b) ? b : one(b))]; s.quad(V(x0, y0, z1), V(x1, y0, z1), V(x1, y1, z1), V(x0, y1, z1), c, slot).quad(V(x1, y0, z0), V(x0, y0, z0), V(x0, y1, z0), V(x1, y1, z0), c, slot).quad(V(x1, y0, z1), V(x1, y0, z0), V(x1, y1, z0), V(x1, y1, z1), c, slot).quad(V(x0, y0, z0), V(x0, y0, z1), V(x0, y1, z1), V(x0, y1, z0), c, slot).quad(V(x0, y1, z1), V(x1, y1, z1), V(x1, y1, z0), V(x0, y1, z0), c, slot).quad(V(x0, y0, z0), V(x1, y0, z0), V(x1, y0, z1), V(x0, y0, z1), c, slot); };
 const ringed = (s) => (rows, n, col, caps = 0, turn = 0.39, slot = 0) => s.loft(rows.map(([y, w, dz, z, b]) => ({ o: [0, y, z || 0], u: [w, 0, 0], v: [0, 0, -dz], b })), n, col, slot, caps, turn);
 // Cloth below the belt: each side follows its own leg. from, to: which part of the way around it goes, 0 at the left, a quarter in front.
@@ -123,7 +116,7 @@ const DRAW = {
   plates(s, i, d) {
     const L = LOOKS.plates, c = L.cloth[i], t = L.trim[i], ring = ringed(s), skirt = skirted(s), n = d ? 9 : 5; ring([[1.03, 0.166, 0.128, 0, P], [1.13, 0.17, 0.128, 0.004, M], [1.28, 0.202, 0.15, 0.01, C], [1.4, 0.196, 0.126, 0, C], [1.455, 0.12, 0.092, -0.004, C]], n, (a, j) => (j & 1 ? c : dark(c, 0.93))); ring([[1.0, 0.176, 0.138, 0, P], [1.05, 0.172, 0.134, 0, P]], n, () => t); ring([[1.44, 0.112, 0.1, 0, C], [1.545, 0.12, 0.112, -0.004, [B.CHEST, B.HEAD, 0.5]]], d ? 8 : 5, () => dark(c, 0.88));
     skirt([[1.0, 0.178, 0.14, 0], [0.78, 0.214, 0.18, 0.4]], d ? 8 : 4, (a, j) => (j & 1 ? c : dark(c, 0.86)));
-    for (const x of [1, -1]) { const u = x > 0 ? B.UAL : B.UAR, U = [u, B.CHEST, 0.6], S = one(x > 0 ? B.SHL : B.SHR); s.blob([x * 0.215, 1.44, 0], [0.09, 0.064, 0.094], c, U, d ? 1 : 0); if (d) { s.blob([x * 0.225, 1.375, 0], [0.083, 0.045, 0.086], dark(c, 0.9), U, 0); s.tube([[x * 0.16, 1.5, 0], [x * (0.24 + 0.03 * i), 1.55 + 0.02 * i, 0]], [0.022, 0.004], 4, t, U); s.blob([x * 0.09, 1.31, 0.128], [0.064, 0.05, 0.03], c, B.CHEST, 0); s.blob([x * 0.095, 0.5, 0.055], [0.056, 0.05, 0.03], c, x > 0 ? B.SHL : B.SHR, 0); } s.tube([[x * 0.096, 0.47, 0.01], [x * 0.1, 0.3, -0.006], [x * 0.1, 0.14, -0.018]], [0.066, 0.068, 0.054], d ? 6 : 4, dark(c, 0.95), S, 0, 3); }
+    for (const x of [1, -1]) { const u = x > 0 ? B.UAL : B.UAR, U = [u, B.CHEST, 0.6]; s.blob([x * 0.215, 1.44, 0], [0.09, 0.064, 0.094], c, U, d ? 1 : 0); if (d) { s.blob([x * 0.225, 1.375, 0], [0.083, 0.045, 0.086], dark(c, 0.9), U, 0); s.tube([[x * 0.16, 1.5, 0], [x * (0.24 + 0.03 * i), 1.55 + 0.02 * i, 0]], [0.022, 0.004], 4, t, U); s.blob([x * 0.09, 1.31, 0.128], [0.064, 0.05, 0.03], c, B.CHEST, 0); } }
     if (d) { const Q = (x, y, z) => [x, y, z, ...C]; s.quad(Q(-0.018, 1.08, 0.142), Q(0.018, 1.08, 0.142), Q(0.03, 1.42, 0.142), Q(-0.03, 1.42, 0.142), t); s.blob([0, 1.36, 0.146], [0.034, 0.034, 0.012], i > 1 ? [255, 214, 120] : t, B.CHEST, 0, i > 1 ? 5 : 0); }
   },
   collar(s, i, d) {
@@ -238,5 +231,5 @@ const DRAW = {
     const m = [[200, 204, 214], [240, 196, 92], [255, 220, 130]][i], H = one(B.HEAD); for (const e of [1, -1]) { for (let k = 0; k < (d ? 2 + (i > 0 ? 1 : 0) : 1); k++) s.tube([[e * (0.072 + k * 0.012), 1.79 + k * 0.028, 0.012 - k * 0.012], [e * (0.076 + k * 0.012), 1.802 + k * 0.028, 0.006 - k * 0.012]], 0.027 - k * 0.003, d ? 7 : 4, m, H); if (d) { s.tube([[e * 0.09, 1.79, 0.02], [e * 0.112, 1.72, 0.03], [e * 0.108, 1.655, 0.03]], [0.003, 0.003, 0.003], 3, m, H); s.blob([e * 0.107, 1.64, 0.03], [0.012, 0.018, 0.012], i > 1 ? [255, 132, 64] : m, B.HEAD, 0, i > 1 ? 5 : 0); } } s.tube([[-0.074, 1.77, 0.045], [-0.04, 1.735, 0.098], [0, 1.722, 0.112], [0.04, 1.735, 0.098], [0.074, 1.77, 0.045]], [0.004, 0.004, 0.005, 0.004, 0.004], 3, m, H); s.blob([0, 1.712, 0.114], [0.013, 0.017, 0.008], i ? [255, 132, 64] : m, B.HEAD, 0, i ? 5 : 0);
   },
 };
-export const DRAWN = Object.keys(DRAW), keyOf = (l) => l.filter(Boolean).join('|');
-export function buildKit(key, d = 1) { const s = new Skin(); for (const q of key.split('|')) { const [, p, i] = /^([a-z]+)([0-4])$/.exec(q) || []; if (DRAW[p] || PLATE[p]) (DRAW[p] || PLATE[p])(s, +i, d); } return s; }
+export const DRAWN = [...Object.keys(DRAW), ...Object.keys(GARB)], keyOf = (l) => l.filter(Boolean).join('|');
+export function buildKit(key, d = 1) { const s = new Skin(); for (const q of key.split('|')) { const [, p, i] = /^([a-z]+)([0-4])$/.exec(q) || []; const f = p && (DRAW[p] || PLATE[p] || GARB[p]); if (f) f(s, +i, d); else if (p && p.endsWith('x') && GARB[p.slice(0, -1)]) GARB[p.slice(0, -1)](s, +i, d, true); } return s; }

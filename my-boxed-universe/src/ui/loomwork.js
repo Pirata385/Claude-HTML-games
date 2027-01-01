@@ -6,8 +6,11 @@ import { PATTERNS, patternOf, whole } from '../craft/patterns.js';
 import { DYES, TAKES, colourOf, dyeOf, useDyes } from '../craft/dyes.js';
 import { onFace } from '../craft/layout.js';
 import { LOOKS, lookOf } from '../creatures/regalia.js';
+import { PIECES } from '../mortal/regalia.js';
 import { el } from './dom.js';
 const LINEN = [232, 222, 198], k = (c, f) => c.map((v) => Math.min(255, v * f));
+// The dress whose colours a piece has: its own, or that of the class it goes with.
+const dressed = (I) => (LOOKS[I.piece] ? I.piece : I.cls && I.part ? Object.keys(PIECES).find((p) => PIECES[p].cls === I.cls && PIECES[p].k === 'body') : '');
 export class LoomWork {
   constructor(W) { this.W = W; this.dye = -1; this.reset(); }
   get T() { return this.W.table; }
@@ -23,7 +26,7 @@ export class LoomWork {
   chosen(r) { if (TAKES[r.out]) { const d = dyeOf(r.out); if (d >= 0) this.dye = d; this._shown(); } }
   // Whatever way it was made, it has the colour of the thread. before: the recipe is about to be done
   made(r) { if (TAKES[r.out] && this.dye !== dyeOf(r.out)) this._colour(r.out); }
-  colour(r) { const I = ITEMS[r.out]; return TAKES[r.out] ? colourOf(r.out, this.dye) : I.piece && LOOKS[I.piece] ? lookOf(LOOKS[I.piece].cloth, I.fine) : LINEN; }
+  colour(r) { const I = ITEMS[r.out]; return TAKES[r.out] ? colourOf(r.out, this.dye) : I.piece && LOOKS[dressed(I)] ? lookOf(LOOKS[dressed(I)].cloth, I.fine) : LINEN; }
   // How near one looks: 0 all of the loom, 1 the table, 2 the board.
   near(s) { return !s ? (window.innerHeight < 560 ? 0.85 : 0.45) : s.id === 'weave' ? 0 : s.id === 'spin' ? 1 : 1.5; }
   // ---- at work

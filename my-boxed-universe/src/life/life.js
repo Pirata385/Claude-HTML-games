@@ -31,7 +31,7 @@ import { Wilds } from './wilds.js';
 import { crowded } from './range.js';
 import { unite, conquest, storm, fallen, cleanUnder } from './conquest.js';
 import { Web } from './web.js';
-import { nest, brood, prowl, sack, mark, mend } from './brood.js';
+import { nest, brood, prowl, sack, mark, mend, heir, isWyrm } from './brood.js';
 import { Land } from './land.js';
 import { findPath, pathLength } from './path.js';
 import { ledge, planTown, flatness } from './layout.js';
@@ -149,7 +149,7 @@ export class Life {
     if (say) this.tell('town', `${t.camp ? `A clan of ${CULTURES[k.cul].name}s puts up its tents and calls the place ${name}` : `${CULTURES[k.cul].name} settlers found ${name}`}${L.fresh[c] ? ' beside fresh water' : ''}.`, x, z); return t;
   }
   // A herd died out. The last of its kind is remembered; natives leave their name among the fossils.
-  gone(h) { const i = this.herds.indexOf(h); if (i < 0) return; this.herds.splice(i, 1); if (this.herds.some((q) => q.s === h.s)) return; const s = SPECIES[h.s]; this.tell('beast', `The last ${s.era === 'Native' || s.era === 'Made' ? s.name : s.name.toLowerCase()} of this world is gone.`, h.x, h.z, true); const q = this.natives.find((e) => e.f.id === h.s); if (q) { this.fossils.push({ id: h.s, name: s.name, order: s.order, born: q.born || 0, end: Math.floor(this.year) }); if (this.fossils.length > 60) this.fossils.shift(); const lost = this.natives.filter((e) => !this.herds.some((k) => k.s === e.f.id)); if (lost.length > 10) this.natives.splice(this.natives.indexOf(lost[0]), 1); } }
+  gone(h) { const i = this.herds.indexOf(h); if (i < 0) return; this.herds.splice(i, 1); if (isWyrm(h)) heir(this, h); if (this.herds.some((q) => q.s === h.s)) return; const s = SPECIES[h.s]; this.tell('beast', `The last ${s.era === 'Native' || s.era === 'Made' ? s.name : s.name.toLowerCase()} of this world is gone.`, h.x, h.z, true); const q = this.natives.find((e) => e.f.id === h.s); if (q) { this.fossils.push({ id: h.s, name: s.name, order: s.order, born: q.born || 0, end: Math.floor(this.year) }); if (this.fossils.length > 60) this.fossils.shift(); const lost = this.natives.filter((e) => !this.herds.some((k) => k.s === e.f.id)); if (lost.length > 10) this.natives.splice(this.natives.indexOf(lost[0]), 1); } }
   // Creatures from the workshop arrive. Each goes where it belongs or, if there is no such place here, wherever it can stand
   // or swim. Returns the herds that found a place.
   welcome(list) {
@@ -340,7 +340,7 @@ export class Life {
     const out = { dead: 0, beasts: 0, houses: 0, towns: [] }, R = this.rng; if (power >= 0.45) this.breach(x, z, r * 0.9 + 1); this.wet = cause === 'wave' ? 1 : 0; for (const t of this.towns.slice()) {
       const d = Math.hypot(t.x - x, t.z - z); if (d > r + Math.max(95, spanOf(t))) continue; this.ensure(t); struck(this, t, x, z, r, power); razed(this, t, x, z, r, power, this.wet); flattened(this, t, x, z, r, power); knocked(this, t, x, z, r, power); let hit = 0, homes = 0; for (const b of t.b) { if (b.p < 0) continue; const home = b.t === 'home'; if (home) homes++; const e = Math.hypot(b.x - x, b.z - z); if (b.t !== 'fire' && e < r && R.next() < power * (1.1 - 0.6 * e / r)) { this._break(t, b); out.houses++; if (home) hit++; } } const share = clamp((homes ? hit / homes : 0) * 0.8 + (d < r ? 0.12 * power * (1 - d / r) : 0), 0, 0.95) * people; if (!hit && !share) continue; const dead = Math.min(t.pop, Math.max(share > 0 ? 1 : 0, Math.round(t.pop * share))); t.pop -= dead; t.fear = Math.min(1, t.fear + 0.25 + share * 0.5); out.dead += dead; out.towns.push(t); if (!quiet) this.tell('wrath', `${CAUSE[cause] || 'Ruin comes to'} ${t.name}. ${dead ? num(dead) : 'Nobody dies'}.`, t.x, t.z, dead > 5); if (t.pop < 5) { this._ruin(t, `Nothing is left of ${t.name}.`); }
     }
-    this.wet = 0; for (const u of this.units.slice()) { const d = Math.hypot(u.x - x, u.z - z); if (d < r) { const dead = Math.min(u.n, Math.ceil(u.n * power * people * (1 - 0.5 * d / r))); u.n -= dead; out.dead += dead; if (u.n < 1.5) this._drop(u); } } for (const h of this.herds.slice()) { const d = Math.hypot(h.x - x, h.z - z); if (d < r) { const dead = Math.min(h.n, h.n * power * (1 - 0.5 * d / r)); h.n -= dead; out.beasts += Math.ceil(dead); if (h.n < 1) this.gone(h); } }
+    this.wet = 0; for (const u of this.units.slice()) { const d = Math.hypot(u.x - x, u.z - z); if (d < r) { const dead = Math.min(u.n, Math.ceil(u.n * power * people * (1 - 0.5 * d / r))); u.n -= dead; out.dead += dead; if (u.n < 1.5) this._drop(u); } } for (const h of this.herds.slice()) { const d = Math.hypot(h.x - x, h.z - z); if (d < r && isWyrm(h)) { /* it takes more than a tremor, and one that has a body falls with it (crowd.js) */ if (!this.bodies.has(h) && power * (1 - 0.5 * d / r) > 0.5) { out.beasts++; this.gone(h); } continue; } if (d < r) { const dead = Math.min(h.n, h.n * power * (1 - 0.5 * d / r)); h.n -= dead; out.beasts += Math.ceil(dead); if (h.n < 1) this.gone(h); } }
     this._sweep(); return out;
   }
   // One life lost by the avatar's hand: a person of a town, a soldier or a beast.

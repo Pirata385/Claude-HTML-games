@@ -56,7 +56,7 @@ export class Crowd {
   // The oldest who lives there: { name, sex, age }
   eldest(t) { let o = null; for (let i = 0; i < Math.min(240, Math.floor(t.pop)); i++) { if (`t${t.id}.${i}` === this.me) continue; const w = this.who(t, i); if (!o || w.age > o.age) o = w; } return o; }
   // The floor under somebody at height y: the ground, or the boards of a bridge or pier for whoever does not walk below them.
-  _tread(x, z, y) { const g = this.env.ground(x, z), d = this.life.decks.at(x, z); if (d !== null && d > g.h - 0.3 && !(y < d - 1.3)) { g.h = d; g.deck = true; } if (y > g.h + 2) { const up = boardsAt(this.life, x, z, y + 1.3); if (up > g.h) { g.h = up; g.deck = true; } } return g; }
+  _tread(x, z, y) { const g = this.env.ground(x, z), d = this.life.decks.at(x, z); if (d !== null && d > g.h - 0.3 && !(y < d - 1.3)) { g.h = d; g.deck = true; } if (y > g.h + 2) { const up = boardsAt(this.life, x, z, y + 1.3); if (up !== null && up > g.h) { g.h = up; g.deck = true; } } return g; }
   // The same for somebody inside the rock: the floor of the cave, however far down.
   _base(a, up = 0) { const D = this.env.density; if (!a.cave || !D) return this._tread(a.x, a.z, a.y + up); const f = bottom(D, a.x, a.y + 0.9, a.z); /* in the rock there is no floor, and nobody climbs through it */ return { h: f === null ? a.y : f, water: -1e9 }; }
   // Somebody flies through a cave (hollow.js): true when they are down, false while they fly, null for all who are not in one.

@@ -1,6 +1,7 @@
 // The ships of the realms: harbours on the sea, voyages over water, shares in cargo, wars at sea, and old files.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { among, inTown, spanOf, PORT } from '../src/life/district.js';
 import { Life } from '../src/life/life.js';
 import { World } from '../src/world/world.js';
 import { generateMacro, defaultParams } from '../src/world/worldgen.js';
@@ -44,4 +45,7 @@ test('ships and wrecks are in the file, and a file without them opens', () => {
   const o = JSON.parse(JSON.stringify(A.serialize())), l = Life.parse ? Life.parse(A.w, o) : null; if (!l) return; assert.equal(l.ships.length, A.ships.length); const s = l.ships.find((q) => q.st === 'sea') || l.ships[0], t = A.ships.find((q) => q.id === s.id); assert.ok(Math.hypot(s.x - t.x, s.z - t.z) < 0.1); const n = s.nth; sail(l, 50); assert.ok(l.ships.length && (s.nth > n || !l.ships.includes(s))); o.ships = [{ c: 'ark' }, null, { ...o.ships[0], hp: 'x', path: 'no', st: 'sea' }]; o.wrecks = 'x'; const m = Life.parse(A.w, o); assert.equal(m.ships.length, 1); assert.equal(m.ships[0].hp, 1); sail(m, 3); delete o.ships; delete o.wrecks; const e = Life.parse(A.w, o); assert.deepEqual(e.ships, []); commission(e);
 });
 test('before the Age of Sails there are boats, and no ships; who has no sea has no merchants', () => { const l = box('b', 2, 120); assert.equal(shipsOf(l).length, 0); assert.ok(l.towns.every((t) => merchantsOf(l, t) === 0)); const T = new Traffic(l); T.hour = 9; T.tick(0.1); const P = ports(l); if (P.length) { const o = T.around(P[0].b.x, P[0].b.z, 500); assert.ok(o.some((v) => v.boat), 'somebody is out fishing'); for (const v of o) if (v.boat) assert.ok(deep(l, v.x, v.z) > 0.3, 'on the water'); } });
+test('a harbour far away by the sea belongs to its town, and the country between the two does not', () => {
+  const t = { x: 0, z: 0, v: 1, b: [{ x: 30, z: 0, s: 3, p: 1 }, { x: 200, z: 0, s: PORT, p: 1 }] }; assert.ok(spanOf(t) >= 200, 'whoever looks for houses finds it'); assert.ok(inTown(t, 110, 0)); assert.ok(among(t, 50, 0) && among(t, 190, 10)); assert.ok(!among(t, 110, 0) && !among(t, 0, 90)); assert.ok(among(t, 0, 90, 95)); t.b.push({ x: 100, z: 0, s: 4, p: 1 }); assert.ok(among(t, 110, 0), 'the town has grown');
+});
 void HOUR; void seaOf;

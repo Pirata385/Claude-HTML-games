@@ -73,7 +73,7 @@ export class Rider {
   }
   // What the box keeps of its mortals, with whoever is alive right now.
   page() { const m = this.mortal; this._keep(); const H = this.app.box && this.app.box.hero; return this.app.living.stead.serialize(m && !m.dead ? this._leave(m) : undefined, H && H.me); }
-  _leave(m) { const o = m.serialize(); o.left = this.app.living.life.year; return o; }
+  _leave(m) { const o = m.serialize(); o.left = this.app.living.life.year; if (this.app.settings.safe) o.away = 1; /* out of the world until somebody comes back to it: mortal/selves.js */ return o; }
   // Powers down, or powers back, where the body stands.
   become(m) {
     const h = this.hero, a = this.app; if (!this.on) return; this.rung = null; if (this.desk) this.desk.quit(); this.visit.leave(true); if (this.mortal && !this.mortal.dead) keep(a.living.stead.book, this._leave(this.mortal)); this.quit(); U.uSense.value = 0; if (h.boat) h.ashore(); this.mortal = m; this.powers = m ? this.hands : this.gods; if (!m) this.soul = this._soul(); h.human = !!m; h.kin = specOf(m); h.mount = null; if (h.mode === 'fly') { h.mode = 'walk'; h.ground = false; } this.pad.reset(); this.body.st.whole = ''; this.body.st.act = ''; this.powers.reset(); if (m) { if (a.living.flow !== 1) a.living.setFlow(1); this.first = false; this.zoom = clamp(this.zoom, 3.4, 7); a.ui.hero(); this.hands.begin(m); } else { a.ui.hero(); this.hands.begin(this.soul); } this.redress(); a.living.fx.emit('light', h.x, h.y + 1, h.z, 24, { spread: 0.8, up: 2, scale: 1.2 }); a.changed();

@@ -1676,3 +1676,11 @@ Pedido do dono do jogo: um mar com recifes, algas, muito mais bichos e espécies
 - **Som (`src/audio`).** Debaixo d'água há um murmúrio com bolhas e estalos do recife (`below`), e tudo o que vem de cima fica abafado por um único filtro; a respiração solta bolhas, e no mar fundo uma baleia se ouve de longe. No convés a madeira range conforme a velocidade.
 - **Música.** Dois climas novos: *reef* (até 26 m) e *sail* (navegando). Abaixo disso toca *deep*, e luta no mar usa *war*.
 
+## Ajustes depois do teste
+
+- **O dragão domado que sumia.** O campo `a.game` tinha dois donos: a caça de um dragão selvagem guardava ali a presa, e `_heel` (`fight.js`) lia o mesmo campo como brincadeira de criança. Um dragão domado depois de ter caçado "brincava" para sempre: ficava parado onde estava, não podia ser montado, e como o corpo dele ainda existia nenhum novo era criado. Só reabrir a caixa resolvia. A presa agora é `a.quarry`.
+- **Sumiço com o jogador mergulhando ou bem acima do chão:** quem segue em terra era trazido para perto a cada quadro, e cada vez começava transparente. Agora isso não acontece com o jogador debaixo d'água ou no alto, e espera 9 s entre uma vez e outra.
+- **Rede de segurança (`Keep._astray`):** quem devia seguir e está a mais de 75 m por mais de 10 s sem motivo, ou está em lugar nenhum, recomeça ao lado do jogador.
+- **Chão sobre fundo abaixo do nível zero (`Crowd._tread`):** sem tábuas por perto a resposta era `null`, e `null > -9` é verdadeiro. Todo corpo que nadava ou voava ali tinha um chão inválido.
+- **Guardar uma vida (`away`).** Ao sair de uma vida (para o deus, para o avatar ou para outra vida) o jogador escolhe: ela *fica no mundo*, como antes, ou *é guardada*. Guardada, não está no mundo nem ela nem os animais, o lugar dela na vila fica vazio, os anos não contam e nada a alcança; volta como estava. A escolha fica lembrada em `settings.safe` e vale também ao fechar a caixa durante uma vida. Regras em `lived` (`book.js`) e `Selves.refresh`.
+- **O que é da cidade (`among`, `district.js`).** `inTown` mede até a construção mais distante, e com portos a até 250 m isso virava um círculo enorme em que a terra não abria, nada crescia e uma vida deixada contava como moradora. Regras usam agora `among`: as ruas, e o porto por si. `inTown` continua para procurar construções.

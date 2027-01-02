@@ -10,7 +10,7 @@ import { keep, bury, holds, GRAVES, fate, struck, prowled, spared } from '../src
 import { SELF, able } from '../src/mortal/selves.js';
 import { campAt, pastime, WIDE } from '../src/life/camper.js';
 import { census } from '../src/inside/folk.js';
-import { cleanBook } from '../src/mortal/book.js';
+import { cleanBook, lived } from '../src/mortal/book.js';
 import { numberOf } from '../src/mortal/kin.js';
 const W0 = makeWorld('x3', 'medium'), dice = (s = 5) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 const scene = (o = {}) => {
@@ -45,5 +45,12 @@ test('far from the eye: war, fever, beasts and what falls from the sky, and armo
   const p = scene({ rnd: () => 0 }), [x, z] = far(p.l); p.leave('Camp', x, z); p.l.herds = [{ s: 'wolf', x: x + 50, z, n: 5, tx: 0, tz: 0 }]; p.B.refresh(); p.B._month(); assert.deepEqual(p.told[0].slice(0, 2), ['Camp', 'wolves']);
   // as long as there is a body, what happens to the body counts
   const s = scene({ rnd: () => 0 }); const q = s.leave('Seen', s.T.x + 4, s.T.z + 4); s.run(s.T.x, s.T.z, 1); s.l.toll(s.T, 0.5, 'the army of Ome', true); assert.ok(s.body(q)); assert.equal(s.told.length, 0);
+});
+test('a life that was put away is nowhere: nobody takes its place, no time passes, nothing reaches it, and it comes back as it was', () => {
+  const o = scene({ rnd: () => 0 }), { c, T, l, S, B } = o, i = 6, was = c.who(T, i), q = o.leave(was.name, T.x + 5, T.z + 5, { key: `t${T.id}.${i}`, town: T.id, sex: was.sex, roll: was.roll, job: was.job, age: was.age }, ['hat']), pet = { s: 'wolf', n: 'Rex', size: 1 }; q.pets = [pet]; q.hp = 31; q.away = 1; const plain = o.leave('Bero', T.x - 6, T.z - 5), before = JSON.stringify(q); o.run(T.x, T.z, 2);
+  assert.ok(o.body(plain), 'the other one is there as ever'); assert.ok(!o.body(q) && !B.get(q.uid)); assert.ok(!c.list.some((a) => a.key === `t${T.id}.6` || a.ward === q.uid), 'the place and the animals, too'); assert.ok(!census(c, T).some((p) => p.key === `t${T.id}.6`));
+  l.toll(T, 0.9, 'the army of Ome', true); l.strike(q.x, q.z, 60, { power: 1, cause: 'meteor' }); l.year += 400; B._month(); S._lives(); assert.ok(!o.told.some((e) => e[0] === q.name), JSON.stringify(o.told.map((e) => e.slice(0, 2)))); assert.equal(JSON.stringify(q), before, 'nothing of it has changed');
+  const saved = cleanBook(JSON.parse(JSON.stringify(S.book))).lives.find((e) => e.uid === q.uid); assert.equal(saved.away, 1); const back = lived(saved, l.year); assert.equal(back.dead, false); assert.deepEqual([back.me.age, back.me.hp, back.me.x, back.me.z, back.me.pets.length, back.me.away, back.me.left], [q.age, 31, q.x, q.z, 1, undefined, undefined]);
+  /* left in the world the next time, it is out there again */ const m = new Mortal(back.me); m.age = 30; const p = m.serialize(); p.left = l.year; assert.ok(!('away' in p)); keep(S.book, p); c.jump = true; o.run(T.x, T.z, 0.5); assert.ok(o.body(q)); assert.ok(!('away' in cleanBook({ lives: [{ ...p, away: 0 }] }).lives[0]));
 });
 test('no grave that still holds something is ever lost', () => { const B = cleanBook(null), g = (n, full) => ({ x: n, y: 0, z: 0, yaw: 0, name: `G${n}`, age: 20, by: 'hunger', gold: full === 2 ? 5 : 0, bag: full === 1 ? [['iron', 1]] : [] }); for (let i = 0; i < 40; i++) bury(B, g(i, i % 4)); assert.ok(B.graves.filter((q) => +q.name.slice(1) % 4 === 1 || +q.name.slice(1) % 4 === 2).length === 20, 'all twenty of those'); assert.equal(B.graves.length, GRAVES); for (let i = 40; i < 70; i++) bury(B, g(i, 1)); assert.equal(B.graves.filter(holds).length, 50); assert.equal(cleanBook(JSON.parse(JSON.stringify(B))).graves.filter(holds).length, 50); });

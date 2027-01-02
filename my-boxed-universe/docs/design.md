@@ -1656,3 +1656,16 @@ Pedido do dono do jogo: um mar com recifes, algas, muito mais bichos e espécies
 - **Ao leme** a câmera sobe e se afasta; embaixo da bússola aparecem velas, nós e casco. W e S mudam as velas aos poucos, em vez de acelerar.
 - **Comércio:** portos do mesmo mar se especializam (`trades`): nenhum produz só o que todos produzem, e metade do que um procura é o que outro tem de sobra. Medido: quase todo porto ligado tem uma rota que paga de 30% a 70% por viagem.
 - **Testes:** `captain` (8); cena `captain`.
+
+## Etapa 7: pirataria, recompensas, serviço no mar e naufrágios
+
+- **Duelos com o jogador dentro (`src/life/duel.js`).** Enquanto luta, um navio do mundo fica "vivo" (`l.live`, nunca salvo): rumo, velas e canhões próprios, e as regras dos reinos não tocam nele. Bordadas de lado, torres para qualquer lado, recarga de 6,5 s, bala com gravidade. Acerto abaixo da amurada abre o casco, acima rasga as velas. Mercante foge, pirata e marinha procuram mostrar um lado; quem não tem chance arria a bandeira. Ao fim o navio volta à sua vida (`calm`).
+- **A batalha vista do convés (`src/mortal/battle.js`).** Pertence a quem está a bordo (`aboard.battle`): mira pelo lado para onde se olha, com ajuda; balas desenhadas como coisas; um canhão sozinho para quem está a pé ao lado dele. Piratas vêm a menos de 190 m; a marinha, com preço acima de 40 ou inimiga do reino a que se serve; com preço acima de 120, um navio é mandado atrás do jogador. Três saques bastam para que os piratas o deixem em paz.
+- **Abordagem (`src/mortal/boarding.js`).** Com os dois navios devagar e perto, ganchos puxam um ao outro em 2,6 s. A luta acontece em metros do convés, sobre uma grade de meio metro tirada da mesma tabela do navio (`Boards`, caminho por largura, escadas incluídas). Golpes, armas e feridas são os do resto do jogo; quem é empurrado para fora some no mar. Cada figura vale por uma parte da tripulação. Com um terço de pé, os outros se rendem.
+- **O vencido:** levar o baú e os caixotes, ficar com o navio (custa a tripulação mínima, e alguém precisa aceitar o navio no porto), deixar ir ou afundar. Carga roubada fica marcada (`s.hot`): porto paga metade, o receptador 85%.
+- **Piratas do mundo (`src/life/pirates.js`).** De um a três por caixa, conforme os mercantes que há; saem de enseadas escondidas (`covesOf`, a mais de 130 m de cidade ou porto), rondam as rotas, roubam, voltam para vender. Medido: 2 a 3 roubos por ano, e a marinha afunda de 3 a 19 deles em 20 a 30 anos, sem que os mercantes acabem.
+- **Enseadas (`src/mortal/coves.js`).** Fogueira, barracas, caixotes e três pessoas: o receptador compra sem perguntar, arranja tripulantes, remenda o casco e faz sumir o preço por uma cabeça (por 25% a mais). Ficam no mapa depois de achadas.
+- **Carta de corso (`src/mortal/marque.js`).** Aba *Service* do porto. Quatro postos (*Privateer*, *Captain of the realm*, *Commodore*, *Admiral*), pagos por dia e com desconto nos estaleiros. Ordens do dia: levar carga do reino, caçar um pirata com nome, tomar navios do inimigo, mostrar a bandeira. Carga do reino que some vira preço pela cabeça.
+- **Naufrágios:** o que afunda fica no fundo, inclinado conforme o chão (`lie`), com seis décimos da carga e o baú. Procura-se mergulhando; caixotes só sobem se houver um navio próprio por cima.
+- **Testes:** `seafight` (10); cenas `seafight` e `coves`.
+

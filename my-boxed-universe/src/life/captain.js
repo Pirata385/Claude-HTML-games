@@ -47,12 +47,14 @@ export const wages = (s) => (s.crew || 0) * WAGE;
 export function payday(l, s, pay) { if (!(s.crew > 0)) { s.paid = l.year; return 0; } if (!(s.paid <= l.year)) s.paid = l.year; let gone = 0; const days = Math.floor((l.year - s.paid) / DAY); if (days < 1) return 0; if (days > 8) { /* nobody came for more than a week: they went home */ gone = s.crew; s.crew = 0; s.paid = l.year; return gone; } for (let i = 0; i < days && s.crew > 0; i++) { s.paid += DAY; if (!pay(wages(s))) { const n = Math.max(1, Math.ceil(s.crew / 2)); s.crew -= n; gone += n; } } return gone; }
 // ---- the hold
 export function stow(s, id, n) { const L = s.load || (s.load = []), q = L.find((e) => e[0] === id), k = Math.min(n, roomIn(s)); if (k <= 0) return 0; if (q) q[1] += k; else L.push([id, k]); return k; }
-export function unload(s, id, n) { const L = s.load || [], q = L.find((e) => e[0] === id); if (!q) return 0; const k = Math.min(n, q[1]); q[1] -= k; s.load = L.filter((e) => e[1] > 0); return k; }
+export function unload(s, id, n) { const L = s.load || [], q = L.find((e) => e[0] === id); if (!q) return 0; const k = Math.min(n, q[1]); q[1] -= k; s.load = L.filter((e) => e[1] > 0); /* the honest crates go first */ if (s.hot && s.hot[id]) { const left = Math.min(s.hot[id], aboardOf(s, id)); if (left) s.hot[id] = left; else delete s.hot[id]; } return k; }
+// How many of the crates on board once belonged to somebody who would like them back.
+export const hotIn = (s, id) => Math.min(aboardOf(s, id), (s.hot && s.hot[id]) || 0);
 export const aboardOf = (s, id) => { const q = (s.load || []).find((e) => e[0] === id); return q ? q[1] : 0; };
 // ---- sailing
 // How the wind stands to somebody who looks that way: 0.55 straight against it, 1.2 with it behind.
 export function windFor(S, yaw, wind) { if (!S.sail || !wind) return 1; const v = Math.hypot(wind[0], wind[1]); if (v < 0.05) return 0.75; const d = (-Math.sin(yaw) * wind[0] + Math.cos(yaw) * wind[1]) / v; return 0.55 + 0.65 * clamp((d + 1) * 0.62, 0, 1); }
-export const paceOwn = (s, wind = null, skill = 0) => { const S = SHIPS[s.c]; return S.v * 1.25 * (upOf(s, 'copper') ? 1.125 : 1) * (1 + Math.min(100, skill) * 0.0015) * windFor(S, s.yaw, wind) * handled(s) * (0.55 + 0.45 * clamp(s.hp * 1.6, 0, 1)) * (1 - 0.14 * crates(s.load || []) / Math.max(1, holdOf(s))) * (s.net ? 0.45 : 1); };
+export const paceOwn = (s, wind = null, skill = 0) => { const S = SHIPS[s.c]; return S.v * 1.25 * (upOf(s, 'copper') ? 1.125 : 1) * (1 + Math.min(100, skill) * 0.0015) * windFor(S, s.yaw, wind) * handled(s) * (0.55 + 0.45 * clamp(s.hp * 1.6, 0, 1)) * (1 - 0.14 * crates(s.load || []) / Math.max(1, holdOf(s))) * (s.net ? 0.45 : 1) * (0.35 + 0.65 * (s.rig === undefined ? 1 : s.rig)); };
 // Points along the hull: [x across, z along]
 const edge = new Map();
 const outline = (c) => { if (edge.has(c)) return edge.get(c); const S = SHIPS[c], o = [[0, S.L]]; for (const f of [0.82, 0.5, 0.1, -0.35, -0.75, -0.98]) { const w = halfAt(S, f * S.L) * 0.94; o.push([w, f * S.L], [-w, f * S.L]); } edge.set(c, o); return o; };

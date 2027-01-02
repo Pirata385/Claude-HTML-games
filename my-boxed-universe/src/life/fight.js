@@ -1,5 +1,6 @@
 // Blood and teeth: how much a body can take, who strikes back, who runs, who stalks a mortal at night, and who stands by a
 // friend. Works on the agents of the crowd; the mortal itself is only a point with a few properties (me).
+import { glide, hover } from './leviathan.js';
 import { heel, swoop } from './alight.js';
 import { conjure, spark } from './adept.js';
 import { SPECIES } from '../creatures/species.js';
@@ -29,7 +30,7 @@ export class Fight {
   // Somebody was hurt by the mortal: fight or flight, and what the others think of it.
   anger(a) {
     const c = this.c, me = this.me; if (!me) return; const flee = (b, s) => { b.fear = Math.max(b.fear, s); b.fx = me.x; b.fz = me.z; b.act = ''; b.there = false; b.hate = 0; }, rage = (b, s) => { b.hate = Math.max(b.hate || 0, s); b.fear = 0; b.prey = null; };
-    if (a.type === 'b' && !a.az) { const s = SPECIES[a.spec], brave = s.realm === 'land' && (s.fang >= 2 || (s.fang >= 1 && s.big > 1.2)); if (brave && !(a.hp < this.health(a) * 0.2 && s.fang < 5)) rage(a, 22); else flee(a, 9); if (a.herd) for (const b of c.list) { if (b === a || b.herd !== a.herd || b.dead) continue; const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < 26) { if (brave && s.fang >= 2 && d < 18) rage(b, 16); else if (!brave) flee(b, 7); } } return; }
+    if (a.type === 'b' && !a.az) { const s = SPECIES[a.spec], brave = (s.realm === 'land' || s.dragon) && (s.fang >= 2 || (s.fang >= 1 && s.big > 1.2)); if (brave && !(a.hp < this.health(a) * 0.2 && s.fang < 5)) rage(a, 22); else flee(a, 9); if (a.herd) for (const b of c.list) { if (b === a || b.herd !== a.herd || b.dead) continue; const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < 26) { if (brave && s.fang >= 2 && d < 18) rage(b, 16); else if (!brave) flee(b, 7); } } return; }
     if (a.role === 'foe') { rage(a, 40); return; } if (a.soul) a.vex = true; const fights = a.soul ? a.armed : ARMED.has(a.job) || (!a.kid && looksAged(a) < 55 && a.who.roll > 0.72); if (fights && a.hp > this.health(a) * 0.25) rage(a, 25); else flee(a, 9); const k = (a.town || a.unit || {}).k, all = !!(a.star && a.star.band) /* a Harpin is never alone: everybody of the flock comes */; for (const b of c.list) if (b !== a && (b.type === 'p' || b.az) && !b.dead && !b.role && Math.hypot(b.x - a.x, b.z - a.z) < (all ? 60 : 24)) { if ((ARMED.has(b.job) || (b.star && b.star.band && !b.kid && !b.hide && looksAged(b) < 60)) && (b.town || b.unit || {}).k === k) rage(b, 30); else if (b.fear <= 0 && Math.hypot(b.x - a.x, b.z - a.z) < 13) flee(b, 5); }
   }
   // Twice a second: who has noticed the mortal.
@@ -72,9 +73,9 @@ export class Fight {
     if (d < reach && dy < high + 2.5 + (beast ? s.big * 0.3 : 0)) { if (a.pause <= 0) { a.wind = beast ? 0.34 + s.big * 0.06 : this.shoots(a) ? 1 : 0.5; a.act = beast ? 'attack' : this.shoots(a) ? (this.gun(a) ? 'aim' : 'shoot') : a.star && !a.star.glides ? 'strike' : a.long ? 'stab' : a.folk === 'hyran' ? 'kick' : 'sword'; a.a = 0; } else if (a.act === 'attack' && a.a > 0.8) a.act = ''; a.a += dt; a.turnTo = face(dx, dz); if (!beast || a.pause > 0) { this._rest(a, dt); a.turnTo = face(dx, dz); } return true; }
     a.act = ''; const v = beast ? Math.min(s.run * 0.92, s.run - 0.3) : a.fast || (a.star ? 8 : 4.5); a.a += dt; this._move(a, part.x, part.z, v, dt); return true;
   }
-  _rest(a, dt) { if (a.cave) this._settle(a, dt); else this.c._stand(a, dt); }
+  _rest(a, dt) { if (a.fin) hover(this.c, a, SPECIES[a.spec], a.y, dt); else if (a.cave) this._settle(a, dt); else this.c._stand(a, dt); }
   _gait(a) { const s = a.type === 'b' && SPECIES[a.spec]; return s ? s.stride || Math.max(0.12, s.big * 0.5) : 1; }
-  _move(a, x, z, v, dt) { if (a.type === 'b' && SPECIES[a.spec].realm === 'air') { swoop(this.c, a, SPECIES[a.spec], x, z, v, dt); return; } if (a.cave) this._creep(a, x, z, v, dt); else if (a.type === 'b') this.c._roam(a, x, z, Math.max(1.2, v), dt, this._gait(a)); else this.c._walk(a, x, z, v, dt); }
+  _move(a, x, z, v, dt) { if (a.type === 'b' && SPECIES[a.spec].realm === 'air') { swoop(this.c, a, SPECIES[a.spec], x, z, v, dt); return; } if (a.fin) { glide(this.c, a, SPECIES[a.spec], x, a.y, z, v, dt); return; } if (a.cave) this._creep(a, x, z, v, dt); else if (a.type === 'b') this.c._roam(a, x, z, Math.max(1.2, v), dt, this._gait(a)); else this.c._walk(a, x, z, v, dt); }
   _land(a, t) { const d = this.bite(a) * (0.85 + this.c.rnd() * 0.3); if (a.bout > 0 && !(a.hate > 0)) a.bout = 14; else a.hate = Math.max(a.hate || 0, 14); if (t === this.me) { if (this.onBite) this.onBite(a, d); } else this.strike(t, d, a); }
   _calm(a) { a.hate = a.bout = 0; a.foe = null; a.vex = false; a.wind = 0; a.hunting = false; a.warn = 0; if (a.az && a.type === 'b') { a.over = true; a.spot = null; a.T = 0; a.act = ''; a.gasp = a.blow = 0; return; } if (a.act === 'attack' || a.act === 'sword' || a.act === 'stab' || a.act === 'shoot' || a.act === 'aim' || a.act === 'strike' || a.act === 'kick') a.act = ''; a.fighting = false; a.there = false; a.late = 0; if (a.role) return; if (a.type === 'p') { if (a.town) this.c._plan(a); } else { a.meal = 50; this.c._wander(a); } }
   // Friends and tame beasts stay close.

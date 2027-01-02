@@ -22,8 +22,15 @@ function shape(horns, els, body, r) {
 function born(horns, r) {
   const n = horns <= 4 ? (r.next() < 0.68 ? 1 : 2) : horns <= 7 ? [1, 2, 3][r.next() < 0.36 ? 0 : r.next() < 0.68 ? 1 : 2] : [1, 2, 3][r.next() < 0.18 ? 0 : r.next() < 0.5 ? 1 : 2]; if (r.next() < 0.015) { const el = pick(RULING, r), body = el === 'plasma' && r.next() < 0.4 ? 'wyvern' : pick(['drake', 'wyvern', 'dragon', 'lung', 'basilisk'], r); return shape(horns, [el], body, r); } const body = weigh(FORMS[n], r), els = shuffle(body === 'hydra' ? COMMON : BODIES[body].els, r).slice(0, n); return shape(horns, els, body, r);
 }
-// Who somebody is by birth. roll: the number between 0 and 1 that decides everything about a person (see crowd.who).
-export function bloodOf(roll) { const r = new Rng(hashInt(Math.floor(roll * 4294967295) >>> 0, 1107, 16)), q = r.next(); return born(q < 0.003 ? 11 : q < 0.049 ? 8 + Math.floor(r.next() ** 1.5 * 3) : q < 0.259 ? 5 + Math.floor(r.next() ** 1.4 * 3) : 2 + Math.floor(r.next() * 3), r); }
+// The sea has its own share in those who were born since serpents swim in it: of three with water in their blood one, and some of
+// those whom a single element rules. Dice of their own, so that everybody else is who they always were.
+function tide(b, roll) {
+  const r = new Rng(hashInt(Math.floor(roll * 4294967295) >>> 0, 1129, 29)), q = r.next(), rules = RULING.includes(b.els[0]); if (b.body === 'hydra' || q >= (rules ? 0.14 : 0.34) || (!rules && !b.els.includes('water'))) return b; const own = Object.entries(BODIES.serpent.coats), fit = own.filter(([, l]) => l.includes(b.els[0])); return { ...b, body: 'serpent', coat: rules ? b.coat : pick(fit.length ? fit : own, r)[0], wings: false };
+}
+// Who somebody is by birth. roll: the number between 0 and 1 that decides everything about a person (see crowd.who). sea: born
+// since there are serpents (life.opt.sea, a year).
+export const bloodOf = (roll, sea = false) => (sea ? tide(born1(roll), roll) : born1(roll));
+function born1(roll) { const r = new Rng(hashInt(Math.floor(roll * 4294967295) >>> 0, 1107, 16)), q = r.next(); return born(q < 0.003 ? 11 : q < 0.049 ? 8 + Math.floor(r.next() ** 1.5 * 3) : q < 0.259 ? 5 + Math.floor(r.next() ** 1.4 * 3) : 2 + Math.floor(r.next() * 3), r); }
 // Of a known rank, for the houses of a court.
 export const bloodWith = (horns, r) => born(horns, r);
 // Is this what somebody could be born as? Saves are read by more than this game.
@@ -38,5 +45,5 @@ export function heirBlood(parent, r) { const b = born(r.next() < 0.6 ? 11 : 8 + 
 export function childBlood(a, b, r, god = false) {
   if (!a) [a, b] = [b, a]; const h = (q) => (q.horns === 1 ? 9.5 : q.horns), top = [a, b].some((q) => q && q.horns === 11) ? 11 : 10, m = b ? (h(a) + h(b)) / 2 : god ? h(a) : h(a) * 0.68, horns = Math.max(2, Math.min(top, Math.round(m + (r.next() + r.next() - 1) * 2.4))), P = b ? [a, b] : [a], rule = P.filter((q) => RULING.includes(q.els[0])), rest = P.filter((q) => !rule.includes(q));
   if (rule.length && (!rest.length || r.next() < 0.34)) { const q = pick(rule, r); return shape(horns, [q.els[0]], q.body, r); }
-  const pool = shuffle([...new Set(rest.flatMap((q) => q.els))], r), most = horns <= 4 ? 2 : 3, els = pool.filter((_, i) => i === 0 || r.next() < 0.6).slice(0, most), fits = (id) => (id === 'hydra' ? els.length === 3 : els.some((e) => BODIES[id].els.includes(e))), own = rest.map((q) => q.body).filter(fits); return shape(horns, els, own.length && r.next() < 0.75 ? pick(own, r) : pick(Object.keys(BODIES).filter((id) => id !== 'hydra' && fits(id)), r), r);
+  const pool = shuffle([...new Set(rest.flatMap((q) => q.els))], r), most = horns <= 4 ? 2 : 3, els = pool.filter((_, i) => i === 0 || r.next() < 0.6).slice(0, most), fits = (id) => (id === 'hydra' ? els.length === 3 : id === 'serpent' ? els.includes('water') : els.some((e) => BODIES[id].els.includes(e))), own = rest.map((q) => q.body).filter(fits); return shape(horns, els, own.length && r.next() < 0.75 ? pick(own, r) : pick(Object.keys(BODIES).filter((id) => id !== 'hydra' && fits(id)), r), r);
 }

@@ -61,8 +61,8 @@ add('anomalocaris', 'Anomalocaris', 'Cambrian', 'sea', SEA, 3, 'meat', 0.9, 1, 3
 // ---- kept by people, never wild
 add('cow', 'Cow', 'Today', 'land', [], 4, 'plant', 1.6, 0.8, 5, 0, { tame: true }); add('sheep', 'Sheep', 'Today', 'land', [], 6, 'plant', 1, 0.7, 4, 0, { tame: true, plural: 'Sheep' }); add('chicken', 'Chicken', 'Today', 'land', [], 5, 'plant', 0.45, 0.5, 3, 0, { tame: true });
 // ---- dragons: rare, one or two of a kind. land, wings: how fast on the ground and in the air.
-const LEGEND = { drake: [[FOREST, BADLANDS, AUTUMN, TAIGA], 'meat', 7], wyvern: [[ALPINE, SNOW, TUNDRA], 'meat', 8], dragon: [[ASH, ALPINE, BADLANDS], 'meat', 14], lung: [[JUNGLE, BEACH, GLASS], 'both', 10], hydra: [[SWAMP, JUNGLE], 'meat', 13], basilisk: [[DESERT, SWAMP, SAVANNA], 'meat', 15] };
-for (const [id, [home, diet, fang]] of Object.entries(LEGEND)) { const D = DRAGONS[id]; const g = dragonGenome(id); add(id, D.name, 'Legend', 'land', home, 1, diet, D.big, 1.8, D.land, fang, { shield: 0.4, ...wyrmFacts(g) }); GENOMES[id] = g; }
+const LEGEND = { drake: [[FOREST, BADLANDS, AUTUMN, TAIGA], 'meat', 7], wyvern: [[ALPINE, SNOW, TUNDRA], 'meat', 8], dragon: [[ASH, ALPINE, BADLANDS], 'meat', 14], lung: [[JUNGLE, BEACH, GLASS], 'both', 10], hydra: [[SWAMP, JUNGLE], 'meat', 13], basilisk: [[DESERT, SWAMP, SAVANNA], 'meat', 15], serpent: [[OCEAN], 'meat', 14] };
+for (const [id, [home, diet, fang]] of Object.entries(LEGEND)) { const D = DRAGONS[id]; const g = dragonGenome(id); add(id, D.name, 'Legend', D.water ? 'sea' : 'land', home, 1, diet, D.big, D.water ? 3.4 : 1.8, D.water ? D.water * 0.6 : D.land, fang, { shield: 0.4, ...(D.water ? { deep: 4.5 } : {}), ...wyrmFacts(g) }); GENOMES[id] = g; }
 // ---- the life of the water: in every box, without being counted (sealife.js, life/waters.js)
 stock(S, GENOMES);
 // The body of somebody who may wear one of several coats: a = { spec, coat }. Coats are made when they are first seen.

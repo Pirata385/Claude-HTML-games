@@ -44,7 +44,7 @@ const free = (l) => ELS.filter((e) => !(l.chosen || []).some((c) => c.el === e) 
 const draw = (l, F) => { const w = F.map((e) => (RULING.includes(e) ? 0.4 : 1)); let q = l.rng.next() * w.reduce((s, v) => s + v, 0); for (let i = 0; i < F.length; i++) { q -= w[i]; if (q <= 0) return F[i]; } return F[F.length - 1]; };
 // The player, born somewhere far from any of their towns. One in a thousand has the single horn, if there is an element that
 // waits for somebody. While such a player lives nobody else is born with it (see bereft).
-export function wanderer(l, r) { const roll = r.next(), F = r.next() < 0.001 ? free(l) : []; if (!F.length) return bloodOf(roll); const el = F[Math.floor(roll * F.length)]; (l.empty = l.empty || {})[el] = l.year + 1000; return chosenBlood(el, r); }
+export function wanderer(l, r) { const roll = r.next(), F = r.next() < 0.001 ? free(l) : []; if (!F.length) return bloodOf(roll, true); const el = F[Math.floor(roll * F.length)]; (l.empty = l.empty || {})[el] = l.year + 1000; return chosenBlood(el, r); }
 // The world may have one from the start.
 export function firstChosen(l) { l.chosen = l.chosen || []; const t = place(l), F = free(l); if (t && F.length && l.rng.next() < 0.7) bear(l, t, draw(l, F), l.rng.range(16, 50)); }
 export function chosenYear(l) {

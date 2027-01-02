@@ -40,7 +40,7 @@ export class Relief {
   // The ground under a beast of the crowd, ready for drape(), or null for one that has none: it flies, swims, or walks
   // between furniture. k: how large it is drawn.
   under(a, k = a.size || 1) {
-    const s = SPECIES[a.spec], V = this.view, D = this.decks(); if ((s.realm === 'air' && !(a.wing === 'sit' && !a.swim && !(a.air > 0.3) && !s.low)) || (s.realm === 'sea' && !s.floor) || !(k > 0.02) || (this.w && this.w.indoor)) return null;
+    const s = SPECIES[a.spec], V = this.view, D = this.decks(); if ((s.realm === 'air' && !(a.wing === 'sit' && !a.swim && !(a.air > 0.3) && !s.low)) || (s.realm === 'sea' && !s.floor && !(s.dragon && a.wet === 0)) || !(k > 0.02) || (this.w && this.w.indoor)) return null;
     const dive = a.afloat !== undefined ? a.afloat : s.swims ? s.big * DIVE : undefined, tall = Math.max(0.3, s.big * k), free = !!(a.held || a.up || a.v); let h = this.floor(a.x, a.z, a.y + 0.5, dive), on = 1; V.below = !!a.cave || (free && h - a.y > 2.2 + tall * 0.5); if (V.below) { if (!this.env.density) return null; h = this.cellar(a.x, a.y, a.z); }
     // On its own feet a beast is where the ground is, even if a.y lags behind a little. Whoever leaps, is lifted
     // or thrown, takes the slope along for a moment and then hangs level.

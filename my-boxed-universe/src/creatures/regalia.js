@@ -4,6 +4,7 @@ import { Skin } from './skin.js';
 import { HB, humanRig, G } from './human.js';
 import { PLATE } from './plate.js';
 import { GARB } from './garb.js';
+import { DIVE } from './divegear.js';
 import { LOOKS, lookOf } from './looks.js';
 const B = HB, one = (b) => [b, b, 1], T = one(B.TOOL), O = one(B.OFF), C = one(B.CHEST), P = one(B.HIPS), M = [B.CHEST, B.HIPS, 0.5], at = (b) => humanRig.bones[b], [hx, hy, hz] = [at(B.TOOL).x, at(B.TOOL).y, at(B.TOOL).z + 0.03], [ox, oy, oz] = [at(B.OFF).x, at(B.OFF).y, at(B.OFF).z];
 const dark = (c, f = 0.8) => c.map((v) => v * f), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
@@ -231,6 +232,6 @@ const DRAW = {
     const m = [[200, 204, 214], [240, 196, 92], [255, 220, 130]][i], H = one(B.HEAD); for (const e of [1, -1]) { for (let k = 0; k < (d ? 2 + (i > 0 ? 1 : 0) : 1); k++) s.tube([[e * (0.072 + k * 0.012), 1.79 + k * 0.028, 0.012 - k * 0.012], [e * (0.076 + k * 0.012), 1.802 + k * 0.028, 0.006 - k * 0.012]], 0.027 - k * 0.003, d ? 7 : 4, m, H); if (d) { s.tube([[e * 0.09, 1.79, 0.02], [e * 0.112, 1.72, 0.03], [e * 0.108, 1.655, 0.03]], [0.003, 0.003, 0.003], 3, m, H); s.blob([e * 0.107, 1.64, 0.03], [0.012, 0.018, 0.012], i > 1 ? [255, 132, 64] : m, B.HEAD, 0, i > 1 ? 5 : 0); } } s.tube([[-0.074, 1.77, 0.045], [-0.04, 1.735, 0.098], [0, 1.722, 0.112], [0.04, 1.735, 0.098], [0.074, 1.77, 0.045]], [0.004, 0.004, 0.005, 0.004, 0.004], 3, m, H); s.blob([0, 1.712, 0.114], [0.013, 0.017, 0.008], i ? [255, 132, 64] : m, B.HEAD, 0, i ? 5 : 0);
   },
 };
-export const DRAWN = [...Object.keys(DRAW), ...Object.keys(GARB)], keyOf = (l) => l.filter(Boolean).join('|');
+export const DRAWN = [...Object.keys(DRAW), ...Object.keys(GARB), ...Object.keys(DIVE)], keyOf = (l) => l.filter(Boolean).join('|');
 const MORE = { ...GARB, ironshoes: DRAW.ironshoes, swiftshoes: DRAW.swiftshoes, overalls: DRAW.overalls }; // those that can also be drawn for another body, with an x behind the name
-export function buildKit(key, d = 1) { const s = new Skin(); for (const q of key.split('|')) { const [, p, i] = /^([a-z]+)([0-4])$/.exec(q) || []; const f = p && (DRAW[p] || PLATE[p] || GARB[p]); if (f) f(s, +i, d); else if (p && p.endsWith('x') && MORE[p.slice(0, -1)]) MORE[p.slice(0, -1)](s, +i, d, true); } return s; }
+export function buildKit(key, d = 1) { const s = new Skin(); for (const q of key.split('|')) { const [, p, i] = /^([a-z]+)([0-4])$/.exec(q) || []; const f = p && (DRAW[p] || PLATE[p] || GARB[p] || DIVE[p]); if (f) f(s, +i, d); else if (p && p.endsWith('x') && MORE[p.slice(0, -1)]) MORE[p.slice(0, -1)](s, +i, d, true); } return s; }

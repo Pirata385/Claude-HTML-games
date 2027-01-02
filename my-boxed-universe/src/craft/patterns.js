@@ -20,6 +20,8 @@ export const PATTERNS = {
   vest: { wide: 0.84, half: [[0.74, 0.86], [0.7, 0], [0.62, -0.36], [0.76, -0.78], [0.34, -0.92], [0, -0.3]], seam: [[0.62, -0.36], [0.7, 0], [0.74, 0.86]] },
   racegarb: { wide: 0.78, half: [[0.62, 0.9], [0.66, 0.1], [0.56, -0.3], [0.72, -0.62], [0.42, -0.94], [0.2, -0.94], [0, -0.52]], seam: [[0.56, -0.3], [0.66, 0.1], [0.62, 0.9]] },
   overalls: { wide: 0.72, half: [[0.12, 0.98], [0.68, 1], [0.74, 0], [0.5, -0.36], [0.46, -0.92], [0.24, -0.92], [0, -0.44]], seam: [[0.68, 1], [0.74, 0], [0.5, -0.36]] },
+  divedress: { wide: 0.9, half: [[0.14, 0.98], [0.7, 1], [0.74, 0.1], [0.98, -0.5], [0.72, -0.7], [0.5, -0.4], [0.4, -0.94], [0, -0.8]], seam: [[0.5, -0.4], [0.74, 0.1], [0.7, 1]] },
+  scuba: { wide: 0.74, half: [[0.1, 0.98], [0.52, 1], [0.56, 0.1], [0.94, -0.46], [0.7, -0.64], [0.46, -0.36], [0.34, -0.96], [0, -0.84]], seam: [[0.46, -0.36], [0.56, 0.1], [0.52, 1]] },
 };
 // Cut like something else: breeches and leggings like trousers, hoods like a hood.
 for (const [k, as] of [['duelhose', 'trousers'], ['wardhose', 'trousers'], ['gravewraps', 'trousers'], ['racehose', 'trousers'], ['fieldhose', 'trousers'], ['headband', 'scarf'], ['hunthood', 'hood'], ['cowl', 'hood']]) PATTERNS[k] = PATTERNS[as];

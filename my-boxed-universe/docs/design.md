@@ -1623,3 +1623,16 @@ Pedido do dono do jogo: um mar com recifes, algas, muito mais bichos e espécies
 - **O pescador.** Vende pelo nome qualquer peixe e o que o mar dá; a banca de uma cidade tem o que nada perto dela (`haulOf`); metade dos pedidos é por uma espécie daquelas águas e paga 25% a mais; bolsa e caixa de um pescador subiram de 45 e 90 para 95 e 150. O peixe morde em 55% do tempo, os grandes são mais comuns e às vezes vêm dois. Cozinheiros compram qualquer peixe pelo preço de matéria-prima.
 - **Habilidade nova:** *Fishing*, no lugar de *Hunting* para quem pesca.
 - **Testes:** `fish` (10) e a cena `angling`.
+
+## Etapa 4: a sea serpent, as grutas e o equipamento de mergulho
+
+- **O corpo (`dragons.js`, `serpent`).** 19 metros, sem asas e sem patas: cabeça erguida sobre um S, barbatanas e leques vermelhos, bigodes, três pelagens (*reef*, *storm*, *kelp*). É a sétima espécie de dragão e a única do mar (`water`): 26 m/s na água, 2,4 em terra.
+- **A vida (`src/life/leviathan.js`).** Nada não tem chão: a serpente plana entre o fundo e a superfície (`band`), faz rondas, toma sol com a cabeça de fora, caça o que nada e dorme na gruta à noite. Avisa antes de brigar, como as outras. Solta respingos onde corta a água. Dados de sorteio próprios: numa caixa, os seis dragões de antes estão onde sempre estiveram.
+- **Caixas salvas** ganham as delas no primeiro mês (`spawn`), no mar fundo ou no que houver, sem gruta. Quem já vive guarda o sangue que tem: só quem nasce depois de `opt.sea` pode trazer a serpente.
+- **Grutas (`deep.js`, `grotto`).** Poço no fundo do mar, passagem alagada, uma lagoa e uma praia seca com ar, baú e tesouro. Cada parte pode ter a própria água (`pool`), e `World.pool` responde a quem nada, respira ou cai lá dentro. Só em caixas novas, com dados próprios (semente 709): 2, 3 ou 5 por tamanho.
+- **Domar e montar.** Carne jogada na água enquanto ela está calma ou fraca. Na garupa o ar dura quatro vezes mais, e ela sopra para onde se olha.
+- **Sangue Azhuran.** A serpente é um corpo como os outros no nascimento e na tela de nova vida. O povo com esse sangue não se transforma em terra firme: lutaria rastejando. Mesmo como pessoa, quem tem esse sangue segura o ar três vezes mais.
+- **Basilisk de água.** O selvagem procura um lago ou baía a até 75 m, anda pelo fundo e deita lá embaixo. O jogador com esse sangue também afunda e anda no fundo (`bed`, `plod`), sem precisar de ar.
+- **Traje de latão (`divedress`, Industrial).** Dez vezes mais ar, afunda e anda no fundo; segurar para cima enche de ar e sobe. Em terra, 30% mais lento. **Roupa e nadadeiras (`scuba`, Moderna):** oito vezes mais ar, 1,8 vez mais rápida, e nadar cansa a metade. São peças inteiras em `divegear.js`, cortadas no tear e vendidas pelo pescador.
+- **Consertado no caminho:** no celular o botão de golpe sumia dentro do barco, e não dava para pescar dali.
+- **Testes:** `seadragon` (7), ampliados `azhuran`, `dragons`, `wyrms`, `plan`, `tamer`; cenas `serpent`, `seaform`, `divers`, `linethumb`.

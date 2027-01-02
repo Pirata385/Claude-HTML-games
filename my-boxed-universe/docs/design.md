@@ -1573,3 +1573,114 @@ Pedido do dono do jogo: mais peças de armadura para todos e para cada classe, c
 - Manual e `README.md` falam das peças, do armário, das vidas e do livro novo.
 - Testes novos do 2.8: `suits`, `trail`, `guise`, `lives`, `selves`; no navegador `suits`, `dresses`, `closet`, `lives` e `waiting`.
 - Rodada completa: 1.590 testes de regras e as 148 cenas do navegador. Quatro cenas falharam na rodada e passaram repetidas: `indoors` ainda lia a vida no formato antigo do save e foi corrigida; `bred`, `hands` e `powers` dependem da velocidade da máquina.
+
+# Oceanos mais vivos, navegações e comércio (2.9.0, janeiro de 2027)
+
+Pedido do dono do jogo: um mar com recifes, algas, muito mais bichos e espécies por profundidade, em que se nada e se explora; pesca por espécie; reinos que comerciam e guerreiam com navios; o navio do próprio jogador, pirataria e serviço a um reino; a serpente marinha; equipamento de mergulho; contos de marinheiros. Oito etapas, e em cada uma se para, com um link privado para testar.
+
+**Decisões dele:** o fundo mais profundo só existe em caixas novas; anda-se pelo convés com o navio navegando; a sea serpent é selvagem e também sangue de Azhuran. O apk e o exe ficam com outra sessão.
+
+## Etapa 1: o mundo debaixo d'água
+
+- **Mergulho (`src/hero/dive.js`).** C (ou a seta para baixo) leva para baixo, Espaço traz de volta, e embaixo nada-se para onde se olha. Olhar bem para baixo e seguir em frente também mergulha. Só em água de mais de 2,1 m, nunca de um barco ou de um cavalo. Um mortal faz 2 m/s, com pressa 3,3; um semideus, 5 e 26. Parado, o corpo fica onde está.
+- **Ar (`src/mortal/lungs.js`).** É uma reserva separada do fôlego: 45 s para um humano, mais com a habilidade Breath e com a *Shell of the drowned king*, menos com pressa, mais em repouso. Avisa a 30%, e sem ar perde 7 de vida por segundo. Volta em menos de 3 s na superfície. Gills, semideuses e quem é da água não gastam nada. Nadar com calma custa menos fôlego do que antes e boiar não custa nenhum: afogar-se por cansaço é coisa de quem corre.
+- **Achado no caminho:** a magia *Walk on water* marcava um número que ninguém lia, desde que foi feita. Agora segura de pé quem a usa, a não ser que mergulhe.
+- **Fundo (`src/world/seabed.js`, `GEN_VERSION` 2).** Plataforma, talude, planície escura, fossas e montes que quase chegam à superfície, cortados depois que a terra está pronta. Máximo de 40 m na caixa pequena a 150 m na maior. Uma caixa guarda a geração em que nasceu, e os planetas dela seguem a mesma. Comparado com a 2.8.0 numa pequena, numa média e numa grande: mapas, chão e as 13 mil plantas de terra da amostra iguais, sem uma diferença.
+- **Luz (`murky`, `Depths` e `uSunk`/`uMurk` nos shaders).** A água tira primeiro o vermelho; mar azul, lagos e rios verdes e turvos. Rede de luz no raso, raios de sol até 30 m, partículas à deriva, e a superfície vista por baixo com a janela redonda de céu. Tudo isso custa duas chamadas de desenho. A câmera fica do mesmo lado da superfície que o corpo. Nuvens não se veem, e a chuva para na superfície.
+- **Plantas e corais (`src/plants/marine.js`, `src/terrain/reef.js`).** Quinze tipos novos no fim da lista: chifre-de-veado, cérebro, mesa, leque, tubos, anêmona, estrela, feather star, kelp, capim marinho, alga, pluma que brilha, cabeço de coral, e em água doce pondweed e lírio.
+  - **Onde:** corais onde é quente (T > −0,1), até perto de 27 m e sobretudo até 12; kelp onde é fresco, de 4 a 25 m; capim na areia entre eles, até 13 m; de 12 a 30 m pouca coisa; abaixo de 30 m, plumas com luz própria. Cada mundo tem as suas formas, cores e nomes, como as árvores.
+  - **Dados próprios** (sais 720 e 760): nada em terra mudou de lugar. Caixas salvas ganham tudo isso no mar raso que têm.
+  - **Cabeços são sólidos:** batem no corpo e dá para ficar de pé em cima. O resto se atravessa.
+  - **Custo no Low:** de 74 a 182 mil triângulos e até 56 chamadas de desenho. Coisas pequenas só até 48 m, o resto até 110.
+  - **Visto de fora** (`_sea` e `_into` em `manager.js`): quem está na praia vê um espelho, então a distância depende da altura do olho, 6 m mais 3,2 por metro acima da água, até 70. Nada abaixo de 11 m (kelp, 20), e sem sombras. Sem isso, uma praia ao lado de um recife custava 76 mil triângulos a mais por quadro; agora, 14 mil.
+- **Interface:** barra de ar só quando falta ar, botão *Dive* no toque, uma dica no primeiro nado, e a página *Under water* no manual. Nomes de cidades não aparecem com a câmera dentro da água.
+- **Caixa antiga de verdade:** criada e salva na 2.8.0 e aberta nesta versão no mesmo navegador: geração 1, mesmo relevo, mesmas cidades e mesma população.
+- **Povoamento:** 26 caixas médias, 60 anos, geração 1 contra 2: as mesmas primeiras cidades, e no fim 249 cidades contra 250 e 33,3 mil pessoas contra 32,9 mil. As histórias divergem porque os bichos do mar andam de outro jeito, mas o fundo novo não pesa em ninguém.
+- **Defeito antigo achado nessa conta (`chosenYear` em `court.js`):** quando a cidade de um escolhido deixava de existir, a simulação da caixa parava com um erro. Agora a pessoa se muda e o ano segue.
+- **Outro, pequeno (`stir` em `crowd.js`):** quem estava caído ou de joelhos se levantava no desenho quando alguém se assustava por perto. Agora fica como está.
+- **Testes:** `seabed`, `dive`, `reef` e um caso novo em `azrealm`; no navegador `diving`, `divethumb` e `reefs`. Com o fundo novo, a mesma semente conta outra história, e as cenas `waiting` e `office` dependiam de uma cidade certa: agora não dependem.
+
+## Etapa 2: vida no mar, nos lagos e nos rios
+
+- **Espécies (`src/creatures/sealife.js`).** 37 novas: 9 de recife (clownfish, anthias, chromis, butterflyfish, angelfish, surgeonfish, parrotfish, lionfish, grouper), 14 de mar aberto e de fundo de areia, 6 da água escura com luz própria e 8 de água doce. Uma linha por espécie: uma silhueta (`SHAPES`), cores e faixas. `body.js` ganhou as peças que faltavam: barras de cor pelo corpo, nadadeira que segue o contorno, braços de polvo, espinhos de lionfish, lâmpadas, isca luminosa, pinças e sino de água-viva. Tudo isso também serve na oficina.
+- **Nativas (`orders.js`, `waters.js`).** Oito ordens novas no fim da lista e 16 espécies por mundo, tiradas da semente da caixa. Não ocupam lugar no save e existem também nas caixas antigas.
+- **Ninguém as conta.** Têm um campo `teem` com profundidade, calor, companhia, hora e tamanho do cardume, e `wild()` as deixa fora da simulação. Por isso a história de uma caixa não muda por causa delas. `Waters.table` diz quem pode estar num ponto, e com que chance. Cardumes, bichos grandes e a pesca perguntam ao mesmo lugar.
+- **Cardumes (`src/life/shoals.js`).** O mar é dividido em quadrados de 20 m, e cada um tem seus peixes enquanto alguém está perto. Quais são depende do lugar e do mês, então quem volta logo encontra os mesmos. Peixe de cardume segue o centro em formação; peixe de recife passeia sozinho; clownfish mora numa anêmona que está mesmo lá (`plantsIn` usa a mesma malha do chão). Todos fogem de quem nada perto.
+- **Tamanho:** os miúdos são desenhados até 2,15 vezes maiores que a vida, como os corais. No tamanho real não se via nenhum.
+- **Desenho (`src/render/shoals.js`).** Uma chamada por espécie e por distância, e o shader faz o corpo nadar (`shoalMaterial`). No máximo 190, 400 ou 700 peixes, conforme a qualidade. No Low um recife inteiro fica abaixo de 200 chamadas.
+- **Bichos grandes (`wilds.js`, `crowd.js`).** Atum, raias, tartarugas, polvos e outros aparecem como os demais animais. Agora só entram no tipo de água que lhes serve: antes havia tubarão em lago. Com a câmera embaixo d'água cada um usa a sua altura na coluna; vistos de cima continuam perto da superfície.
+- **Páginas:** a lista de bichos tem recife, mar aberto, escuro e água doce, sem contagem, e a página de cada espécie diz onde procurar.
+- **Testes:** `waters` e a cena `seafish`.
+
+## Etapa 3: a pesca e o pescador
+
+- **Cada espécie é um item (`src/mortal/fish.js`).** O id diz tudo: `fish:trout`, `fish:reefkin.1x8k3fz.0.25` para uma nativa (a ordem, a semente e a estranheza de que ela é criada de novo), `+` para uma grande e `++` para um troféu. Por isso bolsas, baús, lojas e portais para outras caixas não precisam de lista nenhuma: `ITEMS` cria o item na hora (`strangers` em `items.js`) e as listas que percorrem `ITEMS` não o veem. Peso e valor saem do corpo; quem pede `fish` aceita qualquer um, o mais barato primeiro.
+- **O desenho sai do próprio corpo (`src/ui/fishart.js`).** O ícone é a malha do peixe vista de lado numa grade de 16 por 16, com as cores e faixas dele, então uma nativa tem pixel art própria sem ninguém desenhar. Na mesa e na banca é a mesma malha deitada.
+- **A linha (`src/mortal/angling.js`).** Isca, profundidade do anzol, hora e estação decidem o que morde (`bites`), perguntando à água de verdade (`Waters.table`), e um cardume ao lado do anzol conta a mais. Peixe pequeno sai na hora; os outros brigam (`Fight`): segurar recolhe e estica, soltar cede. Vermelho por 0,75 s arrebenta, frouxo por 2,6 s solta. Quem cede linha ganha sempre, quem só puxa perde tudo acima de uns 20 kg na vara simples. Vara: 14 m de fundo e uns 40 kg com paciência. Molinete (Industrial Age): 92 m.
+- **Rede, covo e arpão.** A rede fecha sobre o cardume que está mesmo ali. O covo fica na água e enche com as horas (`potted`), sem nada a simular: o que há dentro é uma conta do lugar e do tempo. Embaixo d'água dá para golpear; o arpão não perde força. Tudo funciona de um barco pequeno.
+- **Colher no fundo:** algas, esponja, coral, estrela, concha e às vezes uma pérola. Novas receitas: *fish chowder*, *seaweed rolls*, *string of pearls*, *shell box*.
+- **Álbum** na página *Skills*: quantos, o mais pesado, onde, e quantas das espécies deste mundo já se viu.
+- **O pescador.** Vende pelo nome qualquer peixe e o que o mar dá; a banca de uma cidade tem o que nada perto dela (`haulOf`); metade dos pedidos é por uma espécie daquelas águas e paga 25% a mais; bolsa e caixa de um pescador subiram de 45 e 90 para 95 e 150. O peixe morde em 55% do tempo, os grandes são mais comuns e às vezes vêm dois. Cozinheiros compram qualquer peixe pelo preço de matéria-prima.
+- **Habilidade nova:** *Fishing*, no lugar de *Hunting* para quem pesca.
+- **Testes:** `fish` (10) e a cena `angling`.
+
+## Etapa 4: a sea serpent, as grutas e o equipamento de mergulho
+
+- **O corpo (`dragons.js`, `serpent`).** 19 metros, sem asas e sem patas: cabeça erguida sobre um S, barbatanas e leques vermelhos, bigodes, três pelagens (*reef*, *storm*, *kelp*). É a sétima espécie de dragão e a única do mar (`water`): 26 m/s na água, 2,4 em terra.
+- **A vida (`src/life/leviathan.js`).** Nada não tem chão: a serpente plana entre o fundo e a superfície (`band`), faz rondas, toma sol com a cabeça de fora, caça o que nada e dorme na gruta à noite. Avisa antes de brigar, como as outras. Solta respingos onde corta a água. Dados de sorteio próprios: numa caixa, os seis dragões de antes estão onde sempre estiveram.
+- **Caixas salvas** ganham as delas no primeiro mês (`spawn`), no mar fundo ou no que houver, sem gruta. Quem já vive guarda o sangue que tem: só quem nasce depois de `opt.sea` pode trazer a serpente.
+- **Grutas (`deep.js`, `grotto`).** Poço no fundo do mar, passagem alagada, uma lagoa e uma praia seca com ar, baú e tesouro. Cada parte pode ter a própria água (`pool`), e `World.pool` responde a quem nada, respira ou cai lá dentro. Só em caixas novas, com dados próprios (semente 709): 2, 3 ou 5 por tamanho.
+- **Domar e montar.** Carne jogada na água enquanto ela está calma ou fraca. Na garupa o ar dura quatro vezes mais, e ela sopra para onde se olha.
+- **Sangue Azhuran.** A serpente é um corpo como os outros no nascimento e na tela de nova vida. O povo com esse sangue não se transforma em terra firme: lutaria rastejando. Mesmo como pessoa, quem tem esse sangue segura o ar três vezes mais.
+- **Basilisk de água.** O selvagem procura um lago ou baía a até 75 m, anda pelo fundo e deita lá embaixo. O jogador com esse sangue também afunda e anda no fundo (`bed`, `plod`), sem precisar de ar.
+- **Traje de latão (`divedress`, Industrial).** Dez vezes mais ar, afunda e anda no fundo; segurar para cima enche de ar e sobe. Em terra, 30% mais lento. **Roupa e nadadeiras (`scuba`, Moderna):** oito vezes mais ar, 1,8 vez mais rápida, e nadar cansa a metade. São peças inteiras em `divegear.js`, cortadas no tear e vendidas pelo pescador.
+- **Consertado no caminho:** no celular o botão de golpe sumia dentro do barco, e não dava para pescar dali.
+- **Testes:** `seadragon` (7), ampliados `azhuran`, `dragons`, `wyrms`, `plan`, `tamer`; cenas `serpent`, `seaform`, `divers`, `linethumb`.
+
+## Etapa 5: portos, navios, comércio e guerra naval
+
+- **Portos (`src/life/seaways.js`, `decks.js`).** A cidade procura mar a até ~250 m (`havenOf`), faz a estrada até lá e constrói um píer de 24 m com cabeça de 10 m; sobre ele, a partir da Age of Sails, um cais com guindaste e, ao lado, o estaleiro (`slip`, sempre a 17 m ou mais da linha do píer). Vagas: duas no cais e seis ao largo (`berths`), com o canal de entrada livre. Nada do que o jogador construiu sai do lugar. Medido: de 4 a 8 portos numa caixa média ou grande, onde antes só 0 ou 1 par de cidades se ligava por mar.
+- **Nove classes (`src/life/ships.js`, desenho em `src/build/ships.js`).** Sloop, brig, galleon; steamer, ironclad; trawler, freighter, patrol, destroyer. Uma tabela só descreve conveses, escadas, casas, mastros, canhões, leme e escotilha, e é dela que saem o modelo, as regras e o chão onde se anda. Barcos de pesca: canoa, barco a remo, smack, trawler.
+- **Frotas (`src/life/fleets.js`).** Navios são registros do mundo (`life.ships`), salvos com ele: mercantes vão de porto em porto pela água (`findPath`), ficam de 4 a 11 horas no cais e enriquecem os dois lados; navios de guerra patrulham, bloqueiam o porto inimigo, caçam mercantes e pegam exércitos na travessia; duelos se decidem pela força do casco e dos canhões, e quem perde afunda e deixa um naufrágio (`life.wrecks`, no máximo 14). Até 18 navios por mundo. Todo sorteio é próprio (`hash2`).
+- **Equilíbrio (6 sementes, 50 a 60 anos, contra a 2.8.0):** população e número de cidades iguais. O comércio marítimo começou rendendo demais (riqueza 651 contra 427) e foi reduzido a um terço.
+- **O desenho em movimento (`src/life/shipping.js`).** Suaviza a rota, guarda a direita, desvia, balança com o vento, arria as velas no porto, aponta torres, troca bordadas com fumaça e estrondo, e afunda em 16 segundos. Barcos dos pescadores saem ao amanhecer e voltam à tarde.
+- **Mercadorias (`src/life/cargo.js`).** Dezesseis cargas por caixote. Cada porto produz três e procura quatro, conforme a terra, a estação, a era e o que se vendeu por último.
+- **Escritório do porto (`src/ui/harbour.js`).** *Ships* (quem está no cais e quem é esperado, com cotas na carga: o ganho é pago quando o navio vende, e o que afunda se perde), *Prices* e *Passage*. O mapa tem a camada *At sea*.
+- **Testes:** `fleets` (10), ampliados `routes`, `build`, `decks`; cenas `harbours` e `ports`.
+
+## Etapa 6: o navio do jogador
+
+- **Regras (`src/life/captain.js`).** É um registro em `life.ships` como os outros, com `r: 'own'` e `mine`, que nenhuma regra dos reinos toca. Comprar, tripular (salário por dia; sem pagamento metade vai embora), melhorias (cobre, costelas, porão, canhões), pintura, bandeira, conserto, rede de arrasto. `steer` move o casco: velas, leme, vento, encalhe e choque entre cascos. Está dentro do save.
+- **O convés que anda (`src/mortal/aboard.js`).** Em cada quadro: `before` move os navios próprios e leva o herói junto, guardando onde ele está em metros do navio (`u`, `w`, altura); o passo normal do herói anda sobre isso; `after` refaz a posição. O mesmo vale para qualquer navio, então dá para viajar no convés de um mercante. Inclinação do casco entra na conta (`out`, `within`).
+- **A bordo:** tripulantes em seus postos, escotilha (porão), leme, rede, descer em terra, remar do cais até o ancoradouro e de volta. Pular faz passar por cima da amurada. Quem salvou no convés acorda no convés.
+- **Ao leme** a câmera sobe e se afasta; embaixo da bússola aparecem velas, nós e casco. W e S mudam as velas aos poucos, em vez de acelerar.
+- **Comércio:** portos do mesmo mar se especializam (`trades`): nenhum produz só o que todos produzem, e metade do que um procura é o que outro tem de sobra. Medido: quase todo porto ligado tem uma rota que paga de 30% a 70% por viagem.
+- **Testes:** `captain` (8); cena `captain`.
+
+## Etapa 7: pirataria, recompensas, serviço no mar e naufrágios
+
+- **Duelos com o jogador dentro (`src/life/duel.js`).** Enquanto luta, um navio do mundo fica "vivo" (`l.live`, nunca salvo): rumo, velas e canhões próprios, e as regras dos reinos não tocam nele. Bordadas de lado, torres para qualquer lado, recarga de 6,5 s, bala com gravidade. Acerto abaixo da amurada abre o casco, acima rasga as velas. Mercante foge, pirata e marinha procuram mostrar um lado; quem não tem chance arria a bandeira. Ao fim o navio volta à sua vida (`calm`).
+- **A batalha vista do convés (`src/mortal/battle.js`).** Pertence a quem está a bordo (`aboard.battle`): mira pelo lado para onde se olha, com ajuda; balas desenhadas como coisas; um canhão sozinho para quem está a pé ao lado dele. Piratas vêm a menos de 190 m; a marinha, com preço acima de 40 ou inimiga do reino a que se serve; com preço acima de 120, um navio é mandado atrás do jogador. Três saques bastam para que os piratas o deixem em paz.
+- **Abordagem (`src/mortal/boarding.js`).** Com os dois navios devagar e perto, ganchos puxam um ao outro em 2,6 s. A luta acontece em metros do convés, sobre uma grade de meio metro tirada da mesma tabela do navio (`Boards`, caminho por largura, escadas incluídas). Golpes, armas e feridas são os do resto do jogo; quem é empurrado para fora some no mar. Cada figura vale por uma parte da tripulação. Com um terço de pé, os outros se rendem.
+- **O vencido:** levar o baú e os caixotes, ficar com o navio (custa a tripulação mínima, e alguém precisa aceitar o navio no porto), deixar ir ou afundar. Carga roubada fica marcada (`s.hot`): porto paga metade, o receptador 85%.
+- **Piratas do mundo (`src/life/pirates.js`).** De um a três por caixa, conforme os mercantes que há; saem de enseadas escondidas (`covesOf`, a mais de 130 m de cidade ou porto), rondam as rotas, roubam, voltam para vender. Medido: 2 a 3 roubos por ano, e a marinha afunda de 3 a 19 deles em 20 a 30 anos, sem que os mercantes acabem.
+- **Enseadas (`src/mortal/coves.js`).** Fogueira, barracas, caixotes e três pessoas: o receptador compra sem perguntar, arranja tripulantes, remenda o casco e faz sumir o preço por uma cabeça (por 25% a mais). Ficam no mapa depois de achadas.
+- **Carta de corso (`src/mortal/marque.js`).** Aba *Service* do porto. Quatro postos (*Privateer*, *Captain of the realm*, *Commodore*, *Admiral*), pagos por dia e com desconto nos estaleiros. Ordens do dia: levar carga do reino, caçar um pirata com nome, tomar navios do inimigo, mostrar a bandeira. Carga do reino que some vira preço pela cabeça.
+- **Naufrágios:** o que afunda fica no fundo, inclinado conforme o chão (`lie`), com seis décimos da carga e o baú. Procura-se mergulhando; caixotes só sobem se houver um navio próprio por cima.
+- **Testes:** `seafight` (10); cenas `seafight` e `coves`.
+
+## Etapa 8: contos de marinheiros, som e fechamento
+
+- **Categoria nova, *Sailor’s tale* (`tales.js`).** Seis contos, da Age of Sails em diante (*The Bell Under the Bay* só com capacetes de mergulho): a serpente que cresce a cada vez que é contada, um tripulante a mais, a corda com três nós de vento, o pirata que dava recibo, o sino na baía e o navio que não queria afundar. Cidade com porto tem mais deles nas estantes (`caseOf`), e pescadores, tripulações e quem está no píer contam de cor (*Tell me of the sea*, `reader.told`).
+- **Regra da casa:** uma história nova em cada uma das 14 categorias e seis vidas novas em `lives.js` (prático do porto, mergulhador, contrabandista, um de sangue comprido, quem nadava na frente das carroças, vigia de mastro).
+- **Som (`src/audio`).** Debaixo d'água há um murmúrio com bolhas e estalos do recife (`below`), e tudo o que vem de cima fica abafado por um único filtro; a respiração solta bolhas, e no mar fundo uma baleia se ouve de longe. No convés a madeira range conforme a velocidade.
+- **Música.** Dois climas novos: *reef* (até 26 m) e *sail* (navegando). Abaixo disso toca *deep*, e luta no mar usa *war*.
+
+## Ajustes depois do teste
+
+- **O dragão domado que sumia.** O campo `a.game` tinha dois donos: a caça de um dragão selvagem guardava ali a presa, e `_heel` (`fight.js`) lia o mesmo campo como brincadeira de criança. Um dragão domado depois de ter caçado "brincava" para sempre: ficava parado onde estava, não podia ser montado, e como o corpo dele ainda existia nenhum novo era criado. Só reabrir a caixa resolvia. A presa agora é `a.quarry`.
+- **Sumiço com o jogador mergulhando ou bem acima do chão:** quem segue em terra era trazido para perto a cada quadro, e cada vez começava transparente. Agora isso não acontece com o jogador debaixo d'água ou no alto, e espera 9 s entre uma vez e outra.
+- **Rede de segurança (`Keep._astray`):** quem devia seguir e está a mais de 75 m por mais de 10 s sem motivo, ou está em lugar nenhum, recomeça ao lado do jogador.
+- **Chão sobre fundo abaixo do nível zero (`Crowd._tread`):** sem tábuas por perto a resposta era `null`, e `null > -9` é verdadeiro. Todo corpo que nadava ou voava ali tinha um chão inválido.
+- **Guardar uma vida (`away`).** Ao sair de uma vida (para o deus, para o avatar ou para outra vida) o jogador escolhe: ela *fica no mundo*, como antes, ou *é guardada*. Guardada, não está no mundo nem ela nem os animais, o lugar dela na vila fica vazio, os anos não contam e nada a alcança; volta como estava. A escolha fica lembrada em `settings.safe` e vale também ao fechar a caixa durante uma vida. Regras em `lived` (`book.js`) e `Selves.refresh`.
+- **O que é da cidade (`among`, `district.js`).** `inTown` mede até a construção mais distante, e com portos a até 250 m isso virava um círculo enorme em que a terra não abria, nada crescia e uma vida deixada contava como moradora. Regras usam agora `among`: as ruas, e o porto por si. `inTown` continua para procurar construções.

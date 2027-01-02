@@ -6,6 +6,7 @@ import { MOST, others, full } from '../mortal/lives.js';
 import { classOf } from '../mortal/classes.js';
 import { ITEMS } from '../mortal/items.js';
 import { titleOf } from '../life/races.js';
+import { saveSettings } from '../save/settings.js';
 import { ICON } from './icons.js';
 import { el } from './dom.js';
 const GROUND = [150, 118, 84], SIZE = 64;
@@ -19,14 +20,19 @@ export class LivesUi {
   what(m) { const C = classOf(m); return `${m.sex ? 'Woman' : 'Man'} of ${Math.floor(m.age)}, ${C ? C.n : titleOf(this.M.job(m.job), m.cul)}`; }
   // ---- the cards
   // The picture is made after the page is there, one after the other.
-  card(q, o = {}) { const c = el('canvas', { width: SIZE, height: SIZE, 'aria-hidden': 'true' }); this.queue.push([c, q]); return el('button', { class: 'life', 'data-life': String(q.uid), 'aria-current': o.now ? 'true' : null, disabled: !!o.now, onclick: () => this.pick(q) }, c, el('b', {}, q.name), el('span', {}, this.what(q)), el('span', { class: 'at' }, o.now ? 'You are here' : `Waits ${this.M._where(q)}`)); }
+  card(q, o = {}) { const c = el('canvas', { width: SIZE, height: SIZE, 'aria-hidden': 'true' }); this.queue.push([c, q]); return el('button', { class: 'life', 'data-life': String(q.uid), 'aria-current': o.now ? 'true' : null, disabled: !!o.now, onclick: () => this.pick(q) }, c, el('b', {}, q.name), el('span', {}, this.what(q)), el('span', { class: 'at' }, o.now ? 'You are here' : `${o.away ? 'Put away safely' : 'Waits'} ${this.M._where(q)}`)); }
   _plain(ic, name, say, fn, off = false) { return el('button', { class: 'life plain', onclick: fn, disabled: off }, el('i', { html: ICON[ic] }), el('b', {}, name), el('span', {}, say)); }
   _faces() { const go = () => { const n = this.queue.shift(); if (!n || !n[0].isConnected) return; try { const L = n[2] || this.r.likeness(n[1]); this.app.living.portraits.person(n[0], L.dress, L.blood, GROUND, 1, 0, 0.8); } catch (e) { console.error(e); } requestAnimationFrame(go); }; requestAnimationFrame(go); }
   aged(q) { return lived(q, this.M.l.year).me; }
-  list() { this.queue = []; const now = this.me; return [...(now ? [this.card(now.serialize(), { now: true })] : []), ...others(this.S, now).map((q) => this.card(this.aged(q)))]; }
+  list() { this.queue = []; const now = this.me; return [...(now ? [this.card(now.serialize(), { now: true })] : []), ...others(this.S, now).map((q) => this.card(this.aged(q), { away: !!q.away }))]; }
   _new() { const no = this.full; return this._plain('mortal', 'A new life', no ? `${MOST} lives are as many as one world holds.` : 'Without powers: fight, trade, build, love, and die once.', () => { this._shut(); this.M.newLife(); }, no); }
   _past() { const P = this.S.past; return P.length ? el('details', { class: 'past' }, el('summary', {}, 'Past lives'), ...P.slice(0, 12).map((q) => el('p', {}, el('b', {}, q.name), `, died at ${q.age} ${endOf(q.by)}, year ${Math.floor(q.y)}. ${q.done} ${q.done === 1 ? 'task' : 'tasks'} done.`))) : null; }
   _shut() { this.M.wasLock = false; if (this.ui.modal) this.ui.modal.gone = null; this.ui.closeModal(); }
+  // What becomes of the life one goes out of: it lives on in the world, or is out of it until one comes back. The last answer is kept.
+  meanwhile(short = false) {
+    const a = this.app, n = this.me.name, note = el('p', { class: 'note', role: 'status' }), say = () => { note.textContent = a.settings.safe ? `Out of the world until you come back: nobody meets ${n}, no time passes, and nothing can happen to ${n} or the animals.` : `${n} lives on as one of the people, grows older, and can be hurt or die like anybody else.`; }; say();
+    return el('div', { class: 'meanwhile' }, this.ui.choice(`Meanwhile, ${n}`, [['world', 'stays in the world'], ['safe', 'is put away safely']], a.settings.safe ? 'safe' : 'world', (v) => { a.settings.safe = v === 'safe'; saveSettings(a.settings); say(); }), short ? '' : note);
+  }
   // From above: into whom?
   come() {
     const ui = this.ui; ui.dialog('come wide', 'Come down', el('div', { class: 'lives' }, this._plain('body', 'The god', 'In a body, with flight, heat vision and strength. Nothing can hurt you.', () => { ui.closeModal(); ui.descendAs(); }), ...this.list(), this._new()), el('p', { class: 'note' }, 'To live the life of somebody who is already here, tap that person and choose “Live this life”.'), this._past()); ui.modal.mine = 'come'; this._faces();
@@ -34,7 +40,7 @@ export class LivesUi {
   // Out of a body that lives: into whom?
   change() {
     const r = this.r, H = this.M.H; if (!r.on || (this.ui.modal && this.ui.modal.mine === 'lives')) return; const no = r.mortal ? H.bound() : ''; if (no) { this.M.say(no, true); return; }
-    this.M.sheet('lives', 'wide', 'Change life', el('div', { class: 'lives' }, ...this.list(), this._plain('body', 'The god', r.mortal ? 'Up again, above the world.' : 'Out of this body, above the world.', () => { this._shut(); r.rise(); }), this._new())); this._faces();
+    this.M.sheet('lives', 'wide', 'Change life', el('div', { class: 'lives' }, ...this.list(), this._plain('body', 'The god', r.mortal ? 'Up again, above the world.' : 'Out of this body, above the world.', () => { this._shut(); r.rise(); }), this._new()), r.mortal ? this.meanwhile() : ''); this._faces();
   }
   // One of them was chosen. What danger there was when the page was opened may have come since.
   // at: where that body is at this moment, if it was the body that was chosen. From the list one comes back to where one left.
@@ -54,7 +60,7 @@ export class LivesUi {
       opts.replaceChildren(el('div', { class: 'grid' }, ...L.map((i) => M.slot(i, m.spare(i), () => hand(i)))), ...[10, 100, 1000].filter((n) => m.gold >= n).map((n) => btn(`Give ${n.toLocaleString('en')} coins`, () => coins(n))), btn('That is all', back));
     };
     const back = () => { opts.replaceChildren(btn('I have something for you', give), btn('Live this life', () => { const at = a.role === 'home' ? null : a; M.close(); this.pick(q, at); }, 'main'), btn('Goodbye', () => M.close())); };
-    M.sheet('talk', 'talk', q.name, el('div', { class: 'whohead' }, el('span', {}, this.what(this.aged(q)))), line, opts); say(one([`${m.name}. I know how you stand when you want something. I stand the same way.`, 'It is strange to look at you. Like a mirror that has had a different week.', `You have been away for a while. I have been ${a.camp ? 'keeping the fire going' : night ? 'sleeping, mostly' : 'living, mostly'}.`, 'Everything is where you left it. I have touched nothing but the bread, and then I put it back.'])); back(); this.app.sound.play('step', 0.3);
+    M.sheet('talk', 'talk', q.name, el('div', { class: 'whohead' }, el('span', {}, this.what(this.aged(q)))), line, opts, this.meanwhile(true)); say(one([`${m.name}. I know how you stand when you want something. I stand the same way.`, 'It is strange to look at you. Like a mirror that has had a different week.', `You have been away for a while. I have been ${a.camp ? 'keeping the fire going' : night ? 'sleeping, mostly' : 'living, mostly'}.`, 'Everything is where you left it. I have touched nothing but the bread, and then I put it back.'])); back(); this.app.sound.play('step', 0.3);
   }
   // ---- one of them has died while nobody was in that body
   // q: who, by: of what, g: the grave. A tap leads there: on the map, or with the eye of the god.

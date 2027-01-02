@@ -3,6 +3,7 @@
 // The order of the list is the order in which things were laid down: what came later lies on top. Pure rules: no drawing.
 import { ITEMS } from '../mortal/items.js';
 import { STONES, blend } from '../mortal/heat.js';
+import { inOrder } from '../mortal/fish.js';
 export const TURNS = 16, STACK = 64, OLD = 99 /* as many as there were in one before 2.7.2 */, TRUNK = { w: 0.88, d: 0.44, most: 60, big: 0.18 };
 // w: half of the board, y: the boards from below, z: where things stand on them, front: the edge of the boards, h, d: of the piece of furniture
 export const SHELVES = {
@@ -13,6 +14,9 @@ export const SHELVES = {
 const fin = Number.isFinite, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turn = (r) => ((Math.round(r) % TURNS) + TURNS) % TURNS, mm = (v) => Math.round(v * 1000);
 // ---- how many. The same kind may lie in several places.
 export const countIn = (l, id) => l.reduce((n, e) => n + (e[0] === id ? e[1] : 0), 0);
+// The same for whoever means any kind by fish (mortal/fish.js).
+export const anyIn = (l, id) => (id === 'fish' ? inOrder(l).reduce((n, k) => n + countIn(l, k), 0) : countIn(l, id));
+export function takeAny(l, id, n) { if (id !== 'fish') return takeOut(l, id, n); let got = takeOut(l, 'fish', n); for (const k of inOrder(l)) if (got < n) got += takeOut(l, k, n - got); return got; }
 // Takes n of a kind out, from where it was laid last. Returns how many there were.
 export function takeOut(l, id, n) { let left = n; for (let i = l.length - 1; i >= 0 && left > 0; i--) { const e = l[i]; if (e[0] !== id) continue; const k = Math.min(left, e[1]); e[1] -= k; left -= k; if (!e[1]) l.splice(i, 1); } return n - left; }
 // Out of an old save: what is more than a stack goes beside it as long as there is room. What finds none stays, so that nothing is

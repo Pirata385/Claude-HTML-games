@@ -3,7 +3,7 @@
 // They never stop anybody or open their mouths first; whoever talks to them meanwhile hears what they came for.
 //   a.call: { t: seconds they still wait, near: they are there, late: seconds on the way, r: what they came for }
 import { WED } from './kin.js';
-import { inTown } from '../life/district.js';
+import { among } from '../life/district.js';
 import { NIGHT } from '../inside/folk.js';
 import { SPECIES } from '../creatures/species.js';
 import { TINY } from './small.js';
@@ -18,7 +18,7 @@ export class Callers {
   busy() { const H = this.H, h = H.h; if (!H.m || !h || H.dying || H.asleep || H.dragon.on || h.boat || h.mode !== 'walk' || H.trials.on || (H.r.depth > 2 && !this.V.on)) return true; return H.L.crowd.list.some((a) => a.hate > 0 && !a.dead && Math.hypot(a.x - h.x, a.z - h.z) < 30 && Math.abs(a.y - h.y) < 6); }
   // Who could come just now.
   free() {
-    const H = this.H, h = H.h, V = this.V, C = H.L.crowd, l = H.L.life, ok = (a) => this.mine(a) && a.type === 'p' && !a.game && !a.dead && !a.gone && !(a.fear > 0) && !(a.daze > 0) && !(a.stun > 0) && a.age >= 3; if (V.on) return V.folk.filter((a) => ok(a) && !a.goes && a.act !== 'sleep'); if (NIGHT(H.app.time)) return []; const t = l.towns.find((q) => inTown(q, h.x, h.z, 80)); if (!t || l.units.some((u) => u.state === 'siege' && u.to === t.id)) return []; return C.list.filter((a) => ok(a) && a.town === t && !a.role && !a.held && !a.v && !a.city && Math.hypot(a.x - h.x, a.z - h.z) < 110);
+    const H = this.H, h = H.h, V = this.V, C = H.L.crowd, l = H.L.life, ok = (a) => this.mine(a) && a.type === 'p' && !a.game && !a.dead && !a.gone && !(a.fear > 0) && !(a.daze > 0) && !(a.stun > 0) && a.age >= 3; if (V.on) return V.folk.filter((a) => ok(a) && !a.goes && a.act !== 'sleep'); if (NIGHT(H.app.time)) return []; const t = l.towns.find((q) => among(q, h.x, h.z, 80)); if (!t || l.units.some((u) => u.state === 'siege' && u.to === t.id)) return []; return C.list.filter((a) => ok(a) && a.town === t && !a.role && !a.held && !a.v && !a.city && Math.hypot(a.x - h.x, a.z - h.z) < 110);
   }
   send(a) { a.call = { t: STAY, near: false, late: 0, r: Math.random() }; a.hide = false; a.there = false; a.route = null; if (a.act === 'inside') a.act = ''; if (a.role === 'home') { if (a.act === 'seat' && this.V.on) this.V._up(a); a.way = null; a.at = null; a.spot = null; } this.now = a; this.last = this.H._key(a); }
   // Something has happened: do not wait long.

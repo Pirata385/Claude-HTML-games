@@ -2,15 +2,15 @@
 // drawing; everything they touch goes through this. L: Living
 import { exhale } from '../render/exhale.js';
 import { U } from '../render/shaders.js';
-import { inTown } from './district.js';
+import { among } from './district.js';
 import { metalOf } from '../mortal/items.js';
 import { clamp } from '../core/noise.js';
 const DRY = { h: -1e5, water: -1e6 };
 export function meansOf(L) {
-  const a = L.app, V = () => U.uVex.value, under = () => a.rider.on && (a.rider.depth > 2 || a.rider.visit.on), firm = (x, z, r) => !under() && Math.max(Math.abs(x), Math.abs(z)) < (L.world.wrap ? 1e9 : L.world.edge - r - 2) && !L.life.towns.some((t) => inTown(t, x, z, r + 26) || Math.hypot(t.x - x, t.z - z) < r + 20), near = (x, z, far) => Math.max(0, 1 - Math.hypot(a.gfx.cam.position.x - x, a.gfx.cam.position.z - z) / far); return {
+  const a = L.app, V = () => U.uVex.value, under = () => a.rider.on && (a.rider.depth > 2 || a.rider.visit.on), firm = (x, z, r) => !under() && Math.max(Math.abs(x), Math.abs(z)) < (L.world.wrap ? 1e9 : L.world.edge - r - 2) && !L.life.towns.some((t) => among(t, x, z, r + 26) || Math.hypot(t.x - x, t.z - z) < r + 20), near = (x, z, far) => Math.max(0, 1 - Math.hypot(a.gfx.cam.position.x - x, a.gfx.cam.position.z - z) / far); return {
     get crowd() { return L.crowd; }, rnd: Math.random, fx: { emit: (k, x, y, z, n, o) => L.fx.emit(k, x, y * V(), z, n, o), ray: (p, w, c, t) => L.fx.ray(p.map((q) => [q[0], q[1] * V(), q[2]]), w, c, t), pillar: (...q) => { if (L.fx.pillar) L.fx.pillar(...q); } }, sound: (name, k, x, z) => { const n = near(x, z, 110); if (n > 0.03) a.sound.play(name, k, n); }, flame: (...q) => { if (L.tongues.length < 60) L.tongues.push(q); },
     density: (x, y, z) => L.world.density(x, y, z), sample: (x, z) => (a.rider.on && a.rider.visit.on ? DRY /* a house has no sea */ : L.world.sample(x, z, 1)), firm, ignite: (x, z, r) => { if (!under()) L.sky.ignite(x, z, r); }, quench: (x, z, r) => { if (!under()) L.sky.quench(x, z, r); }, breath: (g, J, dt, first) => exhale(L, g, J, dt, first), glow: (x, y, z) => { L.lamps = L.lamps || []; L.lamps.push([x, y - 0.6, z, 12]); },
-    grow: (x, z, r) => { if (under() || L.life.towns.some((t) => inTown(t, x, z, 4)) || (L.world.m.params.planet && L.world.m.params.planet.dead)) return; L.wrath._shape('regrowth', (s) => { for (let i = 0; i < 2; i++) s('forest', x, z, r, 1); }); },
+    grow: (x, z, r) => { if (under() || L.life.towns.some((t) => among(t, x, z, 4)) || (L.world.m.params.planet && L.world.m.params.planet.dead)) return; L.wrath._shape('regrowth', (s) => { for (let i = 0; i < 2; i++) s('forest', x, z, r, 1); }); },
     cut: (x, y, z, d) => { for (const q of a.terrain.treesNear(x, z, 1.1)) { const p = a.terrain.propAt(q[0], q[1]); if (!p || Math.hypot(p.x - x, p.z - z) > 1.1) continue; const F = L.woods.flora[p.type], s = L.woods.shape(p); if (!['tree', 'palm'].includes(F.kind) || !s || !(s.s > 0.9) || y - p.y > F.tall * p.scale * 0.6 || y < p.y - 1) continue; if (F.girth * p.scale > 0.75) { L.fx.emit('chip', p.x, y * V(), p.z, 8, { speed: 3 }); return true; } L.woods.topple(p, p.x - d[0], p.z - d[2]); L.fx.emit('leaf', p.x, (y + 2) * V(), p.z, 12, { spread: 1, speed: 2 }); return true; } return false; },
     // The player is thrown, or loses the ground under the feet for a moment.
     fling: (v, hold) => { const r = a.rider, h = r.on && r.hero; if (!h || !r.mortal || r.hands.dying || h.boat) return; const k = r.hands.dragon.on ? 0.35 : r.hands.mount ? 0.3 : 1; if (v[0] || v[1] || v[2]) { h.vx += v[0] * k; h.vz += v[2] * k; h.vy = Math.max(h.vy, Math.min(12, v[1] * k)); if (v[1] * k > 2) h.ground = false; r.hands.soft = 0; } if (hold) r.hands.snare = Math.max(r.hands.snare || 0, hold); },

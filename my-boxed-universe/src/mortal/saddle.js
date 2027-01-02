@@ -17,7 +17,7 @@ export const barred = (id) => (SPECIES[id] && strong(SPECIES[id]) && armed(GENOM
 // ---- how it goes. bare: what is left of its pace without a saddle; hold: how quickly it follows (4 with a saddle)
 export const BARE = { walk: 0.85, run: 0.66, wings: 0.72, hold: 1.5 }, SLIP = 0.35, DOWN = 1.35;
 // On foot whoever flies is slow, on four or on two.
-export function paces(s, skill, saddled) { const K = 1 + skill * 0.006, b = saddled ? { walk: 1, run: 1, wings: 1 } : BARE; return { realm: s.realm, walk: s.walk * b.walk, run: Math.min(16, s.run * K) * b.run, ...(s.wings ? { wings: s.wings * K * b.wings } : {}), ...(saddled ? {} : { hold: BARE.hold }) }; }
+export function paces(s, skill, saddled) { const K = 1 + skill * 0.006, b = saddled ? { walk: 1, run: 1, wings: 1 } : BARE; return { realm: s.realm, walk: s.walk * b.walk, run: Math.min(16, s.run * K) * b.run, ...(s.wings ? { wings: s.wings * K * b.wings } : {}), ...(s.crawl ? { crawl: s.crawl } : {}), ...(saddled ? {} : { hold: BARE.hold }) }; }
 // How much practice takes off every trouble: half of it at 20.
 export const ease = (skill) => 1 / (1 + skill * 0.05);
 // Balance a moment later. b: 0..1, o: { pace: share of the top speed, spin: radians a second, air, skill }

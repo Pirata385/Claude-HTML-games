@@ -8,6 +8,8 @@
 //     big: delivered bit by bit, got: how much of it, far: town it goes to, sent (post.js), ruler: it comes from the throne,
 //     k: 'site' (w: what to build, s: where, put, blows, see mortal/townwork.js) or 'mission' (m, a, b, see mortal/envoy.js) }
 import { CALLINGS, ORDER, KNACK, asked, isWare, wanted } from '../mortal/callings.js';
+import { anyFish } from '../mortal/fish.js';
+import { haulOf } from '../mortal/haul.js';
 import { ITEMS, RECIPES } from '../mortal/items.js';
 import { isBook } from '../books/own.js';
 import { HOURS_PER_YEAR } from '../life/eras.js';
@@ -30,6 +32,8 @@ export const TOP = LEVELS.length - 1;
 export const PRICES = [['Cheap', 0.8, 0.82], ['Fair', 1, 0.62], ['Dear', 1.3, 0.38], ['Steep', 1.7, 0.17]];
 export const SHORT = 1.4; // what the town is short of is worth more
 const BUNDLE = { arrow: 12, bullet: 12, shell: 8, powder: 4, paper: 3, bread: 2, soap: 2, stick: 6, wood: 4, coal: 6, wheat: 8, cabbage: 4, berries: 6, mushroom: 5, herb: 5, feather: 5, meat: 3, hide: 3, wool: 4, flax: 5, rope: 3, cloth: 2 };
+// Small fish go by the handful, large ones one at a time.
+const bundleOf = (id) => BUNDLE[id] || (anyFish(id) ? (worthOf(id) < 6 ? 6 : worthOf(id) < 14 ? 3 : worthOf(id) < 45 ? 2 : 1) : worthOf(id) < 20 ? 2 : 1);
 const TERMS = [24, 40, 60], ASKS = 3, r3 = (v) => Math.round(v * 1000) / 1000, fin = Number.isFinite;
 export const worthOf = (id) => (isBook(id) ? 60 : ITEMS[id] ? ITEMS[id].v : 0);
 export const priceOf = (id, step = 1, short = false) => Math.max(1, Math.round(worthOf(id) * PRICES[step][1] * (short ? SHORT : 1)));
@@ -88,16 +92,18 @@ export class Shops {
   // ---- selling
   // Somebody looks at the racks. Returns { id, n, cost } or null; what: 'dear' when only the price was wrong.
   tempt(q) {
-    if (!q.goods.length) return null; const want = this.short(q), look = q.goods.filter((e) => e === this.shelf(q, e[0])) /* two stacks are not looked at twice */.sort(() => this.rnd() - 0.5).slice(0, 4); let dear = null; for (const [id, , step] of look) { const have = this.stock(q, id), s = want.includes(id), c = priceOf(id, step, s); if (c > q.purse) { dear = dear || id; continue; } if (this.rnd() > PRICES[step][2] + (s ? 0.2 : 0) + q.fame * 0.0015) { if (step > 1) dear = dear || id; continue; } const most = Math.min(have, BUNDLE[id] || (worthOf(id) < 20 ? 2 : 1), Math.floor(q.purse / c)); const n = 1 + Math.floor(this.rnd() * most); return { id, n: Math.min(n, most), cost: c * Math.min(n, most), step }; } return dear ? { dear } : null;
+    if (!q.goods.length) return null; const want = this.short(q), look = q.goods.filter((e) => e === this.shelf(q, e[0])) /* two stacks are not looked at twice */.sort(() => this.rnd() - 0.5).slice(0, 4); let dear = null; for (const [id, , step] of look) { const have = this.stock(q, id), s = want.includes(anyFish(id) ? 'fish' : id), c = priceOf(id, step, s); if (c > q.purse) { dear = dear || id; continue; } if (this.rnd() > PRICES[step][2] + (s ? 0.2 : 0) + q.fame * 0.0015) { if (step > 1) dear = dear || id; continue; } const most = Math.min(have, bundleOf(id), Math.floor(q.purse / c)); const n = 1 + Math.floor(this.rnd() * most); return { id, n: Math.min(n, most), cost: c * Math.min(n, most), step }; } return dear ? { dear } : null;
   }
   sell(q, d) { const e = this.shelf(q, d.id); if (!e || this.stock(q, d.id) < d.n || d.cost > q.purse + 1e-6) return false; const step = e[2]; this.unset(q, d.id, d.n); q.purse -= d.cost; q.till += d.cost; q.sum += d.cost; if (q.fame < 45) grow(q, [0.5, 0.32, 0.16, 0.06][step]); return true; }
   // Into the store of the shop.
   keep(q, id, n) { putIn(q.box.bag, id, n, 1e9); }
   // ---- orders
   fineOf(q, id, craft) { if (CALLINGS[q.trade].goods) return 0; const r = RECIPES.find((e) => e.out === id), d = r ? craft + KNACK - r.lvl : 0; return d < 5 ? 0 : d < 11 ? 1 : d < 19 ? 2 : 3; }
+  // Fish that somebody asks for by name: one that swims near that town. Worth more than any other, for one has to find it.
+  _byName(q, t, top) { const R = this.rnd, L = haulOf(this.life, t).filter(([id]) => ITEMS[id] && worthOf(id) <= top && ![...q.asks, ...q.orders].some((o) => o.item === id)); if (!L.length) return null; const id = L[Math.floor(R() * L.length)][0], v = worthOf(id), any = (a, b) => a + Math.floor(R() * (b - a + 1)); return { item: id, n: v < 6 ? any(6, 14) : v < 14 ? any(4, 8) : v < 45 ? any(2, 4) : 1, rare: 1.25 }; }
   // Something this trade could be asked for: { item, n, big }. rich: how much more than a day of the town it may cost; pick: 0..1, 1 for the best there is
   wishOf(q, craft, rich, pick = null) {
-    const t = this.life.town(q.town), era = this.era(q); if (!t) return null; const R = this.rnd, goods = !!CALLINGS[q.trade].goods, top = spendOf(q, t, era) * rich, l = asked(q.trade, era, craft, t.cul).filter((r) => worthOf(r.out) <= top && !q.asks.some((o) => o.item === r.out) && !q.orders.some((o) => o.item === r.out && !o.k)); if (!l.length) return null; let r = l[0]; if (pick === 1) r = l.slice().sort((a, b) => worthOf(b.out) - worthOf(a.out))[Math.floor(R() * Math.min(3, l.length))]; else { const w = l.map((e) => 1 / Math.pow(worthOf(e.out) + 12, 0.35)); let s = w.reduce((a, b) => a + b, 0) * R(); for (let i = 0; i < l.length; i++) { s -= w[i]; if (s <= 0) { r = l[i]; break; } } }
+    const t = this.life.town(q.town), era = this.era(q); if (!t) return null; if (q.trade === 'fisher' && this.rnd() < 0.5) { const o = this._byName(q, t, spendOf(q, t, era) * rich); if (o) return o; } const R = this.rnd, goods = !!CALLINGS[q.trade].goods, top = spendOf(q, t, era) * rich, l = asked(q.trade, era, craft, t.cul).filter((r) => worthOf(r.out) <= top && !q.asks.some((o) => o.item === r.out) && !q.orders.some((o) => o.item === r.out && !o.k)); if (!l.length) return null; let r = l[0]; if (pick === 1) r = l.slice().sort((a, b) => worthOf(b.out) - worthOf(a.out))[Math.floor(R() * Math.min(3, l.length))]; else { const w = l.map((e) => 1 / Math.pow(worthOf(e.out) + 12, 0.35)); let s = w.reduce((a, b) => a + b, 0) * R(); for (let i = 0; i < l.length; i++) { s -= w[i]; if (s <= 0) { r = l[i]; break; } } }
     const v = worthOf(r.out), any = (a, b) => a + Math.floor(R() * (b - a + 1)); if (goods) { /* by the basket, and now and then by the cartload */ const big = R() < 0.36; return big ? { item: r.out, n: v < 5 ? any(30, 60) : v < 12 ? any(18, 40) : v < 30 ? any(7, 16) : v < 70 ? any(3, 6) : 1, big: v < 70 ? 1 : 0 } : { item: r.out, n: v < 5 ? any(10, 26) : v < 12 ? any(8, 16) : v < 30 ? any(2, 5) : v < 70 ? any(1, 2) : 1 }; }
     return { item: r.out, n: BUNDLE[r.out] > 7 ? 24 : v < 12 ? any(4, 9) : v < 30 ? any(2, 4) : v < 90 && R() < 0.4 ? 2 : 1 };
   }
@@ -109,7 +115,7 @@ export class Shops {
   // What somebody would like to have made. who: { key, name }
   ask(q, who, craft) {
     const t = this.life.town(q.town); if (!t) return null; if (q.trade === 'builder' || q.trade === 'diplomat') { const o = this.rnd() < 0.8 ? this._special(q, who, t) : null; if (o) return o; } const o = this.wishOf(q, craft, 2.2); if (!o) return null; const h = TERMS[Math.floor(this.rnd() * TERMS.length)] + (o.big ? 24 : 0), hurry = h === TERMS[0] ? 1.15 : 1;
-    return { id: `o${Math.floor(this.life.year * 1000)}-${Math.floor(this.rnd() * 1e6)}`, item: o.item, n: o.n, ...(o.big ? { big: 1, got: 0 } : {}), pay: Math.max(4, Math.round(worthOf(o.item) * o.n * (1.45 + q.fame * 0.004) * hurry)), h, who: { key: who.key, name: who.name }, y: r3(this.life.year) };
+    return { id: `o${Math.floor(this.life.year * 1000)}-${Math.floor(this.rnd() * 1e6)}`, item: o.item, n: o.n, ...(o.big ? { big: 1, got: 0 } : {}), pay: Math.max(4, Math.round(worthOf(o.item) * o.n * (o.rare || 1) * (1.45 + q.fame * 0.004) * hurry)), h, who: { key: who.key, name: who.name }, y: r3(this.life.year) };
   }
   // The word is given: from now on the time runs.
   take(q, o) { q.asks = q.asks.filter((e) => e !== o); if (o.k === 'site') { const t = this.life.town(o.at0), w = t && nextWork(this.life, t), b = stake(this.life, t, w && w.s === o.s ? w : { t: o.w, s: o.s, ...this._lot(t, o.s) }); if (!b) return null; o.put = {}; o.blows = 0; } o.due = r3(this.life.year + o.h / HOURS_PER_YEAR); o.y = r3(this.life.year); q.orders.push(o); return o; }

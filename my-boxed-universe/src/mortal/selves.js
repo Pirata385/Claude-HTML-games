@@ -1,6 +1,7 @@
 // The lives of the player in which nobody is just now: out in the world like everybody else, with the face, the clothes, the arms and
 // the animals they were left with. In a town they live among its people, far from all towns they camp. They can be talked to, and they
-// die of whatever kills others: near the eye by what strikes the body, far from it by chance (lives.js). Belongs to stead.js.
+// die of whatever kills others: near the eye by what strikes the body, far from it by chance (lives.js). Those that were put away (away: 1)
+// are not out there at all, nor are their animals: nothing reaches them, and the place they had in a town stays empty. Belongs to stead.js.
 import { others, fate, struck, prowled, BY } from './lives.js';
 import { lived } from './book.js';
 import { Mortal } from './self.js';
@@ -9,7 +10,7 @@ import { KIN, numberOf } from './kin.js';
 import { raise } from '../life/litter.js';
 import { stalls } from '../inside/barn.js';
 import { SPECIES } from '../creatures/species.js';
-import { inTown } from '../life/district.js';
+import { among } from '../life/district.js';
 import { cityAt } from '../life/burrow.js';
 import { campAt } from '../life/camper.js';
 import { dweller } from '../life/people.js';
@@ -21,7 +22,7 @@ const fierce = (s) => s.realm === 'land' && !s.dragon && ((s.diet === 'meat' && 
 export function able(q) { const m = new Mortal(q), w = m.weapon(), g = Math.min(0.85, guardOf(m.gear) + (m.perks.guard || 0)); return { m, guard: g, dmg: Math.round(Math.max(6, w.dmg || 6)), long: (w.reach || 0) > 2, shot: w.gun ? 'gun' : w.bow ? 'bow' : '', armed: !!m.held || !!m.blood || !!m.cls, top: m.maxHp }; }
 export class Selves {
   constructor(stead) { this.S = stead; this.rnd = Math.random; this.no = new Map(); this.list = []; this.byKey = new Map(); this.clear(); }
-  clear() { this.list = []; this.byKey.clear(); this.t = 0; this.month = null; this.met = new Set(); }
+  clear() { this.list = []; this.away = []; this.byKey.clear(); this.t = 0; this.month = null; this.met = new Set(); }
   get L() { return this.S.L; } get life() { return this.S.life; } get R() { return this.L.app && this.L.app.rider; } get crowd() { return this.L.crowd; }
   // Whoever is being played, and whoever will be in a moment.
   get played() { const R = this.R; return R && R.on ? R.mortal : null; }
@@ -31,17 +32,17 @@ export class Selves {
   _num(uid) { if (!this.no.has(uid)) { const used = new Set(this.no.values()); let n = 0; while (used.has(n)) n++; this.no.set(uid, n % MANY); } return this.no.get(uid); }
   // Once one has stood somewhere, that is where one lives: among people, or in a camp.
   _entry(q, old) {
-    const l = this.life, w = this.S.world, deep = q.y < w.sample(q.x, q.z, 1).h - 3, t0 = l.towns.filter((t) => inTown(t, q.x, q.z, 60)).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0] || null, t = t0 && (!deep || (cityAt(w.deep, q.x, q.z) || { d: {} }).d.town === t0.id) ? t0 : null, at = numberOf(q.key), home = !!(t && at && at.town === t.id), i = t ? (home ? at.i : SELF + this._num(q.uid)) : -1;
+    const l = this.life, w = this.S.world, deep = q.y < w.sample(q.x, q.z, 1).h - 3, t0 = l.towns.filter((t) => among(t, q.x, q.z, 60)).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0] || null, t = t0 && (!deep || (cityAt(w.deep, q.x, q.z) || { d: {} }).d.town === t0.id) ? t0 : null, at = numberOf(q.key), home = !!(t && at && at.town === t.id), i = t ? (home ? at.i : SELF + this._num(q.uid)) : -1;
     return { ...(old && old.q === q ? old : {}), q, uid: q.uid, t, i, deep, key: t ? `t${t.id}.${i}` : `self${q.uid}`, was: at && !home ? q.key : '' };
   }
   refresh() {
-    if (!this.life) { this.list = []; this.byKey.clear(); return; } const old = new Map(this.list.map((e) => [e.uid, e])); this.list = others(this.S.book, this.played).map((q) => this._entry(q, old.get(q.uid))); this.byKey = new Map(this.list.map((e) => [e.key, e])); const C = this.crowd;
+    if (!this.life) { this.list = []; this.away = []; this.byKey.clear(); return; } const old = new Map(this.list.map((e) => [e.uid, e])), all = others(this.S.book, this.played); this.away = all.filter((q) => q.away && numberOf(q.key)).map((q) => q.key); this.list = all.filter((q) => !q.away).map((q) => this._entry(q, old.get(q.uid))); this.byKey = new Map(this.list.map((e) => [e.key, e])); const C = this.crowd;
     /* a body that somebody has gone into, or that now lives in another way, is there no longer */ for (let i = C.list.length - 1; i >= 0; i--) { const a = C.list[i], uid = a.soul || a.ward; if (!uid || a.dead) continue; const e = this.get(uid), me = this.played; if (me && me.uid === uid) { C.list.splice(i, 1); if (C.byKey.get(a.key) === a) C.byKey.delete(a.key); } else if (!e || (a.soul && a.role !== 'home' && a.key !== e.key)) C.dismiss(a); }
   }
   // For the crowd (life/crowd.js): the numbers of those who live in a town, the places there that stand empty because somebody is elsewhere,
   // and who has a number.
   in(town) { return this.list.filter((e) => e.t && e.t.id === town).map((e) => e.i); }
-  out(town) { const o = this.list.filter((e) => e.was && numberOf(e.was).town === town).map((e) => e.was); return o; }
+  out(town) { return [...this.list.filter((e) => e.was).map((e) => e.was), ...this.away].filter((k) => numberOf(k).town === town); }
   who(t, i) { const e = this.byKey.get(`t${t.id}.${i}`); return e ? this.record(e) : null; }
   record(e) { const q = e.q, h = e.t && this.S.homes && this.S.homes.of(e.t), lord = q.blood && e.t && e.i >= 0 && e.i < SELF ? dweller(this.life, e.t, e.i) : null /* who sits on a throne of the Azhurans goes on doing so */, at = e.i >= KIN && e.i >= 0 ? this.S.kin.who(e.i) : null; return { cul: q.cul, name: q.name, sex: q.sex, age: Math.floor(q.age + Math.max(0, this.life.year - (q.left || this.life.year))), job: q.job === 'child' ? 'gatherer' : q.job, roll: q.roll, house: h && h.l > 0 ? h.s : null, ...(lord && lord.seat && lord.roll === q.roll ? { seat: lord.seat, job: lord.job, ...(lord.house ? { house: lord.house } : {}) } : {}), gifts: q.gifts || [], ...(at ? { kin: at.kin } : {}), ...(q.blood ? { blood: q.blood } : {}), soul: q.uid }; }
   // ---- bodies

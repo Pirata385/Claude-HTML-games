@@ -4,7 +4,7 @@
 //   m.trip: { told: year in which it was said, y: year in which one left, or went too far without having said so, lv: how worried they are, back: what waits at home }
 //   back: { d: days away, told, lv, y: year of the return, soup, gift: still to be given, met: those who have had their say }
 import { HOURS_PER_YEAR } from '../life/eras.js';
-import { inTown } from '../life/district.js';
+import { among } from '../life/district.js';
 import { keyOf, ageOf } from './kin.js';
 import { DAY } from '../life/calendar.js';
 export { DAY };
@@ -18,7 +18,7 @@ export class Absence {
   get year() { return this.H.L.life.year; }
   // Those who stay at home: [{ key, kind: 'wed' or 'kid', name, town, age }]. Whoever walks along misses nobody.
   family() { const H = this.H, m = H.m, o = [], C = H.L.crowd, T = m.spouse && m.ties[m.spouse], w = T && T.who; if (w && m.friend !== m.spouse && !H.S.lost.includes(m.spouse)) o.push({ key: m.spouse, kind: 'wed', name: w.name, town: C.wed && C.wed.key === m.spouse ? C.wed.town : w.town, age: 30 }); for (const k of H.S.kin.of(m.uid)) if (keyOf(k) !== m.friend) o.push({ key: keyOf(k), kind: 'kid', name: k.name, town: k.town, age: ageOf(k, this.year) }); return o; }
-  at(q) { const t = this.H.L.life.town(q.town), h = this.H.h; return !!t && inTown(t, h.x, h.z, 90); }
+  at(q) { const t = this.H.L.life.town(q.town), h = this.H.h; return !!t && among(t, h.x, h.z, 90); }
   // How far a place is from the nearest of the towns where the family lives.
   gap(F, x, z) { const l = this.H.L.life, w = this.H.w || l.w, way = (a, b) => (w && w.way ? w.way(a, b) : b - a); let m = Infinity; for (const q of F) { const t = l.town(q.town); if (t) m = Math.min(m, Math.hypot(way(t.x, x), way(t.z, z))); } return m; }
   // Would they miss somebody who goes there? Not when they know, and not within a kilometre.

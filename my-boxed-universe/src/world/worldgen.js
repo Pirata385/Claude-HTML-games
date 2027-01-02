@@ -2,8 +2,11 @@
 import { seedFrom, hash2, Rng } from '../core/rng.js';
 import { noise2, fbm2, ridge2, clamp, smooth } from '../core/noise.js';
 import { B, BIOMES, climateBiome } from './biomes.js';
+import { sink } from './seabed.js';
 
-export const GEN_VERSION = 1;
+// 2: the sea has a shelf, a slope and a deep (seabed.js). A box keeps the generation it was made with, or its sea would
+// change under what stands in it; params.gen says which one is wanted, and without a word it is the first.
+export const GEN_VERSION = 2;
 export const NOWATER = -1e4;
 export const SIZES = [
   { id: 'small', name: 'Small', side: 512, N: 192, relief: 78, freq: 2.1, plates: 5, lakes: 2, vents: 1, note: 'A pocket valley. Loads fastest.' },
@@ -207,12 +210,15 @@ export function generateMacro(params, onStage = () => {}) {
     }
     Bm[i] = own.kind ? foreign(b, own, t, w, odd, hr, vent[i]) : b;
   }
+  // The deep comes last: nothing above has asked how far down the sea goes, so the land is the same in every generation.
+  const gen = P.gen > 1 ? 2 : 1, shallow = -(24 + 0.3 * R), down = gen > 1 && !dry && !own.molten && own.kind !== 'lava' ? sink(H, { N, side: S, size: P.size, freq, seed: s, floor: shallow, round, per }) : null;
+  if (down) for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x; if (H[i] <= 0) rug[i] = clamp(Math.round(0.42 * smooth(0.3, 1, Math.hypot(H[i + 1] - H[i - 1], H[i + N] - H[i - N]) / (2 * m)) * 255), 0, 255); }
   // Drop single-cell specks, then spread lake levels one cell outwards so shores meet the water.
   const old = Bm.slice(); for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x; let same = 0; for (let d = 0; d < 8; d++) if (old[i + DY[d] * N + DX[d]] === old[i]) same++; if (same < 2 && old[i] !== B.OCEAN && old[i + 1] !== B.OCEAN) Bm[i] = old[i + 1]; }
   const Wd = W.slice(); for (let r = 0; r < 2; r++) { const cp = Wd.slice(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (cp[i] > NOWATER || H[i] <= 0) continue; for (let d = 0; d < 8; d++) { const X = wr(x + DX[d]), Y = wr(y + DY[d]); if (out(X, Y)) continue; const l = cp[Y * N + X]; if (l > NOWATER && l > Wd[i]) Wd[i] = l; } } }
   if (round) for (const a of [Bm, rug, Wd, T, M, H, lev, Q]) seal(a, N);
   const Ti = new Int8Array(n), Mi = new Int8Array(n); for (let i = 0; i < n; i++) { Ti[i] = T[i] * 127; Mi[i] = M[i] * 127; }
-  const macro = { version: GEN_VERSION, params: P, N, side: S, relief: R, cell: m, seed: s, floor: -(24 + 0.3 * R), H, B: Bm, W: Wd, rug, T: Ti, M: Mi, riv, Q, lev, ...(round ? { wrap: true, dry, craters } : {}) };
+  const macro = { version: gen, params: P, N, side: S, relief: R, cell: m, seed: s, floor: down || shallow, H, B: Bm, W: Wd, rug, T: Ti, M: Mi, riv, Q, lev, ...(round ? { wrap: true, dry, craters } : {}) };
   onStage('done', H, Bm);
   return macro;
 }

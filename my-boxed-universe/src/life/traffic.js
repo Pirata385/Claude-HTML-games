@@ -8,9 +8,9 @@ import { standing } from './honour.js';
 import { BANNERS, CULTURES } from './names.js';
 import { STEAM, MODERN } from './eras.js';
 import { rails } from './races.js';
-import { STRIP, harbour } from './district.js';
+import { STRIP } from './district.js';
+import { Shipping, routes, routesKey } from './shipping.js';
 import { railLine, along, served } from './rails.js';
-import { findPath, pathLength } from './path.js';
 import { driven, freeOf } from './couriers.js';
 import { mewsOf, stallOf } from './mews.js';
 import { carOf } from './posting.js';
@@ -23,7 +23,7 @@ export const eased = (u, T, e = EASE) => { e = Math.min(e, T / 2.2); const v = 1
 class Way { constructor(p) { this.p = p; this.s = [0]; const n = p[0].length; for (let i = 1; i < p.length; i++) { let d = 0; for (let k = 0; k < n; k++) d += (p[i][k] - p[i - 1][k]) ** 2; this.s.push(this.s[i - 1] + Math.sqrt(d)); } this.len = this.s[p.length - 1]; } at(d) { const s = this.s; let a = 0, b = s.length - 2; d = clamp(d, 0, this.len); while (a < b) { const m = (a + b + 1) >> 1; if (s[m] <= d) a = m; else b = m - 1; } const f = (d - s[a]) / (s[a + 1] - s[a] || 1), A = this.p[a], B = this.p[a + 1]; return [A.map((v, i) => v + (B[i] - v) * f), B.map((v, i) => v - A[i])]; } }
 export const building = (t, q) => (t.b ? t.b.find((b) => b.t === q && b.p >= 1) || null : null);
 export class Traffic {
-  constructor(life) { this.life = life; this.t = 0; this.ways = new Map(); this.list = []; this.asked = 0; this.gone = new Set(); this.cx = this.cz = 0; this.own = []; this.lanes = []; this.mail = []; }
+  constructor(life) { this.life = life; this.t = 0; this.ways = new Map(); this.list = []; this.asked = 0; this.gone = new Set(); this.cx = this.cz = 0; this.own = []; this.lanes = []; this.mail = []; this.sea = new Shipping(life); this.hour = 12; this.was = 0; }
   // How far a point is from the viewer, over the seam of a round world if that is shorter.
   _d(x, z) { const w = this.life.w; return Math.hypot(w.way(this.cx, x), w.way(this.cz, z)); }
   tick(dt) { this.t += dt; }
@@ -56,16 +56,8 @@ export class Traffic {
   // The height of a road d metres along, read once every two metres.
   _level(W, d) { const k = clamp(d / 2, 0, W.len / 2), i = Math.floor(k), h = W.h || (W.h = []), at = (j) => { if (h[j] === undefined) { const [q] = W.at(j * 2); h[j] = this._ground(q[0], q[1]); } return h[j]; }; return lerp(at(i), at(i + 1), k - i); }
   _ground(x, z) { const g = this.life.w.sample(x, z, 1).h, d = this.life.decks.at(x, z); return d !== null && d > g - 0.3 ? d : g; }
-  // ---- the sea: from quay to quay, where water leads all the way
-  // Where a ship lies off a quay, and the first deep water on its way out: [x, z, x, z], or null when no ship can get there.
-  _berth(d) {
-    const { w, land } = this.life, deep = (x, z) => { const g = w.sample(x, z, 1); return g.water - g.h > 0.9; }, c = Math.cos(d.r), s = Math.sin(d.r); for (const [v, u] of [[13, 0], [15, 0], [15, 6], [15, -6], [18, 0], [18, 10], [18, -10], [22, 0], [22, 14], [22, -14], [27, 0], [27, 18], [27, -18], [34, 0], [34, 20], [34, -20]]) { const x = d.x + c * u - s * v, z = d.z + s * u + c * v; if (!deep(x, z) || !deep(x + 2, z) || !deep(x - 2, z) || !deep(x, z + 2) || !deep(x, z - 2)) continue; const i = land.cellOf(x, z), R = land.R; let best = null, m = 1e9; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const X = i % R + a, Z = ((i / R) | 0) + b; if (X < 0 || Z < 0 || X >= R || Z >= R || land.wet[Z * R + X] !== 2) continue; const [p, q] = land.at(Z * R + X), k = Math.hypot(p - x, q - z); if (k >= m) continue; const n = Math.ceil(k / 2) + 1; let ok = true; for (let e = 1; e <= n && ok; e++) ok = deep(x + (p - x) * e / n, z + (q - z) * e / n); if (ok) { best = [p, q]; m = k; } } if (best) return [x, z, ...best]; } return null;
-  }
-  _lanes() {
-    const l = this.life, D = l.towns.filter((t) => harbour(t) && l.realm(t.k).era >= STEAM && rails(t.cul)), key = D.map((t) => `${t.id}/${harbour(t).s}`).join(); if (this.laneKey === key || (this.laneT = (this.laneT || 0) - 1) > 0) return this.lanes; this.laneT = 90; const land = l.land, o = this.halfway ? this.lanes : [], seen = this.seen && this.halfway ? this.seen : new Set(); let n = 0; this.halfway = false;
-    for (const a of D) for (const b of D.filter((q) => q !== a).sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z)).slice(0, 4)) { const id = a.id < b.id ? `${a.id}-${b.id}` : `${b.id}-${a.id}`; if (seen.has(id)) continue; if (o.filter((q) => q.a === a || q.b === a).length > 1) break; if (n++ >= 1) { this.halfway = true; continue; } seen.add(id); const A = this._berth(harbour(a)), B = this._berth(harbour(b)), p = A && B && findPath(land, A[2], A[3], B[2], B[3], 2); if (!p || pathLength(p) > 4000 || pathLength(p) < 90) continue; const pts = [[A[0], A[1]]]; for (let i = 0; i < p.length; i += 2) pts.push([p[i], p[i + 1]]); pts.push([B[0], B[1]]); let dry = 0; const W = new Way(pts); for (let s = 0; s < W.len; s += 3) { const [q] = W.at(s), g = l.w.sample(q[0], q[1], 1); if (g.water < g.h + 0.7) dry++; } if (dry > 1) continue; o.push({ id, W, a, b }); } this.lanes = o; this.seen = seen; if (!this.halfway) this.laneKey = key; return o;
-  }
-  _ships(o, cx, cz, R) { const l = this.life; for (const q of this._lanes()) { const now = l.realm(q.a.k) && l.realm(q.a.k).era >= MODERN, v = 7, run = q.W.len / v + 14, all = 2 * (run + 30), h = hash2(q.a.id, q.b.id, 8), u = (this.t + h * all) % all, back = u >= run + 30, w = back ? u - run - 30 : u, k = eased(w, run, 14), [p, g] = q.W.at((back ? 1 - k : k) * q.W.len); if (this._d(p[0], p[1]) > R) continue; const e = back ? -1 : 1, big = now && h > 0.4; o.push({ k: big ? K.FREIGHTER : K.STEAMER, x: p[0], z: p[1], y: l.w.sample(p[0], p[1], 1).water - 0.05 + 0.05 * Math.sin(this.t * 0.9), yaw: face(g[0] * e, g[1] * e), pitch: 0.008 * Math.sin(this.t * 0.7), c: [200, 90, 60], f: PAINTWORK[Math.floor(h * 90) % 8], id: `sea${q.id}`, v: w < run ? 1 : 0, long: big ? 13 : 9, wide: big ? 3 : 2.3, high: big ? 8 : 5, steam: !big, ship: true }); } }
+  // ---- the sea: the ships of the realms and the boats of the fishers (shipping.js), and the ways of the passengers, asked for at a quay
+  _lanes() { const key = routesKey(this.life); if (this.laneKey !== key) { this.laneKey = key; this.lanes = routes(this.life).map((q) => ({ id: q.id, W: new Way(q.p), a: q.a, b: q.b })); } return this.lanes; }
   // ---- the air: from strip to strip
   airports() { return this.life.towns.filter((t) => t.far && t.far.strip && building(t, 'airport')); }
   // A flight as points [x, y, z]: along the strip, up, over the hills, down again.
@@ -82,7 +74,7 @@ export class Traffic {
   // [x, y, z, yaw, pitch, roll] of a plane that has come d metres.
   plane(W, d) { const [p, g] = W.at(d), [, n] = W.at(d + 14), a = face(g[0], g[2]), b = face(n[0], n[2]); return [p[0], p[1], p[2], a, Math.atan2(g[1], Math.hypot(g[0], g[2])), clamp(wrap(b - a) * 2.6, -0.7, 0.7)]; }
   // Everything within R metres of a place.
-  around(cx, cz, R) { const o = []; this.asked = 0; this.cx = cx; this.cz = cz; if (this.life.realms.some((k) => k.era >= STEAM)) { this._trains(o, cx, cz, R); this._vans(o, cx, cz, R); this._cars(o, cx, cz, R); this._ships(o, cx, cz, R); this._planes(o, cx, cz, R); } const w = this.life.w, S = this.life.side; for (const v of o) { v.ox = w.wrap ? Math.round((cx + w.way(cx, v.x) - v.x) / S) * S : 0; v.oz = w.wrap ? Math.round((cz + w.way(cz, v.z) - v.z) / S) * S : 0; } return (this.list = o); }
+  around(cx, cz, R, far = false) { const o = [], d = (x, z) => this._d(x, z), dt = Math.min(0.25, Math.max(0, this.t - this.was)); this.was = this.t; this.asked = 0; this.cx = cx; this.cz = cz; if (!far && this.life.realms.some((k) => k.era >= STEAM)) { this._trains(o, cx, cz, R); this._vans(o, cx, cz, R); this._cars(o, cx, cz, R); this._planes(o, cx, cz, R); } this.sea.list(o, d, R, dt, far); if (!far) this.sea.boats(o, d, R, this.hour); const w = this.life.w, S = this.life.side; for (const v of o) { v.ox = w.wrap ? Math.round((cx + w.way(cx, v.x) - v.x) / S) * S : 0; v.oz = w.wrap ? Math.round((cz + w.way(cz, v.z) - v.z) / S) * S : 0; } return (this.list = o); }
   // The railways one can see from a place: [id, line].
   lines(cx, cz, R) { const o = []; this.cx = cx; this.cz = cz; for (const r of this.life.rails) { const A = this.life.town(r.a), B = this.life.town(r.b); if (!A || !B || Math.min(this._d(A.x, A.z), this._d(B.x, B.z)) > R + 200 || Math.min(this.life.realm(A.k).era, this.life.realm(B.k).era) < STEAM) continue; const L = this._line(r); if (L) o.push([`${r.a}-${r.b}`, L]); } return o; }
 }

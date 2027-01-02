@@ -7,10 +7,14 @@ export const TRACK = 6.4, PLATFORM = 21; // from the middle of the station to th
 export const STRIP = [58, 8]; // half length and half width of an airfield
 // How far from its middle a town has built: harbours and airfields lie well outside.
 const spans = new WeakMap();
-export const spanOf = (t) => { if (!t.b) return 0; const was = spans.get(t); if (was && was[0] === t.v && was[1] === t.b.length) return was[2]; let m = 0; for (const b of t.b) m = Math.max(m, Math.hypot(b.x - t.x, b.z - t.z) + 16); spans.set(t, [t.v, t.b.length, m]); return m; };
+const reach = (t) => { let q = spans.get(t); if (q && q[0] === t.v && q[1] === t.b.length) return q; q = [t.v, t.b.length, 0, 0, []]; for (const b of t.b) { const d = Math.hypot(b.x - t.x, b.z - t.z) + 16, off = b.s === PORT || b.s === YARD; q[2] = Math.max(q[2], d); if (off) q[4].push(b); else q[3] = Math.max(q[3], d); } spans.set(t, q); return q; };
+export const spanOf = (t) => (t.b ? reach(t)[2] : 0);
 // Is this place near anything the town has built? least: how far one looks in any case.
 export const inTown = (t, x, z, least = 0) => !!t.b && Math.hypot(t.x - x, t.z - z) <= Math.max(least, spanOf(t) + 14);
-export const PORT = -62; // the number of the harbour among the houses of a town; the old quay is -9
+// The same for what a town calls its own: its streets, and its harbour for itself, which may lie far away by the sea. The open country between
+// the two belongs to nobody.
+export const among = (t, x, z, least = 0) => { if (!t.b) return false; const q = reach(t); return Math.hypot(t.x - x, t.z - z) <= Math.max(least, q[3] + 14) || q[4].some((b) => Math.hypot(b.x - x, b.z - z) <= Math.max(least, 40)); };
+export const PORT = -62, YARD = -63; // the numbers of the harbour and of the shipyard among the houses of a town; the old quay is -9
 // Where a town's ships lie: the harbour, or else the old quay.
 export const harbour = (t) => (t.b ? t.b.find((b) => b.s === PORT && b.p >= 1) || t.b.find((b) => b.t === 'dock' && b.p >= 1) || null : null);
 // room: how far the town may reach without getting into its neighbours.

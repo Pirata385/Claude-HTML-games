@@ -7,7 +7,7 @@ import { seatFor } from '../creatures/tack.js';
 import { ridable } from './saddle.js';
 import { sits } from './keep.js';
 import { around, yardOf } from '../life/leisure.js';
-import { inTown } from '../life/district.js';
+import { among } from '../life/district.js';
 import { clamp } from '../core/noise.js';
 import { DAY } from '../life/calendar.js';
 export const BRUSH = 34, MOST = 3, FAR = 46; // seconds of brushing, games at a time, metres
@@ -80,7 +80,7 @@ export class Games {
   }
   _shine(G) { const H = this.H, p = G.pet.pet, a = G.pet, s = SPECIES[a.spec], n = G.kid.who.name; p.groom = { y: H.L.life.year, by: n }; for (let i = 0; i < 10; i++) { const [x, z] = beside(a, i & 1 ? 1 : -1, (i / 9) * 2 - 1); H.fx.emit('light', x, a.y + s.big * 0.5, z, 2, { spread: 0.3, up: 0.8, scale: 0.8, col: [255, 236, 170] }); } this.voice(G, 1); H.app.sound.play('bless', 0.3); H.say(`${n} has brushed ${p.n}. You can see yourself in the coat.`, true); H.m.bond(H._key(G.kid), 2); H.app.changed(); this.to(G, 'bye'); }
   // ---- a child of the player may brush this one. Out of the house it goes first, if need be.
-  near(p) { const H = this.H, h = H.r.visit.on ? H.r.visit.street : H.h, a = this.body(p), s = a || H.keep.spot(p) || (H.r.visit.on && !H.keep.staying(p) ? h : null); return !!s && !!h && p.home === undefined && SPECIES[p.s].big <= 4.7 && (!a || !a.cave || H.r.visit.on) && Math.hypot(s.x - h.x, s.z - h.z) < 95 && H.L.life.towns.some((t) => inTown(t, s.x, s.z, 80)); }
+  near(p) { const H = this.H, h = H.r.visit.on ? H.r.visit.street : H.h, a = this.body(p), s = a || H.keep.spot(p) || (H.r.visit.on && !H.keep.staying(p) ? h : null); return !!s && !!h && p.home === undefined && SPECIES[p.s].big <= 4.7 && (!a || !a.cave || H.r.visit.on) && Math.hypot(s.x - h.x, s.z - h.z) < 95 && H.L.life.towns.some((t) => among(t, s.x, s.z, 80)); }
   // Those a child would ask for: mounts before all others.
   wishes(l) { const near = l.filter((p) => this.near(p)), R = near.filter((p) => ridable(p.s)); return R.length ? R : near; }
   allow(kid, p, together) { this.due = { key: this.H._key(kid), p, together, t: 200 }; const V = this.H.r.visit; if (V.on && kid.role === 'home') V.send(kid); }

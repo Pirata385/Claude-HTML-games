@@ -8,6 +8,7 @@ import { SPECIES } from '../creatures/species.js';
 import { hash2, hashInt, seedFrom } from '../core/rng.js';
 import { clamp, smooth } from '../core/noise.js';
 import { gapOf, roomOf, crowded } from './range.js';
+import { watersOf, likes } from './waters.js';
 // Those on the ground, in the water and in the air do not get in one another's way: each has patches of its own.
 const LAYERS = [{ P: 66, realm: 'land' }, { P: 62, realm: 'sea' }, { P: 130, realm: 'air' }], TOWN = 62, FEAR = 125; // how far from a town they stay, and how far those that hunt people do
 const apart = (s) => (s.realm === 'air' ? 0 : s.fang >= 3 && s.diet !== 'plant' ? FEAR : TOWN);
@@ -26,7 +27,7 @@ export class Wilds {
     const key = `${y}|${i}|${j}|${t}`; let c = this.maybe.get(key); if (c !== undefined) return c; c = null; if (this.maybe.size > 3000) this.maybe.clear();
     const l = this.l, w = l.w, { P, realm } = LAYERS[y], S = hashInt(this.seed + y * 77, i, j, t), h = (n) => hash2(S, n, 3), cx = (i + 0.5) * P, cz = (j + 0.5) * P, H = w.half - (w.wrap ? 0 : 8); if (Math.abs(cx) <= H + P / 2 && Math.abs(cz) <= H + P / 2) {
       const at0 = l.land.cellOf(clamp(cx, -H, H), clamp(cz, -H, H)), f = l.land.fert[at0], sea = l.land.wet[at0] === 2; if (h(0) <= (l.own ? 0.3 + 0.7 * l.own.life : 1) * (realm === 'air' ? 0.7 : sea ? 0.8 : this._taken(cx, cz, f))) for (let q = 0; q < 5 && !c; q++) {
-        const x = clamp(cx + (h(q * 5 + 1) - 0.5) * P, -H, H), z = clamp(cz + (h(q * 5 + 2) - 0.5) * P, -H, H), at = w.sample(x, z, 1), deep = at.water - at.h; if ((realm === 'sea') !== (deep > 0) && realm !== 'air') continue; if (w.open && w.open(x, z)) continue; const b = w.landBiome(x, z, 1); let sum = 0; const L = []; for (const e of this._census()) { const s = e.s; if (s.realm !== realm || (realm === 'sea' ? !(deep > (s.deep || 1.2)) : !s.home.includes(b))) continue; if (l.towns.some((o) => Math.hypot(o.x - x, o.z - z) < apart(s))) continue; const v = this._weight(e, x, z) * (realm === 'land' ? this._native(e, x, z) : 1); sum += v; L.push(e, v); } if (!L.length) continue;
+        const x = clamp(cx + (h(q * 5 + 1) - 0.5) * P, -H, H), z = clamp(cz + (h(q * 5 + 2) - 0.5) * P, -H, H), at = w.sample(x, z, 1), deep = at.water - at.h; if ((realm === 'sea') !== (deep > 0) && realm !== 'air') continue; if (w.open && w.open(x, z)) continue; const b = w.landBiome(x, z, 1); let sum = 0; const L = []; const P0 = realm === 'sea' ? watersOf(l).place(x, z) : null; for (const e of realm === 'sea' && P0 ? [...this._census().filter((k) => !k.s.teem), ...watersOf(l).big] : this._census()) { const s = e.s; if (s.realm !== realm || (realm === 'sea' ? !(deep > (s.deep || 1.2)) || (!P0.salt && !s.fresh) : !s.home.includes(b))) continue; if (l.towns.some((o) => Math.hypot(o.x - x, o.z - z) < apart(s))) continue; const v = e.t ? 0.34 * likes(e.t, P0) * (0.35 + this._native(e, x, z)) : this._weight(e, x, z) * (realm === 'land' ? this._native(e, x, z) : 1); if (!(v > 1e-4)) continue; sum += v; L.push(e, v); } if (!L.length) continue;
         let r = h(q * 5 + 3) * sum, e = L[0]; for (let k = 0; k < L.length; k += 2) { r -= L[k + 1]; if (r <= 0) { e = L[k]; break; } } c = { e, x, z, u: h(q * 5 + 4), pr: Math.pow(h(41), 1 / (1 + Math.min(4, e.s.big) * 0.5)) };
       }
     } this.maybe.set(key, c); return c;

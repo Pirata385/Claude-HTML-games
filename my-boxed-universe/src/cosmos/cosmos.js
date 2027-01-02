@@ -26,7 +26,7 @@ export class Cosmos {
   body(id) { const b = bodyOf(this.seed, id); return b ? this.real(b) : null; }
   // A dead world that was given life has air and rain now; its craters stay.
   real(b) { if (!this.over.given.has(b.id)) return b; return { ...b, given: true, air: true, life: Math.max(0.75, b.life), heat: clamp(b.heat, -0.15, 0.32), rain: Math.max(0.2, b.rain), land: b.air ? b.land : 0.84, odd: Math.max(b.odd, 0.12), sky: b.air ? b.sky : [0.95, 1.04, 1.02], leaf: b.leaf, soil: [...b.soil.slice(0, 3), b.soil[3] * 0.35], sea: b.sea }; }
-  paramsOf(b) { return this.worldOf(b).params; }
+  paramsOf(b) { return { ...this.worldOf(b).params, gen: (this.box && this.box.gen) || 1 }; } // its seas are of the same generation as the box
   worldOf(b) { const s = systemOf(this.seed, b.id), w = worldOf(this.seed, b, STARS[s.star.cls].light); if (b.given) { w.params.planet.kind = b.kind === 'rock' ? 'young' : w.params.planet.kind; w.params.planet.craters = b.kind === 'rock' ? 1 : w.params.planet.craters; } return w; }
   lit(id) { return this.over.off.has(up3(id)) ? 0 : 1; }
   wantSketch(b) { if (!b.land_ok || this.want.has(b.id)) return; this.want.add(b.id); const u = this.app.pool.units[this.app.pool.units.length - 1]; u.send({ t: 'sketch', id: b.id, params: this.paramsOf(b), n: 64 }); }

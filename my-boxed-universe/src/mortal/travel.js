@@ -4,7 +4,7 @@
 import { ITEMS } from './items.js';
 import { HARD } from './self.js';
 import { findPath, pathLength } from '../life/path.js';
-import { inTown } from '../life/district.js';
+import { among } from '../life/district.js';
 import { standing } from '../life/honour.js';
 import { solidsOf, gapTo } from '../build/foot.js';
 import { CULTURES } from '../life/names.js';
@@ -25,7 +25,7 @@ export const lasting = (all) => { const h = Math.max(1, Math.round(all)); if (h 
 export const daysOf = (all) => { const d = all / 24; return d < 0.95 ? `${Math.max(0.1, Math.round(d * 10) / 10)} of a day` : `${Math.round(d * 10) / 10} ${Math.round(d * 10) === 10 ? 'day' : 'days'}`; };
 export const menu = (l) => l.map(([id, n]) => `${n} ${ITEMS[id].n.toLowerCase()}`).join(', ');
 export const NIGHTS = ['You sleep under a cart. It is not your cart.', 'At the fire somebody tells how it was before. It was worse, and he misses it.', 'A dog walks along for an hour. Then it remembers that it lives somewhere.', 'It rains, and the only tree in sight has been taken by sheep.', 'You ask the way. Three people point in four directions.', 'The stars are out. You count them until you no longer know who is counting.', 'Somebody has carved a name into the milestone. It is spelled in two ways, to be safe.', 'You share your fire with a pedlar. In the morning he has sold you a spoon.', 'An owl asks who you are, the whole night long.', 'You dream that you have already arrived, and are cross with the morning.'];
-const within = (t, x, z) => inTown(t, x, z, 40) || Math.hypot(t.x - x, t.z - z) < 34;
+const within = (t, x, z) => among(t, x, z, 40) || Math.hypot(t.x - x, t.z - z) < 34;
 export class Travel {
   constructor(H) { this.H = H; this.busy = false; this.kept = new Map(); }
   get l() { return this.H.L.life; }

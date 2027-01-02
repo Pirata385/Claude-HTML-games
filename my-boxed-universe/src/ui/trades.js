@@ -8,7 +8,7 @@ import { FREE } from '../life/lots.js';
 import { LEVELS, PRICES, FAME, MOST, priceOf, fameOf, spendOf } from '../inside/shops.js';
 import { hoursTo } from '../inside/customers.js';
 import { hallOf } from '../life/halls.js';
-import { countIn, takeOut, putIn } from '../craft/stow.js';
+import { anyIn, takeAny, countIn, takeOut, putIn } from '../craft/stow.js';
 import { CROPS, ripeOf, hoursLeft, thirsty } from '../mortal/fields.js';
 import { eraName, raceOf, refuses } from '../life/races.js';
 import { ERAS } from '../life/eras.js';
@@ -19,6 +19,7 @@ import { talkOf } from '../inside/letters.js';
 import { WORK } from '../mortal/townwork.js';
 import { MISSIONS } from '../mortal/envoy.js';
 import { nounOf, shopOf, ageIn, titleOf as frontOf } from '../life/firms.js';
+import { haulOf } from '../mortal/haul.js';
 import { goodsOf, boxOf, payFor, careFor, needs } from '../mortal/stalls.js';
 import { humanAge } from '../life/ages.js';
 import { dayIn } from '../life/calendar.js';
@@ -30,7 +31,7 @@ export class TradeUi {
   constructor(M) { this.M = M; this.tab = 'racks'; this.n = 1; this.post = new LetterUi(this); this.deals = new DealUi(this); }
   get app() { return this.M.app; } get m() { return this.M.m; } get l() { return this.M.l; } get H() { return this.M.H; } get S() { return this.app.living.stead.shops; } get V() { return this.app.rider.visit; }
   // ---- the shops of the townspeople (life/firms.js). What is on the racks and in the box of one of them, until the season turns.
-  box(t, f) { const B = this.M.stalls, s = dayIn(this.l.year), e = ageIn(this.l, t), id = `f${t.id}.${f.s}.${shopOf(f.id, e, f.h)}|${s}`; let S = B.get(id); if (!S) { if (B.size > 60) B.clear(); B.set(id, (S = { list: goodsOf(t, f, e, this.l.year), purse: boxOf(t, f, e) })); } return S; }
+  box(t, f) { const B = this.M.stalls, s = dayIn(this.l.year), e = ageIn(this.l, t), id = `f${t.id}.${f.s}.${shopOf(f.id, e, f.h)}|${s}`; let S = B.get(id); if (!S) { if (B.size > 60) B.clear(); B.set(id, (S = { list: goodsOf(t, f, e, this.l.year, haulOf(this.l, t)), purse: boxOf(t, f, e) })); } return S; }
   // Is this the owner of the shop in which the player stands?
   keeps(a) { return !!(this.V.on && this.V.firm && a.p && a.p.keeps); }
   stall(a = this.V.keeper) {
@@ -61,9 +62,9 @@ export class TradeUi {
     const q = this.V.shop, b = T.a.buyer, o = b.ask, gone = () => { b.ask = null; T.a.heed = 1.5; }, W = o.k === 'site' ? WORK[o.w] : null, k = this.l.realm(o.b), c = this.l.town(o.far); T.say(W ? `${o.again ? `${cap(W.n)} of ours has come down, and nobody touches it.` : pickOf([`The town could do with ${W.n}.`, `We have talked about ${W.n} for years. I am tired of talking.`], T.p.roll)} You bring ${Object.entries(W.need).map(([id, n]) => `${n} ${low(id)}`).join(', ')}, you put it up, and there are ${o.pay} coins in it.` : o.m === 'gift' ? `The ${k ? k.name : 'neighbours'} look at us as if we had eaten their bread. Take them something worth ${o.worth} coins, to ${c ? c.name : 'their ruler'}. ${o.pay} coins for the way.` : o.m === 'pact' ? `We get on with the ${k ? k.name : 'neighbours'}. Somebody should say so aloud, in ${c ? c.name : 'their hall'}. ${o.pay} coins if they swear friendship.` : `This war has cost me two sons-in-law. Go to ${c ? c.name : 'their ruler'} and talk until they are tired of it. ${o.pay} coins, and I will never ask where you got the words.`);
     T.opts.replaceChildren(T.btn(W ? 'I will build it' : 'I will go', () => { if (!this.S.take(q, o)) { gone(); T.say('Too late. Somebody has already begun.'); T.back(); return; } this.M.track = o.id; this.M.goalT = 0; gone(); this.app.sound.play('tap', 0.6); this.app.changed(); T.say(W ? 'The stakes are set. It is on your compass.' : 'Go well. Wear something clean.'); T.back(); }, 'main'), T.btn('Not I', () => { this.S.refuse(q, o); gone(); T.say(pickOf(['Then we go on talking about it.', 'Honest, at least.'], T.p.roll)); T.back(); }));
   }
-  _stored(q, id) { const s = this.S.shelf(q, id); return countIn(q.box.bag, id) + (s ? s[1] : 0); }
+  _stored(q, id) { const s = this.S.shelf(q, id); return anyIn(q.box.bag, id) + (s ? s[1] : 0); }
   // Takes n of a thing out of the bag, then the store, then off the racks.
-  _out(q, id, n) { const m = this.m, a = Math.min(n, m.count(id)); if (a) m.take(id, a); n -= a; if (n) n -= takeOut(q.box.bag, id, n); if (n) this.S.unset(q, id, n); }
+  _out(q, id, n) { const m = this.m, a = Math.min(n, m.count(id)); if (a) m.take(id, a); n -= a; if (n) n -= takeAny(q.box.bag, id, n); if (n) this.S.unset(q, id, n); }
   // ---- the counter of the town hall
   office(t) {
     const m = this.m, l = this.l, k = l.realm(t.k); if (!k) return; const body = el('div', { class: 'pages' }), draw = () => {

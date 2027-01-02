@@ -42,6 +42,8 @@ F[K.RIDGE] = { b: [[-2, -2.35, 3.75, 2.35, 3.6]], r: [[-2.3, 0, 2.15, 4], [0, 3.
 export const LIFT = { NEST: 4.3, PERCH: 5, AERIE: 5.6 }; { const P = (X, Z, h) => X.flatMap((x) => Z.map((z) => [x, z, 0.2, h])), n = LIFT.NEST, p = LIFT.PERCH, a = LIFT.AERIE, N = { deck: [-2.4, -2.3, 2.4, 3.3], side: 2.5, ladder: 1.75, door: [0, 2.35], up: n }, Q = { deck: [-3.2, -2.7, 3.2, 3.6], side: 2.7, ladder: 2.4, door: [-0.6, 2.35], up: p };
   F[K.NEST] = { r: [...P([-1.8, 1.8], [-1.7, 1.7], n - 0.2), [0, 0, 1.75, n + 2.6, n - 0.1]], ...N }; F[K.NESTREE] = { r: [[0, -1.75, 0.6, n + 6], [0, 0, 1.75, n + 2.6, n - 0.1]], ...N }; F[K.PERCH] = { r: P([-2.7, 0, 2.7], [-2.1, 2.2], p - 0.2), b: [[-2.2, -1.75, 2.2, 1.75, p + 3.2, p - 0.1]], ...Q }; F[K.PERCHTREE] = { r: [[1.35, -1.9, 0.7, p + 7]], b: [[-2.2, -1.75, 2.2, 1.75, p + 3.2, p - 0.1]], ...Q };
   F[K.AERIE] = { r: [...P([-2.9, 2.9], [-2.4, 2.3], a - 0.2), [0, 0, 0.4, a - 0.2], [2.1, -0.6, 1.42, a + 5.6, a - 0.1]], b: [[-2.55, -2.05, 2.15, 1.95, a + 5, a - 0.1]], deck: [-3.4, -2.9, 3.4, 3.9], side: 3, ladder: 2.55, door: [-0.7, 2.5], up: a }; }
+// A shipyard: the shed with its tools, and the ribs of what stands on the slip. Nothing else may be walked into.
+for (const id of [K.SHIPYARD, K.SHIPYARD2]) F[id] = { b: [[3.7, -7.4, 7.6, -7.2, 3], [7.4, -7.4, 7.6, -1.4, 3], [-1.9, -4, 1.9, 5.4, 3.4]], r: [[3.8, -1.5, 0.15, 3], [3.8, -7.3, 0.15, 3]] };
 export const PALE = { [K.PALISADE]: [1.53, 0.35, 2.3], [K.RAMPART]: [1.55, 0.8, 4.2] }, ROUND = { [K.TOWER]: [1.95, 7.2] };
 export const FOOT = F;
 // Houses that one can look through nowhere, neither near by nor from afar (tests/hidden.test.mjs looks): their walls hide what is

@@ -16,6 +16,8 @@ export const MOODS = {
   danger: { scale: 'phrygian', bpm: 126, chords: [[0, 0, 1, 0], [0, 0, 5, 1], [3, 3, 1, 1], [0, 1, 5, 0]], keys: 'growl', bass: 'pulse', drum: 'hunt', busy: 0.4, rest: [0, 0] },
   war: { scale: 'aeolian', bpm: 104, chords: [[0, 5, 6, 0], [0, 3, 5, 6], [2, 6, 5, 4], [0, 5, 6, 0]], lead: 'horn', up: 0, pad: 'growl', bass: 'pulse', drum: 'march', slow: true, busy: 0, rest: [2, 8] },
   bench: { scale: 'ionian', bpm: 92, chords: [[0, 3, 0, 4], [5, 3, 1, 4], [3, 0, 1, 4], [0, 3, 4, 0]], lead: 'harp', up: 1, keys: 'felt', bass: 'bass', drum: 'tick', busy: 0.6, thin: 0.25, rest: [12, 30] },
+  reef: { scale: 'lydian', bpm: 58, chords: [[0, 1, 4, 1], [5, 1, 0, 4], [3, 1, 5, 4], [0, 4, 1, 0]], lead: 'box', up: 1, keys: 'harp', pad: 'choir', bass: 'drone', busy: 0.35, thin: 0.35, rest: [12, 30] },
+  sail: { scale: 'mixolydian', bpm: 112, chords: [[0, 0, 6, 0], [0, 3, 0, 4], [3, 0, 6, 4], [0, 6, 3, 0]], lead: 'reed', up: 1, keys: 'harp', bass: 'bass', drum: 'dance', busy: 0.6, rest: [18, 45] },
   space: { scale: 'lydian', bpm: 42, chords: [[0, 1, 0, 5], [3, 1, 5, 4], [2, 5, 1, 4], [0, 1, 5, 0]], lead: 'box', up: 2, pad: 'choir', bass: 'drone', busy: 0, thin: 0.45, rest: [10, 26] },
   doom: { scale: 'spice', bpm: 60, chords: [[0, 1, 0, 1], [3, 1, 5, 1], [0, 5, 3, 1], [0, 1, 1, 0]], lead: 'horn', up: 0, pad: 'choir', keys: 'growl', bass: 'drone', drum: 'toll', busy: 0.3, rest: [0, 2] },
 };
@@ -26,7 +28,7 @@ export function motifOf(seed) {
   const r = new Rng(hashInt(str(seed), 77, 3)), R = r.pick([[1, 1, 0.5, 0.5, 1], [1.5, 0.5, 1, 1], [1, 0.5, 0.5, 2], [0.5, 0.5, 1, 1, 1], [2, 1, 1]]), S = r.pick([[2, 1, 1], [1, 1, 2], [1.5, 0.5, 2], [3, 1], [1, 1, 1, 1]]), o = []; let s = r.pick([0, 2, 4]), leap = r.int(R.length + S.length - 2) + 1; for (const d of [...R, ...S]) { o.push([s, d]); leap--; const j = leap === 0 ? r.pick([3, 4, -3]) : r.pick([1, -1, 1, -1, 2, -2]); s += j; if (s > 7) s -= 4; if (s < -2) s += 4; } return o;
 }
 export function moodOf(s) {
-  if (s.doom) return 'doom'; if (s.mode === 'menu') return 'basement'; if (s.mode === 'bench') return 'bench'; if (s.mode === 'space') return 'space'; if (s.hunted) return 'danger'; if (s.battle) return 'war'; if (s.deep > 0.6) return 'deep'; if (s.night) return 'night'; if (s.town > 0.35) return 'town'; return s.high > 0.5 ? 'day' : 'wild';
+  if (s.doom) return 'doom'; if (s.mode === 'menu') return 'basement'; if (s.mode === 'bench') return 'bench'; if (s.mode === 'space') return 'space'; if (s.hunted) return 'danger'; if (s.battle) return 'war'; if (s.sunk > 0.6 && s.fathoms < 26) return 'reef'; if (s.deep > 0.6) return 'deep'; if (s.night) return 'night'; if (s.town > 0.35) return 'town'; if (s.sail) return 'sail'; return s.high > 0.5 ? 'day' : 'wild';
 }
 // n: which piece of this mood it is. kind: of the planet, if it is one.
 export function compose(mood, seed, n = 0, kind = '') {

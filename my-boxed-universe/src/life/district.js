@@ -10,7 +10,7 @@ const spans = new WeakMap();
 export const spanOf = (t) => { if (!t.b) return 0; const was = spans.get(t); if (was && was[0] === t.v && was[1] === t.b.length) return was[2]; let m = 0; for (const b of t.b) m = Math.max(m, Math.hypot(b.x - t.x, b.z - t.z) + 16); spans.set(t, [t.v, t.b.length, m]); return m; };
 // Is this place near anything the town has built? least: how far one looks in any case.
 export const inTown = (t, x, z, least = 0) => !!t.b && Math.hypot(t.x - x, t.z - z) <= Math.max(least, spanOf(t) + 14);
-export const PORT = -62; // the number of the harbour among the houses of a town; the old quay is -9
+export const PORT = -62, YARD = -63; // the numbers of the harbour and of the shipyard among the houses of a town; the old quay is -9
 // Where a town's ships lie: the harbour, or else the old quay.
 export const harbour = (t) => (t.b ? t.b.find((b) => b.s === PORT && b.p >= 1) || t.b.find((b) => b.t === 'dock' && b.p >= 1) || null : null);
 // room: how far the town may reach without getting into its neighbours.

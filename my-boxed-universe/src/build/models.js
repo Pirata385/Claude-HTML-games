@@ -15,6 +15,7 @@ import './stables.js';
 import './civic.js';
 import './depot.js';
 import './warfare.js';
+import './ships.js';
 const M = [];
 // ---- homes, timber
 M[K.TENT] = [() => { const q = peak(g(), 0, 0, 2.5, -0.1, 3.3, 7, W, ROOF); for (let i = 0; i < 3; i++) { const a = i * 2.1; q.tube([Math.cos(a) * 0.35, 2.7, Math.sin(a) * 0.35], [-Math.cos(a) * 0.5, 3.9, -Math.sin(a) * 0.5], 0.05, 0.04, 3, BEAM); } q.tri([-0.6, 0, 2.38], [0.6, 0, 2.38], [0, 2, 1.1], [40, 28, 22]); return q; }, () => peak(g(), 0, 0, 2.5, -0.5, 3.8, 4, W, ROOF)];

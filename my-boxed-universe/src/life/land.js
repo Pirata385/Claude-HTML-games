@@ -23,7 +23,7 @@ export class Land {
     for (let j = Math.max(0, j0 - 1); j <= Math.min(R - 1, j1 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(R - 1, i1 + 1); i++) {
       const k = j * R + i; let f = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = i + a, Y = j + b; if (X >= 0 && Y >= 0 && X < R && Y < R && (this.river[Y * R + X] || this.wet[Y * R + X] === 1)) f = 1; } this.fresh[k] = f;
       const steep = clamp((this.slope[k] - 0.18) / 0.6, 0, 1); this.fert[k] = this.wet[k] ? 0 : (FERT[this.bio[k]] || 0) * (1 - 0.85 * steep) * (f ? 1 : 0.8);
-    } this.dirty = true;
+    } this.dirty = true; this.v = (this.v || 0) + 1;
   }
   // rich: mean fertility within r metres, what a town there could farm.
   enrich(r) {

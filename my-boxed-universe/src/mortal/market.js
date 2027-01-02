@@ -14,8 +14,10 @@ export function marketOf(t, bio, era, year) {
   const s = seasonOf(year), key = `${t.id}|${t.seed}|${bio}|${era}|${s}`; let m = kept.get(key); if (m) return m; const L = GOODS.filter((g) => !(g[2] > era)).map(([id, at], i) => [id, (at.includes(bio) ? 1.1 : 0) + hash2(t.seed, i, 71) * 0.7 + hash2(t.seed + 3, i, s) * 0.75]).sort((a, b) => b[1] - a[1]); m = { cheap: L.slice(0, MANY).map((e) => e[0]), dear: L.slice(-MANY).map((e) => e[0]) }; if (kept.size > 200) kept.clear(); kept.set(key, m); return m;
 }
 export const factorOf = (m, id) => (m.cheap.includes(id) ? CHEAP : m.dear.includes(id) ? SOUGHT : 0.95);
+// A town whose quay lies on the sea deals for all those who come over the water.
+const atSea = (t) => !!(t.b && t.b.some((b) => b.t === 'dock' && b.q && b.p >= 1));
 // How many of a thing change hands in one season: the town has only so much, and needs only so much. done: what went already
-export const amountOf = (t, id, done = 0) => Math.max(0, Math.round(clamp((60 + Math.min(260, t.pop) * 1.4) / (ITEMS[id].v + 3), 1, 60)) - done);
+export const amountOf = (t, id, done = 0) => Math.max(0, Math.round(clamp((60 + Math.min(260, t.pop) * 1.4) / (ITEMS[id].v + 3), 1, 60) * (atSea(t) ? 2.5 : 1)) - done);
 export const buyAt = (m, id) => Math.max(1, Math.ceil(ITEMS[id].v * factorOf(m, id))), sellAt = (m, id) => Math.max(1, Math.floor(ITEMS[id].v * factorOf(m, id)));
 // What a load brings in that town: more than it needs of one thing goes for half.
 export function loadWorth(m, t, goods) { let s = 0; for (const [id, n] of goods) { const most = amountOf(t, id), c = sellAt(m, id); s += c * Math.min(n, most) + c * 0.5 * Math.max(0, n - most); } return Math.round(s); }

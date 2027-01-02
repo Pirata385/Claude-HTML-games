@@ -18,7 +18,7 @@ export const hallOf = (t, what = 'library') => (t && t.halls ? t.halls.find((h) 
 export const schoolNear = (l, x, z) => l.towns.filter((t) => hallOf(t, 'academy')).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || null;
 // Which town keeps the library of a realm.
 export const libraryOf = (l, k) => { const t = l.town(k.capital); return t && hallOf(t) ? t : l.townsOf(k.id).find((q) => hallOf(q)) || null; };
-export const SIZE = { home: 3.6, fire: 3, well: 1.6, market: 4.2, store: 3.4, forge: 3.5, mill: 3.4, idol: 1.7, shrine: 6, keep: 7.6, hall: 5.8, factory: 9, station: 10, school: 7.4, office: 7, hospital: 7.6, power: 8, airport: 13, dock: 4, work: 3.8 }, q8 = (v) => Math.round(v * 8) / 8, seen = new WeakMap();
+export const SIZE = { home: 3.6, fire: 3, well: 1.6, market: 4.2, shipyard: 8, store: 3.4, forge: 3.5, mill: 3.4, idol: 1.7, shrine: 6, keep: 7.6, hall: 5.8, factory: 9, station: 10, school: 7.4, office: 7, hospital: 7.6, power: 8, airport: 13, dock: 4, work: 3.8 }, q8 = (v) => Math.round(v * 8) / 8, seen = new WeakMap();
 export const beside = (b, x, z, r) => Math.hypot(b.x - x, b.z - z) < r + (SIZE[b.t] || 4);
 // A level place inside the town, off the streets and clear of what stands there; land that is still meant for houses only if need be.
 // wide: a school may also stand a little outside, where the last houses are.

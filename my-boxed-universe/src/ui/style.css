@@ -133,6 +133,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--pape
 .pages{overflow-y:auto;flex:1;min-height:0;margin:10px -10px 0 0;padding-right:10px;scrollbar-color:var(--ink) transparent}
 .pages h3{margin:14px 0 4px}.pages .acts{margin:10px 0 4px}
 .line{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);min-height:44px}
+.crate{width:22px;height:22px;flex:none;border:2px solid rgba(0,0,0,.35);border-radius:3px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.16),inset 0 2px 0 rgba(255,255,255,.3)}.field:has(>.choice.tabs)>span{display:none}.line .main.small{min-height:40px;padding:6px 12px;font-size:16px;flex:none}.note.warn{color:#a3341f;font-weight:700}
 .line .grow{flex:1;min-width:0;overflow-wrap:anywhere}.line small{display:block;font-size:14px;line-height:1.25}.num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.num small{font-weight:500}
 .year{width:40px;flex:none;font-weight:700;font-variant-numeric:tabular-nums}.line.big .grow{font-weight:700}
 .flag{display:inline-block;width:14px;height:22px;flex:none;background:var(--f);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);box-shadow:inset 0 0 0 1.5px var(--ink)}

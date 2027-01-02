@@ -1669,3 +1669,10 @@ Pedido do dono do jogo: um mar com recifes, algas, muito mais bichos e espécies
 - **Naufrágios:** o que afunda fica no fundo, inclinado conforme o chão (`lie`), com seis décimos da carga e o baú. Procura-se mergulhando; caixotes só sobem se houver um navio próprio por cima.
 - **Testes:** `seafight` (10); cenas `seafight` e `coves`.
 
+## Etapa 8: contos de marinheiros, som e fechamento
+
+- **Categoria nova, *Sailor’s tale* (`tales.js`).** Seis contos, da Age of Sails em diante (*The Bell Under the Bay* só com capacetes de mergulho): a serpente que cresce a cada vez que é contada, um tripulante a mais, a corda com três nós de vento, o pirata que dava recibo, o sino na baía e o navio que não queria afundar. Cidade com porto tem mais deles nas estantes (`caseOf`), e pescadores, tripulações e quem está no píer contam de cor (*Tell me of the sea*, `reader.told`).
+- **Regra da casa:** uma história nova em cada uma das 14 categorias e seis vidas novas em `lives.js` (prático do porto, mergulhador, contrabandista, um de sangue comprido, quem nadava na frente das carroças, vigia de mastro).
+- **Som (`src/audio`).** Debaixo d'água há um murmúrio com bolhas e estalos do recife (`below`), e tudo o que vem de cima fica abafado por um único filtro; a respiração solta bolhas, e no mar fundo uma baleia se ouve de longe. No convés a madeira range conforme a velocidade.
+- **Música.** Dois climas novos: *reef* (até 26 m) e *sail* (navegando). Abaixo disso toca *deep*, e luta no mar usa *war*.
+

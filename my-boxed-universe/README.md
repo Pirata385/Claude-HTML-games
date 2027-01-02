@@ -98,6 +98,18 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **Dive:** hold C (or the arrow down) where the water is deep enough, swim where you look, and come up with Space. Mortals watch the bar with the bubbles: about 45 seconds of air, more with a good breath, less in a hurry. Gods and whoever has gills need none.
 - **Gardens by depth and climate:** staghorn, brain, table and fan corals, sponges, anemones, sea stars and feather stars where it is warm; forests of kelp where it is cool; meadows of seagrass on the sand; pondweed and water lilies in lakes. Every world has its own shapes, colours and names for them.
 - **A sea with a bottom:** new boxes have a shelf, a slope, dark plains, trenches and mountains under water, 40 metres deep in the smallest box and 150 in the largest. Below 30 metres it is night, and what grows there makes its own light. Boxes saved before keep the sea bed they had.
+- **Life at every depth:** shoals of anthias over the corals, clownfish in their anemones, turtles, rays, sharks, squid, and far below the ones that carry their own lamp. Rivers and lakes have fish, crayfish and newts of their own, and every world adds natives. Each keeps to its depth, its water and its hour.
+- **Sea serpents:** dragons of nineteen metres with neither wings nor legs. They make their rounds in deep water, sun themselves at the surface and sleep in caves under the sea that have air, a beach and a treasure. They can be tamed and ridden, and their blood runs in some Azhurans. Basilisks of the water breathe there as well.
+- **Diving dresses:** canvas, lead and a brass helmet from the Industrial Age on, in which you walk on the bottom; suit, bottle and fins in the Modern Age, in which you swim nearly twice as fast.
+
+**Ships**
+- **Harbours:** towns look for the sea within reach, build a road and a pier to it and, from the Age of Sails on, a quay with a crane and a shipyard.
+- **Nine classes** with decks one can walk on: sloop, brig and galleon; steamer and ironclad; trawler, freighter, patrol boat and destroyer. Merchants sail between harbours, lie at the quay and make both sides richer. Navies patrol, blockade, fight each other and catch armies on the crossing. What sinks is gone, with its cargo.
+- **The harbour office** knows who is expected, sells shares in a cargo, shows what sixteen goods are worth there and elsewhere, and takes you along as a passenger.
+- **A ship of your own:** name, colours, flag, crew with wages, improvements in the yard. Walk about on deck while it sails, take the helm, mind the wind and the shallows, let out a net, and trade between harbours that want different things.
+- **Sea fights:** broadsides from the helm or a single gun by hand, hooks across, and hand to hand on the other deck. The prize is yours to empty, keep, let go or sink.
+- **Pirates** have hidden coves with a fence who asks no questions. You can become one: whoever robs a ship has a price on their head in its realm, and the navy comes looking. Or sail for a realm with a letter of marque, from privateer to admiral: bring cargo, hunt pirates, take enemies.
+- **Wrecks** lie on the sea bed with what was left in them, for whoever dives.
 
 **Beasts**
 - Besides the natives, 47 wild kinds from Earth's past, from trilobites and Dunkleosteus to dinosaurs, mammoths and today's animals, each with a body, a gait and habits. Herds graze, flee, hunt and can die out.
@@ -191,7 +203,7 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 
 **Books and memory**
 - The shelves hold real books: a cover, a spine, pages that bend when they are turned with the mouse, a finger or the arrow keys. The older the age and the book, the browner the paper.
-- Some tell what really happened in this world (chronicles of a town, wars, bad years, the lives of rulers), others are studies with figures and maps, and the rest is made up: fables, ghost stories, legends, love stories, diaries, songs, riddles. Azhurans, Archaen, Hyrans and Harpins have some that only they tell. A realm that begins with the world has a past of its own invention, and all its books agree on it. In the Stone Age the old tell stories instead.
+- Some tell what really happened in this world (chronicles of a town, wars, bad years, the lives of rulers), others are studies with figures and maps, and the rest is made up: fables, ghost stories, legends, love stories, diaries, songs, riddles, and from the Age of Sails on sailors’ tales, which fishers and ship’s crews also tell by heart. Azhurans, Archaen, Hyrans and Harpins have some that only they tell. A realm that begins with the world has a past of its own invention, and all its books agree on it. In the Stone Age the old tell stories instead.
 - **None of it takes up memory.** Which book stands where, and every word in it, follows from the seed, the town, the shelf and the year.
 - **Memory fails.** Copies make mistakes: a letter in a name, twice as many dead, the wrong one to blame, and each town makes its own. Fire, war, flood and falling stars take books away, and some survive with burnt pages.
 - **Realms remember their rulers.** Good ones get a statue on the square of the capital and hang in halls, castles and libraries; the plinth says why. Of tyrants there is an empty frame at most. This goes for you as well.

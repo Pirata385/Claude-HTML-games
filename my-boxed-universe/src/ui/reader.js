@@ -4,6 +4,7 @@ import { el, icon } from './dom.js';
 import { caseOf, annalsOf, compose } from '../books/library.js';
 import { layOut, pageOf, spoken } from '../books/pages.js';
 import { SUBJECTS } from '../books/library.js';
+import { fitting } from '../books/tales.js';
 import { Quill } from './quill.js';
 import { Stacks } from './stacks.js';
 import { paintPage, paintCover, paper, hideOf, paperOf, measurer, ready } from '../render/leaves.js';
@@ -77,7 +78,7 @@ export class Reader {
   }
   _stone(c) { const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = (d[i] * 0.35 + d[i + 1] * 0.5 + d[i + 2] * 0.15) * 0.72 + 52; d[i] = v; d[i + 1] = v * 0.98; d[i + 2] = v * 0.95; } g.putImageData(im, 0, 0); }
   // ---- what is told where nobody writes: the old know these by heart
-  told(who, t) { const env = this.env, day = dayIn(env.l.year), s = hashInt(seedFrom(who.key || who.name), day), K = ['shadow', 'council', 'bulb', 'grain', 'mirror', 'ninth', 'knocking', 'monster', 'wager', 'dug', 'treasure', 'treasure', 'monster'], w = K[Math.floor(hash2(s, 1, 2) * K.length)]; return this.write({ id: `told.${s}`, k: 'tale', w, s, t: t.id, y: env.l.year }); }
+  /* sea: by somebody who has been there */ told(who, t, sea = false) { const env = this.env, day = dayIn(env.l.year), s = hashInt(seedFrom(who.key || who.name), day), K = sea ? fitting('human', env.l.realm(t.k).era).filter((q) => q.kind === 'Sailor’s tale').map((q) => q.id) : ['shadow', 'council', 'bulb', 'grain', 'mirror', 'ninth', 'knocking', 'monster', 'wager', 'dug', 'treasure', 'treasure', 'monster'], w = K[Math.floor(hash2(s, 1, 2) * K.length)]; return this.write({ id: `told.${s}`, k: 'tale', w, s, t: t.id, y: env.l.year }); }
   // Any book at all, from its few numbers (see compose).
   write(spec) { return compose(this.env, spec); }
 }

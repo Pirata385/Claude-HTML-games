@@ -1647,3 +1647,12 @@ Pedido do dono do jogo: um mar com recifes, algas, muito mais bichos e espécies
 - **Mercadorias (`src/life/cargo.js`).** Dezesseis cargas por caixote. Cada porto produz três e procura quatro, conforme a terra, a estação, a era e o que se vendeu por último.
 - **Escritório do porto (`src/ui/harbour.js`).** *Ships* (quem está no cais e quem é esperado, com cotas na carga: o ganho é pago quando o navio vende, e o que afunda se perde), *Prices* e *Passage*. O mapa tem a camada *At sea*.
 - **Testes:** `fleets` (10), ampliados `routes`, `build`, `decks`; cenas `harbours` e `ports`.
+
+## Etapa 6: o navio do jogador
+
+- **Regras (`src/life/captain.js`).** É um registro em `life.ships` como os outros, com `r: 'own'` e `mine`, que nenhuma regra dos reinos toca. Comprar, tripular (salário por dia; sem pagamento metade vai embora), melhorias (cobre, costelas, porão, canhões), pintura, bandeira, conserto, rede de arrasto. `steer` move o casco: velas, leme, vento, encalhe e choque entre cascos. Está dentro do save.
+- **O convés que anda (`src/mortal/aboard.js`).** Em cada quadro: `before` move os navios próprios e leva o herói junto, guardando onde ele está em metros do navio (`u`, `w`, altura); o passo normal do herói anda sobre isso; `after` refaz a posição. O mesmo vale para qualquer navio, então dá para viajar no convés de um mercante. Inclinação do casco entra na conta (`out`, `within`).
+- **A bordo:** tripulantes em seus postos, escotilha (porão), leme, rede, descer em terra, remar do cais até o ancoradouro e de volta. Pular faz passar por cima da amurada. Quem salvou no convés acorda no convés.
+- **Ao leme** a câmera sobe e se afasta; embaixo da bússola aparecem velas, nós e casco. W e S mudam as velas aos poucos, em vez de acelerar.
+- **Comércio:** portos do mesmo mar se especializam (`trades`): nenhum produz só o que todos produzem, e metade do que um procura é o que outro tem de sobra. Medido: quase todo porto ligado tem uma rota que paga de 30% a 70% por viagem.
+- **Testes:** `captain` (8); cena `captain`.

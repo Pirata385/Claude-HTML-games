@@ -5,7 +5,7 @@ import { B } from '../world/biomes.js';
 import { hash2 } from '../core/rng.js';
 import { clamp } from '../core/noise.js';
 import { port, ports, joined } from './seaways.js';
-import { blockaded, shipsOf } from './fleets.js';
+import { blockaded, shipsOf, bound } from './fleets.js';
 import { SHIPS } from './ships.js';
 // n: name, v: what a crate is worth, era: when people begin to deal in it, at: the lands it comes from, far: it comes from far away, and only few lands have it
 export const CARGO = {
@@ -14,11 +14,17 @@ export const CARGO = {
   coal: { n: 'Coal', v: 34, era: 5, at: [B.ALPINE, B.ASH, B.TAIGA, B.BADLANDS], c: [66, 66, 74] }, machines: { n: 'Machines', v: 140, era: 5, at: [B.GRASS, B.BADLANDS, B.ASH], c: [126, 146, 132] }, oil: { n: 'Oil', v: 78, era: 6, at: [B.DESERT, B.TUNDRA, B.ASH], c: [52, 50, 46] }, radios: { n: 'Radios', v: 168, era: 6, at: [B.GRASS, B.FOREST, B.BEACH], c: [206, 170, 80] },
 };
 export const CARGO_IDS = Object.keys(CARGO);
-export const MAKES = 3, WANTS = 4, UP = 0.035; // how many sorts are cheap and dear in one harbour, and how much one crate moves a price
+export const MAKES = 3, WANTS = 4, UP = 0.022; // how many sorts are cheap and dear in one harbour, and how much one crate moves a price
 const seasonOf = (y) => Math.floor(y * 4), kept = new Map(), eraOf = (l, t) => (l.realm(t.k) || { era: 0 }).era;
 // { makes: [id], wants: [id], of: { id: share of its worth } } of a harbour this season
+// What the land and the season let grow, and how much of everything there is: [[id, how plenty]], the most plentiful first.
+function plenty(l, t) { const e = Math.max(4, eraOf(l, t)), s = seasonOf(l.year), bio = l.land.bio[l.land.cellOf(t.x, t.z)], key = `${t.id}|${t.seed}|${bio}|${e}|${s}`, was = kept.get(key); if (was) return was; const L = CARGO_IDS.filter((id) => CARGO[id].era <= e).map((id) => { const i = CARGO_IDS.indexOf(id), G = CARGO[id]; return [id, (G.at.includes(bio) ? 1.25 : 0) + hash2(t.seed, i, 171) * (G.far ? 0.72 : 0.9) + hash2(t.seed + 11, i, s) * 0.55]; }).sort((a, b) => b[1] - a[1]); L.key = key; if (kept.size > 120) kept.clear(); kept.set(key, L); return L; }
+// Harbours of the same sea know of each other: none of them makes only what all the others make as well, and half of what one
+// wants is what another has too much of.
 export function trades(l, t) {
-  const e = Math.max(4, eraOf(l, t)), s = seasonOf(l.year), bio = l.land.bio[l.land.cellOf(t.x, t.z)], key = `${t.id}|${t.seed}|${bio}|${e}|${s}`, was = kept.get(key); if (was) return was; const L = CARGO_IDS.filter((id) => CARGO[id].era <= e).map((id) => { const i = CARGO_IDS.indexOf(id), G = CARGO[id]; return [id, (G.at.includes(bio) ? 1.25 : 0) + hash2(t.seed, i, 171) * (G.far ? 0.72 : 0.9) + hash2(t.seed + 11, i, s) * 0.55]; }).sort((a, b) => b[1] - a[1]), o = { makes: L.slice(0, MAKES).map((q) => q[0]), wants: L.slice(-WANTS).map((q) => q[0]), of: {} }; for (const [id] of L) { const h = hash2(t.seed + 5, CARGO_IDS.indexOf(id), s + 900); o.of[id] = o.makes.includes(id) ? 0.58 + 0.12 * h : o.wants.includes(id) ? 1.34 + 0.3 * h : 0.92 + 0.14 * h; } if (kept.size > 120) kept.clear(); kept.set(key, o); return o;
+  const L = plenty(l, t), s = seasonOf(l.year), b = port(l, t), all = b ? ports(l).filter((q) => q.t === t || joined(l, b, q.b)).map((q) => [q.t, plenty(l, q.t)]).sort((p, q) => p[0].id - q[0].id) : [[t, L]], key = all.map((q) => q[1].key).join('>'); if (L.of && L.of.key === key) return L.of;
+  const made = {}, makes = new Map(); for (const [q, P] of all) { const m = P.map(([id, v]) => [id, v - 0.8 * (made[id] || 0)]).sort((p, r) => r[1] - p[1]).slice(0, MAKES).map((e) => e[0]); makes.set(q, m); for (const id of m) made[id] = (made[id] || 0) + 1; }
+  const own = makes.get(t) || L.slice(0, MAKES).map((q) => q[0]), rest = L.map((q) => q[0]).reverse().filter((id) => !own.includes(id)), asked = rest.filter((id) => made[id]).slice(0, 2), o = { key, makes: own, wants: [...asked, ...rest.filter((id) => !asked.includes(id))].slice(0, WANTS), of: {} }; for (const [id] of L) { const h = hash2(t.seed + 5, CARGO_IDS.indexOf(id), s + 900); o.of[id] = o.makes.includes(id) ? 0.58 + 0.12 * h : o.wants.includes(id) ? 1.34 + 0.3 * h : 0.92 + 0.14 * h; } L.of = o; return o;
 }
 // What has changed hands there this season: { s: season, d: { id: crates bought less crates sold } }
 const bookOf = (l, t) => { const s = seasonOf(l.year); if (!t.quay || t.quay.s !== s) t.quay = { s, d: {} }; return t.quay; };
@@ -32,7 +38,7 @@ export function moved(l, t, id, n) { const q = bookOf(l, t); q.d[id] = (q.d[id] 
 export function bill(l, t, id, n, cut = 0.06, buy = true, book = true) { let s = 0; const was = t.quay && t.quay.s === seasonOf(l.year) ? t.quay.d[id] || 0 : 0; bookOf(l, t); for (let i = 0; i < n; i++) { s += buy ? askOf(l, t, id, cut) : bidOf(l, t, id, cut); t.quay.d[id] = (t.quay.d[id] || 0) + (buy ? 1 : -1); } if (!book) { if (was) t.quay.d[id] = was; else delete t.quay.d[id]; } return s; }
 // ---- what the ships of the realms have in their holds. It follows from where they sail and how often they did: [[id, crates]]
 export function loadOf(l, s) {
-  if (s.load) return s.load; if (s.r === 'war') return []; const S = SHIPS[s.c] || SHIPS.sloop, f = l.town(s.from) || l.towns[0], h = (i) => hash2(s.id * 7 + (s.nth || 0), i, 53); if (!f) return []; const M = trades(l, f), n = Math.round(S.hold * (0.45 + 0.5 * h(1))), a = M.makes[Math.floor(h(2) * M.makes.length)], b = M.makes[Math.floor(h(3) * M.makes.length)]; if (s.r === 'pirate') { const k = Math.round(n * 0.5), L = CARGO_IDS.filter((id) => CARGO[id].era <= Math.max(4, eraOf(l, f))); return [[L[Math.floor(h(4) * L.length)], Math.max(1, k)]]; } return a === b ? [[a, n]] : [[a, Math.ceil(n * 0.6)], [b, Math.max(1, Math.floor(n * 0.4))]];
+  if (s.load) return s.load; if (s.r === 'war') return []; const S = SHIPS[s.c] || SHIPS.sloop, f = l.town(s.from) || l.towns[0], h = (i) => hash2(s.id * 7 + (s.nth || 0), i, 53); if (!f) return []; const M = trades(l, f), n = Math.round(S.hold * (0.45 + 0.5 * h(1))), to = s.st === 'port' ? (bound(l, s, f) || {}).t : l.town(s.to), D = to && to !== f && port(l, to) ? trades(l, to).of : {}, by = M.makes.slice().sort((p, q) => (D[q] || 0.8) - (D[p] || 0.8)) /* captains know what is wanted where they go */, a = by[0], b = h(3) < 0.35 ? by[0] : by[1]; if (s.r === 'pirate') { const k = Math.round(n * 0.5), L = CARGO_IDS.filter((id) => CARGO[id].era <= Math.max(4, eraOf(l, f))); return [[L[Math.floor(h(4) * L.length)], Math.max(1, k)]]; } return a === b ? [[a, n]] : [[a, Math.ceil(n * 0.6)], [b, Math.max(1, Math.floor(n * 0.4))]];
 }
 export const crates = (L) => L.reduce((a, q) => a + q[1], 0), worthOf = (L) => L.reduce((a, [id, n]) => a + CARGO[id].v * n, 0);
 export const listCargo = (L) => { const q = L.filter((e) => e[1] > 0).map(([id, n]) => `${n} ${n === 1 ? 'crate' : 'crates'} of ${CARGO[id].n.toLowerCase()}`); return q.length ? (q.length > 1 ? `${q.slice(0, -1).join(', ')} and ${q[q.length - 1]}` : q[0]) : 'nothing'; };

@@ -94,6 +94,11 @@ The game was built in eight stages: The Box, Peoples & Miracles, Demigod, Living
 - **A whole food web.** Good land is full of herds, mostly of the few kinds a region belongs to; bands of grazers stay within sight of each other, and hunters keep farther off. Calves are born beside their mothers in spring, drink, play and grow up; males measure themselves against each other in autumn; packs stalk the young, the old and the hurt, and share what they bring down; fear runs through a herd; the old lie down one day and do not get up. A calf that you tame grows up with you. Grass and leaves are eaten and grow back; herds follow the green, go hungry, are hunted, and the dead feed the scavengers. Kinds die out, and now and then a herd that lives apart becomes a new species.
 - Tap a tree or a beast to read about it. The Chronicle has a page for every species with a moving portrait, what it eats and who eats it.
 
+**Under the sea**
+- **Dive:** hold C (or the arrow down) where the water is deep enough, swim where you look, and come up with Space. Mortals watch the bar with the bubbles: about 45 seconds of air, more with a good breath, less in a hurry. Gods and whoever has gills need none.
+- **Gardens by depth and climate:** staghorn, brain, table and fan corals, sponges, anemones, sea stars and feather stars where it is warm; forests of kelp where it is cool; meadows of seagrass on the sand; pondweed and water lilies in lakes. Every world has its own shapes, colours and names for them.
+- **A sea with a bottom:** new boxes have a shelf, a slope, dark plains, trenches and mountains under water, 40 metres deep in the smallest box and 150 in the largest. Below 30 metres it is night, and what grows there makes its own light. Boxes saved before keep the sea bed they had.
+
 **Beasts**
 - Besides the natives, 47 wild kinds from Earth's past, from trilobites and Dunkleosteus to dinosaurs, mammoths and today's animals, each with a body, a gait and habits. Herds graze, flee, hunt and can die out.
 

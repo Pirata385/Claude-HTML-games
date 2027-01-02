@@ -1573,3 +1573,29 @@ Pedido do dono do jogo: mais peças de armadura para todos e para cada classe, c
 - Manual e `README.md` falam das peças, do armário, das vidas e do livro novo.
 - Testes novos do 2.8: `suits`, `trail`, `guise`, `lives`, `selves`; no navegador `suits`, `dresses`, `closet`, `lives` e `waiting`.
 - Rodada completa: 1.590 testes de regras e as 148 cenas do navegador. Quatro cenas falharam na rodada e passaram repetidas: `indoors` ainda lia a vida no formato antigo do save e foi corrigida; `bred`, `hands` e `powers` dependem da velocidade da máquina.
+
+# Oceanos mais vivos, navegações e comércio (2.9.0, janeiro de 2027)
+
+Pedido do dono do jogo: um mar com recifes, algas, muito mais bichos e espécies por profundidade, em que se nada e se explora; pesca por espécie; reinos que comerciam e guerreiam com navios; o navio do próprio jogador, pirataria e serviço a um reino; a serpente marinha; equipamento de mergulho; contos de marinheiros. Oito etapas, e em cada uma se para, com um link privado para testar.
+
+**Decisões dele:** o fundo mais profundo só existe em caixas novas; anda-se pelo convés com o navio navegando; a sea serpent é selvagem e também sangue de Azhuran. O apk e o exe ficam com outra sessão.
+
+## Etapa 1: o mundo debaixo d'água
+
+- **Mergulho (`src/hero/dive.js`).** C (ou a seta para baixo) leva para baixo, Espaço traz de volta, e embaixo nada-se para onde se olha. Olhar bem para baixo e seguir em frente também mergulha. Só em água de mais de 2,1 m, nunca de um barco ou de um cavalo. Um mortal faz 2 m/s, com pressa 3,3; um semideus, 5 e 26. Parado, o corpo fica onde está.
+- **Ar (`src/mortal/lungs.js`).** É uma reserva separada do fôlego: 45 s para um humano, mais com a habilidade Breath e com a *Shell of the drowned king*, menos com pressa, mais em repouso. Avisa a 30%, e sem ar perde 7 de vida por segundo. Volta em menos de 3 s na superfície. Gills, semideuses e quem é da água não gastam nada. Nadar com calma custa menos fôlego do que antes e boiar não custa nenhum: afogar-se por cansaço é coisa de quem corre.
+- **Achado no caminho:** a magia *Walk on water* marcava um número que ninguém lia, desde que foi feita. Agora segura de pé quem a usa, a não ser que mergulhe.
+- **Fundo (`src/world/seabed.js`, `GEN_VERSION` 2).** Plataforma, talude, planície escura, fossas e montes que quase chegam à superfície, cortados depois que a terra está pronta. Máximo de 40 m na caixa pequena a 150 m na maior. Uma caixa guarda a geração em que nasceu, e os planetas dela seguem a mesma. Comparado com a 2.8.0 numa pequena, numa média e numa grande: mapas, chão e as 13 mil plantas de terra da amostra iguais, sem uma diferença.
+- **Luz (`murky`, `Depths` e `uSunk`/`uMurk` nos shaders).** A água tira primeiro o vermelho; mar azul, lagos e rios verdes e turvos. Rede de luz no raso, raios de sol até 30 m, partículas à deriva, e a superfície vista por baixo com a janela redonda de céu. Tudo isso custa duas chamadas de desenho. A câmera fica do mesmo lado da superfície que o corpo. Nuvens não se veem, e a chuva para na superfície.
+- **Plantas e corais (`src/plants/marine.js`, `src/terrain/reef.js`).** Quinze tipos novos no fim da lista: chifre-de-veado, cérebro, mesa, leque, tubos, anêmona, estrela, feather star, kelp, capim marinho, alga, pluma que brilha, cabeço de coral, e em água doce pondweed e lírio.
+  - **Onde:** corais onde é quente (T > −0,1), até perto de 27 m e sobretudo até 12; kelp onde é fresco, de 4 a 25 m; capim na areia entre eles, até 13 m; de 12 a 30 m pouca coisa; abaixo de 30 m, plumas com luz própria. Cada mundo tem as suas formas, cores e nomes, como as árvores.
+  - **Dados próprios** (sais 720 e 760): nada em terra mudou de lugar. Caixas salvas ganham tudo isso no mar raso que têm.
+  - **Cabeços são sólidos:** batem no corpo e dá para ficar de pé em cima. O resto se atravessa.
+  - **Custo no Low:** de 74 a 182 mil triângulos e até 56 chamadas de desenho. Coisas pequenas só até 48 m, o resto até 110.
+  - **Visto de fora** (`_sea` e `_into` em `manager.js`): quem está na praia vê um espelho, então a distância depende da altura do olho, 6 m mais 3,2 por metro acima da água, até 70. Nada abaixo de 11 m (kelp, 20), e sem sombras. Sem isso, uma praia ao lado de um recife custava 76 mil triângulos a mais por quadro; agora, 14 mil.
+- **Interface:** barra de ar só quando falta ar, botão *Dive* no toque, uma dica no primeiro nado, e a página *Under water* no manual. Nomes de cidades não aparecem com a câmera dentro da água.
+- **Caixa antiga de verdade:** criada e salva na 2.8.0 e aberta nesta versão no mesmo navegador: geração 1, mesmo relevo, mesmas cidades e mesma população.
+- **Povoamento:** 26 caixas médias, 60 anos, geração 1 contra 2: as mesmas primeiras cidades, e no fim 249 cidades contra 250 e 33,3 mil pessoas contra 32,9 mil. As histórias divergem porque os bichos do mar andam de outro jeito, mas o fundo novo não pesa em ninguém.
+- **Defeito antigo achado nessa conta (`chosenYear` em `court.js`):** quando a cidade de um escolhido deixava de existir, a simulação da caixa parava com um erro. Agora a pessoa se muda e o ano segue.
+- **Outro, pequeno (`stir` em `crowd.js`):** quem estava caído ou de joelhos se levantava no desenho quando alguém se assustava por perto. Agora fica como está.
+- **Testes:** `seabed`, `dive`, `reef` e um caso novo em `azrealm`; no navegador `diving`, `divethumb` e `reefs`. Com o fundo novo, a mesma semente conta outra história, e as cenas `waiting` e `office` dependiam de uma cidade certa: agora não dependem.

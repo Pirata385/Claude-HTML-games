@@ -10,6 +10,7 @@ import { P, PROP_COUNT } from '../plants/types.js';
 import { makeFlora } from '../plants/flora.js';
 import { partDist, carveParts } from '../world/deep.js';
 import { tinter, lean } from '../cosmos/tint.js';
+import { growUnder, bedColor } from './reef.js';
 
 export const RES = 32, LEAF_SIZE = 32;
 export const leafLevel = (side) => { let l = 0; while (side > LEAF_SIZE) { side /= 2; l++; } return l; };
@@ -25,7 +26,7 @@ function paint(world, x, z, c, ny, bio, S) {
   if (bio === B.ALPINE && hr > 0.62 && world.m.T[S.mi] < 30) mix(BIOMES[B.SNOW].tones[0], smooth(0.3, 0.12, steep), 0, 0, 0);
   if (bio !== B.OCEAN) mix(b.side, smooth(0.16, 0.3, steep) * 0.9, 0, 1, 0);
   const above = S.h - S.water; if (S.water > NOWATER) {
-    if (above < 0) mix(SAND, 0.7, 0, 0, 1); else if (S.bank > 0.35 && above < 1.1 + 0.1 * c) mix(b.side, 0.75 * smooth(1.2 + 0.1 * c, 0.3, above), 0, 0.3, 0.7); else if (above < 0.7) mix(SAND, 0.6, 0, 0, 1);
+    if (above < 0) { mix(SAND, 0.7, 0, 0, 1); if (above < -0.4 && c < 20) { const q = bedColor(world, x, z, -above, world.m.T[S.mi] / 127, S.water < 0.05 && !(S.bank > 0.02)); if (q) mix(q, q[3], 0.2, 0.5, 0.3); } } else if (S.bank > 0.35 && above < 1.1 + 0.1 * c) mix(b.side, 0.75 * smooth(1.2 + 0.1 * c, 0.3, above), 0, 0.3, 0.7); else if (above < 0.7) mix(SAND, 0.6, 0, 0, 1);
   }
   if (world.marks && above >= 0) { const m = world.marks.paint(x, z, c); if (m) { if (m[0] === 2) mix(TILLED, 0.85, 0.2, 0, 0.8); else if (m[0] === 3) mix([44, 38, 38], m[1], 0.3, 0, 0.7); else if (m[0] === 4) mix(PAVED, 0.92, 0.35, 0, 0.6); else if (m[0] === 5) mix(TAR, 0.95, 0.15, 0, 0.5); else mix(EARTH, m[1] * 0.85, 0, 0, 1); } }
   if (c > 6 && b.density > 0.4 && bio !== B.OCEAN) { r *= 0.93; g *= 0.95; bl *= 0.93; }
@@ -47,7 +48,7 @@ function waterMesh(x0, step, H, W, n, F) {
 // Plants sit on nested jittered lattices. Points of a coarse lattice belong to every finer one, so zooming never moves a tree.
 const ctz = (v) => { v = Math.abs(v); if (!v) return 12; let k = 0; while (!(v & 1) && k < 12) { v >>= 1; k++; } return k; };
 export const packRGB = (r, g, b) => (clamp(r, 0, 255) & 255) * 65536 + (clamp(g, 0, 255) & 255) * 256 + (clamp(b, 0, 255) & 255);
-const TONES = new Set([P.OAK, P.BIRCH, P.PINE, P.SPRUCE, P.PALM, P.ACACIA, P.KAPOK, P.MAPLE, P.DEAD, P.CACTUS, P.WILLOW, P.SPIRE, P.SHROOM, P.CRYSTAL, P.REED, P.FERN, P.CREEPER, P.LOG, P.IVY]), CLIMB = new Set([B.FOREST, B.AUTUMN, B.JUNGLE, B.SWAMP, B.GLOAM, B.GRASS, B.TAIGA]), VARY = [[1, 1, 1], [0.84, 0.9, 0.88], [1.16, 1.08, 1.06], [0.95, 1.04, 0.86]];
+const TONES = new Set([P.OAK, P.BIRCH, P.PINE, P.SPRUCE, P.PALM, P.ACACIA, P.KAPOK, P.MAPLE, P.DEAD, P.CACTUS, P.WILLOW, P.SPIRE, P.SHROOM, P.CRYSTAL, P.REED, P.FERN, P.CREEPER, P.LOG, P.IVY, P.KELP, P.SEAGRASS, P.GLOW, P.PONDWEED, P.LILY, P.BOMMIE]), CLIMB = new Set([B.FOREST, B.AUTUMN, B.JUNGLE, B.SWAMP, B.GLOAM, B.GRASS, B.TAIGA]), VARY = [[1, 1, 1], [0.84, 0.9, 0.88], [1.16, 1.08, 1.06], [0.95, 1.04, 0.86]];
 function pickType(list, h) { let s = 0; for (const q of list) s += q[1]; h *= s; for (const q of list) { h -= q[1]; if (h <= 0) return q[0]; } return list[0][0]; }
 
 function scatter(world, x0, z0, T, step, o) {
@@ -78,6 +79,7 @@ function scatter(world, x0, z0, T, step, o) {
     const g = ground(x, z, 1); if (!g || g.steep > 0.9) return; const b = BIOMES[g.bio], patch = world.n2(world.s2 + 88, x, z, 9); if (q > b.grass * (0.55 + 0.7 * patch) || taken(x, z, 0, 0)) return;
     const f = 0.8 + 0.35 * t; add(P.GRASS, x, g.h - 0.04, z, 0.65 + 0.8 * u, u * 40, -4, packRGB(...lean(b.tuft, own.leaf).map((v) => v * f)), q);
   });
+  if (o.wet && T <= 128) growUnder(world, { lattice, add, taken, packRGB, tintOf: (t, q) => tintOf(t, q, BIOMES[B.OCEAN]), step, T, lean });
   const start = new Uint32Array(PROP_COUNT + 1); let n = 0; for (let i = 0; i < PROP_COUNT; i++) { start[i] = n; n += byType[i].length / 8; } start[PROP_COUNT] = n; const props = new Float32Array(n * 8); let at = 0; for (const l of byType) { props.set(l, at); at += l.length; } return { props, start };
 }
 
@@ -87,7 +89,7 @@ export function buildTile(world, lvl, ix, iz, opt = {}) {
   const t = (opt.vol && T === LEAF_SIZE && volume(world, x0, z0, opt.depth || 44, opt.enclosed !== false, opt.deep)) || heights(world, x0, z0, step);
   t.water = waterMesh(x0, step, t.H, t.W, n, t.F); delete t.H; delete t.W; delete t.F;
   // quick: only the ground itself, for a hole somebody is waiting to see. Trees and grass follow in a moment.
-  if (opt.quick) { t.quick = true; t.props = t.start = null; } else { const s = scatter(world, x0, z0, T, step, opt); t.props = s.props; t.start = s.start; } t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE); t.mouth = T > LEAF_SIZE && T <= 512 && !opt.quick && gapes(world, x0, z0, T);
+  if (opt.quick) { t.quick = true; t.props = t.start = null; } else { const s = scatter(world, x0, z0, T, step, { ...opt, wet: !!t.water }); t.props = s.props; t.start = s.start; } t.x0 = x0; t.z0 = z0; t.size = T; t.lvl = lvl; t.ix = ix; t.iz = iz; t.vol = !!(opt.vol && T === LEAF_SIZE); t.mouth = T > LEAF_SIZE && T <= 512 && !opt.quick && gapes(world, x0, z0, T);
   let min = 1e9, max = -1e9; for (let i = 1; i < t.pos.length; i += 3) { const v = t.pos[i]; if (v < min) min = v; if (v > max) max = v; } t.min = min; t.max = Math.max(max, t.water ? 0 : max); return t;
 }
 

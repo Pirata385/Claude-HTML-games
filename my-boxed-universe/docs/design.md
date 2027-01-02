@@ -1611,3 +1611,15 @@ Pedido do dono do jogo: um mar com recifes, algas, muito mais bichos e espécies
 - **Bichos grandes (`wilds.js`, `crowd.js`).** Atum, raias, tartarugas, polvos e outros aparecem como os demais animais. Agora só entram no tipo de água que lhes serve: antes havia tubarão em lago. Com a câmera embaixo d'água cada um usa a sua altura na coluna; vistos de cima continuam perto da superfície.
 - **Páginas:** a lista de bichos tem recife, mar aberto, escuro e água doce, sem contagem, e a página de cada espécie diz onde procurar.
 - **Testes:** `waters` e a cena `seafish`.
+
+## Etapa 3: a pesca e o pescador
+
+- **Cada espécie é um item (`src/mortal/fish.js`).** O id diz tudo: `fish:trout`, `fish:reefkin.1x8k3fz.0.25` para uma nativa (a ordem, a semente e a estranheza de que ela é criada de novo), `+` para uma grande e `++` para um troféu. Por isso bolsas, baús, lojas e portais para outras caixas não precisam de lista nenhuma: `ITEMS` cria o item na hora (`strangers` em `items.js`) e as listas que percorrem `ITEMS` não o veem. Peso e valor saem do corpo; quem pede `fish` aceita qualquer um, o mais barato primeiro.
+- **O desenho sai do próprio corpo (`src/ui/fishart.js`).** O ícone é a malha do peixe vista de lado numa grade de 16 por 16, com as cores e faixas dele, então uma nativa tem pixel art própria sem ninguém desenhar. Na mesa e na banca é a mesma malha deitada.
+- **A linha (`src/mortal/angling.js`).** Isca, profundidade do anzol, hora e estação decidem o que morde (`bites`), perguntando à água de verdade (`Waters.table`), e um cardume ao lado do anzol conta a mais. Peixe pequeno sai na hora; os outros brigam (`Fight`): segurar recolhe e estica, soltar cede. Vermelho por 0,75 s arrebenta, frouxo por 2,6 s solta. Quem cede linha ganha sempre, quem só puxa perde tudo acima de uns 20 kg na vara simples. Vara: 14 m de fundo e uns 40 kg com paciência. Molinete (Industrial Age): 92 m.
+- **Rede, covo e arpão.** A rede fecha sobre o cardume que está mesmo ali. O covo fica na água e enche com as horas (`potted`), sem nada a simular: o que há dentro é uma conta do lugar e do tempo. Embaixo d'água dá para golpear; o arpão não perde força. Tudo funciona de um barco pequeno.
+- **Colher no fundo:** algas, esponja, coral, estrela, concha e às vezes uma pérola. Novas receitas: *fish chowder*, *seaweed rolls*, *string of pearls*, *shell box*.
+- **Álbum** na página *Skills*: quantos, o mais pesado, onde, e quantas das espécies deste mundo já se viu.
+- **O pescador.** Vende pelo nome qualquer peixe e o que o mar dá; a banca de uma cidade tem o que nada perto dela (`haulOf`); metade dos pedidos é por uma espécie daquelas águas e paga 25% a mais; bolsa e caixa de um pescador subiram de 45 e 90 para 95 e 150. O peixe morde em 55% do tempo, os grandes são mais comuns e às vezes vêm dois. Cozinheiros compram qualquer peixe pelo preço de matéria-prima.
+- **Habilidade nova:** *Fishing*, no lugar de *Hunting* para quem pesca.
+- **Testes:** `fish` (10) e a cena `angling`.

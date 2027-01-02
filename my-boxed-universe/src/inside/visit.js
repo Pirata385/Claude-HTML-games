@@ -27,6 +27,7 @@ import { SUBJECTS } from '../books/library.js';
 import { archmages } from '../life/halls.js';
 import { ownerOf, titleOf, ageIn } from '../life/firms.js';
 import { goodsOf } from '../mortal/stalls.js';
+import { haulOf } from '../mortal/haul.js';
 import { CALLINGS } from '../mortal/callings.js';
 import { couriersOf, outOf } from '../life/posting.js';
 import { houseOf } from '../life/couriers.js';
@@ -84,7 +85,7 @@ export class Visit {
   // Walls and floors in the colours of the people, or in those the owner chose.
   paint() { const { t, b } = this, own = this.own, k = this.life.realm(t.k), L = lookOf(this.name, CULTURES[t.cul].style, b.l); this.view.open(this.hall, own ? { ...L, ...(own.wall >= 0 ? { wall: PAINTS[own.wall], wain: null } : {}), ...(own.floor >= 0 ? { floor: FLOORS[own.floor] } : {}) } : L, k ? BANNERS[k.color] : [176, 62, 54]); this._hang(k); if (own) this.spines(); this.showOff(); }
   // What the racks of a workshop hold, as pictures on their boards.
-  wares(not = null) { if (!this.view || !(this.shop || this.firm)) return; const T = this.app.ui.mortal.trades, l = this.shop ? this.shop.goods : T && T.box ? T.box(this.t, this.firm).list : goodsOf(this.t, this.firm, ageIn(this.life, this.t), this.life.year); const R1 = this.hall.plan.props.filter((p) => p.k === 'WARES'); this.view.pictures(showcase(l.map((e, i) => { const at = rackOf(e, i, R1.length), p = R1[at.rack]; return p && p !== not ? { p, k: 'WARES', id: e[0], at } : null; }).filter(Boolean)), 'show'); }
+  wares(not = null) { if (!this.view || !(this.shop || this.firm)) return; const T = this.app.ui.mortal.trades, l = this.shop ? this.shop.goods : T && T.box ? T.box(this.t, this.firm).list : goodsOf(this.t, this.firm, ageIn(this.life, this.t), this.life.year, haulOf(this.life, this.t)); const R1 = this.hall.plan.props.filter((p) => p.k === 'WARES'); this.view.pictures(showcase(l.map((e, i) => { const at = rackOf(e, i, R1.length), p = R1[at.rack]; return p && p !== not ? { p, k: 'WARES', id: e[0], at } : null; }).filter(Boolean)), 'show'); }
   // What stands on the player's own shelves and racks. not: the piece somebody is working at
   showOff(not = null) { if (this.shop || this.firm) { this.wares(not); return; } if (!this.own || !this.view) return; const l = []; for (const p of this.hall.plan.props) if ((p.k === 'SHELF' || p.k === 'RACK') && p.bag && p !== not) { settleShelf(p.k, p.bag, (id) => sizeOn(p.k, id)); for (const e of p.bag) l.push({ p, k: p.k, id: e[0], at: { x: e[2] / 1000, b: e[3], r: e[4], up: e[5] } }); } this.view.pictures(showcase(l), 'show'); }
   // Whoever was hired: there every day while the shop is open, also when they were met in the street a moment ago.

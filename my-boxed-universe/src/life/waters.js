@@ -3,13 +3,14 @@
 // they need no place in a save. Shoals (shoals.js), large beasts (wilds.js) and the line of an angler all ask here.
 import { SPECIES, enroll, BEASTS } from '../creatures/species.js';
 import { breed } from '../creatures/orders.js';
+import { rootOf } from '../mortal/fish.js';
 import { B } from '../world/biomes.js';
 import { growth } from '../terrain/reef.js';
 import { clamp, smooth } from '../core/noise.js';
 import { hashInt, seedFrom } from '../core/rng.js';
 // The fish of one world. Later additions come last, so that nobody becomes another fish.
 const DEAL = ['reefkin', 'reefkin', 'shoalfin', 'brookfin', 'gloomfin', 'reefkin', 'brookfin', 'raywing', 'softarm', 'driftbell', 'gloomfin', 'reefkin', 'shoalfin', 'brookfin', 'gloomfin', 'softarm'];
-export function nativeWaters({ seed, strange = 0, tag = 'n' }) { const out = [], names = new Set(); DEAL.forEach((order, i) => { for (let t = 0; t < 9; t++) { const q = breed(order, { seed: hashInt(seed, 7000 + i * 20 + t, 313), home: B.OCEAN, lands: { [B.OCEAN]: 1 }, strange, id: `${tag}-w${i}` }); if (names.has(q.f.name) && t < 8) continue; names.add(q.f.name); out.push(q); return; } }); return out; }
+export function nativeWaters({ seed, strange = 0, tag = 'n' }) { strange = Math.round(strange * 1000) / 1000; const out = [], names = new Set(); DEAL.forEach((order, i) => { for (let t = 0; t < 9; t++) { const q = breed(order, { seed: hashInt(seed, 7000 + i * 20 + t, 313), home: B.OCEAN, lands: { [B.OCEAN]: 1 }, strange, id: `${tag}-w${i}` }); if (names.has(q.f.name) && t < 8) continue; names.add(q.f.name); q.f.root = rootOf(order, hashInt(seed, 7000 + i * 20 + t, 313), strange); out.push(q); return; } }); return out; }
 export const nightAt = (h) => h > 19.5 || h < 5.5;
 const soft = (v, [a, b], e) => smooth(a - e, a + e, v) * (1 - smooth(b - e, b + e, v));
 // How much one of them would like it here, 0: not at all. p: a place (see place), t: its wishes.

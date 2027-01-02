@@ -1599,3 +1599,15 @@ Pedido do dono do jogo: um mar com recifes, algas, muito mais bichos e espécies
 - **Defeito antigo achado nessa conta (`chosenYear` em `court.js`):** quando a cidade de um escolhido deixava de existir, a simulação da caixa parava com um erro. Agora a pessoa se muda e o ano segue.
 - **Outro, pequeno (`stir` em `crowd.js`):** quem estava caído ou de joelhos se levantava no desenho quando alguém se assustava por perto. Agora fica como está.
 - **Testes:** `seabed`, `dive`, `reef` e um caso novo em `azrealm`; no navegador `diving`, `divethumb` e `reefs`. Com o fundo novo, a mesma semente conta outra história, e as cenas `waiting` e `office` dependiam de uma cidade certa: agora não dependem.
+
+## Etapa 2: vida no mar, nos lagos e nos rios
+
+- **Espécies (`src/creatures/sealife.js`).** 37 novas: 9 de recife (clownfish, anthias, chromis, butterflyfish, angelfish, surgeonfish, parrotfish, lionfish, grouper), 14 de mar aberto e de fundo de areia, 6 da água escura com luz própria e 8 de água doce. Uma linha por espécie: uma silhueta (`SHAPES`), cores e faixas. `body.js` ganhou as peças que faltavam: barras de cor pelo corpo, nadadeira que segue o contorno, braços de polvo, espinhos de lionfish, lâmpadas, isca luminosa, pinças e sino de água-viva. Tudo isso também serve na oficina.
+- **Nativas (`orders.js`, `waters.js`).** Oito ordens novas no fim da lista e 16 espécies por mundo, tiradas da semente da caixa. Não ocupam lugar no save e existem também nas caixas antigas.
+- **Ninguém as conta.** Têm um campo `teem` com profundidade, calor, companhia, hora e tamanho do cardume, e `wild()` as deixa fora da simulação. Por isso a história de uma caixa não muda por causa delas. `Waters.table` diz quem pode estar num ponto, e com que chance. Cardumes, bichos grandes e a pesca perguntam ao mesmo lugar.
+- **Cardumes (`src/life/shoals.js`).** O mar é dividido em quadrados de 20 m, e cada um tem seus peixes enquanto alguém está perto. Quais são depende do lugar e do mês, então quem volta logo encontra os mesmos. Peixe de cardume segue o centro em formação; peixe de recife passeia sozinho; clownfish mora numa anêmona que está mesmo lá (`plantsIn` usa a mesma malha do chão). Todos fogem de quem nada perto.
+- **Tamanho:** os miúdos são desenhados até 2,15 vezes maiores que a vida, como os corais. No tamanho real não se via nenhum.
+- **Desenho (`src/render/shoals.js`).** Uma chamada por espécie e por distância, e o shader faz o corpo nadar (`shoalMaterial`). No máximo 190, 400 ou 700 peixes, conforme a qualidade. No Low um recife inteiro fica abaixo de 200 chamadas.
+- **Bichos grandes (`wilds.js`, `crowd.js`).** Atum, raias, tartarugas, polvos e outros aparecem como os demais animais. Agora só entram no tipo de água que lhes serve: antes havia tubarão em lago. Com a câmera embaixo d'água cada um usa a sua altura na coluna; vistos de cima continuam perto da superfície.
+- **Páginas:** a lista de bichos tem recife, mar aberto, escuro e água doce, sem contagem, e a página de cada espécie diz onde procurar.
+- **Testes:** `waters` e a cena `seafish`.

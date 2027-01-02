@@ -121,7 +121,7 @@ export class Life {
   }
   _spot(c) { const [x, z] = this.land.at(c), q = this.land.cell * 0.4, l = this.w.inner - 6; return [clamp(x + this.rng.range(-q, q), -l, l), clamp(z + this.rng.range(-q, q), -l, l)]; }
   suits(s, c) { const L = this.land; return s.realm === 'sea' ? L.wet[c] === 2 && L.deep[c] > (s.deep || 1.2) : s.home.includes(L.bio[c]) && (s.realm === 'air' || (!L.wet[c] && L.slope[c] < 0.9)); }
-  fits(s, x, z) { const q = this.w.sample(x, z, 1), d = q.water - q.h; return s.realm === 'sea' ? d > (s.deep || 1.2) : s.realm === 'air' || d < 0; }
+  fits(s, x, z) { const q = this.w.sample(x, z, 1), d = q.water - q.h; return s.realm === 'sea' ? d > (s.deep || 1.2) && (!s.teem || !!s.fresh === q.water > 0.05) : s.realm === 'air' || d < 0; }
   // A height with room for a town: for those who care more for the view than for the soil.
   crag(x, z, far, gap = this.minDist) {
     const L = this.land; if (L.dirty) L.enrich(L.reach); const lim = this.w.inner - 46, hs = [], taken = [...this.towns, ...this.units.filter((u) => u.goal).map((u) => ({ x: u.goal[0], z: u.goal[1] }))], g2 = gap * gap, best = []; for (let i = 0; i < L.h.length; i += 3) if (!L.wet[i]) hs.push(L.h[i]); if (hs.length < 8) return null; hs.sort((a, b) => a - b); const low = hs[Math.floor(hs.length * 0.55)], top = hs[Math.floor(hs.length * 0.97)]; taken.push(...kept(this));
